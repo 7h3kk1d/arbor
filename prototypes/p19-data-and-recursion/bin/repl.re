@@ -119,23 +119,21 @@ let cmd_type = rest =>
   | Error(_) => cmd_type_binding(rest)
   | Ok((name, params, body)) =>
     switch (
-      Resolver.declare_synonym(
-        ~ns,
-        ~st,
-        ~mint=Some(mint_src),
-        ~name,
-        ~params,
-        ~src="type " ++ String.trim(rest),
-        body,
-      )
+      Resolver.declare_synonym(~ns, ~st, ~mint=Some(mint_src), ~name, ~params, body)
     ) {
     | Error(e) => err(e)
-    | Ok () =>
-      Printf.printf(
-        "type synonym %s[%s]  (expanded at every use; no definition is stored under this name)\n",
-        name,
-        String.concat(", ", params),
-      )
+    | Ok(h) =>
+      /* a synonym is a definition like any other: it has a hash, and the name is
+         an ordinary binding — so this prints the same way `:type` does */
+      switch (Store.find_synonym(st, h)) {
+      | Some(syn) =>
+        Printf.printf(
+          "%s  %s\n",
+          Pretty.synonym(~ns, ~st, ~name, syn),
+          Hash.short(h),
+        )
+      | None => Printf.printf("type synonym %s  %s\n", name, Hash.short(h))
+      }
     }
   };
 
@@ -322,6 +320,12 @@ let cmd_show = name => {
       print_endline(src);
     | Some(Definition.Label(_)) =>
       Printf.printf("%s : label  %s\n", name, Hash.short(h))
+    | Some(Definition.Synonym(syn)) =>
+      Printf.printf(
+        "%s  %s\n",
+        Pretty.synonym(~ns, ~st, ~name, syn),
+        Hash.short(h),
+      )
     | None => err("dangling: " ++ name)
     }
   };
@@ -363,22 +367,12 @@ let show_names = () => {
         | Some(Definition.Type(_)) => "type"
         | Some(Definition.Term(_)) => "term"
         | Some(Definition.Label(_)) => "label"
+        | Some(Definition.Synonym(_)) => "type synonym"
         | None => "?"
         };
       Printf.printf("  %s  (%s)  %s\n", n, k, Hash.short(h));
     },
     Namespace.entries(ns),
-  );
-  /* synonyms have no hash to list — they are notation, expanded before anything
-     is stored, so the source text is all there is to show */
-  List.iter(
-    ((n, s: Namespace.synonym)) =>
-      Printf.printf(
-        "  %s  (type synonym)  %s\n",
-        Namespace.synonym_header(n, s),
-        s.src,
-      ),
-    Namespace.synonyms(ns),
   );
 };
 

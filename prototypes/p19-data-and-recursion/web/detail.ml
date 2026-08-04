@@ -52,6 +52,30 @@ let view ~(state : State.t Bonsai.Value.t)
           | None -> [ Vdom.Node.text "dangling hash" ]
           | Some (Definition.Label _) ->
               [ Vdom.Node.div ~attrs:[ Vdom.Attr.class_ "detail-note" ] [ Vdom.Node.text "label (record-field identity)" ] ]
+          (* p19: a parameterized type synonym. It is a definition — hash, names,
+             aliases, the `src` button — but not a type: it only means anything
+             applied, so there is no type row and nothing to evaluate. *)
+          | Some (Definition.Synonym syn) ->
+              let nm =
+                Option.value (Namespace.name_of s.ns h) ~default:(Hash.short h)
+              in
+              [
+                Vdom.Node.div
+                  ~attrs:[ Vdom.Attr.class_ "detail-note" ]
+                  [
+                    Vdom.Node.text
+                      (Printf.sprintf
+                         "parameterized type synonym — notation for a type, expanded \
+                          before anything is hashed. Write %s to use it."
+                         (Pretty.synonym_header ~name:nm syn));
+                  ];
+                Vdom.Node.pre
+                  ~attrs:[ Vdom.Attr.class_ "detail-src" ]
+                  [
+                    Vdom.Node.text
+                      (Pretty.synonym ~ns:s.ns ~st:s.store ~name:nm syn);
+                  ];
+              ]
           | Some (Definition.Type (Tnode.Opaque { mint; witness })) ->
               (* every definition that unseals this type — operations and any
                  internal definition (e.g. tests) alike; the substrate makes no

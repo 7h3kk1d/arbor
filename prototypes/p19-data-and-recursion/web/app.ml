@@ -82,12 +82,19 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
           let name = Option.value (Namespace.name_of s.ns h) ~default:"" in
           let is_type =
             match Store.find s.store h with
-            | Some (Definition.Type _) -> true
+            | Some (Definition.Type _) | Some (Definition.Synonym _) -> true
             | _ -> false
+          in
+          (* a synonym's name box carries its parameters — `Ui[t]` — because that is
+             what declares one; everything else goes in by its plain name *)
+          let ty_name =
+            match Store.find s.store h with
+            | Some (Definition.Synonym syn) -> Pretty.synonym_header ~name syn
+            | _ -> name
           in
           if is_type then
             (* types are authored in the type section, not the work area *)
-            { m with ty_name = name; ty_body = txt; feedback = State.Info ("loaded type " ^ name) }
+            { m with ty_name; ty_body = txt; feedback = State.Info ("loaded type " ^ name) }
           else { m with work_expr = txt; work_fb = fb; work_name = name; feedback = State.Empty })
   | State.Open_editor { provider; target } -> (
       match Ops.open_editor ~s ~provider ~target with

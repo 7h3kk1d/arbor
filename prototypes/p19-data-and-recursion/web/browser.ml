@@ -56,6 +56,8 @@ let binding_controls ~(inject : State.action -> unit Vdom.Effect.t)
       | Some (Definition.Term (Node.Seal _)) -> (badge "badge-sealed" "sealed", [])
       | Some (Definition.Term _) -> (badge "badge-term" "term", [])
       | Some (Definition.Label _) -> (badge "badge-abstract" "label", [])
+      (* p19: an abbreviation, not a type — it can only appear applied *)
+      | Some (Definition.Synonym _) -> (badge "badge-type" "syn", [])
       | None -> (badge "badge-term" "?", [])
   in
   (* Two DIFFERENT badges, both additive (a provider is a module and has already
@@ -292,6 +294,7 @@ let view ~(state : State.t Bonsai.Value.t)
     | `Terms, Some (Definition.Term _) -> true
     | `Types, Some (Definition.Type _) -> true
     | `Labels, Some (Definition.Label _) -> true
+    | `Syns, Some (Definition.Synonym _) -> true
     | _, _ -> false
   in
   let keep h = sort_matches h && row_matches h in
@@ -343,7 +346,13 @@ let view ~(state : State.t Bonsai.Value.t)
     in
     Vdom.Node.div
       ~attrs:[ Vdom.Attr.class_ "sort-filter-row" ]
-      [ chip `All "all"; chip `Terms "terms"; chip `Types "types"; chip `Labels "labels" ]
+      [
+        chip `All "all";
+        chip `Terms "terms";
+        chip `Types "types";
+        chip `Labels "labels";
+        chip `Syns "syns";
+      ]
   in
   let tree =
     if List.is_empty entries && List.is_empty unnamed then
@@ -382,48 +391,6 @@ let view ~(state : State.t Bonsai.Value.t)
              else []));
       ]
   in
-  (* p19: parameterized type synonyms. They are not definitions — a synonym has no
-     hash, because `Ui[m]` denotes a function from types to types — so they cannot
-     appear in the tree above, and there is nothing to click through to. What there
-     IS, is the text the user wrote, which is the one thing the store cannot keep.
-     Listing them makes the widget vocabulary visible as the thing it is: notation,
-     over definitions that ARE in the tree (`Ui.slider`, `Ui.map`, …). *)
-  let synonym_section =
-    let syns =
-      Namespace.synonyms s.ns
-      |> List.filter ~f:(fun (name, (syn : Namespace.synonym)) ->
-             (not filtering)
-             || String.is_substring (String.lowercase name) ~substring:(String.lowercase flt)
-             || String.is_substring (String.lowercase syn.src)
-                  ~substring:(String.lowercase flt))
-    in
-    if List.is_empty syns || not (State.equal_sort_filter state.sort_filter `All) then []
-    else
-      [
-        Vdom.Node.div
-          ~attrs:[ Vdom.Attr.class_ "unnamed-section" ]
-          (Vdom.Node.div
-             ~attrs:[ Vdom.Attr.class_ "unnamed-header" ]
-             [
-               Vdom.Node.text
-                 (Printf.sprintf "type synonyms (%d) — notation, not definitions"
-                    (List.length syns));
-             ]
-          (* stacked rather than a `browser-row`: a synonym's source is the whole
-             point of listing it, and it is far too long to sit beside the name *)
-          :: List.map syns ~f:(fun (name, (syn : Namespace.synonym)) ->
-                 Vdom.Node.div
-                   ~attrs:[ Vdom.Attr.class_ "syn-row" ]
-                   [
-                     Vdom.Node.div
-                       ~attrs:[ Vdom.Attr.class_ "syn-name" ]
-                       [ Vdom.Node.text (Namespace.synonym_header name syn) ];
-                     Vdom.Node.div
-                       ~attrs:[ Vdom.Attr.class_ "syn-src" ]
-                       [ Vdom.Node.text syn.src ];
-                   ]));
-      ]
-  in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "browser-pane" ]
     ([
@@ -433,5 +400,4 @@ let view ~(state : State.t Bonsai.Value.t)
      ]
     @ tree
     @ unnamed_section
-    @ synonym_section
     @ [ tests_summary ~keep () ])

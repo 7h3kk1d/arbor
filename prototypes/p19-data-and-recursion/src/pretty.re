@@ -26,8 +26,21 @@ let tyvar_name = (k: int): string => {
    picks arbitrarily among the names bound to a hash, so an alias like p17's
    `Vec.scalar = Int` would otherwise surface in unrelated places (a colour
    channel printing as `\x: Vec.scalar`), which is both confusing and unstable. */
+/* `~skip_notation` suppresses the expansion memo for THIS node only (recursive
+   calls take the default). It exists for one case, and the case is inherent rather
+   than incidental: a synonym's body, read under its own parameters, *is* that
+   synonym applied to its own parameters — so `Ui`'s body is memoized as `Ui[t]`,
+   and printing its declaration without this would yield `type Ui[t] = Ui[t]`. The
+   same degeneracy as the self-argument guard below, one level up. */
 let rec ty_to_string =
-        (~ns: Namespace.t, ~st: Store.t, ~prec: int, ~tenv: list(string), h: Hash.t)
+        (
+          ~ns: Namespace.t,
+          ~st: Store.t,
+          ~prec: int,
+          ~tenv: list(string),
+          ~skip_notation: bool=false,
+          h: Hash.t,
+        )
         : string => {
   let primitive =
     switch (Store.find(st, h)) {
@@ -44,21 +57,31 @@ let rec ty_to_string =
   | None =>
   /* p19: a type the resolver produced by expanding a parameterized synonym prints
      back as the application that made it (`Ui[Paint.Color]`, not its nine-armed
-     unrolling). This is the ONLY thing standing between a reader and the full
-     expansion, and it is a session-local memo rather than anything in the bytes —
-     see `Namespace.expansions`. Checked here, after names and inside the `None`
-     branch, so the arguments are rendered only when this branch is actually taken.
-     The self-argument guard keeps a degenerate synonym (`A[x] = x`) from
+     unrolling). Two things make this trustworthy rather than a guess: the memo is
+     keyed by the SYNONYM'S HASH, so it cannot survive into a world where the name
+     means something else; and the name is looked up now, so notation follows a
+     rename. If the synonym has no name at all any more, there is nothing to print
+     and the expansion is the honest answer. Checked here, after names and inside
+     the `None` branch, so the arguments are rendered only when this branch is
+     taken; the self-argument guard keeps a degenerate synonym (`A[x] = x`) from
      recursing forever. */
-  switch (Namespace.expansion_of(ns, h)) {
-  | Some((name, args)) when !List.exists(a => Hash.equal(a, h), args) =>
+  switch (skip_notation ? None : Namespace.expansion_of(ns, h)) {
+  | Some((syn, args))
+      when
+        !List.exists(a => Hash.equal(a, h), args)
+        && Namespace.name_of(ns, syn) != None =>
+    let name =
+      switch (Namespace.name_of(ns, syn)) {
+      | Some(n) => n
+      | None => Hash.short(syn)
+      };
     name
     ++ "["
     ++ String.concat(
          ", ",
          List.map(a => ty_to_string(~ns, ~st, ~prec=0, ~tenv, a), args),
        )
-    ++ "]"
+    ++ "]";
   | _ =>
     switch (Store.find(st, h)) {
     | Some(Definition.Type(Tnode.Int)) => "Int"
@@ -178,6 +201,9 @@ let rec ty_to_string =
       ++ " }";
     | Some(Definition.Term(_)) => "<term>"
     | Some(Definition.Label(_)) => Hash.short(h)
+    /* a synonym in type position is a resolver error, never a printed type; if one
+       reaches here it is a hash being rendered for a listing */
+    | Some(Definition.Synonym(_)) => Hash.short(h)
     | None => Hash.short(h)
     }
   }
@@ -186,6 +212,40 @@ let rec ty_to_string =
 };
 
 let ty = (~ns, ~st, h) => ty_to_string(~ns, ~st, ~prec=0, ~tenv=[], h);
+
+/* A synonym's declaration, regenerated. p19 first kept the user's source text in
+   the namespace, because a synonym's body was surface syntax and there was nothing
+   to print; now the body is a stored type, so this is the same regeneration every
+   other definition gets — parameter names come out of `tyvar_name` rather than
+   being remembered, which is exactly what happens to every binder name here.
+
+   The output must re-parse to the same definition (`Parse.parse_ty_decl` then
+   `Resolver.declare_synonym`), which is the round-trip obligation p18 stated for
+   terms, now extended to declarations. */
+/* Declaration order, so a header reads `Ui[t, u]` rather than `Ui[u, t]`. */
+let synonym_params = (arity: int): list(string) =>
+  List.init(arity, i => tyvar_name(i));
+
+/* The same names as a `tenv`, which is innermost-first — and the LAST parameter is
+   the innermost binder, so the two orders are reverses of each other. */
+let synonym_tenv = (arity: int): list(string) =>
+  List.rev(synonym_params(arity));
+
+let synonym_header = (~name: string, s: Syn.t): string =>
+  name ++ "[" ++ String.concat(", ", synonym_params(s.Syn.arity)) ++ "]";
+
+let synonym_body = (~ns, ~st, s: Syn.t): string =>
+  ty_to_string(
+    ~ns,
+    ~st,
+    ~prec=0,
+    ~tenv=synonym_tenv(s.Syn.arity),
+    ~skip_notation=true,
+    s.Syn.body,
+  );
+
+let synonym = (~ns, ~st, ~name: string, s: Syn.t): string =>
+  "type " ++ synonym_header(~name, s) ++ " = " ++ synonym_body(~ns, ~st, s);
 
 /* Term rendering. Stored terms are name-free (de Bruijn); binder names are
    regenerated (`x`, `y`, ...), `Ref(hash)` renders via the namespace (falling

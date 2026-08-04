@@ -2080,19 +2080,12 @@ let test_type_synonyms = () => {
     switch (Parse.parse_ty_decl(src)) {
     | Error(m) => Alcotest.fail("decl parse: " ++ m)
     | Ok((name, params, body)) =>
-      Resolver.declare_synonym(
-        ~ns,
-        ~st,
-        ~mint=Some(ms),
-        ~name,
-        ~params,
-        ~src,
-        body,
-      )
+      Resolver.declare_synonym(~ns, ~st, ~mint=Some(ms), ~name, ~params, body)
     };
-  unwrap(decl("type Box[a] = { it: a }"));
-  /* eliminable: an application and its expansion are the SAME definition, which
-     is what makes this notation rather than a new kind of type */
+  let declared = src => ignore(unwrap(decl(src)));
+  declared("type Box[a] = { it: a }");
+  /* eliminable: an application and its expansion are the SAME type, which is what
+     makes this notation rather than a new kind of type */
   Alcotest.(check(bool))(
     "Box[Int] IS { it: Int }",
     true,
@@ -2113,7 +2106,7 @@ let test_type_synonyms = () => {
   );
   /* NO CAPTURE: the body's own binder must not swallow the caller's. Both spell
      `forall t. forall u. t -> u`, and they must be the same type. */
-  unwrap(decl("type Fn[a] = forall b. a -> b"));
+  declared("type Fn[a] = forall b. a -> b");
   Alcotest.(check(bool))(
     "a synonym body's binder cannot capture the caller's type variable",
     true,
@@ -2128,39 +2121,129 @@ let test_type_synonyms = () => {
     | Ok(t) => is_error(Resolver.resolve_ty(~ns, ~st, t))
     },
   );
-  /* used bare, it reports what it is rather than "unbound" */
+  /* ---- a synonym is a DEFINITION, and its name behaves like every other name ---- */
+  let box_h = unwrap_opt(Namespace.resolve(ns, "Box"));
+  switch (Store.find(st, box_h)) {
+  | Some(Definition.Synonym({Syn.arity, _})) =>
+    Alcotest.(check(int))("it is a stored synonym of arity 1", 1, arity)
+  | _ => Alcotest.fail("Box should be a stored synonym")
+  };
+  /* identical abbreviations ARE one definition, so a second name is an ALIAS */
+  declared("type Crate[a] = { it: a }");
   Alcotest.(check(bool))(
-    "a bare synonym name says it needs arguments",
+    "two identical declarations share a hash",
+    true,
+    Hash.equal(box_h, unwrap_opt(Namespace.resolve(ns, "Crate"))),
+  );
+  Alcotest.(check(bool))(
+    "an alias expands to the same type",
+    true,
+    Hash.equal(res_ty("Crate[Int]"), res_ty("Box[Int]")),
+  );
+  /* parameter names are binder names: dropped, like every other binder here */
+  declared("type Tin[elem] = { it: elem }");
+  Alcotest.(check(bool))(
+    "parameter names carry no identity",
+    true,
+    Hash.equal(box_h, unwrap_opt(Namespace.resolve(ns, "Tin"))),
+  );
+  /* the declaration round-trips: printed back, re-parsed, re-declared, same
+     definition. p18's round-trip obligation, extended from terms to declarations —
+     and the reason the user's source text no longer needs storing. */
+  let syn =
+    switch (Store.find(st, box_h)) {
+    | Some(Definition.Synonym(sy)) => sy
+    | _ => Alcotest.fail("Box is not a synonym")
+    };
+  let printed = Pretty.synonym(~ns, ~st, ~name="Box", syn);
+  switch (Parse.parse_ty_decl(printed)) {
+  | Error(m) =>
+    Alcotest.fail("declaration does not re-parse: " ++ m ++ " -- " ++ printed)
+  | Ok((n2, ps2, b2)) =>
+    Alcotest.(check(bool))(
+      "a printed declaration re-declares the same definition: " ++ printed,
+      true,
+      Hash.equal(
+        unwrap(
+          Resolver.declare_synonym(
+            ~ns,
+            ~st,
+            ~mint=Some(ms),
+            ~name=n2,
+            ~params=ps2,
+            b2,
+          ),
+        ),
+        box_h,
+      ),
+    )
+  };
+  /* RENAMING is rebinding, and the notation follows it — because the memo keys by
+     the synonym's HASH, not by a string. p19 keyed it by name at first, and then a
+     redefinition could make an old type print under a name that had come to mean
+     something else. */
+  let boxed_int = res_ty("Box[Int]");
+  List.iter(
+    n => Namespace.unbind(ns, ~name=n),
+    ["Box", "Tin"],
+  );
+  Alcotest.(check(string))(
+    "notation follows a rename",
+    "Crate[Int]",
+    Pretty.ty(~ns, ~st, boxed_int),
+  );
+  /* and with no name left, the expansion is the honest answer */
+  Namespace.unbind(ns, ~name="Crate");
+  Alcotest.(check(string))(
+    "an unnamed synonym has no notation to print",
+    "{ it: Int }",
+    Pretty.ty(~ns, ~st, boxed_int),
+  );
+  declared("type Box[a] = { it: a }");
+  /* a redefinition is a DIFFERENT definition, so nothing can go stale: the name
+     moves, the old type keeps whatever notation still names it */
+  declared("type Box[a] = { it: Bool }");
+  Alcotest.(check(bool))(
+    "redefining the name gives a different synonym",
+    false,
+    Hash.equal(box_h, unwrap_opt(Namespace.resolve(ns, "Box"))),
+  );
+  Alcotest.(check(bool))(
+    "so Box[Int] now means something else",
+    false,
+    Hash.equal(res_ty("Box[Int]"), boxed_int),
+  );
+  Alcotest.(check(bool))(
+    "and the old type does not claim the name",
+    false,
+    Pretty.ty(~ns, ~st, boxed_int) == "Box[Int]",
+  );
+  /* a synonym cannot be used bare — in type position the message says what to do */
+  Alcotest.(check(bool))(
+    "bare use is refused",
     true,
     switch (Parse.parse_ty("Box")) {
     | Error(_) => false
-    | Ok(t) =>
-      switch (Resolver.resolve_ty(~ns, ~st, t)) {
-      | Error(m) =>
-        /* the message names the fix */
-        String.length(m) > 0
-        && (
-          switch (String.index_opt(m, '[')) {
-          | Some(_) => true
-          | None => false
-          }
-        )
-      | Ok(_) => false
-      }
+    | Ok(t) => is_error(Resolver.resolve_ty(~ns, ~st, t))
     },
   );
-  /* a redefinition is probed with the old definition OUT of scope, so a synonym
-     can never come to refer to itself — which is why the expander needs no occurs
-     check and no depth limit */
+  /* nor in term position */
   Alcotest.(check(bool))(
-    "a self-referential redefinition is rejected",
+    "a synonym is not a term either",
+    true,
+    switch (Parse.parse_expr("Box")) {
+    | Error(_) => false
+    | Ok(e) => is_error(Resolver.resolve(~ctx=[], ~ns, ~st, e))
+    },
+  );
+  /* A body may not mention the name being declared. It could not loop even if it
+     did — the body is expanded before the name is bound, so `Box[a] = Box[a]` would
+     simply mean the old Box — but rejecting it keeps the error useful, because it is
+     almost always someone reaching for recursion, and `mu` is what they want. */
+  Alcotest.(check(bool))(
+    "a self-referential declaration is rejected",
     true,
     is_error(decl("type Box[a] = Box[a]")),
-  );
-  Alcotest.(check(bool))(
-    "and the old definition survives the rejection",
-    true,
-    Hash.equal(res_ty("Box[Int]"), res_ty("{ it: Int }")),
   );
   /* a zero-parameter synonym is just a type binding, and says so */
   Alcotest.(check(bool))(
@@ -2170,39 +2253,9 @@ let test_type_synonyms = () => {
     | Error(_) => true /* the grammar requires at least one */
     | Ok((name, params, body)) =>
       is_error(
-        Resolver.declare_synonym(~ns, ~st, ~mint=Some(ms), ~name, ~params, ~src="", body),
+        Resolver.declare_synonym(~ns, ~st, ~mint=Some(ms), ~name, ~params, body),
       )
     },
-  );
-  /* it is a namespace entity, not a definition: nothing is stored under the name */
-  Alcotest.(check(bool))(
-    "a synonym binds no hash",
-    true,
-    Namespace.resolve(ns, "Box") == None,
-  );
-  /* ---- the memo must not outlive the meaning it recorded ----
-
-     Notation is memoized by NAME (a synonym has no hash to key on), so a
-     redefinition makes every entry under that name a lie: printing would emit
-     text that re-parses to a DIFFERENT type. A (re)definition therefore forgets
-     its own entries, and the affected types go back to printing their expansion. */
-  let old_box = res_ty("Box[Int]");
-  Alcotest.(check(string))(
-    "before: prints as the notation",
-    "Box[Int]",
-    Pretty.ty(~ns, ~st, old_box),
-  );
-  unwrap(decl("type Box[a] = { it: Bool }"));
-  Alcotest.(check(bool))(
-    "after a redefinition, the old type no longer claims the name",
-    false,
-    Pretty.ty(~ns, ~st, old_box) == "Box[Int]",
-  );
-  /* and the name now means the new thing, which is a different type */
-  Alcotest.(check(bool))(
-    "Box[Int] is now a different type entirely",
-    false,
-    Hash.equal(res_ty("Box[Int]"), old_box),
   );
   ignore(res);
 };
@@ -2245,6 +2298,43 @@ let test_vocabulary_in_store = () => {
   | Some(Definition.Term(Node.TyLam(Node.TyLam(Node.Lam(_, Node.Fix(_, _)))))) => ()
   | _ => Alcotest.fail("Ui.map should be /\\a. /\\b. \\f. fix …")
   };
+  /* The vocabulary's own declaration prints and re-declares. This is where the
+     degenerate case bites: `Ui`'s body, read under its own parameter, IS `Ui[t]` —
+     and every constructor's type has already memoized that hash, so without
+     suppressing notation at the root the declaration would print `type Ui[t] =
+     Ui[t]` and re-parse to something else entirely. */
+  let ui_syn =
+    switch (Store.find_synonym(st, unwrap_opt(Namespace.resolve(ns, "Ui")))) {
+    | Some(sy) => sy
+    | None => Alcotest.fail("Ui is not a stored synonym")
+    };
+  let decl_text = Pretty.synonym(~ns, ~st, ~name="Ui", ui_syn);
+  Alcotest.(check(bool))(
+    "a synonym's declaration does not print as itself: " ++ decl_text,
+    false,
+    decl_text == "type Ui[t] = Ui[t]",
+  );
+  switch (Parse.parse_ty_decl(decl_text)) {
+  | Error(m) => Alcotest.fail("Ui's declaration does not re-parse: " ++ m)
+  | Ok((_, ps, b)) =>
+    Alcotest.(check(bool))(
+      "and re-declares the same definition",
+      true,
+      Hash.equal(
+        unwrap(
+          Resolver.declare_synonym(
+            ~ns,
+            ~st,
+            ~mint=Some(ms),
+            ~name="UiAgain",
+            ~params=ps,
+            b,
+          ),
+        ),
+        unwrap_opt(Namespace.resolve(ns, "Ui")),
+      ),
+    )
+  };
   /* a tree builds, evaluates, and decodes */
   let tree =
     unwrap(
@@ -2270,15 +2360,9 @@ let test_vocabulary_in_store = () => {
     switch (Parse.parse_ty_decl(src)) {
     | Error(m) => Alcotest.fail("decl parse: " ++ m)
     | Ok((name, params, body)) =>
-      unwrap(
-        Resolver.declare_synonym(
-          ~ns,
-          ~st,
-          ~mint=Some(ms),
-          ~name,
-          ~params,
-          ~src,
-          body,
+      ignore(
+        unwrap(
+          Resolver.declare_synonym(~ns, ~st, ~mint=Some(ms), ~name, ~params, body),
         ),
       )
     };

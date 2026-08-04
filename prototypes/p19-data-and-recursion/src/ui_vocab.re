@@ -29,9 +29,11 @@
       the constructor's own type. That is the honest price of the move.
 
    3. **What did NOT need to change.** The substrate never gained a kind system.
-      `Ui[m]` is a parameterized type SYNONYM, expanded before anything is hashed
-      (see `Namespace.syns`), so no type ever has kind `* -> *`. That was the one
-      missing piece p19 found, and it is notation rather than type theory.
+      `Ui[m]` is a parameterized type SYNONYM: a definition holding an arity and a
+      body whose free type variables are its parameters (`syn.re`), expanded by
+      substitution before anything else is hashed. So no type ever has kind
+      `* -> *`. That was the one missing piece p19 found, and it is notation rather
+      than type theory.
 
    The `uswatch` payload is `{ r: Int, g: Int, b: Int }`, which is structurally the
    same type as the demo's `Paint.Color`. Nothing arranges that and nothing depends
@@ -157,15 +159,8 @@ let declare_syn =
     (~st: Store.t, ~ns: Namespace.t, ~mint: Mint.source, src: string)
     : result(unit, string) => {
   let* (name, params, body) = Parse.parse_ty_decl(src);
-  Resolver.declare_synonym(
-    ~ns,
-    ~st,
-    ~mint=Some(mint),
-    ~name,
-    ~params,
-    ~src,
-    body,
-  );
+  let* _ = Resolver.declare_synonym(~ns, ~st, ~mint=Some(mint), ~name, ~params, body);
+  Ok();
 };
 
 /* Bind `name : ann = expr`, checking the annotation against the synthesized type.

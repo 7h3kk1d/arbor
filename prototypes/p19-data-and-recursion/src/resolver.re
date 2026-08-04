@@ -77,16 +77,18 @@ let dup_names = (names: list(string)): option(string) => {
 };
 
 /* A parameterized synonym used bare, e.g. `Ui` where `Ui[Int]` was meant. Worth a
-   specific message: the name IS bound, just not to a type of kind *. */
-let needs_args = (name: string, params: list(string)): string =>
+   specific message: the name IS bound — to a definition — just not to anything of
+   kind `*`. Parameter names are not stored (they are binder names like any other),
+   so the hint is written with the arity. */
+let needs_args = (name: string, arity: int): string =>
   "'"
   ++ name
   ++ "' is a parameterized type synonym; supply "
-  ++ string_of_int(List.length(params))
+  ++ string_of_int(arity)
   ++ " argument(s), e.g. "
   ++ name
   ++ "["
-  ++ String.concat(", ", List.map(_ => "Int", params))
+  ++ String.concat(", ", List.init(arity, _ => "Int"))
   ++ "]";
 
 /* `tvs` is the type-variable context (innermost first), pushed by `forall`/`/\`
@@ -121,19 +123,12 @@ let rec resolve_ty =
   | Surface_ty.List(elem) =>
     let* eh = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, elem);
     Ok(Store.ingest_type(st, Tnode.List(eh)));
-  /* A parameterized type synonym applied: `Ui[A, B]`. Expansion needs no new
-     substitution machinery, because `mtypes` already means precisely "this
-     surface name stands for an already-resolved type hash, recorded with the
-     tvs-depth at which it was resolved".
-
-     Two scoping details that matter:
-     - the ARGUMENTS resolve in the caller's scope (they may mention the caller's
-       type variables);
-     - the BODY resolves with `~tvs=[]`, so a synonym can never capture a
-       caller's type variable. Recording each parameter at depth 0 then makes
-       `find_mtype`'s existing shift do the right thing: an argument mentioning
-       the caller's `TVar(k)` is shifted past however many binders the body
-       introduces around the use site. */
+  /* A parameterized type synonym applied: `Ui[A, B]`. The arguments resolve in the
+     caller's scope (they may mention its type variables) and are then substituted
+     into the synonym's stored body, which is a type whose free `TVar`s are its
+     parameters. Capture is impossible for the same reason it is impossible in a
+     `Forall` instantiation: `retarget` shifts each argument past whatever binders
+     it is carried under. */
   | Surface_ty.App(name, args) =>
     let rec go = (acc, as_) =>
       switch (as_) {
@@ -246,20 +241,18 @@ let rec resolve_ty =
           Ok(Typecheck.shift_ty(env, d, 0, h));
         };
       | None =>
-        switch (Namespace.find_synonym(ns, name)) {
-        | Some({Namespace.params, _}) => Error(needs_args(name, params))
-        | None =>
-          switch (Namespace.resolve(ns, name)) {
-          | None => Error("unbound type name: " ++ name)
-          | Some(h) =>
-            switch (Store.find(st, h)) {
-            | Some(Definition.Type(_)) => Ok(h)
-            | Some(Definition.Term(_)) =>
-              Error("'" ++ name ++ "' is a term, not a type")
-            | Some(Definition.Label(_)) =>
-              Error("'" ++ name ++ "' is a label, not a type")
-            | None => Error("dangling type binding: " ++ name)
-            }
+        switch (Namespace.resolve(ns, name)) {
+        | None => Error("unbound type name: " ++ name)
+        | Some(h) =>
+          switch (Store.find(st, h)) {
+          | Some(Definition.Type(_)) => Ok(h)
+          | Some(Definition.Term(_)) =>
+            Error("'" ++ name ++ "' is a term, not a type")
+          | Some(Definition.Label(_)) =>
+            Error("'" ++ name ++ "' is a label, not a type")
+          | Some(Definition.Synonym({Syn.arity, _})) =>
+            Error(needs_args(name, arity))
+          | None => Error("dangling type binding: " ++ name)
           }
         }
       }
@@ -271,40 +264,58 @@ let rec resolve_ty =
    surface syntax — the rich-editor protocol asks for `Ui[model]` where `model` is
    whatever type it read off a provider's sig.
 
-   The result is recorded in the namespace's expansion memo, which is the only
-   thing that lets a printer say `Ui[Colour]` again: the expansion's bytes carry
-   no trace of the notation that produced them. */
+   The expansion itself needs no new machinery: a synonym's body is a type whose
+   free `TVar`s are its parameters, which is precisely the telescope `retarget`
+   already substitutes into for ascription and open. `drop` is the arity, `lift` is
+   0 (a synonym body has no enclosing binders), and `ws` is the arguments indexed by
+   TVar — so `ws[0]` is the LAST parameter, matching the innermost-binder
+   convention.
+
+   The result is recorded in the namespace's expansion memo, keyed by the synonym's
+   hash, which is the only thing that lets a printer say `Ui[Colour]` again: the
+   expansion's bytes carry no trace of the notation that produced them. */
 and expand_synonym =
     (
       ~ns: Namespace.t,
       ~st: Store.t,
-      ~mint: option(Mint.source)=None,
+      ~mint as _: option(Mint.source)=None,
       ~name: string,
       args: list(Hash.t),
     )
     : result(Hash.t, string) =>
-  switch (Namespace.find_synonym(ns, name)) {
-  | None =>
-    Error(
-      "'"
-      ++ name
-      ++ "' is not a parameterized type synonym (nothing to apply arguments to)",
-    )
-  | Some({Namespace.params, body, _}) =>
-    if (List.length(params) != List.length(args)) {
+  switch (Namespace.resolve(ns, name)) {
+  | None => Error("unbound type synonym: " ++ name)
+  | Some(syn_h) =>
+    switch (Store.find_synonym(st, syn_h)) {
+    | None =>
       Error(
-        "type synonym '"
+        "'"
         ++ name
-        ++ "' takes "
-        ++ string_of_int(List.length(params))
-        ++ " argument(s), given "
-        ++ string_of_int(List.length(args)),
-      );
-    } else {
-      let binds = List.map2((p, a) => (p, a, 0), params, args);
-      let* h = resolve_ty(~ns, ~st, ~tvs=[], ~mint, ~mtypes=binds, body);
-      Namespace.record_expansion(ns, h, name, args);
-      Ok(h);
+        ++ "' is not a parameterized type synonym (nothing to apply arguments to)",
+      )
+    | Some({Syn.arity, body}) =>
+      if (arity != List.length(args)) {
+        Error(
+          "type synonym '"
+          ++ name
+          ++ "' takes "
+          ++ string_of_int(arity)
+          ++ " argument(s), given "
+          ++ string_of_int(List.length(args)),
+        );
+      } else {
+        let env = Store.build_env(st);
+        let h =
+          Typecheck.retarget(
+            env,
+            ~ws=Array.of_list(List.rev(args)),
+            ~drop=arity,
+            ~lift=0,
+            body,
+          );
+        Namespace.record_expansion(ns, h, syn_h, args);
+        Ok(h);
+      }
     }
   };
 
@@ -337,19 +348,20 @@ let rec mentions_ty = (name: string, s: Surface_ty.t): bool =>
     )
   };
 
-/* Declare `name[params] = body`.
+/* Declare `name[params] = body`, as an ordinary content-addressed definition.
 
-   Validation and label-minting are the same act: resolve the body once with every
-   parameter standing for `Int`. Any argument would do — types have no kinds here,
-   so a body that resolves for one resolves for all — and doing it eagerly means a
-   typo in a vocabulary declaration is reported at the declaration rather than at
-   the first use, and a `variant { … }` in the body mints its tags there (the
-   declaration is the mint site, as for every other type declaration).
+   The body is resolved ONCE, here, under the parameters as type variables — so it
+   is a stored type whose free `TVar`s are the parameters, the labels it declares
+   are minted at the declaration (a declaration is a mint site, as for every other
+   type declaration), and a use site never re-resolves anything. The synonym is
+   then ingested and the name bound with `rebind`, like a term or a type: several
+   names may denote one synonym, and renaming is rebinding.
 
-   A redefinition is probed with the OLD definition out of scope, so `A[x] = A[x]`
-   is rejected instead of quietly becoming a synonym that expands forever. With
-   that, declare-before-use makes expansion cycles unrepresentable rather than
-   merely detected — there is no occurs check anywhere in the expander. */
+   Cycles cannot arise, and now for a structural reason rather than a procedural
+   one: the body is fully expanded before the name is bound, so there is no textual
+   expansion left to loop. A body that mentions the name being declared is still
+   rejected, but only to keep the error useful — it is almost always someone
+   reaching for recursion, and `mu` is what they want. */
 let declare_synonym =
     (
       ~ns: Namespace.t,
@@ -357,49 +369,33 @@ let declare_synonym =
       ~mint: option(Mint.source)=None,
       ~name: string,
       ~params: list(string),
-      ~src: string,
       body: Surface_ty.t,
     )
-    : result(unit, string) =>
+    : result(Hash.t, string) =>
   if (params == []) {
     Error(
       "a type synonym needs at least one parameter (a plain type is an ordinary binding)",
     );
+  } else if (mentions_ty(name, body)) {
+    Error(
+      "type synonym '"
+      ++ name
+      ++ "' cannot refer to itself: its body is expanded before the name is bound,"
+      ++ " so there is nothing to take a fixpoint of. Use `mu` for a recursive type.",
+    );
   } else {
     switch (dup_names(params)) {
     | Some(p) => Error("type synonym: duplicate parameter '" ++ p ++ "'")
-    | None when mentions_ty(name, body) =>
-      Error(
-        "type synonym '"
-        ++ name
-        ++ "' cannot refer to itself: expansion is textual, so there is nothing to"
-        ++ " take a fixpoint of. Use `mu` for a recursive type.",
-      )
     | None =>
-      let previous = Namespace.find_synonym(ns, name);
-      Namespace.undefine_synonym(ns, ~name);
-      let ints = List.map(_ => Store.int_type(st), params);
-      let probe = List.map2((p, a) => (p, a, 0), params, ints);
-      let define = () =>
-        try(Ok(Namespace.define_synonym(ns, ~name, ~params, ~src, body))) {
-        | Namespace.Name_reserved(n) => Error("reserved name: " ++ n)
-        };
-      switch (resolve_ty(~ns, ~st, ~tvs=[], ~mint, ~mtypes=probe, body)) {
-      | Error(e) =>
-        switch (previous) {
-        | Some({Namespace.params, body, src}) =>
-          Namespace.define_synonym(ns, ~name, ~params, ~src, body)
-        | None => ()
-        };
-        Error(e);
-      | Ok(h) =>
-        let r = define();
-        /* the probe IS an expansion of `name[Int, …]`, so record it — `Ui[Int]`
-           then prints as notation without anyone having written it. AFTER
-           `define`, which forgets this name's old entries (and would otherwise
-           forget the one just recorded). */
-        Namespace.record_expansion(ns, h, name, ints);
-        r;
+      /* parameters as a telescope: declaration position p is TVar(arity-1-p), so
+         the LAST parameter is innermost, exactly as nested Foralls read */
+      let* body_h =
+        resolve_ty(~ns, ~st, ~tvs=List.rev(params), ~mint, ~mtypes=[], body);
+      let syn_h =
+        Store.ingest_synonym(st, Syn.create(~arity=List.length(params), body_h));
+      switch (Namespace.rebind(ns, ~name, syn_h)) {
+      | () => Ok(syn_h)
+      | exception (Namespace.Name_reserved(n)) => Error("reserved name: " ++ n)
       };
     };
   };
@@ -480,21 +476,18 @@ let rec resolve =
       switch (as_local_projection) {
       | Some(r) => r
       | None =>
-        switch (Namespace.find_synonym(ns, name)) {
-        | Some({Namespace.params, _}) =>
-          Error(needs_args(name, params) ++ " — and in type position")
-        | None =>
-          switch (Namespace.resolve(ns, name)) {
-          | None => Error("unbound name: " ++ name)
-          | Some(h) =>
-            switch (Store.find(st, h)) {
-            | Some(Definition.Term(_)) => Ok(Node.Ref(h))
-            | Some(Definition.Type(_)) =>
-              Error("'" ++ name ++ "' is a type, not a term")
-            | Some(Definition.Label(_)) =>
-              Error("'" ++ name ++ "' is a label, not a term")
-            | None => Error("dangling binding: " ++ name)
-            }
+        switch (Namespace.resolve(ns, name)) {
+        | None => Error("unbound name: " ++ name)
+        | Some(h) =>
+          switch (Store.find(st, h)) {
+          | Some(Definition.Term(_)) => Ok(Node.Ref(h))
+          | Some(Definition.Type(_)) =>
+            Error("'" ++ name ++ "' is a type, not a term")
+          | Some(Definition.Label(_)) =>
+            Error("'" ++ name ++ "' is a label, not a term")
+          | Some(Definition.Synonym(_)) =>
+            Error("'" ++ name ++ "' is a type synonym, not a term")
+          | None => Error("dangling binding: " ++ name)
           }
         }
       };

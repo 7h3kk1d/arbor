@@ -59,6 +59,26 @@ let ingest_label = (st: t, l: Label.t): Hash.t => {
   h;
 };
 
+/* p19: a parameterized type synonym. Content-addressed like everything else, so
+   two identical abbreviations ARE one definition and the namespace can hold
+   several names for it. Nothing is type-checked here: a synonym's body was
+   already checked when it was resolved (it is an ordinary type), and a synonym
+   itself has no type. */
+let ingest_synonym = (st: t, s: Syn.t): Hash.t => {
+  let d = Definition.Synonym(s);
+  let h = Definition.hash(d);
+  if (!Hashtbl.mem(st.defs, h)) {
+    Hashtbl.replace(st.defs, h, d);
+  };
+  h;
+};
+
+let find_synonym = (st: t, h: Hash.t): option(Syn.t) =>
+  switch (Hashtbl.find_opt(st.defs, h)) {
+  | Some(Definition.Synonym(s)) => Some(s)
+  | _ => None
+  };
+
 let type_of = (st: t, h: Hash.t): option(Hash.t) => Hashtbl.find_opt(st.tyof, h);
 
 let int_type = (st: t): Hash.t => st.int_h;
@@ -73,6 +93,14 @@ let build_env = (st: t): Typecheck.env => {
       raise(Typecheck.Type_error("expected a type, got a term: " ++ Hash.short(h)))
     | Some(Definition.Label(_)) =>
       raise(Typecheck.Type_error("expected a type, got a label: " ++ Hash.short(h)))
+    | Some(Definition.Synonym(_)) =>
+      /* a synonym is an abbreviation, not a type: it can only appear applied, and
+         the resolver expands it before anything reaches the checker */
+      raise(
+        Typecheck.Type_error(
+          "expected a type, got a type synonym: " ++ Hash.short(h),
+        ),
+      )
     | None => raise(Typecheck.Type_error("unknown type: " ++ Hash.short(h)))
     },
   mk_type: tn => register_type(st.defs, tn),

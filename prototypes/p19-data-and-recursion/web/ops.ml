@@ -71,17 +71,17 @@ let create_type ~(s : Substrate.t) ~(name : string) ~(body : string)
     | Ok (sname, params, sbody) when not abstract -> (
         match
           Resolver.declare_synonym ~ns:s.ns ~st:s.store ~mint:(Some s.mint_src)
-            ~name:sname ~params ~src:("type " ^ String.strip name ^ " = " ^ String.strip body)
-            sbody
+            ~name:sname ~params sbody
         with
         | Error e -> (State.Err e, None)
-        | Ok () ->
+        | Ok h ->
             ( State.Info
-                (Printf.sprintf
-                   "type synonym %s[%s] — expanded at every use; no definition is stored \
-                    under this name"
-                   sname
-                   (String.concat ~sep:", " params)),
+                (match Store.find_synonym s.store h with
+                 | Some syn ->
+                     Printf.sprintf "%s  %s"
+                       (Pretty.synonym ~ns:s.ns ~st:s.store ~name:sname syn)
+                       (Hash.short h)
+                 | None -> Printf.sprintf "type synonym %s" sname),
               None ))
     | Ok _ ->
         ( State.Err "a parameterized type synonym cannot be made abstract", None )
@@ -214,6 +214,10 @@ let source_text (s : Substrate.t) (h : Hash.t) : string option =
   match Store.find s.store h with
   | Some (Definition.Term node) -> Some (Pretty.term ~ns:s.ns ~st:s.store node)
   | Some (Definition.Type _) -> Some (Pretty.ty ~ns:s.ns ~st:s.store h)
+  (* p19: a synonym's source form is its BODY, printed under its parameters; the
+     caller pairs it with `Pretty.synonym_header` in the name box, which is the
+     gesture that declares one. *)
+  | Some (Definition.Synonym syn) -> Some (Pretty.synonym_body ~ns:s.ns ~st:s.store syn)
   | Some (Definition.Label _) | None -> None
 
 (* The compatible editors for the selected term: type-directed dispatch. Several

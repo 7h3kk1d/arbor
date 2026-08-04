@@ -226,6 +226,8 @@ and eval_ref = (~fuel: budget, st: Store.t, h: Hash.t): value =>
   | Some(Definition.Term(node)) => eval(~fuel, st, [], node)
   | Some(Definition.Type(_)) => raise(Stuck("reference to a type in term position"))
   | Some(Definition.Label(_)) => raise(Stuck("reference to a label in term position"))
+  | Some(Definition.Synonym(_)) =>
+    raise(Stuck("reference to a type synonym in term position"))
   | None => raise(Stuck("dangling reference"))
   }
 

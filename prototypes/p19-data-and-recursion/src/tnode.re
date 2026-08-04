@@ -45,8 +45,8 @@ type t =
   | Sig(list((Hash.t, sig_comp)))
   /* p18's `Widget(m)` was retired in p19. A GUI's type is now a stored
      definition — `Ui[m] = mu w. variant { … }`, spelled with the parameterized
-     type synonym in `Namespace.syns` — so the type language has no widget
-     constructor and the vocabulary is extensible without touching this file.
+     type synonym (a `Definition.Synonym`; see `syn.re`) — so the type language has
+     no widget constructor and the vocabulary is extensible without touching this file.
      Tag 0x1c is retired, not reused. See `src/ui_vocab.re`. */
   /* p19: text. A primitive base type like Int/Bool — needed before a GUI can
      render any words at all (captions, field labels, table headers). */

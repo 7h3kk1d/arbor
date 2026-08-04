@@ -37,10 +37,12 @@ Added:
   *host* stack ran out first).
 - **Record update** `{ e with x = v }` — pure sugar, resolved into a `Let` plus a
   full record literal, so it is hash-identical to writing the literal by hand.
-- **Parameterized type synonyms** — `Namespace.syns` + `Namespace.expansions`,
-  `Resolver.expand_synonym` / `declare_synonym`, `Surface_ty.App`, a
-  `main_ty_decl` parser entry (`type Ui[m] = …`), the REPL's `:type` and the web
-  type form.
+- **Parameterized type synonyms** as a fourth definition sort — `Definition.Synonym`
+  (`syn.re`, sort byte `'S'`) holding `{arity, body}` with the parameters as free
+  `TVar`s, `Store.ingest_synonym`, `Resolver.declare_synonym` / `expand_synonym`,
+  `Surface_ty.App`, a `main_ty_decl` parser entry (`type Ui[m] = …`), the REPL's
+  `:type`, the web type form, and `Namespace.expansions` (the notation memo, keyed
+  by the synonym's hash). Expansion reuses `Typecheck.retarget` unchanged.
 - **`src/ui_vocab.re`** — the widget vocabulary as *stored definitions*, plus a
   host-side `decode` over ordinary values.
 - **`src/demo_editors.ml`** — the seeded rich-editor demo content, moved out of
@@ -117,24 +119,43 @@ That is the same relationship `Prim(Add)` has to the host's arithmetic. The clai
 "the vocabulary is user-definable" is true; the claim "pixels are user-definable"
 is not, and the placeholder is where the difference shows.
 
-**4. Notation is what content addressing forgets.** A stored type carries no trace
-of the synonym that produced it, so `Pretty.ty` folds `Ui[Colour]` back only from
-`Namespace.expansions` — a session-local memo of expansions the *resolver*
-performed. A type that arrived by instantiating a `forall` (the checker's `TyApp`
-substitution) has no entry and prints as its nine-armed unrolling. Writing the
-notation once — which declaring a provider sig does — is enough in practice, and
-the memo being a cache rather than storage is the honest shape.
+**4. Notation is forgotten only if you decline to address it.** This finding was
+first written as "notation is what content addressing forgets", and that was too
+strong — the correction is the more interesting version.
 
-**5. Declare-before-use makes expansion cycles unrepresentable.** All the work is
-at declaration: `declare_synonym` rejects a body that mentions the name being
-declared (with a message pointing at `mu`, which is what the user wanted), then
-validates the body by resolving it once with every parameter standing for `Int` —
-with the *old* definition of that name out of scope, so a redefinition cannot sneak
-a self-reference through. That same resolution mints the labels the body declares (a
-declaration is a mint site, as for every other type declaration) and rejects a
-reference to a synonym that does not exist yet, which is what rules out indirect
-cycles. The expander is therefore a plain substitution: no occurs check, no depth
-limit.
+A *type* carries no trace of the synonym that produced it, so `Pretty.ty` needs
+`Namespace.expansions`: a session-local memo of expansions the resolver performed,
+which means a type that arrived by instantiating a `forall` (the checker's `TyApp`
+substitution) prints as its full unrolling until someone writes the notation once
+(declaring a provider sig does). That part stands.
+
+But the *abbreviation* is addressable, and separating the two is the whole insight.
+Hashing the type **function** would need F-omega — a type-level lambda, kinds,
+type-level beta. Hashing the **abbreviation** needs an arity and a body with free
+type variables, both of which the type language already had; expansion is
+substitution, and `Typecheck.retarget` (written for ascription and open) does it
+unchanged. So a synonym is a definition: it has a hash, several names may denote it,
+renaming is rebinding, and the memo keys by the hash rather than by a string — which
+is what makes it incapable of lying. What content addressing forgets is the *names*
+— of the synonym and of its parameters — exactly as it forgets every other binder
+name. See `decisions.md`, "A synonym is a content-addressed definition".
+
+Two consequences worth keeping in view. `type Ui[m]` and `type Ui[model]` are the
+same definition, since parameter names are binder names. And a synonym's body, read
+under its own parameters, *is* that synonym applied to its own parameters — so the
+memo folds it back and a declaration prints as `type Ui[t] = Ui[t]` unless notation
+is suppressed at the root of a body print. That degeneracy is inherent, not a bug in
+the memo.
+
+**5. Expansion cycles are unrepresentable, structurally.** A synonym's body is
+resolved once, at declaration, and stored — so by the time the name is bound there
+is no textual expansion left to loop, and the expander is a plain substitution with
+no occurs check and no depth limit. Resolving the body eagerly also mints the labels
+it declares (a declaration is a mint site, as for every other type declaration). A
+body that mentions the name being declared is still rejected, but only to keep the
+error useful: it could not loop either way (it would simply mean the previous
+definition of that name), and it is almost always someone reaching for recursion,
+which is what `mu` is for.
 
 **6. Isorecursive because content addressing chose it.** An *equirecursive* type is
 a cyclic graph: you cannot hash a cycle without first computing a fixpoint, nor

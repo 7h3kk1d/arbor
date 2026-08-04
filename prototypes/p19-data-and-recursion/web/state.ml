@@ -11,12 +11,15 @@ type kind =
 [@@deriving sexp, equal]
 
 (* Which definition sorts the browser shows. [`All] is the default; the others
-   keep only bindings whose definition is of that sort. *)
+   keep only bindings whose definition is of that sort. p19's synonyms are a sort
+   like the rest — they have hashes and namespace names, so they belong here rather
+   than in a section of their own. *)
 type sort_filter =
   [ `All
   | `Terms
   | `Types
   | `Labels
+  | `Syns
   ]
 [@@deriving sexp, equal]
 
@@ -71,7 +74,7 @@ type t = {
   selected : string option;  (* hash shown in the detail pane *)
   collapsed : string list;  (* namespace section path-prefixes collapsed in the browser *)
   ns_filter : string;  (* substring filter over the whole namespace *)
-  sort_filter : sort_filter;  (* definition-sort filter (terms / types / labels) *)
+  sort_filter : sort_filter;  (* definition-sort filter (terms / types / labels / synonyms) *)
   ty_name : string;
   ty_body : string;
   ty_abstract : bool;

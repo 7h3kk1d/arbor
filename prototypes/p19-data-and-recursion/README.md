@@ -21,11 +21,12 @@ fifteen lines of `fix` + `unfold` + `case` + `fold`, which is to say the widget
 interpreter's one interesting job now lives in the store.
 
 What made it possible was smaller than expected and different in kind. Not
-higher-kinded quantification (`forall m. mu w. …` was already accepted) but a
-**parameterized type synonym** — the ability to write `Ui[m]`. It is notation:
-expanded before anything is hashed, so nothing acquires kind `* -> *`, there is no
-kind judgment and no type-level beta. `Ui[Colour]` and its expansion are literally
-the same definition.
+higher-kinded quantification (`forall m. mu w. …` was already accepted) but the
+ability to *name* a parameterized type — to write `Ui[m]`. Expansion happens at
+resolution, so `Ui[Colour]` and its expansion are literally the same type and
+nothing acquires kind `* -> *`; there is no kind judgment and no type-level beta.
+The abbreviation itself is a definition with a hash, which is what gives it aliases,
+renames, and a notation memo that cannot go stale.
 
 What is left in the host is one **decoder** (`Ui_vocab.decode`) and one
 **renderer** (`web/widget_view.ml`, ~200 lines of "what a slider looks like"). A
@@ -50,9 +51,14 @@ evaluates, and maps through `Ui.map` before any interface has heard of it.
 - **`{ e with x = v }`** record update, pure sugar resolved into a `Let` plus a
   full literal, so it is hash-identical to writing the literal by hand.
 - **Parameterized type synonyms** (`type Ui[m] = …`, REPL `:type Ui[m] = …`, or a
-  bracketed name in the web type form). Declare-before-use makes expansion cycles
-  unrepresentable rather than merely detected; a redefinition is validated with
-  the old definition out of scope, so `A[x] = A[x]` is rejected.
+  bracketed name in the web type form) — a fourth **definition sort**, holding an
+  arity plus a body whose free type variables are its parameters. It has a hash, so
+  it binds like anything else: two identical declarations are ONE definition with
+  two names, renaming is rebinding, and expansion is `Typecheck.retarget` — the
+  parallel telescope substitution ascription and open already used. Hashing the
+  *abbreviation* needs none of the F-omega machinery hashing the type *function*
+  would; nothing acquires kind `* -> *`, and a synonym is still not a type (bare
+  use is an error that tells you to supply arguments).
 
 ### The table editor
 
@@ -78,11 +84,14 @@ demo.
 
 Every constructor use now carries an explicit type argument —
 `Ui.slider [Paint.Color] m#r h` where p18 wrote `@slider m#r h` — because arbor
-has no inference. And a synonym is **not recoverable from a stored type**: the
-printer folds `Ui[Colour]` back only from a session-local memo of expansions the
-resolver performed (`Namespace.expansions`), so a type that arrived by
-instantiation rather than by resolution prints in full. Abbreviations are
-notation, and notation is exactly what content addressing forgets.
+has no inference. And notation is only half-recoverable: a *type* keeps no trace of
+the synonym that produced it, so the printer folds `Ui[Colour]` back from a
+session-local memo of expansions the resolver performed (`Namespace.expansions`),
+and a type that arrived by instantiating a `forall` prints in full until the
+notation is written once. The *abbreviation* is addressed, though, so the memo keys
+by its hash and cannot go stale, and what content addressing forgets here is what it
+forgets everywhere: the names — of the synonym and of its parameters, so
+`type Ui[m]` and `type Ui[model]` are the same definition.
 
 ## Inherited: rich editors (p18)
 
@@ -296,10 +305,14 @@ Known limits (recorded in the scope doc):
   error instead. That is the honest signal rather than a silent wrong answer.
   (p19 made this strictly easier: the widget forms that needed special printing
   are gone.)
-- **p19: a type synonym is notation, and notation is not stored.** The printer
-  folds `Ui[Colour]` back only for expansions the resolver performed this session;
-  a type that arrived by instantiating a `forall` prints in full. Writing the
-  notation once — which declaring a provider sig does — is enough.
+- **p19: a type keeps no trace of the notation that produced it.** The printer folds
+  `Ui[Colour]` back only for expansions the resolver performed this session; a type
+  that arrived by instantiating a `forall` prints in full. Writing the notation once
+  — which declaring a provider sig does — is enough. (The *synonym* is addressed, so
+  the memo cannot go stale; it is only ever incomplete.)
+- **p19: a synonym's parameter names are not kept.** They are binder names, dropped
+  and regenerated like every other binder name here, so `type Ui[m]` and
+  `type Ui[model]` are one definition and `src` shows you the printer's names.
 - **p19: no inference, so every constructor use carries its type argument.**
   `Ui.slider [Paint.Color] …`. This is the visible cost of moving the vocabulary
   out of the substrate.
