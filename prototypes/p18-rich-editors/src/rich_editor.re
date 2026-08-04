@@ -85,7 +85,8 @@ let comp = (ns: Namespace.t, comps, name: string) =>
    marked definition on every render, and "not a provider" is an ordinary answer.
    The checks are real, though — a module with a `view` of the wrong shape is
    rejected here rather than blowing up later in the interface. */
-let inspect = (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
+let inspect_uncached =
+    (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
   let env = Store.build_env(st);
   let eq = (a, b) => Typecheck.equal_ty(env, [], a, b);
   let arrow = t =>
@@ -144,7 +145,37 @@ let inspect = (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
   };
 };
 
-/* Every registered provider, in namespace-name order for a stable UI listing. */
+/* `inspect` is memoized because the interface calls it a LOT: the browser asks
+   "is this a provider?" and "was this made by one?" for every visible row, so a
+   naive implementation ran ~640 inspections per render, each type-checking five
+   projection terms. That measured 125 ms natively and about a second under
+   js_of_ocaml — the editor lag this cache removes.
+
+   The key is (store id, definition hash), not the hash alone: a hash's type and
+   structure never change, but content addressing means the same definition has
+   the same hash in EVERY store, so a hash-only key would let a cache populated
+   against one store answer for another whose projection terms don't exist. The
+   remaining dependency is which labels the component names (`model`, `view`, …)
+   resolve to, so namespace-mutating gestures call `invalidate`. Renders never
+   mutate, so the cache survives exactly the traffic that matters. */
+let cache: Hashtbl.t((int, Hash.t), option(provider)) = Hashtbl.create(64);
+
+let invalidate = (): unit => Hashtbl.reset(cache);
+
+let inspect = (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
+  let key = (Store.id(st), h);
+  switch (Hashtbl.find_opt(cache, key)) {
+  | Some(r) => r
+  | None =>
+    let r = inspect_uncached(st, ns, h);
+    Hashtbl.replace(cache, key, r);
+    r;
+  };
+};
+
+/* Every registered provider, in namespace-name order for a stable UI listing.
+   Callers rendering many rows should compute this ONCE and pass it down rather
+   than calling it per row. */
 let all = (st: Store.t, ns: Namespace.t, att: Attachment.t): list(provider) =>
   Attachment.marked(att, ~aspect)
   |> List.filter_map(inspect(st, ns))

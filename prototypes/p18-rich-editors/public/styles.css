@@ -197,13 +197,17 @@ body {
   min-width: 2.2rem;
   text-align: right;
 }
+/* `flex: 0 0 auto` matters: a swatch is usually a child of `.w-col`, where the
+   main axis is the HEIGHT, so a growing flex-basis of 0 collapses the patch to
+   its borders. Only inside a row do swatches share the width (a gradient's
+   preview strip). */
 .w-swatch {
   height: 2.75rem;
-  min-width: 1.5rem;
-  flex: 1;
+  flex: 0 0 auto;
   border-radius: 4px;
   border: 1px solid var(--line);
 }
+.w-row > .w-swatch { flex: 1 1 0; min-width: 1.5rem; }
 
 .w-toggle { display: flex; }
 

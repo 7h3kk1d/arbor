@@ -173,9 +173,14 @@ let is_provider (s : Substrate.t) (h : Hash.t) : bool =
 (* Which registered editor produced this term, if any — a structural check on
    `App(Ref(expand), Ref(model))`, so it costs one pattern-match per provider.
    Distinct from [is_provider]: a provider is an editor, this is a term MADE by
-   one, and the browser badges them differently. *)
-let made_by (s : Substrate.t) (h : Hash.t) : Rich_editor.provider option =
-  List.find_map (Rich_editor.all s.store s.ns s.att) ~f:(fun p ->
+   one, and the browser badges them differently.
+
+   [providers] is passed in rather than looked up, because this runs once per
+   visible browser row: computing the provider list here made a render quadratic
+   in (rows x providers) and was the editor lag. Callers hoist it. *)
+let made_by ~(providers : Rich_editor.provider list) (s : Substrate.t) (h : Hash.t)
+    : Rich_editor.provider option =
+  List.find_map providers ~f:(fun p ->
       if Option.is_some (Rich_editor.provenance s.store p h) then Some p else None)
 
 (* The text a definition would be edited as. Terms and types pretty-print

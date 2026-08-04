@@ -12,7 +12,16 @@ module Action = struct
 end
 
 let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : State.t =
+  (* [bump] re-renders; [bump_ns] also drops the rich-editor memo. `inspect` is
+     cached per definition hash across renders, and the only thing that can
+     invalidate it is a NAMESPACE change (which labels the component names
+     resolve to) — so binding gestures use [bump_ns] and everything else, notably
+     the per-drag [Set_editor_model], stays warm. *)
   let bump (m : State.t) = { m with version = m.version + 1 } in
+  let bump_ns (m : State.t) =
+    Rich_editor.invalidate ();
+    bump m
+  in
   let s = Substrate.global in
   match a with
   | State.Toggle_open h ->
@@ -33,7 +42,7 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
   | State.Set_sort_filter f -> { m with sort_filter = f }
   | State.Unbind name ->
       Namespace.unbind s.ns ~name;
-      bump m
+      bump_ns m
   | State.Select h -> { m with selected = Some h }
   | State.Set_ty_name v -> { m with ty_name = v }
   | State.Set_ty_body v -> { m with ty_body = v }
@@ -45,14 +54,14 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
   | State.Set_sel_open_name v -> { m with sel_open_name = v }
   | State.Open_module ->
       let fb = Ops.open_module ~s ~name:m.work_name ~expr:m.work_expr in
-      bump { m with feedback = fb }
+      bump_ns { m with feedback = fb }
   | State.Open_selected ->
       let fb =
         match m.selected with
         | None -> State.Err "no definition selected"
         | Some h -> Ops.open_module_node ~s ~name:m.sel_open_name ~node:(Node.Ref h)
       in
-      bump { m with feedback = fb }
+      bump_ns { m with feedback = fb }
   | State.Toggle_test h ->
       let att = Substrate.global.att in
       if Attachment.has att ~aspect:"test" h then Attachment.unmark att ~aspect:"test" h
@@ -62,7 +71,7 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
       let fb =
         Ops.define ~s ~open_set:m.open_set ~name:m.work_name ~ty:m.work_ty ~expr:m.work_expr
       in
-      bump { m with feedback = fb }
+      bump_ns { m with feedback = fb }
   | State.Load_into_editor h -> (
       (* the text route into editing an existing definition: pretty-print it into
          the work area and prefill its name, so re-binding replaces it *)
@@ -100,7 +109,7 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
       | Some session ->
           let fb = Ops.commit_editor ~s ~session in
           let session = match fb with State.Bound _ -> None | _ -> Some session in
-          bump { m with feedback = fb; session })
+          bump_ns { m with feedback = fb; session })
   | State.Close_editor -> { m with session = None }
   | State.Create_type ->
       let fb, opened = Ops.create_type ~s ~name:m.ty_name ~body:m.ty_body ~abstract:m.ty_abstract in
@@ -109,7 +118,7 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
         | Some h when not (List.mem m.open_set h ~equal:String.equal) -> h :: m.open_set
         | _ -> m.open_set
       in
-      bump { m with feedback = fb; open_set }
+      bump_ns { m with feedback = fb; open_set }
 
 let component : Vdom.Node.t Bonsai.Computation.t =
   let%sub state_and_inject =

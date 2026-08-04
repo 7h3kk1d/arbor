@@ -168,3 +168,29 @@ confusing.
 **Not universal.** A `Seal` still has no surface syntax, so its source does not
 round-trip. The work area reports the parse failure, which is the honest signal;
 the button's tooltip says so.
+
+## 2026-08-04 — `Rich_editor.inspect` is memoized, keyed by (store id, hash)
+
+**Decision.** Cache `inspect` results in a module-level table keyed by
+`(Store.id st, hash)`. Namespace-mutating gestures call `Rich_editor.invalidate`;
+plain re-renders and per-drag model updates do not. Callers rendering many rows
+compute the provider list **once** and pass it down.
+
+**Why.** The interface asks "is this a provider?" and "was this made by one?" for
+every visible browser row, and the naive version recomputed the whole provider
+list per row — so a render performed ~640 inspections, each type-checking five
+projection terms. Measured: **125 ms natively, ~1.3 s per keystroke under
+js_of_ocaml**. After the fix the same work is 0.1 ms and a keystroke is 6.5 ms.
+
+**Why the store id is in the key.** Content addressing means the *same*
+definition has the *same* hash in every store, so a hash-only key let a cache
+populated against one store answer for another whose projection terms do not
+exist there. The test suite builds a fresh store per test and caught this
+immediately. This is a general hazard for any derived-data cache in a
+content-addressed system: the hash identifies the definition, not the world it
+lives in.
+
+**Cost.** `Store.t` gains a serial `id`, and the cache is global mutable state
+rather than owned by the substrate handle. Owning it explicitly (a cache value
+threaded through `inspect`/`all`/`compatible`) is cleaner and was skipped as
+invasive for a prototype.

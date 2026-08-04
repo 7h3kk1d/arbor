@@ -148,6 +148,28 @@ now keep their canonical syntax. With those fixed, all seven widget forms and
 every seeded definition probed round-trip to the **same hash**, which is a
 stronger property than merely re-parsing.
 
+**Derived-data caches need to know which store they describe.** Memoizing
+`Rich_editor.inspect` by hash alone was wrong, and the test suite caught it
+within a minute: content addressing means the same definition has the same hash
+in *every* store, so a cache populated against one store answered for another
+whose projection terms did not exist there. The key is `(store id, hash)`. This
+generalizes — the hash identifies the definition, not the world it lives in, so
+any cache of *derived* data in a content-addressed system has this hazard.
+
+**Interface cost is easy to make quadratic.** Type-directed dispatch asks a
+question per *row* ("is this a provider? was it made by one?") whose answer is
+computed from a *set* (all providers). Recomputing the set per row made a render
+~640 inspections deep, each type-checking five projections: 125 ms natively,
+~1.3 s per keystroke under js_of_ocaml. Hoisting the set and memoizing `inspect`
+brought that to 0.1 ms / 6.5 ms. Worth remembering that plural dispatch is
+cheap to *specify* and easy to make expensive to *render*.
+
+**Flex direction is load-bearing for the widget CSS.** A swatch sits in a `@col`
+most of the time, where the flex main axis is the *height*, so `flex: 1` (basis
+0) collapsed the colour patch to its borders — the GUI rendered with sliders and
+no colour. Row-sharing behaviour has to be scoped (`.w-row > .w-swatch`) rather
+than set on the widget itself.
+
 **Keywords are a namespace hazard.** Widget constructors were first lexed as bare
 `slider`/`swatch`/`row`/`col`, which silently stole exactly the identifiers a user
 wants for their own editors and fields — `swatch#view` stopped parsing. They now

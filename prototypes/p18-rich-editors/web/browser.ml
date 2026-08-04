@@ -23,7 +23,8 @@ let test_badge status =
    the `test` aspect, its live pass/fail badge — then the short hash, and (for an
    abstract type) the editing-context toggle. Compact so the row never wraps. *)
 let binding_controls ~(inject : State.action -> unit Vdom.Effect.t)
-    ~(open_set : string list) (h : Hash.t) : Vdom.Node.t list =
+    ~(open_set : string list) ~(providers : Rich_editor.provider list) (h : Hash.t) :
+    Vdom.Node.t list =
   let s = Substrate.global in
   let is_open = List.mem open_set h ~equal:String.equal in
   let is_test =
@@ -78,7 +79,7 @@ let binding_controls ~(inject : State.action -> unit Vdom.Effect.t)
           [ Vdom.Node.text "editor" ];
       ]
     else
-      match Ops.made_by s h with
+      match Ops.made_by ~providers s h with
       | None -> []
       | Some p ->
           let nm = Ops.display_name s p.def in
@@ -125,7 +126,7 @@ let row_classes ~(open_set : string list) ~(selected : string option) (h : Hash.
 
 (* A leaf binding (no children): the last path segment + its controls. *)
 let leaf_row ~(inject : State.action -> unit Vdom.Effect.t) ~(state : State.t)
-    ~(seg : string) (h : Hash.t) : Vdom.Node.t =
+    ~(providers : Rich_editor.provider list) ~(seg : string) (h : Hash.t) : Vdom.Node.t =
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.classes (row_classes ~open_set:state.open_set ~selected:state.selected h) ]
     (Vdom.Node.span
@@ -135,14 +136,14 @@ let leaf_row ~(inject : State.action -> unit Vdom.Effect.t) ~(state : State.t)
            Vdom.Attr.on_click (fun _ -> inject (State.Select h));
          ]
        [ Vdom.Node.text seg ]
-    :: binding_controls ~inject ~open_set:state.open_set h)
+    :: binding_controls ~inject ~open_set:state.open_set ~providers h)
 
 (* A section header: a collapse triangle + the segment. If the section path is
    itself a binding (e.g. an opened module Box that also has Box.t/Box.empty),
    the header doubles as that binding's row. *)
 let section_header ~(inject : State.action -> unit Vdom.Effect.t) ~(state : State.t)
-    ~(seg : string) ~(path : string) ~(collapsed : bool) ~(direct : Hash.t option) :
-    Vdom.Node.t =
+    ~(providers : Rich_editor.provider list) ~(seg : string) ~(path : string)
+    ~(collapsed : bool) ~(direct : Hash.t option) : Vdom.Node.t =
   let triangle =
     Vdom.Node.span
       ~attrs:
@@ -162,7 +163,7 @@ let section_header ~(inject : State.action -> unit Vdom.Effect.t) ~(state : Stat
                 Vdom.Attr.on_click (fun _ -> inject (State.Select h));
               ]
             [ Vdom.Node.text seg ],
-          binding_controls ~inject ~open_set:state.open_set h,
+          binding_controls ~inject ~open_set:state.open_set ~providers h,
           row_classes ~open_set:state.open_set ~selected:state.selected h )
     | None ->
         ( Vdom.Node.span
@@ -180,7 +181,8 @@ let section_header ~(inject : State.action -> unit Vdom.Effect.t) ~(state : Stat
 (* Render a level of the tree from entries given as (remaining_segments, hash).
    Entries are pre-sorted by full name so same-first-segment rows are adjacent. *)
 let rec render_nodes ~(inject : State.action -> unit Vdom.Effect.t) ~(state : State.t)
-    ~(prefix : string) (entries : (string list * Hash.t) list) : Vdom.Node.t list =
+    ~(providers : Rich_editor.provider list) ~(prefix : string)
+    (entries : (string list * Hash.t) list) : Vdom.Node.t list =
   List.group entries ~break:(fun (a, _) (b, _) ->
       not (String.equal (List.hd_exn a) (List.hd_exn b)))
   |> List.concat_map ~f:(fun group ->
@@ -195,13 +197,17 @@ let rec render_nodes ~(inject : State.action -> unit Vdom.Effect.t) ~(state : St
                match segs with _ :: (_ :: _ as rest) -> Some (rest, h) | _ -> None)
          in
          if List.is_empty children then
-           match direct with Some h -> [ leaf_row ~inject ~state ~seg h ] | None -> []
+           match direct with
+           | Some h -> [ leaf_row ~inject ~state ~providers ~seg h ]
+           | None -> []
          else
            (* honor the collapsed set even while filtering, so a section can be
               collapsed mid-filter (a filter narrows entries; it no longer forces
               every section open) *)
            let collapsed = List.mem state.collapsed path ~equal:String.equal in
-           let header = section_header ~inject ~state ~seg ~path ~collapsed ~direct in
+           let header =
+             section_header ~inject ~state ~providers ~seg ~path ~collapsed ~direct
+           in
            if collapsed then [ Vdom.Node.div ~attrs:[ Vdom.Attr.class_ "tree-node" ] [ header ] ]
            else
              [
@@ -211,7 +217,7 @@ let rec render_nodes ~(inject : State.action -> unit Vdom.Effect.t) ~(state : St
                    header;
                    Vdom.Node.div
                      ~attrs:[ Vdom.Attr.class_ "tree-children" ]
-                     (render_nodes ~inject ~state ~prefix:path children);
+                     (render_nodes ~inject ~state ~providers ~prefix:path children);
                  ];
              ])
 
@@ -257,6 +263,9 @@ let view ~(state : State.t Bonsai.Value.t)
   let%arr state = state and inject = inject in
   let s = Substrate.global in
   let _ = state.version in
+  (* ONCE per render, not once per row: every row asks whether it is an editor or
+     was made by one, and recomputing this list per row was the editor lag. *)
+  let providers = Rich_editor.all s.store s.ns s.att in
   let flt = String.strip state.ns_filter in
   let filtering =
     (not (String.is_empty flt)) || not (State.equal_sort_filter state.sort_filter `All)
@@ -342,7 +351,7 @@ let view ~(state : State.t Bonsai.Value.t)
         Vdom.Node.div ~attrs:[ Vdom.Attr.class_ "feedback-empty" ]
           [ Vdom.Node.text (if filtering then "(no matches)" else "(empty)") ];
       ]
-    else render_nodes ~inject ~state ~prefix:"" entries
+    else render_nodes ~inject ~state ~providers ~prefix:"" entries
   in
   (* the unnamed section: no names, so rows are labeled by short hash *)
   let unnamed_section =
@@ -360,7 +369,7 @@ let view ~(state : State.t Bonsai.Value.t)
                      else ""));
              ]
           :: List.map unnamed ~f:(fun (h, _) ->
-                 leaf_row ~inject ~state ~seg:(Hash.short h) h)
+                 leaf_row ~inject ~state ~providers ~seg:(Hash.short h) h)
           @ (if dropped > 0 then
                [
                  Vdom.Node.div

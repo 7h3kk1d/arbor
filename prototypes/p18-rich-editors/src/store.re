@@ -12,7 +12,15 @@ type t = {
   tyof: Hashtbl.t(Hash.t, Hash.t),
   int_h: Hash.t,
   bool_h: Hash.t,
+  /* A per-store serial number. Content addressing means the SAME definition has
+     the same hash in every store, so anything caching derived data keyed by hash
+     must also distinguish which store it came from — otherwise a cache populated
+     against one store answers for another, and its referenced hashes are absent
+     there. (Found by the test suite, which builds a fresh store per test.) */
+  id: int,
 };
+
+let next_id = ref(0);
 
 let register_type = (defs, tn: Tnode.t): Hash.t => {
   let d = Definition.Type(tn);
@@ -28,8 +36,11 @@ let create = (): t => {
   let tyof = Hashtbl.create(256);
   let int_h = register_type(defs, Tnode.Int);
   let bool_h = register_type(defs, Tnode.Bool);
-  {defs, tyof, int_h, bool_h};
+  incr(next_id);
+  {defs, tyof, int_h, bool_h, id: next_id^};
 };
+
+let id = (st: t): int => st.id;
 
 let ingest_type = (st: t, tn: Tnode.t): Hash.t => register_type(st.defs, tn);
 

@@ -159,7 +159,7 @@ let view ~(state : State.t Bonsai.Value.t)
               in
               let eval_row =
                 match Eval.eval_top s.store (Node.Ref h) with
-                | Ok v -> Vdom.Node.div [ Vdom.Node.text ("eval: " ^ Eval.to_string v) ]
+                | Ok v -> Vdom.Node.div [ Vdom.Node.text ("eval: " ^ Ops.value_to_string s v) ]
                 | Error _ -> Vdom.Node.none
               in
               (* a Bool-typed term may be marked as a test *)
