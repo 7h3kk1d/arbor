@@ -409,15 +409,17 @@ let view ~(state : State.t Bonsai.Value.t)
                  (Printf.sprintf "type synonyms (%d) — notation, not definitions"
                     (List.length syns));
              ]
+          (* stacked rather than a `browser-row`: a synonym's source is the whole
+             point of listing it, and it is far too long to sit beside the name *)
           :: List.map syns ~f:(fun (name, (syn : Namespace.synonym)) ->
                  Vdom.Node.div
-                   ~attrs:[ Vdom.Attr.class_ "browser-row" ]
+                   ~attrs:[ Vdom.Attr.class_ "syn-row" ]
                    [
-                     Vdom.Node.span
-                       ~attrs:[ Vdom.Attr.class_ "browser-name" ]
+                     Vdom.Node.div
+                       ~attrs:[ Vdom.Attr.class_ "syn-name" ]
                        [ Vdom.Node.text (Namespace.synonym_header name syn) ];
-                     Vdom.Node.span
-                       ~attrs:[ Vdom.Attr.class_ "detail-note" ]
+                     Vdom.Node.div
+                       ~attrs:[ Vdom.Attr.class_ "syn-src" ]
                        [ Vdom.Node.text syn.src ];
                    ]));
       ]

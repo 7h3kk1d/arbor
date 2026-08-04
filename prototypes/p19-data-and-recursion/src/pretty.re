@@ -191,15 +191,20 @@ let ty = (~ns, ~st, h) => ty_to_string(~ns, ~st, ~prec=0, ~tenv=[], h);
    regenerated (`x`, `y`, ...), `Ref(hash)` renders via the namespace (falling
    back to a short hash), and operators are printed infix with precedence. */
 
+/* Disjoint from `tyvar_name`'s alphabet (t, u, s, r, p) on purpose. They
+   overlapped until p19, and it went unnoticed until a definition had both several
+   term binders and two type binders — `Ui.map` printed `Ui.button [u] u#text`,
+   where the two `u`s are a type variable and a term variable. That re-parses (the
+   resolver keeps the two contexts apart) but it is unreadable. */
 let binder_name = (d: int): string => {
   let base =
     switch (d mod 6) {
     | 0 => "x"
     | 1 => "y"
     | 2 => "z"
-    | 3 => "u"
-    | 4 => "v"
-    | _ => "w"
+    | 3 => "k"
+    | 4 => "m"
+    | _ => "n"
     };
   d < 6 ? base : base ++ string_of_int(d / 6);
 };

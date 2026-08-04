@@ -157,6 +157,21 @@ body {
   padding: 0.2rem 0.1rem;
 }
 
+/* p19: parameterized type synonyms. Not definitions — no hash, nothing to click
+   through to — so they list as name-over-source rather than as a tree row. The
+   source text is the point: it is the one thing the store cannot keep. */
+.syn-row { padding: 0.3rem 0.1rem; border-bottom: 1px dotted var(--line); }
+.syn-row:last-child { border-bottom: none; }
+.syn-name { font-weight: 600; font-size: 0.82rem; }
+.syn-src {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  color: var(--dim);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 0.15rem;
+}
+
 /* ---- p18: rich editors ---- */
 
 .editor-session {
