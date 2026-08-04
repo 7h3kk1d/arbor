@@ -7,7 +7,7 @@
 %token LET IN IF THEN ELSE FST SND MUL_KW DIV_KW FORALL AS WITH
 %token SIG STRUCT TYPE_KW OPEN VARIANT INJECT CASE OF MU UNFOLD FIX
 %token NIL CONS FOLD LIST
-%token SLIDER SWATCH ROW COL WMAP WIDGET TOGGLE PAD LABEL FIELD
+%token SLIDER SWATCH ROW COL WMAP WIDGET TOGGLE PAD LABEL FIELD BUTTON
 %token TY_INT TY_BOOL TY_STR
 %token EQEQ ARROW TYLAM COLONGT
 %token BACKSLASH DOT LPAREN RPAREN COMMA COLON EQ LBRACK RBRACK
@@ -72,6 +72,7 @@ app_expr:
   | SLIDER; c = atom; h = atom { Surface.Wslider (c, h) }
   | TOGGLE; c = atom; h = atom { Surface.Wtoggle (c, h) }
   | FIELD; c = atom; h = atom  { Surface.Wfield (c, h) }
+  | BUTTON; l = atom; h = atom { Surface.Wbutton (l, h) }
   | LABEL; LBRACK; m = ty; RBRACK; s = atom { Surface.Wlabel (m, s) }
   | PAD; x = atom; y = atom; h = atom { Surface.Wpad (x, y, h) }
   | SWATCH; LBRACK; m = ty; RBRACK; r = atom; g = atom; b = atom

@@ -514,6 +514,10 @@ let rec resolve =
     let* mh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, m);
     let* s' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, s);
     Ok(Node.Wlabel(mh, s'));
+  | Surface.Wbutton(label, on) =>
+    let* l' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, label);
+    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on);
+    Ok(Node.Wbutton(l', h'));
   | Surface.Wfield(cur, on_change) =>
     let* cur' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, cur);
     let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);

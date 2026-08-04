@@ -27,6 +27,7 @@ and widget =
   | WSlider(int, value) /* current value, handler : Int -> m */
   | WLabel(string) /* inert text */
   | WField(string, value) /* current text, handler : Str -> m */
+  | WButton(string, value) /* label, handler : Bool -> m (invoked with true) */
   | WToggle(bool, value) /* handler : Bool -> m */
   | WPad(int, int, value) /* x, y, handler : Int -> Int -> m (curried) */
   | WSwatch(int, int, int)
@@ -100,6 +101,7 @@ let rec wmap = (f: value, w: widget): widget =>
   switch (w) {
   | WSlider(cur, h) => WSlider(cur, compose_handler(f, h))
   | WField(cur, h) => WField(cur, compose_handler(f, h))
+  | WButton(l, h) => WButton(l, compose_handler(f, h))
   | WLabel(_) => w /* inert: no handler to reindex */
   | WToggle(cur, h) => WToggle(cur, compose_handler(f, h))
   | WPad(x, y, h) => WPad(x, y, compose_handler2(f, h))
@@ -269,6 +271,11 @@ let rec eval = (~fuel: budget, st: Store.t, env: list(value), node: Node.t): val
     switch (eval(~fuel, st, env, cur)) {
     | VStr(x) => VWidget(WField(x, eval(~fuel, st, env, on_change)))
     | _ => raise(Stuck("field: current value is not a string"))
+    }
+  | Node.Wbutton(label, on) =>
+    switch (eval(~fuel, st, env, label)) {
+    | VStr(x) => VWidget(WButton(x, eval(~fuel, st, env, on)))
+    | _ => raise(Stuck("button: label is not a string"))
     }
   | Node.Wpad(x, y, on_change) =>
     switch (eval(~fuel, st, env, x), eval(~fuel, st, env, y)) {

@@ -405,6 +405,8 @@ let rec normalize_term = (env: env, opens: list(Hash.t), node: Node.t): Node.t =
     )
   | Node.Wlabel(m, s) =>
     Node.Wlabel(normalize_type(env, opens, m), normalize_term(env, opens, s))
+  | Node.Wbutton(label, on) =>
+    Node.Wbutton(normalize_term(env, opens, label), normalize_term(env, opens, on))
   | Node.Wfield(cur, on_change) =>
     Node.Wfield(
       normalize_term(env, opens, cur),
@@ -779,6 +781,13 @@ let rec synth =
   | Node.Wlabel(m, s) =>
     check(env, opens, ctx, s, env.str_h);
     env.mk_type(Tnode.Widget(m));
+  | Node.Wbutton(label, on) =>
+    check(env, opens, ctx, label, env.str_h);
+    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on)))) {
+    | Tnode.Arrow(d, c) when equal_ty(env, opens, d, env.bool_h) =>
+      env.mk_type(Tnode.Widget(c))
+    | _ => raise(Type_error("button: handler must have type Bool -> <model>"))
+    };
   | Node.Wfield(cur, on_change) =>
     check(env, opens, ctx, cur, env.str_h);
     switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {

@@ -386,6 +386,64 @@ let seed ~store ~ns ~att ~mint_src =
     ("(Paint.gradient#absorb (Paint.gradient#expand Paint.gradient#init))#hi#r == 240");
   test_str "RichEditors.Tests.gradient_interpolates"
     "(Paint.mix Paint.black { r = 100, g = 100, b = 100 } 2)#r == 50";
+  (* ---- p19: the table editor — the case p18 could not express ----
+
+     p18's `expand` could not loop, so `Paint.gradient` has exactly five stops.
+     A table needs *variable length*: add a row, delete a row. That needs
+     generation (`fix`), a heterogeneous cell (a variant, eliminated by `case` to
+     choose the widget), text (`Str`), and per-field update (`{ m with ... }`) —
+     which is the whole of p19 in one editor.
+
+     Lists have only `fold`, no destructuring, so indexed rebuild folds into a
+     FUNCTION of the index and applies it to 0. That is the load-bearing trick
+     here; `Tab.setAt` and `Tab.removeAt` are worth reading. *)
+  ignore (define_type "Tab.Cell" "variant { ctext: Str, cnum: Int }");
+  ignore (define_type "Tab.Model" "{ rows: List Tab.Cell }");
+  (* System-F earns its keep: ONE append, used at List Tab.Cell AND at
+     List (Widget Tab.Model). *)
+  ignore
+    (define_raw "Tab.app"
+       "/\\a. \\pre: List a. \\post: List a.         fold pre post (\\x: a. \\acc: List a. cons x acc)");
+  ignore
+    (define_raw "Tab.setAt"
+       "\\i: Int. \\c: Tab.Cell. \\rows: List Tab.Cell.         (fold rows (\\k: Int. nil [Tab.Cell])           (\\x: Tab.Cell. \\acc: Int -> List Tab.Cell. \\k: Int.              if k == i then cons c (acc (k + 1)) else cons x (acc (k + 1)))) 0");
+  ignore
+    (define_raw "Tab.removeAt"
+       "\\i: Int. \\rows: List Tab.Cell.         (fold rows (\\k: Int. nil [Tab.Cell])           (\\x: Tab.Cell. \\acc: Int -> List Tab.Cell. \\k: Int.              if k == i then acc (k + 1) else cons x (acc (k + 1)))) 0");
+  (* GENERATION rather than consumption — `fold` cannot do this, `fix` can *)
+  ignore
+    (define_raw "Tab.blank"
+       "fix f: Int -> List Tab.Cell. \\n: Int.         if n == 0 then nil [Tab.Cell]         else cons (inject [Tab.Cell] ctext \"\") (f (n - 1))");
+  (* the cell's variant decides which WIDGET it gets — `case` in a view *)
+  ignore
+    (define_raw "Tab.cellView"
+       "\\m: Tab.Model. \\k: Int. \\x: Tab.Cell.         case x of {           ctext s -> @field s (\\ns: Str. { m with rows = Tab.setAt k (inject [Tab.Cell] ctext ns) m#rows }),           cnum n -> @slider n (\\nn: Int. { m with rows = Tab.setAt k (inject [Tab.Cell] cnum nn) m#rows })         }");
+  ignore
+    (define_raw "Tab.rowView"
+       "\\m: Tab.Model. \\k: Int. \\x: Tab.Cell.         @row [| Tab.cellView m k x,                 @button \"x\" (\\b: Bool. { m with rows = Tab.removeAt k m#rows }) |]");
+  ignore
+    (define_raw "Tab.views"
+       "\\m: Tab.Model.         (fold m#rows (\\k: Int. nil [Widget Tab.Model])           (\\x: Tab.Cell. \\acc: Int -> List (Widget Tab.Model). \\k: Int.              cons (Tab.rowView m k x) (acc (k + 1)))) 0");
+  ignore
+    (define_raw "Tab.controls"
+       "\\m: Tab.Model.         @row [| @button \"+ text\" (\\b: Bool. { m with rows = Tab.app [Tab.Cell] m#rows [| inject [Tab.Cell] ctext \"\" |] }),                 @button \"+ num\" (\\b: Bool. { m with rows = Tab.app [Tab.Cell] m#rows [| inject [Tab.Cell] cnum 0 |] }),                 @button \"reset\" (\\b: Bool. { m with rows = Tab.blank 3 }) |]");
+  ignore
+    (define_raw "Tab.view"
+       "\\m: Tab.Model.         @col (Tab.app [Widget Tab.Model] (Tab.views m) [| Tab.controls m |])");
+  provider "Tab.editor"
+    ("sig { type model = Tab.Model, init: model, view: model -> Widget model, "
+     ^ "expand: model -> List Tab.Cell, absorb: List Tab.Cell -> model }")
+    ("struct { type model = Tab.Model, init = { rows = Tab.blank 2 }, "
+     ^ "view = Tab.view, expand = \\m: Tab.Model. m#rows, "
+     ^ "absorb = \\cs: List Tab.Cell. { rows = cs } }");
+  ignore (define_raw "Tab.demo" "Tab.blank 2");
+  test_str "Table.Tests.blank_generates"
+    "(fold (Tab.blank 4) 0 (\\x: Tab.Cell. \\acc: Int. acc + 1)) == 4";
+  test_str "Table.Tests.setAt_replaces"
+    ("(fold (Tab.setAt 1 (inject [Tab.Cell] cnum 9) (Tab.blank 3)) 0 "
+     ^ "(\\x: Tab.Cell. \\acc: Int. case x of { ctext s -> acc, cnum n -> acc + n })) == 9");
+  test_str "Table.Tests.removeAt_shortens"
+    "(fold (Tab.removeAt 0 (Tab.blank 3)) 0 (\\x: Tab.Cell. \\acc: Int. acc + 1)) == 2";
   test_str "RichEditors.Tests.gradient_flip_reverses"
     ("(fold (Paint.stops { lo = Paint.black, hi = { r = 100, g = 0, b = 0 }, flip = true }) "
      ^ "Paint.black (\\c: Paint.Color. \\acc: Paint.Color. c))#r == 100")

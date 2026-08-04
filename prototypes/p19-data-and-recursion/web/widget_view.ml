@@ -61,6 +61,18 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
                 | Error _ -> Vdom.Effect.Ignore);
           ]
         ()
+  | Eval.WButton (label, handler) ->
+      Vdom.Node.button
+        ~attrs:
+          [
+            Vdom.Attr.class_ "w-button";
+            Vdom.Attr.on_click (fun _ ->
+                (* the Bool is vestigial; a button carries no data *)
+                match Rich_editor.step_bool s.store ~handler ~arg:true with
+                | Ok mh -> inject (State.Set_editor_model mh)
+                | Error _ -> Vdom.Effect.Ignore);
+          ]
+        [ Vdom.Node.text label ]
   | Eval.WToggle (cur, handler) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-toggle" ]

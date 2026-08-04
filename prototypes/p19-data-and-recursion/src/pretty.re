@@ -77,10 +77,10 @@ let rec ty_to_string =
       "abstract(" ++ Mint.short(mint) ++ ")"
     | Some(Definition.Type(Tnode.List(elem))) =>
       let s = "List " ++ ty_to_string(~ns, ~st, ~prec=2, ~tenv, elem);
-      prec >= 5 ? "(" ++ s ++ ")" : s;
+      prec >= 2 ? "(" ++ s ++ ")" : s;
     | Some(Definition.Type(Tnode.Widget(m))) =>
       let s = "Widget " ++ ty_to_string(~ns, ~st, ~prec=2, ~tenv, m);
-      prec >= 5 ? "(" ++ s ++ ")" : s;
+      prec >= 2 ? "(" ++ s ++ ")" : s;
     | Some(Definition.Type(Tnode.Record(fields))) =>
       let label_name = lh =>
         switch (Namespace.name_of(ns, lh)) {
@@ -543,6 +543,14 @@ let rec term_prec =
       ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, m)
       ++ "] "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, s),
+    )
+  | Node.Wbutton(label, on) =>
+    paren(
+      prec > 4,
+      "@button "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, label)
+      ++ " "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on),
     )
   | Node.Wfield(cur, on_change) =>
     paren(

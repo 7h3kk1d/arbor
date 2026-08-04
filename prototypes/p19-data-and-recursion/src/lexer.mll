@@ -51,6 +51,7 @@ rule token = parse
   | "@slider"       { SLIDER }
   | "@label"        { LABEL }
   | "@field"        { FIELD }
+  | "@button"       { BUTTON }
   | "@toggle"       { TOGGLE }
   | "@pad"          { PAD }
   | "@swatch"       { SWATCH }

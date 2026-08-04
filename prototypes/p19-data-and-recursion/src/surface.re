@@ -45,6 +45,7 @@ type t =
   | Wslider(t, t) /* @slider cur on_change */
   | Wlabel(Surface_ty.t, t) /* @label [M] s */
   | Wfield(t, t) /* @field cur on_change */
+  | Wbutton(t, t) /* @button label on_click */
   | Wtoggle(t, t) /* @toggle cur on_change */
   | Wpad(t, t, t) /* @pad x y on_change */
   | Wswatch(Surface_ty.t, t, t, t) /* swatch [M] r g b */

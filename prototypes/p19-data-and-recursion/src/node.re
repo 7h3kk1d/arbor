@@ -117,6 +117,11 @@ type t =
      `Wswatch` does), `Wfield` is a text input whose handler is `Str -> m`. */
   | Wlabel(Hash.t, t)
   | Wfield(t, t)
+  /* `Wbutton(label, on)` with `label : Str` and `on : Bool -> m`, invoked with
+     `true` on click. The Bool is vestigial — a button carries no data — and a
+     `Unit` type would give it the honest signature `unit -> m`. Reusing Bool
+     keeps this to one constructor instead of one constructor plus a type. */
+  | Wbutton(t, t)
   | Wtoggle(t, t)
   | Wpad(t, t, t)
   | Wswatch(Hash.t, t, t, t)
@@ -332,6 +337,10 @@ let rec enc = (b: Buffer.t, t: t): unit =>
     Buffer.add_uint8(b, 0x29);
     Buffer.add_string(b, ty);
     enc(b, body);
+  | Wbutton(label, on) =>
+    Buffer.add_uint8(b, 0x2a);
+    enc(b, label);
+    enc(b, on);
   };
 
 let encode = (t: t): string => {

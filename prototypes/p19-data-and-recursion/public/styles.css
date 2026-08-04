@@ -485,3 +485,14 @@ body {
   font-size: 0.8rem;
 }
 .w-field:focus { outline: none; border-color: var(--rich); }
+.w-button {
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.w-button:hover { border-color: var(--rich); color: var(--rich); }

@@ -1897,6 +1897,139 @@ let test_mu = () => {
   );
 };
 
+/* ---- p19: can the widget vocabulary live in the store? ----
+
+   p18's biggest stated limit was that a rich editor's `view` is user-authored but
+   the widget VOCABULARY is built into the substrate (seven `Node.t` constructors
+   and a `Tnode.Widget`). The question p19 exists to answer is whether variants +
+   Mu + System-F are enough to move it out. This test is the answer, and it is
+   yes — with one caveat that decides whether it is worth doing yet.
+
+   What works: the datatype, its values, a traversal written in arbor, and — the
+   part that looked impossible — a fully polymorphic `wmap`.
+
+   What is missing: a way to NAME the datatype as a parameterized type, i.e. a
+   type of kind * -> * that can be applied (`Ui a`). `Ui a` is a *parse* error;
+   there is no type-application syntax except the built-in prefix constructors
+   `List` and `Widget`. So every occurrence must be spelled out inline, and the
+   polymorphic `wmap` below costs ~1000 characters instead of ~100. That is a
+   missing type-level ALIAS, not missing higher-kinded quantification — note that
+   `forall m. mu w. …` is accepted, so the polymorphic type itself is expressible.
+   Recorded in the scope doc as the thing to add before the migration is worth
+   doing. */
+let test_widget_datatype_in_store = () => {
+  let (st, ns, ms, _att, res_ty, res, _color) = mk_editor_env();
+  ignore(ms);
+  let colour = res_ty("{ r: Int, g: Int, b: Int }");
+  Namespace.rebind(ns, ~name="Colour", colour);
+  /* the widget tree as an ordinary recursive datatype, for one model type */
+  let ui = res_ty(
+    "mu w. variant { uslider: { at: Int, on: Int -> Colour }, urow: List w }",
+  );
+  Namespace.rebind(ns, ~name="UiColour", ui);
+  let unrolled =
+    "variant { uslider: { at: Int, on: Int -> Colour }, urow: List UiColour }";
+  ignore(res_ty(unrolled));
+  /* values of it */
+  let sl =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "fold [UiColour] (inject ["
+          ++ unrolled
+          ++ "] uslider { at = 5, on = \\n: Int. { r = n, g = 0, b = 0 } })",
+        ),
+      ),
+    );
+  Namespace.rebind(ns, ~name="aSlider", sl);
+  let row =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res("fold [UiColour] (inject [" ++ unrolled ++ "] urow [| aSlider |])"),
+      ),
+    );
+  Namespace.rebind(ns, ~name="aRow", row);
+  Alcotest.(check(string))(
+    "a widget tree is an ordinary value",
+    "UiColour",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, row))),
+  );
+  /* a traversal over it, written IN ARBOR — this is what the host interpreter
+     would otherwise have to be */
+  let count =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "fix f: UiColour -> Int. \\w: UiColour. case unfold w of { "
+          ++ "uslider r -> 1, "
+          ++ "urow ws -> fold ws 0 (\\x: UiColour. \\acc: Int. acc + f x) }",
+        ),
+      ),
+    );
+  Namespace.rebind(ns, ~name="countUi", count);
+  Alcotest.(check(string))(
+    "and it can be consumed by a recursive arbor function",
+    "1",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("countUi aRow")))),
+  );
+  /* `Ui a` — naming the datatype and applying it — is not even syntax */
+  Alcotest.(check(bool))(
+    "a parameterized type cannot be named and applied",
+    true,
+    switch (Parse.parse_ty("UiColour Colour")) {
+    | Ok(_) => false
+    | Error(_) => true
+    },
+  );
+  /* but the polymorphic type IS expressible inline, so wmap type-checks */
+  let ui_of = m =>
+    "mu w. variant { uslider: { at: Int, on: Int -> " ++ m ++ " }, urow: List w }";
+  let vb =
+    "variant { uslider: { at: Int, on: Int -> b }, urow: List (" ++ ui_of("b") ++ ") }";
+  let wmap_src =
+    "/\\a. /\\b. \\f: a -> b. fix rec: ("
+    ++ ui_of("a")
+    ++ ") -> ("
+    ++ ui_of("b")
+    ++ "). \\w: ("
+    ++ ui_of("a")
+    ++ "). case unfold w of { "
+    ++ "uslider r -> fold ["
+    ++ ui_of("b")
+    ++ "] (inject ["
+    ++ vb
+    ++ "] uslider { at = r#at, on = \\n: Int. f (r#on n) }), "
+    ++ "urow ws -> fold ["
+    ++ ui_of("b")
+    ++ "] (inject ["
+    ++ vb
+    ++ "] urow (fold ws (nil ["
+    ++ ui_of("b")
+    ++ "]) (\\x: ("
+    ++ ui_of("a")
+    ++ "). \\acc: List ("
+    ++ ui_of("b")
+    ++ "). cons (rec x) acc))) }";
+  let wmap = unwrap(Store.ingest_term(st, res(wmap_src)));
+  Alcotest.(check(bool))(
+    "a fully polymorphic wmap type-checks in the store",
+    true,
+    switch (Store.find(st, unwrap_opt(Store.type_of(st, wmap)))) {
+    | Some(Definition.Type(Tnode.Forall(_))) => true
+    | _ => false
+    },
+  );
+  /* the caveat, made measurable: the cost of having no type-level alias */
+  Alcotest.(check(bool))(
+    "and costs ~1000 chars because every occurrence expands inline",
+    true,
+    String.length(wmap_src) > 800,
+  );
+};
+
 let () =
   Alcotest.run(
     "p19",
@@ -2047,6 +2180,11 @@ let () =
         [
           Alcotest.test_case("fix, and the fuel budget", `Quick, test_fix_and_fuel),
           Alcotest.test_case("isorecursive Mu", `Quick, test_mu),
+          Alcotest.test_case(
+            "a widget vocabulary in the store",
+            `Quick,
+            test_widget_datatype_in_store,
+          ),
         ],
       ),
     ],
