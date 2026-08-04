@@ -5,7 +5,7 @@
 %}
 
 %token LET IN IF THEN ELSE FST SND MUL_KW DIV_KW FORALL AS WITH
-%token SIG STRUCT TYPE_KW OPEN VARIANT INJECT CASE OF
+%token SIG STRUCT TYPE_KW OPEN VARIANT INJECT CASE OF MU UNFOLD FIX
 %token NIL CONS FOLD LIST
 %token SLIDER SWATCH ROW COL WMAP WIDGET TOGGLE PAD LABEL FIELD
 %token TY_INT TY_BOOL TY_STR
@@ -35,6 +35,7 @@ expr:
   | IF; c = expr; THEN; t = expr; ELSE; e = expr    { Surface.If (c, t, e) }
   | BACKSLASH; x = IDENT; COLON; t = ty; DOT; body = expr { mk_lam x t body }
   | TYLAM; x = IDENT; DOT; body = expr { Surface.TyLam (x, body) }
+  | FIX; f = IDENT; COLON; t = ty; DOT; body = expr { Surface.Fix (f, t, body) }
   | OPEN; e = expr; AS; m = IDENT; IN; body = expr { Surface.Open_local (e, m, body) }
   | CASE; e = expr; OF; LBRACE; arms = case_arm_list; RBRACE { Surface.Case (e, arms) }
   | e = asc_expr { e }
@@ -65,6 +66,8 @@ app_expr:
   | SND; a = atom          { Surface.Snd a }
   | CONS; h = atom; t = atom { Surface.Cons (h, t) }
   | FOLD; l = atom; z = atom; f = atom { Surface.Fold (l, z, f) }
+  | FOLD; LBRACK; m = ty; RBRACK; e = atom { Surface.Fold_mu (m, e) }
+  | UNFOLD; e = atom                       { Surface.Unfold_mu e }
   | INJECT; LBRACK; v = ty; RBRACK; tag = IDENT; e = atom { Surface.Inject (v, tag, e) }
   | SLIDER; c = atom; h = atom { Surface.Wslider (c, h) }
   | TOGGLE; c = atom; h = atom { Surface.Wtoggle (c, h) }
@@ -120,6 +123,7 @@ lit_field_list:
 
 ty:
   | FORALL; x = IDENT; DOT; t = ty { Surface_ty.Forall (x, t) }
+  | MU; x = IDENT; DOT; t = ty     { Surface_ty.Mu (x, t) }
   | t = ty_arrow { t }
 
 ty_arrow:

@@ -247,10 +247,11 @@ let step_value = (st: Store.t, v: Eval.value): result(Hash.t, string) => {
   Store.ingest_term(st, node);
 };
 
+/* Applying a widget handler gets its own fuel budget: an editor's handler is
+   ordinary user code and may now recurse, and the interface calls this on every
+   drag event. */
 let apply1 = (st: Store.t, handler: Eval.value, a: Eval.value): result(Eval.value, string) =>
-  try(Ok(Eval.apply(st, handler, a))) {
-  | Eval.Stuck(m) => Error(m)
-  };
+  Eval.apply_top(st, handler, a);
 
 let step = (st: Store.t, ~handler: Eval.value, ~arg: int): result(Hash.t, string) => {
   let (let*) = Result.bind;

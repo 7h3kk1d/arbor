@@ -111,6 +111,10 @@ let rec resolve_ty =
   | Surface_ty.Widget(m) =>
     let* mh = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, m);
     Ok(Store.ingest_type(st, Tnode.Widget(mh)));
+  | Surface_ty.Mu(name, body) =>
+    /* one binder, exactly like Forall: the recursive occurrence is TVar(0) */
+    let* bh = resolve_ty(~ns, ~st, ~tvs=[name, ...tvs], ~mint, ~mtypes, body);
+    Ok(Store.ingest_type(st, Tnode.Mu(bh)));
   | Surface_ty.Variant(arms) =>
     /* a variant declaration is a MINT SITE for its tags, exactly as a record
        declaration is for its fields — same label sort, same sharing rule */
@@ -441,6 +445,27 @@ let rec resolve =
       | _ => Error("record update: the expression is not a record")
       };
     }
+  | Surface.Fold_mu(mu, e) =>
+    let* mh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, mu);
+    let* e' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, e);
+    Ok(Node.Fold_mu(mh, e'));
+  | Surface.Unfold_mu(e) =>
+    let* e' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, e);
+    Ok(Node.Unfold_mu(e'));
+  | Surface.Fix(f, fty, body) =>
+    let* th = resolve_ty(~ns, ~st, ~tvs, ~mtypes, fty);
+    let* b =
+      resolve(
+        ~ctx=[f, ...ctx],
+        ~tvs,
+        ~tctx=[Some(th), ...tctx],
+        ~mtypes,
+        ~mint,
+        ~ns,
+        ~st,
+        body,
+      );
+    Ok(Node.Fix(th, b));
   | Surface.Inject(vty, tag, payload) =>
     let* vh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, vty);
     let* lh = resolve_label(~ns, ~st, ~mint=None, tag);

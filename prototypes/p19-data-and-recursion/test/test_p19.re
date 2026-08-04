@@ -1110,7 +1110,7 @@ let test_widget_basics = () => {
   switch (Eval.eval_top(st, Node.Ref(m))) {
   | Ok(Eval.VWidget(Eval.WSlider(1, h))) =>
     /* (n + 1) then (* 10) applied to 4 => 50, not 41 */
-    switch (Eval.apply(st, h, Eval.VInt(4))) {
+    switch (unwrap(Eval.apply_top(st, h, Eval.VInt(4)))) {
     | Eval.VInt(n) =>
       Alcotest.(check(int))("wmap composes f after the handler", 50, n)
     | v => Alcotest.fail("expected an Int, got " ++ Eval.to_string(v))
@@ -1368,7 +1368,7 @@ let test_toggle_and_pad = () => {
   );
   switch (Eval.eval_top(st, Node.Ref(t))) {
   | Ok(Eval.VWidget(Eval.WToggle(true, h))) =>
-    switch (Eval.apply(st, h, Eval.VBool(false))) {
+    switch (unwrap(Eval.apply_top(st, h, Eval.VBool(false)))) {
     | Eval.VInt(n) => Alcotest.(check(int))("toggle handler runs", 0, n)
     | v => Alcotest.fail("expected Int, got " ++ Eval.to_string(v))
     }
@@ -1751,6 +1751,130 @@ let test_variants = () => {
   };
 };
 
+/* ---- p19: recursion ---- */
+
+/* `fix` gives term recursion, and the fuel budget is what makes it safe to run
+   on every keystroke. Both land together on purpose: recursion without a budget
+   would let one divergent definition hang the interface with no way back. */
+let test_fix_and_fuel = () => {
+  let (st, ns, _ms, _att, _res_ty, res, _color) = mk_editor_env();
+  /* the classic: sum 1..n */
+  let s =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "fix f: Int -> Int. \\n: Int. if n == 0 then 0 else n + f (n - 1)",
+        ),
+      ),
+    );
+  Namespace.rebind(ns, ~name="sum", s);
+  Alcotest.(check(string))("recursion computes", "55",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("sum 10")))));
+  Alcotest.(check(string))("base case", "0",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("sum 0")))));
+  /* divergence is BOUNDED: this is the property that protects the interface */
+  let loop =
+    unwrap(
+      Store.ingest_term(st, res("fix f: Int -> Int. \\n: Int. f n")),
+    );
+  Namespace.rebind(ns, ~name="spin", loop);
+  switch (Eval.run(~fuel=2000, st, res("spin 1"))) {
+  | Eval.Exhausted => Alcotest.(check(bool))("divergence exhausts the budget", true, true)
+  | Eval.Value(v) => Alcotest.fail("expected exhaustion, got " ++ Eval.to_string(v))
+  | Eval.Stuck_at(m) => Alcotest.fail("expected exhaustion, got stuck: " ++ m)
+  };
+  /* exhaustion is a DIFFERENT outcome from stuck — a caller may retry with more */
+  switch (Eval.run(~fuel=10, st, res("sum 10"))) {
+  | Eval.Exhausted =>
+    switch (Eval.run(~fuel=100_000, st, res("sum 10"))) {
+    | Eval.Value(v) =>
+      Alcotest.(check(string))("more fuel succeeds where less exhausted", "55", Eval.to_string(v))
+    | _ => Alcotest.fail("expected a value with a large budget")
+    }
+  | Eval.Value(_) => Alcotest.fail("10 steps should not have been enough")
+  | Eval.Stuck_at(m) => Alcotest.fail("expected exhaustion, got stuck: " ++ m)
+  };
+  /* a non-productive fix is STUCK, not a hang: the knot is forced immediately */
+  switch (Eval.run(~fuel=1000, st, res("fix f: Int. f"))) {
+  | Eval.Stuck_at(_) => Alcotest.(check(bool))("fix over a non-function is stuck", true, true)
+  | Eval.Exhausted => Alcotest.fail("expected stuck, got exhaustion")
+  | Eval.Value(v) => Alcotest.fail("expected stuck, got " ++ Eval.to_string(v))
+  };
+  /* fix is typed: the body must have the declared type */
+  Alcotest.(check(bool))(
+    "an ill-typed fix body is rejected",
+    true,
+    is_error(Store.ingest_term(st, res("fix f: Int -> Int. \\n: Int. true"))),
+  );
+};
+
+/* Isorecursive Mu. The recursive occurrence is TVar(0), so the type is ACYCLIC
+   and hashes like any other node — which is exactly why equirecursive types were
+   not an option in a content-addressed store. */
+let test_mu = () => {
+  let (st, ns, _ms, _att, res_ty, res, _color) = mk_editor_env();
+  /* a cons-list of Ints, built by hand out of a variant and Mu */
+  let nat = res_ty("mu t. variant { Zero: Int, Succ: t }");
+  Namespace.rebind(ns, ~name="Nat", nat);
+  Alcotest.(check(string))(
+    "Mu prints with its binder",
+    "Nat",
+    Pretty.ty(~ns, ~st, nat),
+  );
+  /* identical Mu types share a hash (structural, acyclic, content-addressed) */
+  let nat2 = res_ty("mu t. variant { Zero: Int, Succ: t }");
+  Alcotest.(check(bool))("identical Mu types share a hash", true, Hash.equal(nat, nat2));
+  /* fold requires the UNROLLED type; the payload of Succ is Nat itself */
+  let zero = unwrap(Store.ingest_term(st, res("fold [Nat] (inject [variant { Zero: Int, Succ: Nat }] Zero 0)")));
+  Namespace.rebind(ns, ~name="zero", zero);
+  Alcotest.(check(string))("a folded value has the Mu type", "Nat",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, zero))));
+  let one =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res("fold [Nat] (inject [variant { Zero: Int, Succ: Nat }] Succ zero)"),
+      ),
+    );
+  Namespace.rebind(ns, ~name="one", one);
+  /* unfold + case: a recursive function over a recursive type */
+  let depth =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "fix f: Nat -> Int. \\n: Nat. case unfold n of { Zero k -> 0, Succ m -> 1 + f m }",
+        ),
+      ),
+    );
+  Namespace.rebind(ns, ~name="depth", depth);
+  Alcotest.(check(string))("depth zero", "0",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("depth zero")))));
+  Alcotest.(check(string))("depth one", "1",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("depth one")))));
+  /* fold over the wrong type is rejected */
+  Alcotest.(check(bool))(
+    "fold with a non-Mu annotation is rejected",
+    true,
+    is_error(Store.ingest_term(st, res("fold [Int] 1"))),
+  );
+  /* unfold of a non-Mu is rejected */
+  Alcotest.(check(bool))(
+    "unfold of a non-recursive value is rejected",
+    true,
+    is_error(Store.ingest_term(st, res("unfold 1"))),
+  );
+  /* Mu is NOT equirecursive: the rolled and unrolled types are different types,
+     which is the whole point of the explicit coercions */
+  let unrolled = res_ty("variant { Zero: Int, Succ: Nat }");
+  Alcotest.(check(bool))(
+    "Mu t. B is not the same type as B[Mu t. B/t]",
+    false,
+    Hash.equal(nat, unrolled),
+  );
+};
+
 let () =
   Alcotest.run(
     "p19",
@@ -1894,6 +2018,13 @@ let () =
           Alcotest.test_case("record update sugar", `Quick, test_record_update),
           Alcotest.test_case("strings, escapes, and text widgets", `Quick, test_strings),
           Alcotest.test_case("variants: labels as tags", `Quick, test_variants),
+        ],
+      ),
+      (
+        "recursion",
+        [
+          Alcotest.test_case("fix, and the fuel budget", `Quick, test_fix_and_fuel),
+          Alcotest.test_case("isorecursive Mu", `Quick, test_mu),
         ],
       ),
     ],

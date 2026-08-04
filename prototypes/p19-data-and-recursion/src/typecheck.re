@@ -38,7 +38,8 @@ let rec equal_ty = (env: env, opens: list(Hash.t), h1: Hash.t, h2: Hash.t): bool
       equal_ty(env, opens, d1, d2) && equal_ty(env, opens, c1, c2)
     | (Tnode.Product(x1, y1), Tnode.Product(x2, y2)) =>
       equal_ty(env, opens, x1, x2) && equal_ty(env, opens, y1, y2)
-    | (Tnode.Forall(b1), Tnode.Forall(b2)) => equal_ty(env, opens, b1, b2)
+    | (Tnode.Forall(b1), Tnode.Forall(b2))
+    | (Tnode.Mu(b1), Tnode.Mu(b2)) => equal_ty(env, opens, b1, b2)
     | (Tnode.List(e1), Tnode.List(e2))
     | (Tnode.Widget(e1), Tnode.Widget(e2)) => equal_ty(env, opens, e1, e2)
     | (Tnode.Variant(f1), Tnode.Variant(f2))
@@ -117,6 +118,7 @@ let rec normalize_type = (env: env, opens: list(Hash.t), h: Hash.t): Hash.t =>
     )
   | Tnode.Forall(body) =>
     env.mk_type(Tnode.Forall(normalize_type(env, opens, body)))
+  | Tnode.Mu(body) => env.mk_type(Tnode.Mu(normalize_type(env, opens, body)))
   | Tnode.List(elem) =>
     env.mk_type(Tnode.List(normalize_type(env, opens, elem)))
   | Tnode.Widget(m) =>
@@ -155,6 +157,7 @@ let rec shift_ty = (env: env, d: int, cutoff: int, h: Hash.t): Hash.t =>
     env.mk_type(Tnode.Product(shift_ty(env, d, cutoff, a), shift_ty(env, d, cutoff, b)))
   | Tnode.Forall(body) =>
     env.mk_type(Tnode.Forall(shift_ty(env, d, cutoff + 1, body)))
+  | Tnode.Mu(body) => env.mk_type(Tnode.Mu(shift_ty(env, d, cutoff + 1, body)))
   | Tnode.List(elem) =>
     env.mk_type(Tnode.List(shift_ty(env, d, cutoff, elem)))
   | Tnode.Widget(m) =>
@@ -194,6 +197,8 @@ let rec subst_ty = (env: env, j: int, repl: Hash.t, h: Hash.t): Hash.t =>
     env.mk_type(Tnode.Product(subst_ty(env, j, repl, a), subst_ty(env, j, repl, b)))
   | Tnode.Forall(body) =>
     env.mk_type(Tnode.Forall(subst_ty(env, j + 1, shift_ty(env, 1, 0, repl), body)))
+  | Tnode.Mu(body) =>
+    env.mk_type(Tnode.Mu(subst_ty(env, j + 1, shift_ty(env, 1, 0, repl), body)))
   | Tnode.List(elem) =>
     env.mk_type(Tnode.List(subst_ty(env, j, repl, elem)))
   | Tnode.Widget(m) =>
@@ -225,7 +230,8 @@ let rec occurs_tvar = (env: env, j: int, h: Hash.t): bool =>
   | Tnode.TVar(i) => i == j
   | Tnode.Arrow(a, b)
   | Tnode.Product(a, b) => occurs_tvar(env, j, a) || occurs_tvar(env, j, b)
-  | Tnode.Forall(body) => occurs_tvar(env, j + 1, body)
+  | Tnode.Forall(body)
+  | Tnode.Mu(body) => occurs_tvar(env, j + 1, body)
   | Tnode.List(elem)
   | Tnode.Widget(elem) => occurs_tvar(env, j, elem)
   | Tnode.Record(fields) =>
@@ -269,6 +275,7 @@ let retarget =
     | Tnode.Arrow(a, b) => env.mk_type(Tnode.Arrow(go(c, a), go(c, b)))
     | Tnode.Product(a, b) => env.mk_type(Tnode.Product(go(c, a), go(c, b)))
     | Tnode.Forall(body) => env.mk_type(Tnode.Forall(go(c + 1, body)))
+    | Tnode.Mu(body) => env.mk_type(Tnode.Mu(go(c + 1, body)))
     | Tnode.List(elem) => env.mk_type(Tnode.List(go(c, elem)))
     | Tnode.Widget(m) => env.mk_type(Tnode.Widget(go(c, m)))
     | Tnode.Record(fields) =>
@@ -375,6 +382,11 @@ let rec normalize_term = (env: env, opens: list(Hash.t), node: Node.t): Node.t =
   | Node.Record_lit(fields) =>
     Node.Record_lit(List.map(((l, v)) => (l, normalize_term(env, opens, v)), fields))
   | Node.Project_field(r, l) => Node.Project_field(normalize_term(env, opens, r), l)
+  | Node.Fold_mu(mu, e) =>
+    Node.Fold_mu(normalize_type(env, opens, mu), normalize_term(env, opens, e))
+  | Node.Unfold_mu(e) => Node.Unfold_mu(normalize_term(env, opens, e))
+  | Node.Fix(ty, body) =>
+    Node.Fix(normalize_type(env, opens, ty), normalize_term(env, opens, body))
   | Node.Inject(vty, tag, payload) =>
     Node.Inject(
       normalize_type(env, opens, vty),
@@ -686,6 +698,28 @@ let rec synth =
       };
     | _ => raise(Type_error("projection: not a record or module"))
     };
+  /* Isorecursive coercions. `fold [mu t. B] e` requires `e : B[mu t. B / t]`
+     and yields the Mu; `unfold e` does the reverse. Both erase at runtime — they
+     exist only to keep type equality a finite structural walk. */
+  | Node.Fold_mu(mu, e) =>
+    switch (env.resolve(whnf(env, opens, mu))) {
+    | Tnode.Mu(body) =>
+      check(env, opens, ctx, e, subst_ty(env, 0, mu, body));
+      mu;
+    | _ => raise(Type_error("fold: the annotation is not a recursive type"))
+    }
+  | Node.Unfold_mu(e) =>
+    let ty = synth(env, opens, ctx, e);
+    switch (env.resolve(whnf(env, opens, ty))) {
+    | Tnode.Mu(body) => subst_ty(env, 0, ty, body)
+    | _ => raise(Type_error("unfold: not a recursive type"))
+    };
+  /* `fix f: T. body` — body is checked with `f : T` in scope and must itself
+     have type T. Termination is not a typing concern here; the evaluator's fuel
+     budget is what makes this safe to run on every keystroke. */
+  | Node.Fix(ty, body) =>
+    check(env, opens, [ty, ...ctx], body, ty);
+    ty;
   | Node.Inject(vty, tag, payload) =>
     switch (env.resolve(whnf(env, opens, vty))) {
     | Tnode.Variant(arms) =>

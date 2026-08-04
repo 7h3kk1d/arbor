@@ -38,6 +38,9 @@ rule token = parse
   | "inject"        { INJECT }
   | "case"          { CASE }
   | "of"            { OF }
+  | "mu"            { MU }
+  | "unfold"        { UNFOLD }
+  | "fix"           { FIX }
   | "nil"           { NIL }
   | "cons"          { CONS }
   | "fold"          { FOLD }

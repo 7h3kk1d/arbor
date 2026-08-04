@@ -61,6 +61,15 @@ type t =
      no way to inhabit an arbitrary result type. */
   | Inject(Hash.t, Hash.t, t)
   | Case(t, list((Hash.t, t)))
+  /* p19 recursion. `Fold_mu(mu-ty, e)` wraps an unrolled value into its Mu type
+     and `Unfold_mu(e)` unwraps it — the isorecursive coercions, erased at
+     runtime. `Fix(ty, body)` is term-level recursion: `body` is a function of
+     one argument, the recursive value itself, so `Fix` needs no name. Mu makes Y
+     encodable, but `Fix` is far more usable and the evaluator's fuel budget
+     bounds it either way. */
+  | Fold_mu(Hash.t, t)
+  | Unfold_mu(t)
+  | Fix(Hash.t, t)
   /* p17: translucent modules. A `Struct` is the implementation — a labeled
      bundle of type members (by hash) and term members; its type is a fully
      manifest Sig. `Ascribe{impl, sg}` is `M :> S`, the new pack: purely
@@ -312,6 +321,17 @@ let rec enc = (b: Buffer.t, t: t): unit =>
       },
       sorted,
     );
+  | Fold_mu(mu, e) =>
+    Buffer.add_uint8(b, 0x27);
+    Buffer.add_string(b, mu);
+    enc(b, e);
+  | Unfold_mu(e) =>
+    Buffer.add_uint8(b, 0x28);
+    enc(b, e);
+  | Fix(ty, body) =>
+    Buffer.add_uint8(b, 0x29);
+    Buffer.add_string(b, ty);
+    enc(b, body);
   };
 
 let encode = (t: t): string => {

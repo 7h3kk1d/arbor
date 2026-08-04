@@ -33,6 +33,9 @@ type t =
   | Project(t, string) /* e#x — projection by field name */
   | Inject(Surface_ty.t, string, t) /* V.tag e — inject into variant type V */
   | Case(t, list((string, string, t))) /* case e of { A x -> b, ... } */
+  | Fold_mu(Surface_ty.t, t) /* fold [Mu] e */
+  | Unfold_mu(t) /* unfold e */
+  | Fix(string, Surface_ty.t, t) /* fix f: T. body */
   | Record_update(t, list((string, t))) /* { e with x = v } — desugars at resolution */
   | Struct(list(struct_item)) /* struct { type t = Int, empty = 0 } */
   | Ascribe(t, Surface_ty.t) /* e :> S — sealing ascription, the new pack */

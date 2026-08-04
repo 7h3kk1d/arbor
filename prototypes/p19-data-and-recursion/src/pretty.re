@@ -94,6 +94,14 @@ let rec ty_to_string =
           List.sort(((a, _), (b, _)) => String.compare(label_name(a), label_name(b)), fields),
         );
       "{ " ++ String.concat(", ", parts) ++ " }";
+    | Some(Definition.Type(Tnode.Mu(body))) =>
+      let name = tyvar_name(List.length(tenv));
+      let s =
+        "mu "
+        ++ name
+        ++ ". "
+        ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv=[name, ...tenv], body);
+      prec >= 1 ? "(" ++ s ++ ")" : s;
     | Some(Definition.Type(Tnode.Variant(arms))) =>
       let label_name = lh =>
         switch (Namespace.name_of(ns, lh)) {
@@ -461,6 +469,27 @@ let rec term_prec =
       ++ " "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
     )
+  | Node.Fold_mu(mu, e) =>
+    paren(
+      prec > 4,
+      "fold ["
+      ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, mu)
+      ++ "] "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, e),
+    )
+  | Node.Unfold_mu(e) =>
+    paren(prec > 4, "unfold " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, e))
+  | Node.Fix(ty, body) =>
+    let f = binder_name(List.length(ctx));
+    paren(
+      prec > 0,
+      "fix "
+      ++ f
+      ++ ": "
+      ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, ty)
+      ++ ". "
+      ++ term_prec(~ns, ~st, ~ctx=[f, ...ctx], ~tenv, ~prec=0, body),
+    );
   | Node.Inject(vty, tag, payload) =>
     let tag_s =
       switch (Namespace.name_of(ns, tag)) {

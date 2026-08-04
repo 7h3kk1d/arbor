@@ -35,6 +35,25 @@ and widget =
 
 exception Stuck(string);
 
+/* p19: a step budget. Recursion makes this mandatory rather than nice to have —
+   the interface evaluates on every keystroke and every render, so one divergent
+   term without a budget hangs the browser with no way back. `Out_of_fuel` is
+   deliberately a DIFFERENT outcome from `Stuck`: a stuck term is wrong, whereas
+   an exhausted budget only means "not yet", and a caller may legitimately retry
+   with more. (p9 drew the same distinction and did not cache the latter.) */
+exception Out_of_fuel;
+
+let default_fuel = 100_000;
+
+type budget = {mutable left: int};
+
+let spend = (b: budget): unit =>
+  if (b.left <= 0) {
+    raise(Out_of_fuel);
+  } else {
+    b.left = b.left - 1;
+  };
+
 /* `\x. f (h x)` as a closure capturing [f, h]. Under `App`'s environment
    discipline the argument lands at Var(0), so the captured pair sits at Var(1)
    and Var(2). This is all `Wmap` needs: no value form for composition, and
@@ -93,7 +112,8 @@ let rec value_eq = (a: value, b: value): bool =>
   | (_, _) => false
   };
 
-let rec eval = (st: Store.t, env: list(value), node: Node.t): value =>
+let rec eval = (~fuel: budget, st: Store.t, env: list(value), node: Node.t): value => {
+  spend(fuel);
   switch (node) {
   | Node.Var(i) =>
     switch (List.nth_opt(env, i)) {
@@ -105,37 +125,37 @@ let rec eval = (st: Store.t, env: list(value), node: Node.t): value =>
   | Node.StrLit(s) => VStr(s)
   | Node.Lam(_, body) => VClosure(env, body)
   | Node.App(f, x) =>
-    let fv = eval(st, env, f);
-    let xv = eval(st, env, x);
+    let fv = eval(~fuel, st, env, f);
+    let xv = eval(~fuel, st, env, x);
     switch (fv) {
-    | VClosure(cenv, body) => eval(st, [xv, ...cenv], body)
+    | VClosure(cenv, body) => eval(~fuel, st, [xv, ...cenv], body)
     | _ => raise(Stuck("application of a non-function"))
     };
   | Node.Let(rhs, body) =>
-    let rv = eval(st, env, rhs);
-    eval(st, [rv, ...env], body);
-  | Node.Pair(a, b) => VPair(eval(st, env, a), eval(st, env, b))
+    let rv = eval(~fuel, st, env, rhs);
+    eval(~fuel, st, [rv, ...env], body);
+  | Node.Pair(a, b) => VPair(eval(~fuel, st, env, a), eval(~fuel, st, env, b))
   | Node.Fst(p) =>
-    switch (eval(st, env, p)) {
+    switch (eval(~fuel, st, env, p)) {
     | VPair(a, _) => a
     | _ => raise(Stuck("fst of a non-pair"))
     }
   | Node.Snd(p) =>
-    switch (eval(st, env, p)) {
+    switch (eval(~fuel, st, env, p)) {
     | VPair(_, b) => b
     | _ => raise(Stuck("snd of a non-pair"))
     }
   | Node.If(c, t, e) =>
-    switch (eval(st, env, c)) {
-    | VBool(true) => eval(st, env, t)
-    | VBool(false) => eval(st, env, e)
+    switch (eval(~fuel, st, env, c)) {
+    | VBool(true) => eval(~fuel, st, env, t)
+    | VBool(false) => eval(~fuel, st, env, e)
     | _ => raise(Stuck("if on a non-bool"))
     }
-  | Node.Prim(op, args) => eval_prim(st, env, op, args)
-  | Node.Ref(h) => eval_ref(st, h)
-  | Node.Seal({impl, _}) => eval_ref(st, impl) /* seal is transparent at runtime */
-  | Node.TyLam(body) => eval(st, env, body) /* type abstraction erases */
-  | Node.TyApp(f, _) => eval(st, env, f) /* type application erases */
+  | Node.Prim(op, args) => eval_prim(~fuel, st, env, op, args)
+  | Node.Ref(h) => eval_ref(~fuel, st, h)
+  | Node.Seal({impl, _}) => eval_ref(~fuel, st, impl) /* seal is transparent at runtime */
+  | Node.TyLam(body) => eval(~fuel, st, env, body) /* type abstraction erases */
+  | Node.TyApp(f, _) => eval(~fuel, st, env, f) /* type application erases */
   | Node.Struct(members) =>
     /* type members erase; the runtime value is a record of the value members */
     VRecord(
@@ -143,45 +163,68 @@ let rec eval = (st: Store.t, env: list(value), node: Node.t): value =>
         ((l, m)) =>
           switch (m) {
           | Node.Mtype(_) => None
-          | Node.Mval(e) => Some((l, eval(st, env, e)))
+          | Node.Mval(e) => Some((l, eval(~fuel, st, env, e)))
           },
         members,
       ),
     )
-  | Node.Ascribe({impl, _}) => eval(st, env, impl) /* ascription erases */
-  | Node.Open({pkg, _}) => eval(st, env, pkg) /* the extracted types erase */
+  | Node.Ascribe({impl, _}) => eval(~fuel, st, env, impl) /* ascription erases */
+  | Node.Open({pkg, _}) => eval(~fuel, st, env, pkg) /* the extracted types erase */
   | Node.Open_local({scrut, body, _}) =>
     /* at runtime, a scoped open is just a let-binding of the module value */
-    let v = eval(st, env, scrut);
-    eval(st, [v, ...env], body);
+    let v = eval(~fuel, st, env, scrut);
+    eval(~fuel, st, [v, ...env], body);
   | Node.Nil(_) => VNil
-  | Node.Cons(h, t) => VCons(eval(st, env, h), eval(st, env, t))
+  | Node.Cons(h, t) => VCons(eval(~fuel, st, env, h), eval(~fuel, st, env, t))
   | Node.Fold(lst, z, f) =>
-    let fv = eval(st, env, f);
-    let zv = eval(st, env, z);
+    let fv = eval(~fuel, st, env, f);
+    let zv = eval(~fuel, st, env, z);
     let rec go = l =>
       switch (l) {
       | VNil => zv
-      | VCons(hd, tl) => apply(st, apply(st, fv, hd), go(tl))
+      | VCons(hd, tl) => apply(~fuel, st, apply(~fuel, st, fv, hd), go(tl))
       | _ => raise(Stuck("fold: not a list"))
       };
-    go(eval(st, env, lst));
+    go(eval(~fuel, st, env, lst));
   | Node.Record_lit(fields) =>
-    VRecord(List.map(((l, v)) => (l, eval(st, env, v)), fields))
-  | Node.Inject(vty, tag, payload) => VInject(vty, tag, eval(st, env, payload))
+    VRecord(List.map(((l, v)) => (l, eval(~fuel, st, env, v)), fields))
+  /* the isorecursive coercions erase: a folded value IS its unrolled value */
+  | Node.Fold_mu(_, e) => eval(~fuel, st, env, e)
+  | Node.Unfold_mu(e) => eval(~fuel, st, env, e)
+  /* `fix f. body` — the recursive occurrence is bound to the very value being
+     computed, so we tie the knot directly: the closure's captured environment
+     contains that same closure. OCaml permits this because both `VClosure` and
+     `::` are constructor applications, so the definition is statically
+     constructive.
+
+     Two wrong turns worth recording. Re-evaluating the `Fix` node from inside a
+     closure body misaligns every de Bruijn index past the binder (the recursive
+     call sits under an extra argument binder). And going through `lazy` does not
+     help, because building the environment list is strict — `[Lazy.force(self),
+     ...env]` forces the knot before `eval` ever runs.
+
+     Requiring `body` to be a literal function is the CBV restriction, the same
+     one OCaml's own `let rec` imposes, and saying so is better than diverging:
+     `fix f: Int. f` has no value to compute. */
+  | Node.Fix(_, Node.Lam(_, lam_body)) =>
+    let rec v = VClosure([v, ...env], lam_body);
+    v;
+  | Node.Fix(_, _) =>
+    raise(Stuck("fix: its body must be a function literal (call-by-value)"))
+  | Node.Inject(vty, tag, payload) => VInject(vty, tag, eval(~fuel, st, env, payload))
   | Node.Case(scrut, arms) =>
-    switch (eval(st, env, scrut)) {
+    switch (eval(~fuel, st, env, scrut)) {
     | VInject(_, tag, payload) =>
       switch (List.find_opt(((l, _)) => Hash.equal(l, tag), arms)) {
       /* the arm binds the payload — the checker has already established that
          exactly one arm matches, so a miss here is an internal error */
-      | Some((_, body)) => eval(st, [payload, ...env], body)
+      | Some((_, body)) => eval(~fuel, st, [payload, ...env], body)
       | None => raise(Stuck("case: no arm for this tag"))
       }
     | _ => raise(Stuck("case on a non-variant"))
     }
   | Node.Project_field(r, label) =>
-    switch (eval(st, env, r)) {
+    switch (eval(~fuel, st, env, r)) {
     | VRecord(fields) =>
       switch (List.find_opt(((l, _)) => Hash.equal(l, label), fields)) {
       | Some((_, v)) => v
@@ -190,48 +233,49 @@ let rec eval = (st: Store.t, env: list(value), node: Node.t): value =>
     | _ => raise(Stuck("projection of a non-record"))
     }
   | Node.Wslider(cur, on_change) =>
-    switch (eval(st, env, cur)) {
-    | VInt(n) => VWidget(WSlider(n, eval(st, env, on_change)))
+    switch (eval(~fuel, st, env, cur)) {
+    | VInt(n) => VWidget(WSlider(n, eval(~fuel, st, env, on_change)))
     | _ => raise(Stuck("slider: current value is not an Int"))
     }
   | Node.Wtoggle(cur, on_change) =>
-    switch (eval(st, env, cur)) {
-    | VBool(b) => VWidget(WToggle(b, eval(st, env, on_change)))
+    switch (eval(~fuel, st, env, cur)) {
+    | VBool(b) => VWidget(WToggle(b, eval(~fuel, st, env, on_change)))
     | _ => raise(Stuck("toggle: current value is not a Bool"))
     }
   | Node.Wlabel(_, s) =>
-    switch (eval(st, env, s)) {
+    switch (eval(~fuel, st, env, s)) {
     | VStr(x) => VWidget(WLabel(x))
     | _ => raise(Stuck("label: not a string"))
     }
   | Node.Wfield(cur, on_change) =>
-    switch (eval(st, env, cur)) {
-    | VStr(x) => VWidget(WField(x, eval(st, env, on_change)))
+    switch (eval(~fuel, st, env, cur)) {
+    | VStr(x) => VWidget(WField(x, eval(~fuel, st, env, on_change)))
     | _ => raise(Stuck("field: current value is not a string"))
     }
   | Node.Wpad(x, y, on_change) =>
-    switch (eval(st, env, x), eval(st, env, y)) {
-    | (VInt(xv), VInt(yv)) => VWidget(WPad(xv, yv, eval(st, env, on_change)))
+    switch (eval(~fuel, st, env, x), eval(~fuel, st, env, y)) {
+    | (VInt(xv), VInt(yv)) => VWidget(WPad(xv, yv, eval(~fuel, st, env, on_change)))
     | (_, _) => raise(Stuck("pad: coordinates are not Ints"))
     }
   | Node.Wswatch(_, r, g, bl) =>
-    switch (eval(st, env, r), eval(st, env, g), eval(st, env, bl)) {
+    switch (eval(~fuel, st, env, r), eval(~fuel, st, env, g), eval(~fuel, st, env, bl)) {
     | (VInt(x), VInt(y), VInt(z)) => VWidget(WSwatch(x, y, z))
     | (_, _, _) => raise(Stuck("swatch: components are not Ints"))
     }
-  | Node.Wrow(ws) => VWidget(WRow(widget_spine(st, env, ws)))
-  | Node.Wcol(ws) => VWidget(WCol(widget_spine(st, env, ws)))
+  | Node.Wrow(ws) => VWidget(WRow(widget_spine(~fuel, st, env, ws)))
+  | Node.Wcol(ws) => VWidget(WCol(widget_spine(~fuel, st, env, ws)))
   | Node.Wmap(f, w) =>
-    let fv = eval(st, env, f);
-    switch (eval(st, env, w)) {
+    let fv = eval(~fuel, st, env, f);
+    switch (eval(~fuel, st, env, w)) {
     | VWidget(wv) => VWidget(wmap(fv, wv))
     | _ => raise(Stuck("widget map: second argument is not a widget"))
     };
-  }
+  };
+}
 
 /* A `List(Widget(m))` value as a host list. The checker has already established
    the element type, so a non-widget element here is an internal error. */
-and widget_spine = (st: Store.t, env, ws: Node.t): list(widget) => {
+and widget_spine = (~fuel: budget, st: Store.t, env, ws: Node.t): list(widget) => {
   let rec go = v =>
     switch (v) {
     | VNil => []
@@ -239,30 +283,30 @@ and widget_spine = (st: Store.t, env, ws: Node.t): list(widget) => {
     | VCons(_, _) => raise(Stuck("row/col: element is not a widget"))
     | _ => raise(Stuck("row/col: not a list"))
     };
-  go(eval(st, env, ws));
+  go(eval(~fuel, st, env, ws));
 }
 
-and apply = (st: Store.t, fv: value, arg: value): value =>
+and apply = (~fuel: budget, st: Store.t, fv: value, arg: value): value =>
   switch (fv) {
-  | VClosure(cenv, body) => eval(st, [arg, ...cenv], body)
+  | VClosure(cenv, body) => eval(~fuel, st, [arg, ...cenv], body)
   | _ => raise(Stuck("application of a non-function"))
   }
 
-and eval_ref = (st: Store.t, h: Hash.t): value =>
+and eval_ref = (~fuel: budget, st: Store.t, h: Hash.t): value =>
   switch (Store.find(st, h)) {
-  | Some(Definition.Term(node)) => eval(st, [], node)
+  | Some(Definition.Term(node)) => eval(~fuel, st, [], node)
   | Some(Definition.Type(_)) => raise(Stuck("reference to a type in term position"))
   | Some(Definition.Label(_)) => raise(Stuck("reference to a label in term position"))
   | None => raise(Stuck("dangling reference"))
   }
 
-and eval_prim = (st: Store.t, env, op: Node.prim_op, args: list(Node.t)): value =>
+and eval_prim = (~fuel: budget, st: Store.t, env, op: Node.prim_op, args: list(Node.t)): value =>
   switch (op, args) {
-  | (Node.Add, [a, b]) => int_bin(st, env, a, b, (x, y) => x + y)
-  | (Node.Sub, [a, b]) => int_bin(st, env, a, b, (x, y) => x - y)
-  | (Node.Mul, [a, b]) => int_bin(st, env, a, b, (x, y) => x * y)
+  | (Node.Add, [a, b]) => int_bin(~fuel, st, env, a, b, (x, y) => x + y)
+  | (Node.Sub, [a, b]) => int_bin(~fuel, st, env, a, b, (x, y) => x - y)
+  | (Node.Mul, [a, b]) => int_bin(~fuel, st, env, a, b, (x, y) => x * y)
   | (Node.Div, [a, b]) =>
-    int_bin(st, env, a, b, (x, y) =>
+    int_bin(~fuel, st, env, a, b, (x, y) =>
       if (y == 0) {
         raise(Stuck("division by zero"));
       } else {
@@ -270,16 +314,16 @@ and eval_prim = (st: Store.t, env, op: Node.prim_op, args: list(Node.t)): value 
       }
     )
   | (Node.Concat, [a, b]) =>
-    switch (eval(st, env, a), eval(st, env, b)) {
+    switch (eval(~fuel, st, env, a), eval(~fuel, st, env, b)) {
     | (VStr(x), VStr(y)) => VStr(x ++ y)
     | (_, _) => raise(Stuck("++ on non-strings"))
     }
-  | (Node.Eq, [a, b]) => VBool(value_eq(eval(st, env, a), eval(st, env, b)))
+  | (Node.Eq, [a, b]) => VBool(value_eq(eval(~fuel, st, env, a), eval(~fuel, st, env, b)))
   | (_, _) => raise(Stuck("primitive arity mismatch"))
   }
 
-and int_bin = (st: Store.t, env, a, b, f: (int, int) => int): value =>
-  switch (eval(st, env, a), eval(st, env, b)) {
+and int_bin = (~fuel: budget, st: Store.t, env, a, b, f: (int, int) => int): value =>
+  switch (eval(~fuel, st, env, a), eval(~fuel, st, env, b)) {
   | (VInt(x), VInt(y)) => VInt(f(x, y))
   | (_, _) => raise(Stuck("arithmetic on non-ints"))
   };
@@ -349,7 +393,41 @@ and list_to_string =
   | other => to_string(~label_name, other)
   };
 
-let eval_top = (st: Store.t, node: Node.t): result(value, string) =>
-  try(Ok(eval(st, [], node))) {
+/* Three outcomes, not two: a stuck term is wrong, whereas an exhausted budget
+   means only "not yet" and a caller may retry with more fuel. An interface that
+   evaluates on every keystroke wants to tell them apart — the first is an error
+   to show, the second says only that this term is expensive. (p9 drew the same
+   line and declined to cache the latter.) */
+type outcome =
+  | Value(value)
+  | Stuck_at(string)
+  | Exhausted;
+
+let run = (~fuel: int=default_fuel, st: Store.t, node: Node.t): outcome => {
+  let b = {left: fuel};
+  try(Value(eval(~fuel=b, st, [], node))) {
+  | Stuck(m) => Stuck_at(m)
+  | Out_of_fuel => Exhausted
+  };
+};
+
+/* `apply` for callers outside the evaluator — a widget handler applied by the
+   interface. Fresh budget, three outcomes collapsed to a result. */
+let apply_top =
+    (~fuel: int=default_fuel, st: Store.t, fv: value, arg: value)
+    : result(value, string) => {
+  let b = {left: fuel};
+  try(Ok(apply(~fuel=b, st, fv, arg))) {
   | Stuck(m) => Error(m)
+  | Out_of_fuel => Error("step budget exhausted")
+  };
+};
+
+/* The pre-p19 shape, kept because most callers only want value-or-message. */
+let eval_top = (st: Store.t, node: Node.t): result(value, string) =>
+  switch (run(st, node)) {
+  | Value(v) => Ok(v)
+  | Stuck_at(m) => Error(m)
+  | Exhausted =>
+    Error("step budget exhausted (" ++ string_of_int(default_fuel) ++ " steps)")
   };

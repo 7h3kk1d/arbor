@@ -58,6 +58,13 @@ type t =
      rule, canonical by sorted label hash, and two variants that share a tag
      name share its label (intentional sharing, same as fields). */
   | Variant(list((Hash.t, Hash.t)))
+  /* p19: recursive types, ISOrecursive — `Mu(body)` where the recursive
+     occurrence is `TVar(0)` inside `body`, eliminated by explicit fold/unfold.
+     Content addressing chooses this for us: an *equi*recursive type is a cyclic
+     graph, and you cannot hash a cycle without first computing a fixpoint, nor
+     compare two of them without a bisimulation. `Mu(body)` is acyclic, hashes
+     like any other node, and leaves `equal_ty` a structural walk. */
+  | Mu(Hash.t)
 and sig_comp =
   | Sopaque
   | Smanifest(Hash.t)
@@ -185,6 +192,9 @@ let encode = (t: t): string => {
       },
       sorted,
     );
+  | Mu(body) =>
+    Buffer.add_uint8(b, 0x1f);
+    Buffer.add_string(b, body);
   };
   Buffer.contents(b);
 };
