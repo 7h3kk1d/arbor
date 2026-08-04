@@ -393,10 +393,13 @@ let declare_synonym =
         };
         Error(e);
       | Ok(h) =>
+        let r = define();
         /* the probe IS an expansion of `name[Int, …]`, so record it — `Ui[Int]`
-           then prints as notation without anyone having written it */
+           then prints as notation without anyone having written it. AFTER
+           `define`, which forgets this name's old entries (and would otherwise
+           forget the one just recorded). */
         Namespace.record_expansion(ns, h, name, ints);
-        define();
+        r;
       };
     };
   };

@@ -2,6 +2,51 @@
 
 Running list. Answered items keep their entry with the answer.
 
+## Should a synonym itself be content-addressed?
+
+Today a synonym name is a plain string key into a side table (`Namespace.syns :
+string → (params, body, source-text)`). It has no hash, no reverse index, and no
+rename operation. Three consequences follow, and they make synonym names behave
+unlike every other name in the system: exactly **one** name per synonym (a
+definition can have many); "renaming" means redeclaring under a new name and
+dropping the old; and the notation memo must be keyed by **name**, which is why a
+redefinition has to forget it (`Namespace.forget_expansions` — without that, an old
+type printed as `Box[Int]` after `Box` was redefined, and that text re-parsed to a
+*different* type).
+
+The reason there is nothing to address is real: `Ui[m]` denotes a function from
+types to types, and every other name points at a `Definition.t` with bytes to hash.
+But "therefore a synonym cannot be content-addressed" does not follow, and the two
+things worth separating are:
+
+- Hashing the type **function** means hashing a type-level lambda — a
+  `Tnode.Lambda` plus kind rules, i.e. F-omega, which is exactly what the synonym
+  exists to avoid.
+- Hashing the **abbreviation** needs none of that. A synonym's body is a type with
+  *n* free type variables, and that is already representable — nothing stops a
+  `Tnode` tree from containing free `TVar(i)`. So a synonym could be a definition
+  (a new `Definition.t` sort, or a `Tnode` case) holding `(arity, body)` with the
+  parameters as de Bruijn `TVar`s, and expansion would be n-ary `subst_ty` rather
+  than re-resolving surface syntax. No kinds, no type-level beta beyond
+  substitution, still fully eliminated at resolution.
+
+What that buys: synonym names go in `by_name` like everything else, so aliases and
+renames work the way every other name works; the memo keys by **synonym hash**, so
+it cannot go stale (a different body is a different hash, and a rename changes only
+what prints); and the stored `src` text becomes unnecessary, because the body can
+be pretty-printed instead of remembered verbatim.
+
+What it costs, and why it is not obviously right: (a) it puts a definition in the
+store whose only role is notation, which *revises* p19's finding — "notation is what
+content addressing forgets" would become "notation is forgotten only if you decline
+to address it"; (b) parameter names would be dropped and regenerated when printing,
+like every other binder, so `type Ui[m]` and `type Ui[model]` would be the same
+definition — consistent with the rest of the substrate, but a real change in what a
+declaration's text means; and (c) the name would resolve to a hash whose definition
+is *not a type*, so every site expecting `Definition.Type` gains a case, and "bound
+but unusable bare" becomes a new failure mode to explain rather than the current
+"not in the namespace at all."
+
 ## Can notation be recovered from a stored type without a memo?
 
 `Pretty.ty` folds `Ui[Colour]` back from `Namespace.expansions`, which only knows

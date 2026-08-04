@@ -145,6 +145,29 @@ let entries = (ns: t): list((string, Hash.t)) =>
 
 /* ---- parameterized type synonyms ---- */
 
+/* Drop the memoized notation recorded under `name`.
+
+   This is what keeps the memo from lying. An entry says "this hash prints as
+   `Ui[Colour]`", which stops being true the moment the synonym under that name
+   changes: the printed text would then re-parse to a DIFFERENT type, which is the
+   one thing the round trip must never do (a stale entry after a *rename* is the
+   milder version — text that no longer resolves at all). So a (re)definition
+   forgets its own entries and the affected types go back to printing their
+   expansion, which is honest, until something expands the new notation.
+
+   The keying is the underlying weakness: notation is memoized by NAME, because a
+   synonym has no hash to be memoized by. See `open-questions.md`,
+   "Should a synonym itself be content-addressed?" */
+let forget_expansions = (ns: t, ~name: string): unit => {
+  let stale =
+    Hashtbl.fold(
+      (h, (n, _), acc) => n == name ? [h, ...acc] : acc,
+      ns.expansions,
+      [],
+    );
+  List.iter(h => Hashtbl.remove(ns.expansions, h), stale);
+};
+
 /* `define_synonym(ns, ~name="Ui", ~params=["m"], ~src, body)` records
    `Ui[m] = body`. Redefinition replaces, as for a name binding. A synonym and a
    type binding may share a name without conflict: the synonym is consulted only
@@ -165,11 +188,14 @@ let define_synonym =
   if (is_reserved_name(name)) {
     raise(Name_reserved(name));
   };
+  forget_expansions(ns, ~name);
   Hashtbl.replace(ns.syns, name, {params, body, src});
 };
 
-let undefine_synonym = (ns: t, ~name: string): unit =>
+let undefine_synonym = (ns: t, ~name: string): unit => {
+  forget_expansions(ns, ~name);
   Hashtbl.remove(ns.syns, name);
+};
 
 let find_synonym = (ns: t, name: string): option(synonym) =>
   Hashtbl.find_opt(ns.syns, name);

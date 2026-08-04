@@ -2180,6 +2180,30 @@ let test_type_synonyms = () => {
     true,
     Namespace.resolve(ns, "Box") == None,
   );
+  /* ---- the memo must not outlive the meaning it recorded ----
+
+     Notation is memoized by NAME (a synonym has no hash to key on), so a
+     redefinition makes every entry under that name a lie: printing would emit
+     text that re-parses to a DIFFERENT type. A (re)definition therefore forgets
+     its own entries, and the affected types go back to printing their expansion. */
+  let old_box = res_ty("Box[Int]");
+  Alcotest.(check(string))(
+    "before: prints as the notation",
+    "Box[Int]",
+    Pretty.ty(~ns, ~st, old_box),
+  );
+  unwrap(decl("type Box[a] = { it: Bool }"));
+  Alcotest.(check(bool))(
+    "after a redefinition, the old type no longer claims the name",
+    false,
+    Pretty.ty(~ns, ~st, old_box) == "Box[Int]",
+  );
+  /* and the name now means the new thing, which is a different type */
+  Alcotest.(check(bool))(
+    "Box[Int] is now a different type entirely",
+    false,
+    Hash.equal(res_ty("Box[Int]"), old_box),
+  );
   ignore(res);
 };
 
