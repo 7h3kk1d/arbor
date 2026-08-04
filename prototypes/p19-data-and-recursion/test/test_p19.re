@@ -1783,6 +1783,7 @@ let test_fix_and_fuel = () => {
   | Eval.Exhausted => Alcotest.(check(bool))("divergence exhausts the budget", true, true)
   | Eval.Value(v) => Alcotest.fail("expected exhaustion, got " ++ Eval.to_string(v))
   | Eval.Stuck_at(m) => Alcotest.fail("expected exhaustion, got stuck: " ++ m)
+  | Eval.Too_deep => Alcotest.fail("expected exhaustion, got host-stack overflow")
   };
   /* exhaustion is a DIFFERENT outcome from stuck — a caller may retry with more */
   switch (Eval.run(~fuel=10, st, res("sum 10"))) {
@@ -1794,12 +1795,33 @@ let test_fix_and_fuel = () => {
     }
   | Eval.Value(_) => Alcotest.fail("10 steps should not have been enough")
   | Eval.Stuck_at(m) => Alcotest.fail("expected exhaustion, got stuck: " ++ m)
+  | Eval.Too_deep => Alcotest.fail("expected exhaustion, got host-stack overflow")
   };
   /* a non-productive fix is STUCK, not a hang: the knot is forced immediately */
   switch (Eval.run(~fuel=1000, st, res("fix f: Int. f"))) {
   | Eval.Stuck_at(_) => Alcotest.(check(bool))("fix over a non-function is stuck", true, true)
   | Eval.Exhausted => Alcotest.fail("expected stuck, got exhaustion")
+  | Eval.Too_deep => Alcotest.fail("expected stuck, got host-stack overflow")
   | Eval.Value(v) => Alcotest.fail("expected stuck, got " ++ Eval.to_string(v))
+  };
+  /* A very deep recursion must RETURN an outcome, never let an exception escape.
+     Uncaught, `Stack_overflow` leaves the caller's DOM event handler dead and the
+     interface silently stale — which is exactly what happened in the browser
+     before `run` caught it.
+
+     Note what this test can and cannot check. The NATIVE stack is large enough
+     that 500_000 levels simply succeed here, so `Too_deep` is unreachable in this
+     suite; under js_of_ocaml the JS stack gives out at about depth 2000. That
+     asymmetry is why 34 green tests missed the bug and only the browser found it.
+     What is checkable natively is that nothing escapes — Alcotest fails the test
+     if `run` raises — so that is what this asserts. */
+  let deep = "(fix g: Int -> Int. \\k: Int. if k == 0 then 0 else 1 + g (k - 1)) 500000";
+  switch (Eval.run(~fuel=100_000_000, st, res(deep))) {
+  | Eval.Value(_)
+  | Eval.Too_deep
+  | Eval.Exhausted =>
+    Alcotest.(check(bool))("a very deep recursion returns rather than raising", true, true)
+  | Eval.Stuck_at(m) => Alcotest.fail("unexpectedly stuck: " ++ m)
   };
   /* fix is typed: the body must have the declared type */
   Alcotest.(check(bool))(

@@ -316,6 +316,29 @@ let eval ~(s : Substrate.t) ~(open_set : string list) ~(expr : string) :
                         }
                   | None -> None
                 in
-                match Eval.eval_top s.store node with
-                | Ok v -> State.Typed { ty; value = value_to_string s v; open_shape }
-                | Error m -> State.Typed { ty; value = "(stuck: " ^ m ^ ")"; open_shape })))
+                (* three outcomes, distinctly: a stuck term is WRONG, an
+                   exhausted budget only means the term is EXPENSIVE, and
+                   telling a user their correct deep recursion is "stuck" is a
+                   lie the evaluator no longer has to tell *)
+                match Eval.run s.store node with
+                | Eval.Value v ->
+                    State.Typed { ty; value = value_to_string s v; open_shape }
+                | Eval.Stuck_at m ->
+                    State.Typed { ty; value = "(stuck: " ^ m ^ ")"; open_shape }
+                | Eval.Exhausted ->
+                    State.Typed
+                      {
+                        ty;
+                        value =
+                          Printf.sprintf
+                            "(too expensive to preview — over %d steps; not an error)"
+                            Eval.default_fuel;
+                        open_shape;
+                      }
+                | Eval.Too_deep ->
+                    State.Typed
+                      {
+                        ty;
+                        value = "(nested too deeply to preview; not an error)";
+                        open_shape;
+                      })))

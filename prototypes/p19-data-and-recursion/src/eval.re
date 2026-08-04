@@ -43,6 +43,24 @@ exception Stuck(string);
    with more. (p9 drew the same distinction and did not cache the latter.) */
 exception Out_of_fuel;
 
+/* Why 100_000, measured rather than guessed.
+
+   `eval` is not tail-recursive, so each level of an arbor recursion costs several
+   *host* stack frames. Under js_of_ocaml the JS stack gives out at an arbor depth
+   of about 2000 — and at the measured ~50 steps per level, 2000 levels is very
+   nearly 100_000 steps. So the step budget is set to land just *below* the host's
+   own limit, which makes the clean "too expensive" report win the race against a
+   stack overflow in the common case.
+
+   Raising this number does not buy deeper recursion; it just lets the host crash
+   first. That was learned the hard way: at 1_000_000 a depth-19000 term overflowed
+   the JS stack, the exception escaped the DOM handler, and the interface silently
+   stopped updating its feedback with no error shown at all. `Too_deep` below is
+   the belt to this braces — a term that nests widely rather than deeply can still
+   out-run the stack under any budget, and must report rather than vanish.
+
+   The real fix is a tail-recursive (CEK-style) evaluator, which would make the
+   step budget the only limit. Noted for a successor rather than done here. */
 let default_fuel = 100_000;
 
 type budget = {mutable left: int};
@@ -401,13 +419,17 @@ and list_to_string =
 type outcome =
   | Value(value)
   | Stuck_at(string)
-  | Exhausted;
+  | Exhausted /* the step budget ran out */
+  | Too_deep; /* the HOST stack ran out first — see default_fuel */
 
 let run = (~fuel: int=default_fuel, st: Store.t, node: Node.t): outcome => {
   let b = {left: fuel};
   try(Value(eval(~fuel=b, st, [], node))) {
   | Stuck(m) => Stuck_at(m)
   | Out_of_fuel => Exhausted
+  /* Catching this is not optional: uncaught, it escapes the caller's DOM event
+     handler and the interface silently stops updating. */
+  | Stack_overflow => Too_deep
   };
 };
 
@@ -420,6 +442,7 @@ let apply_top =
   try(Ok(apply(~fuel=b, st, fv, arg))) {
   | Stuck(m) => Error(m)
   | Out_of_fuel => Error("step budget exhausted")
+  | Stack_overflow => Error("nested too deeply to evaluate")
   };
 };
 
@@ -430,4 +453,5 @@ let eval_top = (st: Store.t, node: Node.t): result(value, string) =>
   | Stuck_at(m) => Error(m)
   | Exhausted =>
     Error("step budget exhausted (" ++ string_of_int(default_fuel) ++ " steps)")
+  | Too_deep => Error("nested too deeply to evaluate")
   };
