@@ -53,6 +53,9 @@ let rec of_value = (~st: Store.t, v: Eval.value): result(Node.t, string) => {
         Ok(build(elems));
       }
     };
+  | Eval.VInject(vty, tag, payload) =>
+    let* p' = of_value(~st, payload);
+    Ok(Node.Inject(vty, tag, p'));
   | Eval.VRecord(fields) =>
     let rec go = (acc, fs) =>
       switch (fs) {

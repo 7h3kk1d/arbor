@@ -12,6 +12,7 @@ type t =
   | List(t)
   | Widget(t) /* Widget M — a GUI whose interactions yield a new M */
   | Str
+  | Variant(list((string, t))) /* [| A: Int, B: Bool |] — tags resolve to labels */
   | Record(list((string, t))) /* { x: T, y: U } — field names resolve to labels */
   | Sig(list(sig_item)) /* sig { type t, type u = T, x: T } */
 and sig_item =

@@ -41,6 +41,7 @@ let rec equal_ty = (env: env, opens: list(Hash.t), h1: Hash.t, h2: Hash.t): bool
     | (Tnode.Forall(b1), Tnode.Forall(b2)) => equal_ty(env, opens, b1, b2)
     | (Tnode.List(e1), Tnode.List(e2))
     | (Tnode.Widget(e1), Tnode.Widget(e2)) => equal_ty(env, opens, e1, e2)
+    | (Tnode.Variant(f1), Tnode.Variant(f2))
     | (Tnode.Record(f1), Tnode.Record(f2)) =>
       let sort = List.sort(((l1, _), (l2, _)) => String.compare(l1, l2));
       let (s1, s2) = (sort(f1), sort(f2));
@@ -126,6 +127,12 @@ let rec normalize_type = (env: env, opens: list(Hash.t), h: Hash.t): Hash.t =>
         List.map(((l, ft)) => (l, normalize_type(env, opens, ft)), fields),
       ),
     )
+  | Tnode.Variant(arms) =>
+    env.mk_type(
+      Tnode.Variant(
+        List.map(((l, at)) => (l, normalize_type(env, opens, at)), arms),
+      ),
+    )
   | Tnode.Sig(comps) =>
     env.mk_type(Tnode.Sig(map_sig(normalize_type(env, opens), comps)))
   };
@@ -155,6 +162,10 @@ let rec shift_ty = (env: env, d: int, cutoff: int, h: Hash.t): Hash.t =>
   | Tnode.Record(fields) =>
     env.mk_type(
       Tnode.Record(List.map(((l, ft)) => (l, shift_ty(env, d, cutoff, ft)), fields)),
+    )
+  | Tnode.Variant(arms) =>
+    env.mk_type(
+      Tnode.Variant(List.map(((l, at)) => (l, shift_ty(env, d, cutoff, at)), arms)),
     )
   | Tnode.Sig(comps) =>
     env.mk_type(
@@ -191,6 +202,10 @@ let rec subst_ty = (env: env, j: int, repl: Hash.t, h: Hash.t): Hash.t =>
     env.mk_type(
       Tnode.Record(List.map(((l, ft)) => (l, subst_ty(env, j, repl, ft)), fields)),
     )
+  | Tnode.Variant(arms) =>
+    env.mk_type(
+      Tnode.Variant(List.map(((l, at)) => (l, subst_ty(env, j, repl, at)), arms)),
+    )
   | Tnode.Sig(comps) =>
     let k = sig_k(comps);
     env.mk_type(
@@ -215,6 +230,7 @@ let rec occurs_tvar = (env: env, j: int, h: Hash.t): bool =>
   | Tnode.Widget(elem) => occurs_tvar(env, j, elem)
   | Tnode.Record(fields) =>
     List.exists(((_, ft)) => occurs_tvar(env, j, ft), fields)
+  | Tnode.Variant(arms) => List.exists(((_, at)) => occurs_tvar(env, j, at), arms)
   | Tnode.Sig(comps) =>
     let k = sig_k(comps);
     List.exists(
@@ -257,6 +273,8 @@ let retarget =
     | Tnode.Widget(m) => env.mk_type(Tnode.Widget(go(c, m)))
     | Tnode.Record(fields) =>
       env.mk_type(Tnode.Record(List.map(((l, ft)) => (l, go(c, ft)), fields)))
+    | Tnode.Variant(arms) =>
+      env.mk_type(Tnode.Variant(List.map(((l, at)) => (l, go(c, at)), arms)))
     | Tnode.Sig(comps) =>
       env.mk_type(Tnode.Sig(map_sig(go(c + sig_k(comps)), comps)))
     };
@@ -357,6 +375,17 @@ let rec normalize_term = (env: env, opens: list(Hash.t), node: Node.t): Node.t =
   | Node.Record_lit(fields) =>
     Node.Record_lit(List.map(((l, v)) => (l, normalize_term(env, opens, v)), fields))
   | Node.Project_field(r, l) => Node.Project_field(normalize_term(env, opens, r), l)
+  | Node.Inject(vty, tag, payload) =>
+    Node.Inject(
+      normalize_type(env, opens, vty),
+      tag,
+      normalize_term(env, opens, payload),
+    )
+  | Node.Case(scrut, arms) =>
+    Node.Case(
+      normalize_term(env, opens, scrut),
+      List.map(((l, b)) => (l, normalize_term(env, opens, b)), arms),
+    )
   | Node.Wslider(cur, on_change) =>
     Node.Wslider(
       normalize_term(env, opens, cur),
@@ -657,6 +686,50 @@ let rec synth =
       };
     | _ => raise(Type_error("projection: not a record or module"))
     };
+  | Node.Inject(vty, tag, payload) =>
+    switch (env.resolve(whnf(env, opens, vty))) {
+    | Tnode.Variant(arms) =>
+      switch (List.find_opt(((l, _)) => Hash.equal(l, tag), arms)) {
+      | Some((_, at)) =>
+        check(env, opens, ctx, payload, at);
+        vty;
+      | None => raise(Type_error("inject: the variant has no such tag"))
+      }
+    | _ => raise(Type_error("inject: the annotation is not a variant type"))
+    }
+  | Node.Case(scrut, arms) =>
+    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, scrut)))) {
+    | Tnode.Variant(vs) =>
+      /* Exhaustive, both ways: a missing tag would leave the result type
+         uninhabited at runtime, and an extra one is dead code that would never
+         be checked against a payload type. */
+      if (List.length(arms) != List.length(vs)) {
+        raise(Type_error("case: arms do not cover the variant exactly"));
+      };
+      let arm_ty = ((l, body)) =>
+        switch (List.find_opt(((vl, _)) => Hash.equal(vl, l), vs)) {
+        | None => raise(Type_error("case: arm tag is not in the variant"))
+        | Some((_, payload_ty)) =>
+          /* each arm binds its payload */
+          synth(env, opens, [payload_ty, ...ctx], body)
+        };
+      switch (arms) {
+      | [] => raise(Type_error("case: a variant with no arms cannot be eliminated"))
+      | [first, ...rest] =>
+        let result = arm_ty(first);
+        List.iter(
+          a => {
+            let t = arm_ty(a);
+            if (!equal_ty(env, opens, t, result)) {
+              raise(Type_error("case: arms have different result types"));
+            };
+          },
+          rest,
+        );
+        result;
+      };
+    | _ => raise(Type_error("case: the scrutinee is not a variant"))
+    }
   /* p18 widgets. Every constructor yields `Widget(m)`; `m` is read off the
      handler's return type (Wslider), the list's element type (Wrow/Wcol), or the
      mapping function's codomain (Wmap), so only the inert Wswatch needs an

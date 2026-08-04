@@ -94,6 +94,22 @@ let rec ty_to_string =
           List.sort(((a, _), (b, _)) => String.compare(label_name(a), label_name(b)), fields),
         );
       "{ " ++ String.concat(", ", parts) ++ " }";
+    | Some(Definition.Type(Tnode.Variant(arms))) =>
+      let label_name = lh =>
+        switch (Namespace.name_of(ns, lh)) {
+        | Some(n) => n
+        | None => Hash.short(lh)
+        };
+      let parts =
+        List.map(
+          ((lh, at)) =>
+            label_name(lh) ++ ": " ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, at),
+          List.sort(
+            ((a, _), (b, _)) => String.compare(label_name(a), label_name(b)),
+            arms,
+          ),
+        );
+      "variant { " ++ String.concat(", ", parts) ++ " }";
     | Some(Definition.Type(Tnode.Sig(comps))) =>
       let label_name = lh =>
         switch (Namespace.name_of(ns, lh)) {
@@ -445,6 +461,52 @@ let rec term_prec =
       ++ " "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
     )
+  | Node.Inject(vty, tag, payload) =>
+    let tag_s =
+      switch (Namespace.name_of(ns, tag)) {
+      | Some(n) => n
+      | None => Hash.short(tag)
+      };
+    paren(
+      prec > 4,
+      "inject ["
+      ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, vty)
+      ++ "] "
+      ++ tag_s
+      ++ " "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, payload),
+    );
+  | Node.Case(scrut, arms) =>
+    let label_name = lh =>
+      switch (Namespace.name_of(ns, lh)) {
+      | Some(n) => n
+      | None => Hash.short(lh)
+      };
+    let arm = ((lh, body)) => {
+      let x = binder_name(List.length(ctx));
+      label_name(lh)
+      ++ " "
+      ++ x
+      ++ " -> "
+      ++ term_prec(~ns, ~st, ~ctx=[x, ...ctx], ~tenv, ~prec=0, body);
+    };
+    paren(
+      prec > 0,
+      "case "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, scrut)
+      ++ " of { "
+      ++ String.concat(
+           ", ",
+           List.map(
+             arm,
+             List.sort(
+               ((a, _), (b, _)) => String.compare(label_name(a), label_name(b)),
+               arms,
+             ),
+           ),
+         )
+      ++ " }",
+    );
   | Node.Wlabel(m, s) =>
     paren(
       prec > 4,

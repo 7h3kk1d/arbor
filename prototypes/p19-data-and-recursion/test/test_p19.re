@@ -1658,6 +1658,99 @@ let test_strings = () => {
   );
 };
 
+/* ---- p19: variants ---- */
+
+/* Sum types whose tags are LABELS — the same minted sort records use, cashing in
+   design/11's "one label sort serving all of these populations". So a variant is
+   Record's twin: canonical by sorted label hash, order-insensitive, and a tag
+   name shared with a record field IS the same label. */
+let test_variants = () => {
+  let (st, ns, ms, _att, res_ty, res, _color) = mk_editor_env();
+  let v = res_ty("variant { Yes: Int, No: Str }");
+  /* order-insensitive, exactly like Record */
+  let v2 = res_ty("variant { No: Str, Yes: Int }");
+  Alcotest.(check(bool))("tag order is immaterial", true, Hash.equal(v, v2));
+  /* but the payload types still distinguish */
+  let v3 = res_ty("variant { Yes: Str, No: Str }");
+  Alcotest.(check(bool))("payloads distinguish", false, Hash.equal(v, v3));
+  /* a variant is NOT the record with the same labels */
+  let r = res_ty("{ Yes: Int, No: Str }");
+  Alcotest.(check(bool))("a variant is not a record", false, Hash.equal(v, r));
+  Namespace.rebind(ns, ~name="Answer", v);
+  ignore(ms);
+  /* inject + case */
+  let y = unwrap(Store.ingest_term(st, res("inject [Answer] Yes 42")));
+  Alcotest.(check(string))(
+    "inject has the variant type",
+    "Answer",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, y))),
+  );
+  let n = unwrap(Store.ingest_term(st, res({|inject [Answer] No "nope"|})));
+  Namespace.rebind(ns, ~name="y", y);
+  Namespace.rebind(ns, ~name="n", n);
+  let elim = {|\a: Answer. case a of { Yes k -> k, No s -> 0 - 1 }|};
+  let f = unwrap(Store.ingest_term(st, res(elim)));
+  Namespace.rebind(ns, ~name="f", f);
+  Alcotest.(check(string))("case picks the Yes arm", "42",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("f y")))));
+  Alcotest.(check(string))("case picks the No arm", "-1",
+    Eval.to_string(unwrap(Eval.eval_top(st, res("f n")))));
+  /* arm order is immaterial to the stored form */
+  let f2 = unwrap(Store.ingest_term(st, res({|\a: Answer. case a of { No s -> 0 - 1, Yes k -> k }|})));
+  Alcotest.(check(bool))("case arm order is immaterial", true, Hash.equal(f, f2));
+  /* a value renders with its tag name */
+  Alcotest.(check(string))(
+    "an injected value shows its tag",
+    "Yes 42",
+    Eval.to_string(
+      ~label_name=h => Namespace.name_of(ns, h),
+      unwrap(Eval.eval_top(st, Node.Ref(y))),
+    ),
+  );
+  /* exhaustiveness both ways */
+  Alcotest.(check(bool))(
+    "a missing arm is rejected",
+    true,
+    is_error(Store.ingest_term(st, res({|\a: Answer. case a of { Yes k -> k }|}))),
+  );
+  Alcotest.(check(bool))(
+    "arms must agree on the result type",
+    true,
+    is_error(Store.ingest_term(st, res({|\a: Answer. case a of { Yes k -> k, No s -> s }|}))),
+  );
+  Alcotest.(check(bool))(
+    "a tag not in the variant is rejected",
+    true,
+    is_error(Store.ingest_term(st, res("inject [Answer] No 1"))),
+  );
+  Alcotest.(check(bool))(
+    "case on a non-variant is rejected",
+    true,
+    is_error(Store.ingest_term(st, res("case 1 of { Yes k -> k, No s -> 0 }"))),
+  );
+  /* a variant model reifies, so an editor can hold one */
+  let vv = unwrap(Eval.eval_top(st, Node.Ref(y)));
+  let back = unwrap(Store.ingest_term(st, unwrap(Reify.of_value(~st, vv))));
+  Alcotest.(check(bool))("a variant value reifies back to the same term", true, Hash.equal(back, y));
+  /* source round-trip through the pretty-printer */
+  let node =
+    switch (Store.find(st, f)) {
+    | Some(Definition.Term(nd)) => nd
+    | _ => Alcotest.fail("not a term")
+    };
+  let txt = Pretty.term(~ns, ~st, node);
+  switch (Parse.parse_expr(txt)) {
+  | Error(m) => Alcotest.fail("case does not re-parse: " ++ m ++ " -- " ++ txt)
+  | Ok(se) =>
+    let n2 = unwrap(Resolver.resolve(~ctx=[], ~ns, ~st, se));
+    Alcotest.(check(bool))(
+      "inject/case round-trip at the same hash",
+      true,
+      Hash.equal(unwrap(Store.ingest_term(st, n2)), f),
+    );
+  };
+};
+
 let () =
   Alcotest.run(
     "p19",
@@ -1800,6 +1893,7 @@ let () =
         [
           Alcotest.test_case("record update sugar", `Quick, test_record_update),
           Alcotest.test_case("strings, escapes, and text widgets", `Quick, test_strings),
+          Alcotest.test_case("variants: labels as tags", `Quick, test_variants),
         ],
       ),
     ],

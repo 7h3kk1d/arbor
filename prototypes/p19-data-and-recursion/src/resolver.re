@@ -111,6 +111,23 @@ let rec resolve_ty =
   | Surface_ty.Widget(m) =>
     let* mh = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, m);
     Ok(Store.ingest_type(st, Tnode.Widget(mh)));
+  | Surface_ty.Variant(arms) =>
+    /* a variant declaration is a MINT SITE for its tags, exactly as a record
+       declaration is for its fields — same label sort, same sharing rule */
+    let rec go = (acc, fs) =>
+      switch (fs) {
+      | [] => Ok(List.rev(acc))
+      | [(tag, aty), ...rest] =>
+        let* lh = resolve_label(~ns, ~st, ~mint, tag);
+        let* ah = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, aty);
+        go([(lh, ah), ...acc], rest);
+      };
+    switch (dup_names(List.map(fst, arms))) {
+    | Some(n) => Error("variant: duplicate tag '" ++ n ++ "'")
+    | None =>
+      let* arms' = go([], arms);
+      Ok(Store.ingest_type(st, Tnode.Variant(arms')));
+    };
   | Surface_ty.Record(fields) =>
     let rec go = (acc, fs) =>
       switch (fs) {
@@ -424,6 +441,50 @@ let rec resolve =
       | _ => Error("record update: the expression is not a record")
       };
     }
+  | Surface.Inject(vty, tag, payload) =>
+    let* vh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, vty);
+    let* lh = resolve_label(~ns, ~st, ~mint=None, tag);
+    let* p' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, payload);
+    Ok(Node.Inject(vh, lh, p'));
+  | Surface.Case(scrut, arms) =>
+    let* s' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, scrut);
+    /* each arm binds its payload; the binder's type comes from the variant, so
+       look it up once from the scrutinee's synthesized type */
+    let payload_ty = tag =>
+      switch (try_synth(~st, ~tctx, s')) {
+      | None => None
+      | Some(sty) =>
+        let env = Store.build_env(st);
+        switch (env.Typecheck.resolve(Typecheck.whnf(env, [], sty))) {
+        | Tnode.Variant(vs) =>
+          Option.map(snd, List.find_opt(((l, _)) => Hash.equal(l, tag), vs))
+        | _ => None
+        };
+      };
+    let rec go = (acc, as_) =>
+      switch (as_) {
+      | [] => Ok(List.rev(acc))
+      | [(tag, x, body), ...rest] =>
+        let* lh = resolve_label(~ns, ~st, ~mint=None, tag);
+        let* b =
+          resolve(
+            ~ctx=[x, ...ctx],
+            ~tvs,
+            ~tctx=[payload_ty(lh), ...tctx],
+            ~mtypes,
+            ~mint,
+            ~ns,
+            ~st,
+            body,
+          );
+        go([(lh, b), ...acc], rest);
+      };
+    switch (dup_names(List.map(((tag, _, _)) => tag, arms))) {
+    | Some(n) => Error("case: duplicate arm for tag '" ++ n ++ "'")
+    | None =>
+      let* arms' = go([], arms);
+      Ok(Node.Case(s', arms'));
+    };
   | Surface.Wlabel(m, s) =>
     let* mh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, m);
     let* s' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, s);

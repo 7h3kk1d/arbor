@@ -51,6 +51,13 @@ type t =
   /* p19: text. A primitive base type like Int/Bool — needed before a GUI can
      render any words at all (captions, field labels, table headers). */
   | Str
+  /* p19: a sum type. Its constructor tags are LABELS — the same minted sort
+     records use — cashing in design/11's "one label sort serving all of these
+     populations (record fields, variant tags, constructor names, method
+     names)". So `Variant` is exactly `Record` with a different elimination
+     rule, canonical by sorted label hash, and two variants that share a tag
+     name share its label (intentional sharing, same as fields). */
+  | Variant(list((Hash.t, Hash.t)))
 and sig_comp =
   | Sopaque
   | Smanifest(Hash.t)
@@ -165,6 +172,19 @@ let encode = (t: t): string => {
     Buffer.add_uint8(b, 0x1c);
     Buffer.add_string(b, m);
   | Str => Buffer.add_uint8(b, 0x1d)
+  | Variant(arms) =>
+    /* canonical: sort by label hash, exactly as Record does */
+    let sorted =
+      List.sort(((l1, _), (l2, _)) => String.compare(l1, l2), arms);
+    Buffer.add_uint8(b, 0x1e);
+    Buffer.add_uint8(b, List.length(sorted));
+    List.iter(
+      ((l, ty)) => {
+        Buffer.add_string(b, l);
+        Buffer.add_string(b, ty);
+      },
+      sorted,
+    );
   };
   Buffer.contents(b);
 };

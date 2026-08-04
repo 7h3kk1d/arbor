@@ -34,6 +34,10 @@ rule token = parse
   | "open"          { OPEN }
   | "as"            { AS }
   | "with"          { WITH }
+  | "variant"       { VARIANT }
+  | "inject"        { INJECT }
+  | "case"          { CASE }
+  | "of"            { OF }
   | "nil"           { NIL }
   | "cons"          { CONS }
   | "fold"          { FOLD }

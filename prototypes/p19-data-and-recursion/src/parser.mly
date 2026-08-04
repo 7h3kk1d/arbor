@@ -5,7 +5,7 @@
 %}
 
 %token LET IN IF THEN ELSE FST SND MUL_KW DIV_KW FORALL AS WITH
-%token SIG STRUCT TYPE_KW OPEN
+%token SIG STRUCT TYPE_KW OPEN VARIANT INJECT CASE OF
 %token NIL CONS FOLD LIST
 %token SLIDER SWATCH ROW COL WMAP WIDGET TOGGLE PAD LABEL FIELD
 %token TY_INT TY_BOOL TY_STR
@@ -36,6 +36,7 @@ expr:
   | BACKSLASH; x = IDENT; COLON; t = ty; DOT; body = expr { mk_lam x t body }
   | TYLAM; x = IDENT; DOT; body = expr { Surface.TyLam (x, body) }
   | OPEN; e = expr; AS; m = IDENT; IN; body = expr { Surface.Open_local (e, m, body) }
+  | CASE; e = expr; OF; LBRACE; arms = case_arm_list; RBRACE { Surface.Case (e, arms) }
   | e = asc_expr { e }
 
 asc_expr:
@@ -64,6 +65,7 @@ app_expr:
   | SND; a = atom          { Surface.Snd a }
   | CONS; h = atom; t = atom { Surface.Cons (h, t) }
   | FOLD; l = atom; z = atom; f = atom { Surface.Fold (l, z, f) }
+  | INJECT; LBRACK; v = ty; RBRACK; tag = IDENT; e = atom { Surface.Inject (v, tag, e) }
   | SLIDER; c = atom; h = atom { Surface.Wslider (c, h) }
   | TOGGLE; c = atom; h = atom { Surface.Wtoggle (c, h) }
   | FIELD; c = atom; h = atom  { Surface.Wfield (c, h) }
@@ -89,6 +91,13 @@ atom:
   | STRUCT; LBRACE; ms = struct_item_list; RBRACE { Surface.Struct ms }
   | LPAREN; e = expr; RPAREN                   { e }
   | LPAREN; a = expr; COMMA; b = expr; RPAREN  { Surface.Pair (a, b) }
+
+case_arm:
+  | tag = IDENT; x = IDENT; ARROW; body = expr { (tag, x, body) }
+
+case_arm_list:
+  | a = case_arm                             { [a] }
+  | a = case_arm; COMMA; rest = case_arm_list { a :: rest }
 
 struct_item:
   | TYPE_KW; n = IDENT; EQ; t = ty { Surface.Sitype (n, t) }
@@ -130,6 +139,7 @@ ty_atom:
   | n = IDENT               { Surface_ty.Named n }
   | LBRACE; fs = ty_field_list; RBRACE { Surface_ty.Record fs }
   | SIG; LBRACE; items = sig_item_list; RBRACE { Surface_ty.Sig items }
+  | VARIANT; LBRACE; fs = ty_field_list; RBRACE { Surface_ty.Variant fs }
   | LPAREN; t = ty; RPAREN  { t }
 
 sig_item:

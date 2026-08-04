@@ -31,6 +31,8 @@ type t =
   | ListLit(list(t)) /* [| e1, ..., en |] — element type inferred from the head */
   | Record_lit(list((string, t))) /* { x = e, y = e } — field names resolve to labels */
   | Project(t, string) /* e#x — projection by field name */
+  | Inject(Surface_ty.t, string, t) /* V.tag e — inject into variant type V */
+  | Case(t, list((string, string, t))) /* case e of { A x -> b, ... } */
   | Record_update(t, list((string, t))) /* { e with x = v } — desugars at resolution */
   | Struct(list(struct_item)) /* struct { type t = Int, empty = 0 } */
   | Ascribe(t, Surface_ty.t) /* e :> S — sealing ascription, the new pack */

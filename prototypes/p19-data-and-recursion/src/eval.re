@@ -13,6 +13,11 @@ type value =
   | VNil
   | VCons(value, value)
   | VRecord(list((Hash.t, value))) /* (label-hash, field value) */
+  /* (variant type, tag label, payload). The type is carried so a model holding a
+     variant can be reified back into a term — `Inject` needs its variant type,
+     and the value is the only thing reify has. The alternative is a
+     type-directed reify, which would thread an expected type everywhere. */
+  | VInject(Hash.t, Hash.t, value)
   | VWidget(widget)
 /* p18: the host-side widget tree a rich editor's `view` evaluates to. A
    handler is an arbor closure of type `Int -> m`, which the interface applies
@@ -74,6 +79,8 @@ let rec value_eq = (a: value, b: value): bool =>
   | (VPair(a1, a2), VPair(b1, b2)) => value_eq(a1, b1) && value_eq(a2, b2)
   | (VNil, VNil) => true
   | (VCons(h1, t1), VCons(h2, t2)) => value_eq(h1, h2) && value_eq(t1, t2)
+  | (VInject(_, l1, p1), VInject(_, l2, p2)) =>
+    Hash.equal(l1, l2) && value_eq(p1, p2)
   | (VRecord(f1), VRecord(f2)) =>
     let sort = List.sort(((l1, _), (l2, _)) => String.compare(l1, l2));
     let (s1, s2) = (sort(f1), sort(f2));
@@ -161,6 +168,18 @@ let rec eval = (st: Store.t, env: list(value), node: Node.t): value =>
     go(eval(st, env, lst));
   | Node.Record_lit(fields) =>
     VRecord(List.map(((l, v)) => (l, eval(st, env, v)), fields))
+  | Node.Inject(vty, tag, payload) => VInject(vty, tag, eval(st, env, payload))
+  | Node.Case(scrut, arms) =>
+    switch (eval(st, env, scrut)) {
+    | VInject(_, tag, payload) =>
+      switch (List.find_opt(((l, _)) => Hash.equal(l, tag), arms)) {
+      /* the arm binds the payload — the checker has already established that
+         exactly one arm matches, so a miss here is an internal error */
+      | Some((_, body)) => eval(st, [payload, ...env], body)
+      | None => raise(Stuck("case: no arm for this tag"))
+      }
+    | _ => raise(Stuck("case on a non-variant"))
+    }
   | Node.Project_field(r, label) =>
     switch (eval(st, env, r)) {
     | VRecord(fields) =>
@@ -302,6 +321,13 @@ let rec to_string =
   | VWidget(_) => "<widget>"
   | VNil => "[]"
   | VCons(_, _) => "[" ++ list_to_string(~label_name, v) ++ "]"
+  | VInject(_, tag, payload) =>
+    let tag_s =
+      switch (label_name(tag)) {
+      | Some(n) => n
+      | None => Hash.short(tag)
+      };
+    tag_s ++ " " ++ to_string(~label_name, payload);
   | VRecord(fields) =>
     /* sorted by label hash — the canonical field order, matching the type */
     let sorted =

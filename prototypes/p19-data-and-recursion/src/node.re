@@ -53,6 +53,14 @@ type t =
      label hash. */
   | Record_lit(list((Hash.t, t)))
   | Project_field(t, Hash.t)
+  /* p19: sums. `Inject(variant-ty, tag, payload)` carries its variant type
+     because one arm cannot determine the whole sum (the dual of `Nil` needing
+     its element type). `Case(scrut, arms)` binds the payload in each arm's
+     body, one de Bruijn binder deep, and must be exhaustive — the checker
+     rejects a missing or extra tag rather than adding a default, since there is
+     no way to inhabit an arbitrary result type. */
+  | Inject(Hash.t, Hash.t, t)
+  | Case(t, list((Hash.t, t)))
   /* p17: translucent modules. A `Struct` is the implementation — a labeled
      bundle of type members (by hash) and term members; its type is a fully
      manifest Sig. `Ascribe{impl, sg}` is `M :> S`, the new pack: purely
@@ -284,6 +292,26 @@ let rec enc = (b: Buffer.t, t: t): unit =>
     Buffer.add_uint8(b, 0x24);
     enc(b, cur);
     enc(b, on_change);
+  | Inject(vty, tag, payload) =>
+    Buffer.add_uint8(b, 0x25);
+    Buffer.add_string(b, vty);
+    Buffer.add_string(b, tag);
+    enc(b, payload);
+  | Case(scrut, arms) =>
+    /* canonical: sort by label hash so arm order carries no information,
+       matching the variant type's own canonical form */
+    let sorted =
+      List.sort(((l1, _), (l2, _)) => String.compare(l1, l2), arms);
+    Buffer.add_uint8(b, 0x26);
+    Buffer.add_uint8(b, List.length(sorted));
+    enc(b, scrut);
+    List.iter(
+      ((l, body)) => {
+        Buffer.add_string(b, l);
+        enc(b, body);
+      },
+      sorted,
+    );
   };
 
 let encode = (t: t): string => {
