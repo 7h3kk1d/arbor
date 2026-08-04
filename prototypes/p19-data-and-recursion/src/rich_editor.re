@@ -5,9 +5,17 @@
 
      sig { type model = M,
            init:   model,
-           view:   model -> Widget model,
+           view:   model -> Ui[model],
            expand: model -> T,
            absorb: T -> model }
+
+   p19 note: `Ui[model]` is no longer a substrate type. It is a *parameterized
+   type synonym* bound in the namespace, expanded to a `mu`/`variant` datatype
+   whose constructors are ordinary stored definitions (`src/ui_vocab.re`). So this
+   protocol now names its widget vocabulary the same way it names its five
+   components — by a name resolved through the namespace, defaulting to `Ui`. An
+   interface that seeds a different vocabulary under a different name passes
+   `~vocab` and gets providers for that one instead; the substrate has no opinion.
 
    `T` is the **expansion type** — the type of the definitions this editor
    produces. Nothing about the provider is special-cased by the substrate; the
@@ -86,7 +94,7 @@ let comp = (ns: Namespace.t, comps, name: string) =>
    The checks are real, though — a module with a `view` of the wrong shape is
    rejected here rather than blowing up later in the interface. */
 let inspect_uncached =
-    (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
+    (~vocab: string, st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
   let env = Store.build_env(st);
   let eq = (a, b) => Typecheck.equal_ty(env, [], a, b);
   let arrow = t =>
@@ -126,7 +134,13 @@ let inspect_uncached =
             when
               eq(init_t, m) /* init : model */
               && eq(vd, m)
-              && eq(vc, Store.ingest_type(st, Tnode.Widget(m))) /* view : model -> Widget model */
+              /* view : model -> Ui[model], with `Ui` expanded from the namespace */
+              && (
+                switch (Ui_vocab.ui_of(~st, ~ns, ~vocab, m)) {
+                | Some(ui) => eq(vc, ui)
+                | None => false
+                }
+              )
               && eq(ed, m) /* expand : model -> T */
               && eq(ad, t)
               && eq(ac, m) => /* absorb : T -> model */
@@ -158,16 +172,19 @@ let inspect_uncached =
    remaining dependency is which labels the component names (`model`, `view`, …)
    resolve to, so namespace-mutating gestures call `invalidate`. Renders never
    mutate, so the cache survives exactly the traffic that matters. */
-let cache: Hashtbl.t((int, Hash.t), option(provider)) = Hashtbl.create(64);
+let cache: Hashtbl.t((int, string, Hash.t), option(provider)) =
+  Hashtbl.create(64);
 
 let invalidate = (): unit => Hashtbl.reset(cache);
 
-let inspect = (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
-  let key = (Store.id(st), h);
+let inspect =
+    (~vocab: string="Ui", st: Store.t, ns: Namespace.t, h: Hash.t)
+    : option(provider) => {
+  let key = (Store.id(st), vocab, h);
   switch (Hashtbl.find_opt(cache, key)) {
   | Some(r) => r
   | None =>
-    let r = inspect_uncached(st, ns, h);
+    let r = inspect_uncached(~vocab, st, ns, h);
     Hashtbl.replace(cache, key, r);
     r;
   };
@@ -176,9 +193,11 @@ let inspect = (st: Store.t, ns: Namespace.t, h: Hash.t): option(provider) => {
 /* Every registered provider, in namespace-name order for a stable UI listing.
    Callers rendering many rows should compute this ONCE and pass it down rather
    than calling it per row. */
-let all = (st: Store.t, ns: Namespace.t, att: Attachment.t): list(provider) =>
+let all =
+    (~vocab: string="Ui", st: Store.t, ns: Namespace.t, att: Attachment.t)
+    : list(provider) =>
   Attachment.marked(att, ~aspect)
-  |> List.filter_map(inspect(st, ns))
+  |> List.filter_map(inspect(~vocab, st, ns))
   |> List.sort((a, b) =>
        compare(Namespace.name_of(ns, a.def), Namespace.name_of(ns, b.def))
      );
@@ -227,16 +246,12 @@ let fresh_model = (st: Store.t, p: provider): result(Hash.t, string) => {
   Store.ingest_term(st, node);
 };
 
-/* Render a model through `p`'s view. The widget's handlers are arbor closures;
-   applying one to a slider's new value yields the next model as a value. */
-let render = (st: Store.t, p: provider, ~model: Hash.t): result(Eval.widget, string) => {
-  let (let*) = Result.bind;
-  let* v = Eval.eval_top(st, Node.App(Node.Ref(p.view), Node.Ref(model)));
-  switch (v) {
-  | Eval.VWidget(w) => Ok(w)
-  | _ => Error("view did not produce a widget")
-  };
-};
+/* Render a model through `p`'s view — which in p19 means *evaluate* it and hand
+   back the value. There is nothing to unwrap: a GUI is an ordinary value of the
+   vocabulary's datatype, and turning it into pixels is `Ui_vocab.decode` plus one
+   host-side renderer. The handlers inside it are still arbor closures. */
+let render = (st: Store.t, p: provider, ~model: Hash.t): result(Eval.value, string) =>
+  Eval.eval_top(st, Node.App(Node.Ref(p.view), Node.Ref(model)));
 
 /* Apply a widget handler and store the resulting model. One per handler arity:
    sliders take an Int, toggles a Bool, and a pad's handler is curried over two

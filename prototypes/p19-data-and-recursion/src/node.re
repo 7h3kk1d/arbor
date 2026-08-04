@@ -94,40 +94,12 @@ type t =
       scrut: t,
       body: t,
     })
-  /* p18: widget constructors — the vocabulary a rich editor's `view` builds a
-     GUI from. Each yields `Widget(m)`, where `m` is the editor's model type, so
-     an interaction *is* a new model:
-
-     - `Wslider(cur, on_change)` — `cur : Int`, `on_change : Int -> m`. The
-       handler closes over the old model, so no separate update function and no
-       Action sum (which p17's type language could not express anyway).
-     - `Wswatch(m, r, g, b)` — an inert color patch. It mentions no `m` of its
-       own, so it carries the model type by hash, exactly as `Nil(elem)` does.
-     - `Wrow(ws)` / `Wcol(ws)` — layout over `ws : List(Widget(m))`. No
-       annotation needed: the list's own element type carries `m`, even when
-       empty (`Nil` is annotated).
-     - `Wmap(f, w)` — `f : a -> b`, `w : Widget(a)`, giving `Widget(b)`. This is
-       Elm's `Html.map`, and it is what makes composition typed: embedding
-       another editor's GUI lifts its model updates into the outer model.
-     - `Wtoggle(cur, on_change)` — `cur : Bool`, `on_change : Bool -> m`.
-     - `Wpad(x, y, on_change)` — a 2D drag surface; `on_change : Int -> Int -> m`
-       sets both coordinates from one gesture, which a pair of sliders cannot. */
-  | Wslider(t, t)
-  /* p19 text widgets: `Wlabel` is inert (so it carries the model type, as
-     `Wswatch` does), `Wfield` is a text input whose handler is `Str -> m`. */
-  | Wlabel(Hash.t, t)
-  | Wfield(t, t)
-  /* `Wbutton(label, on)` with `label : Str` and `on : Bool -> m`, invoked with
-     `true` on click. The Bool is vestigial — a button carries no data — and a
-     `Unit` type would give it the honest signature `unit -> m`. Reusing Bool
-     keeps this to one constructor instead of one constructor plus a type. */
-  | Wbutton(t, t)
-  | Wtoggle(t, t)
-  | Wpad(t, t, t)
-  | Wswatch(Hash.t, t, t, t)
-  | Wrow(t)
-  | Wcol(t)
-  | Wmap(t, t)
+/* p18's ten widget constructors (`Wslider`, `Wtoggle`, `Wfield`, `Wbutton`,
+   `Wpad`, `Wswatch`, `Wlabel`, `Wrow`, `Wcol`, `Wmap`) were retired in p19: the
+   widget vocabulary is now ordinary stored definitions over `Variant` + `Mu` +
+   `Forall`, and the substrate has no notion of a widget at all. Their encoding
+   tags (0x1b–0x21, 0x23, 0x24, 0x2a) are retired, not reused. See
+   `src/ui_vocab.re`. */
 and struct_member =
   | Mtype(Hash.t)
   | Mval(t);
@@ -265,47 +237,13 @@ let rec enc = (b: Buffer.t, t: t): unit =>
     Buffer.add_uint8(b, k);
     enc(b, scrut);
     enc(b, body);
-  | Wslider(cur, on_change) =>
-    Buffer.add_uint8(b, 0x1b);
-    enc(b, cur);
-    enc(b, on_change);
-  | Wswatch(m, r, g, bl) =>
-    Buffer.add_uint8(b, 0x1c);
-    Buffer.add_string(b, m);
-    enc(b, r);
-    enc(b, g);
-    enc(b, bl);
-  | Wrow(ws) =>
-    Buffer.add_uint8(b, 0x1d);
-    enc(b, ws);
-  | Wcol(ws) =>
-    Buffer.add_uint8(b, 0x1e);
-    enc(b, ws);
-  | Wmap(f, w) =>
-    Buffer.add_uint8(b, 0x1f);
-    enc(b, f);
-    enc(b, w);
-  | Wtoggle(cur, on_change) =>
-    Buffer.add_uint8(b, 0x20);
-    enc(b, cur);
-    enc(b, on_change);
-  | Wpad(x, y, on_change) =>
-    Buffer.add_uint8(b, 0x21);
-    enc(b, x);
-    enc(b, y);
-    enc(b, on_change);
+  /* tags 0x1b–0x21 (Wslider, Wswatch, Wrow, Wcol, Wmap, Wtoggle, Wpad) retired
+     in p19 — not reused */
   | StrLit(s) =>
     Buffer.add_uint8(b, 0x22);
     Buffer.add_int64_be(b, Int64.of_int(String.length(s)));
     Buffer.add_string(b, s);
-  | Wlabel(m, s) =>
-    Buffer.add_uint8(b, 0x23);
-    Buffer.add_string(b, m);
-    enc(b, s);
-  | Wfield(cur, on_change) =>
-    Buffer.add_uint8(b, 0x24);
-    enc(b, cur);
-    enc(b, on_change);
+  /* tags 0x23, 0x24 (Wlabel, Wfield) retired in p19 — not reused */
   | Inject(vty, tag, payload) =>
     Buffer.add_uint8(b, 0x25);
     Buffer.add_string(b, vty);
@@ -337,10 +275,7 @@ let rec enc = (b: Buffer.t, t: t): unit =>
     Buffer.add_uint8(b, 0x29);
     Buffer.add_string(b, ty);
     enc(b, body);
-  | Wbutton(label, on) =>
-    Buffer.add_uint8(b, 0x2a);
-    enc(b, label);
-    enc(b, on);
+  /* tag 0x2a (Wbutton) retired in p19 — not reused */
   };
 
 let encode = (t: t): string => {

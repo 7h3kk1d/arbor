@@ -68,7 +68,9 @@ let rec of_value = (~st: Store.t, v: Eval.value): result(Node.t, string) => {
     Ok(Node.Record_lit(fields'));
   | Eval.VClosure(_, _) =>
     Error("cannot reify a function into a model: models must be serializable")
-  | Eval.VWidget(_) =>
-    Error("cannot reify a widget: a widget is a rendering, not state")
+  /* p18 had a second refusal here, for `VWidget`. It is gone and the rule is
+     unchanged: a widget is now a `VInject` of a `VRecord` whose handler fields
+     are closures, so reifying one fails at the closure. The special case was
+     redundant with the general rule all along. */
   };
 };

@@ -382,6 +382,46 @@ let view ~(state : State.t Bonsai.Value.t)
              else []));
       ]
   in
+  (* p19: parameterized type synonyms. They are not definitions — a synonym has no
+     hash, because `Ui[m]` denotes a function from types to types — so they cannot
+     appear in the tree above, and there is nothing to click through to. What there
+     IS, is the text the user wrote, which is the one thing the store cannot keep.
+     Listing them makes the widget vocabulary visible as the thing it is: notation,
+     over definitions that ARE in the tree (`Ui.slider`, `Ui.map`, …). *)
+  let synonym_section =
+    let syns =
+      Namespace.synonyms s.ns
+      |> List.filter ~f:(fun (name, (syn : Namespace.synonym)) ->
+             (not filtering)
+             || String.is_substring (String.lowercase name) ~substring:(String.lowercase flt)
+             || String.is_substring (String.lowercase syn.src)
+                  ~substring:(String.lowercase flt))
+    in
+    if List.is_empty syns || not (State.equal_sort_filter state.sort_filter `All) then []
+    else
+      [
+        Vdom.Node.div
+          ~attrs:[ Vdom.Attr.class_ "unnamed-section" ]
+          (Vdom.Node.div
+             ~attrs:[ Vdom.Attr.class_ "unnamed-header" ]
+             [
+               Vdom.Node.text
+                 (Printf.sprintf "type synonyms (%d) — notation, not definitions"
+                    (List.length syns));
+             ]
+          :: List.map syns ~f:(fun (name, (syn : Namespace.synonym)) ->
+                 Vdom.Node.div
+                   ~attrs:[ Vdom.Attr.class_ "browser-row" ]
+                   [
+                     Vdom.Node.span
+                       ~attrs:[ Vdom.Attr.class_ "browser-name" ]
+                       [ Vdom.Node.text (Namespace.synonym_header name syn) ];
+                     Vdom.Node.span
+                       ~attrs:[ Vdom.Attr.class_ "detail-note" ]
+                       [ Vdom.Node.text syn.src ];
+                   ]));
+      ]
+  in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "browser-pane" ]
     ([
@@ -391,4 +431,5 @@ let view ~(state : State.t Bonsai.Value.t)
      ]
     @ tree
     @ unnamed_section
+    @ synonym_section
     @ [ tests_summary ~keep () ])

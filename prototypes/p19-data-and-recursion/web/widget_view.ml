@@ -1,14 +1,25 @@
-(* Render a widget tree to vdom.
+(* Render a widget value to vdom.
 
-   This is the whole host-side surface of a rich editor: the GUI's *structure*
-   and its *event wiring* both come out of the stored program (the provider's
-   `view`), and all this module decides is what a slider or a patch looks like in
-   a browser. A terminal or native interface would replace exactly this file.
+   This is the whole host-side surface of a rich editor, and in p19 it is the
+   whole host-side surface of the widget *vocabulary* too. The GUI's structure and
+   its event wiring both come out of the stored program (the provider's `view`,
+   built from the stored `Ui.*` constructors); all this module decides is what a
+   slider or a patch looks like in a browser. A terminal or native interface would
+   replace exactly this file.
 
-   Interaction runs the substrate inside the DOM handler — parse-free here, but
-   the same convention Ops.eval already uses on every keystroke: apply the arbor
-   closure to the new value, reify the resulting model, ingest it, and inject the
-   new model hash. The Bonsai model therefore never holds a closure. *)
+   The p19 difference: there is no `Eval.widget` any more. `Rich_editor.render`
+   hands back an ordinary `Eval.value` — a tagged variant of a record — and
+   `Ui_vocab.decode` names one layer of it. So the boundary moved: the substrate
+   knows nothing about widgets, and what the host must know is a set of TAG NAMES.
+   A tag it does not know renders as a placeholder (see `Unknown`) instead of
+   failing, which is what makes a vocabulary extension in the store a coherent
+   thing to do — the definition type-checks, evaluates, and maps through `Ui.map`
+   before this file has ever heard of it.
+
+   Interaction runs the substrate inside the DOM handler, the same convention
+   Ops.eval already uses on every keystroke: apply the arbor closure to the new
+   value, reify the resulting model, ingest it, and inject the new model hash. The
+   Bonsai model therefore never holds a closure. *)
 
 open! Core
 open! Bonsai_web
@@ -17,9 +28,13 @@ open P19_substrate
 let slider_max = 255
 
 let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
-    (w : Eval.widget) : Vdom.Node.t =
-  match w with
-  | Eval.WSlider (cur, handler) ->
+    (v : Eval.value) : Vdom.Node.t =
+  let note cls txt =
+    Vdom.Node.div ~attrs:[ Vdom.Attr.class_ cls ] [ Vdom.Node.text txt ]
+  in
+  match Ui_vocab.decode ~ns:s.ns v with
+  | Error e -> note "w-unknown" ("not a widget: " ^ e)
+  | Ok (Ui_vocab.Slider (cur, handler)) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-slider" ]
         [
@@ -30,8 +45,8 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
                 Vdom.Attr.create "min" "0";
                 Vdom.Attr.create "max" (Int.to_string slider_max);
                 Vdom.Attr.value_prop (Int.to_string cur);
-                Vdom.Attr.on_input (fun _ v ->
-                    match Int.of_string_opt (String.strip v) with
+                Vdom.Attr.on_input (fun _ txt ->
+                    match Int.of_string_opt (String.strip txt) with
                     | None -> Vdom.Effect.Ignore
                     | Some n -> (
                         (* the handler is the provider's own `Int -> model` *)
@@ -44,9 +59,8 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
             ~attrs:[ Vdom.Attr.class_ "w-slider-val" ]
             [ Vdom.Node.text (Int.to_string cur) ];
         ]
-  | Eval.WLabel text ->
-      Vdom.Node.div ~attrs:[ Vdom.Attr.class_ "w-label" ] [ Vdom.Node.text text ]
-  | Eval.WField (cur, handler) ->
+  | Ok (Ui_vocab.Label text) -> note "w-label" text
+  | Ok (Ui_vocab.Field (cur, handler)) ->
       Vdom.Node.input
         ~attrs:
           [
@@ -55,13 +69,13 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
             Vdom.Attr.create "autocomplete" "off";
             Vdom.Attr.create "spellcheck" "false";
             Vdom.Attr.value_prop cur;
-            Vdom.Attr.on_input (fun _ v ->
-                match Rich_editor.step_str s.store ~handler ~arg:v with
+            Vdom.Attr.on_input (fun _ txt ->
+                match Rich_editor.step_str s.store ~handler ~arg:txt with
                 | Ok mh -> inject (State.Set_editor_model mh)
                 | Error _ -> Vdom.Effect.Ignore);
           ]
         ()
-  | Eval.WButton (label, handler) ->
+  | Ok (Ui_vocab.Button (label, handler)) ->
       Vdom.Node.button
         ~attrs:
           [
@@ -73,7 +87,7 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
                 | Error _ -> Vdom.Effect.Ignore);
           ]
         [ Vdom.Node.text label ]
-  | Eval.WToggle (cur, handler) ->
+  | Ok (Ui_vocab.Toggle (cur, handler)) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-toggle" ]
         [
@@ -88,7 +102,7 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
               ]
             [ Vdom.Node.text (if cur then "on" else "off") ];
         ]
-  | Eval.WPad (x, y, handler) ->
+  | Ok (Ui_vocab.Pad (x, y, handler)) ->
       (* one drag sets both coordinates — the thing a pair of sliders can't do.
          Pointer position is read relative to the element's own box. *)
       let pct v = Float.of_int v /. Float.of_int slider_max *. 100.0 in
@@ -140,7 +154,7 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
                 if held land 1 = 1 then set e else Vdom.Effect.Ignore);
           ]
         [ dot ]
-  | Eval.WSwatch (r, g, b) ->
+  | Ok (Ui_vocab.Swatch (r, g, b)) ->
       let clamp v = Int.max 0 (Int.min slider_max v) in
       let css =
         Printf.sprintf "background-color: rgb(%d, %d, %d)" (clamp r) (clamp g) (clamp b)
@@ -148,14 +162,20 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-swatch"; Vdom.Attr.create "style" css ]
         []
-  | Eval.WRow ws ->
+  | Ok (Ui_vocab.Row kids) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-row" ]
-        (List.map ws ~f:(render ~s ~inject))
-  | Eval.WCol ws ->
+        (List.map kids ~f:(render ~s ~inject))
+  | Ok (Ui_vocab.Col kids) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-col" ]
-        (List.map ws ~f:(render ~s ~inject))
+        (List.map kids ~f:(render ~s ~inject))
+  (* A tag this renderer has never heard of: the vocabulary was extended in the
+     store and the browser has not caught up. Naming it is the useful thing to
+     do — the definition is legitimate, and this is the exact seam where the
+     substrate's job ends and an interface's begins. *)
+  | Ok (Ui_vocab.Unknown tag) ->
+      note "w-unknown" ("no rendering for widget tag `" ^ tag ^ "`")
 
 (* The open-session block: the GUI itself, the model's current value, a name, and
    commit/close. Rendering re-derives the widget from (provider, model) — so an
@@ -226,7 +246,7 @@ let session_block ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect
                   Vdom.Attr.class_ "name-input";
                   Vdom.Attr.placeholder "name";
                   Vdom.Attr.value_prop sn.ename;
-                  Vdom.Attr.on_input (fun _ v -> inject (State.Set_editor_name v));
+                  Vdom.Attr.on_input (fun _ txt -> inject (State.Set_editor_name txt));
                 ]
               ();
             Vdom.Node.button

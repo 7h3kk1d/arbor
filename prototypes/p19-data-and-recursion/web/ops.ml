@@ -63,6 +63,29 @@ let create_type ~(s : Substrate.t) ~(name : string) ~(body : string)
     ~(abstract : bool) : State.feedback * string option =
   if String.is_empty (String.strip name) then (State.Err "name is required", None)
   else
+    (* p19: a name written with parameters — `Ui[m]` — declares a parameterized
+       type synonym instead of binding a type. Same two boxes, same button: a
+       synonym is notation for a type, so it is the same gesture. It cannot be
+       abstract (there is no hash to mint an opaque over). *)
+    match Parse.parse_ty_decl ("type " ^ String.strip name ^ " = " ^ body) with
+    | Ok (sname, params, sbody) when not abstract -> (
+        match
+          Resolver.declare_synonym ~ns:s.ns ~st:s.store ~mint:(Some s.mint_src)
+            ~name:sname ~params ~src:("type " ^ String.strip name ^ " = " ^ String.strip body)
+            sbody
+        with
+        | Error e -> (State.Err e, None)
+        | Ok () ->
+            ( State.Info
+                (Printf.sprintf
+                   "type synonym %s[%s] — expanded at every use; no definition is stored \
+                    under this name"
+                   sname
+                   (String.concat ~sep:", " params)),
+              None ))
+    | Ok _ ->
+        ( State.Err "a parameterized type synonym cannot be made abstract", None )
+    | Error _ -> (
     match Parse.parse_ty body with
     | Error e -> (State.Err ("type: " ^ e), None)
     | Ok sty -> (
@@ -85,7 +108,7 @@ let create_type ~(s : Substrate.t) ~(name : string) ~(body : string)
               ( State.Info
                   (Printf.sprintf "type %s = %s" name
                      (Pretty.ty ~ns:s.ns ~st:s.store witness)),
-                None )))
+                None ))))
 
 (* leaf segment of a (possibly dotted) label name *)
 let leaf nm = match String.rsplit2 nm ~on:'.' with Some (_, l) -> l | None -> nm

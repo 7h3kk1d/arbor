@@ -989,6 +989,13 @@ let mk_editor_env = () => {
   let ns = Namespace.create();
   let ms = Mint.make_source();
   let att = Attachment.create();
+  /* p19: the widget vocabulary is not part of the substrate any more, so every
+     environment that wants widgets seeds it — the same `Ui_vocab.seed` the
+     browser's bootstrap calls. If this fails, nothing below is meaningful. */
+  switch (Ui_vocab.seed(~st, ~ns, ~mint=ms)) {
+  | Ok () => ()
+  | Error(m) => Alcotest.fail("widget vocabulary failed to seed: " ++ m)
+  };
   let res_ty = s =>
     switch (Parse.parse_ty(s)) {
     | Ok(t) => unwrap(Resolver.resolve_ty(~ns, ~st, ~mint=Some(ms), t))
@@ -1004,7 +1011,7 @@ let mk_editor_env = () => {
   /* the five protocol component names, minted once and shared by all providers */
   ignore(
     res_ty(
-      "sig { type model = Color, init: Color, view: Color -> Widget Color, "
+      "sig { type model = Color, init: Color, view: Color -> Ui[Color], "
       ++ "expand: Color -> Color, absorb: Color -> Color }",
     ),
   );
@@ -1041,88 +1048,165 @@ let check_rgb = (st, ns, h, ~msg, (r, g, b)) => {
   Alcotest.(check(int))(msg ++ " .b", b, int_at(st, ns, h, ["b"]));
 };
 
+/* ---- reading an evaluated widget ----
+
+   p18's tests pattern-matched `Eval.WCol([Eval.WRow(...), ...])` directly, because
+   a widget was a substrate value form. In p19 a widget is an ordinary value of an
+   ordinary datatype, so navigating one goes through the vocabulary's own decoder —
+   which is exactly what a renderer does. */
+
+let ui = (ns, v: Eval.value): Ui_vocab.node =>
+  switch (Ui_vocab.decode(~ns, v)) {
+  | Ok(n) => n
+  | Error(m) => Alcotest.fail("not a widget: " ++ m)
+  };
+
+/* the children of a row or a col */
+let ui_kids = (ns, v: Eval.value): list(Eval.value) =>
+  switch (ui(ns, v)) {
+  | Ui_vocab.Row(ks)
+  | Ui_vocab.Col(ks) => ks
+  | _ => Alcotest.fail("expected a row or a col")
+  };
+
+let ui_nth = (ns, v: Eval.value, i: int): Eval.value =>
+  switch (List.nth_opt(ui_kids(ns, v), i)) {
+  | Some(k) => k
+  | None => Alcotest.fail("no child at index " ++ string_of_int(i))
+  };
+
+/* a slider's handler, for driving an interaction */
+let ui_slider_handler = (ns, v: Eval.value): Eval.value =>
+  switch (ui(ns, v)) {
+  | Ui_vocab.Slider(_, h) => h
+  | _ => Alcotest.fail("expected a slider")
+  };
+
 let swatch_sig =
-  "sig { type model = Color, init: model, view: model -> Widget model, "
+  "sig { type model = Color, init: model, view: model -> Ui[model], "
   ++ "expand: model -> Color, absorb: Color -> model }";
 
 /* An RGB editor: three sliders over a record model, plus a live preview patch.
    Each handler rebuilds the whole model, which is what "no Action type" costs. */
 let swatch_struct =
   "struct { type model = Color, init = { r = 0, g = 0, b = 0 }, "
-  ++ "view = \\m: Color. @col [| @row [| "
-  ++ "@slider m#r (\\n: Int. { r = n, g = m#g, b = m#b }), "
-  ++ "@slider m#g (\\n: Int. { r = m#r, g = n, b = m#b }), "
-  ++ "@slider m#b (\\n: Int. { r = m#r, g = m#g, b = n }) |], "
-  ++ "@swatch [Color] m#r m#g m#b |], "
+  ++ "view = \\m: Color. Ui.col [Color] [| Ui.row [Color] [| "
+  ++ "Ui.slider [Color] m#r (\\n: Int. { r = n, g = m#g, b = m#b }), "
+  ++ "Ui.slider [Color] m#g (\\n: Int. { r = m#r, g = n, b = m#b }), "
+  ++ "Ui.slider [Color] m#b (\\n: Int. { r = m#r, g = m#g, b = n }) |], "
+  ++ "Ui.swatch [Color] m#r m#g m#b |], "
   ++ "expand = \\m: Color. m, absorb = \\c: Color. c }";
 
 /* A second editor at the SAME expansion type, with a different model (one gray
    level) and a deliberately lossy `absorb`. This is the multi-editor case, and
    the reason no round-trip law is imposed. */
 let gray_sig =
-  "sig { type model = Int, init: model, view: model -> Widget model, "
+  "sig { type model = Int, init: model, view: model -> Ui[model], "
   ++ "expand: model -> Color, absorb: Color -> model }";
 
 let gray_struct =
   "struct { type model = Int, init = 0, "
-  ++ "view = \\m: Int. @col [| @slider m (\\n: Int. n), @swatch [Int] m m m |], "
+  ++ "view = \\m: Int. Ui.col [Int] [| Ui.slider [Int] m (\\n: Int. n), "
+  ++ "Ui.swatch [Int] m m m |], "
   ++ "expand = \\m: Int. { r = m, g = m, b = m }, absorb = \\c: Color. c#r }";
 
-/* Widget constructors type-check, evaluate, and `wmap` reindexes handlers. */
+/* The vocabulary's constructors type-check, evaluate, and `Ui.map` reindexes
+   handlers — all of it stored definitions rather than substrate forms. */
 let test_widget_basics = () => {
-  let (st, _ns, _ms, _att, res_ty, res, color) = mk_editor_env();
-  /* Widget is an arity-1 constructor: identity is by parameter, like List */
+  let (st, ns, _ms, _att, res_ty, res, color) = mk_editor_env();
+  /* `Ui[m]` is a synonym, so it is *equal to its expansion* — that is what makes
+     it notation rather than a type-system extension */
   Alcotest.(check(bool))(
-    "Widget Color = Widget Color",
+    "Ui[Color] = Ui[Color]",
     true,
-    Hash.equal(res_ty("Widget Color"), Store.ingest_type(st, Tnode.Widget(color))),
+    Hash.equal(res_ty("Ui[Color]"), res_ty("mu w. UiF[Color, w]")),
   );
   Alcotest.(check(bool))(
-    "Widget Int != Widget Color",
+    "Ui[Int] != Ui[Color]",
     false,
-    Hash.equal(res_ty("Widget Int"), res_ty("Widget Color")),
+    Hash.equal(res_ty("Ui[Int]"), res_ty("Ui[Color]")),
   );
-  /* a slider's model type is read off its handler's codomain */
-  let sl = unwrap(Store.ingest_term(st, res("@slider 3 (\\n: Int. n + 1)")));
+  ignore(color);
+  /* a constructor is an ordinary polymorphic term, so the model type comes from
+     the type ARGUMENT rather than from inference over the handler */
+  let sl = unwrap(Store.ingest_term(st, res("Ui.slider [Int] 3 (\\n: Int. n + 1)")));
+  Alcotest.(check(bool))(
+    "Ui.slider [Int] … : Ui[Int]",
+    true,
+    Hash.equal(unwrap_opt(Store.type_of(st, sl)), res_ty("Ui[Int]")),
+  );
+  /* and the printer says so, via the expansion memo rather than the bytes */
   Alcotest.(check(string))(
-    "@slider : Widget Int",
-    "Widget Int",
-    Pretty.ty(~ns=Namespace.create(), ~st, unwrap_opt(Store.type_of(st, sl))),
+    "which prints as the notation that produced it",
+    "Ui[Int]",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, sl))),
   );
-  /* a row recovers the model type from its list's element type */
   let r =
     unwrap(
-      Store.ingest_term(st, res("@row [| @slider 1 (\\n: Int. n), @slider 2 (\\n: Int. n) |]")),
+      Store.ingest_term(
+        st,
+        res("Ui.row [Int] [| Ui.slider [Int] 1 (\\n: Int. n), Ui.slider [Int] 2 (\\n: Int. n) |]"),
+      ),
     );
-  Alcotest.(check(string))(
-    "@row : Widget Int",
-    "Widget Int",
-    Pretty.ty(~ns=Namespace.create(), ~st, unwrap_opt(Store.type_of(st, r))),
+  Alcotest.(check(bool))(
+    "Ui.row [Int] … : Ui[Int]",
+    true,
+    Hash.equal(unwrap_opt(Store.type_of(st, r)), res_ty("Ui[Int]")),
   );
-  /* wmap reindexes: Widget Int -> Widget Bool, and it composes the handler, so
-     applying the mapped handler runs f AFTER the original */
-  let m = unwrap(Store.ingest_term(st, res("@wmap (\\n: Int. n mul 10) (@slider 1 (\\n: Int. n + 1))")));
-  Alcotest.(check(string))(
-    "@wmap : Widget Int",
-    "Widget Int",
-    Pretty.ty(~ns=Namespace.create(), ~st, unwrap_opt(Store.type_of(st, m))),
+  Alcotest.(check(int))(
+    "and evaluates to a row of two children",
+    2,
+    List.length(ui_kids(ns, unwrap(Eval.eval_top(st, Node.Ref(r))))),
   );
-  switch (Eval.eval_top(st, Node.Ref(m))) {
-  | Ok(Eval.VWidget(Eval.WSlider(1, h))) =>
+  /* Ui.map reindexes and composes the handler, so the mapped handler runs f AFTER
+     the original. In p18 this was `Wmap`, a substrate node with a hand-built
+     closure; here it is a stored definition doing it by application. */
+  let m =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res("Ui.map [Int] [Int] (\\n: Int. n mul 10) (Ui.slider [Int] 1 (\\n: Int. n + 1))"),
+      ),
+    );
+  Alcotest.(check(bool))(
+    "Ui.map [Int] [Int] … : Ui[Int]",
+    true,
+    Hash.equal(unwrap_opt(Store.type_of(st, m)), res_ty("Ui[Int]")),
+  );
+  let v = unwrap(Eval.eval_top(st, Node.Ref(m)));
+  switch (ui(ns, v)) {
+  | Ui_vocab.Slider(1, h) =>
     /* (n + 1) then (* 10) applied to 4 => 50, not 41 */
     switch (unwrap(Eval.apply_top(st, h, Eval.VInt(4)))) {
     | Eval.VInt(n) =>
-      Alcotest.(check(int))("wmap composes f after the handler", 50, n)
+      Alcotest.(check(int))("Ui.map composes f after the handler", 50, n)
     | v => Alcotest.fail("expected an Int, got " ++ Eval.to_string(v))
     }
-  | Ok(v) => Alcotest.fail("expected a slider widget, got " ++ Eval.to_string(v))
-  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  | _ => Alcotest.fail("expected a slider, got " ++ Eval.to_string(v))
   };
-  /* a row of non-widgets is rejected */
+  /* a row of non-widgets is a type error — now an ordinary argument-type
+     mismatch on `Ui.row`, with no widget rule in the checker */
   Alcotest.(check(bool))(
     "row of non-widgets is a type error",
     true,
-    is_error(Store.ingest_term(st, res("@row [| 1, 2 |]"))),
+    is_error(Store.ingest_term(st, res("Ui.row [Int] [| 1, 2 |]"))),
+  );
+  /* and mapping between two DIFFERENT model types changes the type */
+  Alcotest.(check(bool))(
+    "Ui.map [Int] [Color] : Ui[Color]",
+    true,
+    switch (
+      Store.ingest_term(
+        st,
+        res(
+          "Ui.map [Int] [Color] (\\n: Int. { r = n, g = 0, b = 0 }) "
+          ++ "(Ui.slider [Int] 1 (\\n: Int. n))",
+        ),
+      )
+    ) {
+    | Ok(h) => Hash.equal(unwrap_opt(Store.type_of(st, h)), res_ty("Ui[Color]"))
+    | Error(_) => false
+    },
   );
 };
 
@@ -1140,9 +1224,11 @@ let test_reify = () => {
     true,
     is_error(Reify.of_value(~st, f)),
   );
-  let w = unwrap(Eval.eval_top(st, res("@slider 1 (\\n: Int. n)")));
+  /* a widget still cannot be reified — but in p19 that falls out of the closure
+     rule above rather than from a case in `Reify` naming widgets */
+  let w = unwrap(Eval.eval_top(st, res("Ui.slider [Int] 1 (\\n: Int. n)")));
   Alcotest.(check(bool))(
-    "a widget cannot be reified (it is a rendering, not state)",
+    "a widget cannot be reified: its handler is a closure",
     true,
     is_error(Reify.of_value(~st, w)),
   );
@@ -1168,7 +1254,7 @@ let test_provider_inspect = () => {
   };
   /* a module missing `absorb` is not a provider */
   let no_absorb_sig =
-    "sig { type model = Color, init: model, view: model -> Widget model, "
+    "sig { type model = Color, init: model, view: model -> Ui[model], "
     ++ "expand: model -> Color }";
   let no_absorb =
     unwrap(
@@ -1176,7 +1262,7 @@ let test_provider_inspect = () => {
         st,
         res(
           "struct { type model = Color, init = { r = 0, g = 0, b = 0 }, "
-          ++ "view = \\m: Color. @swatch [Color] m#r m#g m#b, "
+          ++ "view = \\m: Color. Ui.swatch [Color] m#r m#g m#b, "
           ++ "expand = \\m: Color. m } :> "
           ++ no_absorb_sig,
         ),
@@ -1204,14 +1290,14 @@ let test_compatible_dispatch = () => {
   let gr = unwrap(Store.ingest_term(st, res(gray_struct ++ " :> " ++ gray_sig)));
   /* a third editor at a DIFFERENT expansion type */
   let int_sig =
-    "sig { type model = Int, init: model, view: model -> Widget model, "
+    "sig { type model = Int, init: model, view: model -> Ui[model], "
     ++ "expand: model -> Int, absorb: Int -> model }";
   let iv =
     unwrap(
       Store.ingest_term(
         st,
         res(
-          "struct { type model = Int, init = 0, view = \\m: Int. @slider m (\\n: Int. n), "
+          "struct { type model = Int, init = 0, view = \\m: Int. Ui.slider [Int] m (\\n: Int. n), "
           ++ "expand = \\m: Int. m, absorb = \\n: Int. n } :> "
           ++ int_sig,
         ),
@@ -1287,7 +1373,7 @@ let test_absorb_and_switch = () => {
   /* a hand-written color, made by no editor at all */
   let alien = unwrap(Store.ingest_term(st, res("{ r = 7, g = 8, b = 9 }")));
   let m1 = unwrap(Rich_editor.absorb_into(st, pw, ~term=alien));
-  check_rgb(st, ns, m1, ~msg="the @swatch editor absorbs a foreign term losslessly", (7, 8, 9));
+  check_rgb(st, ns, m1, ~msg="the rgb editor absorbs a foreign term losslessly", (7, 8, 9));
   /* switching to the gray editor: absorb goes through the VALUE, and this one
      is lossy on purpose — it keeps only the red channel */
   let m2 = unwrap(Rich_editor.absorb_into(st, pg, ~term=alien));
@@ -1306,8 +1392,11 @@ let test_absorb_and_switch = () => {
   );
 };
 
-/* Widget composition: one provider's view CALLS another's, lifted by wmap, and
-   stepping the inner @slider updates the correct half of the outer model. */
+/* Widget composition: one provider's view CALLS another's, lifted by the STORED
+   `Ui.map`, and stepping the inner slider updates the correct half of the outer
+   model. This is the test that would have been impossible before the migration —
+   the reindexing is now user code, and it has to get the de Bruijn plumbing right
+   by itself. */
 let test_widget_composition = () => {
   let (st, ns, ms, att, res_ty, res, _color) = mk_editor_env();
   let sw = unwrap(Store.ingest_term(st, res(swatch_struct ++ " :> " ++ swatch_sig)));
@@ -1318,14 +1407,14 @@ let test_widget_composition = () => {
   Namespace.rebind(ns, ~name="Pair2", pair);
   ignore(ms);
   let pair_sig =
-    "sig { type model = Pair2, init: model, view: model -> Widget model, "
+    "sig { type model = Pair2, init: model, view: model -> Ui[model], "
     ++ "expand: model -> Pair2, absorb: Pair2 -> model }";
   let pair_struct =
     "struct { type model = Pair2, "
     ++ "init = { lo = { r = 0, g = 0, b = 0 }, hi = { r = 9, g = 9, b = 9 } }, "
-    ++ "view = \\m: Pair2. @col [| "
-    ++ "@wmap (\\c: Color. { lo = c, hi = m#hi }) (swatch#view m#lo), "
-    ++ "@wmap (\\c: Color. { lo = m#lo, hi = c }) (swatch#view m#hi) |], "
+    ++ "view = \\m: Pair2. Ui.col [Pair2] [| "
+    ++ "Ui.map [Color] [Pair2] (\\c: Color. { lo = c, hi = m#hi }) (swatch#view m#lo), "
+    ++ "Ui.map [Color] [Pair2] (\\c: Color. { lo = m#lo, hi = c }) (swatch#view m#hi) |], "
     ++ "expand = \\m: Pair2. m, absorb = \\q: Pair2. q }";
   let pr = unwrap(Store.ingest_term(st, res(pair_struct ++ " :> " ++ pair_sig)));
   let p =
@@ -1335,70 +1424,96 @@ let test_widget_composition = () => {
     };
   let model = unwrap(Rich_editor.fresh_model(st, p));
   let w = unwrap(Rich_editor.render(st, p, ~model));
-  /* the rendering is a column of two mapped @swatch views, each itself a column
-     of a @row of three sliders plus a preview patch */
-  switch (w) {
-  | Eval.WCol([Eval.WCol([Eval.WRow(lo_sliders), _]), Eval.WCol(_)]) =>
-    Alcotest.(check(int))("the embedded view contributes its 3 sliders", 3, List.length(lo_sliders));
-    /* drive the FIRST inner slider: @wmap must land the update in `lo`, not `hi` */
-    switch (lo_sliders) {
-    | [Eval.WSlider(_, h), ..._] =>
-      let m' = unwrap(Rich_editor.step(st, ~handler=h, ~arg=5));
-      /* @wmap must land the update in `lo` and leave `hi` untouched */
-      Alcotest.(check(int))("lo.r was set", 5, int_at(st, ns, m', ["lo", "r"]));
-      Alcotest.(check(int))("lo.g untouched", 0, int_at(st, ns, m', ["lo", "g"]));
-      Alcotest.(check(int))("hi.r untouched", 9, int_at(st, ns, m', ["hi", "r"]));
-    | _ => Alcotest.fail("expected sliders in the embedded row")
-    };
-  | _ => Alcotest.fail("unexpected widget shape")
+  /* the rendering is a column of two mapped rgb views, each itself a column of a
+     row of three sliders plus a preview patch */
+  Alcotest.(check(int))("two embedded editors", 2, List.length(ui_kids(ns, w)));
+  let lo_view = ui_nth(ns, w, 0);
+  let lo_row = ui_nth(ns, lo_view, 0);
+  Alcotest.(check(int))(
+    "the embedded view contributes its 3 sliders through Ui.map",
+    3,
+    List.length(ui_kids(ns, lo_row)),
+  );
+  /* drive the FIRST inner slider: Ui.map must land the update in `lo`, not `hi` */
+  let h = ui_slider_handler(ns, ui_nth(ns, lo_row, 0));
+  let m' = unwrap(Rich_editor.step(st, ~handler=h, ~arg=5));
+  Alcotest.(check(int))("lo.r was set", 5, int_at(st, ns, m', ["lo", "r"]));
+  Alcotest.(check(int))("lo.g untouched", 0, int_at(st, ns, m', ["lo", "g"]));
+  Alcotest.(check(int))("hi.r untouched", 9, int_at(st, ns, m', ["hi", "r"]));
+  /* the preview patch survived the map too: an inert arm has no handler to
+     reindex, and `Ui.map`'s `uswatch` arm rebuilds it unchanged */
+  switch (ui(ns, ui_nth(ns, lo_view, 1))) {
+  | Ui_vocab.Swatch(0, 0, 0) => ()
+  | _ => Alcotest.fail("expected the embedded preview swatch")
   };
 };
 
-/* The two later widgets: a toggle over a Bool, and a pad whose curried handler
+/* Two more constructors: a toggle over a Bool, and a pad whose curried handler
    sets both coordinates from one gesture. Plus Div, which interpolation needs. */
 let test_toggle_and_pad = () => {
   let (st, ns, _ms, _att, res_ty, res, _color) = mk_editor_env();
-  ignore(res_ty("{ x: Int, y: Int }"));
-  /* a toggle's model type comes from its handler's codomain, like a slider's */
-  let t = unwrap(Store.ingest_term(st, res("@toggle true (\\f: Bool. if f then 1 else 0)")));
-  Alcotest.(check(string))(
-    "toggle : Widget Int",
-    "Widget Int",
-    Pretty.ty(~ns=Namespace.create(), ~st, unwrap_opt(Store.type_of(st, t))),
+  let point = res_ty("{ x: Int, y: Int }");
+  let t =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res("Ui.toggle [Int] true (\\f: Bool. if f then 1 else 0)"),
+      ),
+    );
+  Alcotest.(check(bool))(
+    "Ui.toggle [Int] … : Ui[Int]",
+    true,
+    Hash.equal(unwrap_opt(Store.type_of(st, t)), res_ty("Ui[Int]")),
   );
-  switch (Eval.eval_top(st, Node.Ref(t))) {
-  | Ok(Eval.VWidget(Eval.WToggle(true, h))) =>
+  switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(t))))) {
+  | Ui_vocab.Toggle(true, h) =>
     switch (unwrap(Eval.apply_top(st, h, Eval.VBool(false)))) {
     | Eval.VInt(n) => Alcotest.(check(int))("toggle handler runs", 0, n)
     | v => Alcotest.fail("expected Int, got " ++ Eval.to_string(v))
     }
-  | Ok(v) => Alcotest.fail("expected a toggle, got " ++ Eval.to_string(v))
-  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  | _ => Alcotest.fail("expected a toggle")
   };
   /* a pad's handler is curried Int -> Int -> m; ONE gesture yields ONE model */
   let p =
     unwrap(
-      Store.ingest_term(st, res("@pad 1 2 (\\a: Int. \\b: Int. { x = a, y = b })")),
+      Store.ingest_term(
+        st,
+        res(
+          "Ui.pad [{ x: Int, y: Int }] 1 2 (\\a: Int. \\b: Int. { x = a, y = b })",
+        ),
+      ),
     );
-  /* the real namespace, so the record's minted labels print by name */
+  /* The expansion memo's boundary, worth pinning down: it records what the
+     RESOLVER expanded. This type came from the CHECKER instantiating
+     `Ui.pad`'s `forall`, and nobody has written `Ui[{ x: Int, y: Int }]` in
+     source, so it prints in full. */
+  Alcotest.(check(bool))(
+    "a type the resolver never expanded prints as its expansion",
+    true,
+    String.length(Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, p)))) > 100,
+  );
+  /* write the notation once — as declaring a provider sig does — and the printer
+     has it from then on */
+  ignore(res_ty("Ui[{ x: Int, y: Int }]"));
   Alcotest.(check(string))(
-    "pad : Widget { x, y }",
-    "Widget { x: Int, y: Int }",
+    "and as the notation once the resolver has seen it",
+    "Ui[{ x: Int, y: Int }]",
     Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, p))),
   );
-  switch (Eval.eval_top(st, Node.Ref(p))) {
-  | Ok(Eval.VWidget(Eval.WPad(1, 2, h))) =>
+  ignore(point);
+  switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(p))))) {
+  | Ui_vocab.Pad(1, 2, h) =>
     let m = unwrap(Rich_editor.step2(st, ~handler=h, ~x=7, ~y=9));
     Alcotest.(check(int))("pad set x", 7, int_at(st, ns, m, ["x"]));
     Alcotest.(check(int))("pad set y", 9, int_at(st, ns, m, ["y"]));
-  | Ok(v) => Alcotest.fail("expected a pad, got " ++ Eval.to_string(v))
-  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  | _ => Alcotest.fail("expected a pad")
   };
-  /* a non-Bool toggle is rejected */
+  /* a non-Bool toggle is rejected — as an argument-type mismatch on `Ui.toggle`,
+     which is to say by the ordinary function-application rule */
   Alcotest.(check(bool))(
     "toggle over an Int handler is a type error",
     true,
-    is_error(Store.ingest_term(st, res("@toggle 1 (\\n: Int. n)"))),
+    is_error(Store.ingest_term(st, res("Ui.toggle [Int] 1 (\\n: Int. n)"))),
   );
   /* Div, added because interpolation needs it; division by zero is Stuck */
   let d = unwrap(Store.ingest_term(st, res("7 div 2")));
@@ -1411,7 +1526,8 @@ let test_toggle_and_pad = () => {
   );
 };
 
-/* `@wmap` must reindex a pad's CURRIED handler too, not just a slider's. */
+/* `Ui.map` must reindex a pad's CURRIED handler too, not just a slider's — the
+   arm that has to build `\i. \j. f (q#on i j)` by hand. */
 let test_wmap_over_pad = () => {
   let (st, ns, _ms, _att, res_ty, res, _color) = mk_editor_env();
   ignore(res_ty("{ x: Int, y: Int }"));
@@ -1421,25 +1537,27 @@ let test_wmap_over_pad = () => {
       Store.ingest_term(
         st,
         res(
-          "@wmap (\\p: { x: Int, y: Int }. { r = p#x, g = p#y, b = 0 }) "
-          ++ "(@pad 1 2 (\\a: Int. \\b: Int. { x = a, y = b }))",
+          "Ui.map [{ x: Int, y: Int }] [Color] "
+          ++ "(\\p: { x: Int, y: Int }. { r = p#x, g = p#y, b = 0 }) "
+          ++ "(Ui.pad [{ x: Int, y: Int }] 1 2 (\\a: Int. \\b: Int. { x = a, y = b }))",
         ),
       ),
     );
-  switch (Eval.eval_top(st, Node.Ref(w))) {
-  | Ok(Eval.VWidget(Eval.WPad(_, _, h))) =>
+  switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(w))))) {
+  | Ui_vocab.Pad(1, 2, h) =>
     let m = unwrap(Rich_editor.step2(st, ~handler=h, ~x=4, ~y=5));
-    /* the pad produced {x,y}; wmap lifted it into {r,g,b} */
+    /* the pad produced {x,y}; Ui.map lifted it into {r,g,b} */
     Alcotest.(check(int))("mapped pad -> r", 4, int_at(st, ns, m, ["r"]));
     Alcotest.(check(int))("mapped pad -> g", 5, int_at(st, ns, m, ["g"]));
-  | Ok(v) => Alcotest.fail("expected a pad, got " ++ Eval.to_string(v))
-  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  | _ => Alcotest.fail("expected a pad")
   };
 };
 
 /* The pretty-printer must emit re-parseable text, because the detail pane's
-   "open in editor" affordance round-trips a definition through it. Widget forms
-   are the risk: they need their `@` sigils and @swatch needs its annotation. */
+   "open in editor" affordance round-trips a definition through it. p18's hardest
+   cases were the ten widget forms (each needed its `@` sigil, and the inert ones
+   their type annotation); p19 has none of them — a widget is `App`/`TyApp`/`Ref`,
+   which already round-tripped. The obligation was removed rather than met. */
 let test_source_round_trip = () => {
   let (st, ns, _ms, _att, _res_ty, res, _color) = mk_editor_env();
   let sw = unwrap(Store.ingest_term(st, res(swatch_struct ++ " :> " ++ swatch_sig)));
@@ -1465,7 +1583,7 @@ let test_source_round_trip = () => {
     true,
     Hash.equal(round(sw), sw),
   );
-  /* every widget form individually */
+  /* every constructor, including the ones whose types are now spelled `Ui[...]` */
   List.iter(
     src => {
       let h = unwrap(Store.ingest_term(st, res(src)));
@@ -1476,14 +1594,43 @@ let test_source_round_trip = () => {
       );
     },
     [
-      "@slider 3 (\\n: Int. n)",
-      "@toggle true (\\f: Bool. if f then 1 else 0)",
-      "@row [| @slider 1 (\\n: Int. n) |]",
-      "@col [| @slider 1 (\\n: Int. n) |]",
-      "@wmap (\\n: Int. n + 1) (@slider 1 (\\n: Int. n))",
-      "@pad 1 2 (\\a: Int. \\b: Int. a + b)",
+      "Ui.slider [Int] 3 (\\n: Int. n)",
+      "Ui.toggle [Int] true (\\f: Bool. if f then 1 else 0)",
+      "Ui.row [Int] [| Ui.slider [Int] 1 (\\n: Int. n) |]",
+      "Ui.col [Int] [| Ui.slider [Int] 1 (\\n: Int. n) |]",
+      "Ui.map [Int] [Int] (\\n: Int. n + 1) (Ui.slider [Int] 1 (\\n: Int. n))",
+      "Ui.pad [Int] 1 2 (\\a: Int. \\b: Int. a + b)",
+      "Ui.label [Int] \"hello\"",
       "5 div 2",
     ],
+  );
+  /* The vocabulary's own definitions round-trip too, which matters because they
+     are what the browser's `src` button shows for `Ui.slider` and `Ui.map` — and
+     `Ui.map` is the largest term in the prototype (nine `case` arms over a
+     recursive type, under two type binders). */
+  List.iter(
+    name =>
+      switch (Namespace.resolve(ns, name)) {
+      | None => Alcotest.fail(name ++ " is not bound")
+      | Some(h) =>
+        Alcotest.(check(bool))(
+          name ++ " round-trips at the same hash",
+          true,
+          Hash.equal(round(h), h),
+        )
+      },
+    ["Ui.slider", "Ui.row", "Ui.mapList", "Ui.map"],
+  );
+  /* The one thing the round trip cannot recover is the NOTATION: `Ui[Int]` in a
+     source text is expanded before it is hashed, so printing a definition that
+     mentioned it yields whichever spelling the printer can reconstruct. The hash
+     is what must survive, and it does. */
+  let annotated =
+    unwrap(Store.ingest_term(st, res("\\w: Ui[Int]. Ui.map [Int] [Int] (\\n: Int. n) w")));
+  Alcotest.(check(bool))(
+    "an annotation written with a synonym still round-trips by hash",
+    true,
+    Hash.equal(round(annotated), annotated),
   );
 };
 
@@ -1625,37 +1772,61 @@ let test_strings = () => {
     | Error(_) => true
     },
   );
-  /* the text widgets */
+  /* the text widgets, now stored constructors like the rest */
   ignore(res_ty("{ r: Int, g: Int, b: Int }"));
-  let lbl = unwrap(Store.ingest_term(st, res({|@label [Int] "caption"|})));
+  /* naming the two widget types once, so the printer can fold them back */
+  ignore(res_ty("Ui[Int]"));
+  ignore(res_ty("Ui[Str]"));
+  let lbl = unwrap(Store.ingest_term(st, res({|Ui.label [Int] "caption"|})));
   Alcotest.(check(string))(
-    "label : Widget Int",
-    "Widget Int",
+    "Ui.label [Int] … : Ui[Int]",
+    "Ui[Int]",
     Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, lbl))),
   );
-  let fld = unwrap(Store.ingest_term(st, res({|@field "abc" (\s: Str. s ++ "!")|})));
+  switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(lbl))))) {
+  | Ui_vocab.Label("caption") => ()
+  | _ => Alcotest.fail("expected a label")
+  };
+  let fld =
+    unwrap(
+      Store.ingest_term(st, res({|Ui.field [Str] "abc" (\s: Str. s ++ "!")|})),
+    );
   Alcotest.(check(string))(
-    "field : Widget Str",
-    "Widget Str",
+    "Ui.field [Str] … : Ui[Str]",
+    "Ui[Str]",
     Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, fld))),
   );
-  switch (Eval.eval_top(st, Node.Ref(fld))) {
-  | Ok(Eval.VWidget(Eval.WField("abc", handler))) =>
+  switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(fld))))) {
+  | Ui_vocab.Field("abc", handler) =>
     let m = unwrap(Rich_editor.step_str(st, ~handler, ~arg="zz"));
     Alcotest.(check(string))(
       "the field handler receives the typed text",
       {|"zz!"|},
       Eval.to_string(unwrap(Eval.eval_top(st, Node.Ref(m)))),
     );
-  | Ok(v) => Alcotest.fail("expected a field, got " ++ Eval.to_string(v))
-  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  | _ => Alcotest.fail("expected a field")
   };
   /* a field whose handler is not Str -> m is rejected */
   Alcotest.(check(bool))(
     "field with an Int handler is a type error",
     true,
-    is_error(Store.ingest_term(st, res("@field \"a\" (\\n: Int. n)"))),
+    is_error(Store.ingest_term(st, res("Ui.field [Int] \"a\" (\\n: Int. n)"))),
   );
+  /* a button, whose Bool argument is vestigial */
+  let btn =
+    unwrap(
+      Store.ingest_term(st, res({|Ui.button [Int] "go" (\b: Bool. if b then 1 else 0)|})),
+    );
+  switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(btn))))) {
+  | Ui_vocab.Button("go", handler) =>
+    let m = unwrap(Rich_editor.step_bool(st, ~handler, ~arg=true));
+    Alcotest.(check(string))(
+      "the button handler runs on click",
+      "1",
+      Eval.to_string(unwrap(Eval.eval_top(st, Node.Ref(m)))),
+    );
+  | _ => Alcotest.fail("expected a button")
+  };
 };
 
 /* ---- p19: variants ---- */
@@ -1897,137 +2068,369 @@ let test_mu = () => {
   );
 };
 
-/* ---- p19: can the widget vocabulary live in the store? ----
+/* ---- p19: parameterized type synonyms ---- */
 
-   p18's biggest stated limit was that a rich editor's `view` is user-authored but
-   the widget VOCABULARY is built into the substrate (seven `Node.t` constructors
-   and a `Tnode.Widget`). The question p19 exists to answer is whether variants +
-   Mu + System-F are enough to move it out. This test is the answer, and it is
-   yes — with one caveat that decides whether it is worth doing yet.
-
-   What works: the datatype, its values, a traversal written in arbor, and — the
-   part that looked impossible — a fully polymorphic `wmap`.
-
-   What is missing: a way to NAME the datatype as a parameterized type, i.e. a
-   type of kind * -> * that can be applied (`Ui a`). `Ui a` is a *parse* error;
-   there is no type-application syntax except the built-in prefix constructors
-   `List` and `Widget`. So every occurrence must be spelled out inline, and the
-   polymorphic `wmap` below costs ~1000 characters instead of ~100. That is a
-   missing type-level ALIAS, not missing higher-kinded quantification — note that
-   `forall m. mu w. …` is accepted, so the polymorphic type itself is expressible.
-   Recorded in the scope doc as the thing to add before the migration is worth
-   doing. */
-let test_widget_datatype_in_store = () => {
+/* `Ui[m]` — the one thing the widget migration turned out to need. It is
+   NOTATION: expanded before anything is hashed, so nothing acquires kind
+   `* -> *`, there is no kind judgment, and no type-level beta. What has to be
+   right is the scoping. */
+let test_type_synonyms = () => {
   let (st, ns, ms, _att, res_ty, res, _color) = mk_editor_env();
-  ignore(ms);
-  let colour = res_ty("{ r: Int, g: Int, b: Int }");
-  Namespace.rebind(ns, ~name="Colour", colour);
-  /* the widget tree as an ordinary recursive datatype, for one model type */
-  let ui = res_ty(
-    "mu w. variant { uslider: { at: Int, on: Int -> Colour }, urow: List w }",
-  );
-  Namespace.rebind(ns, ~name="UiColour", ui);
-  let unrolled =
-    "variant { uslider: { at: Int, on: Int -> Colour }, urow: List UiColour }";
-  ignore(res_ty(unrolled));
-  /* values of it */
-  let sl =
-    unwrap(
-      Store.ingest_term(
-        st,
-        res(
-          "fold [UiColour] (inject ["
-          ++ unrolled
-          ++ "] uslider { at = 5, on = \\n: Int. { r = n, g = 0, b = 0 } })",
-        ),
-      ),
-    );
-  Namespace.rebind(ns, ~name="aSlider", sl);
-  let row =
-    unwrap(
-      Store.ingest_term(
-        st,
-        res("fold [UiColour] (inject [" ++ unrolled ++ "] urow [| aSlider |])"),
-      ),
-    );
-  Namespace.rebind(ns, ~name="aRow", row);
-  Alcotest.(check(string))(
-    "a widget tree is an ordinary value",
-    "UiColour",
-    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, row))),
-  );
-  /* a traversal over it, written IN ARBOR — this is what the host interpreter
-     would otherwise have to be */
-  let count =
-    unwrap(
-      Store.ingest_term(
-        st,
-        res(
-          "fix f: UiColour -> Int. \\w: UiColour. case unfold w of { "
-          ++ "uslider r -> 1, "
-          ++ "urow ws -> fold ws 0 (\\x: UiColour. \\acc: Int. acc + f x) }",
-        ),
-      ),
-    );
-  Namespace.rebind(ns, ~name="countUi", count);
-  Alcotest.(check(string))(
-    "and it can be consumed by a recursive arbor function",
-    "1",
-    Eval.to_string(unwrap(Eval.eval_top(st, res("countUi aRow")))),
-  );
-  /* `Ui a` — naming the datatype and applying it — is not even syntax */
+  let decl = src =>
+    switch (Parse.parse_ty_decl(src)) {
+    | Error(m) => Alcotest.fail("decl parse: " ++ m)
+    | Ok((name, params, body)) =>
+      Resolver.declare_synonym(
+        ~ns,
+        ~st,
+        ~mint=Some(ms),
+        ~name,
+        ~params,
+        ~src,
+        body,
+      )
+    };
+  unwrap(decl("type Box[a] = { it: a }"));
+  /* eliminable: an application and its expansion are the SAME definition, which
+     is what makes this notation rather than a new kind of type */
   Alcotest.(check(bool))(
-    "a parameterized type cannot be named and applied",
+    "Box[Int] IS { it: Int }",
     true,
-    switch (Parse.parse_ty("UiColour Colour")) {
-    | Ok(_) => false
+    Hash.equal(res_ty("Box[Int]"), res_ty("{ it: Int }")),
+  );
+  /* but the printer can say the notation back, from the expansion memo */
+  Alcotest.(check(string))(
+    "and prints as the notation that produced it",
+    "Box[Int]",
+    Pretty.ty(~ns, ~st, res_ty("Box[Int]")),
+  );
+  /* the declaration is the label mint site, as for any type declaration: `it` is
+     bound, so a record literal can use it without a mint source */
+  Alcotest.(check(bool))(
+    "the declaration minted its field label",
+    true,
+    Namespace.resolve(ns, "it") != None,
+  );
+  /* NO CAPTURE: the body's own binder must not swallow the caller's. Both spell
+     `forall t. forall u. t -> u`, and they must be the same type. */
+  unwrap(decl("type Fn[a] = forall b. a -> b"));
+  Alcotest.(check(bool))(
+    "a synonym body's binder cannot capture the caller's type variable",
+    true,
+    Hash.equal(res_ty("forall x. Fn[x]"), res_ty("forall x. forall y. x -> y")),
+  );
+  /* arity is checked */
+  Alcotest.(check(bool))(
+    "wrong arity is an error",
+    true,
+    switch (Parse.parse_ty("Box[Int, Bool]")) {
     | Error(_) => true
+    | Ok(t) => is_error(Resolver.resolve_ty(~ns, ~st, t))
     },
   );
-  /* but the polymorphic type IS expressible inline, so wmap type-checks */
-  let ui_of = m =>
-    "mu w. variant { uslider: { at: Int, on: Int -> " ++ m ++ " }, urow: List w }";
-  let vb =
-    "variant { uslider: { at: Int, on: Int -> b }, urow: List (" ++ ui_of("b") ++ ") }";
-  let wmap_src =
-    "/\\a. /\\b. \\f: a -> b. fix rec: ("
-    ++ ui_of("a")
-    ++ ") -> ("
-    ++ ui_of("b")
-    ++ "). \\w: ("
-    ++ ui_of("a")
-    ++ "). case unfold w of { "
-    ++ "uslider r -> fold ["
-    ++ ui_of("b")
-    ++ "] (inject ["
-    ++ vb
-    ++ "] uslider { at = r#at, on = \\n: Int. f (r#on n) }), "
-    ++ "urow ws -> fold ["
-    ++ ui_of("b")
-    ++ "] (inject ["
-    ++ vb
-    ++ "] urow (fold ws (nil ["
-    ++ ui_of("b")
-    ++ "]) (\\x: ("
-    ++ ui_of("a")
-    ++ "). \\acc: List ("
-    ++ ui_of("b")
-    ++ "). cons (rec x) acc))) }";
-  let wmap = unwrap(Store.ingest_term(st, res(wmap_src)));
+  /* used bare, it reports what it is rather than "unbound" */
   Alcotest.(check(bool))(
-    "a fully polymorphic wmap type-checks in the store",
+    "a bare synonym name says it needs arguments",
     true,
-    switch (Store.find(st, unwrap_opt(Store.type_of(st, wmap)))) {
-    | Some(Definition.Type(Tnode.Forall(_))) => true
-    | _ => false
+    switch (Parse.parse_ty("Box")) {
+    | Error(_) => false
+    | Ok(t) =>
+      switch (Resolver.resolve_ty(~ns, ~st, t)) {
+      | Error(m) =>
+        /* the message names the fix */
+        String.length(m) > 0
+        && (
+          switch (String.index_opt(m, '[')) {
+          | Some(_) => true
+          | None => false
+          }
+        )
+      | Ok(_) => false
+      }
     },
   );
-  /* the caveat, made measurable: the cost of having no type-level alias */
+  /* a redefinition is probed with the old definition OUT of scope, so a synonym
+     can never come to refer to itself — which is why the expander needs no occurs
+     check and no depth limit */
   Alcotest.(check(bool))(
-    "and costs ~1000 chars because every occurrence expands inline",
+    "a self-referential redefinition is rejected",
     true,
-    String.length(wmap_src) > 800,
+    is_error(decl("type Box[a] = Box[a]")),
   );
+  Alcotest.(check(bool))(
+    "and the old definition survives the rejection",
+    true,
+    Hash.equal(res_ty("Box[Int]"), res_ty("{ it: Int }")),
+  );
+  /* a zero-parameter synonym is just a type binding, and says so */
+  Alcotest.(check(bool))(
+    "zero parameters is refused",
+    true,
+    switch (Parse.parse_ty_decl("type Nope[] = Int")) {
+    | Error(_) => true /* the grammar requires at least one */
+    | Ok((name, params, body)) =>
+      is_error(
+        Resolver.declare_synonym(~ns, ~st, ~mint=Some(ms), ~name, ~params, ~src="", body),
+      )
+    },
+  );
+  /* it is a namespace entity, not a definition: nothing is stored under the name */
+  Alcotest.(check(bool))(
+    "a synonym binds no hash",
+    true,
+    Namespace.resolve(ns, "Box") == None,
+  );
+  ignore(res);
+};
+
+/* ---- p19: the widget vocabulary lives in the store ----
+
+   p18's biggest stated limit was that a rich editor's `view` is user-authored
+   while the widget VOCABULARY was built into the substrate — ten `Node.t`
+   constructors, a `Tnode.Widget`, and rules for them in the checker, the
+   evaluator, the parser and the printer. All of it is gone. What replaced it is
+   `src/ui_vocab.re`: two type-synonym declarations and eleven ordinary
+   definitions, seeded by whoever wants widgets.
+
+   The measured finding from p19's earlier exploratory test was that this was
+   already POSSIBLE (variants + Mu + System-F sufficed) and that the only missing
+   piece was a type-level alias — `Ui[m]` — without which every occurrence
+   expanded inline and a polymorphic `wmap` cost ~1000 characters. This test is
+   what that exploration turned into. */
+let test_vocabulary_in_store = () => {
+  let (st, ns, ms, _att, res_ty, res, _color) = mk_editor_env();
+  /* the type is a Mu over a Variant — no widget node anywhere in the substrate */
+  switch (Store.find(st, res_ty("Ui[Int]"))) {
+  | Some(Definition.Type(Tnode.Mu(_))) => ()
+  | _ => Alcotest.fail("Ui[Int] should be an ordinary recursive type")
+  };
+  /* `Ui.map` — Elm's Html.map, and the ONE piece that had to be a primitive in
+     p18, because it is polymorphic and structural at once — is a stored term */
+  let map_h = unwrap_opt(Namespace.resolve(ns, "Ui.map"));
+  switch (Store.find(st, map_h)) {
+  | Some(Definition.Term(_)) => ()
+  | _ => Alcotest.fail("Ui.map should be a stored term")
+  };
+  Alcotest.(check(string))(
+    "Ui.map : forall a. forall b. (a -> b) -> Ui[a] -> Ui[b]",
+    "forall t. forall u. (t -> u) -> Ui[t] -> Ui[u]",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, map_h))),
+  );
+  /* and it is written in arbor: fix + unfold + case + fold */
+  switch (Store.find(st, map_h)) {
+  | Some(Definition.Term(Node.TyLam(Node.TyLam(Node.Lam(_, Node.Fix(_, _)))))) => ()
+  | _ => Alcotest.fail("Ui.map should be /\\a. /\\b. \\f. fix …")
+  };
+  /* a tree builds, evaluates, and decodes */
+  let tree =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "Ui.col [Int] [| Ui.label [Int] \"hi\", "
+          ++ "Ui.row [Int] [| Ui.slider [Int] 4 (\\n: Int. n) |] |]",
+        ),
+      ),
+    );
+  let v = unwrap(Eval.eval_top(st, Node.Ref(tree)));
+  Alcotest.(check(int))("a col of two", 2, List.length(ui_kids(ns, v)));
+  switch (ui(ns, ui_nth(ns, v, 0))) {
+  | Ui_vocab.Label("hi") => ()
+  | _ => Alcotest.fail("expected a label")
+  };
+  /* ---- the payoff: a user extends the vocabulary, and the SUBSTRATE does not
+     change. A new arm, a new constructor, an ordinary well-typed value. The
+     renderer names the tag it cannot draw instead of failing, which is the seam
+     where the substrate's job ends and an interface's begins. ---- */
+  let decl = src =>
+    switch (Parse.parse_ty_decl(src)) {
+    | Error(m) => Alcotest.fail("decl parse: " ++ m)
+    | Ok((name, params, body)) =>
+      unwrap(
+        Resolver.declare_synonym(
+          ~ns,
+          ~st,
+          ~mint=Some(ms),
+          ~name,
+          ~params,
+          ~src,
+          body,
+        ),
+      )
+    };
+  decl(
+    "type MyF[m, w] = variant { uslider: { at: Int, on: Int -> m }, "
+    ++ "udial: { at: Int, on: Int -> m }, urow: List w }",
+  );
+  decl("type MyUi[m] = mu w. MyF[m, w]");
+  let dial =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "fold [MyUi[Int]] (inject [MyF[Int, MyUi[Int]]] udial "
+          ++ "{ at = 7, on = \\n: Int. n })",
+        ),
+      ),
+    );
+  Alcotest.(check(string))(
+    "an extended vocabulary's value is an ordinary well-typed definition",
+    "MyUi[Int]",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, dial))),
+  );
+  switch (Ui_vocab.decode(~ns, unwrap(Eval.eval_top(st, Node.Ref(dial))))) {
+  | Ok(Ui_vocab.Unknown("udial")) => ()
+  | Ok(_) => Alcotest.fail("the decoder should not claim to know `udial`")
+  | Error(m) => Alcotest.fail("decode failed outright: " ++ m)
+  };
+  /* and the arms it DOES know still decode inside the new vocabulary — a widget
+     value carries no vocabulary identity, only its tag */
+  let sl2 =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "fold [MyUi[Int]] (inject [MyF[Int, MyUi[Int]]] uslider "
+          ++ "{ at = 3, on = \\n: Int. n })",
+        ),
+      ),
+    );
+  switch (Ui_vocab.decode(~ns, unwrap(Eval.eval_top(st, Node.Ref(sl2))))) {
+  | Ok(Ui_vocab.Slider(3, _)) => ()
+  | _ => Alcotest.fail("a shared tag should decode in either vocabulary")
+  };
+  /* the cost, measured against the earlier exploration: p19's first attempt at a
+     polymorphic map over a TWO-arm datatype ran past 800 characters because every
+     occurrence of the type expanded inline. With the synonym, NINE arms fit in
+     less than that. */
+  let map_src =
+    switch (
+      List.find_opt(((n, _, _)) => n == "Ui.map", Ui_vocab.constructors)
+    ) {
+    | Some((_, _, e)) => e
+    | None => Alcotest.fail("Ui.map is missing from the vocabulary")
+    };
+  Alcotest.(check(bool))(
+    "nine arms in fewer characters than two took without the synonym",
+    true,
+    String.length(map_src) < 800,
+  );
+};
+
+/* ---- the demo content itself ----
+
+   The browser's bootstrap seeds six rich editors written in arbor, and until p19
+   the only way to know they still worked was to open the app and click. They are
+   `src/demo_editors.ml` now, so this test seeds the same content into a fresh
+   store and checks what a browser session would have shown: every definition
+   bound, every provider recognized, every view actually rendering, the table
+   editor's GUI following its model through a click, and every seeded test
+   passing. (`Counter.Tests.expected_failure`, the one that is false by design,
+   belongs to the module tour and is still seeded by `web/substrate.ml`.) */
+let test_demo_editors = () => {
+  let st = Store.create();
+  let ns = Namespace.create();
+  let att = Attachment.create();
+  let ms = Mint.make_source();
+  let errors = Demo_editors.seed(~store=st, ~ns, ~att, ~mint_src=ms);
+  Alcotest.(check(list(string)))("everything seeds", [], errors);
+  /* every provider is recognized as one — which exercises the whole protocol:
+     the sig shape, the five component labels, and `view : model -> Ui[model]`
+     with `Ui` resolved from the namespace */
+  let providers = [
+    "Paint.rgb",
+    "Paint.gray",
+    "Paint.duo",
+    "Paint.gradient",
+    "Geom.pointEditor",
+    "Tab.editor",
+  ];
+  List.iter(
+    name => {
+      let h =
+        switch (Namespace.resolve(ns, name)) {
+        | Some(h) => h
+        | None => Alcotest.fail(name ++ " was not bound")
+        };
+      switch (Rich_editor.inspect(st, ns, h)) {
+      | None => Alcotest.fail(name ++ " is not recognized as a rich editor")
+      | Some(p) =>
+        /* and its view renders from its own `init` — the editor opens */
+        let model =
+          switch (Rich_editor.fresh_model(st, p)) {
+          | Ok(m) => m
+          | Error(e) => Alcotest.fail(name ++ ": init did not reify: " ++ e)
+          };
+        switch (Rich_editor.render(st, p, ~model)) {
+        | Error(e) => Alcotest.fail(name ++ ": view failed: " ++ e)
+        | Ok(v) =>
+          switch (Ui_vocab.decode(~ns, v)) {
+          | Ok(Ui_vocab.Unknown(t)) =>
+            Alcotest.fail(name ++ ": view produced an unknown widget tag " ++ t)
+          | Ok(_) => ()
+          | Error(e) => Alcotest.fail(name ++ ": view is not a widget: " ++ e)
+          }
+        };
+      };
+    },
+    providers,
+  );
+  Alcotest.(check(int))(
+    "and they all dispatch off the marker aspect",
+    List.length(providers),
+    List.length(Rich_editor.all(st, ns, att)),
+  );
+  /* the table editor is the one whose GUI shape tracks its model, so drive it:
+     its init is two text rows, and the second control button appends a number
+     row, which must appear as a slider */
+  let tab =
+    switch (Rich_editor.inspect(st, ns, unwrap_opt(Namespace.resolve(ns, "Tab.editor")))) {
+    | Some(p) => p
+    | None => Alcotest.fail("Tab.editor is not a provider")
+    };
+  let m0 = unwrap(Rich_editor.fresh_model(st, tab));
+  let v0 = unwrap(Rich_editor.render(st, tab, ~model=m0));
+  /* two row-views plus the controls row */
+  Alcotest.(check(int))("the table starts at two rows", 3, List.length(ui_kids(ns, v0)));
+  let controls = ui_nth(ns, v0, 2);
+  let add_num =
+    switch (ui(ns, ui_nth(ns, controls, 1))) {
+    | Ui_vocab.Button("+ num", h) => h
+    | _ => Alcotest.fail("expected the `+ num` button")
+    };
+  let m1 = unwrap(Rich_editor.step_bool(st, ~handler=add_num, ~arg=true));
+  let v1 = unwrap(Rich_editor.render(st, tab, ~model=m1));
+  Alcotest.(check(int))("clicking `+ num` adds a row", 4, List.length(ui_kids(ns, v1)));
+  /* and the new row is a SLIDER, because `Tab.cellView` cased on the variant */
+  switch (ui(ns, ui_nth(ns, ui_nth(ns, v1, 2), 0))) {
+  | Ui_vocab.Slider(0, _) => ()
+  | _ => Alcotest.fail("the appended numeric cell should render as a slider")
+  };
+  /* every seeded test evaluates to a Bool, and exactly the one that is false by
+     design is false */
+  let (passed, failed) =
+    List.fold_left(
+      ((p, f), h) =>
+        switch (Eval.eval_top(st, Node.Ref(h))) {
+        | Ok(Eval.VBool(true)) => (p + 1, f)
+        | Ok(Eval.VBool(false)) => (
+            p,
+            [
+              switch (Namespace.name_of(ns, h)) {
+              | Some(n) => n
+              | None => Hash.short(h)
+              },
+              ...f,
+            ],
+          )
+        | Ok(v) => Alcotest.fail("a test did not evaluate to a Bool: " ++ Eval.to_string(v))
+        | Error(e) => Alcotest.fail("a test got stuck: " ++ e)
+        },
+      (0, []),
+      Attachment.marked(att, ~aspect="test"),
+    );
+  Alcotest.(check(bool))("the seeded tests pass", true, passed > 0);
+  Alcotest.(check(list(string)))("and none of them fails", [], failed);
 };
 
 let () =
@@ -2135,7 +2538,11 @@ let () =
       (
         "rich-editors",
         [
-          Alcotest.test_case("widget types, eval, and wmap", `Quick, test_widget_basics),
+          Alcotest.test_case(
+            "the stored vocabulary: constructors, types, and Ui.map",
+            `Quick,
+            test_widget_basics,
+          ),
           Alcotest.test_case("reify: models serialize, functions don't", `Quick, test_reify),
           Alcotest.test_case("provider shape recognition", `Quick, test_provider_inspect),
           Alcotest.test_case(
@@ -2154,12 +2561,12 @@ let () =
             test_absorb_and_switch,
           ),
           Alcotest.test_case(
-            "widget composition via wmap",
+            "widget composition via the stored Ui.map",
             `Quick,
             test_widget_composition,
           ),
           Alcotest.test_case("toggle, pad, and div", `Quick, test_toggle_and_pad),
-          Alcotest.test_case("wmap over a curried pad handler", `Quick, test_wmap_over_pad),
+          Alcotest.test_case("Ui.map over a curried pad handler", `Quick, test_wmap_over_pad),
           Alcotest.test_case(
             "source round-trips through the pretty-printer",
             `Quick,
@@ -2180,10 +2587,30 @@ let () =
         [
           Alcotest.test_case("fix, and the fuel budget", `Quick, test_fix_and_fuel),
           Alcotest.test_case("isorecursive Mu", `Quick, test_mu),
+        ],
+      ),
+      (
+        "bootstrap",
+        [
           Alcotest.test_case(
-            "a widget vocabulary in the store",
+            "the demo editors seed, render, and pass their tests",
             `Quick,
-            test_widget_datatype_in_store,
+            test_demo_editors,
+          ),
+        ],
+      ),
+      (
+        "vocabulary",
+        [
+          Alcotest.test_case(
+            "parameterized type synonyms",
+            `Quick,
+            test_type_synonyms,
+          ),
+          Alcotest.test_case(
+            "the widget vocabulary lives in the store",
+            `Quick,
+            test_vocabulary_in_store,
           ),
         ],
       ),

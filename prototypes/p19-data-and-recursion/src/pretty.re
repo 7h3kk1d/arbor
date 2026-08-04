@@ -42,6 +42,24 @@ let rec ty_to_string =
   switch (Namespace.name_of(ns, h)) {
   | Some(name) => name
   | None =>
+  /* p19: a type the resolver produced by expanding a parameterized synonym prints
+     back as the application that made it (`Ui[Paint.Color]`, not its nine-armed
+     unrolling). This is the ONLY thing standing between a reader and the full
+     expansion, and it is a session-local memo rather than anything in the bytes —
+     see `Namespace.expansions`. Checked here, after names and inside the `None`
+     branch, so the arguments are rendered only when this branch is actually taken.
+     The self-argument guard keeps a degenerate synonym (`A[x] = x`) from
+     recursing forever. */
+  switch (Namespace.expansion_of(ns, h)) {
+  | Some((name, args)) when !List.exists(a => Hash.equal(a, h), args) =>
+    name
+    ++ "["
+    ++ String.concat(
+         ", ",
+         List.map(a => ty_to_string(~ns, ~st, ~prec=0, ~tenv, a), args),
+       )
+    ++ "]"
+  | _ =>
     switch (Store.find(st, h)) {
     | Some(Definition.Type(Tnode.Int)) => "Int"
     | Some(Definition.Type(Tnode.Bool)) => "Bool"
@@ -77,9 +95,6 @@ let rec ty_to_string =
       "abstract(" ++ Mint.short(mint) ++ ")"
     | Some(Definition.Type(Tnode.List(elem))) =>
       let s = "List " ++ ty_to_string(~ns, ~st, ~prec=2, ~tenv, elem);
-      prec >= 2 ? "(" ++ s ++ ")" : s;
-    | Some(Definition.Type(Tnode.Widget(m))) =>
-      let s = "Widget " ++ ty_to_string(~ns, ~st, ~prec=2, ~tenv, m);
       prec >= 2 ? "(" ++ s ++ ")" : s;
     | Some(Definition.Type(Tnode.Record(fields))) =>
       let label_name = lh =>
@@ -165,6 +180,7 @@ let rec ty_to_string =
     | Some(Definition.Label(_)) => Hash.short(h)
     | None => Hash.short(h)
     }
+  }
   }
   };
 };
@@ -459,16 +475,6 @@ let rec term_prec =
       | None => Hash.short(lh)
       };
     paren(prec > 5, term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=6, r) ++ "#" ++ label_name);
-  /* Widget forms print with their `@` sigils and full annotations, so the output
-     re-parses — the detail pane's "load into editor" affordance depends on it. */
-  | Node.Wslider(cur, on_change) =>
-    paren(
-      prec > 4,
-      "@slider "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, cur)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
-    )
   | Node.Fold_mu(mu, e) =>
     paren(
       prec > 4,
@@ -536,72 +542,11 @@ let rec term_prec =
          )
       ++ " }",
     );
-  | Node.Wlabel(m, s) =>
-    paren(
-      prec > 4,
-      "@label ["
-      ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, m)
-      ++ "] "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, s),
-    )
-  | Node.Wbutton(label, on) =>
-    paren(
-      prec > 4,
-      "@button "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, label)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on),
-    )
-  | Node.Wfield(cur, on_change) =>
-    paren(
-      prec > 4,
-      "@field "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, cur)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
-    )
-  | Node.Wtoggle(cur, on_change) =>
-    paren(
-      prec > 4,
-      "@toggle "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, cur)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
-    )
-  | Node.Wpad(x, y, on_change) =>
-    paren(
-      prec > 4,
-      "@pad "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, x)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, y)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
-    )
-  | Node.Wswatch(m, r, g, b) =>
-    paren(
-      prec > 4,
-      "@swatch ["
-      ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, m)
-      ++ "] "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, r)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, g)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, b),
-    )
-  | Node.Wrow(ws) =>
-    paren(prec > 4, "@row " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, ws))
-  | Node.Wcol(ws) =>
-    paren(prec > 4, "@col " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, ws))
-  | Node.Wmap(f, w) =>
-    paren(
-      prec > 4,
-      "@wmap "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, f)
-      ++ " "
-      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, w),
-    )
+  /* p18's ten widget forms printed here, each with its `@` sigil and (for the
+     inert ones) a type annotation, so that the round trip held. p19 needs none of
+     it: a widget is an application of stored constructors, and `App`/`Ref`/
+     `Record_lit` already print and re-parse. Deleting these cases removed the
+     round-trip obligation's hardest cases rather than satisfying them. */
   };
 
 let term = (~ns, ~st, node) => term_prec(~ns, ~st, ~ctx=[], ~tenv=[], ~prec=0, node);

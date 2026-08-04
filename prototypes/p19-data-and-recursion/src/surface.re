@@ -40,18 +40,10 @@ type t =
   | Struct(list(struct_item)) /* struct { type t = Int, empty = 0 } */
   | Ascribe(t, Surface_ty.t) /* e :> S — sealing ascription, the new pack */
   | Open_local(t, string, t) /* open e as M in body — scoped, non-generative */
-  /* p18 widgets. `swatch [M] r g b` carries its model type the way `nil [T]`
-     carries its element type; the rest infer it. */
-  | Wslider(t, t) /* @slider cur on_change */
-  | Wlabel(Surface_ty.t, t) /* @label [M] s */
-  | Wfield(t, t) /* @field cur on_change */
-  | Wbutton(t, t) /* @button label on_click */
-  | Wtoggle(t, t) /* @toggle cur on_change */
-  | Wpad(t, t, t) /* @pad x y on_change */
-  | Wswatch(Surface_ty.t, t, t, t) /* swatch [M] r g b */
-  | Wrow(t) /* row ws */
-  | Wcol(t) /* col ws */
-  | Wmap(t, t) /* wmap f w */
+/* p18's `@slider`/`@toggle`/`@field`/`@button`/`@pad`/`@swatch`/`@label`/`@row`/
+   `@col`/`@wmap` are gone in p19 — a widget is built by ordinary application of
+   stored constructors (`Ui.slider [M] cur h`), so there is no widget syntax and
+   the `@` sigil is retired with them. */
 and struct_item =
   | Sitype(string, Surface_ty.t) /* type t = T */
   | Sival(string, t); /* x = e */

@@ -40,8 +40,7 @@ let rec equal_ty = (env: env, opens: list(Hash.t), h1: Hash.t, h2: Hash.t): bool
       equal_ty(env, opens, x1, x2) && equal_ty(env, opens, y1, y2)
     | (Tnode.Forall(b1), Tnode.Forall(b2))
     | (Tnode.Mu(b1), Tnode.Mu(b2)) => equal_ty(env, opens, b1, b2)
-    | (Tnode.List(e1), Tnode.List(e2))
-    | (Tnode.Widget(e1), Tnode.Widget(e2)) => equal_ty(env, opens, e1, e2)
+    | (Tnode.List(e1), Tnode.List(e2)) => equal_ty(env, opens, e1, e2)
     | (Tnode.Variant(f1), Tnode.Variant(f2))
     | (Tnode.Record(f1), Tnode.Record(f2)) =>
       let sort = List.sort(((l1, _), (l2, _)) => String.compare(l1, l2));
@@ -121,8 +120,6 @@ let rec normalize_type = (env: env, opens: list(Hash.t), h: Hash.t): Hash.t =>
   | Tnode.Mu(body) => env.mk_type(Tnode.Mu(normalize_type(env, opens, body)))
   | Tnode.List(elem) =>
     env.mk_type(Tnode.List(normalize_type(env, opens, elem)))
-  | Tnode.Widget(m) =>
-    env.mk_type(Tnode.Widget(normalize_type(env, opens, m)))
   | Tnode.Record(fields) =>
     env.mk_type(
       Tnode.Record(
@@ -160,8 +157,6 @@ let rec shift_ty = (env: env, d: int, cutoff: int, h: Hash.t): Hash.t =>
   | Tnode.Mu(body) => env.mk_type(Tnode.Mu(shift_ty(env, d, cutoff + 1, body)))
   | Tnode.List(elem) =>
     env.mk_type(Tnode.List(shift_ty(env, d, cutoff, elem)))
-  | Tnode.Widget(m) =>
-    env.mk_type(Tnode.Widget(shift_ty(env, d, cutoff, m)))
   | Tnode.Record(fields) =>
     env.mk_type(
       Tnode.Record(List.map(((l, ft)) => (l, shift_ty(env, d, cutoff, ft)), fields)),
@@ -201,8 +196,6 @@ let rec subst_ty = (env: env, j: int, repl: Hash.t, h: Hash.t): Hash.t =>
     env.mk_type(Tnode.Mu(subst_ty(env, j + 1, shift_ty(env, 1, 0, repl), body)))
   | Tnode.List(elem) =>
     env.mk_type(Tnode.List(subst_ty(env, j, repl, elem)))
-  | Tnode.Widget(m) =>
-    env.mk_type(Tnode.Widget(subst_ty(env, j, repl, m)))
   | Tnode.Record(fields) =>
     env.mk_type(
       Tnode.Record(List.map(((l, ft)) => (l, subst_ty(env, j, repl, ft)), fields)),
@@ -232,8 +225,7 @@ let rec occurs_tvar = (env: env, j: int, h: Hash.t): bool =>
   | Tnode.Product(a, b) => occurs_tvar(env, j, a) || occurs_tvar(env, j, b)
   | Tnode.Forall(body)
   | Tnode.Mu(body) => occurs_tvar(env, j + 1, body)
-  | Tnode.List(elem)
-  | Tnode.Widget(elem) => occurs_tvar(env, j, elem)
+  | Tnode.List(elem) => occurs_tvar(env, j, elem)
   | Tnode.Record(fields) =>
     List.exists(((_, ft)) => occurs_tvar(env, j, ft), fields)
   | Tnode.Variant(arms) => List.exists(((_, at)) => occurs_tvar(env, j, at), arms)
@@ -277,7 +269,6 @@ let retarget =
     | Tnode.Forall(body) => env.mk_type(Tnode.Forall(go(c + 1, body)))
     | Tnode.Mu(body) => env.mk_type(Tnode.Mu(go(c + 1, body)))
     | Tnode.List(elem) => env.mk_type(Tnode.List(go(c, elem)))
-    | Tnode.Widget(m) => env.mk_type(Tnode.Widget(go(c, m)))
     | Tnode.Record(fields) =>
       env.mk_type(Tnode.Record(List.map(((l, ft)) => (l, go(c, ft)), fields)))
     | Tnode.Variant(arms) =>
@@ -398,42 +389,6 @@ let rec normalize_term = (env: env, opens: list(Hash.t), node: Node.t): Node.t =
       normalize_term(env, opens, scrut),
       List.map(((l, b)) => (l, normalize_term(env, opens, b)), arms),
     )
-  | Node.Wslider(cur, on_change) =>
-    Node.Wslider(
-      normalize_term(env, opens, cur),
-      normalize_term(env, opens, on_change),
-    )
-  | Node.Wlabel(m, s) =>
-    Node.Wlabel(normalize_type(env, opens, m), normalize_term(env, opens, s))
-  | Node.Wbutton(label, on) =>
-    Node.Wbutton(normalize_term(env, opens, label), normalize_term(env, opens, on))
-  | Node.Wfield(cur, on_change) =>
-    Node.Wfield(
-      normalize_term(env, opens, cur),
-      normalize_term(env, opens, on_change),
-    )
-  | Node.Wtoggle(cur, on_change) =>
-    Node.Wtoggle(
-      normalize_term(env, opens, cur),
-      normalize_term(env, opens, on_change),
-    )
-  | Node.Wpad(x, y, on_change) =>
-    Node.Wpad(
-      normalize_term(env, opens, x),
-      normalize_term(env, opens, y),
-      normalize_term(env, opens, on_change),
-    )
-  | Node.Wswatch(m, r, g, bl) =>
-    Node.Wswatch(
-      normalize_type(env, opens, m),
-      normalize_term(env, opens, r),
-      normalize_term(env, opens, g),
-      normalize_term(env, opens, bl),
-    )
-  | Node.Wrow(ws) => Node.Wrow(normalize_term(env, opens, ws))
-  | Node.Wcol(ws) => Node.Wcol(normalize_term(env, opens, ws))
-  | Node.Wmap(f, w) =>
-    Node.Wmap(normalize_term(env, opens, f), normalize_term(env, opens, w))
   };
 
 let rec synth =
@@ -765,77 +720,6 @@ let rec synth =
         result;
       };
     | _ => raise(Type_error("case: the scrutinee is not a variant"))
-    }
-  /* p18 widgets. Every constructor yields `Widget(m)`; `m` is read off the
-     handler's return type (Wslider), the list's element type (Wrow/Wcol), or the
-     mapping function's codomain (Wmap), so only the inert Wswatch needs an
-     annotation — the same reason `Nil` carries its element type. */
-  | Node.Wslider(cur, on_change) =>
-    check(env, opens, ctx, cur, env.int_h);
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {
-    | Tnode.Arrow(d, c) when equal_ty(env, opens, d, env.int_h) =>
-      env.mk_type(Tnode.Widget(c))
-    | _ =>
-      raise(Type_error("slider: handler must have type Int -> <model>"))
-    };
-  | Node.Wlabel(m, s) =>
-    check(env, opens, ctx, s, env.str_h);
-    env.mk_type(Tnode.Widget(m));
-  | Node.Wbutton(label, on) =>
-    check(env, opens, ctx, label, env.str_h);
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on)))) {
-    | Tnode.Arrow(d, c) when equal_ty(env, opens, d, env.bool_h) =>
-      env.mk_type(Tnode.Widget(c))
-    | _ => raise(Type_error("button: handler must have type Bool -> <model>"))
-    };
-  | Node.Wfield(cur, on_change) =>
-    check(env, opens, ctx, cur, env.str_h);
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {
-    | Tnode.Arrow(d, c) when equal_ty(env, opens, d, env.str_h) =>
-      env.mk_type(Tnode.Widget(c))
-    | _ => raise(Type_error("field: handler must have type Str -> <model>"))
-    };
-  | Node.Wtoggle(cur, on_change) =>
-    check(env, opens, ctx, cur, env.bool_h);
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {
-    | Tnode.Arrow(d, c) when equal_ty(env, opens, d, env.bool_h) =>
-      env.mk_type(Tnode.Widget(c))
-    | _ => raise(Type_error("toggle: handler must have type Bool -> <model>"))
-    };
-  | Node.Wpad(x, y, on_change) =>
-    check(env, opens, ctx, x, env.int_h);
-    check(env, opens, ctx, y, env.int_h);
-    /* the handler is curried: Int -> Int -> m, so one gesture sets both */
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {
-    | Tnode.Arrow(d1, rest) when equal_ty(env, opens, d1, env.int_h) =>
-      switch (env.resolve(whnf(env, opens, rest))) {
-      | Tnode.Arrow(d2, c) when equal_ty(env, opens, d2, env.int_h) =>
-        env.mk_type(Tnode.Widget(c))
-      | _ => raise(Type_error("pad: handler must have type Int -> Int -> <model>"))
-      }
-    | _ => raise(Type_error("pad: handler must have type Int -> Int -> <model>"))
-    };
-  | Node.Wswatch(m, r, g, bl) =>
-    check(env, opens, ctx, r, env.int_h);
-    check(env, opens, ctx, g, env.int_h);
-    check(env, opens, ctx, bl, env.int_h);
-    env.mk_type(Tnode.Widget(m));
-  | Node.Wrow(ws)
-  | Node.Wcol(ws) =>
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, ws)))) {
-    | Tnode.List(elem) =>
-      switch (env.resolve(whnf(env, opens, elem))) {
-      | Tnode.Widget(_) => elem
-      | _ => raise(Type_error("row/col: not a list of widgets"))
-      }
-    | _ => raise(Type_error("row/col: not a list of widgets"))
-    }
-  | Node.Wmap(f, w) =>
-    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, f)))) {
-    | Tnode.Arrow(a, b) =>
-      check(env, opens, ctx, w, env.mk_type(Tnode.Widget(a)));
-      env.mk_type(Tnode.Widget(b));
-    | _ => raise(Type_error("widget map: first argument is not a function"))
     }
   }
 

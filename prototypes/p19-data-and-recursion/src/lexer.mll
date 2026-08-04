@@ -45,20 +45,12 @@ rule token = parse
   | "cons"          { CONS }
   | "fold"          { FOLD }
   | "List"          { LIST }
-  (* p18 widget constructors, behind an `@` sigil. Bare `slider`/`swatch`/`row`/
-     `col` would be keywords, and those are exactly the names a user wants for
-     their own editors and fields — `swatch#view` must stay parseable. *)
-  | "@slider"       { SLIDER }
-  | "@label"        { LABEL }
-  | "@field"        { FIELD }
-  | "@button"       { BUTTON }
-  | "@toggle"       { TOGGLE }
-  | "@pad"          { PAD }
-  | "@swatch"       { SWATCH }
-  | "@row"          { ROW }
-  | "@col"          { COL }
-  | "@wmap"         { WMAP }
-  | "Widget"        { WIDGET }
+  (* p18's `@slider`/`@label`/`@field`/`@button`/`@toggle`/`@pad`/`@swatch`/
+     `@row`/`@col`/`@wmap` keywords and the `Widget` type keyword are gone in p19.
+     The vocabulary is stored definitions, so `Ui.slider` is an ordinary
+     identifier and `@` is no longer part of the language. The p18 note stands as
+     a warning about the alternative: bare `slider`/`row`/`col` as keywords stole
+     exactly the identifiers users want for their own editors and fields. *)
   | "Str"           { TY_STR }
   | "Int"           { TY_INT }
   | "Bool"          { TY_BOOL }

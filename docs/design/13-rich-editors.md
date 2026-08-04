@@ -68,6 +68,29 @@ Plurality forces one thing the paper lists only as future work (§7, *"pushing e
 
 **No round-trip law is imposed.** `absorb ∘ expand` need not be the identity, and demanding it would rule out useful editors — p18's one-channel gray editor absorbs a full colour by discarding two channels, which is honest behaviour for what it is, not a bug. What a user needs is to be *told* that switching editors may lose information, which is an interface concern.
 
+## The vocabulary is not the substrate's
+
+p18 made the *view* user-definable while keeping the widget **vocabulary** built in: a `Widget` type constructor and ten term constructors, each with a rule in the checker, the evaluator, the parser and the printer. Decentralized extensibility therefore held for editors and not for widgets, and that asymmetry was p18's largest stated limit.
+
+p19 removed it, and the shape of the removal is the finding. A widget tree is an ordinary recursive variant:
+
+```
+type UiF[m, w] = variant { uslider: { at: Int, on: Int -> m }, urow: List w, … }
+type Ui[m]     = mu w. UiF[m, w]
+Ui.slider : forall m. Int -> (Int -> m) -> Ui[m]
+Ui.map    : forall a. forall b. (a -> b) -> Ui[a] -> Ui[b]
+```
+
+Four observations that seem likely to outlive the prototype:
+
+**The load-bearing operation is `map`.** Elm's `Html.map` — reindexing every handler in a tree from one model type to another — is what makes embedding one editor's GUI in another's typecheck at all. It is polymorphic *and* structural, so in p18 it could only be a primitive. Written over a stored datatype it is fifteen lines of `fix` + `unfold` + `case` + `fold`. That is the sharpest available measure of "the vocabulary moved": the widget interpreter's one interesting job became a definition.
+
+**What was missing was notation, not type theory.** The obstacle was not higher-kinded quantification — `forall m. mu w. …` was already expressible — but the inability to *name* a parameterized type, so every occurrence of the widget type expanded inline. A **parameterized type synonym** (`Ui[m]`, expanded at resolution, never hashed) closes the gap without a kind system, type-level beta, or F-omega, exactly as it does in OCaml and SML. Worth remembering when a future prototype's blocker looks like it needs F-omega: check first whether it needs an abbreviation.
+
+**The boundary moves; it does not vanish.** What an interface must still know is a set of tag *names*, resolved through the namespace exactly as this protocol resolves `view`. Composite widgets and combinators become definitions and need no host change; a genuinely new **primitive** is also a legitimate definition — it type-checks, evaluates, and maps — but renders as a *named placeholder* until some interface learns to draw it. This is the same relationship `Prim(Add)` has to the host's arithmetic, and the placeholder is where the difference between "the vocabulary is user-definable" and "pixels are user-definable" becomes visible. Pushing the line further down (a primitive *drawing* vocabulary in the store, with widgets defined over it) trades a fixed widget vocabulary for a fixed graphics one; whether that is a better place for it to sit is open.
+
+**Notation is what content addressing forgets.** A stored type carries no trace of the synonym that produced it. p19's printer folds `Ui[Colour]` back from a session-local memo of expansions the resolver performed, which means a type that arrived by instantiating a `forall` prints as its full unrolling. A complete alternative exists (match the target against the synonym's skeleton, with a sentinel per parameter) and would make folding a decision procedure over the bytes rather than a cache. Either way the underlying point stands: names of *definitions* survive in the namespace, but names of *abbreviations* have nothing to attach to, because the thing they abbreviate is not one definition.
+
 ## The protocol
 
 A provider is an ordinary module ascribed to a five-component signature:
@@ -75,12 +98,14 @@ A provider is an ordinary module ascribed to a five-component signature:
 ```
 sig { type model = M,
       init:   model,
-      view:   model -> Widget model,
+      view:   model -> Ui[model],
       expand: model -> T,
       absorb: T -> model }
 ```
 
 `T` is the **expansion type**. Nothing is special-cased by the substrate: the provider is a `Struct` ascribed with `:>`, registration is one mark in the aspect store, and applicability is type equality.
+
+`Ui[model]` is not a substrate type. p18 wrote `Widget model`, a type constructor in the language; p19 replaced it with a **stored datatype**, so the protocol now names its widget vocabulary the same way it names its five components — by a name resolved through the namespace. See *The vocabulary is not the substrate's* above.
 
 **Opacity and serializability pull against each other.** The instinct is to make `model` opaque, and it fails twice. `expand : model -> T` mentions the hidden type in its *domain*, so projecting `expand` out of the sealed module is correctly refused by avoidance. And a model must be storable as an ordinary term to be referenced by a committed invocation, but no ordinary term has an opaque type — you would need a `Seal` per model, i.e. `12-type-abstraction.md`'s unbundled path. p18 keeps serializability and makes `model` **manifest**, retaining width subtyping (a provider's helper members stay private), which is the part clients actually rely on. Whether the `Seal`-per-model alternative is worth its cost is open.
 
@@ -90,7 +115,7 @@ It does not fit, and that should be said plainly rather than resolved by fiat.
 
 `06-architecture.md` commits to upward-only dependencies, *"No interface-specific state in lower layers,"* and (`decisions.md`, 2026-04-20) *"No interface is privileged."* A stored, user-defined GUI is an **interface element that is also a definition**, which the four layers have no home for. Three readings, none yet chosen:
 
-1. **A Language-layer construct with an Interface-dispatched view.** What p18 does: `Widget` is a type in the language, and each interface decides what a widget looks like. The substrate stores GUI *structure and event wiring*; only rendering is interface-side. Cheapest, and it keeps the dependency rule — but it puts a widget vocabulary in the language, which is a claim about what programs are.
+1. **A Language-layer construct with an Interface-dispatched view.** What p18 did: `Widget` was a type in the language, and each interface decided what a widget looks like. The substrate stored GUI *structure and event wiring*; only rendering was interface-side. Cheapest, and it kept the dependency rule — but it put a widget vocabulary in the language, which is a claim about what programs are. **p19 withdrew that claim**: the vocabulary is a library of definitions, and what remains interface-side is a decoder plus a renderer that know a set of tag *names*. The dependency rule is kept more cleanly than before (the Language layer no longer mentions widgets at all), at the price that "which tags can be drawn" is now a convention between a library and an interface rather than a typed contract.
 2. **A new aspect category** whose payload is a view. `02-definitions-and-derived-data.md:61` already gestures at this — *"a markup language … may register for structural, documentation, or **rendering aspects**"* — the only mention of a rendering aspect in the corpus, offered as an existence proof for extensibility rather than designed. This would collide with the open sub-question of where `AspectValue.t` variants live.
 3. **An orthogonal capability**, following the precedent `07-hazel-substrate.md` sets for Grove: *"It could be a distinct layer in our architecture … or something more orthogonal — a capability certain languages or aspects provide, rather than a new core layer. Deliberately not deciding now."*
 
@@ -98,7 +123,7 @@ Deliberately not deciding now, for the same reason.
 
 ## Staging
 
-p18 delivers decentralized extensibility, typing, persistence, type-directed plural dispatch, bidirectional view-and-edit, and widget-level composition. Two properties are deferred, with their prerequisites:
+p18 delivers decentralized extensibility, typing, persistence, type-directed plural dispatch, bidirectional view-and-edit, and widget-level composition; p19 adds a GUI whose *shape* follows its model (a table with rows added and removed) and moves the vocabulary itself into the store. Two properties are deferred, with their prerequisites:
 
 - **Splices** — a client sub-expression *inside* the GUI, the paper's property #3 in its full sense. Needs holes back in the type-abstraction line, plus splice references and per-hole identity (for which the p8 decision already names the mechanism: an attachment keyed by containing hash and positional path). p18's composition is between *editors*, not between an editor and client code.
 - **Liveness** — `eval_splice`, hole closures, `Val | Indet`. Needs a Hazelnut-Live evaluator. Nothing in arbor currently has an environment-carrying value; p8 lists *"typed holes, hole environments, hole closures"* as explicitly out of scope. This is the load-bearing dependency for the paper's headline property and should be its own prototype.
@@ -111,6 +136,7 @@ Beyond those, and genuinely novel rather than catch-up:
 ## Sources
 
 - `docs/prototypes/p18-rich-editors/00-scope.md` — the substrate deltas, findings, and limits.
+- `docs/prototypes/p19-data-and-recursion/00-scope.md` — variants, `Mu`, `Fix`, `Str`, parameterized type synonyms, the table editor, and the vocabulary migration.
 - Omar et al., *Filling Typed Holes with Live GUIs*, PLDI 2021. Agda mechanization: <https://github.com/hazelgrove/hazelnut-livelits-agda/>
 - `07-hazel-substrate.md` research lines #1 (typed holes as first-class terms), #2 (live programming with holes), #6 (projectional editing), #9 (semantics of incomplete programs).
 - Prior art the paper surveys and we inherit by reference: Graphite (type-directed palettes, one-shot generation), mage (Jupyter), typed literal macros, type-specific languages, Racket's visual macros, MPS and Citrus (projectional editing), Vital (type-specific stylesheets), Sketch-n-Sketch (bidirectional evaluation).

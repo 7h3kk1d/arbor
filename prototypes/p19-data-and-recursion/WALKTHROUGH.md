@@ -1,13 +1,15 @@
-# p18 — a guided demo of type abstraction and rich editors
+# p19 — a guided demo of type abstraction, rich editors, and data
 
 This is a **script for demonstrating the prototype** — follow it top to bottom
 (~20 minutes). Each act says *why the feature exists* (the bug it prevents or the
 thing it makes possible), then the *exact steps* to run, then *what to point at*.
 
-Two ideas, in order. First: **a type can hide how it's represented, and the type
+Three ideas, in order. First: **a type can hide how it's represented, and the type
 system enforces that hiding** (Acts 1–8). Then: **a GUI for editing a value can
 itself be an ordinary definition in the store** (Act 9), which is what the module
-machinery was quietly building toward. The acts build up from "hide one type's
+machinery was quietly building toward. Then p19's own two: **a GUI whose shape
+follows a variable-length model** (Act 10, the table editor) and **the widget
+vocabulary itself as definitions you can read and extend** (Act 11). The acts build up from "hide one type's
 representation" to "hand someone a whole module whose representation they can
 never see." It's all on a content-addressed substrate, so types and even
 record-field names are content, not strings baked into your programs.
@@ -313,7 +315,7 @@ makes them cheap here — see `docs/design/13-rich-editors.md` for the divergenc
 ```
 sig { type model = Paint.Color,
       init:   model,
-      view:   model -> Widget model,
+      view:   model -> Ui[model],
       expand: model -> Paint.Color,
       absorb: Paint.Color -> model }
 ```
@@ -373,19 +375,23 @@ Click the **editor** badge on `Paint.duo`. Six sliders and two patches. Its
 `view` never mentions a slider:
 
 ```
-\m: Paint.Duo. @col [|
-  @wmap (\c: Paint.Color. { lo = c, hi = m#hi }) (Paint.rgb#view m#lo),
-  @wmap (\c: Paint.Color. { lo = m#lo, hi = c }) (Paint.rgb#view m#hi) |]
+\m: Paint.Duo. Ui.col [Paint.Duo] [|
+  Ui.map [Paint.Color] [Paint.Duo] (\c: Paint.Color. { lo = c, hi = m#hi })
+    (Paint.rgb#view m#lo),
+  Ui.map [Paint.Color] [Paint.Duo] (\c: Paint.Color. { lo = m#lo, hi = c })
+    (Paint.rgb#view m#hi) |]
 ```
 
 It **calls `Paint.rgb#view` twice** — ordinary module projection and function
-application, exactly as `total` called into a module in Act 8. `@wmap` is Elm's
-`Html.map`: it reindexes a `Widget Color` into a `Widget Duo` by post-composing
-onto the embedded handlers, which is what makes the top three sliders write to
-`lo` and the bottom three to `hi`. Drag the first one and watch `hi` stay put.
+application, exactly as `total` called into a module in Act 8. `Ui.map` is Elm's
+`Html.map`: it reindexes a `Ui[Color]` into a `Ui[Duo]` by post-composing onto the
+embedded handlers, which is what makes the top three sliders write to `lo` and the
+bottom three to `hi`. Drag the first one and watch `hi` stay put.
 
-Without `@wmap`, a `view : Model -> Widget Model` could only ever contain widgets
-over its *own* model, and embedding another editor's GUI would not typecheck.
+Without it, a `view : Model -> Ui[Model]` could only ever contain widgets over its
+*own* model, and embedding another editor's GUI would not typecheck. In p18
+`@wmap` was a substrate primitive; click **`Ui.map`** in the browser and read it —
+Act 11 is about that.
 
 ### 9d — An `expand` that actually computes
 
@@ -414,9 +420,9 @@ approximation of the output — the view *folds the very same `Paint.stops`* the
 expansion uses into a row of swatches:
 
 ```
-@row (fold (Paint.stops m) (nil [Widget Paint.GradM])
-        (\c: Paint.Color. \acc: List (Widget Paint.GradM).
-           cons (@swatch [Paint.GradM] c#r c#g c#b) acc))
+Ui.row [Paint.GradM] (fold (Paint.stops m) (nil [Ui[Paint.GradM]])
+        (\c: Paint.Color. \acc: List Ui[Paint.GradM].
+           cons (Ui.swatch [Paint.GradM] c#r c#g c#b) acc))
 ```
 
 So the preview cannot disagree with what committing will mean. That is a property
@@ -434,7 +440,7 @@ coordinates**. The two sliders underneath edit the same model and stay in sync.
 
 This is the smallest honest case for the whole premise. Two sliders and a drag
 pad are equally expressive over `{ x, y }` — but only one of them lets you say
-"there". `@pad`'s handler is curried (`Int -> Int -> m`) precisely so a single
+"there". `Ui.pad`'s handler is curried (`Int -> Int -> m`) precisely so a single
 interaction produces a single new model rather than two.
 
 ### 9f — And back to text, any time
@@ -460,6 +466,128 @@ Both are written up in `docs/prototypes/p18-rich-editors/00-scope.md`.
 
 ---
 
+## Act 10 — A GUI whose *shape* follows its model (`Tab.editor`)
+
+**Why.** Every editor in Act 9 has a fixed layout: three sliders, or two, or five
+patches. `Paint.gradient` has exactly five stops because its `expand` could not
+*loop* — p18's language had `fold` over lists and nothing that could build one. A
+table is the smallest thing that breaks that: rows arrive and leave, and the GUI
+has to be a function of how many there are.
+
+**Do.**
+1. Click the **editor** badge on `Tab.editor`. Two text fields appear, each with an
+   `x`, and a row of three buttons.
+2. Click **+ num**. A *slider* appears — a different widget, because the cell is a
+   different variant arm.
+3. Type in the first field. Watch `model:` — only that cell changes.
+4. Drag the slider. Only its cell changes.
+5. Click the `x` on row 1. The row goes; the ones after it shift up.
+6. Click **reset**. Three fresh rows.
+
+**Point at.** Four p19 features are load-bearing here, and the browser has each:
+
+```
+Tab.Cell  = variant { ctext: Str, cnum: Int }
+Tab.Model = { rows: List Tab.Cell }
+```
+
+- **The variant decides the widget.** `Tab.cellView` is a `case` over the cell:
+  `ctext s -> Ui.field …`, `cnum n -> Ui.slider …`. The *type* of the data chooses
+  the *surface*, which is the whole premise of a rich editor turned one level
+  inward.
+- **`fix` generates.** `Tab.blank n` builds n rows. `fold` can only consume a list
+  that already exists; making one from a number needs term recursion. This is why
+  p19 added `Fix` — and why it added a **fuel budget** at the same time, since the
+  interface evaluates on every keystroke and one divergent term would hang the
+  browser with no way back.
+- **`{ m with rows = … }`.** Every handler rebuilds the model; p18 made you write
+  every field. Read `Tab.cellView` and note the update is one field wide. It is
+  pure sugar — the stored term is a `Let` plus a full literal, hash-identical to
+  writing it out.
+- **Lists have no destructuring.** Only `fold`. So an *indexed* rebuild folds into
+  a **function of the index** and applies it to `0`:
+
+```
+Tab.setAt = \i: Int. \c: Tab.Cell. \rows: List Tab.Cell.
+  (fold rows (\k: Int. nil [Tab.Cell])
+     (\x: Tab.Cell. \acc: Int -> List Tab.Cell. \k: Int.
+        if k == i then cons c (acc (k + 1)) else cons x (acc (k + 1)))) 0
+```
+
+  That is the load-bearing trick of the whole editor. `Tab.removeAt` is the same
+  shape with the `cons` dropped.
+
+One more thing to click: **`Tab.app`**, a System-F append used at *both*
+`List Tab.Cell` and `List Ui[Tab.Model]` — the same definition, two
+instantiations, in a program that actually needed both.
+
+---
+
+## Act 11 — The widget vocabulary is itself definitions (`Ui.*`)
+
+**Why.** In p18 the answer to "who decides what widgets exist?" was: the
+substrate's author. `@slider` was a term constructor with a rule in the checker, a
+rule in the evaluator, a case in the parser and a case in the printer. A user could
+write any *view* they liked, from a fixed vocabulary — decentralized extensibility
+for editors, but not for widgets.
+
+**Do.**
+1. Scroll the browser to the bottom. Under the tree there is a **type synonyms**
+   section — `Ui[m]` and `UiF[m, w]`, with the text that declared them. They have
+   no hash: `Ui[m]` denotes a function from types to types, and only types of kind
+   `*` are definitions.
+2. Expand **`Ui`** in the tree. Nine constructors, `Ui.mapList`, and `Ui.map`.
+   Click `Ui.slider` and read its type: `forall m. Int -> (Int -> m) -> Ui[m]`.
+   Click **src** on it:
+
+```
+/\m. \at: Int. \on: Int -> m.
+  fold [Ui[m]] (inject [UiF[m, Ui[m]]] uslider { at = at, on = on })
+```
+
+   A widget is a value of a recursive variant. That is all it ever was.
+3. Now click **`Ui.map`** — the one that could not have been a definition in p18,
+   because it is polymorphic *and* structural at once. `fix` + `unfold` + `case` +
+   `fold`, one arm per widget kind. **This is the widget interpreter, in the
+   store.** Act 9c's composition runs through it.
+4. In the work area, type a widget by hand and watch the feedback:
+
+```
+Ui.row [Int] [| Ui.slider [Int] 3 (\n: Int. n), Ui.label [Int] "hi" |]
+```
+
+   → `: Ui[Int]`. Then look at what that printing depends on: nothing in the stored
+   bytes says "widget", so `Ui[Int]` is folded back from a memo of the expansions
+   the *resolver* performed. Ask for one it has never expanded — a widget over a
+   model type nobody has written `Ui[…]` for — and it shows you the nine-armed `mu`
+   in full. Writing the notation once (which declaring a provider sig does) is
+   enough. Abbreviations are notation, and notation is exactly what content
+   addressing forgets.
+
+**Point at.** What actually moved. The substrate lost a type constructor, ten term
+constructors, and their rules in four passes; it gained nothing — `Variant`, `Mu`
+and `Forall` were already there for the table editor. What the host still knows is
+a set of **tag names**, resolved through the namespace exactly as the rich-editor
+protocol resolves `view` — `web/widget_view.ml`, about two hundred lines of "what a
+slider looks like".
+
+So the boundary moved rather than vanished, and it is worth being precise about
+where it sits now:
+
+- a **composite** widget (a labelled slider, a table row, a combinator like
+  `Ui.mapList`) is a definition, and needs no host change at all;
+- a **new primitive** (a date picker, a canvas) is *also* a legitimate definition —
+  add an arm to `UiF`, write a constructor, and it type-checks, evaluates, and maps
+  through `Ui.map` — but until some interface learns to draw it, it renders as a
+  named placeholder saying so. Try it: declare your own vocabulary with an extra
+  arm and put one in a view.
+
+That is the honest end state. "The vocabulary is fixed by the substrate" became
+"the vocabulary is definitions; *pixels* are fixed by an interface", which is the
+same relationship `Prim(Add)` has to the host's arithmetic.
+
+---
+
 ## The through-line
 
 1. Hide a representation, and the checker enforces it (`Counter`).
@@ -482,6 +610,11 @@ Both are written up in `docs/prototypes/p18-rich-editors/00-scope.md`.
    (`Paint.gradient`), its preview can be built from the very function the
    expansion uses, and a drag pad can do what two sliders cannot
    (`Geom.pointEditor`) — while the text route stays one click away.
+10. With variants, recursion and text, a GUI's **shape** can follow its model
+   rather than being fixed by its author (`Tab.editor`).
+11. And the widget vocabulary is not the substrate's either: it is a recursive
+   variant plus ten definitions, `Ui.map` included, extensible without touching
+   the language (`Ui.*`).
 
 Everything above is content-addressed: the opaque and abstract types, the module
 values, and the record-field labels are all definitions in one store, referenced

@@ -76,6 +76,19 @@ let dup_names = (names: list(string)): option(string) => {
   go([], names);
 };
 
+/* A parameterized synonym used bare, e.g. `Ui` where `Ui[Int]` was meant. Worth a
+   specific message: the name IS bound, just not to a type of kind *. */
+let needs_args = (name: string, params: list(string)): string =>
+  "'"
+  ++ name
+  ++ "' is a parameterized type synonym; supply "
+  ++ string_of_int(List.length(params))
+  ++ " argument(s), e.g. "
+  ++ name
+  ++ "["
+  ++ String.concat(", ", List.map(_ => "Int", params))
+  ++ "]";
+
 /* `tvs` is the type-variable context (innermost first), pushed by `forall`/`/\`
    and (k at a time, in rank order) by `open ... as M in`. A `Named` bound there
    resolves to a de Bruijn `TVar`; next it is tried as a locally-manifest type
@@ -108,9 +121,29 @@ let rec resolve_ty =
   | Surface_ty.List(elem) =>
     let* eh = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, elem);
     Ok(Store.ingest_type(st, Tnode.List(eh)));
-  | Surface_ty.Widget(m) =>
-    let* mh = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, m);
-    Ok(Store.ingest_type(st, Tnode.Widget(mh)));
+  /* A parameterized type synonym applied: `Ui[A, B]`. Expansion needs no new
+     substitution machinery, because `mtypes` already means precisely "this
+     surface name stands for an already-resolved type hash, recorded with the
+     tvs-depth at which it was resolved".
+
+     Two scoping details that matter:
+     - the ARGUMENTS resolve in the caller's scope (they may mention the caller's
+       type variables);
+     - the BODY resolves with `~tvs=[]`, so a synonym can never capture a
+       caller's type variable. Recording each parameter at depth 0 then makes
+       `find_mtype`'s existing shift do the right thing: an argument mentioning
+       the caller's `TVar(k)` is shifted past however many binders the body
+       introduces around the use site. */
+  | Surface_ty.App(name, args) =>
+    let rec go = (acc, as_) =>
+      switch (as_) {
+      | [] => Ok(List.rev(acc))
+      | [a, ...rest] =>
+        let* ah = resolve_ty(~ns, ~st, ~tvs, ~mint, ~mtypes, a);
+        go([ah, ...acc], rest);
+      };
+    let* ahs = go([], args);
+    expand_synonym(~ns, ~st, ~mint, ~name, ahs);
   | Surface_ty.Mu(name, body) =>
     /* one binder, exactly like Forall: the recursive occurrence is TVar(0) */
     let* bh = resolve_ty(~ns, ~st, ~tvs=[name, ...tvs], ~mint, ~mtypes, body);
@@ -213,18 +246,159 @@ let rec resolve_ty =
           Ok(Typecheck.shift_ty(env, d, 0, h));
         };
       | None =>
-        switch (Namespace.resolve(ns, name)) {
-        | None => Error("unbound type name: " ++ name)
-        | Some(h) =>
-          switch (Store.find(st, h)) {
-          | Some(Definition.Type(_)) => Ok(h)
-          | Some(Definition.Term(_)) => Error("'" ++ name ++ "' is a term, not a type")
-          | Some(Definition.Label(_)) => Error("'" ++ name ++ "' is a label, not a type")
-          | None => Error("dangling type binding: " ++ name)
+        switch (Namespace.find_synonym(ns, name)) {
+        | Some({Namespace.params, _}) => Error(needs_args(name, params))
+        | None =>
+          switch (Namespace.resolve(ns, name)) {
+          | None => Error("unbound type name: " ++ name)
+          | Some(h) =>
+            switch (Store.find(st, h)) {
+            | Some(Definition.Type(_)) => Ok(h)
+            | Some(Definition.Term(_)) =>
+              Error("'" ++ name ++ "' is a term, not a type")
+            | Some(Definition.Label(_)) =>
+              Error("'" ++ name ++ "' is a label, not a type")
+            | None => Error("dangling type binding: " ++ name)
+            }
           }
         }
       }
     }
+  }
+
+/* Expand `name[args]` with the arguments already resolved to hashes. Factored out
+   of the `App` case because callers outside the resolver hold hashes rather than
+   surface syntax — the rich-editor protocol asks for `Ui[model]` where `model` is
+   whatever type it read off a provider's sig.
+
+   The result is recorded in the namespace's expansion memo, which is the only
+   thing that lets a printer say `Ui[Colour]` again: the expansion's bytes carry
+   no trace of the notation that produced them. */
+and expand_synonym =
+    (
+      ~ns: Namespace.t,
+      ~st: Store.t,
+      ~mint: option(Mint.source)=None,
+      ~name: string,
+      args: list(Hash.t),
+    )
+    : result(Hash.t, string) =>
+  switch (Namespace.find_synonym(ns, name)) {
+  | None =>
+    Error(
+      "'"
+      ++ name
+      ++ "' is not a parameterized type synonym (nothing to apply arguments to)",
+    )
+  | Some({Namespace.params, body, _}) =>
+    if (List.length(params) != List.length(args)) {
+      Error(
+        "type synonym '"
+        ++ name
+        ++ "' takes "
+        ++ string_of_int(List.length(params))
+        ++ " argument(s), given "
+        ++ string_of_int(List.length(args)),
+      );
+    } else {
+      let binds = List.map2((p, a) => (p, a, 0), params, args);
+      let* h = resolve_ty(~ns, ~st, ~tvs=[], ~mint, ~mtypes=binds, body);
+      Namespace.record_expansion(ns, h, name, args);
+      Ok(h);
+    }
+  };
+
+/* Does a surface type mention `name` at all (bare or applied)? Used to give a
+   self-referential synonym a message that points at the right tool. */
+let rec mentions_ty = (name: string, s: Surface_ty.t): bool =>
+  switch (s) {
+  | Surface_ty.Int
+  | Surface_ty.Bool
+  | Surface_ty.Str => false
+  | Surface_ty.Named(n) => n == name
+  | Surface_ty.App(n, args) =>
+    n == name || List.exists(mentions_ty(name), args)
+  | Surface_ty.List(t)
+  | Surface_ty.Forall(_, t)
+  | Surface_ty.Mu(_, t) => mentions_ty(name, t)
+  | Surface_ty.Arrow(a, b)
+  | Surface_ty.Product(a, b) =>
+    mentions_ty(name, a) || mentions_ty(name, b)
+  | Surface_ty.Record(fs)
+  | Surface_ty.Variant(fs) =>
+    List.exists(((_, t)) => mentions_ty(name, t), fs)
+  | Surface_ty.Sig(items) =>
+    List.exists(
+      fun
+      | Surface_ty.Stype(_) => false
+      | Surface_ty.Stype_eq(_, t)
+      | Surface_ty.Sfield(_, t) => mentions_ty(name, t),
+      items,
+    )
+  };
+
+/* Declare `name[params] = body`.
+
+   Validation and label-minting are the same act: resolve the body once with every
+   parameter standing for `Int`. Any argument would do — types have no kinds here,
+   so a body that resolves for one resolves for all — and doing it eagerly means a
+   typo in a vocabulary declaration is reported at the declaration rather than at
+   the first use, and a `variant { … }` in the body mints its tags there (the
+   declaration is the mint site, as for every other type declaration).
+
+   A redefinition is probed with the OLD definition out of scope, so `A[x] = A[x]`
+   is rejected instead of quietly becoming a synonym that expands forever. With
+   that, declare-before-use makes expansion cycles unrepresentable rather than
+   merely detected — there is no occurs check anywhere in the expander. */
+let declare_synonym =
+    (
+      ~ns: Namespace.t,
+      ~st: Store.t,
+      ~mint: option(Mint.source)=None,
+      ~name: string,
+      ~params: list(string),
+      ~src: string,
+      body: Surface_ty.t,
+    )
+    : result(unit, string) =>
+  if (params == []) {
+    Error(
+      "a type synonym needs at least one parameter (a plain type is an ordinary binding)",
+    );
+  } else {
+    switch (dup_names(params)) {
+    | Some(p) => Error("type synonym: duplicate parameter '" ++ p ++ "'")
+    | None when mentions_ty(name, body) =>
+      Error(
+        "type synonym '"
+        ++ name
+        ++ "' cannot refer to itself: expansion is textual, so there is nothing to"
+        ++ " take a fixpoint of. Use `mu` for a recursive type.",
+      )
+    | None =>
+      let previous = Namespace.find_synonym(ns, name);
+      Namespace.undefine_synonym(ns, ~name);
+      let ints = List.map(_ => Store.int_type(st), params);
+      let probe = List.map2((p, a) => (p, a, 0), params, ints);
+      let define = () =>
+        try(Ok(Namespace.define_synonym(ns, ~name, ~params, ~src, body))) {
+        | Namespace.Name_reserved(n) => Error("reserved name: " ++ n)
+        };
+      switch (resolve_ty(~ns, ~st, ~tvs=[], ~mint, ~mtypes=probe, body)) {
+      | Error(e) =>
+        switch (previous) {
+        | Some({Namespace.params, body, src}) =>
+          Namespace.define_synonym(ns, ~name, ~params, ~src, body)
+        | None => ()
+        };
+        Error(e);
+      | Ok(h) =>
+        /* the probe IS an expansion of `name[Int, …]`, so record it — `Ui[Int]`
+           then prints as notation without anyone having written it */
+        Namespace.record_expansion(ns, h, name, ints);
+        define();
+      };
+    };
   };
 
 let op_to_node = (op: Surface.prim_op): Node.prim_op =>
@@ -303,14 +477,21 @@ let rec resolve =
       switch (as_local_projection) {
       | Some(r) => r
       | None =>
-        switch (Namespace.resolve(ns, name)) {
-        | None => Error("unbound name: " ++ name)
-        | Some(h) =>
-          switch (Store.find(st, h)) {
-          | Some(Definition.Term(_)) => Ok(Node.Ref(h))
-          | Some(Definition.Type(_)) => Error("'" ++ name ++ "' is a type, not a term")
-          | Some(Definition.Label(_)) => Error("'" ++ name ++ "' is a label, not a term")
-          | None => Error("dangling binding: " ++ name)
+        switch (Namespace.find_synonym(ns, name)) {
+        | Some({Namespace.params, _}) =>
+          Error(needs_args(name, params) ++ " — and in type position")
+        | None =>
+          switch (Namespace.resolve(ns, name)) {
+          | None => Error("unbound name: " ++ name)
+          | Some(h) =>
+            switch (Store.find(st, h)) {
+            | Some(Definition.Term(_)) => Ok(Node.Ref(h))
+            | Some(Definition.Type(_)) =>
+              Error("'" ++ name ++ "' is a type, not a term")
+            | Some(Definition.Label(_)) =>
+              Error("'" ++ name ++ "' is a label, not a term")
+            | None => Error("dangling binding: " ++ name)
+            }
           }
         }
       };
@@ -510,47 +691,6 @@ let rec resolve =
       let* arms' = go([], arms);
       Ok(Node.Case(s', arms'));
     };
-  | Surface.Wlabel(m, s) =>
-    let* mh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, m);
-    let* s' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, s);
-    Ok(Node.Wlabel(mh, s'));
-  | Surface.Wbutton(label, on) =>
-    let* l' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, label);
-    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on);
-    Ok(Node.Wbutton(l', h'));
-  | Surface.Wfield(cur, on_change) =>
-    let* cur' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, cur);
-    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
-    Ok(Node.Wfield(cur', h'));
-  | Surface.Wslider(cur, on_change) =>
-    let* cur' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, cur);
-    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
-    Ok(Node.Wslider(cur', h'));
-  | Surface.Wtoggle(cur, on_change) =>
-    let* cur' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, cur);
-    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
-    Ok(Node.Wtoggle(cur', h'));
-  | Surface.Wpad(x, y, on_change) =>
-    let* x' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, x);
-    let* y' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, y);
-    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
-    Ok(Node.Wpad(x', y', h'));
-  | Surface.Wswatch(m, r, g, b) =>
-    let* mh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, m);
-    let* r' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, r);
-    let* g' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, g);
-    let* b' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, b);
-    Ok(Node.Wswatch(mh, r', g', b'));
-  | Surface.Wrow(ws) =>
-    let* ws' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, ws);
-    Ok(Node.Wrow(ws'));
-  | Surface.Wcol(ws) =>
-    let* ws' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, ws);
-    Ok(Node.Wcol(ws'));
-  | Surface.Wmap(f, w) =>
-    let* f' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, f);
-    let* w' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, w);
-    Ok(Node.Wmap(f', w'));
   /* `[| e1, ..., en |]` desugars to a cons-spine. The trailing `Nil` needs a
      concrete element type for content-addressing, and the substrate has no
      inference, so we synthesize the head element's type here and pin it. */

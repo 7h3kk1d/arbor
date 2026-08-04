@@ -181,12 +181,31 @@ let view ~(state : State.t Bonsai.Value.t)
             [ Widget_view.session_block ~s:Substrate.global ~inject sn ];
         ]
   in
+  (* Anything the bootstrap could not seed. Empty in a healthy build; shown here
+     because the alternative — a definition quietly missing from the namespace —
+     is the failure mode that costs the most time to notice. *)
+  let seed_errors =
+    match Substrate.global.seed_errors with
+    | [] -> []
+    | errs ->
+        [
+          Vdom.Node.div
+            ~attrs:[ Vdom.Attr.class_ "feedback-error" ]
+            [
+              Vdom.Node.text
+                (Printf.sprintf "bootstrap: %d definition(s) failed to seed — %s"
+                   (List.length errs)
+                   (String.concat ~sep:"; " errs));
+            ];
+        ]
+  in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "editor-pane" ]
     ([
        Vdom.Node.h2 ~attrs:[ Vdom.Attr.class_ "panel-title" ] [ Vdom.Node.text "editor" ];
        open_indicator state.open_set;
      ]
+    @ seed_errors
     @ session_section
     @ [
         work_section;

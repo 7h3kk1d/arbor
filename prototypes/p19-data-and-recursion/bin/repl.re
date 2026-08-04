@@ -1,4 +1,4 @@
-/* p17 REPL — drives the editing-context model by hand.
+/* p19 REPL — drives the editing-context model by hand.
 
    Two opening gestures: `:opaque` (create + open) and `:open` (re-open to add
    ops later). Bindings made while a type is open auto-seal iff they need the
@@ -89,9 +89,12 @@ let cmd_abstract = rest =>
     };
   };
 
-let cmd_type = rest =>
+let cmd_type_binding = rest =>
   switch (split_first(rest, " = ")) {
-  | None => print_endline("usage: :type <name> = <type>")
+  | None =>
+    print_endline(
+      "usage: :type <name> = <type>   |   :type <name>[<params>] = <type>",
+    )
   | Some((name, tys)) =>
     let name = String.trim(name);
     switch (Parse.parse_ty(String.trim(tys))) {
@@ -106,6 +109,34 @@ let cmd_type = rest =>
         }
       }
     };
+  };
+
+/* `:type Ui[m] = mu w. …` declares a parameterized synonym; `:type N = T` binds
+   an ordinary type. One command, decided by whether the name takes arguments —
+   a synonym is notation, so it is the same gesture, not a different one. */
+let cmd_type = rest =>
+  switch (Parse.parse_ty_decl("type " ++ rest)) {
+  | Error(_) => cmd_type_binding(rest)
+  | Ok((name, params, body)) =>
+    switch (
+      Resolver.declare_synonym(
+        ~ns,
+        ~st,
+        ~mint=Some(mint_src),
+        ~name,
+        ~params,
+        ~src="type " ++ String.trim(rest),
+        body,
+      )
+    ) {
+    | Error(e) => err(e)
+    | Ok () =>
+      Printf.printf(
+        "type synonym %s[%s]  (expanded at every use; no definition is stored under this name)\n",
+        name,
+        String.concat(", ", params),
+      )
+    }
   };
 
 let cmd_open = name => {
@@ -324,7 +355,7 @@ let show_ctx = () => {
   };
 };
 
-let show_names = () =>
+let show_names = () => {
   List.iter(
     ((n, h)) => {
       let k =
@@ -338,11 +369,24 @@ let show_names = () =>
     },
     Namespace.entries(ns),
   );
+  /* synonyms have no hash to list — they are notation, expanded before anything
+     is stored, so the source text is all there is to show */
+  List.iter(
+    ((n, s: Namespace.synonym)) =>
+      Printf.printf(
+        "  %s  (type synonym)  %s\n",
+        Namespace.synonym_header(n, s),
+        s.src,
+      ),
+    Namespace.synonyms(ns),
+  );
+};
 
 let print_help = () => {
   print_endline("commands:");
   print_endline("  :opaque <name> = <witness>     create an opaque type (mints; opens it)");
   print_endline("  :type <name> = <type>            create a concrete type alias");
+  print_endline("  :type <name>[<params>] = <type>  declare a parameterized type synonym");
   print_endline("  :open <name>                     open an existing opaque type here");
   print_endline("  :close                           reset context (nothing open)");
   print_endline("  :ctx                             show the current open set");
@@ -404,9 +448,9 @@ let handle = line => {
 };
 
 let () = {
-  print_endline("p17 — type abstraction REPL. :help for commands, :quit to exit.");
+  print_endline("p19 — arbor REPL. :help for commands, :quit to exit.");
   let rec loop = () => {
-    Printf.printf("p17> %!");
+    Printf.printf("p19> %!");
     switch (
       try(Some(input_line(stdin))) {
       | End_of_file => None

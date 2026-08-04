@@ -8,9 +8,9 @@ type t =
   | Arrow(t, t)
   | Product(t, t)
   | Named(string) /* resolves to a bound type variable or a namespace type */
+  | App(string, list(t)) /* Ui[A, B] — a parameterized type synonym, expanded at resolution */
   | Forall(string, t)
   | List(t)
-  | Widget(t) /* Widget M — a GUI whose interactions yield a new M */
   | Str
   | Variant(list((string, t))) /* variant { A: Int, B: Bool } — tags resolve to labels */
   | Mu(string, t) /* mu t. T — isorecursive */

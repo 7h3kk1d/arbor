@@ -26,14 +26,56 @@ let split_segments = (s: string): list(string) => String.split_on_char('.', s);
 let is_reserved_name = (s: string): bool =>
   List.exists(seg => List.mem(seg, reserved), split_segments(s));
 
+/* A parameterized type synonym. `src` is the declaration as the user wrote it,
+   kept because it is the only form the *store* cannot hold: the expansion is
+   content-addressed, the notation is not. It is what the browser lists and what
+   the "src" button loads back into the work area. */
+type synonym = {
+  params: list(string),
+  body: Surface_ty.t,
+  src: string,
+};
+
 type t = {
   by_name: Hashtbl.t(string, Hash.t),
   by_hash: Hashtbl.t(Hash.t, list(string)),
+  /* p19: **parameterized type synonyms** (Haskell's "type synonyms", ML's "type
+     abbreviations"). A name here means a *parameterized* type rather than a
+     hash, which is why it cannot live in `by_name`: a hash denotes one type of
+     kind `*`, and `Ui m` denotes a function from types to types, which has no
+     hash of its own.
+
+     They are expanded by the resolver before anything is hashed, so they are
+     eliminable — every program using one has an identical stored form without
+     it, and `Ui[Colour]` and its expansion are literally the same hash. That is
+     what makes this notation rather than a type-system extension: nothing ever
+     acquires kind `* -> *`, so no kind judgment, no type-level beta, no Fomega.
+     OCaml and SML do exactly this and are likewise not higher-kinded; when you
+     genuinely need to abstract over a constructor, the answer there (and here)
+     is a functor over a sig with a type member.
+
+     Consequence to accept: an abbreviation is *not* recoverable from a stored
+     type, so the pretty-printer prints the expansion. Abbreviations are
+     notation, and notation is exactly the thing content addressing forgets. */
+  syns: Hashtbl.t(string, synonym),
+  /* The *expansion memo*: which notation produced this type hash. Written by the
+     resolver every time it expands `Ui[T]`, read by the pretty-printer so a type
+     that was written as `Ui[Colour]` prints back that way instead of as its
+     nine-armed unrolling.
+
+     It is a cache, and being a cache is the point. Nothing in the stored bytes
+     says "this is a Ui", so this table can only ever answer for expansions this
+     session actually performed; a hash that arrives from elsewhere prints in
+     full. That is the honest shape for notation over content addressing — the
+     same relationship `by_hash` has to names, one level up. */
+  expansions: Hashtbl.t(Hash.t, (string, list(Hash.t))),
 };
 
 let create = (): t => {
   by_name: Hashtbl.create(64),
   by_hash: Hashtbl.create(64),
+  syns: Hashtbl.create(16),
+  expansions: Hashtbl.create(64),
 };
 
 let add_inverse = (ns: t, name: string, h: Hash.t): unit => {
@@ -100,3 +142,56 @@ let name_of = (ns: t, h: Hash.t): option(string) =>
 let entries = (ns: t): list((string, Hash.t)) =>
   Hashtbl.fold((n, h, acc) => [(n, h), ...acc], ns.by_name, [])
   |> List.sort(((a, _), (b, _)) => String.compare(a, b));
+
+/* ---- parameterized type synonyms ---- */
+
+/* `define_synonym(ns, ~name="Ui", ~params=["m"], ~src, body)` records
+   `Ui[m] = body`. Redefinition replaces, as for a name binding. A synonym and a
+   type binding may share a name without conflict: the synonym is consulted only
+   where arguments are supplied (`Ui[T]`), the binding only where they are not.
+
+   Callers should go through `Resolver.declare_synonym`, which also mints the
+   labels the body declares — a synonym body containing `variant { … }` is a
+   declaration gesture like any other. */
+let define_synonym =
+    (
+      ns: t,
+      ~name: string,
+      ~params: list(string),
+      ~src: string,
+      body: Surface_ty.t,
+    )
+    : unit => {
+  if (is_reserved_name(name)) {
+    raise(Name_reserved(name));
+  };
+  Hashtbl.replace(ns.syns, name, {params, body, src});
+};
+
+let undefine_synonym = (ns: t, ~name: string): unit =>
+  Hashtbl.remove(ns.syns, name);
+
+let find_synonym = (ns: t, name: string): option(synonym) =>
+  Hashtbl.find_opt(ns.syns, name);
+
+let synonyms = (ns: t): list((string, synonym)) =>
+  Hashtbl.fold((n, s, acc) => [(n, s), ...acc], ns.syns, [])
+  |> List.sort(((a, _), (b, _)) => String.compare(a, b));
+
+/* `Ui[m]` written with its parameters — how a synonym shows in a listing. */
+let synonym_header = (name: string, s: synonym): string =>
+  name ++ "[" ++ String.concat(", ", s.params) ++ "]";
+
+/* ---- the expansion memo ---- */
+
+let record_expansion =
+    (ns: t, h: Hash.t, name: string, args: list(Hash.t)): unit =>
+  /* first writer wins: a hash can be the expansion of more than one notation
+     (`Ui[Int]` and a hand-written unrolling are the same type), and for printing
+     purposes any of them is as good as another */
+  if (!Hashtbl.mem(ns.expansions, h)) {
+    Hashtbl.replace(ns.expansions, h, (name, args));
+  };
+
+let expansion_of = (ns: t, h: Hash.t): option((string, list(Hash.t))) =>
+  Hashtbl.find_opt(ns.expansions, h);

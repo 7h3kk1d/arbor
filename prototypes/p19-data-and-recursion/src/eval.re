@@ -17,22 +17,13 @@ type value =
      variant can be reified back into a term — `Inject` needs its variant type,
      and the value is the only thing reify has. The alternative is a
      type-directed reify, which would thread an expected type everywhere. */
-  | VInject(Hash.t, Hash.t, value)
-  | VWidget(widget)
-/* p18: the host-side widget tree a rich editor's `view` evaluates to. A
-   handler is an arbor closure of type `Int -> m`, which the interface applies
-   on interaction to obtain the new model — so the GUI's event wiring lives in
-   the stored program, and only the rendering is host-side. */
-and widget =
-  | WSlider(int, value) /* current value, handler : Int -> m */
-  | WLabel(string) /* inert text */
-  | WField(string, value) /* current text, handler : Str -> m */
-  | WButton(string, value) /* label, handler : Bool -> m (invoked with true) */
-  | WToggle(bool, value) /* handler : Bool -> m */
-  | WPad(int, int, value) /* x, y, handler : Int -> Int -> m (curried) */
-  | WSwatch(int, int, int)
-  | WRow(list(widget))
-  | WCol(list(widget));
+  | VInject(Hash.t, Hash.t, value);
+/* p18's `VWidget` and its host-side `widget` tree are gone in p19. A GUI is now
+   an ordinary value of an ordinary stored datatype — a `VInject` of a `VRecord`
+   whose handler fields are `VClosure`s — so the evaluator has no widget case and
+   an interface decodes the value itself (`Ui_vocab.decode`). What survives
+   unchanged is the property that made p18's design work: the handlers are arbor
+   closures, so a GUI's event wiring comes out of the stored program. */
 
 exception Stuck(string);
 
@@ -73,42 +64,11 @@ let spend = (b: budget): unit =>
     b.left = b.left - 1;
   };
 
-/* `\x. f (h x)` as a closure capturing [f, h]. Under `App`'s environment
-   discipline the argument lands at Var(0), so the captured pair sits at Var(1)
-   and Var(2). This is all `Wmap` needs: no value form for composition, and
-   handler composition is exactly what reindexes an embedded editor's updates
-   into the enclosing model. */
-let compose_handler = (f: value, h: value): value =>
-  VClosure([f, h], Node.App(Node.Var(1), Node.App(Node.Var(2), Node.Var(0))));
-
-/* `\x. \y. f (h x y)` for a pad's curried handler. Applying the outer closure
-   puts x at Var(0) over [f, h]; the inner Lam then sees [y, x, f, h]. The inner
-   Lam's annotation hash is never read — eval ignores a Lam's annotation, and a
-   widget is never reified back into a term — so "" is safe here. */
-let compose_handler2 = (f: value, h: value): value =>
-  VClosure(
-    [f, h],
-    Node.Lam(
-      "",
-      Node.App(
-        Node.Var(2),
-        Node.App(Node.App(Node.Var(3), Node.Var(1)), Node.Var(0)),
-      ),
-    ),
-  );
-
-let rec wmap = (f: value, w: widget): widget =>
-  switch (w) {
-  | WSlider(cur, h) => WSlider(cur, compose_handler(f, h))
-  | WField(cur, h) => WField(cur, compose_handler(f, h))
-  | WButton(l, h) => WButton(l, compose_handler(f, h))
-  | WLabel(_) => w /* inert: no handler to reindex */
-  | WToggle(cur, h) => WToggle(cur, compose_handler(f, h))
-  | WPad(x, y, h) => WPad(x, y, compose_handler2(f, h))
-  | WSwatch(_, _, _) => w /* inert: no handler to reindex */
-  | WRow(ws) => WRow(List.map(wmap(f), ws))
-  | WCol(ws) => WCol(List.map(wmap(f), ws))
-  };
+/* p18's `compose_handler`, `compose_handler2` and `wmap` lived here: handler
+   composition, hand-built as closures over synthesized `Node.t` bodies, because
+   `Wmap` was a substrate constructor and had to be given a meaning. p19 deletes
+   all three — `Ui.map` is a stored definition (`src/ui_vocab.re`) and composes
+   handlers by ordinary application, so the evaluator has nothing to say. */
 
 let rec value_eq = (a: value, b: value): bool =>
   switch (a, b) {
@@ -252,63 +212,7 @@ let rec eval = (~fuel: budget, st: Store.t, env: list(value), node: Node.t): val
       }
     | _ => raise(Stuck("projection of a non-record"))
     }
-  | Node.Wslider(cur, on_change) =>
-    switch (eval(~fuel, st, env, cur)) {
-    | VInt(n) => VWidget(WSlider(n, eval(~fuel, st, env, on_change)))
-    | _ => raise(Stuck("slider: current value is not an Int"))
-    }
-  | Node.Wtoggle(cur, on_change) =>
-    switch (eval(~fuel, st, env, cur)) {
-    | VBool(b) => VWidget(WToggle(b, eval(~fuel, st, env, on_change)))
-    | _ => raise(Stuck("toggle: current value is not a Bool"))
-    }
-  | Node.Wlabel(_, s) =>
-    switch (eval(~fuel, st, env, s)) {
-    | VStr(x) => VWidget(WLabel(x))
-    | _ => raise(Stuck("label: not a string"))
-    }
-  | Node.Wfield(cur, on_change) =>
-    switch (eval(~fuel, st, env, cur)) {
-    | VStr(x) => VWidget(WField(x, eval(~fuel, st, env, on_change)))
-    | _ => raise(Stuck("field: current value is not a string"))
-    }
-  | Node.Wbutton(label, on) =>
-    switch (eval(~fuel, st, env, label)) {
-    | VStr(x) => VWidget(WButton(x, eval(~fuel, st, env, on)))
-    | _ => raise(Stuck("button: label is not a string"))
-    }
-  | Node.Wpad(x, y, on_change) =>
-    switch (eval(~fuel, st, env, x), eval(~fuel, st, env, y)) {
-    | (VInt(xv), VInt(yv)) => VWidget(WPad(xv, yv, eval(~fuel, st, env, on_change)))
-    | (_, _) => raise(Stuck("pad: coordinates are not Ints"))
-    }
-  | Node.Wswatch(_, r, g, bl) =>
-    switch (eval(~fuel, st, env, r), eval(~fuel, st, env, g), eval(~fuel, st, env, bl)) {
-    | (VInt(x), VInt(y), VInt(z)) => VWidget(WSwatch(x, y, z))
-    | (_, _, _) => raise(Stuck("swatch: components are not Ints"))
-    }
-  | Node.Wrow(ws) => VWidget(WRow(widget_spine(~fuel, st, env, ws)))
-  | Node.Wcol(ws) => VWidget(WCol(widget_spine(~fuel, st, env, ws)))
-  | Node.Wmap(f, w) =>
-    let fv = eval(~fuel, st, env, f);
-    switch (eval(~fuel, st, env, w)) {
-    | VWidget(wv) => VWidget(wmap(fv, wv))
-    | _ => raise(Stuck("widget map: second argument is not a widget"))
-    };
   };
-}
-
-/* A `List(Widget(m))` value as a host list. The checker has already established
-   the element type, so a non-widget element here is an internal error. */
-and widget_spine = (~fuel: budget, st: Store.t, env, ws: Node.t): list(widget) => {
-  let rec go = v =>
-    switch (v) {
-    | VNil => []
-    | VCons(VWidget(w), tl) => [w, ...go(tl)]
-    | VCons(_, _) => raise(Stuck("row/col: element is not a widget"))
-    | _ => raise(Stuck("row/col: not a list"))
-    };
-  go(eval(~fuel, st, env, ws));
 }
 
 and apply = (~fuel: budget, st: Store.t, fv: value, arg: value): value =>
@@ -387,7 +291,6 @@ let rec to_string =
   | VPair(a, b) =>
     "(" ++ to_string(~label_name, a) ++ ", " ++ to_string(~label_name, b) ++ ")"
   | VClosure(_, _) => "<closure>"
-  | VWidget(_) => "<widget>"
   | VNil => "[]"
   | VCons(_, _) => "[" ++ list_to_string(~label_name, v) ++ "]"
   | VInject(_, tag, payload) =>

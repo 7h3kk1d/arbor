@@ -43,11 +43,11 @@ type t =
      encoding canonicalizes by sorting — `Sig` stays order-insensitive like
      `Record`. */
   | Sig(list((Hash.t, sig_comp)))
-  /* p18: `Widget(m)` is a GUI whose interactions produce a new `m` — the result
-     type of a rich editor's `view`. An arity-1 type constructor, exactly like
-     `List`; `m` is the editor's model type, so a widget is "a GUI that yields
-     an updated model" and `Wmap` (Elm's `Html.map`) reindexes it. */
-  | Widget(Hash.t)
+  /* p18's `Widget(m)` was retired in p19. A GUI's type is now a stored
+     definition — `Ui[m] = mu w. variant { … }`, spelled with the parameterized
+     type synonym in `Namespace.syns` — so the type language has no widget
+     constructor and the vocabulary is extensible without touching this file.
+     Tag 0x1c is retired, not reused. See `src/ui_vocab.re`. */
   /* p19: text. A primitive base type like Int/Bool — needed before a GUI can
      render any words at all (captions, field labels, table headers). */
   | Str
@@ -175,9 +175,7 @@ let encode = (t: t): string => {
       },
       opaques @ manifests @ vals,
     );
-  | Widget(m) =>
-    Buffer.add_uint8(b, 0x1c);
-    Buffer.add_string(b, m);
+  /* tag 0x1c (Widget) retired in p19 — not reused */
   | Str => Buffer.add_uint8(b, 0x1d)
   | Variant(arms) =>
     /* canonical: sort by label hash, exactly as Record does */

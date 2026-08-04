@@ -7,7 +7,6 @@
 %token LET IN IF THEN ELSE FST SND MUL_KW DIV_KW FORALL AS WITH
 %token SIG STRUCT TYPE_KW OPEN VARIANT INJECT CASE OF MU UNFOLD FIX
 %token NIL CONS FOLD LIST
-%token SLIDER SWATCH ROW COL WMAP WIDGET TOGGLE PAD LABEL FIELD BUTTON
 %token TY_INT TY_BOOL TY_STR
 %token EQEQ ARROW TYLAM COLONGT
 %token BACKSLASH DOT LPAREN RPAREN COMMA COLON EQ LBRACK RBRACK
@@ -21,6 +20,10 @@
 
 %start <Surface.t> main
 %start <Surface_ty.t> main_ty
+(* p19: a parameterized type-synonym declaration, `type Ui[m] = mu w. …`. A
+   separate start symbol rather than a statement form, because a declaration is
+   an editor gesture (it changes the namespace) and not a term. *)
+%start <string * string list * Surface_ty.t> main_ty_decl
 
 %%
 
@@ -29,6 +32,14 @@ main:
 
 main_ty:
   | t = ty; EOF { t }
+
+main_ty_decl:
+  | TYPE_KW; n = IDENT; LBRACK; ps = ident_list; RBRACK; EQ; t = ty; EOF
+      { (n, ps, t) }
+
+ident_list:
+  | x = IDENT                             { [x] }
+  | x = IDENT; COMMA; rest = ident_list   { x :: rest }
 
 expr:
   | LET; x = IDENT; EQ; rhs = expr; IN; body = expr { mk_let x rhs body }
@@ -69,17 +80,6 @@ app_expr:
   | FOLD; LBRACK; m = ty; RBRACK; e = atom { Surface.Fold_mu (m, e) }
   | UNFOLD; e = atom                       { Surface.Unfold_mu e }
   | INJECT; LBRACK; v = ty; RBRACK; tag = IDENT; e = atom { Surface.Inject (v, tag, e) }
-  | SLIDER; c = atom; h = atom { Surface.Wslider (c, h) }
-  | TOGGLE; c = atom; h = atom { Surface.Wtoggle (c, h) }
-  | FIELD; c = atom; h = atom  { Surface.Wfield (c, h) }
-  | BUTTON; l = atom; h = atom { Surface.Wbutton (l, h) }
-  | LABEL; LBRACK; m = ty; RBRACK; s = atom { Surface.Wlabel (m, s) }
-  | PAD; x = atom; y = atom; h = atom { Surface.Wpad (x, y, h) }
-  | SWATCH; LBRACK; m = ty; RBRACK; r = atom; g = atom; b = atom
-      { Surface.Wswatch (m, r, g, b) }
-  | ROW; ws = atom         { Surface.Wrow ws }
-  | COL; ws = atom         { Surface.Wcol ws }
-  | WMAP; f = atom; w = atom { Surface.Wmap (f, w) }
   | a = atom               { a }
 
 atom:
@@ -140,8 +140,8 @@ ty_atom:
   | TY_BOOL                 { Surface_ty.Bool }
   | TY_STR                  { Surface_ty.Str }
   | LIST; t = ty_atom       { Surface_ty.List t }
-  | WIDGET; t = ty_atom     { Surface_ty.Widget t }
   | n = IDENT               { Surface_ty.Named n }
+  | n = IDENT; LBRACK; args = ty_arg_list; RBRACK { Surface_ty.App (n, args) }
   | LBRACE; fs = ty_field_list; RBRACE { Surface_ty.Record fs }
   | SIG; LBRACE; items = sig_item_list; RBRACE { Surface_ty.Sig items }
   | VARIANT; LBRACE; fs = ty_field_list; RBRACE { Surface_ty.Variant fs }
@@ -155,6 +155,10 @@ sig_item:
 sig_item_list:
   | i = sig_item                              { [i] }
   | i = sig_item; COMMA; rest = sig_item_list { i :: rest }
+
+ty_arg_list:
+  | t = ty                             { [t] }
+  | t = ty; COMMA; rest = ty_arg_list  { t :: rest }
 
 ty_field:
   | n = IDENT; COLON; t = ty { (n, t) }
