@@ -73,6 +73,7 @@ Step in slowly. When in doubt, prefer the narrow, concrete implementation over t
 - `10-minted-identity.md` — opt-in axis of identity, orthogonal to content addressing, for definitions that should not collapse with coincidental structural twins.
 - `11-label-sort.md` — labels as a first-class minted sort, decoupling record/module field identity from the human-readable field name.
 - `12-type-abstraction.md` — abstract types as `Type` definitions identified by `opaque ++ mint ++ witness`; signatures as existential/universal binders over label-records; sealing, functors, and the projection-inlining dependency model that keeps abstraction fine-grained.
+- `13-rich-editors.md` — user-definable GUIs as stored definitions: a provider is a module ascribed to a five-component signature, dispatch is by expansion type (so a term may have several editors), and a committed invocation is an application term that doubles as its own provenance record. Resolves the "projectional output / projectional editing" open questions; livelits (Omar et al., PLDI 2021) are the prior art.
 - `decisions.md` — ADR-lite log of commitments, with dates and rationale.
 - `open-questions.md` — running list; items graduate to docs or decisions as they resolve.
 - `prototype-findings.md` — stocktake across the prototype series: recurring patterns, single-prototype experiments, and shapes left open. Observational, not prescriptive.
