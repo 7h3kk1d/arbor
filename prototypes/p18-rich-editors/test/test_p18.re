@@ -1354,6 +1354,139 @@ let test_widget_composition = () => {
   };
 };
 
+/* The two later widgets: a toggle over a Bool, and a pad whose curried handler
+   sets both coordinates from one gesture. Plus Div, which interpolation needs. */
+let test_toggle_and_pad = () => {
+  let (st, ns, _ms, _att, res_ty, res, _color) = mk_editor_env();
+  ignore(res_ty("{ x: Int, y: Int }"));
+  /* a toggle's model type comes from its handler's codomain, like a slider's */
+  let t = unwrap(Store.ingest_term(st, res("@toggle true (\\f: Bool. if f then 1 else 0)")));
+  Alcotest.(check(string))(
+    "toggle : Widget Int",
+    "Widget Int",
+    Pretty.ty(~ns=Namespace.create(), ~st, unwrap_opt(Store.type_of(st, t))),
+  );
+  switch (Eval.eval_top(st, Node.Ref(t))) {
+  | Ok(Eval.VWidget(Eval.WToggle(true, h))) =>
+    switch (Eval.apply(st, h, Eval.VBool(false))) {
+    | Eval.VInt(n) => Alcotest.(check(int))("toggle handler runs", 0, n)
+    | v => Alcotest.fail("expected Int, got " ++ Eval.to_string(v))
+    }
+  | Ok(v) => Alcotest.fail("expected a toggle, got " ++ Eval.to_string(v))
+  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  };
+  /* a pad's handler is curried Int -> Int -> m; ONE gesture yields ONE model */
+  let p =
+    unwrap(
+      Store.ingest_term(st, res("@pad 1 2 (\\a: Int. \\b: Int. { x = a, y = b })")),
+    );
+  /* the real namespace, so the record's minted labels print by name */
+  Alcotest.(check(string))(
+    "pad : Widget { x, y }",
+    "Widget { x: Int, y: Int }",
+    Pretty.ty(~ns, ~st, unwrap_opt(Store.type_of(st, p))),
+  );
+  switch (Eval.eval_top(st, Node.Ref(p))) {
+  | Ok(Eval.VWidget(Eval.WPad(1, 2, h))) =>
+    let m = unwrap(Rich_editor.step2(st, ~handler=h, ~x=7, ~y=9));
+    Alcotest.(check(int))("pad set x", 7, int_at(st, ns, m, ["x"]));
+    Alcotest.(check(int))("pad set y", 9, int_at(st, ns, m, ["y"]));
+  | Ok(v) => Alcotest.fail("expected a pad, got " ++ Eval.to_string(v))
+  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  };
+  /* a non-Bool toggle is rejected */
+  Alcotest.(check(bool))(
+    "toggle over an Int handler is a type error",
+    true,
+    is_error(Store.ingest_term(st, res("@toggle 1 (\\n: Int. n)"))),
+  );
+  /* Div, added because interpolation needs it; division by zero is Stuck */
+  let d = unwrap(Store.ingest_term(st, res("7 div 2")));
+  Alcotest.(check(string))("7 div 2 = 3", "3", Eval.to_string(unwrap(Eval.eval_top(st, Node.Ref(d)))));
+  let z = unwrap(Store.ingest_term(st, res("1 div 0")));
+  Alcotest.(check(bool))(
+    "division by zero is stuck, not a crash",
+    true,
+    is_error(Eval.eval_top(st, Node.Ref(z))),
+  );
+};
+
+/* `@wmap` must reindex a pad's CURRIED handler too, not just a slider's. */
+let test_wmap_over_pad = () => {
+  let (st, ns, _ms, _att, res_ty, res, _color) = mk_editor_env();
+  ignore(res_ty("{ x: Int, y: Int }"));
+  ignore(res_ty("{ r: Int, g: Int, b: Int }"));
+  let w =
+    unwrap(
+      Store.ingest_term(
+        st,
+        res(
+          "@wmap (\\p: { x: Int, y: Int }. { r = p#x, g = p#y, b = 0 }) "
+          ++ "(@pad 1 2 (\\a: Int. \\b: Int. { x = a, y = b }))",
+        ),
+      ),
+    );
+  switch (Eval.eval_top(st, Node.Ref(w))) {
+  | Ok(Eval.VWidget(Eval.WPad(_, _, h))) =>
+    let m = unwrap(Rich_editor.step2(st, ~handler=h, ~x=4, ~y=5));
+    /* the pad produced {x,y}; wmap lifted it into {r,g,b} */
+    Alcotest.(check(int))("mapped pad -> r", 4, int_at(st, ns, m, ["r"]));
+    Alcotest.(check(int))("mapped pad -> g", 5, int_at(st, ns, m, ["g"]));
+  | Ok(v) => Alcotest.fail("expected a pad, got " ++ Eval.to_string(v))
+  | Error(m) => Alcotest.fail("stuck: " ++ m)
+  };
+};
+
+/* The pretty-printer must emit re-parseable text, because the detail pane's
+   "open in editor" affordance round-trips a definition through it. Widget forms
+   are the risk: they need their `@` sigils and @swatch needs its annotation. */
+let test_source_round_trip = () => {
+  let (st, ns, _ms, _att, _res_ty, res, _color) = mk_editor_env();
+  let sw = unwrap(Store.ingest_term(st, res(swatch_struct ++ " :> " ++ swatch_sig)));
+  Namespace.rebind(ns, ~name="sw", sw);
+  let round = h => {
+    let node =
+      switch (Store.find(st, h)) {
+      | Some(Definition.Term(n)) => n
+      | _ => Alcotest.fail("not a term")
+      };
+    let txt = Pretty.term(~ns, ~st, node);
+    switch (Parse.parse_expr(txt)) {
+    | Error(m) => Alcotest.fail("does not re-parse: " ++ m ++ " -- " ++ txt)
+    | Ok(se) =>
+      switch (Resolver.resolve(~ctx=[], ~ns, ~st, se)) {
+      | Error(m) => Alcotest.fail("does not resolve: " ++ m ++ " -- " ++ txt)
+      | Ok(n2) => unwrap(Store.ingest_term(st, n2))
+      }
+    };
+  };
+  Alcotest.(check(bool))(
+    "a widget-bearing struct round-trips to the SAME hash",
+    true,
+    Hash.equal(round(sw), sw),
+  );
+  /* every widget form individually */
+  List.iter(
+    src => {
+      let h = unwrap(Store.ingest_term(st, res(src)));
+      Alcotest.(check(bool))(
+        "round-trips: " ++ src,
+        true,
+        Hash.equal(round(h), h),
+      );
+    },
+    [
+      "@slider 3 (\\n: Int. n)",
+      "@toggle true (\\f: Bool. if f then 1 else 0)",
+      "@row [| @slider 1 (\\n: Int. n) |]",
+      "@col [| @slider 1 (\\n: Int. n) |]",
+      "@wmap (\\n: Int. n + 1) (@slider 1 (\\n: Int. n))",
+      "@pad 1 2 (\\a: Int. \\b: Int. a + b)",
+      "5 div 2",
+    ],
+  );
+};
+
 let () =
   Alcotest.run(
     "p18",
@@ -1481,6 +1614,13 @@ let () =
             "widget composition via wmap",
             `Quick,
             test_widget_composition,
+          ),
+          Alcotest.test_case("toggle, pad, and div", `Quick, test_toggle_and_pad),
+          Alcotest.test_case("wmap over a curried pad handler", `Quick, test_wmap_over_pad),
+          Alcotest.test_case(
+            "source round-trips through the pretty-printer",
+            `Quick,
+            test_source_round_trip,
           ),
         ],
       ),

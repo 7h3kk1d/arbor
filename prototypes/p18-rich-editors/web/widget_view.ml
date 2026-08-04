@@ -44,6 +44,73 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
             ~attrs:[ Vdom.Attr.class_ "w-slider-val" ]
             [ Vdom.Node.text (Int.to_string cur) ];
         ]
+  | Eval.WToggle (cur, handler) ->
+      Vdom.Node.div
+        ~attrs:[ Vdom.Attr.class_ "w-toggle" ]
+        [
+          Vdom.Node.button
+            ~attrs:
+              [
+                Vdom.Attr.classes [ "btn-mini"; (if cur then "btn-open-on" else "") ];
+                Vdom.Attr.on_click (fun _ ->
+                    match Rich_editor.step_bool s.store ~handler ~arg:(not cur) with
+                    | Ok mh -> inject (State.Set_editor_model mh)
+                    | Error _ -> Vdom.Effect.Ignore);
+              ]
+            [ Vdom.Node.text (if cur then "on" else "off") ];
+        ]
+  | Eval.WPad (x, y, handler) ->
+      (* one drag sets both coordinates — the thing a pair of sliders can't do.
+         Pointer position is read relative to the element's own box. *)
+      let pct v = Float.of_int v /. Float.of_int slider_max *. 100.0 in
+      let dot =
+        Vdom.Node.div
+          ~attrs:
+            [
+              Vdom.Attr.class_ "w-pad-dot";
+              Vdom.Attr.create "style"
+                (Printf.sprintf "left: %.2f%%; top: %.2f%%" (pct x) (pct (slider_max - y)));
+            ]
+          []
+      in
+      let from_event (e : Js_of_ocaml.Dom_html.mouseEvent Js_of_ocaml.Js.t) =
+        let open Js_of_ocaml in
+        Js.Opt.case e##.currentTarget
+          (fun () -> None)
+          (fun tgt ->
+            let box = tgt##getBoundingClientRect in
+            let w = box##.right -. box##.left and h = box##.bottom -. box##.top in
+            if Float.(w <= 0.0 || h <= 0.0) then None
+            else
+              let fx = (Float.of_int e##.clientX -. box##.left) /. w in
+              let fy = (Float.of_int e##.clientY -. box##.top) /. h in
+              let clamp f = Float.max 0.0 (Float.min 1.0 f) in
+              Some
+                ( Int.of_float (clamp fx *. Float.of_int slider_max),
+                  (* y grows upward, so invert the screen coordinate *)
+                  slider_max - Int.of_float (clamp fy *. Float.of_int slider_max) ))
+      in
+      let set e =
+        match from_event e with
+        | None -> Vdom.Effect.Ignore
+        | Some (nx, ny) -> (
+            match Rich_editor.step2 s.store ~handler ~x:nx ~y:ny with
+            | Ok mh -> inject (State.Set_editor_model mh)
+            | Error _ -> Vdom.Effect.Ignore)
+      in
+      Vdom.Node.div
+        ~attrs:
+          [
+            Vdom.Attr.class_ "w-pad";
+            Vdom.Attr.on_click set;
+            (* drag: only while the primary button is held. `buttons` exists on
+               every real MouseEvent but isn't in this jsoo version's typed
+               interface, so read it unsafely rather than tracking drag state. *)
+            Vdom.Attr.on_mousemove (fun e ->
+                let held : int = Js_of_ocaml.Js.Unsafe.get e "buttons" in
+                if held land 1 = 1 then set e else Vdom.Effect.Ignore);
+          ]
+        [ dot ]
   | Eval.WSwatch (r, g, b) ->
       let clamp v = Int.max 0 (Int.min slider_max v) in
       let css =

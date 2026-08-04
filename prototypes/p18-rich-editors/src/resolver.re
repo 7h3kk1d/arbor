@@ -210,6 +210,7 @@ let op_to_node = (op: Surface.prim_op): Node.prim_op =>
   | Surface.Add => Node.Add
   | Surface.Sub => Node.Sub
   | Surface.Mul => Node.Mul
+  | Surface.Div => Node.Div
   | Surface.Eq => Node.Eq
   };
 
@@ -370,6 +371,15 @@ let rec resolve =
     let* cur' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, cur);
     let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
     Ok(Node.Wslider(cur', h'));
+  | Surface.Wtoggle(cur, on_change) =>
+    let* cur' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, cur);
+    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
+    Ok(Node.Wtoggle(cur', h'));
+  | Surface.Wpad(x, y, on_change) =>
+    let* x' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, x);
+    let* y' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, y);
+    let* h' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, on_change);
+    Ok(Node.Wpad(x', y', h'));
   | Surface.Wswatch(m, r, g, b) =>
     let* mh = resolve_ty(~ns, ~st, ~tvs, ~mtypes, m);
     let* r' = resolve(~ctx, ~tvs, ~tctx, ~mtypes, ~mint, ~ns, ~st, r);

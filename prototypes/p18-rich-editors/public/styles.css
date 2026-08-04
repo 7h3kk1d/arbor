@@ -123,15 +123,39 @@ body {
 .badge-type { color: var(--accent); border-color: var(--accent); }
 .badge-term { color: var(--dim); }
 
-/* p18: the `rich` badge is a button — clicking it opens that editor fresh */
-.badge-rich {
-  color: var(--rich);
-  border-color: var(--rich);
+/* p18: two distinct clickable badges — `editor` on a provider (open it fresh),
+   `made:<n>` on a value that provider produced (reopen its exact model). */
+.badge-editor, .badge-made {
   background: none;
   font-family: inherit;
   cursor: pointer;
 }
-.badge-clickable:hover { background: color-mix(in srgb, var(--rich) 18%, transparent); }
+.badge-editor { color: var(--rich); border-color: var(--rich); }
+.badge-made { color: var(--open); border-color: var(--open); text-transform: none; }
+.badge-clickable:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+
+/* the text route: dump a definition's source into the work area */
+.btn-src {
+  font-size: 0.62rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  font-family: var(--mono);
+}
+.btn-src:hover { color: var(--fg); border-color: var(--accent); }
+
+/* definitions with no namespace name, surfaced when filtering (hash search) */
+.unnamed-section { margin-top: 0.5rem; border-top: 1px dashed var(--line); padding-top: 0.4rem; }
+.unnamed-header {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  padding: 0.2rem 0.1rem;
+}
 
 /* ---- p18: rich editors ---- */
 
@@ -175,8 +199,37 @@ body {
 }
 .w-swatch {
   height: 2.75rem;
+  min-width: 1.5rem;
+  flex: 1;
   border-radius: 4px;
   border: 1px solid var(--line);
+}
+
+.w-toggle { display: flex; }
+
+/* a 2D drag surface: one gesture sets both coordinates */
+.w-pad {
+  position: relative;
+  height: 9rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background:
+    linear-gradient(to right, transparent 0, transparent calc(50% - 1px),
+      color-mix(in srgb, var(--line) 60%, transparent) 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom, transparent 0, transparent calc(50% - 1px),
+      color-mix(in srgb, var(--line) 60%, transparent) 50%, transparent calc(50% + 1px)),
+    var(--panel);
+  cursor: crosshair;
+}
+.w-pad-dot {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem 0 0 -0.375rem;
+  border-radius: 50%;
+  background: var(--rich);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rich) 35%, transparent);
+  pointer-events: none;
 }
 
 .detail-editors { margin: 0.5rem 0; }

@@ -4,10 +4,10 @@
   let prim op args = Surface.Prim (op, args)
 %}
 
-%token LET IN IF THEN ELSE FST SND MUL_KW FORALL AS
+%token LET IN IF THEN ELSE FST SND MUL_KW DIV_KW FORALL AS
 %token SIG STRUCT TYPE_KW OPEN
 %token NIL CONS FOLD LIST
-%token SLIDER SWATCH ROW COL WMAP WIDGET
+%token SLIDER SWATCH ROW COL WMAP WIDGET TOGGLE PAD
 %token TY_INT TY_BOOL
 %token EQEQ ARROW TYLAM COLONGT
 %token BACKSLASH DOT LPAREN RPAREN COMMA COLON EQ LBRACK RBRACK
@@ -52,6 +52,7 @@ add_expr:
 
 mul_expr:
   | l = mul_expr; MUL_KW; r = app_expr { prim Surface.Mul [l; r] }
+  | l = mul_expr; DIV_KW; r = app_expr { prim Surface.Div [l; r] }
   | e = app_expr                        { e }
 
 app_expr:
@@ -62,6 +63,8 @@ app_expr:
   | CONS; h = atom; t = atom { Surface.Cons (h, t) }
   | FOLD; l = atom; z = atom; f = atom { Surface.Fold (l, z, f) }
   | SLIDER; c = atom; h = atom { Surface.Wslider (c, h) }
+  | TOGGLE; c = atom; h = atom { Surface.Wtoggle (c, h) }
+  | PAD; x = atom; y = atom; h = atom { Surface.Wpad (x, y, h) }
   | SWATCH; LBRACK; m = ty; RBRACK; r = atom; g = atom; b = atom
       { Surface.Wswatch (m, r, g, b) }
   | ROW; ws = atom         { Surface.Wrow ws }

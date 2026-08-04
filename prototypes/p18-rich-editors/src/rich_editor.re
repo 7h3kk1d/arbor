@@ -207,13 +207,35 @@ let render = (st: Store.t, p: provider, ~model: Hash.t): result(Eval.widget, str
   };
 };
 
-/* Apply a widget handler and store the resulting model. */
-let step = (st: Store.t, ~handler: Eval.value, ~arg: int): result(Hash.t, string) => {
+/* Apply a widget handler and store the resulting model. One per handler arity:
+   sliders take an Int, toggles a Bool, and a pad's handler is curried over two
+   Ints so a single gesture produces one model. */
+let step_value = (st: Store.t, v: Eval.value): result(Hash.t, string) => {
   let (let*) = Result.bind;
-  let* v =
-    try(Ok(Eval.apply(st, handler, Eval.VInt(arg)))) {
-    | Eval.Stuck(m) => Error(m)
-    };
   let* node = Reify.of_value(~st, v);
   Store.ingest_term(st, node);
+};
+
+let apply1 = (st: Store.t, handler: Eval.value, a: Eval.value): result(Eval.value, string) =>
+  try(Ok(Eval.apply(st, handler, a))) {
+  | Eval.Stuck(m) => Error(m)
+  };
+
+let step = (st: Store.t, ~handler: Eval.value, ~arg: int): result(Hash.t, string) => {
+  let (let*) = Result.bind;
+  let* v = apply1(st, handler, Eval.VInt(arg));
+  step_value(st, v);
+};
+
+let step_bool = (st: Store.t, ~handler: Eval.value, ~arg: bool): result(Hash.t, string) => {
+  let (let*) = Result.bind;
+  let* v = apply1(st, handler, Eval.VBool(arg));
+  step_value(st, v);
+};
+
+let step2 = (st: Store.t, ~handler: Eval.value, ~x: int, ~y: int): result(Hash.t, string) => {
+  let (let*) = Result.bind;
+  let* f = apply1(st, handler, Eval.VInt(x));
+  let* v = apply1(st, f, Eval.VInt(y));
+  step_value(st, v);
 };

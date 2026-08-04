@@ -129,6 +129,7 @@ type action =
   | Create_type
   (* rich editors: open a provider (on a term, or fresh), step its model as the
      user interacts, then commit the expansion as a definition *)
+  | Load_into_editor of string  (* dump a definition's source into the work area *)
   | Open_editor of { provider : string; target : string option }
   | Set_editor_model of string
   | Set_editor_name of string

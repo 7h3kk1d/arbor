@@ -6,7 +6,8 @@ type prim_op =
   | Add
   | Sub
   | Mul
-  | Eq;
+  | Eq
+  | Div;
 
 type t =
   | Var(string)
@@ -33,7 +34,9 @@ type t =
   | Open_local(t, string, t) /* open e as M in body — scoped, non-generative */
   /* p18 widgets. `swatch [M] r g b` carries its model type the way `nil [T]`
      carries its element type; the rest infer it. */
-  | Wslider(t, t) /* slider cur on_change */
+  | Wslider(t, t) /* @slider cur on_change */
+  | Wtoggle(t, t) /* @toggle cur on_change */
+  | Wpad(t, t, t) /* @pad x y on_change */
   | Wswatch(Surface_ty.t, t, t, t) /* swatch [M] r g b */
   | Wrow(t) /* row ws */
   | Wcol(t) /* col ws */

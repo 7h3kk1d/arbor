@@ -63,6 +63,23 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
         Ops.define ~s ~open_set:m.open_set ~name:m.work_name ~ty:m.work_ty ~expr:m.work_expr
       in
       bump { m with feedback = fb }
+  | State.Load_into_editor h -> (
+      (* the text route into editing an existing definition: pretty-print it into
+         the work area and prefill its name, so re-binding replaces it *)
+      match Ops.source_text s h with
+      | None -> { m with feedback = State.Err "this definition has no source form" }
+      | Some txt ->
+          let fb = Ops.eval ~s ~open_set:m.open_set ~expr:txt in
+          let name = Option.value (Namespace.name_of s.ns h) ~default:"" in
+          let is_type =
+            match Store.find s.store h with
+            | Some (Definition.Type _) -> true
+            | _ -> false
+          in
+          if is_type then
+            (* types are authored in the type section, not the work area *)
+            { m with ty_name = name; ty_body = txt; feedback = State.Info ("loaded type " ^ name) }
+          else { m with work_expr = txt; work_fb = fb; work_name = name; feedback = State.Empty })
   | State.Open_editor { provider; target } -> (
       match Ops.open_editor ~s ~provider ~target with
       | Error e -> { m with feedback = State.Err ("open editor: " ^ e) }

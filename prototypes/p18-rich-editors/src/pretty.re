@@ -21,9 +21,23 @@ let tyvar_name = (k: int): string => {
    as `List.nth(tenv, i)`. `forall`/`/\` push one generated name; a `Sig` pushes
    its k opaque *label names* in rank order (rank i = position i), so a sig's
    payloads render `incr: t -> t` with the component's own name. */
+/* A namespace name short-circuits the structural rendering — except for the
+   primitive types, which have canonical syntax of their own. `Namespace.name_of`
+   picks arbitrarily among the names bound to a hash, so an alias like p17's
+   `Vec.scalar = Int` would otherwise surface in unrelated places (a colour
+   channel printing as `\x: Vec.scalar`), which is both confusing and unstable. */
 let rec ty_to_string =
         (~ns: Namespace.t, ~st: Store.t, ~prec: int, ~tenv: list(string), h: Hash.t)
-        : string =>
+        : string => {
+  let primitive =
+    switch (Store.find(st, h)) {
+    | Some(Definition.Type(Tnode.Int)) => Some("Int")
+    | Some(Definition.Type(Tnode.Bool)) => Some("Bool")
+    | _ => None
+    };
+  switch (primitive) {
+  | Some(p) => p
+  | None =>
   switch (Namespace.name_of(ns, h)) {
   | Some(name) => name
   | None =>
@@ -125,7 +139,9 @@ let rec ty_to_string =
     | Some(Definition.Label(_)) => Hash.short(h)
     | None => Hash.short(h)
     }
+  }
   };
+};
 
 let ty = (~ns, ~st, h) => ty_to_string(~ns, ~st, ~prec=0, ~tenv=[], h);
 
@@ -164,6 +180,7 @@ let prim_sym = (op: Node.prim_op): string =>
   | Node.Add => "+"
   | Node.Sub => "-"
   | Node.Mul => "mul"
+  | Node.Div => "div"
   | Node.Eq => "=="
   };
 
@@ -248,7 +265,8 @@ let rec term_prec =
   | Node.Prim(op, [a, b]) =>
     let (lvl, lp, rp) =
       switch (op) {
-      | Node.Mul => (3, 3, 4)
+      | Node.Mul
+      | Node.Div => (3, 3, 4)
       | Node.Add
       | Node.Sub => (2, 2, 3)
       | Node.Eq => (1, 2, 2)
@@ -412,18 +430,40 @@ let rec term_prec =
       | None => Hash.short(lh)
       };
     paren(prec > 5, term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=6, r) ++ "#" ++ label_name);
+  /* Widget forms print with their `@` sigils and full annotations, so the output
+     re-parses — the detail pane's "load into editor" affordance depends on it. */
   | Node.Wslider(cur, on_change) =>
     paren(
       prec > 4,
-      "slider "
+      "@slider "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, cur)
       ++ " "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
     )
-  | Node.Wswatch(_, r, g, b) =>
+  | Node.Wtoggle(cur, on_change) =>
     paren(
       prec > 4,
-      "swatch "
+      "@toggle "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, cur)
+      ++ " "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
+    )
+  | Node.Wpad(x, y, on_change) =>
+    paren(
+      prec > 4,
+      "@pad "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, x)
+      ++ " "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, y)
+      ++ " "
+      ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, on_change),
+    )
+  | Node.Wswatch(m, r, g, b) =>
+    paren(
+      prec > 4,
+      "@swatch ["
+      ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, m)
+      ++ "] "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, r)
       ++ " "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, g)
@@ -431,13 +471,13 @@ let rec term_prec =
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, b),
     )
   | Node.Wrow(ws) =>
-    paren(prec > 4, "row " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, ws))
+    paren(prec > 4, "@row " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, ws))
   | Node.Wcol(ws) =>
-    paren(prec > 4, "col " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, ws))
+    paren(prec > 4, "@col " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, ws))
   | Node.Wmap(f, w) =>
     paren(
       prec > 4,
-      "wmap "
+      "@wmap "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, f)
       ++ " "
       ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=5, w),

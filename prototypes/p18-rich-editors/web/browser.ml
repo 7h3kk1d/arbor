@@ -57,29 +57,65 @@ let binding_controls ~(inject : State.action -> unit Vdom.Effect.t)
       | Some (Definition.Label _) -> (badge "badge-abstract" "label", [])
       | None -> (badge "badge-term" "?", [])
   in
-  (* The `rich` badge is ADDITIVE, not a replacement: a provider is a module and
-     has already earned its kind badge. Clicking it opens the editor fresh (no
-     target), which is the sidebar invocation affordance. *)
-  let rich_badge =
-    if Attachment.has s.att ~aspect:Rich_editor.aspect h && Ops.is_provider s h then
+  (* Two DIFFERENT badges, both additive (a provider is a module and has already
+     earned its kind badge):
+       `editor` — this definition IS a rich editor; click opens it on a new value
+       `made:<n>` — this definition was MADE by editor <n>; click reopens it there,
+                    recovering the exact model by provenance
+     They were one badge at first, which made an editor and its output
+     indistinguishable in the tree. *)
+  let editor_badge =
+    if Ops.is_provider s h then
       [
         Vdom.Node.button
           ~attrs:
             [
-              Vdom.Attr.classes [ "badge"; "badge-rich"; "badge-clickable" ];
-              Vdom.Attr.title "open this rich editor on a new definition";
+              Vdom.Attr.classes [ "badge"; "badge-editor"; "badge-clickable" ];
+              Vdom.Attr.title "a rich editor — open it on a new definition";
               Vdom.Attr.on_click (fun _ ->
                   inject (State.Open_editor { provider = h; target = None }));
             ]
-          [ Vdom.Node.text "rich" ];
+          [ Vdom.Node.text "editor" ];
       ]
-    else []
+    else
+      match Ops.made_by s h with
+      | None -> []
+      | Some p ->
+          let nm = Ops.display_name s p.def in
+          [
+            Vdom.Node.button
+              ~attrs:
+                [
+                  Vdom.Attr.classes [ "badge"; "badge-made"; "badge-clickable" ];
+                  Vdom.Attr.title ("made by " ^ nm ^ " — reopen with its exact model");
+                  Vdom.Attr.on_click (fun _ ->
+                      inject (State.Open_editor { provider = p.def; target = Some h }));
+                ]
+              [ Vdom.Node.text ("made: " ^ Ops.leaf nm) ];
+          ]
+  in
+  (* the text route: dump this definition's source into the work area *)
+  let edit_text =
+    match Store.find s.store h with
+    | Some (Definition.Label _) | None -> []
+    | Some _ ->
+        [
+          Vdom.Node.button
+            ~attrs:
+              [
+                Vdom.Attr.class_ "btn-src";
+                Vdom.Attr.title "load source into the editor";
+                Vdom.Attr.on_click (fun _ -> inject (State.Load_into_editor h));
+              ]
+            [ Vdom.Node.text "src" ];
+        ]
   in
   [
     kind_badge;
     Vdom.Node.span ~attrs:[ Vdom.Attr.class_ "mono hash" ] [ Vdom.Node.text (Hash.short h) ];
   ]
-  @ rich_badge
+  @ editor_badge
+  @ edit_text
   @ toggle
 
 let row_classes ~(open_set : string list) ~(selected : string option) (h : Hash.t) =
@@ -232,6 +268,14 @@ let view ~(state : State.t Bonsai.Value.t)
     String.is_empty flt
     || String.is_substring (String.lowercase name) ~substring:flt_lc
   in
+  (* the filter also searches hashes, so a hash copied out of the detail pane or
+     a `#` prefix pasted from anywhere finds its definition *)
+  let hash_matches h =
+    (not (String.is_empty flt))
+    && String.is_substring (String.lowercase h)
+         ~substring:(String.chop_prefix_if_exists flt_lc ~prefix:"#")
+  in
+  let row_matches h = List.exists (Namespace.names_of s.ns h) ~f:name_matches || hash_matches h in
   (* the sort filter keeps only bindings whose definition is of that sort *)
   let sort_matches h =
     match state.sort_filter, Store.find s.store h with
@@ -241,22 +285,35 @@ let view ~(state : State.t Bonsai.Value.t)
     | `Labels, Some (Definition.Label _) -> true
     | _, _ -> false
   in
-  let keep h =
-    sort_matches h && List.exists (Namespace.names_of s.ns h) ~f:name_matches
-  in
+  let keep h = sort_matches h && row_matches h in
   let entries =
     Namespace.entries s.ns
-    |> List.filter ~f:(fun (name, h) -> name_matches name && sort_matches h)
+    |> List.filter ~f:(fun (name, h) ->
+           sort_matches h && (name_matches name || hash_matches h))
     |> List.sort ~compare:(fun (a, _) (b, _) -> String.compare a b)
     |> List.map ~f:(fun (name, h) -> (String.split name ~on:'.', h))
   in
+  (* Definitions with NO namespace name — intermediate types, superseded terms,
+     anything reachable only by hash. Only shown while filtering: the store holds
+     hundreds of them and they would swamp the tree by default. *)
+  let unnamed_cap = 60 in
+  let unnamed_all =
+    if not filtering then []
+    else
+      Store.entries s.store
+      |> List.filter ~f:(fun (h, _) ->
+             List.is_empty (Namespace.names_of s.ns h) && sort_matches h && hash_matches h)
+      |> List.sort ~compare:(fun (a, _) (b, _) -> String.compare a b)
+  in
+  let unnamed = List.take unnamed_all unnamed_cap in
+  let dropped = List.length unnamed_all - List.length unnamed in
   let filter_input =
     Vdom.Node.input
       ~attrs:
         [
           Vdom.Attr.type_ "text";
           Vdom.Attr.class_ "ns-filter";
-          Vdom.Attr.placeholder "filter namespace (e.g. Counter, Tests)";
+          Vdom.Attr.placeholder "filter by name or hash (e.g. Paint, Tests, #a3f)";
           Vdom.Attr.value_prop state.ns_filter;
           Vdom.Attr.create "autocomplete" "off";
           Vdom.Attr.create "spellcheck" "false";
@@ -280,12 +337,41 @@ let view ~(state : State.t Bonsai.Value.t)
       [ chip `All "all"; chip `Terms "terms"; chip `Types "types"; chip `Labels "labels" ]
   in
   let tree =
-    if List.is_empty entries then
+    if List.is_empty entries && List.is_empty unnamed then
       [
         Vdom.Node.div ~attrs:[ Vdom.Attr.class_ "feedback-empty" ]
           [ Vdom.Node.text (if filtering then "(no matches)" else "(empty)") ];
       ]
     else render_nodes ~inject ~state ~prefix:"" entries
+  in
+  (* the unnamed section: no names, so rows are labeled by short hash *)
+  let unnamed_section =
+    if List.is_empty unnamed then []
+    else
+      [
+        Vdom.Node.div
+          ~attrs:[ Vdom.Attr.class_ "unnamed-section" ]
+          (Vdom.Node.div
+             ~attrs:[ Vdom.Attr.class_ "unnamed-header" ]
+             [
+               Vdom.Node.text
+                 (Printf.sprintf "unnamed (%d%s)" (List.length unnamed)
+                    (if dropped > 0 then Printf.sprintf " of %d" (List.length unnamed_all)
+                     else ""));
+             ]
+          :: List.map unnamed ~f:(fun (h, _) ->
+                 leaf_row ~inject ~state ~seg:(Hash.short h) h)
+          @ (if dropped > 0 then
+               [
+                 Vdom.Node.div
+                   ~attrs:[ Vdom.Attr.class_ "detail-note" ]
+                   [
+                     Vdom.Node.text
+                       (Printf.sprintf "%d more not shown — narrow the filter" dropped);
+                   ];
+               ]
+             else []));
+      ]
   in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "browser-pane" ]
@@ -295,4 +381,5 @@ let view ~(state : State.t Bonsai.Value.t)
        sort_chips;
      ]
     @ tree
+    @ unnamed_section
     @ [ tests_summary ~keep () ])

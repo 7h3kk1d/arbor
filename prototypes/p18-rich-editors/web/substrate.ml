@@ -23,8 +23,12 @@ type t = {
      VecSig / Vec      — translucency: a manifest member stays transparent
      total             — local open: `open m as c in ...` INSIDE a function
      Geom.Point        — records as plain data + #-projection
-     demo.nums         — lists + fold
-   Tests for each feature carry the `test` aspect and show in the tally. *)
+     Paint.*           — rich editors: rgb / gray (same expansion type) / duo
+                         (composed via @wmap) / gradient (computing expand,
+                         @toggle, fold-built preview)
+     Geom.pointEditor  — a rich editor with a 2D drag pad (@pad)
+   Tests for each feature carry the `test` aspect and show in the tally; one,
+   Counter.Tests.expected_failure, is deliberately false. *)
 let seed ~store ~ns ~att ~mint_src =
   let int_h = Store.int_type store in
   let bool_h = Store.bool_type store in
@@ -122,7 +126,8 @@ let seed ~store ~ns ~att ~mint_src =
   test "Counter.Tests.empty" [] (eqn (app (r "Counter.get") (r "Counter.empty")) (lit 0));
   test "Counter.Tests.bump2" []
     (eqn (app (r "Counter.get") (app (r "bump2") (r "Counter.empty"))) (lit 2));
-  test "Counter.Tests.oops" [] (eqn (app (r "Counter.get") (r "Counter.empty")) (lit 1));
+  (* deliberately false: demonstrates the fail badge and the tally's has-fail state *)
+  test "Counter.Tests.expected_failure" [] (eqn (app (r "Counter.get") (r "Counter.empty")) (lit 1));
   test "Temp.Tests.c_to_k" []
     (eqn (app (r "Kelvin.value") (app (r "Temp.c_to_k") (r "Celsius.freezing"))) (lit 273));
   (* Internal tests live in <Module>.Tests.Internal and unseal the type — they
@@ -256,9 +261,6 @@ let seed ~store ~ns ~att ~mint_src =
     (define_str "Geom.taxicab" [] "Geom.Point -> Int" "\\p: Geom.Point. p#x + p#y");
   test_str "Records.Tests.projection" "Geom.example#x + Geom.example#y == 7";
   test_str "Records.Tests.taxicab" "Geom.taxicab Geom.example == 7";
-  (* ---- p15: lists, with [| ... |] literal syntax ---- *)
-  ignore (define_str "demo.nums" [] "List Int" "[| 1, 2, 3 |]");
-  test_str "Lists.Tests.sum" "fold demo.nums 0 (\\x: Int. \\acc: Int. x + acc) == 6";
   (* ---- p18: rich editors — user-definable GUIs as stored definitions ----
 
      A provider is an ordinary module ascribed to a five-component sig. Nothing
@@ -266,11 +268,15 @@ let seed ~store ~ns ~att ~mint_src =
      "editors" is the `rich-editor` mark, and the only thing that makes one
      applicable to a term is that their expansion types are equal.
 
-     Three of them, deliberately:
-       rgb   — three sliders + a live patch over a { r, g, b } model
-       gray  — a DIFFERENT model (one channel) at the SAME expansion type, so a
-               Color-typed term offers two editors and you can switch
-       duo    — its `view` CALLS rgb's, lifted by @wmap: widget composition *)
+     Five of them, each earning its place:
+       Paint.rgb      — three sliders + a live patch over a { r, g, b } model
+       Paint.gray     — a DIFFERENT model (one channel) at the SAME expansion
+                        type, so a Color term offers two editors and can switch
+       Paint.duo      — its `view` CALLS Paint.rgb's, lifted by @wmap
+       Paint.gradient — a different EXPANSION TYPE (List Color), an `expand` that
+                        computes rather than returns its model, a Bool in the
+                        model (@toggle), and a preview strip built with `fold`
+       Geom.pointEditor — a 2D drag surface (@pad): one gesture, two coordinates *)
   let provider name sig_s struct_s =
     match define_type (name ^ "Sig") sig_s with
     | None -> ()
@@ -279,48 +285,110 @@ let seed ~store ~ns ~att ~mint_src =
         | Some h -> Attachment.mark att ~aspect:Rich_editor.aspect h
         | None -> ())
   in
-  ignore (define_type "Color" "{ r: Int, g: Int, b: Int }");
-  provider "rgb"
-    ("sig { type model = Color, init: model, view: model -> Widget model, "
-     ^ "expand: model -> Color, absorb: Color -> model }")
-    ("struct { type model = Color, init = { r = 120, g = 80, b = 200 }, "
-     ^ "view = \\m: Color. @col [| @row [| "
+  ignore (define_type "Paint.Color" "{ r: Int, g: Int, b: Int }");
+  provider "Paint.rgb"
+    ("sig { type model = Paint.Color, init: model, view: model -> Widget model, "
+     ^ "expand: model -> Paint.Color, absorb: Paint.Color -> model }")
+    ("struct { type model = Paint.Color, init = { r = 120, g = 80, b = 200 }, "
+     ^ "view = \\m: Paint.Color. @col [| @row [| "
      ^ "@slider m#r (\\n: Int. { r = n, g = m#g, b = m#b }), "
      ^ "@slider m#g (\\n: Int. { r = m#r, g = n, b = m#b }), "
      ^ "@slider m#b (\\n: Int. { r = m#r, g = m#g, b = n }) |], "
-     ^ "@swatch [Color] m#r m#g m#b |], "
-     ^ "expand = \\m: Color. m, absorb = \\c: Color. c }");
+     ^ "@swatch [Paint.Color] m#r m#g m#b |], "
+     ^ "expand = \\m: Paint.Color. m, absorb = \\c: Paint.Color. c }");
   (* `absorb` here is LOSSY on purpose (it keeps only the red channel): switching
      a Color term from rgb to gray discards two channels. That is why no
      round-trip law is imposed on absorb/expand — see 00-scope.md. *)
-  provider "gray"
+  provider "Paint.gray"
     ("sig { type model = Int, init: model, view: model -> Widget model, "
-     ^ "expand: model -> Color, absorb: Color -> model }")
+     ^ "expand: model -> Paint.Color, absorb: Paint.Color -> model }")
     ("struct { type model = Int, init = 128, "
      ^ "view = \\m: Int. @col [| @slider m (\\n: Int. n), @swatch [Int] m m m |], "
-     ^ "expand = \\m: Int. { r = m, g = m, b = m }, absorb = \\c: Color. c#r }");
-  (* widget composition: `duo`'s view embeds rgb's twice, and @wmap lifts each
+     ^ "expand = \\m: Int. { r = m, g = m, b = m }, absorb = \\c: Paint.Color. c#r }");
+  (* widget composition: duo's view embeds rgb's twice, and @wmap lifts each
      embedded model update into the correct half of the outer model *)
-  ignore (define_type "Duo" "{ lo: Color, hi: Color }");
-  provider "duo"
-    ("sig { type model = Duo, init: model, view: model -> Widget model, "
-     ^ "expand: model -> Duo, absorb: Duo -> model }")
-    ("struct { type model = Duo, "
+  ignore (define_type "Paint.Duo" "{ lo: Paint.Color, hi: Paint.Color }");
+  provider "Paint.duo"
+    ("sig { type model = Paint.Duo, init: model, view: model -> Widget model, "
+     ^ "expand: model -> Paint.Duo, absorb: Paint.Duo -> model }")
+    ("struct { type model = Paint.Duo, "
      ^ "init = { lo = { r = 200, g = 40, b = 40 }, hi = { r = 40, g = 80, b = 200 } }, "
-     ^ "view = \\m: Duo. @col [| "
-     ^ "@wmap (\\c: Color. { lo = c, hi = m#hi }) (rgb#view m#lo), "
-     ^ "@wmap (\\c: Color. { lo = m#lo, hi = c }) (rgb#view m#hi) |], "
-     ^ "expand = \\m: Duo. m, absorb = \\q: Duo. q }");
-  (* a hand-written Color, made by no editor at all — select it in the browser to
-     see BOTH editors offered on a term neither of them produced (the absorb
-     path), and `rgb`'s own output to see the provenance path *)
-  ignore (define_str "demo.teal" [] "Color" "{ r = 0, g = 160, b = 160 }");
-  test_str "RichEditors.Tests.expansion_type"
-    "(rgb#expand rgb#init)#r == 120";
+     ^ "view = \\m: Paint.Duo. @col [| "
+     ^ "@wmap (\\c: Paint.Color. { lo = c, hi = m#hi }) (Paint.rgb#view m#lo), "
+     ^ "@wmap (\\c: Paint.Color. { lo = m#lo, hi = c }) (Paint.rgb#view m#hi) |], "
+     ^ "expand = \\m: Paint.Duo. m, absorb = \\q: Paint.Duo. q }");
+  (* ---- the gradient editor: the one whose `expand` does real work ----
+     `Paint.mix` interpolates (which is why p18 added a Div prim), and
+     `Paint.stops` is shared by BOTH the expansion and the view's preview strip —
+     so the preview is guaranteed to be what the term will mean. *)
+  ignore (define_str "Paint.black" [] "Paint.Color" "{ r = 0, g = 0, b = 0 }");
+  ignore
+    (define_str "Paint.mix" [] "Paint.Color -> Paint.Color -> Int -> Paint.Color"
+       ("\\x: Paint.Color. \\y: Paint.Color. \\k: Int. "
+        ^ "{ r = x#r + (y#r - x#r) mul k div 4, "
+        ^ "g = x#g + (y#g - x#g) mul k div 4, "
+        ^ "b = x#b + (y#b - x#b) mul k div 4 }"));
+  (* GradM reuses the lo/hi labels Paint.Duo declared — same name, same label
+     (p16's intentional sharing); `flip` is new *)
+  ignore
+    (define_type "Paint.GradM"
+       "{ lo: Paint.Color, hi: Paint.Color, flip: Bool }");
+  ignore
+    (define_str "Paint.stops" [] "Paint.GradM -> List Paint.Color"
+       ("\\m: Paint.GradM. if m#flip "
+        ^ "then [| Paint.mix m#hi m#lo 0, Paint.mix m#hi m#lo 1, Paint.mix m#hi m#lo 2, "
+        ^ "Paint.mix m#hi m#lo 3, Paint.mix m#hi m#lo 4 |] "
+        ^ "else [| Paint.mix m#lo m#hi 0, Paint.mix m#lo m#hi 1, Paint.mix m#lo m#hi 2, "
+        ^ "Paint.mix m#lo m#hi 3, Paint.mix m#lo m#hi 4 |]"));
+  provider "Paint.gradient"
+    ("sig { type model = Paint.GradM, init: model, view: model -> Widget model, "
+     ^ "expand: model -> List Paint.Color, absorb: List Paint.Color -> model }")
+    ("struct { type model = Paint.GradM, "
+     ^ "init = { lo = { r = 20, g = 30, b = 90 }, hi = { r = 240, g = 180, b = 60 }, flip = false }, "
+     ^ "view = \\m: Paint.GradM. @col [| "
+     ^ "@wmap (\\c: Paint.Color. { lo = c, hi = m#hi, flip = m#flip }) (Paint.rgb#view m#lo), "
+     ^ "@wmap (\\c: Paint.Color. { lo = m#lo, hi = c, flip = m#flip }) (Paint.rgb#view m#hi), "
+     ^ "@toggle m#flip (\\f: Bool. { lo = m#lo, hi = m#hi, flip = f }), "
+     (* the preview strip: fold the SAME stops the expansion produces into a row
+        of swatches, so what you see is what the committed term means *)
+     ^ "@row (fold (Paint.stops m) (nil [Widget Paint.GradM]) "
+     ^ "(\\c: Paint.Color. \\acc: List (Widget Paint.GradM). "
+     ^ "cons (@swatch [Paint.GradM] c#r c#g c#b) acc)) |], "
+     ^ "expand = Paint.stops, "
+     (* faithful absorb: first element via fold-returns-head, last via a
+        (found, value) pair accumulator — endpoints survive a round trip *)
+     ^ "absorb = \\cs: List Paint.Color. "
+     ^ "{ lo = fold cs Paint.black (\\c: Paint.Color. \\acc: Paint.Color. c), "
+     ^ "hi = snd (fold cs (false, Paint.black) "
+     ^ "(\\c: Paint.Color. \\acc: Bool * Paint.Color. if fst acc then acc else (true, c))), "
+     ^ "flip = false } }");
+  (* ---- a 2D drag surface: one gesture sets both coordinates ---- *)
+  provider "Geom.pointEditor"
+    ("sig { type model = Geom.Point, init: model, view: model -> Widget model, "
+     ^ "expand: model -> Geom.Point, absorb: Geom.Point -> model }")
+    ("struct { type model = Geom.Point, init = { x = 60, y = 180 }, "
+     ^ "view = \\p: Geom.Point. @col [| "
+     ^ "@pad p#x p#y (\\nx: Int. \\ny: Int. { x = nx, y = ny }), "
+     ^ "@row [| @slider p#x (\\n: Int. { x = n, y = p#y }), "
+     ^ "@slider p#y (\\n: Int. { x = p#x, y = n }) |] |], "
+     ^ "expand = \\p: Geom.Point. p, absorb = \\p: Geom.Point. p }");
+  (* hand-written values, made by no editor at all — select one in the browser to
+     see every compatible editor offered on a term none of them produced (the
+     absorb path); an editor's own output shows the provenance path instead *)
+  ignore (define_str "Paint.teal" [] "Paint.Color" "{ r = 0, g = 160, b = 160 }");
+  test_str "RichEditors.Tests.expansion_type" "(Paint.rgb#expand Paint.rgb#init)#r == 120";
   test_str "RichEditors.Tests.gray_absorb_is_lossy"
-    "(gray#expand (gray#absorb demo.teal))#g == 0";
+    "(Paint.gray#expand (Paint.gray#absorb Paint.teal))#g == 0";
   test_str "RichEditors.Tests.rgb_absorb_is_faithful"
-    "(rgb#expand (rgb#absorb demo.teal))#g == 160"
+    "(Paint.rgb#expand (Paint.rgb#absorb Paint.teal))#g == 160";
+  (* the gradient's endpoints survive expand-then-absorb, unlike gray's channels *)
+  test_str "RichEditors.Tests.gradient_endpoints_round_trip"
+    ("(Paint.gradient#absorb (Paint.gradient#expand Paint.gradient#init))#hi#r == 240");
+  test_str "RichEditors.Tests.gradient_interpolates"
+    "(Paint.mix Paint.black { r = 100, g = 100, b = 100 } 2)#r == 50";
+  test_str "RichEditors.Tests.gradient_flip_reverses"
+    ("(fold (Paint.stops { lo = Paint.black, hi = { r = 100, g = 0, b = 0 }, flip = true }) "
+     ^ "Paint.black (\\c: Paint.Color. \\acc: Paint.Color. c))#r == 100")
 
 let create () =
   let store = Store.create () in

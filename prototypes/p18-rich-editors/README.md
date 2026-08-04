@@ -102,12 +102,15 @@ And for p18:
 
 6. **`Tnode.Widget(Hash.t)`** — an arity-1 type constructor mirroring `List`;
    `Widget m` is a GUI whose interactions yield a new `m`.
-7. **Five widget constructors behind an `@` sigil** — `@slider`, `@swatch`,
-   `@row`, `@col`, `@wmap`. The sigil is not decoration: bare `slider`/`swatch`/
+7. **Seven widget constructors behind an `@` sigil** — `@slider`, `@toggle`,
+   `@pad`, `@swatch`, `@row`, `@col`, `@wmap` (plus a `div` prim, which
+   interpolation needs). The sigil is not decoration: bare `slider`/`swatch`/
    `row`/`col` were keywords first, and they silently stole exactly the
    identifiers a user wants for their own editors and fields (`swatch#view`
    stopped parsing). `@wmap` is Elm's `Html.map`, and it is what makes widget
-   composition typecheck at all.
+   composition typecheck at all. `@pad`'s handler is *curried*
+   (`Int -> Int -> m`), so one drag gesture yields one model — the smallest case
+   where the GUI genuinely beats the text.
 8. **`Eval.VWidget`** over a host tree whose event handlers are *arbor closures*
    — so the GUI's structure **and** its event wiring come out of the stored
    program, and `web/widget_view.ml` is the only host-side surface (a terminal or
@@ -118,16 +121,22 @@ And for p18:
 10. **`src/rich_editor.re`** — `inspect` / `compatible` / `invoke` /
     `provenance` / `absorb_into` / `render` / `step`. Registration is one
     `Attachment` mark; applicability is `equal_ty` on expansion types.
-11. **Web** — an additive clickable `rich` badge, a *"rich editors for this term
-    (N)"* section in the detail pane marking which provider made the term, and an
-    editor-session block above the text buffer. Seeds `rgb`, `gray` (same
-    expansion type, different model, deliberately lossy `absorb`), `duo` (whose
-    `view` calls `rgb#view` twice through `@wmap`), and `demo.teal` (a
-    hand-written `Color` made by no editor).
+11. **Web** — two distinct clickable badges (`editor` on a provider, `made:<n>`
+    on a value it produced), a `src` button and a detail-pane *"open in editor"*
+    that pretty-print a definition into the work area for text editing, a
+    *"rich editors for this term (N)"* section, an editor-session block above the
+    text buffer, and a namespace filter that also **searches hashes** and
+    surfaces **unnamed** store definitions while filtering. Seeds five editors:
+    `Paint.rgb`, `Paint.gray` (same expansion type, different model, lossy
+    `absorb`), `Paint.duo` (calls `Paint.rgb#view` twice via `@wmap`),
+    `Paint.gradient` (expansion type `List Paint.Color`, an `expand` that
+    interpolates, `@toggle`, and a preview strip built by folding the *same*
+    stops the expansion produces), and `Geom.pointEditor` (`@pad`). Plus
+    `Paint.teal`, a hand-written `Color` made by no editor.
 
 Everything else — opaque types + seals + minimal sealing, System-F (`∀`),
 records, lists, evaluator, REPL, Bonsai web, the `test` aspect — carries over
-from p16/p17. 26 substrate tests green, 7 of them for rich editors (plus the
+from p16/p17. 29 substrate tests green, 10 of them for rich editors (plus the
 in-browser bootstrap tests, one of which — `Counter.Tests.oops` — fails by
 design, inherited from p17 to exercise the fail badge).
 
@@ -136,7 +145,7 @@ Substrate core (the `src/` library, `P18_substrate`):
 - `src/hash.re` — BLAKE2B content hashes.
 - `src/mint.re` — deterministic minted marks (counter-sourced, reproducible).
 - `src/tnode.re` — `… | Opaque | TVar | Forall | Abstract | List | Record | Sig(sig_comp) | Widget`; `opaque_ranks`.
-- `src/node.re` — `… | Seal | TyLam/TyApp | Struct | Ascribe | Open(n-ary) | Open_local | Wslider/Wswatch/Wrow/Wcol/Wmap`; de Bruijn.
+- `src/node.re` — `… | Seal | TyLam/TyApp | Struct | Ascribe | Open(n-ary) | Open_local | Wslider/Wtoggle/Wpad/Wswatch/Wrow/Wcol/Wmap`; de Bruijn.
 - `src/definition.re` — `Term | Type | Label`; leading-byte disambiguation.
 - `src/typecheck.re` — opacity-parameterized checker; sig telescopes (cutoff+k); `retarget`; ascription matching; avoidance.
 - `src/open_module.re` — `inspect` (sig shape, fully labeled) + `open_package` (one n-ary Open + labeled projections).
@@ -183,6 +192,11 @@ Known limits (recorded in the scope doc):
   stored. Width subtyping carries the hiding instead.
 - **p18: every handler rebuilds the whole model** (no `Action`/`update`, no
   record-update syntax). Fine for three fields, not thirty.
+- **p18: a `Seal`'s source does not round-trip.** "Open in editor" pretty-prints
+  a definition for text editing, and every ordinary form (including all seven
+  widget forms) re-parses to the *same hash* — but a `Seal` has no surface
+  syntax, so the work area reports a parse error instead. That is the honest
+  signal rather than a silent wrong answer.
 
 ## Build
 

@@ -13,7 +13,10 @@ type prim_op =
   | Add
   | Sub
   | Mul
-  | Eq;
+  | Eq
+  /* p18: integer division, added because interpolation (a gradient editor's
+     `expand`) is inexpressible without it. Division by zero is Stuck. */
+  | Div;
 
 type t =
   | Var(int)
@@ -85,8 +88,13 @@ type t =
        empty (`Nil` is annotated).
      - `Wmap(f, w)` — `f : a -> b`, `w : Widget(a)`, giving `Widget(b)`. This is
        Elm's `Html.map`, and it is what makes composition typed: embedding
-       another editor's GUI lifts its model updates into the outer model. */
+       another editor's GUI lifts its model updates into the outer model.
+     - `Wtoggle(cur, on_change)` — `cur : Bool`, `on_change : Bool -> m`.
+     - `Wpad(x, y, on_change)` — a 2D drag surface; `on_change : Int -> Int -> m`
+       sets both coordinates from one gesture, which a pair of sliders cannot. */
   | Wslider(t, t)
+  | Wtoggle(t, t)
+  | Wpad(t, t, t)
   | Wswatch(Hash.t, t, t, t)
   | Wrow(t)
   | Wcol(t)
@@ -101,6 +109,7 @@ let prim_tag = (op: prim_op): int =>
   | Sub => 0x02
   | Mul => 0x03
   | Eq => 0x04
+  | Div => 0x05
   };
 
 let rec enc = (b: Buffer.t, t: t): unit =>
@@ -246,6 +255,15 @@ let rec enc = (b: Buffer.t, t: t): unit =>
     Buffer.add_uint8(b, 0x1f);
     enc(b, f);
     enc(b, w);
+  | Wtoggle(cur, on_change) =>
+    Buffer.add_uint8(b, 0x20);
+    enc(b, cur);
+    enc(b, on_change);
+  | Wpad(x, y, on_change) =>
+    Buffer.add_uint8(b, 0x21);
+    enc(b, x);
+    enc(b, y);
+    enc(b, on_change);
   };
 
 let encode = (t: t): string => {

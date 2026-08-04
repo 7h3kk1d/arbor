@@ -34,18 +34,37 @@ Nothing removed. Added:
   all six total type traversals in `typecheck.re` (`normalize_type`, `shift_ty`,
   `subst_ty`, `occurs_tvar`, `retarget`, `equal_ty`) plus `surface_ty`,
   `resolve_ty`, and `Pretty.ty_to_string`.
-- **Five term constructors** — `Wslider(cur, on_change)` (0x1b),
+- **Seven term constructors** — `Wslider(cur, on_change)` (0x1b),
   `Wswatch(m, r, g, b)` (0x1c), `Wrow(ws)` (0x1d), `Wcol(ws)` (0x1e),
-  `Wmap(f, w)` (0x1f).
+  `Wmap(f, w)` (0x1f), `Wtoggle(cur, on_change)` (0x20), and
+  `Wpad(x, y, on_change)` (0x21) — a 2D drag surface whose **curried** handler
+  `Int -> Int -> m` sets both coordinates from one gesture, which a pair of
+  sliders cannot.
+- **`Node.Div`** (prim tag 0x05) — integer division, added because interpolation
+  (the gradient editor's `expand`) is inexpressible without it. Division by zero
+  is `Stuck`.
 - **`Eval.value` gains `VWidget`** over a host tree
-  `WSlider(int, value) | WSwatch(int,int,int) | WRow | WCol`, whose handlers are
-  arbor closures.
+  `WSlider(int, value) | WToggle(bool, value) | WPad(int, int, value) | WSwatch | WRow | WCol`,
+  whose handlers are arbor closures. `Wmap` needs a second composition for the
+  pad's curried handler (`\x. \y. f (h x y)`).
 - **`src/reify.re`** — `of_value : ~st -> value -> result(Node.t, string)`.
 - **`src/rich_editor.re`** — the protocol: `inspect`, `all`, `compatible`,
   `invoke`, `provenance`, `absorb_into`, `fresh_model`, `render`, `step`.
-- Interface: `web/widget_view.ml` (the only host-side surface), a `rich` badge in
-  the browser, a *"rich editors for this term (N)"* section in the detail pane,
-  and an editor-session block in the editor pane.
+- Interface: `web/widget_view.ml` (the only host-side surface), a
+  *"rich editors for this term (N)"* section in the detail pane, and an
+  editor-session block in the editor pane. Plus:
+  - **Two distinct badges.** `editor` on a provider (click = open it on a new
+    value); `made:<n>` on a value that provider produced (click = reopen it with
+    its exact model, via provenance). These were one badge at first, which made
+    an editor and its own output indistinguishable in the tree.
+  - **`src` / "open in editor".** Pretty-prints a definition into the work area
+    and prefills its name, so the text route into editing an existing definition
+    exists alongside the GUI route. Types load into the type section instead.
+  - **Filter by hash, and unnamed definitions.** The namespace filter also
+    matches hash substrings (a leading `#` is stripped), and while filtering, a
+    separate *unnamed* section lists store definitions with no namespace binding
+    — capped at 60 with the count of what was dropped. Not shown unfiltered: the
+    store holds ~140 of them and they would swamp the tree.
 - `Eval.to_string` gains an optional `~label_name` callback so record values
   render as `{ r = 1, g = 2 }` rather than positionally (a p17 gap).
 
@@ -117,6 +136,18 @@ machinery — at the cost that every handler rebuilds the whole model
 (`\n: Int. { r = n, g = m#g, b = m#b }`), which will not scale to a large model
 without record update syntax.
 
+**The pretty-printer is a round-trip obligation, not just a renderer.** Adding
+"open in editor" turned `Pretty.term` into a load-bearing component: its output
+has to re-parse, resolve, and re-typecheck. Two defects surfaced immediately.
+Widget forms printed without their `@` sigils and `@swatch` dropped its type
+annotation, so its output was unparseable. And `ty_to_string` short-circuited on
+*any* namespace name bound to a hash, so `Int` rendered as `Vec.scalar` (p17's
+translucency alias) in unrelated definitions — `Namespace.name_of` picks
+arbitrarily among aliases, so this was both confusing and unstable. Primitives
+now keep their canonical syntax. With those fixed, all seven widget forms and
+every seeded definition probed round-trip to the **same hash**, which is a
+stronger property than merely re-parsing.
+
 **Keywords are a namespace hazard.** Widget constructors were first lexed as bare
 `slider`/`swatch`/`row`/`col`, which silently stole exactly the identifiers a user
 wants for their own editors and fields — `swatch#view` stopped parsing. They now
@@ -161,16 +192,27 @@ surface language has this problem.
 
 ## Verification
 
-`dune build && dune runtest` — 26 tests, 7 in the `rich-editors` group covering
+`dune build && dune runtest` — 29 tests, 10 in the `rich-editors` group covering
 widget typing and `wmap` handler composition, reify's round-trip and its two
 refusals, provider shape recognition and rejection, plural dispatch, invoke +
 provenance, absorb across a foreign term and an editor switch, and widget
-composition driving an embedded slider into the correct half of the outer model.
+composition driving an embedded slider into the correct half of the outer model,
+`@toggle`/`@pad`/`Div` (including division by zero as `Stuck` and a non-`Bool`
+toggle rejected), `@wmap` over a pad's *curried* handler, and a source
+round-trip check that every widget form re-parses to the same hash.
 
-`scripts/build-web.sh`, then `public/index.html`. Seeds three providers: `rgb`
-(three sliders + a live patch), `gray` (a different model at the *same* expansion
-type, with a lossy `absorb`), and `duo` (whose `view` calls `rgb#view` twice
-through `@wmap`). `demo.teal` is a hand-written `Color` made by no editor, so
-selecting it offers both Color editors via the absorb path. One seeded test,
-`Counter.Tests.oops`, fails **by design** — inherited from p17 to demonstrate the
-red badge and the tally's has-fail state.
+`scripts/build-web.sh`, then `public/index.html`. Seeds **five** providers, each
+earning its place:
+
+| Provider | What it is for |
+| --- | --- |
+| `Paint.rgb` | three sliders + a live patch over a `{ r, g, b }` model |
+| `Paint.gray` | a *different* model (one channel) at the **same** expansion type, so a `Color` term offers two editors and can switch; its `absorb` is deliberately lossy |
+| `Paint.duo` | its `view` **calls** `Paint.rgb#view` twice, lifted by `@wmap` |
+| `Paint.gradient` | a different **expansion type** (`List Paint.Color`); an `expand` that *computes* (interpolating via `Paint.mix`) rather than returning its model; a `Bool` in the model driving `@toggle`; and a preview strip built by `fold`ing the *same* `Paint.stops` the expansion uses, so the preview cannot disagree with the committed term. Its `absorb` recovers both endpoints (first via fold-returns-head, last via a `(found, value)` pair accumulator), so unlike `gray` it round-trips faithfully |
+| `Geom.pointEditor` | a 2D drag surface (`@pad`) alongside two sliders over the same model |
+
+`Paint.teal` is a hand-written `Color` made by no editor, so selecting it offers
+both `Color` editors via the absorb path. One seeded test,
+`Counter.Tests.expected_failure`, fails **by design** — inherited from p17 to
+demonstrate the red badge and the tally's has-fail state.

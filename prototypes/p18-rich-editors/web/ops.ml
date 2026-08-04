@@ -167,7 +167,26 @@ let value_to_string (s : Substrate.t) (v : Eval.value) : string =
   Eval.to_string ~label_name:(fun lh -> Option.map (Namespace.name_of s.ns lh) ~f:leaf) v
 
 let is_provider (s : Substrate.t) (h : Hash.t) : bool =
-  Option.is_some (Rich_editor.inspect s.store s.ns h)
+  Attachment.has s.att ~aspect:Rich_editor.aspect h
+  && Option.is_some (Rich_editor.inspect s.store s.ns h)
+
+(* Which registered editor produced this term, if any — a structural check on
+   `App(Ref(expand), Ref(model))`, so it costs one pattern-match per provider.
+   Distinct from [is_provider]: a provider is an editor, this is a term MADE by
+   one, and the browser badges them differently. *)
+let made_by (s : Substrate.t) (h : Hash.t) : Rich_editor.provider option =
+  List.find_map (Rich_editor.all s.store s.ns s.att) ~f:(fun p ->
+      if Option.is_some (Rich_editor.provenance s.store p h) then Some p else None)
+
+(* The text a definition would be edited as. Terms and types pretty-print
+   name-aware; a label has no source form. Not guaranteed to re-parse — a `Seal`
+   has no surface syntax — but the work area will say so, which is the honest
+   feedback. *)
+let source_text (s : Substrate.t) (h : Hash.t) : string option =
+  match Store.find s.store h with
+  | Some (Definition.Term node) -> Some (Pretty.term ~ns:s.ns ~st:s.store node)
+  | Some (Definition.Type _) -> Some (Pretty.ty ~ns:s.ns ~st:s.store h)
+  | Some (Definition.Label _) | None -> None
 
 (* The compatible editors for the selected term: type-directed dispatch. Several
    may apply, and each can view/edit the term — via provenance when it produced

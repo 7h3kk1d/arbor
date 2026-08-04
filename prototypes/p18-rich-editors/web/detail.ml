@@ -220,6 +220,23 @@ let view ~(state : State.t Bonsai.Value.t)
                         [ Vdom.Node.text "open" ];
                     ]
               in
+              (* the text route into editing this definition *)
+              let src_row =
+                Vdom.Node.div
+                  ~attrs:[ Vdom.Attr.class_ "btn-row" ]
+                  [
+                    Vdom.Node.button
+                      ~attrs:
+                        [
+                          Vdom.Attr.class_ "btn-mini";
+                          Vdom.Attr.title
+                            "pretty-print this definition into the work area (not every \
+                             form re-parses — a Seal has no surface syntax)";
+                          Vdom.Attr.on_click (fun _ -> inject (State.Load_into_editor h));
+                        ]
+                      [ Vdom.Node.text "open in editor" ];
+                  ]
+              in
               (* Type-directed dispatch: every provider whose EXPANSION TYPE is
                  this term's type can view or edit it, and several may. The one
                  that produced the term is marked — it reopens by provenance
@@ -267,6 +284,7 @@ let view ~(state : State.t Bonsai.Value.t)
                   [ Vdom.Node.text (": " ^ ty) ];
                 kind_row;
                 source_row;
+                src_row;
                 editors_row;
                 open_row;
                 test_row;

@@ -125,3 +125,46 @@ identifiers a user wants for their own editors and record fields — the composi
 test failed because `swatch#view` had stopped lexing as a projection. Any
 vocabulary added to a surface language shared with user names has this hazard; a
 sigil is the cheap fix.
+
+## 2026-08-04 — Widget vocabulary extended: `@toggle`, `@pad`, and a `Div` prim
+
+**Decision.** Add `Wtoggle` (`Bool -> (Bool -> m) -> Widget m`), `Wpad`
+(`Int -> Int -> (Int -> Int -> m) -> Widget m`, handler curried), and a `Div`
+primitive op.
+
+**Why.** Two editors the first three could not express. A pad's *single gesture
+setting two coordinates* is a genuine direct-manipulation affordance that a pair
+of sliders is not — it is the smallest case where the GUI beats the text, which is
+the whole premise. And a gradient editor's `expand` must *interpolate*, which
+needs division; without `Div` the only expansions expressible were the identity
+or a rearrangement, so `expand` never did any work.
+
+**Consequence for `Wmap`.** A curried handler needs a second composition
+(`\x. \y. f (h x y)`), so the vocabulary is no longer uniform in arity. A third
+arity would want a general answer rather than a third `compose_handler`.
+
+**Still substrate-fixed.** This extends the built-in vocabulary rather than making
+it extensible; the limit recorded under "Widget constructors are substrate
+primitives" is unchanged, and each addition is evidence for how much it costs.
+
+## 2026-08-04 — Pretty-printed source must re-parse to the same hash
+
+**Decision.** `Pretty.term`'s output is a *round-trip obligation*: it must parse,
+resolve, and re-typecheck to the same definition. Tested per widget form.
+
+**Why.** The "open in editor" affordance pretty-prints a definition into the work
+area for text editing, so a lossy renderer silently produces a definition the user
+cannot re-bind. Two defects surfaced the moment the affordance existed: widget
+forms printed without their `@` sigils (and `@swatch` dropped its type
+annotation), and `ty_to_string` short-circuited on *any* namespace name bound to a
+hash, so `Int` printed as `Vec.scalar` — p17's translucency alias — in unrelated
+definitions.
+
+**Sub-decision: primitives keep their canonical syntax.** `ty_to_string` no longer
+lets a namespace alias override `Int`/`Bool`. `Namespace.name_of` picks
+arbitrarily among the names bound to a hash, so alias-wins is unstable as well as
+confusing.
+
+**Not universal.** A `Seal` still has no surface syntax, so its source does not
+round-trip. The work area reports the parse failure, which is the honest signal;
+the button's tooltip says so.

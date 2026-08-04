@@ -19,6 +19,8 @@ type value =
    the stored program, and only the rendering is host-side. */
 and widget =
   | WSlider(int, value) /* current value, handler : Int -> m */
+  | WToggle(bool, value) /* handler : Bool -> m */
+  | WPad(int, int, value) /* x, y, handler : Int -> Int -> m (curried) */
   | WSwatch(int, int, int)
   | WRow(list(widget))
   | WCol(list(widget));
@@ -33,9 +35,27 @@ exception Stuck(string);
 let compose_handler = (f: value, h: value): value =>
   VClosure([f, h], Node.App(Node.Var(1), Node.App(Node.Var(2), Node.Var(0))));
 
+/* `\x. \y. f (h x y)` for a pad's curried handler. Applying the outer closure
+   puts x at Var(0) over [f, h]; the inner Lam then sees [y, x, f, h]. The inner
+   Lam's annotation hash is never read — eval ignores a Lam's annotation, and a
+   widget is never reified back into a term — so "" is safe here. */
+let compose_handler2 = (f: value, h: value): value =>
+  VClosure(
+    [f, h],
+    Node.Lam(
+      "",
+      Node.App(
+        Node.Var(2),
+        Node.App(Node.App(Node.Var(3), Node.Var(1)), Node.Var(0)),
+      ),
+    ),
+  );
+
 let rec wmap = (f: value, w: widget): widget =>
   switch (w) {
   | WSlider(cur, h) => WSlider(cur, compose_handler(f, h))
+  | WToggle(cur, h) => WToggle(cur, compose_handler(f, h))
+  | WPad(x, y, h) => WPad(x, y, compose_handler2(f, h))
   | WSwatch(_, _, _) => w /* inert: no handler to reindex */
   | WRow(ws) => WRow(List.map(wmap(f), ws))
   | WCol(ws) => WCol(List.map(wmap(f), ws))
@@ -148,6 +168,16 @@ let rec eval = (st: Store.t, env: list(value), node: Node.t): value =>
     | VInt(n) => VWidget(WSlider(n, eval(st, env, on_change)))
     | _ => raise(Stuck("slider: current value is not an Int"))
     }
+  | Node.Wtoggle(cur, on_change) =>
+    switch (eval(st, env, cur)) {
+    | VBool(b) => VWidget(WToggle(b, eval(st, env, on_change)))
+    | _ => raise(Stuck("toggle: current value is not a Bool"))
+    }
+  | Node.Wpad(x, y, on_change) =>
+    switch (eval(st, env, x), eval(st, env, y)) {
+    | (VInt(xv), VInt(yv)) => VWidget(WPad(xv, yv, eval(st, env, on_change)))
+    | (_, _) => raise(Stuck("pad: coordinates are not Ints"))
+    }
   | Node.Wswatch(_, r, g, bl) =>
     switch (eval(st, env, r), eval(st, env, g), eval(st, env, bl)) {
     | (VInt(x), VInt(y), VInt(z)) => VWidget(WSwatch(x, y, z))
@@ -195,6 +225,14 @@ and eval_prim = (st: Store.t, env, op: Node.prim_op, args: list(Node.t)): value 
   | (Node.Add, [a, b]) => int_bin(st, env, a, b, (x, y) => x + y)
   | (Node.Sub, [a, b]) => int_bin(st, env, a, b, (x, y) => x - y)
   | (Node.Mul, [a, b]) => int_bin(st, env, a, b, (x, y) => x * y)
+  | (Node.Div, [a, b]) =>
+    int_bin(st, env, a, b, (x, y) =>
+      if (y == 0) {
+        raise(Stuck("division by zero"));
+      } else {
+        x / y;
+      }
+    )
   | (Node.Eq, [a, b]) => VBool(value_eq(eval(st, env, a), eval(st, env, b)))
   | (_, _) => raise(Stuck("primitive arity mismatch"))
   }

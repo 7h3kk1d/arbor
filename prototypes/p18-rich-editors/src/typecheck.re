@@ -355,6 +355,17 @@ let rec normalize_term = (env: env, opens: list(Hash.t), node: Node.t): Node.t =
       normalize_term(env, opens, cur),
       normalize_term(env, opens, on_change),
     )
+  | Node.Wtoggle(cur, on_change) =>
+    Node.Wtoggle(
+      normalize_term(env, opens, cur),
+      normalize_term(env, opens, on_change),
+    )
+  | Node.Wpad(x, y, on_change) =>
+    Node.Wpad(
+      normalize_term(env, opens, x),
+      normalize_term(env, opens, y),
+      normalize_term(env, opens, on_change),
+    )
   | Node.Wswatch(m, r, g, bl) =>
     Node.Wswatch(
       normalize_type(env, opens, m),
@@ -643,6 +654,26 @@ let rec synth =
     | _ =>
       raise(Type_error("slider: handler must have type Int -> <model>"))
     };
+  | Node.Wtoggle(cur, on_change) =>
+    check(env, opens, ctx, cur, env.bool_h);
+    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {
+    | Tnode.Arrow(d, c) when equal_ty(env, opens, d, env.bool_h) =>
+      env.mk_type(Tnode.Widget(c))
+    | _ => raise(Type_error("toggle: handler must have type Bool -> <model>"))
+    };
+  | Node.Wpad(x, y, on_change) =>
+    check(env, opens, ctx, x, env.int_h);
+    check(env, opens, ctx, y, env.int_h);
+    /* the handler is curried: Int -> Int -> m, so one gesture sets both */
+    switch (env.resolve(whnf(env, opens, synth(env, opens, ctx, on_change)))) {
+    | Tnode.Arrow(d1, rest) when equal_ty(env, opens, d1, env.int_h) =>
+      switch (env.resolve(whnf(env, opens, rest))) {
+      | Tnode.Arrow(d2, c) when equal_ty(env, opens, d2, env.int_h) =>
+        env.mk_type(Tnode.Widget(c))
+      | _ => raise(Type_error("pad: handler must have type Int -> Int -> <model>"))
+      }
+    | _ => raise(Type_error("pad: handler must have type Int -> Int -> <model>"))
+    };
   | Node.Wswatch(m, r, g, bl) =>
     check(env, opens, ctx, r, env.int_h);
     check(env, opens, ctx, g, env.int_h);
@@ -670,7 +701,7 @@ let rec synth =
 and synth_prim =
     (env: env, opens, ctx, op: Node.prim_op, args: list(Node.t)): Hash.t =>
   switch (op, args) {
-  | (Node.Add | Node.Sub | Node.Mul, [a, b]) =>
+  | (Node.Add | Node.Sub | Node.Mul | Node.Div, [a, b]) =>
     check(env, opens, ctx, a, env.int_h);
     check(env, opens, ctx, b, env.int_h);
     env.int_h;

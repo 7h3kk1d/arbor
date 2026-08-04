@@ -109,3 +109,9 @@ let unsealers = (st: t, opaque_h: Hash.t): list(Hash.t) =>
     st.defs,
     [],
   );
+
+/* Every stored definition. The browser uses this to surface definitions that
+   have no namespace name — intermediate types, superseded terms, anything
+   reachable only by hash. Unordered (a Hashtbl fold); callers sort. */
+let entries = (st: t): list((Hash.t, Definition.t)) =>
+  Hashtbl.fold((h, d, acc) => [(h, d), ...acc], st.defs, []);

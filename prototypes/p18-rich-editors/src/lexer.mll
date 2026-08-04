@@ -24,6 +24,7 @@ rule token = parse
   | "fst"           { FST }
   | "snd"           { SND }
   | "mul"           { MUL_KW }
+  | "div"           { DIV_KW }
   | "forall"        { FORALL }
   | "sig"           { SIG }
   | "struct"        { STRUCT }
@@ -38,6 +39,8 @@ rule token = parse
      `col` would be keywords, and those are exactly the names a user wants for
      their own editors and fields — `swatch#view` must stay parseable. *)
   | "@slider"       { SLIDER }
+  | "@toggle"       { TOGGLE }
+  | "@pad"          { PAD }
   | "@swatch"       { SWATCH }
   | "@row"          { ROW }
   | "@col"          { COL }

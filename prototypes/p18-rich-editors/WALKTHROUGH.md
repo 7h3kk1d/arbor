@@ -297,7 +297,7 @@ hash, and two record types that mention the same `x` share one label.
 
 ---
 
-## Act 9 — A GUI that is just a definition (`rgb`, `gray`, `duo`)
+## Act 9 — A GUI that is just a definition (`Paint.*`, `Geom.pointEditor`)
 
 **Why.** Text is a bad way to pick a colour. Every act so far has been about
 hiding representations from *code*; this one is about the fact that some values
@@ -308,24 +308,24 @@ The prior art is Hazel's **livelits** (Omar et al., PLDI 2021), which fill typed
 *holes* with GUIs. Ours produce *definitions you bind* instead, which is what
 makes them cheap here — see `docs/design/13-rich-editors.md` for the divergence.
 
-**A rich editor is an ordinary module.** Click **rgbSig** in the browser:
+**A rich editor is an ordinary module.** Click **Paint.rgbSig** in the browser:
 
 ```
-sig { type model = Color,
+sig { type model = Paint.Color,
       init:   model,
       view:   model -> Widget model,
-      expand: model -> Color,
-      absorb: Color -> model }
+      expand: model -> Paint.Color,
+      absorb: Paint.Color -> model }
 ```
 
-Nothing about that is special to the substrate. `rgb` is a `struct` ascribed to
+Nothing about that is special to the substrate. `Paint.rgb` is a `struct` ascribed to
 it with `:>` — Act 5's gesture, unchanged. The only thing that makes it an
 *editor* is a mark in the aspect store, and the only thing that makes it apply to
 a term is that its **expansion type** (`Color`) equals the term's type.
 
 ### 9a — Use one
 
-Click the cyan **rich** badge on `rgb`. Three sliders and a colour patch appear
+Click the cyan **editor** badge on `Paint.rgb`. Three sliders and a colour patch appear
 in the editor pane. Drag them; the patch follows, and the `model:` and
 `expands to:` lines under it update on every move.
 
@@ -333,7 +333,7 @@ Type a name (say `mycolor`) and click **commit**. It appears in the browser.
 Click it — the detail pane shows `: Color`, and its **source** is:
 
 ```
-rgb#expand { b = 200, g = 80, r = 120 }
+Paint.rgb#expand { b = 200, g = 80, r = 120 }
 ```
 
 That is the whole persistence mechanism. The committed term is *literally* the
@@ -341,24 +341,27 @@ application of the editor's `expand` to the stored model, so the term's own
 structure records which editor made it and from what state. Nothing else was
 stored — no hidden metadata, no editor-side file.
 
-Point at the detail pane's **rich editors for this term (2)** row: `rgb` is
-highlighted because it *made* this term, so reopening recovers the exact model
-back out of that application node.
+Two things now mark it in the browser. Its row carries a green **made: rgb**
+badge — clicking that reopens the editor with the *exact* model recovered from
+that application node — and the detail pane's **rich editors for this term (2)**
+row highlights `Paint.rgb` for the same reason. An editor and a value it made are
+badged differently on purpose: `editor` means "this *is* a GUI", `made:` means
+"this *came from* one".
 
 ### 9b — Two editors, one type
 
-Now click `demo.teal` — a colour **written by hand**, not made by any editor:
+Now click `Paint.teal` — a colour **written by hand**, not made by any editor:
 
 ```
 { b = 160, g = 160, r = 0 }
 ```
 
-Its detail pane still offers two editors, neither highlighted. Both `rgb` and
-`gray` declare `expand: model -> Color`, so both apply; dispatch is by type, not
-by name, and it's plural. Open `rgb` on it — the sliders arrive preloaded, via
-the provider's own `absorb`.
+Its detail pane still offers two editors, neither highlighted. Both `Paint.rgb`
+and `Paint.gray` declare `expand: model -> Paint.Color`, so both apply; dispatch
+is by type, not by name, and it's plural. Open `Paint.rgb` on it — the sliders
+arrive preloaded, via the provider's own `absorb`.
 
-Now open **`gray`** on the same term. `gray`'s model is a *single* `Int`, so
+Now open **`Paint.gray`** on the same term. Its model is a *single* `Int`, so
 absorbing a full colour throws two channels away. That is deliberate: no
 round-trip law is imposed on `absorb`/`expand`, because a one-channel editor is
 a legitimate thing to write. What the substrate guarantees is only that the
@@ -366,15 +369,16 @@ result still has type `Color`.
 
 ### 9c — Editors compose
 
-Click the **rich** badge on `duo`. Six sliders and two patches. Its `view` never
-mentions a slider:
+Click the **editor** badge on `Paint.duo`. Six sliders and two patches. Its
+`view` never mentions a slider:
 
 ```
-\m: Duo. @col [| @wmap (\c: Color. { lo = c, hi = m#hi }) (rgb#view m#lo),
-                 @wmap (\c: Color. { lo = m#lo, hi = c }) (rgb#view m#hi) |]
+\m: Paint.Duo. @col [|
+  @wmap (\c: Paint.Color. { lo = c, hi = m#hi }) (Paint.rgb#view m#lo),
+  @wmap (\c: Paint.Color. { lo = m#lo, hi = c }) (Paint.rgb#view m#hi) |]
 ```
 
-It **calls `rgb#view` twice** — ordinary module projection and function
+It **calls `Paint.rgb#view` twice** — ordinary module projection and function
 application, exactly as `total` called into a module in Act 8. `@wmap` is Elm's
 `Html.map`: it reindexes a `Widget Color` into a `Widget Duo` by post-composing
 onto the embedded handlers, which is what makes the top three sliders write to
@@ -382,6 +386,71 @@ onto the embedded handlers, which is what makes the top three sliders write to
 
 Without `@wmap`, a `view : Model -> Widget Model` could only ever contain widgets
 over its *own* model, and embedding another editor's GUI would not typecheck.
+
+### 9d — An `expand` that actually computes
+
+Everything so far had `expand = \m. m` — the model *was* the value. Open
+**`Paint.gradient`**. Two embedded `Paint.rgb` editors (endpoints), a toggle, and
+a strip of five patches.
+
+Its expansion type is **`List Paint.Color`**, not `Paint.Color` — a different
+type, so it does *not* appear among the editors offered for a colour. And its
+`expand` is `Paint.stops`, which interpolates:
+
+```
+Paint.mix = \x: Paint.Color. \y: Paint.Color. \k: Int.
+  { r = x#r + (y#r - x#r) mul k div 4, … }
+```
+
+(`div` is p18's addition — without division, an `expand` could only rearrange its
+model, never compute from it.)
+
+Drag an endpoint and the whole strip re-interpolates. Hit the toggle and the
+stops reverse. Watch the `expands to:` line: five colours, marching from one
+endpoint to the other.
+
+The preview strip is the part worth pointing at. It is not a hand-drawn
+approximation of the output — the view *folds the very same `Paint.stops`* the
+expansion uses into a row of swatches:
+
+```
+@row (fold (Paint.stops m) (nil [Widget Paint.GradM])
+        (\c: Paint.Color. \acc: List (Widget Paint.GradM).
+           cons (@swatch [Paint.GradM] c#r c#g c#b) acc))
+```
+
+So the preview cannot disagree with what committing will mean. That is a property
+you get from the GUI being ordinary code over the same definitions, not a
+separate rendering path.
+
+Its `absorb` is faithful where `Paint.gray`'s was lossy: it recovers the first
+element by folding-to-head and the last with a `(found, value)` pair
+accumulator, so both endpoints survive a round trip.
+
+### 9e — When the GUI genuinely beats the text
+
+Open **`Geom.pointEditor`**. Drag inside the square: **one gesture sets both
+coordinates**. The two sliders underneath edit the same model and stay in sync.
+
+This is the smallest honest case for the whole premise. Two sliders and a drag
+pad are equally expressive over `{ x, y }` — but only one of them lets you say
+"there". `@pad`'s handler is curried (`Int -> Int -> m`) precisely so a single
+interaction produces a single new model rather than two.
+
+### 9f — And back to text, any time
+
+Every row in the browser has a small **src** button, and the detail pane has
+**open in editor**. Either one pretty-prints that definition into the work area
+with its name prefilled, so you can edit it as text and re-bind.
+
+Try it on `Paint.mix`. Note what comes back is *regenerated* from the stored
+tree, not remembered source — binders are renamed (`x`, `y`, `z`), and every
+ordinary form round-trips to the **same hash**. A `Seal` is the exception: it has
+no surface syntax, so the work area reports a parse error rather than pretending.
+
+The filter box above also searches **hashes**, and while filtering it reveals an
+**unnamed** section — the store holds ~140 definitions no name points at
+(intermediate types, superseded terms). Paste a hash fragment to find one.
 
 **What isn't here.** The GUI cannot contain a *client* expression (a livelit
 "splice") — that needs holes, which this line dropped at p12. And nothing
@@ -409,7 +478,10 @@ Both are written up in `docs/prototypes/p18-rich-editors/00-scope.md`.
    mint-free (`total`).
 9. And a module can be a **GUI**: dispatched by the type it produces, plural per
    term, composed by ordinary application, and committed as a term that records
-   its own provenance (`rgb` / `gray` / `duo`).
+   its own provenance (`Paint.rgb` / `gray` / `duo`). Its `expand` can compute
+   (`Paint.gradient`), its preview can be built from the very function the
+   expansion uses, and a drag pad can do what two sliders cannot
+   (`Geom.pointEditor`) — while the text route stays one click away.
 
 Everything above is content-addressed: the opaque and abstract types, the module
 values, and the record-field labels are all definitions in one store, referenced
