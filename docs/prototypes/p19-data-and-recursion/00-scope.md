@@ -47,6 +47,15 @@ Added:
   host-side `decode` over ordinary values.
 - **`src/demo_editors.ml`** — the seeded rich-editor demo content, moved out of
   `web/` so the test suite can seed it and check it.
+- **`{}` — unit as the empty record** (two parser productions; the bootstrap binds
+  `Unit`). A record's fields are labels, so a record with none has exactly one value;
+  no node, tag, or rule was needed. `Ui.button`'s handler is `{} -> m`.
+- **Optional MVU** — a provider may add `type action = A` and
+  `update: action -> model -> model`, with `view: model -> Ui[action]`. Absent, a
+  provider means what it did before, because that is the same protocol with
+  `action = model` and `update = \a. \m. a`. `Rich_editor` splits into `interact`
+  (apply a handler, store what it produced) and `fold_action` (fold one stored action
+  into a model), with `step` composing them.
 
 Removed (tags retired, not reused):
 
@@ -186,7 +195,27 @@ model through a click, and every seeded test passes. `seed` returns its failures
 rather than raising, and the editor pane shows them — a definition quietly missing
 from the namespace is the failure mode that costs the most time to notice.
 
-**10. The table editor's load-bearing trick is a fold into a function.** Lists have
+**10. MVU's benefit is about where the fold happens, not about handler shape.** The
+advertised win is that a handler stops rebuilding the whole model. The real one, found
+by clicking a button twice quickly rather than by reasoning:
+
+A replace-style handler closes over the model as of its render, so it is a *constant
+function* of the current model and two interactions against one rendered widget cannot
+compose — the second silently wins. Actions remove that from the handler. But folding
+the action inside the DOM handler puts it straight back one level up, because the
+widget tree also closed over the model when it was rendered: three `+ num` clicks in
+one tick added **one** row. Storing the action and folding it in the interface's own
+state-update step — where the current model is whatever the state says — makes three
+clicks add three rows.
+
+**The substrate supplies `update`; the interface owns the fold.** An interface that
+applies `update` anywhere a render-time value is in scope has gained nothing, which is
+why `Rich_editor` exposes `interact` and `fold_action` separately instead of one
+`step`. The secondary, visible effect is that an action-emitting view needs only the
+data it draws: `Tab.cellView`, `Tab.rowView` and `Tab.controls` stopped taking the
+model, and `Tab.controls` became a constant.
+
+**11. The table editor's load-bearing trick is a fold into a function.** Lists have
 only `fold` and no destructuring, so an *indexed* rebuild folds into a function of
 the index and applies it to `0`:
 
@@ -198,7 +227,7 @@ Tab.setAt = \i: Int. \c: Tab.Cell. \rows: List Tab.Cell.
 ```
 
 And `Tab.app` is one System-F append used at both `List Tab.Cell` and
-`List Ui[Tab.Model]` — System-F earning its keep rather than decorating a demo.
+`List Ui[Tab.Action]` — System-F earning its keep rather than decorating a demo.
 
 ## Limits
 
@@ -216,13 +245,14 @@ And `Tab.app` is one System-F append used at both `List Tab.Cell` and
 - **Still no splices and no liveness** (p18's limits, unchanged): the GUI cannot
   contain a *client* sub-expression (that needs holes), and nothing evaluates live
   inside it beyond the model.
-- **Still no `Action`/`update` split.** Every handler rebuilds the whole model;
-  `{ m with x = v }` makes that bearable but does not change the shape.
+- **MVU is available but only one editor uses it.** `Tab.editor` is ported; the five
+  `Paint`/`Geom` editors stay replace-style, which is the honest state of the
+  experiment rather than an oversight — six actions cost a variant plus a six-arm
+  `update`, and for three sliders over a colour that is not obviously worth it.
 - **`Str` has no operations beyond `++` and `==`.** No length, no slicing, no
   conversion to or from `Int` — so a text cell cannot be validated or parsed inside
   arbor.
-- **No `Unit`.** `Ui.button`'s handler is `Bool -> m`, invoked with `true`; the Bool
-  is vestigial and a `Unit` type would give it the honest `unit -> m`.
+- ~~**No `Unit`.**~~ Fixed: `{}` is the empty record, and the empty record is unit.
 - **Variants must be eliminated exhaustively and have no default arm**, since there
   is no way to inhabit an arbitrary result type.
 

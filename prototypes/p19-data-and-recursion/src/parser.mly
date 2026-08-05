@@ -91,6 +91,10 @@ atom:
   | NIL; LBRACK; t = ty; RBRACK                { Surface.Nil t }
   | LBRACKBAR; es = expr_list; BARRBRACK       { Surface.ListLit es }
   | LBRACE; fs = lit_field_list; RBRACE        { Surface.Record_lit fs }
+  (* p19: `{}` — the empty record, which IS unit here. A record's fields are
+     labels, so a record with no labels carries no information and has exactly one
+     value; nothing about it needs a new node, tag, or checker rule. *)
+  | LBRACE; RBRACE                             { Surface.Record_lit [] }
   | LBRACE; e = expr; WITH; fs = lit_field_list; RBRACE { Surface.Record_update (e, fs) }
   | STRUCT; LBRACE; ms = struct_item_list; RBRACE { Surface.Struct ms }
   | LPAREN; e = expr; RPAREN                   { e }
@@ -143,6 +147,7 @@ ty_atom:
   | n = IDENT               { Surface_ty.Named n }
   | n = IDENT; LBRACK; args = ty_arg_list; RBRACK { Surface_ty.App (n, args) }
   | LBRACE; fs = ty_field_list; RBRACE { Surface_ty.Record fs }
+  | LBRACE; RBRACE                     { Surface_ty.Record [] }
   | SIG; LBRACE; items = sig_item_list; RBRACE { Surface_ty.Sig items }
   | VARIANT; LBRACE; fs = ty_field_list; RBRACE { Surface_ty.Variant fs }
   | LPAREN; t = ty; RPAREN  { t }

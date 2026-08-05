@@ -54,15 +54,44 @@
 
 let aspect = "rich-editor";
 
-/* The five component names a provider's sig must declare. Names, not hashes:
-   labels are minted per-name by the namespace, so the protocol is "the label
-   bound to `view`", and two providers agree because they resolve the same name
-   to the same label (p16's intentional-sharing rule). */
+/* The component names a provider's sig may declare. Names, not hashes: labels are
+   minted per-name by the namespace, so the protocol is "the label bound to `view`",
+   and two providers agree because they resolve the same name to the same label
+   (p16's intentional-sharing rule). Five are required; `action` and `update` are the
+   optional pair that makes an editor MVU. */
 let c_model = "model";
 let c_init = "init";
 let c_view = "view";
 let c_expand = "expand";
 let c_absorb = "absorb";
+let c_action = "action";
+let c_update = "update";
+
+/* p19: the model-view-update pair, when a provider declares it.
+
+     type action = A,
+     view:   model -> Ui[action],
+     update: action -> model -> model
+
+   Absent, a provider is the DEGENERATE case of the same protocol: `action = model`
+   and `update = \a. \m. a`, which is exactly what "a handler returns the new model"
+   means. So this generalizes the five-component shape rather than replacing it, and
+   the five-component editors keep working unchanged.
+
+   The vocabulary needed no change at all, because `Ui[m]` is parametric in what its
+   handlers RETURN, not in "the model" — `Ui[action]` was already well-typed, and
+   `Ui.map` is Elm's `Html.map`, which maps messages. p19 had simply been
+   instantiating it at the model type.
+
+   Why `action` is manifest, like `model`: `update : action -> model -> model`
+   mentions it in the domain, so avoidance would refuse to project `update` out of a
+   sealed module if it were opaque. Actions are never stored — they are consumed the
+   instant they are produced — so unlike `model` this is not also a serializability
+   argument, but the conclusion is the same. */
+type mvu = {
+  action_ty: Hash.t,
+  update: Hash.t,
+};
 
 type provider = {
   def: Hash.t, /* the ascribed module definition */
@@ -72,6 +101,7 @@ type provider = {
   view: Hash.t,
   expand: Hash.t,
   absorb: Hash.t,
+  mvu: option(mvu),
 };
 
 /* Look up a component by the label currently bound to `name`. */
@@ -115,6 +145,14 @@ let inspect_uncached =
         | Some((lh, Tnode.Sval(t))) => Some((lh, t))
         | _ => None
         };
+      /* the optional MVU pair, looked up first because `view`'s codomain depends
+         on it: `Ui[action]` when present, `Ui[model]` when not */
+      let mvu_parts =
+        switch (comp(ns, comps, c_action), sval(c_update)) {
+        | (Some((_, Tnode.Smanifest(a))), Some((ul, update_t))) =>
+          Some((a, ul, update_t))
+        | _ => None
+        };
       switch (
         comp(ns, comps, c_model),
         sval(c_init),
@@ -129,25 +167,65 @@ let inspect_uncached =
           Some((el, expand_t)),
           Some((al, absorb_t)),
         ) =>
+        /* what `view` must return: the vocabulary at the action type for an MVU
+           provider, at the model type for a replace one */
+        let handled =
+          switch (mvu_parts) {
+          | Some((a, _, _)) => a
+          | None => m
+          };
+        /* update : action -> model -> model */
+        let update_ok =
+          switch (mvu_parts) {
+          | None => true
+          | Some((a, _, update_t)) =>
+            switch (arrow(update_t)) {
+            | Some((ud, urest)) when eq(ud, a) =>
+              switch (arrow(urest)) {
+              | Some((um, uc)) => eq(um, m) && eq(uc, m)
+              | None => false
+              }
+            | _ => false
+            }
+          };
         switch (arrow(view_t), arrow(expand_t), arrow(absorb_t)) {
         | (Some((vd, vc)), Some((ed, t)), Some((ad, ac)))
             when
               eq(init_t, m) /* init : model */
               && eq(vd, m)
-              /* view : model -> Ui[model], with `Ui` expanded from the namespace */
+              /* view : model -> Ui[handled], with `Ui` expanded from the namespace */
               && (
-                switch (Ui_vocab.ui_of(~st, ~ns, ~vocab, m)) {
+                switch (Ui_vocab.ui_of(~st, ~ns, ~vocab, handled)) {
                 | Some(ui) => eq(vc, ui)
                 | None => false
                 }
               )
               && eq(ed, m) /* expand : model -> T */
               && eq(ad, t)
-              && eq(ac, m) => /* absorb : T -> model */
+              && eq(ac, m) /* absorb : T -> model */
+              && update_ok =>
           let proj = l => Store.ingest_term(st, Node.Project_field(Node.Ref(h), l));
-          switch (proj(il), proj(vl), proj(el), proj(al)) {
-          | (Ok(init), Ok(view), Ok(expand), Ok(absorb)) =>
-            Some({def: h, expansion_ty: t, model_ty: m, init, view, expand, absorb})
+          let mvu =
+            switch (mvu_parts) {
+            | None => Some(None)
+            | Some((a, ul, _)) =>
+              switch (proj(ul)) {
+              | Ok(u) => Some(Some({action_ty: a, update: u}))
+              | Error(_) => None
+              }
+            };
+          switch (proj(il), proj(vl), proj(el), proj(al), mvu) {
+          | (Ok(init), Ok(view), Ok(expand), Ok(absorb), Some(mvu)) =>
+            Some({
+              def: h,
+              expansion_ty: t,
+              model_ty: m,
+              init,
+              view,
+              expand,
+              absorb,
+              mvu,
+            })
           | _ => None
           };
         | _ => None
@@ -253,42 +331,107 @@ let fresh_model = (st: Store.t, p: provider): result(Hash.t, string) => {
 let render = (st: Store.t, p: provider, ~model: Hash.t): result(Eval.value, string) =>
   Eval.eval_top(st, Node.App(Node.Ref(p.view), Node.Ref(model)));
 
-/* Apply a widget handler and store the resulting model. One per handler arity:
-   sliders take an Int, toggles a Bool, and a pad's handler is curried over two
-   Ints so a single gesture produces one model. */
-let step_value = (st: Store.t, v: Eval.value): result(Hash.t, string) => {
+/* Apply a widget handler, then store the resulting model.
+
+   One function where p18 had four (`step`, `step_str`, `step_bool`, `step2`), which
+   differed only in the handler's arity — `args` carries that instead. The MVU case
+   adds one application in the middle:
+
+     replace:  handler arg              -> a model
+     MVU:      update (handler arg) m   -> a model
+
+   which is the same computation with `update = \a. \m. a`, so both paths end in
+   reify-and-ingest.
+
+   The difference that matters is not the extra application, it is WHERE the model
+   comes from. A replace-style handler closes over the model as of its render, so two
+   interactions against one rendered widget both compute from that snapshot and the
+   second silently wins. Here `~model` is the current model at the moment of the
+   interaction, so an MVU editor's updates compose no matter how the interface batches
+   its rendering.
+
+   Each application gets its own fuel budget: a handler is ordinary user code, may
+   recurse, and is called on every drag event. */
+let apply1 = (st: Store.t, f: Eval.value, a: Eval.value): result(Eval.value, string) =>
+  Eval.apply_top(st, f, a);
+
+/* Apply a handler to its arguments — one for a slider/field/toggle/button, two for
+   a pad's curried handler. What comes back is a model for a replace-style provider
+   and an action for an MVU one; `step` is what knows the difference. */
+let apply_handler =
+    (st: Store.t, ~handler: Eval.value, ~args: list(Eval.value))
+    : result(Eval.value, string) => {
+  let (let*) = Result.bind;
+  List.fold_left(
+    (acc, a) => {
+      let* f = acc;
+      apply1(st, f, a);
+    },
+    Ok(handler),
+    args,
+  );
+};
+
+/* Reify a model value and ingest it. The refusal inside `Reify` is the paper's
+   "models must be serializable" rule, which is why this can fail. */
+let store_value = (st: Store.t, v: Eval.value): result(Hash.t, string) => {
   let (let*) = Result.bind;
   let* node = Reify.of_value(~st, v);
   Store.ingest_term(st, node);
 };
 
-/* Applying a widget handler gets its own fuel budget: an editor's handler is
-   ordinary user code and may now recurse, and the interface calls this on every
-   drag event. */
-let apply1 = (st: Store.t, handler: Eval.value, a: Eval.value): result(Eval.value, string) =>
-  Eval.apply_top(st, handler, a);
+/* Fold one stored action into a model: `update action model`, reified and ingested.
 
-let step = (st: Store.t, ~handler: Eval.value, ~arg: int): result(Hash.t, string) => {
+   This exists as its own step because of WHERE it has to be called. An interface
+   builds its widget tree during a render, so anything the tree closes over — the
+   model included — is a render-time snapshot. Applying `update` inside the DOM
+   handler therefore folds the action into a stale model, and two events between two
+   renders lose one update: exactly the bug MVU is supposed to remove, moved up one
+   level. (Observed in the browser: two clicks in one tick added one row.)
+
+   So the interface stores the ACTION and folds it in its own state-update step,
+   where the current model is whatever the interface's state says it is. That is the
+   real division of labour: the substrate supplies `update`, and the interface owns
+   the fold. */
+let fold_action =
+    (st: Store.t, p: provider, ~action: Hash.t, ~model: Hash.t)
+    : result(Hash.t, string) => {
   let (let*) = Result.bind;
-  let* v = apply1(st, handler, Eval.VInt(arg));
-  step_value(st, v);
+  switch (p.mvu) {
+  | None => Ok(action) /* replace-style: the "action" already IS the model */
+  | Some({update, _}) =>
+    let* u = Eval.eval_top(st, Node.Ref(update));
+    let* a = Eval.eval_top(st, Node.Ref(action));
+    let* m = Eval.eval_top(st, Node.Ref(model));
+    let* partial = apply1(st, u, a);
+    let* next = apply1(st, partial, m);
+    store_value(st, next);
+  };
 };
 
-let step_str = (st: Store.t, ~handler: Eval.value, ~arg: string): result(Hash.t, string) => {
+/* Apply a handler and store what it produced — an action for an MVU provider, a
+   model for a replace-style one. The caller folds (see `fold_action`); this returns
+   the hash so nothing but a hash crosses into interface state. */
+let interact =
+    (st: Store.t, ~handler: Eval.value, ~args: list(Eval.value))
+    : result(Hash.t, string) => {
   let (let*) = Result.bind;
-  let* v = apply1(st, handler, Eval.VStr(arg));
-  step_value(st, v);
+  let* v = apply_handler(st, ~handler, ~args);
+  store_value(st, v);
 };
 
-let step_bool = (st: Store.t, ~handler: Eval.value, ~arg: bool): result(Hash.t, string) => {
+/* The whole loop in one call, for callers that hold the current model already (the
+   test suite, a REPL, a non-incremental interface). */
+let step =
+    (
+      st: Store.t,
+      p: provider,
+      ~model: Hash.t,
+      ~handler: Eval.value,
+      ~args: list(Eval.value),
+    )
+    : result(Hash.t, string) => {
   let (let*) = Result.bind;
-  let* v = apply1(st, handler, Eval.VBool(arg));
-  step_value(st, v);
-};
-
-let step2 = (st: Store.t, ~handler: Eval.value, ~x: int, ~y: int): result(Hash.t, string) => {
-  let (let*) = Result.bind;
-  let* f = apply1(st, handler, Eval.VInt(x));
-  let* v = apply1(st, f, Eval.VInt(y));
-  step_value(st, v);
+  let* produced = interact(st, ~handler, ~args);
+  fold_action(st, p, ~action=produced, ~model);
 };

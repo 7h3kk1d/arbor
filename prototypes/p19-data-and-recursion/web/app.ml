@@ -106,6 +106,19 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
       match m.session with
       | None -> m
       | Some sn -> bump { m with session = Some { sn with model = mh } })
+  | State.Apply_editor_action ah -> (
+      (* MVU: fold the action into the CURRENT model. Bonsai applies queued actions
+         in order over the model, so two clicks in one frame compose here where they
+         could not in the handler. *)
+      match m.session with
+      | None -> m
+      | Some sn -> (
+          match Rich_editor.inspect s.store s.ns sn.provider with
+          | None -> { m with feedback = State.Err "this definition is no longer a rich editor" }
+          | Some p -> (
+              match Rich_editor.fold_action s.store p ~action:ah ~model:sn.model with
+              | Ok mh -> bump { m with session = Some { sn with model = mh } }
+              | Error e -> { m with feedback = State.Err ("update: " ^ e) })))
   | State.Set_editor_name v -> (
       match m.session with
       | None -> m

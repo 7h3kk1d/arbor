@@ -71,13 +71,13 @@ string into a number. A minimal set (`length`, `sub`, `to_int`, `of_int`) would 
 four more prims; a better answer might be that strings are lists of characters and
 need a `Char`.
 
-## What replaces `Bool -> m` for a button?
+## Answered: what replaces `Bool -> m` for a button?
 
-The button's handler is `Bool -> m`, invoked with `true`, because there is no
-`Unit`. A one-element type is nearly free (`variant { unit: … }` needs a payload;
-an empty record `{}` might do it if the parser allowed one) and would make the
-signature honest. Worth checking whether `{}` parses and whether an empty
-`Tnode.Record([])` behaves.
+`{}`. The guess in this entry was right — an empty record *is* unit here, since a
+record's fields are labels — and the only thing in the way was the grammar requiring
+at least one field. Two productions, no node, no tag, no rule; the bootstrap binds
+the name `Unit`. `Ui.button`'s handler is `{} -> m`, and half of `Tab.Action`'s arms
+carry `{}`. See `decisions.md` (2026-08-05, "Unit is the empty record").
 
 ## Do the tag names belong in the namespace at all?
 

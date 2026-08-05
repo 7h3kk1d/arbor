@@ -1436,7 +1436,7 @@ let test_widget_composition = () => {
   );
   /* drive the FIRST inner slider: Ui.map must land the update in `lo`, not `hi` */
   let h = ui_slider_handler(ns, ui_nth(ns, lo_row, 0));
-  let m' = unwrap(Rich_editor.step(st, ~handler=h, ~arg=5));
+  let m' = unwrap(Rich_editor.step(st, p, ~model, ~handler=h, ~args=[Eval.VInt(5)]));
   Alcotest.(check(int))("lo.r was set", 5, int_at(st, ns, m', ["lo", "r"]));
   Alcotest.(check(int))("lo.g untouched", 0, int_at(st, ns, m', ["lo", "g"]));
   Alcotest.(check(int))("hi.r untouched", 9, int_at(st, ns, m', ["hi", "r"]));
@@ -1503,7 +1503,19 @@ let test_toggle_and_pad = () => {
   ignore(point);
   switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(p))))) {
   | Ui_vocab.Pad(1, 2, h) =>
-    let m = unwrap(Rich_editor.step2(st, ~handler=h, ~x=7, ~y=9));
+    let m =
+      unwrap(
+        Rich_editor.store_value(
+          st,
+          unwrap(
+            Rich_editor.apply_handler(
+              st,
+              ~handler=h,
+              ~args=[Eval.VInt(7), Eval.VInt(9)],
+            ),
+          ),
+        ),
+      );
     Alcotest.(check(int))("pad set x", 7, int_at(st, ns, m, ["x"]));
     Alcotest.(check(int))("pad set y", 9, int_at(st, ns, m, ["y"]));
   | _ => Alcotest.fail("expected a pad")
@@ -1545,7 +1557,19 @@ let test_wmap_over_pad = () => {
     );
   switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(w))))) {
   | Ui_vocab.Pad(1, 2, h) =>
-    let m = unwrap(Rich_editor.step2(st, ~handler=h, ~x=4, ~y=5));
+    let m =
+      unwrap(
+        Rich_editor.store_value(
+          st,
+          unwrap(
+            Rich_editor.apply_handler(
+              st,
+              ~handler=h,
+              ~args=[Eval.VInt(4), Eval.VInt(5)],
+            ),
+          ),
+        ),
+      );
     /* the pad produced {x,y}; Ui.map lifted it into {r,g,b} */
     Alcotest.(check(int))("mapped pad -> r", 4, int_at(st, ns, m, ["r"]));
     Alcotest.(check(int))("mapped pad -> g", 5, int_at(st, ns, m, ["g"]));
@@ -1798,7 +1822,13 @@ let test_strings = () => {
   );
   switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(fld))))) {
   | Ui_vocab.Field("abc", handler) =>
-    let m = unwrap(Rich_editor.step_str(st, ~handler, ~arg="zz"));
+    let m =
+      unwrap(
+        Rich_editor.store_value(
+          st,
+          unwrap(Rich_editor.apply_handler(st, ~handler, ~args=[Eval.VStr("zz")])),
+        ),
+      );
     Alcotest.(check(string))(
       "the field handler receives the typed text",
       {|"zz!"|},
@@ -1815,11 +1845,21 @@ let test_strings = () => {
   /* a button, whose Bool argument is vestigial */
   let btn =
     unwrap(
-      Store.ingest_term(st, res({|Ui.button [Int] "go" (\b: Bool. if b then 1 else 0)|})),
+      /* the handler takes unit — a button carries no data, and `{}` is the unit
+         type here (the empty record; a record's fields are labels, so a record with
+         none has exactly one value) */
+      Store.ingest_term(st, res({|Ui.button [Int] "go" (\u: {}. 1)|})),
     );
   switch (ui(ns, unwrap(Eval.eval_top(st, Node.Ref(btn))))) {
   | Ui_vocab.Button("go", handler) =>
-    let m = unwrap(Rich_editor.step_bool(st, ~handler, ~arg=true));
+    let m =
+      unwrap(
+        Rich_editor.store_value(
+          st,
+          /* a button's handler takes unit — the empty record */
+          unwrap(Rich_editor.apply_handler(st, ~handler, ~args=[Eval.VRecord([])])),
+        ),
+      );
     Alcotest.(check(string))(
       "the button handler runs on click",
       "1",
@@ -2506,7 +2546,16 @@ let test_demo_editors = () => {
     | Ui_vocab.Button("+ num", h) => h
     | _ => Alcotest.fail("expected the `+ num` button")
     };
-  let m1 = unwrap(Rich_editor.step_bool(st, ~handler=add_num, ~arg=true));
+  let m1 =
+    unwrap(
+      Rich_editor.step(
+        st,
+        tab,
+        ~model=m0,
+        ~handler=add_num,
+        ~args=[Eval.VRecord([])],
+      ),
+    );
   let v1 = unwrap(Rich_editor.render(st, tab, ~model=m1));
   Alcotest.(check(int))("clicking `+ num` adds a row", 4, List.length(ui_kids(ns, v1)));
   /* and the new row is a SLIDER, because `Tab.cellView` cased on the variant */
@@ -2539,6 +2588,138 @@ let test_demo_editors = () => {
     );
   Alcotest.(check(bool))("the seeded tests pass", true, passed > 0);
   Alcotest.(check(list(string)))("and none of them fails", [], failed);
+};
+
+/* ---- p19: MVU — an editor that takes an update function ----
+
+   `Tab.editor` declares two more sig components:
+
+     type action = Tab.Action,
+     view:   model -> Ui[action],
+     update: action -> model -> model
+
+   and the five-component editors are the SAME protocol with `action = model` and
+   `update = \a. \m. a` — which is what "the handler returns the new model" means.
+   The vocabulary needed no change: `Ui[m]` is parametric in what handlers RETURN,
+   so `Ui[Action]` was already well-typed and `Ui.map` is already Elm's message map.
+
+   What the split actually buys is tested below: a replace-style handler closes over
+   the model as of its render, so it is a CONSTANT function of the current model and
+   two interactions against one rendered widget cannot compose. An action-producing
+   handler has no such snapshot. */
+let test_mvu = () => {
+  let st = Store.create();
+  let ns = Namespace.create();
+  let att = Attachment.create();
+  let ms = Mint.make_source();
+  Alcotest.(check(list(string)))(
+    "the demo seeds",
+    [],
+    Demo_editors.seed(~store=st, ~ns, ~att, ~mint_src=ms),
+  );
+  let get = name =>
+    switch (Rich_editor.inspect(st, ns, unwrap_opt(Namespace.resolve(ns, name)))) {
+    | Some(p) => p
+    | None => Alcotest.fail(name ++ " is not a provider")
+    };
+  let tab = get("Tab.editor");
+  let rgb = get("Paint.rgb");
+  /* the protocol tells them apart, and both are providers */
+  Alcotest.(check(bool))("Tab.editor is MVU", true, tab.Rich_editor.mvu != None);
+  Alcotest.(check(bool))(
+    "Paint.rgb is replace-style",
+    true,
+    rgb.Rich_editor.mvu == None,
+  );
+  /* its action type is the variant we declared, and `update` folds it */
+  switch (tab.Rich_editor.mvu) {
+  | None => Alcotest.fail("no mvu")
+  | Some({Rich_editor.action_ty, _}) =>
+    Alcotest.(check(string))(
+      "action type",
+      "Tab.Action",
+      Pretty.ty(~ns, ~st, action_ty),
+    )
+  };
+  let rows = m =>
+    switch (
+      Eval.eval_top(
+        st,
+        Node.Project_field(
+          Node.Ref(m),
+          unwrap_opt(Namespace.resolve(ns, "rows")),
+        ),
+      )
+    ) {
+    | Ok(v) =>
+      let rec len = (
+        fun
+        | Eval.VNil => 0
+        | Eval.VCons(_, t) => 1 + len(t)
+        | _ => Alcotest.fail("rows is not a list")
+      );
+      len(v);
+    | Error(e) => Alcotest.fail("rows: " ++ e)
+    };
+  /* render once, take the `+ num` handler, and then use it TWICE without
+     re-rendering. Under MVU the two steps compose, because the handler produces an
+     action and `update` folds it into whatever model it is given. */
+  let m0 = unwrap(Rich_editor.fresh_model(st, tab));
+  Alcotest.(check(int))("init is two rows", 2, rows(m0));
+  let view0 = unwrap(Rich_editor.render(st, tab, ~model=m0));
+  let controls = ui_nth(ns, view0, 2);
+  let add_num =
+    switch (ui(ns, ui_nth(ns, controls, 1))) {
+    | Ui_vocab.Button("+ num", h) => h
+    | _ => Alcotest.fail("expected the `+ num` button")
+    };
+  let unit_arg = [Eval.VRecord([])];
+  let m1 =
+    unwrap(Rich_editor.step(st, tab, ~model=m0, ~handler=add_num, ~args=unit_arg));
+  let m2 =
+    unwrap(Rich_editor.step(st, tab, ~model=m1, ~handler=add_num, ~args=unit_arg));
+  Alcotest.(check(int))("one interaction adds a row", 3, rows(m1));
+  Alcotest.(check(int))(
+    "and the SAME handler, applied again against the new model, adds another",
+    4,
+    rows(m2),
+  );
+  /* The contrast. A replace-style handler ignores the model it is stepped against,
+     because it captured one when it was rendered — so the same handler stepped
+     against two different models produces the same answer, and an interface that
+     batched two events into one render would lose the first. This is the concrete
+     reason the split is worth its verbosity, not just its tidiness. */
+  let c0 = unwrap(Rich_editor.fresh_model(st, rgb));
+  let rgb_view = unwrap(Rich_editor.render(st, rgb, ~model=c0));
+  let slider =
+    ui_slider_handler(ns, ui_nth(ns, ui_nth(ns, rgb_view, 0), 0));
+  let a =
+    unwrap(
+      Rich_editor.step(st, rgb, ~model=c0, ~handler=slider, ~args=[Eval.VInt(9)]),
+    );
+  let other =
+    switch (Parse.parse_expr("{ r = 1, g = 2, b = 3 }")) {
+    | Error(m) => Alcotest.fail(m)
+    | Ok(e) =>
+      unwrap(
+        Store.ingest_term(st, unwrap(Resolver.resolve(~ctx=[], ~ns, ~st, e))),
+      )
+    };
+  let b =
+    unwrap(
+      Rich_editor.step(
+        st,
+        rgb,
+        ~model=other,
+        ~handler=slider,
+        ~args=[Eval.VInt(9)],
+      ),
+    );
+  Alcotest.(check(bool))(
+    "a replace handler is a constant function of the current model",
+    true,
+    Hash.equal(a, b),
+  );
 };
 
 let () =
@@ -2704,6 +2885,11 @@ let () =
             "the demo editors seed, render, and pass their tests",
             `Quick,
             test_demo_editors,
+          ),
+          Alcotest.test_case(
+            "MVU: actions compose without a re-render",
+            `Quick,
+            test_mvu,
           ),
         ],
       ),

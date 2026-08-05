@@ -131,7 +131,7 @@ let rec ty_to_string =
             label_name(lh) ++ ": " ++ ty_to_string(~ns, ~st, ~prec=0, ~tenv, ft),
           List.sort(((a, _), (b, _)) => String.compare(label_name(a), label_name(b)), fields),
         );
-      "{ " ++ String.concat(", ", parts) ++ " }";
+      parts == [] ? "{}" : "{ " ++ String.concat(", ", parts) ++ " }";
     | Some(Definition.Type(Tnode.Mu(body))) =>
       let name = tyvar_name(List.length(tenv));
       let s =
@@ -532,7 +532,7 @@ let rec term_prec =
           label_name(lh) ++ " = " ++ term_prec(~ns, ~st, ~ctx, ~tenv, ~prec=0, v),
         List.sort(((a, _), (b, _)) => String.compare(label_name(a), label_name(b)), fields),
       );
-    "{ " ++ String.concat(", ", parts) ++ " }";
+    parts == [] ? "{}" : "{ " ++ String.concat(", ", parts) ++ " }";
   | Node.Project_field(r, lh) =>
     let label_name =
       switch (Namespace.name_of(ns, lh)) {

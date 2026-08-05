@@ -236,46 +236,79 @@ let seed ~(store : Store.t) ~(ns : Namespace.t) ~(att : Attachment.t)
   ignore
     (define_raw "Tab.blank"
        "fix f: Int -> List Tab.Cell. \\n: Int.         if n == 0 then nil [Tab.Cell]         else cons (inject [Tab.Cell] ctext \"\") (f (n - 1))");
-  (* the cell's variant decides which WIDGET it gets — `case` in a view *)
+  (* ---- p19: the table editor, in MVU form ----
+
+     The one editor with real actions, and the one that shows what the `update`
+     split buys. Compare the five replace-style editors above: every handler there
+     rebuilds the whole model and therefore CLOSES OVER the model as of its render,
+     so two interactions against one rendered widget both compute from that snapshot
+     and the second silently wins. Here a handler builds an ACTION and `update` folds
+     it into whatever the model is at the moment of the interaction.
+
+     The visible consequence is that `cellView`, `rowView` and `controls` stop taking
+     the model at all — `Tab.controls` is a CONSTANT — because a view that emits
+     actions needs only the data it draws. That is not a stylistic win; it is the
+     same reason the composition case gets simpler (`Ui.map [inner] [outer] Wrap`
+     rather than a model rebuild capturing the outer model). *)
+  ignore
+    (define_type "Tab.Action"
+       "variant { setText: { at: Int, text: Str }, setNum: { at: Int, num: Int }, \
+        removeRow: Int, addText: {}, addNum: {}, reset: {} }");
+  (* `{}` is unit — the empty record. Three of the six actions carry no data, which
+     is exactly where p18's vestigial `Bool` stopped being tolerable. *)
+  ignore
+    (define_raw "Tab.update"
+       "\\a: Tab.Action. \\m: Tab.Model. \
+        case a of { \
+          setText r -> { m with rows = Tab.setAt r#at (inject [Tab.Cell] ctext r#text) m#rows }, \
+          setNum r -> { m with rows = Tab.setAt r#at (inject [Tab.Cell] cnum r#num) m#rows }, \
+          removeRow i -> { m with rows = Tab.removeAt i m#rows }, \
+          addText u -> { m with rows = Tab.app [Tab.Cell] m#rows [| inject [Tab.Cell] ctext \"\" |] }, \
+          addNum u -> { m with rows = Tab.app [Tab.Cell] m#rows [| inject [Tab.Cell] cnum 0 |] }, \
+          reset u -> { m with rows = Tab.blank 3 } \
+        }");
+  (* the cell's variant still decides which WIDGET it gets — `case` in a view — but
+     the handler now names an action instead of computing a model *)
   ignore
     (define_raw "Tab.cellView"
-       "\\m: Tab.Model. \\k: Int. \\x: Tab.Cell. \
+       "\\k: Int. \\x: Tab.Cell. \
         case x of { \
-          ctext s -> Ui.field [Tab.Model] s \
-            (\\ns: Str. { m with rows = Tab.setAt k (inject [Tab.Cell] ctext ns) m#rows }), \
-          cnum n -> Ui.slider [Tab.Model] n \
-            (\\nn: Int. { m with rows = Tab.setAt k (inject [Tab.Cell] cnum nn) m#rows }) \
+          ctext s -> Ui.field [Tab.Action] s \
+            (\\ns: Str. inject [Tab.Action] setText { at = k, text = ns }), \
+          cnum n -> Ui.slider [Tab.Action] n \
+            (\\nn: Int. inject [Tab.Action] setNum { at = k, num = nn }) \
         }");
   ignore
     (define_raw "Tab.rowView"
-       "\\m: Tab.Model. \\k: Int. \\x: Tab.Cell. \
-        Ui.row [Tab.Model] [| Tab.cellView m k x, \
-          Ui.button [Tab.Model] \"x\" \
-            (\\b: Bool. { m with rows = Tab.removeAt k m#rows }) |]");
+       "\\k: Int. \\x: Tab.Cell. \
+        Ui.row [Tab.Action] [| Tab.cellView k x, \
+          Ui.button [Tab.Action] \"x\" \
+            (\\u: {}. inject [Tab.Action] removeRow k) |]");
   ignore
     (define_raw "Tab.views"
        "\\m: Tab.Model. \
-        (fold m#rows (\\k: Int. nil [Ui[Tab.Model]]) \
-          (\\x: Tab.Cell. \\acc: Int -> List Ui[Tab.Model]. \\k: Int. \
-             cons (Tab.rowView m k x) (acc (k + 1)))) 0");
+        (fold m#rows (\\k: Int. nil [Ui[Tab.Action]]) \
+          (\\x: Tab.Cell. \\acc: Int -> List Ui[Tab.Action]. \\k: Int. \
+             cons (Tab.rowView k x) (acc (k + 1)))) 0");
+  (* no model parameter at all — the controls are the same three buttons whatever
+     the table contains *)
   ignore
     (define_raw "Tab.controls"
-       "\\m: Tab.Model. \
-        Ui.row [Tab.Model] [| \
-          Ui.button [Tab.Model] \"+ text\" \
-            (\\b: Bool. { m with rows = Tab.app [Tab.Cell] m#rows [| inject [Tab.Cell] ctext \"\" |] }), \
-          Ui.button [Tab.Model] \"+ num\" \
-            (\\b: Bool. { m with rows = Tab.app [Tab.Cell] m#rows [| inject [Tab.Cell] cnum 0 |] }), \
-          Ui.button [Tab.Model] \"reset\" (\\b: Bool. { m with rows = Tab.blank 3 }) |]");
+       "Ui.row [Tab.Action] [| \
+          Ui.button [Tab.Action] \"+ text\" (\\u: {}. inject [Tab.Action] addText {}), \
+          Ui.button [Tab.Action] \"+ num\" (\\u: {}. inject [Tab.Action] addNum {}), \
+          Ui.button [Tab.Action] \"reset\" (\\u: {}. inject [Tab.Action] reset {}) |]");
   ignore
     (define_raw "Tab.view"
        "\\m: Tab.Model. \
-        Ui.col [Tab.Model] (Tab.app [Ui[Tab.Model]] (Tab.views m) [| Tab.controls m |])");
+        Ui.col [Tab.Action] (Tab.app [Ui[Tab.Action]] (Tab.views m) [| Tab.controls |])");
   provider "Tab.editor"
-    ("sig { type model = Tab.Model, init: model, view: model -> Ui[model], "
+    ("sig { type model = Tab.Model, type action = Tab.Action, init: model, "
+     ^ "view: model -> Ui[action], update: action -> model -> model, "
      ^ "expand: model -> List Tab.Cell, absorb: List Tab.Cell -> model }")
-    ("struct { type model = Tab.Model, init = { rows = Tab.blank 2 }, "
-     ^ "view = Tab.view, expand = \\m: Tab.Model. m#rows, "
+    ("struct { type model = Tab.Model, type action = Tab.Action, "
+     ^ "init = { rows = Tab.blank 2 }, view = Tab.view, update = Tab.update, "
+     ^ "expand = \\m: Tab.Model. m#rows, "
      ^ "absorb = \\cs: List Tab.Cell. { rows = cs } }");
   ignore (define_raw "Tab.demo" "Tab.blank 2");
   test_str "Table.Tests.blank_generates"

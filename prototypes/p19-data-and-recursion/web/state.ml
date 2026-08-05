@@ -135,6 +135,14 @@ type action =
   | Load_into_editor of string  (* dump a definition's source into the work area *)
   | Open_editor of { provider : string; target : string option }
   | Set_editor_model of string
+  (* p19/MVU: a stored ACTION, to be folded into whatever the session's model is
+     when this action is applied. It cannot be folded in the DOM handler: the widget
+     tree closes over the model as of its render, so two events between two renders
+     would fold both into the same stale model and lose one. Folding here — inside
+     the state update, where the model is the state's — is what makes `update`
+     worth having. Only a hash crosses this boundary, so the invariant that the
+     Bonsai model never holds an arbor closure survives. *)
+  | Apply_editor_action of string
   | Set_editor_name of string
   | Commit_editor
   | Close_editor

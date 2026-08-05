@@ -311,7 +311,10 @@ let rec to_string =
       | Some(n) => n ++ " = " ++ to_string(~label_name, fv)
       | None => to_string(~label_name, fv)
       };
-    "{ " ++ String.concat(", ", List.map(field, sorted)) ++ " }";
+    /* the empty record is unit; `{}` reads better than `{  }` and matches the
+       surface literal */
+    sorted == []
+      ? "{}" : "{ " ++ String.concat(", ", List.map(field, sorted)) ++ " }";
   }
 and list_to_string =
     (~label_name: Hash.t => option(string)=_ => None, v: value): string =>

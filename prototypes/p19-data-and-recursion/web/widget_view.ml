@@ -27,10 +27,25 @@ open P19_substrate
 
 let slider_max = 255
 
-let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
-    (v : Eval.value) : Vdom.Node.t =
+(* An interaction stores what the handler produced — an action for an MVU provider,
+   a model for a replace-style one — and hands the HASH to the interface, which folds
+   it in its own state step. Deliberately not folded here: this tree closed over the
+   model when it was rendered, so folding here would use a snapshot and two events
+   between two renders would lose one. (Two clicks in one tick added one row, before
+   this was moved.) *)
+let rec render ~(s : Substrate.t) ~(p : Rich_editor.provider)
+    ~(inject : State.action -> unit Vdom.Effect.t) (v : Eval.value) : Vdom.Node.t =
   let note cls txt =
     Vdom.Node.div ~attrs:[ Vdom.Attr.class_ cls ] [ Vdom.Node.text txt ]
+  in
+  let step handler args =
+    match Rich_editor.interact s.store ~handler ~args with
+    | Error _ -> Vdom.Effect.Ignore
+    | Ok h ->
+        inject
+          (match p.Rich_editor.mvu with
+           | Some _ -> State.Apply_editor_action h
+           | None -> State.Set_editor_model h)
   in
   match Ui_vocab.decode ~ns:s.ns v with
   | Error e -> note "w-unknown" ("not a widget: " ^ e)
@@ -48,11 +63,7 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
                 Vdom.Attr.on_input (fun _ txt ->
                     match Int.of_string_opt (String.strip txt) with
                     | None -> Vdom.Effect.Ignore
-                    | Some n -> (
-                        (* the handler is the provider's own `Int -> model` *)
-                        match Rich_editor.step s.store ~handler ~arg:n with
-                        | Ok mh -> inject (State.Set_editor_model mh)
-                        | Error _ -> Vdom.Effect.Ignore));
+                    | Some n -> step handler [ Eval.VInt n ]);
               ]
             ();
           Vdom.Node.span
@@ -69,10 +80,7 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
             Vdom.Attr.create "autocomplete" "off";
             Vdom.Attr.create "spellcheck" "false";
             Vdom.Attr.value_prop cur;
-            Vdom.Attr.on_input (fun _ txt ->
-                match Rich_editor.step_str s.store ~handler ~arg:txt with
-                | Ok mh -> inject (State.Set_editor_model mh)
-                | Error _ -> Vdom.Effect.Ignore);
+            Vdom.Attr.on_input (fun _ txt -> step handler [ Eval.VStr txt ]);
           ]
         ()
   | Ok (Ui_vocab.Button (label, handler)) ->
@@ -80,11 +88,9 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
         ~attrs:
           [
             Vdom.Attr.class_ "w-button";
-            Vdom.Attr.on_click (fun _ ->
-                (* the Bool is vestigial; a button carries no data *)
-                match Rich_editor.step_bool s.store ~handler ~arg:true with
-                | Ok mh -> inject (State.Set_editor_model mh)
-                | Error _ -> Vdom.Effect.Ignore);
+            (* a button carries no data, so its handler takes unit — the empty
+               record, which is what `{}` means here *)
+            Vdom.Attr.on_click (fun _ -> step handler [ Eval.VRecord [] ]);
           ]
         [ Vdom.Node.text label ]
   | Ok (Ui_vocab.Toggle (cur, handler)) ->
@@ -95,10 +101,7 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
             ~attrs:
               [
                 Vdom.Attr.classes [ "btn-mini"; (if cur then "btn-open-on" else "") ];
-                Vdom.Attr.on_click (fun _ ->
-                    match Rich_editor.step_bool s.store ~handler ~arg:(not cur) with
-                    | Ok mh -> inject (State.Set_editor_model mh)
-                    | Error _ -> Vdom.Effect.Ignore);
+                Vdom.Attr.on_click (fun _ -> step handler [ Eval.VBool (not cur) ]);
               ]
             [ Vdom.Node.text (if cur then "on" else "off") ];
         ]
@@ -136,10 +139,8 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
       let set e =
         match from_event e with
         | None -> Vdom.Effect.Ignore
-        | Some (nx, ny) -> (
-            match Rich_editor.step2 s.store ~handler ~x:nx ~y:ny with
-            | Ok mh -> inject (State.Set_editor_model mh)
-            | Error _ -> Vdom.Effect.Ignore)
+        (* curried: one gesture, two arguments, one new model *)
+        | Some (nx, ny) -> step handler [ Eval.VInt nx; Eval.VInt ny ]
       in
       Vdom.Node.div
         ~attrs:
@@ -165,11 +166,11 @@ let rec render ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect.t)
   | Ok (Ui_vocab.Row kids) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-row" ]
-        (List.map kids ~f:(render ~s ~inject))
+        (List.map kids ~f:(render ~s ~p ~inject))
   | Ok (Ui_vocab.Col kids) ->
       Vdom.Node.div
         ~attrs:[ Vdom.Attr.class_ "w-col" ]
-        (List.map kids ~f:(render ~s ~inject))
+        (List.map kids ~f:(render ~s ~p ~inject))
   (* A tag this renderer has never heard of: the vocabulary was extended in the
      store and the browser has not caught up. Naming it is the useful thing to
      do — the definition is legitimate, and this is the exact seam where the
@@ -206,7 +207,7 @@ let session_block ~(s : Substrate.t) ~(inject : State.action -> unit Vdom.Effect
               | Error e -> "(" ^ e ^ ")"
             in
             [
-              render ~s ~inject w;
+              render ~s ~p ~inject w;
               note ("model: " ^ value);
               note ("expands to: " ^ expansion);
             ])

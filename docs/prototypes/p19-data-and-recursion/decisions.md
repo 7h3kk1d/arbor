@@ -216,3 +216,82 @@ notation at the root of a body print; there is a regression test.
 forgets" was too strong. Notation is forgotten only if you decline to address it;
 what content addressing genuinely forgets is the *names* — of the synonym and of its
 parameters — which is the same thing it forgets everywhere else.
+
+## 2026-08-05 — Unit is the empty record
+
+**Decision.** `{}` is a type and a value, added as two parser productions. No new
+`Tnode`, no new `Node`, no tag, no checker rule, no evaluator case. The bootstrap
+binds the name `Unit`, so every empty record prints as `Unit`.
+
+**Why.** A record's fields are labels; a record with no labels carries no
+information and has exactly one value. Unit is therefore already in the type
+language and only the grammar was refusing to write it — `ty_field_list` and
+`lit_field_list` both required at least one field. `\x: {}` and `\x: Unit` resolve to
+the same hash, because `Unit` is a name for `Record([])` and nothing else.
+
+**What it unblocked.** `Ui.button`'s handler becomes `{} -> m` instead of the
+vestigial `Bool -> m` invoked with `true`, and — the reason it mattered now — half of
+a realistic action type carries no payload (`addText`, `addNum`, `reset`). A `Bool`
+in each of those would have been the wart repeated six times.
+
+**Rejected.** A primitive `Tnode.Unit` with its own tag: eight files of traversal
+cases for a type the label sort already gives us. Recorded because the cheap answer
+was only visible after p16 made fields labels.
+
+## 2026-08-05 — MVU is optional, and replace is its degenerate case
+
+**Decision.** A provider may declare two more sig components:
+
+    type action = A,  view: model -> Ui[action],  update: action -> model -> model
+
+A provider without them is unchanged in meaning, because it is the SAME protocol
+with `action = model` and `update = \a. \m. a` — which is exactly what "a handler
+returns the new model" says. `Rich_editor.provider` gains `mvu: option(mvu)`; the
+five existing editors are untouched and `Tab.editor` is ported.
+
+**Why the vocabulary needed no change.** `Ui[m]` is parametric in what its handlers
+RETURN, not in "the model". `Ui[Action]` was already well-typed, and `Ui.map` is
+Elm's `Html.map`, which maps *messages* — p19 had simply been instantiating it at
+the model type. The MVU shape was latent in the vocabulary from the start.
+
+**Why it was blocked until now.** p18 listed this under "entangled with adding
+variants": an action type is a variant, and there were no sum types to write one
+with. p19's variants paid for it.
+
+**Why `action` is manifest.** `update : action -> model -> model` mentions it in the
+domain, so avoidance would refuse to project `update` out of a sealed module if it
+were opaque — the same argument that forced `model` manifest, minus the
+serializability half (actions are consumed immediately, never stored).
+
+**The finding, which is not the one expected.** MVU's advertised benefit is that a
+handler stops rebuilding the whole model. The real one is about WHERE the fold
+happens, and it was found by clicking twice quickly in the browser rather than by
+reasoning.
+
+A replace-style handler closes over the model as of its render, so it is a constant
+function of the current model and two interactions against one rendered widget
+cannot compose — the second silently wins. Actions remove that from the *handler*.
+But folding the action inside the DOM handler reintroduces it one level up, because
+the widget tree also closed over the model when it was rendered: three `+ num`
+clicks in one tick added **one** row. Storing the action and folding it in the
+interface's own state-update step — where the current model is whatever the state
+says — fixes it: three clicks in one tick now add three rows.
+
+So the division of labour is the point. **The substrate supplies `update`; the
+interface owns the fold.** An interface that applies `update` anywhere a render-time
+value is in scope has not actually gained anything. `Rich_editor` reflects this by
+exposing `interact` (apply handler, store what came out) and `fold_action` (fold one
+stored action into a model) separately, with `step` as the convenience composition
+for callers that hold the current model already — tests, a REPL, any
+non-incremental interface.
+
+**Also visible in the ported editor.** `Tab.cellView`, `Tab.rowView` and
+`Tab.controls` stopped taking the model — `Tab.controls` is now a *constant* — because
+a view that emits actions needs only the data it draws. That is the same reason
+composition gets simpler: `Ui.map [inner] [outer] Wrap` instead of a model rebuild
+capturing the outer model.
+
+**Cost, stated.** Six actions cost a variant declaration plus a six-arm `update`, and
+every action construction carries `inject [Tab.Action] …` because there is no
+inference. Whether that trade is right for a three-slider editor is exactly why the
+pair is optional rather than required.

@@ -50,6 +50,13 @@ evaluates, and maps through `Ui.map` before any interface has heard of it.
   exists, since the interface evaluates on every keystroke.
 - **`{ e with x = v }`** record update, pure sugar resolved into a `Let` plus a
   full literal, so it is hash-identical to writing the literal by hand.
+- **`{}` — unit as the empty record.** Two parser productions, no node and no rule: a
+  record's fields are labels, so a record with none has exactly one value. The name
+  `Unit` is an ordinary binding for it.
+- **Optional MVU.** A provider may declare `type action = A` and
+  `update: action -> model -> model`, with `view: model -> Ui[action]`. Without them
+  it means what it did before — the same protocol with `action = model` and
+  `update = \a. \m. a`.
 - **Parameterized type synonyms** (`type Ui[m] = …`, REPL `:type Ui[m] = …`, or a
   bracketed name in the web type form) — a fourth **definition sort**, holding an
   arity plus a body whose free type variables are its parameters. It has a hash, so
@@ -79,6 +86,38 @@ lists have only `fold` and no destructuring, so indexed rebuild folds into a
 `Tab.app` is one System-F append used at both `List Tab.Cell` and
 `List Ui[Tab.Model]`, which is System-F earning its keep rather than decorating a
 demo.
+
+### MVU, and where the fold has to happen
+
+`Tab.editor` takes an `update` rather than replacing the model from each handler:
+
+```
+Tab.Action = variant { setText: { at: Int, text: Str }, setNum: { at: Int, num: Int },
+                       removeRow: Int, addText: {}, addNum: {}, reset: {} }
+Tab.update : Tab.Action -> Tab.Model -> Tab.Model
+view       : model -> Ui[action]
+```
+
+The vocabulary needed no change, because `Ui[m]` is parametric in what handlers
+*return*: `Ui[Action]` was already well-typed, and `Ui.map` is Elm's `Html.map`, which
+maps messages. The MVU shape was latent in it all along.
+
+The reason to bother turned out not to be the advertised one. A replace-style handler
+closes over the model as of its render, so it is a *constant function* of the current
+model and two interactions against one rendered widget cannot compose. Actions remove
+that from the handler — but folding an action inside the DOM handler puts it back one
+level up, because the widget tree also closed over the model when it rendered: three
+`+ num` clicks in one tick added **one** row. Storing the action and folding it in the
+interface's own state step makes three clicks add three rows.
+
+**The substrate supplies `update`; the interface owns the fold.** Hence
+`Rich_editor.interact` (apply a handler, store what came out) and
+`Rich_editor.fold_action` (fold one stored action into a model) as separate steps,
+with `step` composing them for callers that already hold the current model.
+
+Visible side effect in the ported editor: `Tab.cellView`, `Tab.rowView` and
+`Tab.controls` stopped taking the model — `Tab.controls` is a *constant* now — because
+a view that emits actions needs only the data it draws.
 
 ### What the migration cost
 
@@ -296,9 +335,11 @@ Known limits (recorded in the scope doc):
   hidden type in its *domain*, so avoidance blocks projecting it out of a sealed
   module; and no ordinary term inhabits an opaque type, so a model could not be
   stored. Width subtyping carries the hiding instead.
-- **p18: every handler rebuilds the whole model** (no `Action`/`update`). p19's
-  `{ m with x = v }` makes that bearable — the table editor's handlers use it —
-  but there is still no update function and no action sum.
+- **p19: MVU is available, and only `Tab.editor` uses it.** The five `Paint`/`Geom`
+  editors stay replace-style. That is the honest state of the experiment: six actions
+  cost a variant declaration plus a six-arm `update`, and for three sliders over a
+  colour it is not obviously worth it. What MVU buys is not handler tidiness but
+  *composability* — see below.
 - **p18: a `Seal`'s source does not round-trip.** "Open in editor" pretty-prints
   a definition for text editing, and every ordinary form re-parses to the *same
   hash* — but a `Seal` has no surface syntax, so the work area reports a parse

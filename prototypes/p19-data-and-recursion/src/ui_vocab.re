@@ -52,7 +52,7 @@ let uif_decl = {|type UiF[m, w] = variant {
   uslider: { at: Int, on: Int -> m },
   utoggle: { at: Bool, on: Bool -> m },
   ufield: { at: Str, on: Str -> m },
-  ubutton: { text: Str, on: Bool -> m },
+  ubutton: { text: Str, on: {} -> m },
   upad: { x: Int, y: Int, on: Int -> Int -> m },
   uswatch: { r: Int, g: Int, b: Int },
   ulabel: Str,
@@ -87,10 +87,14 @@ let constructors: list((string, string, string)) = [
     {|/\m. \at: Str. \on: Str -> m.
         fold [Ui[m]] (inject [UiF[m, Ui[m]]] ufield { at = at, on = on })|},
   ),
+  /* the handler is `{} -> m`: a button carries no data, and `{}` — the empty
+     record — is the unit type here, since a record's fields are labels and a record
+     with none of them has exactly one value. p18 and early p19 used a vestigial
+     `Bool` because there was no such type to write. */
   (
     "Ui.button",
-    "forall m. Str -> (Bool -> m) -> Ui[m]",
-    {|/\m. \text: Str. \on: Bool -> m.
+    "forall m. Str -> ({} -> m) -> Ui[m]",
+    {|/\m. \text: Str. \on: {} -> m.
         fold [Ui[m]] (inject [UiF[m, Ui[m]]] ubutton { text = text, on = on })|},
   ),
   /* the pad's handler stays curried: one drag gesture, one new model */
@@ -143,7 +147,7 @@ let constructors: list((string, string, string)) = [
             uslider q -> Ui.slider [b] q#at (\n: Int. f (q#on n)),
             utoggle q -> Ui.toggle [b] q#at (\v: Bool. f (q#on v)),
             ufield q -> Ui.field [b] q#at (\s: Str. f (q#on s)),
-            ubutton q -> Ui.button [b] q#text (\v: Bool. f (q#on v)),
+            ubutton q -> Ui.button [b] q#text (\v: {}. f (q#on v)),
             upad q -> Ui.pad [b] q#x q#y (\i: Int. \j: Int. f (q#on i j)),
             uswatch q -> Ui.swatch [b] q#r q#g q#b,
             ulabel s -> Ui.label [b] s,
@@ -257,7 +261,7 @@ type node =
   | Slider(int, Eval.value) /* current, handler : Int -> m */
   | Toggle(bool, Eval.value) /* handler : Bool -> m */
   | Field(string, Eval.value) /* handler : Str -> m */
-  | Button(string, Eval.value) /* handler : Bool -> m, applied with true */
+  | Button(string, Eval.value) /* handler : {} -> m, applied with unit */
   | Pad(int, int, Eval.value) /* handler : Int -> Int -> m, curried */
   | Swatch(int, int, int)
   | Label(string)
@@ -352,7 +356,7 @@ let decode = (~ns: Namespace.t, v: Eval.value): result(node, string) => {
     | ("ubutton", _) =>
       switch (str_f(fs, "text"), field(fs, ~ns, "on")) {
       | (Some(s), Some(h)) => Ok(Button(s, h))
-      | _ => Error("ubutton: expected { text: Str, on: Bool -> m }")
+      | _ => Error("ubutton: expected { text: Str, on: {} -> m }")
       }
     | ("upad", _) =>
       switch (int_f(fs, "x"), int_f(fs, "y"), field(fs, ~ns, "on")) {
