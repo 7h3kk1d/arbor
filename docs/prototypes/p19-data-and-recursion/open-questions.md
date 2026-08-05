@@ -17,6 +17,58 @@ What remains open from it: parameter names are now dropped and regenerated, so
 lights, and still worth watching for whether declaration text wants a place to live
 (the same question p9 raised about comments and p18 about source formatting).
 
+## Splices, and whether they really need holes
+
+The next thing wanted from the JSON editor is a **splice**: a node whose value is a
+*client sub-expression* rather than a literal — `{ "total": <2 + 2> }` — evaluated live
+inside the editor. p18 filed this as needing holes, and holes are what this line
+dropped at p12. The tree editor makes it worth re-examining, because it may be much
+cheaper here than that framing suggests.
+
+In Hazel a splice needs a hole because the expansion is a *term with a gap* and the
+client expression fills the gap. In a content-addressed store the enclosing term does
+not need a gap: it can `Ref` another definition. So a splice could be
+
+    jexpr: <a reference to a definition of type Json>
+
+and the committed expansion contains `Ref(h)` at that position. Liveness of the splice
+is then just evaluating that definition, which already works, and "editing the splice"
+is opening an editor on it — a nested session, which is an interface concern rather
+than a term one.
+
+What is actually missing is **quotation in its minimal form**: a value that *names* a
+definition without dereferencing it. `Node.Ref(h)` exists and type-checks
+(`type_of_ref`), but evaluating it dereferences, so a model cannot hold a reference —
+and a model is a value. That suggests one small addition: a type constructor and a value
+form for a quoted reference (`Quoted T` / `VRef(h)`), with `Reify` mapping `VRef(h)` to
+`Ref(h)`. Note the shape is the same as the previous three fixes: a value carrying what
+its term form needs.
+
+Open sub-questions if that route is taken: does the checker need `Quoted T` to be
+covariant in any sense; what happens when the referenced definition is *rebound* (the
+splice follows the hash, so nothing dangles — which is the p18 editor-versioning answer
+again); and whether a *hole* is still wanted for the case where the client expression
+does not exist yet, or whether "a reference to a definition that is itself an editor's
+output" covers it.
+
+## Where does editor-only state live?
+
+Every model so far is exactly the document. A tree editor wants a **selection** or a
+collapsed/expanded set, which is state the editor needs and `expand` should drop —
+`model = { doc: Json, focus: List Int }` with `expand = \m. m#doc`. Nothing blocks it;
+what is missing is any way for the vocabulary to *show* focus, since it has no styling
+at all. So the honest question is whether selection is a widget-vocabulary concern (a
+`uselected` wrapper?), a host concern (the renderer highlights whatever the model says),
+or a sign that the vocabulary needs attributes.
+
+## The retype bar is noisy, and that is a view problem
+
+Every JSON node renders six retype buttons, always. It reads as clutter, and the fix is
+not in the substrate or the renderer — it is in `Json.retype` and `Json.view`, which are
+stored definitions the user can edit. That is the migration paying off in an unglamorous
+way: the *taste* of the interface is now user-editable, and the ugliness is attributable
+to the view rather than to the host.
+
 ## Can notation be recovered from a stored type without a memo?
 
 `Pretty.ty` folds `Ui[Colour]` back from `Namespace.expansions`, which only knows
@@ -53,6 +105,12 @@ small fixed *graphics* vocabulary. Whether that is a better place for the line t
 sit is a real question, not a rhetorical one.
 
 ## Does the fold-into-a-function idiom mean lists need destructuring?
+
+Sharpened by the JSON editor, which needed `updAt` (rebuild element i by applying a
+function) as well as `setAt`/`dropAt`, and defined all three *again* because there is no
+library layer — both editors have their own copies. Two editors is where the absence of
+a place to put shared definitions stops being theoretical.
+
 
 `Tab.setAt` and `Tab.removeAt` fold into a function of the index and apply it to
 `0`, because `fold` is the only list eliminator. It works, it is even elegant, and

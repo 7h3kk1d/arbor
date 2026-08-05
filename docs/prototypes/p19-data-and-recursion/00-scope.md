@@ -50,6 +50,11 @@ Added:
 - **`{}` — unit as the empty record** (two parser productions; the bootstrap binds
   `Unit`). A record's fields are labels, so a record with none has exactly one value;
   no node, tag, or rule was needed. `Ui.button`'s handler is `{} -> m`.
+- **`Eval.VFold(mu, v)` and `Eval.VNil(elem)`** — the isorecursive coercions stop
+  being erased and the empty list keeps its element type, because `Reify` needs both.
+  See finding 12.
+- **The JSON tree editor** (`src/demo_editors.ml`) — a recursive model, a recursive
+  action type, and paths built by `Ui.map`. See finding 13.
 - **Optional MVU** — a provider may add `type action = A` and
   `update: action -> model -> model`, with `view: model -> Ui[action]`. Absent, a
   provider means what it did before, because that is the same protocol with
@@ -215,7 +220,36 @@ why `Rich_editor` exposes `interact` and `fold_action` separately instead of one
 data it draws: `Tab.cellView`, `Tab.rowView` and `Tab.controls` stopped taking the
 model, and `Tab.controls` became a constant.
 
-**11. The table editor's load-bearing trick is a fold into a function.** Lists have
+**12. Reification is part of the semantics, so values carry what terms need.** Two
+failures, one shape, both found by the first editor with a *recursive model*. A `Json`
+document evaluated to the same value as its unrolling, so reify emitted the unrolling
+and every nested position typed `Json` rejected it. And `setObj` produces an empty
+object, which could not be stored at all because `Node.Nil` needs an element type that
+`VNil` had discarded — visible in the browser as a retype button that silently did
+nothing.
+
+Both were fixed by carrying the type in the value, which `VInject` had already
+established as the pattern. The generalization is the useful part: **"what does the
+evaluator erase?" is not only a performance question here**, because an interaction's
+result must become a stored definition. `Lam`'s annotation and `TyLam` stay erased —
+reify refuses closures anyway, and no model is polymorphic — but that is now a stated
+position rather than an accident.
+
+**13. A recursive action type IS a path.** The table editor addresses a cell with one
+index; a tree needs a path, and `Json.Act = mu a. variant { …, into: { at: Int, sub: a } }`
+gets one with no path machinery. A parent maps its child's actions through
+`Json.aInto k`, and `Ui.map` composes those wraps as the tree nests — so a widget three
+levels down emits `into{2, into{0, setStr "x"}}` without any node knowing its own
+position. This is the first thing here that needs recursion on both sides at once: the
+model (`Mu`), the action type (`Mu`), the view (`fix`) and the update (`fix`).
+
+Two smaller notes. `Json.onArr`/`Json.onObj` compose (`onObj f (onArr g j)` rewrites
+whichever container `j` is), which keeps the exhaustive six-arm `case` in two places
+instead of six — the nearest thing to a traversal combinator the language can express.
+And both editors independently defined `snoc`/`updAt`/`dropAt`: there is no library
+layer, and two editors is where that begins to hurt.
+
+**14. The table editor's load-bearing trick is a fold into a function.** Lists have
 only `fold` and no destructuring, so an *indexed* rebuild folds into a function of
 the index and applies it to `0`:
 

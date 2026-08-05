@@ -10,14 +10,30 @@ type value =
   | VStr(string)
   | VPair(value, value)
   | VClosure(list(value), Node.t) /* captured env, lambda body */
-  | VNil
+  /* p19: the empty list carries its element type, for the same reason `VInject`
+     carries its variant type and `VFold` its Mu: reification is part of the
+     semantics here, and `Node.Nil` needs an element type that no value could
+     otherwise supply. Found by the JSON tree editor, whose `setObj` action produces
+     an empty object and could not be stored. */
+  | VNil(Hash.t)
   | VCons(value, value)
   | VRecord(list((Hash.t, value))) /* (label-hash, field value) */
   /* (variant type, tag label, payload). The type is carried so a model holding a
      variant can be reified back into a term — `Inject` needs its variant type,
      and the value is the only thing reify has. The alternative is a
      type-directed reify, which would thread an expected type everywhere. */
-  | VInject(Hash.t, Hash.t, value);
+  | VInject(Hash.t, Hash.t, value)
+  /* p19: a folded value — `fold [mu t. B] e`, carrying its Mu type.
+     The coercions were erased at first (`fold`/`unfold` both evaluated to their
+     argument), which is sound and cost nothing until a rich editor's MODEL became
+     recursive. `Reify` then could not put the `fold` back: the value of a `Json`
+     document is indistinguishable from the value of its unrolling, so reify emitted
+     the unrolled term and every nested position — where a `List Json`'s element type
+     says `Json` — failed to type-check.
+     Carrying the Mu type is the same courtesy `VInject` already pays `Variant`, and
+     for the same reason: a value carries just enough type to be turned back into a
+     term. `unfold` strips it; everything else treats it as transparent. */
+  | VFold(Hash.t, value);
 /* p18's `VWidget` and its host-side `widget` tree are gone in p19. A GUI is now
    an ordinary value of an ordinary stored datatype — a `VInject` of a `VRecord`
    whose handler fields are `VClosure`s — so the evaluator has no widget case and
@@ -76,10 +92,15 @@ let rec value_eq = (a: value, b: value): bool =>
   | (VBool(x), VBool(y)) => x == y
   | (VStr(x), VStr(y)) => String.equal(x, y)
   | (VPair(a1, a2), VPair(b1, b2)) => value_eq(a1, b1) && value_eq(a2, b2)
-  | (VNil, VNil) => true
+  /* the element type is determined by the type, not the value: two empty lists are
+     equal, and the checker has already required the sides to agree */
+  | (VNil(_), VNil(_)) => true
   | (VCons(h1, t1), VCons(h2, t2)) => value_eq(h1, h2) && value_eq(t1, t2)
   | (VInject(_, l1, p1), VInject(_, l2, p2)) =>
     Hash.equal(l1, l2) && value_eq(p1, p2)
+  /* the fold is a coercion, not data: two documents are equal when their unrollings
+     are, and the Mu type is determined by the type, not by the value */
+  | (VFold(_, a'), VFold(_, b')) => value_eq(a', b')
   | (VRecord(f1), VRecord(f2)) =>
     let sort = List.sort(((l1, _), (l2, _)) => String.compare(l1, l2));
     let (s1, s2) = (sort(f1), sort(f2));
@@ -154,23 +175,29 @@ let rec eval = (~fuel: budget, st: Store.t, env: list(value), node: Node.t): val
     /* at runtime, a scoped open is just a let-binding of the module value */
     let v = eval(~fuel, st, env, scrut);
     eval(~fuel, st, [v, ...env], body);
-  | Node.Nil(_) => VNil
+  | Node.Nil(elem) => VNil(elem)
   | Node.Cons(h, t) => VCons(eval(~fuel, st, env, h), eval(~fuel, st, env, t))
   | Node.Fold(lst, z, f) =>
     let fv = eval(~fuel, st, env, f);
     let zv = eval(~fuel, st, env, z);
     let rec go = l =>
       switch (l) {
-      | VNil => zv
+      | VNil(_) => zv
       | VCons(hd, tl) => apply(~fuel, st, apply(~fuel, st, fv, hd), go(tl))
       | _ => raise(Stuck("fold: not a list"))
       };
     go(eval(~fuel, st, env, lst));
   | Node.Record_lit(fields) =>
     VRecord(List.map(((l, v)) => (l, eval(~fuel, st, env, v)), fields))
-  /* the isorecursive coercions erase: a folded value IS its unrolled value */
-  | Node.Fold_mu(_, e) => eval(~fuel, st, env, e)
-  | Node.Unfold_mu(e) => eval(~fuel, st, env, e)
+  /* the isorecursive coercions: `fold` wraps (so the value can be reified back into
+     a term), `unfold` strips. They are still erased as far as *computation* goes —
+     nothing inspects a VFold except `unfold` — but they are no longer invisible. */
+  | Node.Fold_mu(mu, e) => VFold(mu, eval(~fuel, st, env, e))
+  | Node.Unfold_mu(e) =>
+    switch (eval(~fuel, st, env, e)) {
+    | VFold(_, v) => v
+    | _ => raise(Stuck("unfold: not a folded value"))
+    }
   /* `fix f. body` — the recursive occurrence is bound to the very value being
      computed, so we tie the knot directly: the closure's captured environment
      contains that same closure. OCaml permits this because both `VClosure` and
@@ -293,8 +320,10 @@ let rec to_string =
   | VPair(a, b) =>
     "(" ++ to_string(~label_name, a) ++ ", " ++ to_string(~label_name, b) ++ ")"
   | VClosure(_, _) => "<closure>"
-  | VNil => "[]"
+  | VNil(_) => "[]"
   | VCons(_, _) => "[" ++ list_to_string(~label_name, v) ++ "]"
+  /* transparent: a reader wants the document, not the coercions around it */
+  | VFold(_, v) => to_string(~label_name, v)
   | VInject(_, tag, payload) =>
     let tag_s =
       switch (label_name(tag)) {
@@ -319,8 +348,8 @@ let rec to_string =
 and list_to_string =
     (~label_name: Hash.t => option(string)=_ => None, v: value): string =>
   switch (v) {
-  | VNil => ""
-  | VCons(h, VNil) => to_string(~label_name, h)
+  | VNil(_) => ""
+  | VCons(h, VNil(_)) => to_string(~label_name, h)
   | VCons(h, t) =>
     to_string(~label_name, h) ++ ", " ++ list_to_string(~label_name, t)
   | other => to_string(~label_name, other)

@@ -119,6 +119,29 @@ Visible side effect in the ported editor: `Tab.cellView`, `Tab.rowView` and
 `Tab.controls` stopped taking the model — `Tab.controls` is a *constant* now — because
 a view that emits actions needs only the data it draws.
 
+### The JSON tree editor
+
+The sixth editor, and the first with a **recursive model**. A tree has to address a node
+by a *path*, and the way to get one without inventing path machinery is to make the
+action type recursive too:
+
+```
+Json     = mu j. Json.NodeF[j]     -- null | bool | num | str | array | object
+Json.Act = mu a. Json.ActF[a]      -- …, into: { at: Int, sub: a }
+```
+
+A parent's view maps each child's actions through `Json.aInto k`, and `Ui.map` composes
+those wraps as the tree nests — so a text field three levels down emits
+`into{2, into{0, setStr "x"}}` without any node knowing where it sits. Everything
+recurses at once: the model (`mu`), the action type (`mu`), the view (`fix`) and the
+update (`fix`).
+
+It also found two places where the substrate had thrown away information that `Reify`
+needs, both fixed by carrying the type in the value (as `VInject` already did): a folded
+document was indistinguishable from its unrolling, and an empty object could not be
+stored because `Nil` needs an element type. **Reification is part of the semantics
+here**, so "what does the evaluator erase?" has consequences beyond speed.
+
 ### What the migration cost
 
 Every constructor use now carries an explicit type argument —

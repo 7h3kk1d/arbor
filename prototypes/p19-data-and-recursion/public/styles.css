@@ -226,6 +226,15 @@ body {
 
 .w-toggle { display: flex; }
 
+/* p19: nesting reads as a tree. A `col` inside another widget gets a rule down its
+   left edge, and a row containing one top-aligns — which is all the JSON editor needs
+   to show structure. Note what is NOT here: any notion of a tree. The vocabulary is
+   compositional, so depth is `col` inside `row` inside `col`, and the interface only
+   has to make that visible. */
+.w-col .w-col, .w-row .w-col { border-left: 1px solid var(--line); padding-left: 0.5rem; }
+.w-row:has(.w-col) { align-items: flex-start; }
+.w-label { color: var(--dim); font-family: var(--mono); font-size: 0.8rem; }
+
 /* a 2D drag surface: one gesture sets both coordinates */
 .w-pad {
   position: relative;
@@ -489,7 +498,10 @@ body {
 /* p19 text widgets */
 .w-label { color: var(--dim); font-size: 0.8rem; }
 .w-field {
-  flex: 1;
+  /* was `flex: 1`, which is right when a field IS the row (the table editor) and
+     wrong when it is a label beside a subtree (the JSON editor's keys). Grow, but
+     not past a readable width. */
+  flex: 0 1 16rem;
   min-width: 6rem;
   background: var(--panel);
   color: var(--fg);

@@ -2492,6 +2492,7 @@ let test_demo_editors = () => {
     "Paint.gradient",
     "Geom.pointEditor",
     "Tab.editor",
+    "Json.editor",
   ];
   List.iter(
     name => {
@@ -2654,7 +2655,7 @@ let test_mvu = () => {
     | Ok(v) =>
       let rec len = (
         fun
-        | Eval.VNil => 0
+        | Eval.VNil(_) => 0
         | Eval.VCons(_, t) => 1 + len(t)
         | _ => Alcotest.fail("rows is not a list")
       );
@@ -2719,6 +2720,144 @@ let test_mvu = () => {
     "a replace handler is a constant function of the current model",
     true,
     Hash.equal(a, b),
+  );
+};
+
+/* ---- p19: the JSON tree editor — recursion on both sides ----
+
+   The table editor's model is a list, so one index addresses a cell. A tree needs a
+   PATH, and the way to get one without inventing path machinery is to make the ACTION
+   type recursive as well:
+
+     Json.Act = mu a. variant { …, into: { at: Int, sub: a } }
+
+   A parent's view maps each child's actions through `Json.aInto k`, and `Ui.map` — a
+   stored definition since the vocabulary moved into the store — composes those wraps
+   as the tree nests. So a widget three levels down emits
+   `into{2, into{0, setStr "x"}}` without any node knowing where it sits.
+
+   The test that matters is the last one: drive a widget found by walking the RENDERED
+   tree, and check the resulting model equals applying the path action directly. That
+   is the claim "the view built the right path" rather than "the update function
+   works". */
+let test_json_tree = () => {
+  let st = Store.create();
+  let ns = Namespace.create();
+  let att = Attachment.create();
+  let ms = Mint.make_source();
+  Alcotest.(check(list(string)))(
+    "the demo seeds",
+    [],
+    Demo_editors.seed(~store=st, ~ns, ~att, ~mint_src=ms),
+  );
+  let p =
+    switch (
+      Rich_editor.inspect(st, ns, unwrap_opt(Namespace.resolve(ns, "Json.editor")))
+    ) {
+    | Some(p) => p
+    | None => Alcotest.fail("Json.editor is not a provider")
+    };
+  Alcotest.(check(bool))("it is MVU", true, p.Rich_editor.mvu != None);
+  /* a recursive MODEL: the type is a Mu, and its action type is a Mu too */
+  switch (Store.find(st, p.Rich_editor.model_ty)) {
+  | Some(Definition.Type(Tnode.Mu(_))) => ()
+  | _ => Alcotest.fail("the model type should be recursive")
+  };
+  /* the sample document: { name: "arbor", size: 3, tags: ["typed", true] } */
+  let m0 = unwrap(Rich_editor.fresh_model(st, p));
+  /* A recursive model round-trips through reify at all — which needs `fold` to be
+     visible at runtime (`Eval.VFold`). Before that it reified to its unrolling, and
+     every nested position whose type says `Json` rejected it.
+     What comes back is the same VALUE, not the same term: `Json.sample` is written as
+     a nest of constructor applications and reify emits the normal form, so the hashes
+     differ on purpose. That is the p18 property — reify recovers state, not source. */
+  let sample = unwrap_opt(Namespace.resolve(ns, "Json.sample"));
+  Alcotest.(check(bool))(
+    "a recursive model round-trips as a value",
+    true,
+    Eval.value_eq(
+      unwrap(Eval.eval_top(st, Node.Ref(m0))),
+      unwrap(Eval.eval_top(st, Node.Ref(sample))),
+    ),
+  );
+  Alcotest.(check(bool))(
+    "but not as a term: reify emits the normal form, not the source",
+    false,
+    Hash.equal(m0, sample),
+  );
+  /* the view: an object renders as a col of a header row plus one row per field */
+  let v0 = unwrap(Rich_editor.render(st, p, ~model=m0));
+  Alcotest.(check(int))(
+    "header row plus three field rows",
+    4,
+    List.length(ui_kids(ns, v0)),
+  );
+  /* field row 2 is `tags`: [ key field, mapped child view, remove button ] */
+  let tags_row = ui_nth(ns, v0, 3);
+  Alcotest.(check(int))("a field row has three parts", 3, List.length(ui_kids(ns, tags_row)));
+  /* the child view of an array: header row plus one row per element */
+  let tags_view = ui_nth(ns, tags_row, 1);
+  Alcotest.(check(int))(
+    "the array's own view has a header and two elements",
+    3,
+    List.length(ui_kids(ns, tags_view)),
+  );
+  /* THREE levels down: the string field inside tags[0]. Its handler was produced by
+     `Ui.field` and then wrapped twice by `Ui.map`, once per level. */
+  let elem0 = ui_nth(ns, ui_nth(ns, tags_view, 1), 0); /* the mapped child */
+  let str_widget = ui_nth(ns, elem0, 0);
+  let handler =
+    switch (ui(ns, str_widget)) {
+    | Ui_vocab.Field("typed", h) => h
+    | other =>
+      Alcotest.fail(
+        "expected the string field for tags[0], got "
+        ++ (
+          switch (other) {
+          | Ui_vocab.Label(t) => "label " ++ t
+          | _ => "another widget"
+          }
+        ),
+      )
+    };
+  let stepped =
+    unwrap(Rich_editor.step(st, p, ~model=m0, ~handler, ~args=[Eval.VStr("x")]));
+  /* what the path action does, applied directly */
+  let direct =
+    switch (
+      Parse.parse_expr(
+        "Json.update (Json.aInto 2 (Json.aInto 0 (Json.aStr \"x\"))) Json.sample",
+      )
+    ) {
+    | Error(m) => Alcotest.fail(m)
+    | Ok(e) =>
+      let node = unwrap(Resolver.resolve(~ctx=[], ~ns, ~st, e));
+      let v = unwrap(Eval.eval_top(st, node));
+      unwrap(Rich_editor.store_value(st, v));
+    };
+  Alcotest.(check(bool))(
+    "a widget three levels down emits the right PATH — the view built it, not us",
+    true,
+    Hash.equal(stepped, direct),
+  );
+  /* and the editor is offered on a document it did not make, through absorb */
+  let other = unwrap_opt(Namespace.resolve(ns, "Json.other"));
+  Alcotest.(check(bool))(
+    "dispatch finds it for any Json term",
+    true,
+    List.exists(
+      q => Hash.equal(q.Rich_editor.def, p.Rich_editor.def),
+      Rich_editor.compatible(st, ns, att, ~ty=unwrap_opt(Store.type_of(st, other))),
+    ),
+  );
+  let absorbed = unwrap(Rich_editor.absorb_into(st, p, ~term=other));
+  Alcotest.(check(bool))(
+    "and absorbing it preserves the document (up to normalization)",
+    true,
+    Eval.value_eq(
+      unwrap(Eval.eval_top(st, Node.Ref(absorbed))),
+      unwrap(Eval.eval_top(st, Node.Ref(other))),
+    ),
   );
 };
 
@@ -2890,6 +3029,11 @@ let () =
             "MVU: actions compose without a re-render",
             `Quick,
             test_mvu,
+          ),
+          Alcotest.test_case(
+            "the JSON tree editor: recursive model, recursive actions",
+            `Quick,
+            test_json_tree,
           ),
         ],
       ),

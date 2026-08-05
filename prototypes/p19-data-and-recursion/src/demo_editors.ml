@@ -59,6 +59,19 @@ let seed ~(store : Store.t) ~(ns : Namespace.t) ~(att : Attachment.t)
             | Error e -> fail name e; None
             | Ok h -> (try Namespace.rebind ns ~name h with _ -> ()); Some h))
   in
+  (* declare a parameterized type synonym — a definition like any other since p19,
+     so this is `define_type` with parameters *)
+  let define_syn src =
+    match Parse.parse_ty_decl src with
+    | Error e -> fail src e; None
+    | Ok (name, params, body) -> (
+        match
+          Resolver.declare_synonym ~ns ~st:store ~mint:(Some mint_src) ~name ~params
+            body
+        with
+        | Error e -> fail name e; None
+        | Ok h -> Some h)
+  in
   (* a boolean expression carrying the `test` aspect *)
   let test_str name expr_s =
     match define_str name [] "Bool" expr_s with
@@ -321,4 +334,229 @@ let seed ~(store : Store.t) ~(ns : Namespace.t) ~(att : Attachment.t)
   test_str "RichEditors.Tests.gradient_flip_reverses"
     ("(fold (Paint.stops { lo = Paint.black, hi = { r = 100, g = 0, b = 0 }, flip = true }) "
      ^ "Paint.black (\\c: Paint.Color. \\acc: Paint.Color. c))#r == 100");
+  (* ---- p19: the JSON tree editor — recursion in the MODEL ----
+
+     The table editor's model is a list, so its actions address a cell by one index.
+     A tree needs a PATH, and the way to get one without inventing path machinery is
+     to make the action type recursive too:
+
+       type Json.ActF[a] = variant { …, into: { at: Int, sub: a } }
+       Json.Act = mu a. Json.ActF[a]
+
+     Then a parent's view maps its child's actions through `Json.aInto k`, and
+     `Ui.map` — Elm's `Html.map`, a stored definition since the vocabulary moved into
+     the store — builds the path one level at a time as the tree nests. A slider three
+     levels down emits `into{0, into{2, into{1, setNum 42}}}` without any node knowing
+     where it sits. That is the whole point of this editor, and it is the first thing
+     here that needs recursion on BOTH sides of view/update.
+
+     `Json.update`'s `into` arm is the mirror image: descend by rebuilding the
+     addressed child with `upd r#sub` applied to it. Note `Json.onArr`/`Json.onObj`
+     composed — `onObj f (onArr g j)` rewrites whichever container `j` is and passes
+     the other through, which keeps the six-arm exhaustive `case` in two places
+     instead of six.
+
+     Where a SPLICE would go, when this line has holes again: one more arm on
+     `Json.NodeF` — say `jexpr`, whose payload is a client sub-expression of type
+     `Json` — plus a renderer case. The editor's shape is already right for it; what
+     is missing is quotation-as-data (a model that can name a term) and an evaluator
+     for incomplete programs. See open-questions. *)
+  ignore
+    (define_syn
+       "type Json.NodeF[j] = variant { jnull: {}, jbool: Bool, jnum: Int, \
+        jstr: Str, jarr: List j, jobj: List { key: Str, val: j } }");
+  ignore (define_type "Json" "mu j. Json.NodeF[j]");
+  ignore (define_type "Json.Field" "{ key: Str, val: Json }");
+  ignore
+    (define_syn
+       "type Json.ActF[a] = variant { setNull: {}, setBool: Bool, setNum: Int, \
+        setStr: Str, setArr: {}, setObj: {}, push: {}, remove: Int, \
+        setKey: { at: Int, key: Str }, into: { at: Int, sub: a } }");
+  ignore (define_type "Json.Act" "mu a. Json.ActF[a]");
+  (* value constructors — `fold` of `inject`, exactly as the widget vocabulary's *)
+  let jcon name body = ignore (define_raw name body) in
+  jcon "Json.null" "fold [Json] (inject [Json.NodeF[Json]] jnull {})";
+  jcon "Json.bool" "\\b: Bool. fold [Json] (inject [Json.NodeF[Json]] jbool b)";
+  jcon "Json.num" "\\n: Int. fold [Json] (inject [Json.NodeF[Json]] jnum n)";
+  jcon "Json.str" "\\s: Str. fold [Json] (inject [Json.NodeF[Json]] jstr s)";
+  jcon "Json.arr" "\\xs: List Json. fold [Json] (inject [Json.NodeF[Json]] jarr xs)";
+  jcon "Json.obj"
+    "\\fs: List Json.Field. fold [Json] (inject [Json.NodeF[Json]] jobj fs)";
+  jcon "Json.field" "\\k: Str. \\v: Json. { key = k, val = v }";
+  (* action constructors *)
+  let acon name body = ignore (define_raw name body) in
+  acon "Json.aNull" "fold [Json.Act] (inject [Json.ActF[Json.Act]] setNull {})";
+  acon "Json.aBool"
+    "\\b: Bool. fold [Json.Act] (inject [Json.ActF[Json.Act]] setBool b)";
+  acon "Json.aNum" "\\n: Int. fold [Json.Act] (inject [Json.ActF[Json.Act]] setNum n)";
+  acon "Json.aStr" "\\s: Str. fold [Json.Act] (inject [Json.ActF[Json.Act]] setStr s)";
+  acon "Json.aArr" "fold [Json.Act] (inject [Json.ActF[Json.Act]] setArr {})";
+  acon "Json.aObj" "fold [Json.Act] (inject [Json.ActF[Json.Act]] setObj {})";
+  acon "Json.aPush" "fold [Json.Act] (inject [Json.ActF[Json.Act]] push {})";
+  acon "Json.aRemove"
+    "\\i: Int. fold [Json.Act] (inject [Json.ActF[Json.Act]] remove i)";
+  acon "Json.aSetKey"
+    "\\i: Int. \\k: Str. \
+     fold [Json.Act] (inject [Json.ActF[Json.Act]] setKey { at = i, key = k })";
+  (* the one that builds a path: wrap a child's action with the child's index *)
+  acon "Json.aInto"
+    "\\i: Int. \\a: Json.Act. \
+     fold [Json.Act] (inject [Json.ActF[Json.Act]] into { at = i, sub = a })";
+  (* polymorphic list helpers. Both editors needed these and neither could share
+     them: there is no library layer, which is the honest signal that a prototype
+     with two editors in it wants one. *)
+  ignore
+    (define_raw "Json.snoc"
+       "/\\a. \\xs: List a. \\x: a. fold xs (cons x (nil [a])) \
+        (\\y: a. \\acc: List a. cons y acc)");
+  ignore
+    (define_raw "Json.updAt"
+       "/\\a. \\i: Int. \\g: a -> a. \\xs: List a. \
+        (fold xs (\\k: Int. nil [a]) \
+          (\\y: a. \\acc: Int -> List a. \\k: Int. \
+             if k == i then cons (g y) (acc (k + 1)) else cons y (acc (k + 1)))) 0");
+  ignore
+    (define_raw "Json.dropAt"
+       "/\\a. \\i: Int. \\xs: List a. \
+        (fold xs (\\k: Int. nil [a]) \
+          (\\y: a. \\acc: Int -> List a. \\k: Int. \
+             if k == i then acc (k + 1) else cons y (acc (k + 1)))) 0");
+  (* rewrite a container, pass anything else through. Composing the two is what
+     keeps `update` from needing a six-arm case per action. *)
+  ignore
+    (define_raw "Json.onArr"
+       "\\f: List Json -> List Json. \\j: Json. \
+        case unfold j of { jarr xs -> Json.arr (f xs), jnull u -> j, jbool b -> j, \
+          jnum n -> j, jstr s -> j, jobj fs -> j }");
+  ignore
+    (define_raw "Json.onObj"
+       "\\f: List Json.Field -> List Json.Field. \\j: Json. \
+        case unfold j of { jobj fs -> Json.obj (f fs), jnull u -> j, jbool b -> j, \
+          jnum n -> j, jstr s -> j, jarr xs -> j }");
+  ignore
+    (define_raw "Json.update"
+       "fix upd: Json.Act -> Json -> Json. \\a: Json.Act. \\j: Json. \
+        case unfold a of { \
+          setNull u -> Json.null, \
+          setBool b -> Json.bool b, \
+          setNum n -> Json.num n, \
+          setStr s -> Json.str s, \
+          setArr u -> Json.arr (nil [Json]), \
+          setObj u -> Json.obj (nil [Json.Field]), \
+          push u -> \
+            Json.onObj (\\fs: List Json.Field. \
+              Json.snoc [Json.Field] fs (Json.field \"key\" Json.null)) \
+              (Json.onArr (\\xs: List Json. Json.snoc [Json] xs Json.null) j), \
+          remove i -> \
+            Json.onObj (\\fs: List Json.Field. Json.dropAt [Json.Field] i fs) \
+              (Json.onArr (\\xs: List Json. Json.dropAt [Json] i xs) j), \
+          setKey r -> \
+            Json.onObj (\\fs: List Json.Field. \
+              Json.updAt [Json.Field] r#at (\\f: Json.Field. { f with key = r#key }) fs) j, \
+          into r -> \
+            Json.onObj (\\fs: List Json.Field. \
+              Json.updAt [Json.Field] r#at \
+                (\\f: Json.Field. { f with val = upd r#sub f#val }) fs) \
+              (Json.onArr (\\xs: List Json. \
+                 Json.updAt [Json] r#at (\\x: Json. upd r#sub x) xs) j) \
+        }");
+  (* the retype bar: six buttons, no model and no index — a CONSTANT widget, which
+     is what an action-emitting view makes possible *)
+  ignore
+    (define_raw "Json.retype"
+       "Ui.row [Json.Act] [| \
+          Ui.button [Json.Act] \"n\" (\\u: {}. Json.aNull), \
+          Ui.button [Json.Act] \"b\" (\\u: {}. Json.aBool false), \
+          Ui.button [Json.Act] \"#\" (\\u: {}. Json.aNum 0), \
+          Ui.button [Json.Act] \"s\" (\\u: {}. Json.aStr \"\"), \
+          Ui.button [Json.Act] \"[]\" (\\u: {}. Json.aArr), \
+          Ui.button [Json.Act] \"{}\" (\\u: {}. Json.aObj) |]");
+  (* children, indexed. `Ui.map [Json.Act] [Json.Act] (Json.aInto k)` is the line
+     that turns a child's action into a path step. *)
+  ignore
+    (define_raw "Json.rowsArr"
+       "\\v: Json -> Ui[Json.Act]. \\xs: List Json. \
+        (fold xs (\\k: Int. nil [Ui[Json.Act]]) \
+          (\\x: Json. \\acc: Int -> List Ui[Json.Act]. \\k: Int. \
+             cons (Ui.row [Json.Act] [| \
+                     Ui.map [Json.Act] [Json.Act] (Json.aInto k) (v x), \
+                     Ui.button [Json.Act] \"x\" (\\u: {}. Json.aRemove k) |]) \
+                  (acc (k + 1)))) 0");
+  ignore
+    (define_raw "Json.rowsObj"
+       "\\v: Json -> Ui[Json.Act]. \\fs: List Json.Field. \
+        (fold fs (\\k: Int. nil [Ui[Json.Act]]) \
+          (\\f: Json.Field. \\acc: Int -> List Ui[Json.Act]. \\k: Int. \
+             cons (Ui.row [Json.Act] [| \
+                     Ui.field [Json.Act] f#key (\\s: Str. Json.aSetKey k s), \
+                     Ui.map [Json.Act] [Json.Act] (Json.aInto k) (v f#val), \
+                     Ui.button [Json.Act] \"x\" (\\u: {}. Json.aRemove k) |]) \
+                  (acc (k + 1)))) 0");
+  ignore
+    (define_raw "Json.view"
+       "fix v: Json -> Ui[Json.Act]. \\j: Json. \
+        case unfold j of { \
+          jnull u -> Ui.row [Json.Act] [| Ui.label [Json.Act] \"null\", Json.retype |], \
+          jbool b -> Ui.row [Json.Act] [| \
+            Ui.toggle [Json.Act] b (\\x: Bool. Json.aBool x), Json.retype |], \
+          jnum n -> Ui.row [Json.Act] [| \
+            Ui.slider [Json.Act] n (\\x: Int. Json.aNum x), Json.retype |], \
+          jstr s -> Ui.row [Json.Act] [| \
+            Ui.field [Json.Act] s (\\x: Str. Json.aStr x), Json.retype |], \
+          jarr xs -> Ui.col [Json.Act] \
+            (cons (Ui.row [Json.Act] [| Ui.label [Json.Act] \"[ ]\", \
+                     Ui.button [Json.Act] \"+\" (\\u: {}. Json.aPush), Json.retype |]) \
+                  (Json.rowsArr v xs)), \
+          jobj fs -> Ui.col [Json.Act] \
+            (cons (Ui.row [Json.Act] [| Ui.label [Json.Act] \"{ }\", \
+                     Ui.button [Json.Act] \"+\" (\\u: {}. Json.aPush), Json.retype |]) \
+                  (Json.rowsObj v fs)) \
+        }");
+  ignore
+    (define_raw "Json.sample"
+       "Json.obj [| Json.field \"name\" (Json.str \"arbor\"), \
+          Json.field \"size\" (Json.num 3), \
+          Json.field \"tags\" (Json.arr [| Json.str \"typed\", Json.bool true |]) |]");
+  provider "Json.editor"
+    ("sig { type model = Json, type action = Json.Act, init: model, "
+     ^ "view: model -> Ui[action], update: action -> model -> model, "
+     ^ "expand: model -> Json, absorb: Json -> model }")
+    ("struct { type model = Json, type action = Json.Act, init = Json.sample, "
+     ^ "view = Json.view, update = Json.update, "
+     ^ "expand = \\j: Json. j, absorb = \\j: Json. j }");
+  (* a document made by no editor — open the editor on it through `absorb` *)
+  ignore
+    (define_raw "Json.other"
+       "Json.arr [| Json.num 1, Json.obj [| Json.field \"deep\" (Json.num 2) |] |]");
+  (* `==` is structural on values, so a whole-document comparison is the clearest
+     statement of what an action does *)
+  test_str "Json.Tests.into_addresses_one_child"
+    ("Json.update (Json.aInto 1 (Json.aNum 9)) Json.sample == "
+     ^ "Json.obj [| Json.field \"name\" (Json.str \"arbor\"), "
+     ^ "Json.field \"size\" (Json.num 9), "
+     ^ "Json.field \"tags\" (Json.arr [| Json.str \"typed\", Json.bool true |]) |]");
+  (* the path, two levels deep: `into 2` then `into 0` reaches tags[0] and nothing
+     else moves. This is what `Ui.map` builds one level at a time in the view. *)
+  test_str "Json.Tests.nested_path"
+    ("Json.update (Json.aInto 2 (Json.aInto 0 (Json.aStr \"x\"))) Json.sample == "
+     ^ "Json.obj [| Json.field \"name\" (Json.str \"arbor\"), "
+     ^ "Json.field \"size\" (Json.num 3), "
+     ^ "Json.field \"tags\" (Json.arr [| Json.str \"x\", Json.bool true |]) |]");
+  (* push appends at the end, so removing the last index is the inverse *)
+  test_str "Json.Tests.push_and_remove"
+    ("Json.update (Json.aInto 2 (Json.aRemove 2)) "
+     ^ "(Json.update (Json.aInto 2 Json.aPush) Json.sample) == Json.sample");
+  (* an EMPTY container must survive being stored: `Reify` needs `Nil`'s element type,
+     which is why `Eval.VNil` carries it now. The JSON editor is the first thing that
+     could produce an empty list as part of a model. *)
+  test_str "Json.Tests.empty_object_round_trips"
+    "Json.update Json.aObj Json.sample == Json.obj (nil [Json.Field])";
+  test_str "Json.Tests.empty_array_round_trips"
+    "Json.update Json.aArr Json.sample == Json.arr (nil [Json])";
+  (* retyping replaces the addressed node whatever it was *)
+  test_str "Json.Tests.retype_replaces"
+    ("Json.update (Json.aInto 0 Json.aObj) Json.sample == "
+     ^ "Json.obj [| Json.field \"name\" (Json.obj (nil [Json.Field])), "
+     ^ "Json.field \"size\" (Json.num 3), "
+     ^ "Json.field \"tags\" (Json.arr [| Json.str \"typed\", Json.bool true |]) |]");
   List.rev !errors

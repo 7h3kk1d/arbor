@@ -295,3 +295,65 @@ capturing the outer model.
 every action construction carries `inject [Tab.Action] …` because there is no
 inference. Whether that trade is right for a three-slider editor is exactly why the
 pair is optional rather than required.
+
+## 2026-08-05 — A value carries whatever its term form cannot reconstruct
+
+**Decision.** `Eval.VFold(mu, v)` and `Eval.VNil(elem)` carry type information, joining
+`VInject(vty, tag, v)`. The isorecursive coercions are no longer erased at runtime —
+`fold` wraps, `unfold` strips — and the empty list keeps its element type.
+
+**Why.** Both were found by the JSON tree editor, the first editor whose *model* is
+recursive, and both are the same failure: `Reify` could not rebuild a term the
+evaluator had thrown information away from.
+
+- A `Json` document evaluated to the same value as its unrolling, so reify emitted the
+  unrolling and every nested position whose type says `Json` rejected it
+  (`init did not reify: type mismatch`).
+- `setObj` produces an empty object, and `Node.Nil` needs an element type that `VNil`
+  did not have (`cannot reify an empty list: its element type is not recoverable` —
+  observed in the browser as a retype button that silently did nothing).
+
+**The general shape, which is the finding.** In a content-addressed substrate
+**reification is part of the semantics**: an interaction's result must become a stored
+definition, so a value has to retain whatever its term form cannot reconstruct. That
+makes "what does the evaluator erase?" a question with consequences beyond
+performance, and it is answered per-form:
+
+| term form | erased? | why it is fine or not |
+|---|---|---|
+| `Inject(vty, …)` | no — `VInject` carries `vty` | p19 got this right first time |
+| `Fold_mu(mu, …)` | was, now no | a recursive model could not round-trip |
+| `Nil(elem)` | was, now no | an empty container could not be stored |
+| `Lam(ann, …)` | yes | reify refuses closures anyway — the serializability rule |
+| `TyLam`/`TyApp` | yes | a polymorphic value in a model would reify with a free `TVar`; no model is polymorphic, so this is latent rather than fixed |
+| `Struct` | yes (type members) | a module in a model would lose them; models are data |
+
+**Cost, stated.** Three value forms now mention types, which is a smell if you read
+values as "the semantics" — but the alternative is the type-directed reify the header
+of `reify.re` has always named, threading an expected type through every case. The
+cheap version was cheap because `VInject` had already set the precedent.
+
+## 2026-08-05 — The JSON tree editor: a recursive action type is the path
+
+**Decision.** `Json.Act = mu a. variant { …, into: { at: Int, sub: a } }`, and a
+parent's view maps each child's actions through `Json.aInto k`.
+
+**Why.** A tree needs to address a node by a PATH, and this gets one without inventing
+path machinery: `Ui.map` composes the wraps as the tree nests, so a widget three levels
+down emits `into{2, into{0, setStr "x"}}` without any node knowing where it sits.
+`Json.update`'s `into` arm is the mirror image — descend by rebuilding the addressed
+child with `upd r#sub` applied to it. The test that matters drives a widget found by
+walking the *rendered* tree and checks the result equals applying the path action
+directly, which is the claim "the view built the right path" rather than "update works".
+
+**Consequences worth naming.**
+
+- This is the first editor to need recursion on *both* sides. `Mu` was added for the
+  widget vocabulary and the table's cells; here it is the model, the action type, the
+  view (`fix`) and the update (`fix`) at once.
+- `Json.onArr`/`Json.onObj` — rewrite a container, pass anything else through —
+  compose: `onObj f (onArr g j)` handles whichever container `j` is. That keeps the
+  exhaustive six-arm `case` in two places instead of six, and is the closest thing to a
+  traversal combinator the language can express today.
+- Both editors independently defined `snoc`/`updAt`/`dropAt`. There is no library
+  layer, and two editors is where that starts to show.

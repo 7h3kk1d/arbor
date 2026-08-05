@@ -278,7 +278,7 @@ let field = (fields, ~ns: Namespace.t, name: string): option(Eval.value) =>
 
 let rec spine = (v: Eval.value): list(Eval.value) =>
   switch (v) {
-  | Eval.VNil => []
+  | Eval.VNil(_) => []
   | Eval.VCons(h, t) => [h, ...spine(t)]
   | _ => []
   };
@@ -319,6 +319,13 @@ let tag_name = (~ns: Namespace.t, lh: Hash.t): string =>
   };
 
 let decode = (~ns: Namespace.t, v: Eval.value): result(node, string) => {
+  /* `Ui[m]` is a `mu`, so an evaluated widget arrives wrapped in its fold (p19's
+     `Eval.VFold`). Stripping it here is the decoder's business, not the caller's. */
+  let v =
+    switch (v) {
+    | Eval.VFold(_, inner) => inner
+    | other => other
+    };
   let int_f = (fs, n) =>
     switch (field(fs, ~ns, n)) {
     | Some(Eval.VInt(i)) => Some(i)
