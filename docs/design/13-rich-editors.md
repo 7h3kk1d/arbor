@@ -107,6 +107,8 @@ sig { type model = M,
 
 `Ui[model]` is not a substrate type. p18 wrote `Widget model`, a type constructor in the language; p19 replaced it with a **stored datatype**, so the protocol now names its widget vocabulary the same way it names its five components — by a name resolved through the namespace. See *The vocabulary is not the substrate's* above.
 
+**Serializability is about anonymity, not about functions.** `Reify` refuses `VClosure`, and p18 read that as "models must be serializable" — the paper's constraint, arrived at without stating it. p20 narrows it: with references carried in values, a model may contain a **function by reference**; what it may not contain is an *anonymous* closure. The constraint is on inlining a closure, not on naming one, which is the door to a spliced formula.
+
 **Opacity and serializability pull against each other.** The instinct is to make `model` opaque, and it fails twice. `expand : model -> T` mentions the hidden type in its *domain*, so projecting `expand` out of the sealed module is correctly refused by avoidance. And a model must be storable as an ordinary term to be referenced by a committed invocation, but no ordinary term has an opaque type — you would need a `Seal` per model, i.e. `12-type-abstraction.md`'s unbundled path. p18 keeps serializability and makes `model` **manifest**, retaining width subtyping (a provider's helper members stay private), which is the part clients actually rely on. Whether the `Seal`-per-model alternative is worth its cost is open.
 
 ## Where this lives in the architecture
@@ -125,8 +127,9 @@ Deliberately not deciding now, for the same reason.
 
 p18 delivers decentralized extensibility, typing, persistence, type-directed plural dispatch, bidirectional view-and-edit, and widget-level composition; p19 adds a GUI whose *shape* follows its model (a table with rows added and removed) and moves the vocabulary itself into the store. Two properties are deferred, with their prerequisites:
 
-- **Splices** — a client sub-expression *inside* the GUI, the paper's property #3 in its full sense. Needs holes back in the type-abstraction line, plus splice references and per-hole identity (for which the p8 decision already names the mechanism: an attachment keyed by containing hash and positional path). p18's composition is between *editors*, not between an editor and client code.
-- **Liveness** — `eval_splice`, hole closures, `Val | Indet`. Needs a Hazelnut-Live evaluator. Nothing in arbor currently has an environment-carrying value; p8 lists *"typed holes, hole environments, hole closures"* as explicitly out of scope. This is the load-bearing dependency for the paper's headline property and should be its own prototype.
+- ~~**Splices**~~ — **delivered in p20, and the prerequisite was misattributed.** A splice was filed here as needing holes plus per-hole identity, because in Hazel the expansion is *a term with a gap* that client code fills. A content-addressed enclosing term needs no gap: it can **reference** another definition. `Ref(h)` in a model's data position already type-checked and already evaluated to the definition's value; the only thing missing was that evaluation erased the reference, so reification inlined it and the link died. One value form carrying "which definition this came from" fixes that, and nothing else changes — no quotation, no hole, no new type, and no arm in the edited data type. What p20's splices are **not** is *open*: the referenced definition is closed, so it cannot mention variables from the site that splices it. See below.
+- ~~**Liveness**~~ — **free for closed splices, and the Hazelnut-Live requirement belongs to holes.** `eval_splice`, hole closures and `Val | Indet` are what an *incomplete* program needs. A splice-by-reference is closed and complete, so showing its value live is ordinary evaluation — p20's JSON editor renders spliced values with no new machinery. The apparatus is still required for the incomplete case, which is now visibly a different feature rather than the same one.
+- **Open splices** — the remaining half of the paper's property #3: a splice that mentions the client's variables. Lambda-lifting suggests it may not need holes either (such a splice *is a function* of those variables, so store it closed and have the expansion apply it), which trades a hole calculus for the editor knowing the splice's arity and what to pass. `docs/prototypes/p20-splices/open-questions.md` argues it needs a motivating editor — a spreadsheet — rather than a stretch goal.
 
 Beyond those, and genuinely novel rather than catch-up:
 
@@ -137,6 +140,7 @@ Beyond those, and genuinely novel rather than catch-up:
 
 - `docs/prototypes/p18-rich-editors/00-scope.md` — the substrate deltas, findings, and limits.
 - `docs/prototypes/p19-data-and-recursion/00-scope.md` — variants, `Mu`, `Fix`, `Str`, parameterized type synonyms, the table editor, and the vocabulary migration.
+- `docs/prototypes/p20-splices/00-scope.md` — splices as references, and the rule that reification is part of the semantics.
 - Omar et al., *Filling Typed Holes with Live GUIs*, PLDI 2021. Agda mechanization: <https://github.com/hazelgrove/hazelnut-livelits-agda/>
 - `07-hazel-substrate.md` research lines #1 (typed holes as first-class terms), #2 (live programming with holes), #6 (projectional editing), #9 (semantics of incomplete programs).
 - Prior art the paper surveys and we inherit by reference: Graphite (type-directed palettes, one-shot generation), mage (Jupyter), typed literal macros, type-specific languages, Racket's visual macros, MPS and Citrus (projectional editing), Vital (type-specific stylesheets), Sketch-n-Sketch (bidirectional evaluation).
