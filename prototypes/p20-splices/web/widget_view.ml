@@ -40,7 +40,9 @@ let rec render ~(s : Substrate.t) ~(p : Rich_editor.provider)
   in
   let step handler args =
     match Rich_editor.interact s.store ~handler ~args with
-    | Error _ -> Vdom.Effect.Ignore
+    (* the store refused the action — a mis-typed splice reaches here, because the
+       picker deliberately does not type-check and `Store.ingest_term` does *)
+    | Error e -> inject (State.Editor_failed ("interaction: " ^ e))
     | Ok h ->
         inject
           (match p.Rich_editor.mvu with
@@ -191,12 +193,22 @@ let rec render ~(s : Substrate.t) ~(p : Rich_editor.provider)
             Vdom.Attr.create "autocomplete" "off";
             Vdom.Attr.create "spellcheck" "false";
             Vdom.Attr.value_prop cur;
+            (* `on_change`, not `on_input`: a name is resolved when you finish typing
+               it (Enter or blur), because resolving every prefix would report an error
+               on the way to a valid name. *)
             Vdom.Attr.on_change (fun _ nm ->
-                match Namespace.resolve s.ns (String.strip nm) with
-                | None -> Vdom.Effect.Ignore
-                | Some h -> (
+                let nm = String.strip nm in
+                if String.is_empty nm then Vdom.Effect.Ignore
+                else
+                  match Namespace.resolve s.ns nm with
+                  | None ->
+                      inject
+                        (State.Editor_failed
+                           ("splice: no definition named `" ^ nm ^ "`"))
+                  | Some h -> (
                     match Eval.eval_top s.store (Node.Ref h) with
-                    | Error _ -> Vdom.Effect.Ignore
+                    | Error e ->
+                        inject (State.Editor_failed ("splice: " ^ nm ^ " is stuck: " ^ e))
                     (* `Eval.run` forces its result, so the wrapper is put back HERE —
                        and putting it back is the interface stating the thing only it
                        knows: this value came from that definition. *)

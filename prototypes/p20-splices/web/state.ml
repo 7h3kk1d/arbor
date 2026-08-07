@@ -143,6 +143,11 @@ type action =
      worth having. Only a hash crosses this boundary, so the invariant that the
      Bonsai model never holds an arbor closure survives. *)
   | Apply_editor_action of string
+  (* p20: an interaction that could not be carried out — an unresolvable name in the
+     splice picker, or an action the store refused (a mis-typed splice IS refused, at
+     ingest). These used to be `Vdom.Effect.Ignore`, which is the worst possible answer
+     to "why did nothing happen?". *)
+  | Editor_failed of string
   | Set_editor_name of string
   | Commit_editor
   | Close_editor

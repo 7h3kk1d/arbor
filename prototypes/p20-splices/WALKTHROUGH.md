@@ -1,4 +1,4 @@
-# p19 — a guided demo of type abstraction, rich editors, and data
+# p20 — a guided demo of type abstraction, rich editors, data, and splices
 
 This is a **script for demonstrating the prototype** — follow it top to bottom
 (~20 minutes). Each act says *why the feature exists* (the bug it prevents or the
@@ -588,6 +588,95 @@ same relationship `Prim(Add)` has to the host's arithmetic.
 
 ---
 
+## Act 12 — A document that embeds another definition (splices)
+
+**Why.** Everything committed so far is self-contained: an editor's output is a value,
+copied out of its model. But a document often wants to *refer* to something — this
+colour is the brand colour, this total is computed elsewhere — and copying loses the
+connection. Livelits call the client's code inside a GUI a **splice**, and reach it with
+typed holes. In a content-addressed store you do not need a hole: the document can just
+name the definition.
+
+### 12a — Open a document that has splices
+
+`Json.spliced` is an ordinary document that mentions two other definitions:
+
+```
+Json.total   = Json.num 42
+Json.tagline = Json.str "spliced"
+Json.spliced = Json.obj [| Json.field "n" Json.total,
+                           Json.field "t" Json.tagline,
+                           Json.field "own" (Json.num 1) |]
+```
+
+**Do.** Type `Json.spliced` in the browser filter and click the name. In the detail pane,
+under **rich editors for this term**, click `Json.editor`.
+
+**Point at.** The GUI shows `42` as a slider and `"spliced"` as a text field — the spliced
+*values*, live, because evaluating a reference is ordinary evaluation. And under the tree,
+next to `model:`, a line reads:
+
+```
+splices: Json.tagline, Json.total
+```
+
+That line is the interface telling you something arbor cannot see. The document holds
+*hashes*; only the namespace knows their names, so `Ops.splices_of` reads the model's
+references and looks them up.
+
+### 12b — The two rules of editing around a splice
+
+**Do.** Change the third field's key (`own`) to something else. Watch the `splices:` line
+— unchanged. Editing a *sibling* leaves references alone.
+
+Now drag the slider that is showing `42`. The `splices:` line loses `Json.total`.
+
+**Point at.** Editing *through* a splice **detaches** it, and nothing in the code makes
+that happen: a rewritten subtree is a fresh value, so it has no provenance, while its
+siblings still carry theirs. `Json.total` is untouched — you forked away from it.
+
+### 12c — Make a splice
+
+Each child row has a dashed box reading **splice a definition…** — the picker.
+
+**Do.** Click it, type `Json.total`, and press **Enter**. (Enter or clicking away, not
+per-keystroke: a name is resolved when you finish typing it.) That child becomes the
+spliced definition, and the `splices:` line grows.
+
+**Two things to know.** The name must be exact — `Json.total`, not `total`; resolution
+here is exact-match. And the box is always *blank*, even where a splice already sits: the
+document holds a hash, so nothing in the tree knows which definition a subtree came from.
+The `splices:` line is where you read that.
+
+**Do (the failure).** Type `nonsense` and press Enter → the feedback pane says
+`splice: no definition named 'nonsense'`. Now type `Paint.teal` — a definition that
+exists, but is a `Paint.Color`, not a `Json`. The feedback says the interaction was
+refused.
+
+**Point at.** The picker performs **no type check**. It does not know what type that
+position expects and does not need to: it hands the value to the widget's handler, the
+handler builds an action, and the *store* type-checks the action term when it is ingested.
+So a mis-typed splice is refused by the substrate and reported by the interface — the
+division of labour everywhere else in this prototype.
+
+### 12d — Commit, and see the dependency
+
+**Do.** Name it `mydoc` and click **commit**. Click `mydoc` in the browser.
+
+**Point at.** The detail pane shows `splices (n): …`. The committed term is
+`Json.editor#expand mydoc-model`, the model references `Json.total`, and `Json.total` is
+where it always was — nothing was copied, and nothing dangles. Delete the *name*
+`Json.total` (the ✕ on its chip in the detail pane) and the document is unharmed: it holds
+the hash, not the name.
+
+**What isn't here.** The splice is **closed** — `Json.total` cannot mention a variable
+belonging to the document that splices it. That is the other half of the paper's
+property #3, and `docs/prototypes/p20-splices/open-questions.md` argues it may reduce to
+references as well (such a splice *is a function* of those variables), given an editor
+that needs it.
+
+---
+
 ## The through-line
 
 1. Hide a representation, and the checker enforces it (`Counter`).
@@ -615,6 +704,10 @@ same relationship `Prim(Add)` has to the host's arithmetic.
 11. And the widget vocabulary is not the substrate's either: it is a recursive
    variant plus ten definitions, `Ui.map` included, extensible without touching
    the language (`Ui.*`).
+12. A document can **embed another definition** rather than copying its value — a
+   splice — and that needs no holes, no quotation and no new type. It needs only that
+   a value remember which definition it came from, so storing it keeps the reference
+   (`Json.spliced`).
 
 Everything above is content-addressed: the opaque and abstract types, the module
 values, and the record-field labels are all definitions in one store, referenced

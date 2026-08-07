@@ -106,6 +106,7 @@ let apply_action ~inject:_ ~schedule_event:_ (m : State.t) (a : State.action) : 
       match m.session with
       | None -> m
       | Some sn -> bump { m with session = Some { sn with model = mh } })
+  | State.Editor_failed msg -> { m with feedback = State.Err msg }
   | State.Apply_editor_action ah -> (
       (* MVU: fold the action into the CURRENT model. Bonsai applies queued actions
          in order over the model, so two clicks in one frame compose here where they
