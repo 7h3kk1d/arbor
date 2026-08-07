@@ -101,20 +101,62 @@ holds hashes and there is no reflection on provenance. So the *interface* names 
 from `Store.references`. That is the p19 notation finding one level up: a **reference**
 has no name in the bytes either, and the namespace is where names live.
 
+**11. Every position a widget fills without inspecting is already a splice position.**
+The plan aimed at splicing whole *documents*, and the finer gesture — give one number by
+typing `32 + 15` instead of dragging a slider to 47 — turned out to need **nothing at
+all**: no vocabulary arm, no editor change, no substrate change beyond `VRef`. The reason
+is visible in the constructor:
+
+```
+Json.aNum = \n: Int. fold [Json.Act] (inject [Json.ActF[Json.Act]] setNum n)
+```
+
+It *places* the `Int` it is handed. Nothing eliminates it, so nothing calls `force`, so a
+value tagged with its origin rides through the handler, through the action term, through
+`Json.update`, into the document, and `Reify` writes it back as `Ref(h)`. The editor's
+author did not opt in and could not have prevented it. What was actually missing was
+**somewhere to type an expression**, which is an interface affordance (`web/widget_view.ml`:
+parse → resolve → ingest → eval → hand the widget's own handler a `VRef`-tagged value).
+
+So an `Int`-valued widget is a splice point for any `Int` expression, and the two things
+the substrate had to be right about are the two `VRef` already got right: it is
+*transparent to elimination* and *opaque to reification*.
+
+**12. Provenance is unreadable by a program and readable by a decoder** — which is what
+makes finding 10 survivable in practice. A *view* cannot see that a payload came from a
+definition (finding 10 stands: there is no reflection). But the **host decoder** reads the
+value before any elimination happens, so `Ui_vocab.origin` can look at a widget's payload
+field *unforced* and recover the hash. The interface then shows `Pretty.term` of that
+definition in the box. So the source text of a spliced scalar comes back after a
+re-render, after a commit, and after reopening from the `made:` badge — while the
+*language* still cannot case on it. The split is exact: **provenance is metadata for the
+editing layer, not data for the program.**
+
 ## Limits
 
 - **Rebinding drift.** The model holds a hash, so editing the spliced definition under
   the same name leaves the document on the old one. This is p11's pin/follow question
   arriving in a new place; recorded, not solved.
 - **The picker cannot show what is already there** (`at` is blank), for finding 10's
-  reason. The session block and detail pane name a document's splices instead.
+  reason. The session block and detail pane name a document's splices instead. Note the
+  *expression box* does not have this limitation, because the host decoder can read the
+  payload's provenance (finding 12) — a gap worth closing by giving the picker the same
+  treatment.
+- **The expression box is not part of any view.** It is attached by the renderer to every
+  scalar widget, so an editor cannot place it, suppress it, or say what type it expects
+  (the renderer knows only that a slider carries an `Int` and a field a `Str`). See
+  open-questions.
 - **Open splices are not attempted.** A splice mentioning the client's variables is a
   different thing; see open-questions for why it may still not need holes.
 - **The `force` discipline is a standing hazard.** A missed elimination site is a silent
   `Stuck`. There is one test per site; a new eliminator must add one.
-- **Unverified this session:** the vdom step for the new `Pick` case (a text input) was
-  not driven by browser automation — the widget tree is checked natively and the bundle
-  was confirmed to boot and seed in headless Chrome, but the click path is unexercised.
+**Verified in the browser** (headless Chrome over CDP, driving real DOM events): the app
+boots and seeds with no failures; opening `Json.editor` on `Json.spliced` renders the
+tree; the picker splices `Json.total` and the `splices:` line grows; a mis-typed pick
+(`Json.num`) reports `interaction: type mismatch`, confirming that the substrate is the
+gate; the expression box turns `32 + 15` into a `jnum 47` whose source survives a sibling
+edit, a commit, and a reopen from the `made:` badge; and dragging a slider detaches the
+expression on that node only.
 
 ## What p19 still holds
 

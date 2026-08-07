@@ -675,6 +675,47 @@ property #3, and `docs/prototypes/p20-splices/open-questions.md` argues it may r
 references as well (such a splice *is a function* of those variables), given an editor
 that needs it.
 
+### 12e — Type `32 + 15` where the slider says 47
+
+The picker splices a definition that already exists. The gesture people actually want is
+finer: **give a single number or string by writing an expression**, so the document holds
+`32 + 15` rather than the 47 you would otherwise drag to.
+
+**Do.** Reopen `Json.spliced` in `Json.editor`. Beside the slider showing `42` is a
+second, dashed box — the **expression box**. Type `32 + 15` and press **Enter**.
+
+The slider jumps to `47`, `model:` reads `jnum 47`, and the `splices:` line gains an entry
+with no name — `#06a8242b7fe2` or similar. That is your expression: an ordinary stored
+definition, unnamed, which the document now references.
+
+**Do (the part that shows it is real).** Edit a *sibling* — change the `own` key. The
+expression box still reads `32 + 15`.
+
+**Point at.** That text did not come from the input remembering what you typed; the widget
+was re-rendered from the model. It came from the *document*: the interface asks
+`Ui_vocab.origin` which definition the payload value came from, and pretty-prints its
+source. Drag the slider instead and the box goes to a bare `47` — you replaced the
+expression with a literal, per node, and the sibling expression is unaffected.
+
+**Do.** Name it and commit, then reopen it from the `made:` badge. The box reads
+`32 + 15` again. The expression survived a round trip through the store because the
+*model* holds a reference to it, not a copy of its value.
+
+**Point at, finally.** Nothing in the editor knows about this. `Json.aNum` is
+
+```
+\n: Int. fold [Json.Act] (inject [Json.ActF[Json.Act]] setNum n)
+```
+
+— it *places* the number it is handed without ever eliminating it, so a value tagged with
+its origin rides straight through the handler, through the action, into the document, and
+`Reify` writes it back as a `Ref`. The editor's author did not opt in, and the vocabulary
+gained no arm. **An `Int` position is a splice position already**; what was missing was
+somewhere to type an expression, which is an interface affordance.
+
+Every scalar widget has one, so this subsumes the picker for scalars: `Json.total` typed
+into an expression box is the same splice the picker would make.
+
 ---
 
 ## The through-line
@@ -707,7 +748,9 @@ that needs it.
 12. A document can **embed another definition** rather than copying its value — a
    splice — and that needs no holes, no quotation and no new type. It needs only that
    a value remember which definition it came from, so storing it keeps the reference
-   (`Json.spliced`).
+   (`Json.spliced`). Which means a *number* can be given as `32 + 15`: any position a
+   widget fills without inspecting is a splice position already, and the editor is
+   none the wiser.
 
 Everything above is content-addressed: the opaque and abstract types, the module
 values, and the record-field labels are all definitions in one store, referenced

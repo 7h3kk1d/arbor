@@ -49,6 +49,62 @@ let rec render ~(s : Substrate.t) ~(p : Rich_editor.provider)
            | Some _ -> State.Apply_editor_action h
            | None -> State.Set_editor_model h)
   in
+  (* p20: author a scalar by TYPING an object-language expression.
+
+     Any number or string in any editor can be given by an expression instead of by
+     dragging or typing a literal: the interface parses what you type, resolves and
+     ingests it as a definition, and hands the widget's own handler a value tagged with
+     that definition (`Eval.VRef`). The handler is unchanged — it wanted an `Int` and an
+     `Int` is what it gets — so the action it builds carries the reference along, and the
+     document ends up holding `jnum <the definition>` rather than `jnum 47`.
+
+     The box shows the EXPRESSION when the payload came from a definition (recovered
+     with `Pretty.term`, which round-trips) and the literal otherwise, so the same box
+     both displays and creates. Typing a bare name works too — a name is an expression —
+     which is why this subsumes the splice picker for scalars.
+
+     It is a host affordance rather than a vocabulary arm: the view cannot supply the
+     text, because a view cannot see provenance. Whether it *should* be an arm (so a
+     view could place it) is in open-questions. *)
+  let splice_expr handler src =
+    if String.is_empty (String.strip src) then Vdom.Effect.Ignore
+    else
+      let fail m = inject (State.Editor_failed ("expression: " ^ m)) in
+      match Parse.parse_expr src with
+      | Error e -> fail e
+      | Ok se -> (
+          match Resolver.resolve ~ctx:[] ~ns:s.ns ~st:s.store se with
+          | Error e -> fail e
+          | Ok node -> (
+              match Store.ingest_term s.store node with
+              | Error e -> fail e
+              | Ok h -> (
+                  match Eval.eval_top s.store (Node.Ref h) with
+                  | Error e -> fail ("stuck: " ^ e)
+                  (* tagged by hand: `Eval.run` forces its result, and this is the
+                     interface stating the one thing only it knows *)
+                  | Ok value -> step handler [ Eval.VRef (h, value) ])))
+  in
+  (* the box beside a scalar: its expression if it has one, else its literal *)
+  let expr_box handler ~(literal : string) =
+    let shown =
+      match Ui_vocab.origin ~ns:s.ns v "at" with
+      | None -> literal
+      | Some h -> Option.value (Ops.source_text s h) ~default:literal
+    in
+    Vdom.Node.input
+      ~attrs:
+        [
+          Vdom.Attr.class_ "w-expr";
+          Vdom.Attr.type_ "text";
+          Vdom.Attr.title "give this value with an expression (Enter to apply)";
+          Vdom.Attr.create "autocomplete" "off";
+          Vdom.Attr.create "spellcheck" "false";
+          Vdom.Attr.value_prop shown;
+          Vdom.Attr.on_change (fun _ src -> splice_expr handler src);
+        ]
+      ()
+  in
   match Ui_vocab.decode ~ns:s.ns v with
   | Error e -> note "w-unknown" ("not a widget: " ^ e)
   | Ok (Ui_vocab.Slider (cur, handler)) ->
@@ -71,20 +127,27 @@ let rec render ~(s : Substrate.t) ~(p : Rich_editor.provider)
           Vdom.Node.span
             ~attrs:[ Vdom.Attr.class_ "w-slider-val" ]
             [ Vdom.Node.text (Int.to_string cur) ];
+          expr_box handler ~literal:(Int.to_string cur);
         ]
   | Ok (Ui_vocab.Label text) -> note "w-label" text
   | Ok (Ui_vocab.Field (cur, handler)) ->
-      Vdom.Node.input
-        ~attrs:
-          [
-            Vdom.Attr.class_ "w-field";
-            Vdom.Attr.type_ "text";
-            Vdom.Attr.create "autocomplete" "off";
-            Vdom.Attr.create "spellcheck" "false";
-            Vdom.Attr.value_prop cur;
-            Vdom.Attr.on_input (fun _ txt -> step handler [ Eval.VStr txt ]);
-          ]
-        ()
+      Vdom.Node.div
+        ~attrs:[ Vdom.Attr.class_ "w-textcell" ]
+        [
+          Vdom.Node.input
+            ~attrs:
+              [
+                Vdom.Attr.class_ "w-field";
+                Vdom.Attr.type_ "text";
+                Vdom.Attr.create "autocomplete" "off";
+                Vdom.Attr.create "spellcheck" "false";
+                Vdom.Attr.value_prop cur;
+                Vdom.Attr.on_input (fun _ txt -> step handler [ Eval.VStr txt ]);
+              ]
+            ();
+          (* a string can be an expression too: `"a" ++ "b"` *)
+          expr_box handler ~literal:(Printf.sprintf "%S" cur);
+        ]
   | Ok (Ui_vocab.Button (label, handler)) ->
       Vdom.Node.button
         ~attrs:

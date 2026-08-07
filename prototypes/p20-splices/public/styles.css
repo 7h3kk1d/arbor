@@ -226,6 +226,23 @@ body {
 
 .w-toggle { display: flex; }
 
+/* p20: the expression box beside a scalar — type `32 + 15` instead of dragging to 47.
+   Monospace because it holds source, and quiet because it is an alternative to the
+   control next to it, not the main event. */
+.w-expr {
+  flex: 0 1 8rem;
+  min-width: 4rem;
+  background: transparent;
+  color: var(--dim);
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+  padding: 0.15rem 0.35rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+.w-expr:focus { outline: none; border-style: solid; border-color: var(--open); color: var(--fg); }
+.w-textcell { display: flex; gap: 0.4rem; align-items: center; flex: 1 1 auto; min-width: 0; }
+
 /* p20: the splice picker. Deliberately quiet — it is an affordance beside a value,
    not the value. */
 .w-pick {

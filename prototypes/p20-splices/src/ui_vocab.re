@@ -330,6 +330,36 @@ let tag_name = (~ns: Namespace.t, lh: Hash.t): string =>
     }
   };
 
+/* The definition a widget's payload came FROM, if it came from one.
+
+   This is the hinge for authoring a splice by typing an expression. Provenance is
+   invisible to *arbor* — a view cannot case on it, so `Json.view` cannot know that a
+   number arrived from a definition — but it is not invisible to a DECODER, because a
+   decoder inspects values. So an interface can render a slider showing `47` *and* the
+   expression `32 + 15` that produced it, from the same widget.
+
+   `Eval.force` is deliberately not applied to the field: the wrapper is the answer. */
+let origin =
+    (~ns: Namespace.t, v: Eval.value, name: string): option(Hash.t) => {
+  let layer =
+    switch (Eval.force(v)) {
+    | Eval.VFold(_, inner) => Eval.force(inner)
+    | other => other
+    };
+  switch (layer) {
+  | Eval.VInject(_, _, payload) =>
+    switch (Eval.force(payload)) {
+    | Eval.VRecord(fs) =>
+      switch (field(fs, ~ns, name)) {
+      | Some(Eval.VRef(h, _)) => Some(h)
+      | _ => None
+      }
+    | _ => None
+    }
+  | _ => None
+  };
+};
+
 let decode = (~ns: Namespace.t, v: Eval.value): result(node, string) => {
   /* `Ui[m]` is a `mu`, so an evaluated widget arrives wrapped in its fold (p19's
      `Eval.VFold`) — and it may additionally have come from a definition, in which case

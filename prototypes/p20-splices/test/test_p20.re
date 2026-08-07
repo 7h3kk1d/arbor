@@ -3014,6 +3014,73 @@ let test_splices = () => {
     true,
     refs(m2, tagline),
   );
+  /* ---- a scalar given by an EXPRESSION, which is the finer granularity ----
+
+     `Json.spliced` references whole documents. What a user actually asks for is to give
+     a NUMBER by typing `32 + 15` instead of dragging a slider to 47 — a reference in the
+     jnum's *payload* rather than in the tree. The same machinery carries it, and nothing
+     in the editor changes: `Json.aNum` places the value it is handed into the injection
+     without eliminating it, so the reference rides through into the document.
+
+     This drives what `web/widget_view.ml`'s expression box does: ingest the typed
+     source, then step the widget's own `Int -> m` handler with a tagged value. */
+  let expr_src = "32 + 15";
+  let expr_def =
+    switch (Parse.parse_expr(expr_src)) {
+    | Error(m) => Alcotest.fail(m)
+    | Ok(e) => unwrap(Store.ingest_term(st, unwrap(Resolver.resolve(~ctx=[], ~ns, ~st, e))))
+    };
+  /* the number's own slider handler, unchanged, given a tagged Int */
+  let own_slider =
+    ui_slider_handler(ns, ui_nth(ns, ui_nth(ns, ui_nth(ns, view0, 3), 1), 0));
+  let tagged = Eval.VRef(expr_def, unwrap(Eval.eval_top(st, Node.Ref(expr_def))));
+  let m4 =
+    unwrap(Rich_editor.step(st, p, ~model=m0, ~handler=own_slider, ~args=[tagged]));
+  Alcotest.(check(bool))(
+    "a scalar can be given by an expression, referenced in the payload",
+    true,
+    refs(m4, expr_def),
+  );
+  /* the document's VALUE is the expression's value, and its TERM is not: the same
+     document written with the literal is value-equal and hash-different, which is
+     exactly what it means for the expression to be kept rather than its result */
+  let m_literal =
+    unwrap(
+      Rich_editor.step(st, p, ~model=m0, ~handler=own_slider, ~args=[Eval.VInt(47)]),
+    );
+  Alcotest.(check(bool))(
+    "the expression's document is value-equal to the literal one",
+    true,
+    Eval.value_eq(
+      unwrap(Eval.eval_top(st, Node.Ref(m4))),
+      unwrap(Eval.eval_top(st, Node.Ref(m_literal))),
+    ),
+  );
+  Alcotest.(check(bool))(
+    "but it is a different definition — the expression is kept, not its result",
+    false,
+    Hash.equal(m4, m_literal),
+  );
+  /* the SOURCE comes back, which is what the box shows: `Pretty.term` round-trips, so
+     reopening the editor offers the expression rather than its result */
+  Alcotest.(check(string))(
+    "the expression is recoverable as source",
+    "32 + 15",
+    switch (Store.find(st, expr_def)) {
+    | Some(Definition.Term(node)) => Pretty.term(~ns, ~st, node)
+    | _ => Alcotest.fail("not a term")
+    },
+  );
+  /* and dragging the slider afterwards detaches it, exactly as any other splice */
+  let m5 =
+    unwrap(
+      Rich_editor.step(st, p, ~model=m4, ~handler=own_slider, ~args=[Eval.VInt(3)]),
+    );
+  Alcotest.(check(bool))(
+    "dragging the slider replaces the expression with a literal",
+    false,
+    refs(m5, expr_def),
+  );
   /* ---- the picker: the host mints a splice ----
 
      Only an interface can turn a NAME into a value, because resolving a name is a

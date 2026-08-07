@@ -82,3 +82,33 @@ So "what are this document's splices" is currently answered by *where the term c
 from* rather than by anything in it. That is fine for the interface and wrong for anything
 that wants to reason about it. Sharpening it probably means normalizing a hand-written
 model on ingest, which is p18's round-trip question from the other side.
+
+## Should the expression box be a vocabulary arm (`uexpr`)?
+
+Today it is attached by `web/widget_view.ml` to every `Slider` and `Field`. That is why it
+cost nothing (see `decisions.md`) and it has two consequences worth weighing:
+
+- an editor cannot **place** it — no view can say "this field takes an expression and that
+  one does not", or offer one at a position with no scalar widget at all;
+- the renderer infers the expected **type** from the widget's arm (`Slider` → `Int`,
+  `Field` → `Str`), so there is no way to offer an expression box for a `Bool`, a record,
+  or an editor-specific type, even though the substrate would accept the splice.
+
+A `uexpr: { at: Str, on: T -> m }` arm fixes both, and immediately raises the question the
+base vocabulary has so far avoided: the arm is **type-indexed**. `Ui[m]` is parametric in
+what handlers return, not in what they receive; `uslider` hard-codes `Int -> m`. An arm
+that receives an arbitrary `T` would make the vocabulary `Ui[t, m]`, or need one arm per
+scalar type, or need the row polymorphism p20 already found absent.
+
+So the cheap version is `uexprInt` / `uexprStr` beside the existing arms, and the honest
+version is a question about what the vocabulary is indexed by. Neither is needed until an
+editor wants an expression box somewhere the renderer would not put one.
+
+## Should the picker read back what is already spliced?
+
+`Ui_vocab.origin` recovers the definition behind a *scalar* payload, which is why the
+expression box can show its source after a re-render. The picker's `at` field is still
+blank for the reason recorded as finding 10 — but that reason is now too strong: the host
+decoder *can* see provenance even though a view cannot. Reading a composite child's origin
+is the same walk one level down. Not done because the picker sits beside the child rather
+than at it, so the decoder would need the child's value, not the picker's.

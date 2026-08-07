@@ -98,3 +98,37 @@ ingests it, and `Store.ingest_term` type-checks the term — so a mis-typed pick
 there and surfaces as a feedback error. There is a test. This is the same division as
 everywhere else in the prototype: **the substrate is the gate, the interface is the
 gesture.**
+
+## 2026-08-07 — A scalar expression box is an interface affordance, not a vocabulary arm
+
+**Decision.** Every scalar widget the host renders (`Slider`, `Field`) gets a second,
+dashed input in which the user may type an **object-language expression** — `32 + 15`
+where the slider would otherwise be dragged to `47`. `web/widget_view.ml` parses it,
+resolves it, ingests it as a definition, evaluates it, and applies **the widget's own
+handler** to `VRef(h, value)`. The box's contents are read back from the model by
+`Ui_vocab.origin`, which recovers the payload's definition and pretty-prints it.
+
+It is *not* a new arm in `UiF`, and no editor was changed to enable it.
+
+**Why nothing else was needed.** A constructor like `Json.aNum` places the number it is
+handed without eliminating it, so nothing calls `force` and the tagged value reaches the
+document intact. An `Int` position in an action is therefore a splice position already —
+the feature was latent in `VRef` and what was missing was somewhere to type. Adding a
+`uexpr` arm instead would have made an editor *opt in* to something it cannot opt out of.
+
+**Why the host, again.** Same division as the picker (see above): parsing and resolving are
+namespace operations, so only the interface can do them, and it performs **no type check** —
+`Rich_editor.interact` ingests the action term and the store refuses a mismatch. Verified:
+typing an expression of the wrong type reports `expression:` / `interaction:` feedback
+rather than producing a wrong document.
+
+**Cost, accepted.** The box is attached by the *renderer*, so a view can neither place it
+nor suppress it, and the renderer infers the expected type from the widget's arm rather
+than from anything the editor says. That is the same trade as the decoder being a union
+over vocabularies: the interface knows tag *names* and acts on them. If an editor ever
+needs to control it, that is the `uexpr` arm — open-questions.
+
+**Subsumes the picker for scalars.** `Json.total` typed into an expression box is the same
+splice the picker makes, arrived at by a route that needs no vocabulary extension. The
+picker still earns its place for *composite* positions (splicing a whole subtree), which is
+where no scalar widget exists to carry the value.
