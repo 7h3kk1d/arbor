@@ -112,8 +112,10 @@ RefsClosed σ t = ∀ {r} → r ∈ refsT t → ClosedIn σ r
 ⇓-closed {σ} wf (s-app ct₁ ct₂) rc (e-app {t} {u} {t₀} {vu} f a b) =
   ⇓-closed wf (beta-closed st₀ cvu) rcβ b
   where
-  ih₁ = ⇓-closed wf ct₁ (λ mem → rc (∈-++⁺ˡ mem)) f
-  ih₂ = ⇓-closed wf ct₂ (λ mem → rc (∈-++⁺ʳ (refsT t) mem)) a
+  -- The coercions are the `++ []` that the generic refsT leaves at a node's
+  -- last structural child; propositionally these are the same lists.
+  ih₁ = ⇓-closed wf ct₁ (λ mem → rc (∈-app⁻ t u (∈-++⁺ˡ mem))) f
+  ih₂ = ⇓-closed wf ct₂ (λ mem → rc (∈-app⁻ t u (∈-++⁺ʳ (refsT t) mem))) a
 
   st₀ : 1 ⊢ t₀
   st₀ with proj₁ ih₁
@@ -125,7 +127,7 @@ RefsClosed σ t = ∀ {r} → r ∈ refsT t → ClosedIn σ r
   -- refsT (lam t₀) reduces to refsT t₀, so ih₁'s RefsClosed applies directly.
   rcβ : RefsClosed σ (beta t₀ vu)
   rcβ mem with beta-refs t₀ vu mem
-  ... | inj₁ m = proj₂ ih₁ m
+  ... | inj₁ m = proj₂ ih₁ (∈-lam⁻ t₀ m)
   ... | inj₂ m = proj₂ ih₂ m
 
 ------------------------------------------------------------------------
@@ -210,7 +212,23 @@ private
   evalApp-inv : ∀ {k σ r₁ r₂ v} → evalApp k σ r₁ r₂ ≡ value v →
                 ∃[ t₀ ] ∃[ w ] ((r₁ ≡ value (lam t₀)) × (r₂ ≡ value w)
                               × (eval k σ (beta t₀ w) ≡ value v))
-  evalApp-inv {r₁ = value (lam t₀)} {value w} eq = t₀ , w , refl , refl , eq
+  -- With the generic term, coverage needs the arity-zero child vectors matched
+  -- rather than inferred, so the absurd shapes are spelled out. The pattern
+  -- synonyms pin them, so each line still reads as one of def:core's cases.
+  evalApp-inv {r₁ = value (lam t₀)}  {value w}  eq = t₀ , w , refl , refl , eq
+  evalApp-inv {r₁ = value (var _)}   {value _}  ()
+  evalApp-inv {r₁ = value (app _ _)} {value _}  ()
+  evalApp-inv {r₁ = value (ref _)}   {value _}  ()
+  evalApp-inv {r₁ = value (var _)}   {stuck}     ()
+  evalApp-inv {r₁ = value (app _ _)} {stuck}     ()
+  evalApp-inv {r₁ = value (ref _)}   {stuck}     ()
+  evalApp-inv {r₁ = value (var _)}   {steplimit} ()
+  evalApp-inv {r₁ = value (app _ _)} {steplimit} ()
+  evalApp-inv {r₁ = value (ref _)}   {steplimit} ()
+  evalApp-inv {r₁ = value (lam _)}   {stuck}     ()
+  evalApp-inv {r₁ = value (lam _)}   {steplimit} ()
+  evalApp-inv {r₁ = stuck}     {_} ()
+  evalApp-inv {r₁ = steplimit} {_} ()
 
   value-inj : ∀ {a b} → value a ≡ value b → a ≡ b
   value-inj refl = refl
@@ -241,13 +259,13 @@ recon-mono-≤ {k} {k′} σ h {t} = go k k′
 
 recon-sound : ∀ k σ h {t} → recon k σ h ≡ just t → σ ⊢ h ⇝ t
 recon-sound (suc k) σ h {t} eq with σ h in look
-... | just (nvar i)     rewrite sym (just-inj eq) = r-var look
-... | just (nref r)     rewrite sym (just-inj eq) = r-ref look
+... | just (nvar i)     rewrite sym (just-inj eq) = r-var {i = i} look
+... | just (nref r)     rewrite sym (just-inj eq) = r-ref {r = r} look
 ... | just (nlam c)     with reconLam-inv eq
-...   | (t₁ , e₁ , refl) = r-lam look (recon-sound k σ c e₁)
+...   | (t₁ , e₁ , refl) = r-lam {c = c} look (recon-sound k σ c e₁)
 recon-sound (suc k) σ h {t} eq | just (napp c₁ c₂) with reconApp-inv eq
 ...   | (t₁ , t₂ , e₁ , e₂ , refl) =
-        r-app look (recon-sound k σ c₁ e₁) (recon-sound k σ c₂ e₂)
+        r-app {c₁ = c₁} {c₂ = c₂} look (recon-sound k σ c₁ e₁) (recon-sound k σ c₂ e₂)
 
 recon-complete : ∀ {σ h t} → σ ⊢ h ⇝ t → ∃[ k ] (recon k σ h ≡ just t)
 recon-complete {σ} {h} (r-var e) = 1 , cong (reconNode 0 σ) e
@@ -267,6 +285,7 @@ recon-complete {σ} {h} (r-app {c₁ = c₁} {c₂ = c₂} e d₁ d₂)
 -- Evaluation is monotone in fuel, sound, and complete
 
 eval-mono : ∀ k σ t {v} → eval k σ t ≡ value v → eval (suc k) σ t ≡ value v
+eval-mono (suc k) σ (var i)   ()
 eval-mono (suc k) σ (lam t)   eq = eq
 eval-mono (suc k) σ (ref h)   eq with recon k σ h in look
 ... | nothing  with eq
@@ -290,6 +309,7 @@ eval-mono-≤ {k} {k′} σ t {v} = go k k′
   ...  | inj₁ (s≤s l)  = eval-mono b σ t (go a b l e)
 
 eval-sound : ∀ k σ t {v} → eval k σ t ≡ value v → σ ⊢ t ⇓ v
+eval-sound (suc k) σ (var i)   ()
 eval-sound (suc k) σ (lam t)   eq rewrite sym (value-inj eq) = e-lam
 eval-sound (suc k) σ (ref h)   eq with recon k σ h in look
 ... | nothing with eq

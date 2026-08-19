@@ -3,53 +3,80 @@
 ------------------------------------------------------------------------
 -- Part I — the object language (arbor-core §sec:lang)
 --
--- Core terms (def:core), well-scopedness (def:closed), and shift /
--- substitution / β-contraction (def:beta). Surface terms too, since they
--- share nothing with the store and belong beside the core syntax.
+-- Well-scopedness (def:closed) and shift / substitution / β-contraction
+-- (def:beta). The TERM itself now comes from Arbor.Generic.Syntax at the core
+-- signature, with def:core's four constructors recovered as pattern synonyms —
+-- so everything below still reads, and pattern-matches, as four cases.
 --
--- decisions.md 2026-08-05 (extrinsic scoping): Term is *not* indexed by a
--- scope level. Scoping is the paper's inductive relation ⊢ₙ t, and
--- closedness is ⊢₀ t, carried as an explicit proof exactly where the paper
--- carries it as a premise (Ingest, wf clause (ii), Bind/Rebind). The reason
--- is the store: storage is shallow and hash-consed, so dom(Σ) holds every
--- subterm ever ingested including open ones (rem:nosort — `Var 1` under a
--- `Lam` is an entry), and reconstruct at such a hash yields an open term. An
--- indexed `Term : ℕ → Set` would force reconstruct's codomain to package an
--- existential level that is not even canonical. α-equivalence is definitional
--- either way: that comes from de Bruijn, not from the indexing, so
--- thm:alpha's (⇐) half stays free.
+-- What stays here is exactly what the signature does not model: BINDING.
+-- Scoping, shifting, substitution and β are language-layer, which is why the
+-- generic store layer takes closedness as a parameter rather than defining it.
 --
--- Module parameter: only Hash. Names never reach the core syntax
--- (prop:namefree), and this module not mentioning Name is that fact.
+-- decisions.md 2026-08-05 (extrinsic scoping): Term is not indexed by a scope
+-- level. Scoping is the paper's inductive relation ⊢ₙ t, and closedness is
+-- ⊢₀ t, carried as an explicit proof exactly where the paper carries it as a
+-- premise. Shallow storage is why: dom(Σ) holds open subterm nodes
+-- (rem:nosort), so reconstruct yields open terms and an indexed Term would
+-- force a non-canonical level existential into its codomain. α-equivalence is
+-- definitional either way — that is de Bruijn, not the indexing.
 ------------------------------------------------------------------------
 
-open import Relation.Binary.Definitions using (DecidableEquality)
+open import Arbor.Core.Node using (coreSig; CoreShape; cvar; clam; capp; cref)
+import Arbor.Generic.Syntax as GS
 
 module Arbor.Core.Syntax (Hash : Set) where
+
+open GS.WithHash coreSig Hash public
 
 open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_; length)
 open import Data.List.Membership.Propositional using (_∈_)
-open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.List.Membership.Propositional.Properties using (∈-++⁻; ∈-++⁺ˡ; ∈-++⁺ʳ)
+open import Data.List.Properties using (++-identityʳ)
+open import Data.List.Relation.Unary.Any using (here; there)
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _≤_; _<_; pred; z≤n; s≤s)
 open import Data.Nat.Properties
   using (_≤?_; ≤-refl; ≤-trans; ≤-antisym; ≤-pred; <-irrefl; <⇒≤; <⇒≢; ≰⇒>; +-comm)
   renaming (_≟_ to _≟ℕ_)
 open import Data.Product using (Σ; _,_; ∃)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Vec.Base using (Vec) renaming ([] to ⟦⟧; _∷_ to _◂_)
 open import Relation.Binary.PropositionalEquality
   using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Relation.Nullary.Decidable.Core using (yes; no)
 
 ------------------------------------------------------------------------
--- Core terms (def:core)
+-- Core terms (def:core), as the four shapes of the signature
+--
+-- These are pattern synonyms, so they work in patterns and in expressions
+-- alike: a proof may case-split on them exactly as it did when Term was a
+-- four-constructor datatype.
 
-data Term : Set where
-  var : ℕ → Term
-  lam : Term → Term
-  app : Term → Term → Term
-  ref : Hash → Term
+pattern var i   = ⟨ cvar i , ⟦⟧ , ⟦⟧ ⟩
+pattern lam t   = ⟨ clam , t ◂ ⟦⟧ , ⟦⟧ ⟩
+pattern app t u = ⟨ capp , t ◂ u ◂ ⟦⟧ , ⟦⟧ ⟩
+pattern ref h   = ⟨ cref , ⟦⟧ , h ◂ ⟦⟧ ⟩
+
+-- refsT comes from the generic layer. One cosmetic difference: it now yields
+-- `refsT t ++ []` at a lam rather than `refsT t`, since the generic definition
+-- appends the (empty) reference vector. Propositionally the same.
+refsT-lam : ∀ t → refsT (lam t) ≡ refsT t
+refsT-lam t = ++-identityʳ (refsT t)
+
+refsT-app : ∀ t u → refsT (app t u) ≡ refsT t ++ refsT u
+refsT-app t u = cong (λ xs → refsT t ++ xs) (++-identityʳ (refsT u))
+
+∈-lam : ∀ {r} t → r ∈ refsT (lam t) → r ∈ refsT t
+∈-lam t m = subst (λ hs → _ ∈ hs) (refsT-lam t) m
+
+∈-lam⁻ : ∀ {r} t → r ∈ refsT t → r ∈ refsT (lam t)
+∈-lam⁻ t m = subst (λ hs → _ ∈ hs) (sym (refsT-lam t)) m
+
+∈-app : ∀ {r} t u → r ∈ refsT (app t u) → r ∈ (refsT t ++ refsT u)
+∈-app t u m = subst (λ hs → _ ∈ hs) (refsT-app t u) m
+
+∈-app⁻ : ∀ {r} t u → r ∈ (refsT t ++ refsT u) → r ∈ refsT (app t u)
+∈-app⁻ t u m = subst (λ hs → _ ∈ hs) (sym (refsT-app t u)) m
 
 ------------------------------------------------------------------------
 -- Well-scopedness and closedness (def:closed)
@@ -110,36 +137,20 @@ beta t v = ↓ 0 ([ 0 ↦ ↑ 1 0 v ] t)
 -- "Since reconstruct stops at ref leaves, refs collects a definition's
 -- direct citations, not their transitive closure."
 
-refsT : Term → List Hash
-refsT (var _)   = []
-refsT (lam t)   = refsT t
-refsT (app t u) = refsT t ++ refsT u
-refsT (ref h)   = h ∷ []
+
 
 -- A dependent map over the reference leaves: the replacement for each leaf gets
 -- a proof that the leaf really occurs. Needed by the migration rewrite, whose
 -- recursive call at a reference is justified by that very membership (it is
 -- what makes the target a predecessor in the reference graph).
-substRefsD : (t : Term) → (∀ r → r ∈ refsT t → Hash) → Term
-substRefsD (var i)   f = var i
-substRefsD (lam t)   f = lam (substRefsD t f)
-substRefsD (app t u) f = app (substRefsD t (λ r m → f r (∈-++⁺ˡ m)))
-                             (substRefsD u (λ r m → f r (∈-++⁺ʳ (refsT t) m)))
-substRefsD (ref h)   f = ref (f h (here refl))
+
 
 -- Two facts about substRefsD the migration rewrite needs.
 --
 -- The congruence is what makes the rewrite well defined at all: ρ is built by
 -- well-founded recursion, so its step function is only determined up to the
 -- accessibility proof handed to it, and the two agree only pointwise.
-substRefsD-cong : ∀ t {f g : ∀ r → r ∈ refsT t → Hash} →
-                  (∀ r m → f r m ≡ g r m) → substRefsD t f ≡ substRefsD t g
-substRefsD-cong (var i)   eq = refl
-substRefsD-cong (lam t)   eq = cong lam (substRefsD-cong t eq)
-substRefsD-cong (app t u) eq =
-  cong₂ app (substRefsD-cong t (λ r m → eq r (∈-++⁺ˡ m)))
-            (substRefsD-cong u (λ r m → eq r (∈-++⁺ʳ (refsT t) m)))
-substRefsD-cong (ref h)   eq = cong ref (eq h (here refl))
+
 
 -- Rewriting references preserves scoping, at every level. A reference leaf is
 -- scoped under any number of binders (s-ref), so exchanging one for another
@@ -157,19 +168,7 @@ substRefsD-scoped (ref h)   s-ref           = s-ref
 -- And every reference of the rewritten term is the image of a reference of the
 -- original. This is the provenance fact the acyclicity half of thm:migosc needs:
 -- an edge out of a rewritten entry cannot point anywhere the original did not.
-substRefsD-refs : ∀ t {f : ∀ r → r ∈ refsT t → Hash} {r′} →
-                  r′ ∈ refsT (substRefsD t f) →
-                  ∃ λ r → Σ (r ∈ refsT t) (λ m → f r m ≡ r′)
-substRefsD-refs (var i)   ()
-substRefsD-refs (lam t)   mem = substRefsD-refs t mem
-substRefsD-refs (app t u) {f} mem
-  with ∈-++⁻ (refsT (substRefsD t (λ r m → f r (∈-++⁺ˡ m)))) mem
-... | inj₁ m₁ with substRefsD-refs t m₁
-...   | (r , mr , eq) = r , ∈-++⁺ˡ mr , eq
-substRefsD-refs (app t u) {f} mem | inj₂ m₂ with substRefsD-refs u m₂
-...   | (r , mr , eq) = r , ∈-++⁺ʳ (refsT t) mr , eq
-substRefsD-refs (ref h)   {f} (here refl) = h , here refl , refl
-substRefsD-refs (ref h)   (there ())
+
 
 -- Surface terms (def:surface) are deliberately NOT here: they mention Name,
 -- and this module's parameter list is the mechanized form of prop:namefree.
@@ -286,16 +285,22 @@ beta-closed {t} {v} st sv =
 ↑-refs d c (var k) with c ≤? k
 ... | yes _ = refl
 ... | no  _ = refl
-↑-refs d c (lam t)   = ↑-refs d (suc c) t
-↑-refs d c (app t u) = cong₂ _++_ (↑-refs d c t) (↑-refs d c u)
+↑-refs d c (lam t)   =
+  trans (refsT-lam (↑ d (suc c) t)) (trans (↑-refs d (suc c) t) (sym (refsT-lam t)))
+↑-refs d c (app t u) =
+  trans (refsT-app (↑ d c t) (↑ d c u))
+        (trans (cong₂ _++_ (↑-refs d c t) (↑-refs d c u)) (sym (refsT-app t u)))
 ↑-refs d c (ref h)   = refl
 
 ↓-refs : ∀ c t → refsT (↓ c t) ≡ refsT t
 ↓-refs c (var k) with c ≤? k
 ... | yes _ = refl
 ... | no  _ = refl
-↓-refs c (lam t)   = ↓-refs (suc c) t
-↓-refs c (app t u) = cong₂ _++_ (↓-refs c t) (↓-refs c u)
+↓-refs c (lam t)   =
+  trans (refsT-lam (↓ (suc c) t)) (trans (↓-refs (suc c) t) (sym (refsT-lam t)))
+↓-refs c (app t u) =
+  trans (refsT-app (↓ c t) (↓ c u))
+        (trans (cong₂ _++_ (↓-refs c t) (↓-refs c u)) (sym (refsT-app t u)))
 ↓-refs c (ref h)   = refl
 
 subst-refs : ∀ {r} t s j → r ∈ refsT ([ j ↦ s ] t) →
@@ -304,15 +309,17 @@ subst-refs (var k) s j mem with k ≟ℕ j
 ... | yes _ = inj₂ mem
 ... | no  _ = inj₁ mem
 subst-refs (lam t) s j mem
-  with subst-refs t (↑ 1 0 s) (suc j) mem
-... | inj₁ m = inj₁ m
+  with subst-refs t (↑ 1 0 s) (suc j) (∈-lam ([ suc j ↦ ↑ 1 0 s ] t) mem)
+... | inj₁ m = inj₁ (∈-lam⁻ t m)
 ... | inj₂ m = inj₂ (subst (λ hs → _ ∈ hs) (↑-refs 1 0 s) m)
-subst-refs (app t u) s j mem with ∈-++⁻ (refsT ([ j ↦ s ] t)) mem
+subst-refs (app t u) s j mem
+  with ∈-++⁻ (refsT ([ j ↦ s ] t))
+              (∈-app ([ j ↦ s ] t) ([ j ↦ s ] u) mem)
 ... | inj₁ m with subst-refs t s j m
-...    | inj₁ m′ = inj₁ (∈-++⁺ˡ m′)
+...    | inj₁ m′ = inj₁ (∈-app⁻ t u (∈-++⁺ˡ m′))
 ...    | inj₂ m′ = inj₂ m′
 subst-refs (app t u) s j mem | inj₂ m with subst-refs u s j m
-...    | inj₁ m′ = inj₁ (∈-++⁺ʳ (refsT t) m′)
+...    | inj₁ m′ = inj₁ (∈-app⁻ t u (∈-++⁺ʳ (refsT t) m′))
 ...    | inj₂ m′ = inj₂ m′
 subst-refs (ref h) s j mem = inj₁ mem
 
