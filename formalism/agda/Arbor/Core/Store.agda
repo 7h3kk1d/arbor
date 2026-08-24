@@ -29,8 +29,8 @@ module Arbor.Core.Store (P : Params) where
 open Params P public
 
 open import Arbor.Core.Node public using
-  ( Node; nvar; nlam; napp; nref
-  ; nvar-inj; nlam-inj; napp-inj; nref-inj )
+  ( Node; nvar; nlam; napp; children
+  ; nvar-inj; nlam-inj; napp-inj )
 open import Arbor.Hash using (HashModel)
 open HashModel hashModel public using (Hash; hash; hash-inj)
 open HashModel hashModel using (_≟_)
@@ -43,7 +43,7 @@ open M public using
   ; ⊑-refl; ⊑-trans; Undisturbed; ⊑-update
   ; lookup-hit; lookup-miss; remove-hit; remove-miss )
 
-open import Arbor.Core.Syntax Hash public
+open import Arbor.Core.Syntax public
 
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Maybe.Base using (Maybe; just; nothing)
@@ -78,14 +78,12 @@ ingest σ (app t u) =
       (σ₂ , h₂) = ingest σ₁ u
       n         = napp h₁ h₂
   in  (σ₂ [ hash n ↦ n ] , hash n)
-ingest σ (ref h) = (σ [ hash (nref h) ↦ nref h ] , hash (nref h))
 
 -- The root hash a term ingests to does not depend on the store it lands in.
 hashOf : Term → Hash
 hashOf (var i)   = hash (nvar i)
 hashOf (lam t)   = hash (nlam (hashOf t))
 hashOf (app t u) = hash (napp (hashOf t) (hashOf u))
-hashOf (ref h)   = hash (nref h)
 
 ingest-root : ∀ t σ → proj₂ (ingest σ t) ≡ hashOf t
 ingest-root (var i)   σ = refl
@@ -96,7 +94,6 @@ ingest-root (app t u) σ =
   cong₂′ : ∀ {h₁ h₂ g₁ g₂} → h₁ ≡ g₁ → h₂ ≡ g₂ →
            hash (napp h₁ h₂) ≡ hash (napp g₁ g₂)
   cong₂′ refl refl = refl
-ingest-root (ref h)   σ = refl
 
 ------------------------------------------------------------------------
 -- Reconstruct (def:ingest), as a relation
@@ -111,7 +108,6 @@ data _⊢_⇝_ (σ : Store) : Hash → Term → Set where
                             σ ⊢ h ⇝ lam t
   r-app : ∀ {h c₁ c₂ t u} → σ h ≡ just (napp c₁ c₂) → σ ⊢ c₁ ⇝ t → σ ⊢ c₂ ⇝ u →
                             σ ⊢ h ⇝ app t u
-  r-ref : ∀ {h r}         → σ h ≡ just (nref r)     → σ ⊢ h ⇝ ref r
 
 -- "reconstruct is defined at h"
 Recon : Store → Hash → Set
@@ -131,43 +127,29 @@ private
 -- Functionality: this is what makes ⇝ a partial *function*, i.e. justifies
 -- the paper writing reconstruct(Σ,h) as a term.
 ⇝-func : ∀ {σ h t u} → σ ⊢ h ⇝ t → σ ⊢ h ⇝ u → t ≡ u
-⇝-func (r-var e₁)     (r-var e₂)     = cong var (nvar-inj (same e₁ e₂))
-⇝-func (r-var e₁)     (r-lam e₂ _)   with same e₁ e₂
-...                                     | ()
-⇝-func (r-var e₁)     (r-app e₂ _ _) with same e₁ e₂
-...                                     | ()
-⇝-func (r-var e₁)     (r-ref e₂)     with same e₁ e₂
-...                                     | ()
-⇝-func (r-lam e₁ _)   (r-var e₂)     with same e₁ e₂
-...                                     | ()
-⇝-func (r-lam e₁ d₁)  (r-lam e₂ d₂)  with nlam-inj (same e₁ e₂)
-...                                     | refl = cong lam (⇝-func d₁ d₂)
-⇝-func (r-lam e₁ _)   (r-app e₂ _ _) with same e₁ e₂
-...                                     | ()
-⇝-func (r-lam e₁ _)   (r-ref e₂)     with same e₁ e₂
-...                                     | ()
-⇝-func (r-app e₁ _ _) (r-var e₂)     with same e₁ e₂
-...                                     | ()
-⇝-func (r-app e₁ _ _) (r-lam e₂ _)   with same e₁ e₂
-...                                     | ()
+⇝-func (r-var e₁)       (r-var e₂)       = cong var (nvar-inj (same e₁ e₂))
+⇝-func (r-var e₁)       (r-lam e₂ _)     with same e₁ e₂
+...                                         | ()
+⇝-func (r-var e₁)       (r-app e₂ _ _)   with same e₁ e₂
+...                                         | ()
+⇝-func (r-lam e₁ _)     (r-var e₂)       with same e₁ e₂
+...                                         | ()
+⇝-func (r-lam e₁ d₁)    (r-lam e₂ d₂)    with nlam-inj (same e₁ e₂)
+...                                         | refl = cong lam (⇝-func d₁ d₂)
+⇝-func (r-lam e₁ _)     (r-app e₂ _ _)   with same e₁ e₂
+...                                         | ()
+⇝-func (r-app e₁ _ _)   (r-var e₂)       with same e₁ e₂
+...                                         | ()
+⇝-func (r-app e₁ _ _)   (r-lam e₂ _)     with same e₁ e₂
+...                                         | ()
 ⇝-func (r-app e₁ a₁ b₁) (r-app e₂ a₂ b₂) with same e₁ e₂
-...                                     | refl = cong₂ app (⇝-func a₁ a₂) (⇝-func b₁ b₂)
-⇝-func (r-app e₁ _ _) (r-ref e₂)     with same e₁ e₂
-...                                     | ()
-⇝-func (r-ref e₁)     (r-var e₂)     with same e₁ e₂
-...                                     | ()
-⇝-func (r-ref e₁)     (r-lam e₂ _)   with same e₁ e₂
-...                                     | ()
-⇝-func (r-ref e₁)     (r-app e₂ _ _) with same e₁ e₂
-...                                     | ()
-⇝-func (r-ref e₁)     (r-ref e₂)     = cong ref (nref-inj (same e₁ e₂))
+...                                         | refl = cong₂ app (⇝-func a₁ a₂) (⇝-func b₁ b₂)
 
 -- A reconstruction witnesses that its root is stored.
 ⇝-∈dom : ∀ {σ h t} → σ ⊢ h ⇝ t → h ∈dom σ
 ⇝-∈dom (r-var e)     = _ , e
 ⇝-∈dom (r-lam e _)   = _ , e
 ⇝-∈dom (r-app e _ _) = _ , e
-⇝-∈dom (r-ref e)     = _ , e
 
 -- Monotonicity of reconstruction under store growth. This is the workhorse
 -- of thm:stability: "reconstruct and ⇓ read only entries at hashes reachable
@@ -177,24 +159,25 @@ private
 ⇝-mono sub (r-var e)       = r-var (sub _ _ e)
 ⇝-mono sub (r-lam e d)     = r-lam (sub _ _ e) (⇝-mono sub d)
 ⇝-mono sub (r-app e d₁ d₂) = r-app (sub _ _ e) (⇝-mono sub d₁) (⇝-mono sub d₂)
-⇝-mono sub (r-ref e)       = r-ref (sub _ _ e)
 
 ClosedIn-mono : ∀ {σ σ′ h} → σ ⊑ σ′ → ClosedIn σ h → ClosedIn σ′ h
 ClosedIn-mono sub (t , d , c) = t , ⇝-mono sub d , c
 
 ------------------------------------------------------------------------
--- References of a stored hash (def:refs)
+-- Containment of a stored hash (def:refs)
+--
+-- An edge is a node's own child hash. Under reference transparency there is no
+-- sparser "cites" relation to distinguish from this one: a definition contains
+-- what its children contain, and that is the whole of def:refs.
 
 infix 4 _⊢_↝_
-_⊢_↝_ : Store → Hash → Hash → Set
-σ ⊢ h ↝ r = ∃[ t ] ((σ ⊢ h ⇝ t) × (r ∈ refsT t))
+data _⊢_↝_ (σ : Store) : Hash → Hash → Set where
+  edge : ∀ {h n r} → σ h ≡ just n → r ∈ children n → σ ⊢ h ↝ r
 
 -- Callers (def:callers): "an observation, not a scoping device".
 Callers : Store → Hash → Hash → Set
 Callers σ h g = σ ⊢ g ↝ h
 
--- The transitive closure, the paper's callers*(Σ,h). Together with the
--- structure above those entries it is exactly the set a migration can change.
 infix 4 _⊢_↝⁺_
 data _⊢_↝⁺_ (σ : Store) : Hash → Hash → Set where
   tc-one  : ∀ {h r}   → σ ⊢ h ↝ r → σ ⊢ h ↝⁺ r
@@ -203,18 +186,19 @@ data _⊢_↝⁺_ (σ : Store) : Hash → Hash → Set where
 ------------------------------------------------------------------------
 -- Well-formedness (def:wf)
 --
--- (i)   every stored hash reconstructs — no dangling structural child;
--- (ii)  reference targets denote closed terms — the load-bearing p4
---       invariant that lets E-Ref unfold with no shifting;
--- (iii) the reference graph is acyclic.
+-- ONE clause: every stored hash reconstructs — no dangling child.
 --
--- (iii) is stated as well-foundedness of "is cited by", which is exactly the
--- form the migration rewrite needs to recurse on (def:cascade), and is why
--- rem:acyclic insists the clause cannot be dropped: ⌈nref h⌉ = h satisfies
--- (i)-(ii).
+-- (ii) "reference targets denote closed terms" has no subject: there are no
+-- reference leaves. The invariant it bought — that E-Ref could unfold with no
+-- shifting — is not needed either, since there is no E-Ref.
 --
--- Clause (ii) is not circular: whether r is closed depends only on
--- reconstruct(Σ,r), which stops at ref leaves.
+-- (iii) acyclicity of the reference graph is gone with the reference graph. It
+-- was stated as well-foundedness of "is cited by" because that is the form the
+-- migration rewrite recursed on; ρ now recurses on the reconstruction
+-- derivation, which clause (i) supplies. Note what this does to rem:acyclic,
+-- which argued the clause could not be dropped because "⌈nref h⌉ = h satisfies
+-- (i)-(ii)": that counterexample is precisely a hash-transparent reference, and
+-- it cannot be built, because a transparent reference is not a node.
 
 Acyclic : Store → Set
 Acyclic σ = WellFounded (λ r h → σ ⊢ h ↝ r)
@@ -222,8 +206,6 @@ Acyclic σ = WellFounded (λ r h → σ ⊢ h ↝ r)
 record WF (σ : Store) : Set where
   field
     recon-total : ∀ {h} → h ∈dom σ → Recon σ h
-    tgt-closed  : ∀ {h r} → h ∈dom σ → σ ⊢ h ↝ r → ClosedIn σ r
-    ref-acyclic : Acyclic σ
 
 ------------------------------------------------------------------------
 -- Transfer lemmas for a growing store
@@ -244,33 +226,9 @@ update-dom {σ} n {h} mem = go h (h ≟ hash n) (proj₂ mem)
   go h″ (no ¬p)  e =
     inj₂ (proj₁ mem , trans (sym (lookup-miss σ {hash n} {h″} n ¬p)) e)
 
--- An already-stored hash keeps exactly the reference edges it had: its
--- reconstruction cannot change (immutability + functionality).
-⊑-edges : ∀ {σ σ′ h r} → σ ⊑ σ′ → Recon σ h → σ′ ⊢ h ↝ r → σ ⊢ h ↝ r
-⊑-edges sub (t , d) (t′ , d′ , mem) =
-  t , d , subst (λ ts → _ ∈ refsT ts) (⇝-func d′ (⇝-mono sub d)) mem
-
--- Well-foundedness transfers to a larger store, provided every edge out of a
--- *newly* stored hash lands in the old domain.
-acyclic-transfer :
-  ∀ {σ σ′} → σ ⊑ σ′ →
-  (∀ {h} → h ∈dom σ → Recon σ h) →                       -- old wf (i)
-  (∀ {h r} → h ∈dom σ → σ ⊢ h ↝ r → r ∈dom σ) →          -- old wf (ii), weakened
-  Acyclic σ →
-  (∀ {h r} → σ′ ⊢ h ↝ r → (h ∈dom σ) ⊎ (r ∈dom σ)) →     -- new edges reach back
-  Acyclic σ′
-acyclic-transfer {σ} {σ′} sub recon tgt acy back h = acc acc-step
-  where
-  -- Accessibility of an old hash lifts, because its edges are unchanged.
-  lift : ∀ {x} → x ∈dom σ → Acc (λ r g → σ ⊢ g ↝ r) x → Acc (λ r g → σ′ ⊢ g ↝ r) x
-  lift {x} mx (acc rs) = acc λ {r} edge →
-    let old = ⊑-edges sub (recon mx) edge
-    in  lift (tgt mx old) (rs old)
-
-  acc-step : ∀ {r} → σ′ ⊢ h ↝ r → Acc (λ y g → σ′ ⊢ g ↝ y) r
-  acc-step {r} edge with back edge
-  ... | inj₁ mh = lift (tgt mh (⊑-edges sub (recon mh) edge)) (acy r)
-  ... | inj₂ mr = lift mr (acy r)
+-- ⊑-edges and acyclic-transfer are gone with wf clause (iii). They existed to
+-- carry well-foundedness of the reference graph into a larger store, which was
+-- the hard half of thm:wf; with one wf clause left, thm:wf is ingest-recon.
 
 ------------------------------------------------------------------------
 -- The store is keyed by hash
@@ -305,7 +263,6 @@ ingest-keyed (var i) σ kd = keyed-update kd (nvar i)
 ingest-keyed (lam t) σ kd = keyed-update (ingest-keyed t σ kd) _
 ingest-keyed (app t u) σ kd =
   keyed-update (ingest-keyed u (proj₁ (ingest σ t)) (ingest-keyed t σ kd)) _
-ingest-keyed (ref h) σ kd = keyed-update kd (nref h)
 
 ingest-⊑ : ∀ t σ → HashKeyed σ → σ ⊑ proj₁ (ingest σ t)
 ingest-⊑ (var i) σ kd = ⊑-update (keyed-undisturbed kd (nvar i))
@@ -317,7 +274,6 @@ ingest-⊑ (app t u) σ kd =
     (⊑-trans (ingest-⊑ u (proj₁ (ingest σ t)) (ingest-keyed t σ kd))
              (⊑-update (keyed-undisturbed
                (ingest-keyed u (proj₁ (ingest σ t)) (ingest-keyed t σ kd)) _)))
-ingest-⊑ (ref h) σ kd = ⊑-update (keyed-undisturbed kd (nref h))
 
 -- Ingesting a term and reconstructing its root gives the term back.
 --
@@ -326,7 +282,6 @@ ingest-⊑ (ref h) σ kd = ⊑-update (keyed-undisturbed kd (nref h))
 -- lem:cascade-order's re-ingestion step.
 ingest-⇝ : ∀ t σ → HashKeyed σ → proj₁ (ingest σ t) ⊢ proj₂ (ingest σ t) ⇝ t
 ingest-⇝ (var i) σ kd = r-var (lookup-hit σ (hash (nvar i)) (nvar i))
-ingest-⇝ (ref h) σ kd = r-ref (lookup-hit σ (hash (nref h)) (nref h))
 ingest-⇝ (lam t) σ kd =
   r-lam (lookup-hit σ₁ (hash (nlam h)) (nlam h))
         (⇝-mono grow (ingest-⇝ t σ kd))
@@ -362,14 +317,10 @@ hashOf-inj (var _) (lam _) e with hash-inj e
 ...                             | ()
 hashOf-inj (var _) (app _ _) e with hash-inj e
 ...                             | ()
-hashOf-inj (var _) (ref _) e with hash-inj e
-...                             | ()
 hashOf-inj (lam _) (var _) e with hash-inj e
 ...                             | ()
 hashOf-inj (lam t) (lam u) e = cong lam (hashOf-inj t u (nlam-inj (hash-inj e)))
 hashOf-inj (lam _) (app _ _) e with hash-inj e
-...                             | ()
-hashOf-inj (lam _) (ref _) e with hash-inj e
 ...                             | ()
 hashOf-inj (app _ _) (var _) e with hash-inj e
 ...                             | ()
@@ -377,12 +328,18 @@ hashOf-inj (app _ _) (lam _) e with hash-inj e
 ...                             | ()
 hashOf-inj (app t₁ t₂) (app u₁ u₂) e with napp-inj (hash-inj e)
 ... | (e₁ , e₂) = cong₂ app (hashOf-inj t₁ u₁ e₁) (hashOf-inj t₂ u₂ e₂)
-hashOf-inj (app _ _) (ref _) e with hash-inj e
-...                             | ()
-hashOf-inj (ref _) (var _) e with hash-inj e
-...                             | ()
-hashOf-inj (ref _) (lam _) e with hash-inj e
-...                             | ()
-hashOf-inj (ref _) (app _ _) e with hash-inj e
-...                             | ()
-hashOf-inj (ref a) (ref b) e = cong ref (nref-inj (hash-inj e))
+
+------------------------------------------------------------------------
+-- Reconstruction inverts hashing
+--
+-- Under transparency the migration rewrite works on reconstructed TERMS, so it
+-- needs that a term reconstructed at h hashes back to h. Cheap, and it is what
+-- ρ-seed turns on.
+
+⇝-hashOf : ∀ {σ h t} → HashKeyed σ → σ ⊢ h ⇝ t → hashOf t ≡ h
+⇝-hashOf {σ} kd (r-var {h} {i} e)         = sym (kd h (nvar i) e)
+⇝-hashOf {σ} kd (r-lam {h} {c} e d)       =
+  trans (cong (λ x → hash (nlam x)) (⇝-hashOf kd d)) (sym (kd h (nlam c) e))
+⇝-hashOf {σ} kd (r-app {h} {c₁} {c₂} e d₁ d₂) =
+  trans (cong₂ (λ x y → hash (napp x y)) (⇝-hashOf kd d₁) (⇝-hashOf kd d₂))
+        (sym (kd h (napp c₁ c₂) e))

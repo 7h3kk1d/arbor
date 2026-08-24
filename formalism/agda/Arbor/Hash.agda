@@ -13,8 +13,7 @@
 -- F Hash → Hash. That indirection is forced: a node's children are hashes,
 -- so Node mentions Hash, and a record with both `Hash : Set` and
 -- `hash : Node → Hash` as fields would be circular. Writing entries as
--- `F : Set → Set` breaks the knot, and it is also what lets the graph layer
--- serve a second language later (see Arbor.NodeSig).
+-- `F : Set → Set` breaks the knot.
 --
 -- arbor-core rem:concrete-hash: p4's BLAKE2B-over-tag-bytes is one
 -- realization of this record, and no proof inspects the encoding. A witness

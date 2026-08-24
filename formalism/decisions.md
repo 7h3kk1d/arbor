@@ -703,3 +703,68 @@ children stay hashes) may collapse to one. If it does, `Generic/Store.agda` and
 **Alternatives considered.** Keep opaque `Ref` and let the formalism diverge from the substrate
 decision — rejected; the formalism's purpose is to state what the substrate guarantees. Change the
 papers now and mechanize later — rejected under the rule that produced `check-labels.sh`.
+
+---
+
+## 2026-08-24 — The transparency migration landed in Agda; the papers are now behind
+
+The entry above said "no definition in either paper and no line of Agda has changed yet" and
+costed the migration as a milestone. It is done. `make check` is green under `--safe`, `make status`
+reports **17 of 18 statements discharged** — the same count as before — and `make labels` reports
+every paper statement mirrored.
+
+**Net effect on size: 5876 → 4333 lines, a 26% cut**, with 2381 deletions against 700 insertions
+across 29 files. Every prediction the spike made held.
+
+**What the delta actually was.**
+
+| | before | after |
+| --- | --- | --- |
+| `Arbor/Sig.agda` | `Shape`, `sArity`, `rArity` | `Shape`, `arity` |
+| `Generic/Syntax` | 155, `Term` inside `module WithHash` | 50, `Term` a plain tree |
+| `Generic/Preservation` | 204 | 71 |
+| `Generic/Rewrite` | 581, ρ by well-founded recursion | 273, ρ by pattern matching |
+| `Core/Rewrite` | 545 | 194 |
+| `Core/Node` | four constructors + `NodeSig` instance | three constructors |
+| `Stlc/Node` | nine shapes | eight (`sref` retired) |
+| `def:wf` | three clauses | one (`recon-total`) |
+
+**Three statements changed meaning, and each is worth carrying into the papers.**
+
+1. **`lem:closed-no-stuck` is now the PAPER'S OWN STATEMENT, and true without its `wf` premise.**
+   `Arbor/Core/Counterexamples.agda` is deleted. It exhibited a two-entry well-formed store where
+   `ref h` is closed *as a term* while `h` reconstructs to the open `var 5`; that store cannot be
+   built when a reference is not a node. The `RefsClosed` repair, threaded through the whole
+   induction, and `Config.t-eval`'s added premise both go. **This is the only place the decision
+   makes a paper statement stronger.**
+2. **`thm:local` (arbor-stlc) is weaker as a claim though its statement is unchanged.** "A
+   well-typed term carries its support with it" was a theorem about `T-Ref`; it is now a tautology
+   about storage, since h's content *is* its support, inlined. It says nothing about a term citing
+   other definitions, because no term does.
+3. **`def:elab` and `def:print` now mention `Σ`.** A free identifier elaborates to the
+   *reconstruction* of what it resolves to — it inlines — and printing may render any subterm as a
+   name provided that subterm is what the name resolves to. `prop:print-elab` is unaffected: both
+   rules carry the same reconstruction premise. This is the mechanism that makes inlining lose
+   nothing a reader can see, and it is the substantive content of the decision.
+
+**Two findings dissolved rather than reused.** `afad188`'s pair — "the fold needs no dependency
+order" and "ρ's non-injectivity is not the obstacle it looked like" — were both about machinery that
+no longer exists. The first needed `ingest-tgt-big` to be expressible at all; now no fold step has a
+premise about another entry's image. The second was about transferring acyclicity along ρ; there is
+no acyclicity clause. ρ is still non-injective, and now nothing needs it not to be.
+
+**Where scope went, and this is the one open decision the migration forces.** `def:cascade` guards
+ρ̂ by the strategy's scope — "structure always propagates, reference edges only into scope". With no
+reference edges that guard has no site, so the store-level rewrite is unconditionally Follow.
+`pin`/`follow`/`explicit` survive as `def:strategy` but must act on the **namespace** — which names
+get rebound to ρ-images. That agrees with `docs/design/04-naming-layer.md` ("upgrading callers is
+the editing layer's job, not the substrate's") but it is a change to what `def:cascade` says, and it
+is not yet written down anywhere but here.
+
+**THE PAPERS ARE NOW BEHIND THE MECHANIZATION** — the exact inverse of `43b24ea`, and the drift this
+line exists to catch, pointing the other way. `make labels` does not detect it: label names are
+unchanged, statements are not. `arbor-core.tex` still has four constructors in `def:core`, three
+clauses in `def:wf`, `rem:acyclic` arguing the acyclicity clause cannot be dropped (its
+counterexample is precisely a hash-transparent reference), and `ρ̂` scope-guarded; `arbor-stlc.tex`
+still has nine shapes and `T-Ref`. Bringing them in line is the next task, and it is now a
+*transcription* job rather than a research one, since every answer is in the Agda.

@@ -27,7 +27,7 @@
 
 module Arbor.Core.Model where
 
-open import Arbor.Core.Node using (Node; nvar; nlam; napp; nref)
+open import Arbor.Core.Node using (Node; nvar; nlam; napp)
 open import Arbor.Core.Params using (Params)
 open import Arbor.Hash using (HashModel)
 
@@ -59,21 +59,12 @@ mutual
   ... | yes refl | yes refl = yes refl
   ... | no ¬p    | _        = no λ { refl → ¬p refl }
   ... | _        | no ¬q    = no λ { refl → ¬q refl }
-  nref a   ≟Nd nref b   with a ≟H b
-  ... | yes refl = yes refl
-  ... | no ¬p    = no λ { refl → ¬p refl }
   nvar _   ≟Nd nlam _   = no λ()
   nvar _   ≟Nd napp _ _ = no λ()
-  nvar _   ≟Nd nref _   = no λ()
   nlam _   ≟Nd nvar _   = no λ()
   nlam _   ≟Nd napp _ _ = no λ()
-  nlam _   ≟Nd nref _   = no λ()
   napp _ _ ≟Nd nvar _   = no λ()
   napp _ _ ≟Nd nlam _   = no λ()
-  napp _ _ ≟Nd nref _   = no λ()
-  nref _   ≟Nd nvar _   = no λ()
-  nref _   ≟Nd nlam _   = no λ()
-  nref _   ≟Nd napp _ _ = no λ()
 
 -- (★) holds by constructor injectivity.
 hashModel : HashModel Node

@@ -22,18 +22,18 @@ module Arbor.Stlc.Store (P : Params) where
 open Params P public
 
 open import Arbor.Stlc.Node public using
-  ( stlcSig; node; nvar; nlamT; napp; ntrue; nfalse; nif; nref; nTBool; nTArr
-  ; StlcShape; svar; slamT; sapp; strue; sfalse; sif; sref; sTBool; sTArr )
+  ( stlcSig; node; nvar; nlamT; napp; ntrue; nfalse; nif; nTBool; nTArr
+  ; StlcShape; svar; slamT; sapp; strue; sfalse; sif; sTBool; sTArr )
 
 open import Arbor.Generic.Store stlcSig hashModel public
-  hiding (ClosedIn; WF; ClosedIn-mono)
+  hiding (ClosedIn; ClosedIn-mono)
 import Arbor.Generic.Store stlcSig hashModel as G
 
-open import Arbor.Stlc.Syntax Hash public using
-  ( var; lamT; app; true; false; iff; ref; TBool; TArr
+open import Arbor.Stlc.Syntax public using
+  ( var; lamT; app; true; false; iff; TBool; TArr
   ; IsTy; ty-bool; ty-arr; IsTm; tm-var; tm-lam; tm-app; tm-true; tm-false
-  ; tm-if; tm-ref; ty-no-refs
-  ; _⊢_; s-var; s-lam; s-app; s-true; s-false; s-if; s-ref; s-bool; s-arr
+  ; tm-if
+  ; _⊢_; s-var; s-lam; s-app; s-true; s-false; s-if; s-bool; s-arr
   ; Closed; ty-scoped
   ; ↑; ↓; [_↦_]_; beta; ↑-id; ↓-id; subst-id; ty-↑; ty-↓; ty-subst
   ; subst-var-hit; subst-var-miss; ↓-var-lo )
@@ -43,11 +43,6 @@ open import Arbor.Stlc.Syntax Hash public using
 
 ClosedIn : Store → Hash → Set
 ClosedIn = G.ClosedIn Closed
-
-WF : Store → Set
-WF = G.WF Closed
-
-module WF = G.WF
 
 ClosedIn-mono : ∀ {σ σ′ h} → σ ⊑ σ′ → ClosedIn σ h → ClosedIn σ′ h
 ClosedIn-mono = G.ClosedIn-mono

@@ -50,19 +50,16 @@ data Value : Term → Set where
 infix 4 _⊢_⇓_
 data _⊢_⇓_ (σ : Store) : Term → Term → Set where
   e-lam : ∀ {t} → σ ⊢ lam t ⇓ lam t
-  e-ref : ∀ {h t v} → σ ⊢ h ⇝ t → σ ⊢ t ⇓ v → σ ⊢ ref h ⇓ v
   e-app : ∀ {t u t₀ vu v} →
           σ ⊢ t ⇓ lam t₀ → σ ⊢ u ⇓ vu → σ ⊢ beta t₀ vu ⇓ v →
           σ ⊢ app t u ⇓ v
 
 -- Determinism (lem:determinism). "The rules are syntax-directed: the shape of
--- t (and, for E-Ref, Σ(h)) selects at most one rule. The premises are not
+-- t selects at most one rule. The premises are not
 -- structurally smaller, so induct on the first derivation, inverting the
 -- second at each step."
 ⇓-det : ∀ {σ t v₁ v₂} → σ ⊢ t ⇓ v₁ → σ ⊢ t ⇓ v₂ → v₁ ≡ v₂
 ⇓-det e-lam e-lam = refl
-⇓-det (e-ref r₁ d₁) (e-ref r₂ d₂) with ⇝-func r₁ r₂
-... | refl = ⇓-det d₁ d₂
 ⇓-det (e-app f₁ a₁ b₁) (e-app f₂ a₂ b₂) with ⇓-det f₁ f₂ | ⇓-det a₁ a₂
 ... | refl | refl = ⇓-det b₁ b₂
 
@@ -73,60 +70,40 @@ data _⊢_⇓_ (σ : Store) : Term → Term → Set where
 -- premise on either store — see Meta.agda.
 ⇓-mono : ∀ {σ σ′ t v} → σ ⊑ σ′ → σ ⊢ t ⇓ v → σ′ ⊢ t ⇓ v
 ⇓-mono sub e-lam         = e-lam
-⇓-mono sub (e-ref r d)   = e-ref (⇝-mono sub r) (⇓-mono sub d)
 ⇓-mono sub (e-app f a b) = e-app (⇓-mono sub f) (⇓-mono sub a) (⇓-mono sub b)
 
 ------------------------------------------------------------------------
--- Evaluation preserves closedness (lem:closed-no-stuck, corrected)
+-- Evaluation preserves closedness (lem:closed-no-stuck)
 --
--- The paper states this with premises wf(Σ) and closed(t) only. That is FALSE:
--- `closed (ref h)` holds for every h (a reference carries no free variable),
--- while wf constrains only the references of *stored* entries, so nothing stops
--- h from reconstructing to an open term. Arbor.Core.Counterexamples proves the
--- paper's form refuted, with wf(Σ) discharged for an explicit two-entry store.
+-- FINDING. The paper states this with premises wf(Σ) and closed(t) only, and
+-- under opaque references that is FALSE: `closed (ref h)` holds for every h,
+-- while wf constrains only the references of *stored* entries, so nothing
+-- stopped h from reconstructing to an open term. Arbor.Core.Counterexamples
+-- refuted the paper's form for an explicit two-entry store, and the repair was
+-- an extra premise (RefsClosed) threaded through the whole induction and into
+-- Config.t-eval.
 --
--- The repair is one premise: t's references must denote closed terms. That is
--- exactly Ingest's second premise and coherence clause (b), so it is available
--- wherever the paper uses the lemma — once the Eval transition carries
--- closed_Σ(h), which is why Config.t-eval has that premise.
+-- UNDER REFERENCE TRANSPARENCY THE PAPER'S ORIGINAL STATEMENT IS TRUE. A term
+-- has no reference leaves, so "closed" already means what the repair had to say
+-- out loud: the term carries its whole support inline. RefsClosed, the repaired
+-- premise, the counterexample, and t-eval's closed_Σ(h) premise all go.
 --
--- The conclusion has to carry RefsClosed too, not just Closed: the App case
--- reduces to `beta t₀ vu` and needs the references of the *value* it got from
--- the function position, which the induction hypothesis must therefore supply.
+-- This is the one place transparency makes a paper statement stronger rather
+-- than weaker, and it is worth being clear about why: the counterexample was
+-- never about evaluation. It was about a reference being closed *as a term*
+-- while denoting something open. Transparency removes the gap between the two.
 
-RefsClosed : Store → Term → Set
-RefsClosed σ t = ∀ {r} → r ∈ refsT t → ClosedIn σ r
-
-⇓-closed : ∀ {σ t v} → WF σ → Closed t → RefsClosed σ t →
-           σ ⊢ t ⇓ v → Closed v × RefsClosed σ v
-⇓-closed wf ct rc e-lam = ct , rc
-⇓-closed {σ} wf ct rc (e-ref {h} {t} r d) = ⇓-closed wf ct′ rc′ d
+⇓-closed : ∀ {σ t v} → Closed t → σ ⊢ t ⇓ v → Closed v
+⇓-closed ct e-lam = ct
+⇓-closed (s-app ct₁ ct₂) (e-app {t} {u} {t₀} {vu} f a b) =
+  ⇓-closed (beta-closed st₀ cvu) b
   where
-  -- The target is closed by hypothesis, and ⇝-func says that target is t.
-  ct′ : Closed t
-  ct′ with rc (here refl)
-  ... | (t″ , r″ , c″) = subst Closed (sym (⇝-func r r″)) c″
-  -- Its own references are closed by wf (ii) — this is the clause's one use.
-  rc′ : RefsClosed σ t
-  rc′ mem = WF.tgt-closed wf (⇝-∈dom r) (t , r , mem)
-⇓-closed {σ} wf (s-app ct₁ ct₂) rc (e-app {t} {u} {t₀} {vu} f a b) =
-  ⇓-closed wf (beta-closed st₀ cvu) rcβ b
-  where
-  ih₁ = ⇓-closed wf ct₁ (λ mem → rc (∈-++⁺ˡ mem)) f
-  ih₂ = ⇓-closed wf ct₂ (λ mem → rc (∈-++⁺ʳ (refsT t) mem)) a
-
   st₀ : 1 ⊢ t₀
-  st₀ with proj₁ ih₁
+  st₀ with ⇓-closed ct₁ f
   ... | s-lam d = d
 
   cvu : Closed vu
-  cvu = proj₁ ih₂
-
-  -- refsT (lam t₀) reduces to refsT t₀, so ih₁'s RefsClosed applies directly.
-  rcβ : RefsClosed σ (beta t₀ vu)
-  rcβ mem with beta-refs t₀ vu mem
-  ... | inj₁ m = proj₂ ih₁ m
-  ... | inj₂ m = proj₂ ih₂ m
+  cvu = ⇓-closed ct₂ a
 
 ------------------------------------------------------------------------
 -- The fueled implementation (rem:nostepcache, cor:fuel)
@@ -164,7 +141,6 @@ mutual
   reconNode : ℕ → Store → Maybe (Node Hash) → Maybe Term
   reconNode k σ nothing             = nothing
   reconNode k σ (just (nvar i))     = just (var i)
-  reconNode k σ (just (nref r))     = just (ref r)
   reconNode k σ (just (nlam c))     = reconLam (recon k σ c)
   reconNode k σ (just (napp c₁ c₂)) = reconApp (recon k σ c₁) (recon k σ c₂)
 
@@ -173,12 +149,7 @@ mutual
   eval zero    σ t         = steplimit
   eval (suc k) σ (var i)   = stuck
   eval (suc k) σ (lam t)   = value (lam t)
-  eval (suc k) σ (ref h)   = evalRef k σ (recon k σ h)
   eval (suc k) σ (app t u) = evalApp k σ (eval k σ t) (eval k σ u)
-
-  evalRef : ℕ → Store → Maybe Term → Result
-  evalRef k σ nothing  = stuck
-  evalRef k σ (just t) = eval k σ t
 
   evalApp : ℕ → Store → Result → Result → Result
   evalApp k σ (value (lam t₀))  (value w)  = eval k σ (beta t₀ w)
@@ -186,7 +157,6 @@ mutual
   evalApp k σ (value (lam _))   steplimit  = steplimit
   evalApp k σ (value (var _))   _          = stuck
   evalApp k σ (value (app _ _)) _          = stuck
-  evalApp k σ (value (ref _))   _          = stuck
   evalApp k σ stuck             _          = stuck
   evalApp k σ steplimit         _          = steplimit
 
@@ -221,7 +191,6 @@ private
 recon-mono : ∀ k σ h {t} → recon k σ h ≡ just t → recon (suc k) σ h ≡ just t
 recon-mono (suc k) σ h {t} eq with σ h
 ... | just (nvar i)     = eq
-... | just (nref r)     = eq
 ... | just (nlam c)     with reconLam-inv eq
 ...   | (t₁ , e₁ , refl) rewrite recon-mono k σ c e₁ = refl
 recon-mono (suc k) σ h {t} eq | just (napp c₁ c₂) with reconApp-inv eq
@@ -242,7 +211,6 @@ recon-mono-≤ {k} {k′} σ h {t} = go k k′
 recon-sound : ∀ k σ h {t} → recon k σ h ≡ just t → σ ⊢ h ⇝ t
 recon-sound (suc k) σ h {t} eq with σ h in look
 ... | just (nvar i)     rewrite sym (just-inj eq) = r-var look
-... | just (nref r)     rewrite sym (just-inj eq) = r-ref look
 ... | just (nlam c)     with reconLam-inv eq
 ...   | (t₁ , e₁ , refl) = r-lam look (recon-sound k σ c e₁)
 recon-sound (suc k) σ h {t} eq | just (napp c₁ c₂) with reconApp-inv eq
@@ -251,7 +219,6 @@ recon-sound (suc k) σ h {t} eq | just (napp c₁ c₂) with reconApp-inv eq
 
 recon-complete : ∀ {σ h t} → σ ⊢ h ⇝ t → ∃[ k ] (recon k σ h ≡ just t)
 recon-complete {σ} {h} (r-var e) = 1 , cong (reconNode 0 σ) e
-recon-complete {σ} {h} (r-ref e) = 1 , cong (reconNode 0 σ) e
 recon-complete {σ} {h} (r-lam {c = c} e d) with recon-complete d
 ... | (k , ek) =
       suc k , trans (cong (reconNode k σ) e) (cong reconLam ek)
@@ -267,14 +234,9 @@ recon-complete {σ} {h} (r-app {c₁ = c₁} {c₂ = c₂} e d₁ d₂)
 -- Evaluation is monotone in fuel, sound, and complete
 
 eval-mono : ∀ k σ t {v} → eval k σ t ≡ value v → eval (suc k) σ t ≡ value v
+eval-mono (suc k) σ (var i)   ()
 eval-mono (suc k) σ (lam t)   eq = eq
-eval-mono (suc k) σ (ref h)   eq with recon k σ h in look
-... | nothing  with eq
-...   | ()
-eval-mono (suc k) σ (ref h)   eq | just t =
-      trans (cong (evalRef (suc k) σ) (recon-mono k σ h look))
-            (eval-mono k σ t eq)
-eval-mono (suc k) σ (app t u) eq with evalApp-inv eq
+eval-mono (suc k) σ (app t u) eq with evalApp-inv {k} {σ} eq
 ... | (t₀ , w , e₁ , e₂ , e₃) =
       trans (cong₂ (evalApp (suc k) σ) (eval-mono k σ t e₁) (eval-mono k σ u e₂))
             (eval-mono k σ (beta t₀ w) e₃)
@@ -290,24 +252,15 @@ eval-mono-≤ {k} {k′} σ t {v} = go k k′
   ...  | inj₁ (s≤s l)  = eval-mono b σ t (go a b l e)
 
 eval-sound : ∀ k σ t {v} → eval k σ t ≡ value v → σ ⊢ t ⇓ v
+eval-sound (suc k) σ (var i)   ()
 eval-sound (suc k) σ (lam t)   eq rewrite sym (value-inj eq) = e-lam
-eval-sound (suc k) σ (ref h)   eq with recon k σ h in look
-... | nothing with eq
-...   | ()
-eval-sound (suc k) σ (ref h)   eq | just t =
-      e-ref (recon-sound k σ h look) (eval-sound k σ t eq)
-eval-sound (suc k) σ (app t u) eq with evalApp-inv eq
+eval-sound (suc k) σ (app t u) eq with evalApp-inv {k} {σ} eq
 ... | (t₀ , w , e₁ , e₂ , e₃) =
       e-app (eval-sound k σ t e₁) (eval-sound k σ u e₂)
             (eval-sound k σ (beta t₀ w) e₃)
 
 eval-complete : ∀ {σ t v} → σ ⊢ t ⇓ v → ∃[ k ] (eval k σ t ≡ value v)
 eval-complete e-lam = 1 , refl
-eval-complete {σ} (e-ref {h} {t} r d) with recon-complete r | eval-complete d
-... | (k₁ , e₁) | (k₂ , e₂) =
-      suc (k₁ ⊔ k₂) ,
-      trans (cong (evalRef (k₁ ⊔ k₂) σ) (recon-mono-≤ σ h (m≤m⊔n k₁ k₂) e₁))
-            (eval-mono-≤ σ t (m≤n⊔m k₁ k₂) e₂)
 eval-complete {σ} (e-app {t} {u} {t₀} {w} f a b)
   with eval-complete f | eval-complete a | eval-complete b
 ... | (k₁ , e₁) | (k₂ , e₂) | (k₃ , e₃) =

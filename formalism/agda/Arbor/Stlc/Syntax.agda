@@ -14,12 +14,15 @@
 
 open import Arbor.Stlc.Node using
   ( stlcSig; StlcShape
-  ; svar; slamT; sapp; strue; sfalse; sif; sref; sTBool; sTArr )
+  ; svar; slamT; sapp; strue; sfalse; sif; sTBool; sTArr )
 import Arbor.Generic.Syntax as GS
 
-module Arbor.Stlc.Syntax (Hash : Set) where
+-- No Hash parameter: under reference transparency a deep term mentions no
+-- hashes, so the object language of arbor-stlc is hash-free exactly as
+-- arbor-core's is.
+module Arbor.Stlc.Syntax where
 
-open GS.WithHash stlcSig Hash public
+open GS stlcSig public using (Term; ⟨_,_⟩)
 
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.Empty using (⊥-elim)
@@ -38,15 +41,14 @@ open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; cong
 -- That is the one presentational divergence from the paper, which separates
 -- them by having two reconstruction functions instead.
 
-pattern var i     = ⟨ svar i , ⟦⟧ , ⟦⟧ ⟩
-pattern lamT T t  = ⟨ slamT , T ◂ t ◂ ⟦⟧ , ⟦⟧ ⟩
-pattern app t u   = ⟨ sapp , t ◂ u ◂ ⟦⟧ , ⟦⟧ ⟩
-pattern true      = ⟨ strue , ⟦⟧ , ⟦⟧ ⟩
-pattern false     = ⟨ sfalse , ⟦⟧ , ⟦⟧ ⟩
-pattern iff c a b = ⟨ sif , c ◂ a ◂ b ◂ ⟦⟧ , ⟦⟧ ⟩
-pattern ref h     = ⟨ sref , ⟦⟧ , h ◂ ⟦⟧ ⟩
-pattern TBool     = ⟨ sTBool , ⟦⟧ , ⟦⟧ ⟩
-pattern TArr A B  = ⟨ sTArr , A ◂ B ◂ ⟦⟧ , ⟦⟧ ⟩
+pattern var i     = ⟨ svar i , ⟦⟧ ⟩
+pattern lamT T t  = ⟨ slamT , T ◂ t ◂ ⟦⟧ ⟩
+pattern app t u   = ⟨ sapp , t ◂ u ◂ ⟦⟧ ⟩
+pattern true      = ⟨ strue , ⟦⟧ ⟩
+pattern false     = ⟨ sfalse , ⟦⟧ ⟩
+pattern iff c a b = ⟨ sif , c ◂ a ◂ b ◂ ⟦⟧ ⟩
+pattern TBool     = ⟨ sTBool , ⟦⟧ ⟩
+pattern TArr A B  = ⟨ sTArr , A ◂ B ◂ ⟦⟧ ⟩
 
 ------------------------------------------------------------------------
 -- Well-sortedness
@@ -67,14 +69,6 @@ mutual
     tm-true  : IsTm true
     tm-false : IsTm false
     tm-if  : ∀ {c a b} → IsTm c → IsTm a → IsTm b → IsTm (iff c a b)
-    tm-ref : ∀ {h} → IsTm (ref h)
-
--- "Type entries are isolated vertices of the reference graph, so they have no
--- callers" (def:reconstruct) — here by construction, since the type shapes have
--- reference arity zero.
-ty-no-refs : ∀ {T} → IsTy T → refsT T ≡ []
-ty-no-refs ty-bool = refl
-ty-no-refs (ty-arr dA dB) rewrite ty-no-refs dA | ty-no-refs dB = refl
 
 ------------------------------------------------------------------------
 -- Well-scopedness (arbor-core def:closed, extended pointwise)
@@ -91,7 +85,6 @@ data _⊢_ : ℕ → Term → Set where
   s-true  : ∀ {n} → n ⊢ true
   s-false : ∀ {n} → n ⊢ false
   s-if    : ∀ {n c a b} → n ⊢ c → n ⊢ a → n ⊢ b → n ⊢ iff c a b
-  s-ref   : ∀ {n h} → n ⊢ ref h
   s-bool  : ∀ {n} → n ⊢ TBool
   s-arr   : ∀ {n A B} → n ⊢ A → n ⊢ B → n ⊢ TArr A B
 
@@ -124,7 +117,6 @@ ty-scoped n (ty-arr dA dB)  = s-arr (ty-scoped n dA) (ty-scoped n dB)
 ↑ d c true        = true
 ↑ d c false       = false
 ↑ d c (iff a b e) = iff (↑ d c a) (↑ d c b) (↑ d c e)
-↑ d c (ref h)     = ref h
 ↑ d c TBool       = TBool
 ↑ d c (TArr A B)  = TArr (↑ d c A) (↑ d c B)
 
@@ -137,7 +129,6 @@ ty-scoped n (ty-arr dA dB)  = s-arr (ty-scoped n dA) (ty-scoped n dB)
 ↓ c true        = true
 ↓ c false       = false
 ↓ c (iff a b e) = iff (↓ c a) (↓ c b) (↓ c e)
-↓ c (ref h)     = ref h
 ↓ c TBool       = TBool
 ↓ c (TArr A B)  = TArr (↓ c A) (↓ c B)
 
@@ -151,7 +142,6 @@ infix 8 [_↦_]_
 [ j ↦ s ] true        = true
 [ j ↦ s ] false       = false
 [ j ↦ s ] (iff a b e) = iff ([ j ↦ s ] a) ([ j ↦ s ] b) ([ j ↦ s ] e)
-[ j ↦ s ] (ref h)     = ref h
 [ j ↦ s ] TBool       = TBool
 [ j ↦ s ] (TArr A B)  = TArr ([ j ↦ s ] A) ([ j ↦ s ] B)
 
@@ -180,7 +170,6 @@ beta t v = ↓ 0 ([ 0 ↦ ↑ 1 0 v ] t)
   cong₃ : ∀ {A : Set} (f : A → A → A → A) {a a′ b b′ c′ c″} →
           a ≡ a′ → b ≡ b′ → c′ ≡ c″ → f a b c′ ≡ f a′ b′ c″
   cong₃ f refl refl refl = refl
-↑-id d le s-ref             = refl
 ↑-id d le s-bool            = refl
 ↑-id d le (s-arr sA sB)     = cong₂ TArr (↑-id d le sA) (↑-id d le sB)
 
@@ -197,7 +186,6 @@ beta t v = ↓ 0 ([ 0 ↦ ↑ 1 0 v ] t)
   cong₃ : ∀ {A : Set} (f : A → A → A → A) {a a′ b b′ c′ c″} →
           a ≡ a′ → b ≡ b′ → c′ ≡ c″ → f a b c′ ≡ f a′ b′ c″
   cong₃ f refl refl refl = refl
-↓-id le s-ref           = refl
 ↓-id le s-bool          = refl
 ↓-id le (s-arr sA sB)   = cong₂ TArr (↓-id le sA) (↓-id le sB)
 
@@ -215,7 +203,6 @@ subst-id le (s-if s₁ s₂ s₃) = cong₃ iff (subst-id le s₁) (subst-id le 
   cong₃ : ∀ {A : Set} (f : A → A → A → A) {a a′ b b′ c′ c″} →
           a ≡ a′ → b ≡ b′ → c′ ≡ c″ → f a b c′ ≡ f a′ b′ c″
   cong₃ f refl refl refl = refl
-subst-id le s-ref           = refl
 subst-id le s-bool          = refl
 subst-id le (s-arr sA sB)   = cong₂ TArr (subst-id le sA) (subst-id le sB)
 

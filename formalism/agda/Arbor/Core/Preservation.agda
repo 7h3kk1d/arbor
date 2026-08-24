@@ -70,11 +70,6 @@ ingest-recon (var i) σ kd rec mem with update-dom (nvar i) mem
 ... | inj₂ mσ with rec mσ
 ...   | (t′ , d) = t′ , ⇝-mono (ingest-⊑ (var i) σ kd) d
 
-ingest-recon (ref g) σ kd rec mem with update-dom (nref g) mem
-... | inj₁ eq = subst (Recon _) (sym eq) (ref g , ingest-⇝ (ref g) σ kd)
-... | inj₂ mσ with rec mσ
-...   | (t′ , d) = t′ , ⇝-mono (ingest-⊑ (ref g) σ kd) d
-
 ingest-recon (lam t) σ kd rec mem
   with update-dom (nlam (proj₂ (ingest σ t))) mem
 ... | inj₁ eq = subst (Recon _) (sym eq) (lam t , ingest-⇝ (lam t) σ kd)
@@ -92,139 +87,16 @@ ingest-recon (app t u) σ kd rec mem
 ------------------------------------------------------------------------
 -- wf (ii): reference targets denote closed terms
 
-ingest-tgt : ∀ t σ → HashKeyed σ →
-             (∀ {h} → h ∈dom σ → Recon σ h) →
-             (∀ {h r} → h ∈dom σ → σ ⊢ h ↝ r → ClosedIn σ r) →
-             (∀ {r} → r ∈ refsT t → ClosedIn σ r) →
-             ∀ {h r} → h ∈dom (proj₁ (ingest σ t)) →
-             (proj₁ (ingest σ t)) ⊢ h ↝ r → ClosedIn (proj₁ (ingest σ t)) r
+-- ingest-tgt and ingest-edges served wf clauses (ii) and (iii), which no longer
+-- exist. Under transparency thm:wf IS ingest-recon: the only invariant left is
+-- that every stored hash reconstructs, and ingest establishes it by
+-- construction. What clause (ii) used to buy — "reference targets denote closed
+-- terms" — is now a NAMESPACE invariant (Arbor.Core.Naming.NamesClosed), which
+-- is where Bind's premise had it all along.
 
-ingest-tgt (var i) σ kd rec tgt rc mem (t′ , d′ , memr)
-  with update-dom (nvar i) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (var i) σ kd)
-...   | refl = nil-absurd memr
-ingest-tgt (var i) σ kd rec tgt rc mem (t′ , d′ , memr) | inj₂ mσ =
-  ClosedIn-mono (ingest-⊑ (var i) σ kd)
-    (tgt mσ (⊑-edges (ingest-⊑ (var i) σ kd) (rec mσ) (t′ , d′ , memr)))
-
-ingest-tgt (ref g) σ kd rec tgt rc mem (t′ , d′ , memr)
-  with update-dom (nref g) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (ref g) σ kd)
-...   | refl = subst (ClosedIn _) (sym (one memr))
-                     (ClosedIn-mono (ingest-⊑ (ref g) σ kd) (rc (here refl)))
-ingest-tgt (ref g) σ kd rec tgt rc mem (t′ , d′ , memr) | inj₂ mσ =
-  ClosedIn-mono (ingest-⊑ (ref g) σ kd)
-    (tgt mσ (⊑-edges (ingest-⊑ (ref g) σ kd) (rec mσ) (t′ , d′ , memr)))
-
-ingest-tgt (lam t) σ kd rec tgt rc mem (t′ , d′ , memr)
-  with update-dom (nlam (proj₂ (ingest σ t))) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (lam t) σ kd)
-...   | refl = ClosedIn-mono (ingest-⊑ (lam t) σ kd) (rc memr)
-ingest-tgt (lam t) σ kd rec tgt rc mem (t′ , d′ , memr) | inj₂ m₁ =
-  ClosedIn-mono (grow-lam t σ kd)
-    (ingest-tgt t σ kd rec tgt rc m₁
-      (⊑-edges (grow-lam t σ kd) (ingest-recon t σ kd rec m₁) (t′ , d′ , memr)))
-
-ingest-tgt (app t u) σ kd rec tgt rc mem (t′ , d′ , memr)
-  with update-dom (napp (proj₂ (ingest σ t))
-                        (proj₂ (ingest (proj₁ (ingest σ t)) u))) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (app t u) σ kd)
-...   | refl = ClosedIn-mono (ingest-⊑ (app t u) σ kd) (rc memr)
-ingest-tgt (app t u) σ kd rec tgt rc mem (t′ , d′ , memr) | inj₂ m₂ =
-  ClosedIn-mono (grow-app t u σ kd)
-    (ingest-tgt u σ₁ kd₁ rec₁ tgt₁ rc₁ m₂
-      (⊑-edges (grow-app t u σ kd) (ingest-recon u σ₁ kd₁ rec₁ m₂) (t′ , d′ , memr)))
-  where
-  σ₁   = proj₁ (ingest σ t)
-  kd₁  = ingest-keyed t σ kd
-  rec₁ = ingest-recon t σ kd rec
-  tgt₁ = ingest-tgt t σ kd rec tgt (λ m → rc (∈-++⁺ˡ m))
-  rc₁  : ∀ {r} → r ∈ refsT u → ClosedIn σ₁ r
-  rc₁ m = ClosedIn-mono (ingest-⊑ t σ kd) (rc (∈-++⁺ʳ (refsT t) m))
-
-------------------------------------------------------------------------
--- wf (iii): every edge either leaves an already-stored hash, or lands in the
--- base store
---
--- This is the provenance fact the acyclicity argument needs: a newly registered
--- node's references are exactly the ref leaves of the term being ingested, and
--- those were required to denote closed — hence stored — terms. So no new edge
--- can close a cycle.
-
-ingest-edges : ∀ t σ {σ₀ : Store} → HashKeyed σ →
-               (∀ {h} → h ∈dom σ → Recon σ h) →
-               (∀ {r} → r ∈ refsT t → r ∈dom σ₀) →
-               ∀ {h r} → (proj₁ (ingest σ t)) ⊢ h ↝ r →
-               (h ∈dom σ) ⊎ (r ∈dom σ₀)
-
-ingest-edges (var i) σ kd rec rc (t′ , d′ , memr)
-  with update-dom (nvar i) (⇝-∈dom d′)
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (var i) σ kd)
-...   | refl = nil-absurd memr
-ingest-edges (var i) σ kd rec rc (t′ , d′ , memr) | inj₂ mσ = inj₁ mσ
-
-ingest-edges (ref g) σ {σ₀} kd rec rc (t′ , d′ , memr)
-  with update-dom (nref g) (⇝-∈dom d′)
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (ref g) σ kd)
-...   | refl = inj₂ (subst (λ y → y ∈dom σ₀) (sym (one memr)) (rc (here refl)))
-ingest-edges (ref g) σ {σ₀} kd rec rc (t′ , d′ , memr) | inj₂ mσ = inj₁ mσ
-
-ingest-edges (lam t) σ kd rec rc (t′ , d′ , memr)
-  with update-dom (nlam (proj₂ (ingest σ t))) (⇝-∈dom d′)
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (lam t) σ kd)
-...   | refl = inj₂ (rc memr)
-ingest-edges (lam t) σ kd rec rc (t′ , d′ , memr) | inj₂ m₁ =
-  ingest-edges t σ kd rec rc
-    (⊑-edges (grow-lam t σ kd) (ingest-recon t σ kd rec m₁) (t′ , d′ , memr))
-
-ingest-edges (app t u) σ kd rec rc (t′ , d′ , memr)
-  with update-dom (napp (proj₂ (ingest σ t))
-                        (proj₂ (ingest (proj₁ (ingest σ t)) u))) (⇝-∈dom d′)
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (app t u) σ kd)
-...   | refl = inj₂ (rc memr)
-ingest-edges (app t u) σ {σ₀} kd rec rc {h} {r} (t′ , d′ , memr) | inj₂ m₂ =
-  finish (ingest-edges u σ₁ kd₁ rec₁ rcu edge₂)
-  where
-  σ₁   = proj₁ (ingest σ t)
-  kd₁  = ingest-keyed t σ kd
-  rec₁ = ingest-recon t σ kd rec
-
-  rcu : ∀ {y} → y ∈ refsT u → y ∈dom σ₀
-  rcu m = rc (∈-++⁺ʳ (refsT t) m)
-
-  -- Down one level: the edge is in the store after ingesting u.
-  edge₂ : proj₁ (ingest σ₁ u) ⊢ h ↝ r
-  edge₂ = ⊑-edges (grow-app t u σ kd)
-                  (ingest-recon u σ₁ kd₁ rec₁ m₂) (t′ , d′ , memr)
-
-  -- If u's ingest says the source was already there before u, the edge is one
-  -- of t's, so recurse on the left subterm — down one level again.
-  finish : (h ∈dom σ₁) ⊎ (r ∈dom σ₀) → (h ∈dom σ) ⊎ (r ∈dom σ₀)
-  finish (inj₂ mr) = inj₂ mr
-  finish (inj₁ m₁) =
-    ingest-edges t σ kd rec (λ m → rc (∈-++⁺ˡ m))
-      (⊑-edges (ingest-⊑ u σ₁ kd₁) (rec₁ m₁) edge₂)
-
-------------------------------------------------------------------------
--- Ingest preserves well-formedness
-
-ingest-wf : ∀ t σ → HashKeyed σ → WF σ →
-            (∀ {r} → r ∈ refsT t → ClosedIn σ r) →
-            WF (proj₁ (ingest σ t))
-ingest-wf t σ kd wf rc = record
-  { recon-total = rec′
-  ; tgt-closed  = tgt′
-  ; ref-acyclic =
-      acyclic-transfer (ingest-⊑ t σ kd) rec
-                       (λ m e → ClosedIn→∈dom (tgt m e))
-                       (WF.ref-acyclic wf)
-                       (ingest-edges t σ kd rec (λ m → ClosedIn→∈dom (rc m)))
-  }
-  where
-  rec  = WF.recon-total wf
-  tgt  = WF.tgt-closed wf
-  rec′ = ingest-recon t σ kd rec
-  tgt′ = ingest-tgt t σ kd rec tgt rc
+ingest-wf : ∀ t σ → HashKeyed σ → WF σ → WF (proj₁ (ingest σ t))
+ingest-wf t σ kd wf =
+  record { recon-total = ingest-recon t σ kd (WF.recon-total wf) }
 
 ------------------------------------------------------------------------
 -- Naming and history
@@ -323,7 +195,7 @@ multiRebind-hist ν η τ ((x , h) ∷ bs) hc (cl ∷ cls) mem =
 
 cache-preserved : ∀ {C C′} → Coherent C → C ⟶ C′ →
                   CacheSound (store C′) (cache C′)
-cache-preserved coh (t-ingest {σ = σ} {t = t} _ _) =
+cache-preserved coh (t-ingest {σ = σ} {t = t} _) =
   CacheSound-mono (ingest-⊑ t σ (Coherent.keyed coh)) (Coherent.cache-sound coh)
 cache-preserved coh (t-bind _ _)            = Coherent.cache-sound coh
 cache-preserved coh (t-rebind _)            = Coherent.cache-sound coh
@@ -333,7 +205,7 @@ cache-preserved coh (t-migrate R _ _ _ _ _) =
 -- The Eval case is the only one with content: the freshly written entry must be
 -- sound, which is ingest-⇝ ("the value it ingested reconstructs to itself"),
 -- and the pre-existing entries must survive, which is CacheSound-mono.
-cache-preserved coh (t-eval {σ = σ} {ε = ε} {h = h} {v = v} _ d _) = fresh
+cache-preserved coh (t-eval {σ = σ} {ε = ε} {h = h} {t = t} {v = v} _ r d _) = fresh
   where
   kd   = Coherent.keyed coh
   σ′   = proj₁ (ingest σ v)
@@ -342,17 +214,18 @@ cache-preserved coh (t-eval {σ = σ} {ε = ε} {h = h} {v = v} _ d _) = fresh
 
   fresh : CacheSound σ′ (ε [ h ↦ hv ])
   fresh {h″} {hv″} eq with M.update-split ε h hv eq
-  ... | inj₁ (refl , refl) = v , ingest-⇝ v σ kd , ⇓-mono grow d
+  ... | inj₁ (refl , refl) = t , v , ⇝-mono grow r , ingest-⇝ v σ kd , ⇓-mono grow d
   ... | inj₂ old with Coherent.cache-sound coh old
-  ...   | (w , r , dd) = w , ⇝-mono grow r , ⇓-mono grow dd
+  ...   | (u , w , ru , rw , dd) =
+          u , w , ⇝-mono grow ru , ⇝-mono grow rw , ⇓-mono grow dd
 
 ------------------------------------------------------------------------
 -- Coherence preservation (thm:wf)
 
 coherent-preserved : ∀ {C C′} → Coherent C → C ⟶ C′ → Coherent C′
 
-coherent-preserved coh ing@(t-ingest {σ = σ} {t = t} ct rc) = record
-  { wf           = ingest-wf t σ kd (Coherent.wf coh) rc
+coherent-preserved coh ing@(t-ingest {σ = σ} {t = t} ct) = record
+  { wf           = ingest-wf t σ kd (Coherent.wf coh)
   ; keyed        = ingest-keyed t σ kd
   ; names-closed = λ eq  → ClosedIn-mono grow (Coherent.names-closed coh eq)
   ; hist-closed  = λ mem → ClosedIn-mono grow (Coherent.hist-closed coh mem)
@@ -363,8 +236,8 @@ coherent-preserved coh ing@(t-ingest {σ = σ} {t = t} ct rc) = record
   kd   = Coherent.keyed coh
   grow = ingest-⊑ t σ kd
 
-coherent-preserved coh ev@(t-eval {σ = σ} {h = h} {v = v} cl d fresh) = record
-  { wf           = ingest-wf v σ kd (Coherent.wf coh) rcv
+coherent-preserved coh ev@(t-eval {σ = σ} {h = h} {v = v} cl r d fresh) = record
+  { wf           = ingest-wf v σ kd (Coherent.wf coh)
   ; keyed        = ingest-keyed v σ kd
   ; names-closed = λ eq  → ClosedIn-mono grow (Coherent.names-closed coh eq)
   ; hist-closed  = λ mem → ClosedIn-mono grow (Coherent.hist-closed coh mem)
@@ -374,12 +247,6 @@ coherent-preserved coh ev@(t-eval {σ = σ} {h = h} {v = v} cl d fresh) = record
   where
   kd   = Coherent.keyed coh
   grow = ingest-⊑ v σ kd
-  -- This is where the corrected lem:closed-no-stuck earns the closed_Σ(h)
-  -- premise: without it there is no RefsClosed to feed ⇓-closed.
-  rcref : RefsClosed σ (ref h)
-  rcref mem = subst (ClosedIn σ) (sym (one mem)) cl
-  rcv : ∀ {r} → r ∈ refsT v → ClosedIn σ r
-  rcv = proj₂ (⇓-closed (Coherent.wf coh) s-ref rcref d)
 
 coherent-preserved coh (t-bind {ν = ν} {x = x} {h = h} {τ = τ} fr cl) = record
   { wf           = Coherent.wf coh
@@ -450,105 +317,4 @@ coherent-preserved coh mig@(t-migrate {ν = ν} {η = η} {τ = τ} R U bound cl
 -- to a fixed `big`. This is what lets Arbor.Core.Rewrite register images in any
 -- order at all.
 
-ingest-tgt-big :
-  ∀ t σ (big : Store) → HashKeyed σ →
-  (∀ {h} → h ∈dom σ → Recon σ h) →
-  (∀ {h r} → h ∈dom σ → σ ⊢ h ↝ r → ClosedIn big r) →
-  (∀ {r} → r ∈ refsT t → ClosedIn big r) →
-  proj₁ (ingest σ t) ⊑ big →
-  ∀ {h r} → h ∈dom (proj₁ (ingest σ t)) →
-  (proj₁ (ingest σ t)) ⊢ h ↝ r → ClosedIn big r
-
-ingest-tgt-big (var i) σ big kd rec tgt rc sub mem (t′ , d′ , memr)
-  with update-dom (nvar i) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (var i) σ kd)
-...   | refl = nil-absurd memr
-ingest-tgt-big (var i) σ big kd rec tgt rc sub mem (t′ , d′ , memr) | inj₂ mσ =
-  tgt mσ (⊑-edges (ingest-⊑ (var i) σ kd) (rec mσ) (t′ , d′ , memr))
-
-ingest-tgt-big (ref g) σ big kd rec tgt rc sub mem (t′ , d′ , memr)
-  with update-dom (nref g) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (ref g) σ kd)
-...   | refl = subst (ClosedIn big) (sym (one memr)) (rc (here refl))
-ingest-tgt-big (ref g) σ big kd rec tgt rc sub mem (t′ , d′ , memr) | inj₂ mσ =
-  tgt mσ (⊑-edges (ingest-⊑ (ref g) σ kd) (rec mσ) (t′ , d′ , memr))
-
-ingest-tgt-big (lam t) σ big kd rec tgt rc sub mem (t′ , d′ , memr)
-  with update-dom (nlam (proj₂ (ingest σ t))) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (lam t) σ kd)
-...   | refl = rc memr
-ingest-tgt-big (lam t) σ big kd rec tgt rc sub mem (t′ , d′ , memr) | inj₂ m₁ =
-  ingest-tgt-big t σ big kd rec tgt rc
-    (⊑-trans (grow-lam t σ kd) sub) m₁
-    (⊑-edges (grow-lam t σ kd) (ingest-recon t σ kd rec m₁) (t′ , d′ , memr))
-
-ingest-tgt-big (app t u) σ big kd rec tgt rc sub mem (t′ , d′ , memr)
-  with update-dom (napp (proj₂ (ingest σ t))
-                        (proj₂ (ingest (proj₁ (ingest σ t)) u))) mem
-... | inj₁ eq with ⇝-func (subst (λ x → _ ⊢ x ⇝ t′) eq d′) (ingest-⇝ (app t u) σ kd)
-...   | refl = rc memr
-ingest-tgt-big (app t u) σ big kd rec tgt rc sub mem (t′ , d′ , memr) | inj₂ m₂ =
-  ingest-tgt-big u σ₁ big kd₁ rec₁ tgt₁ rcu (⊑-trans (grow-app t u σ kd) sub) m₂
-    (⊑-edges (grow-app t u σ kd) (ingest-recon u σ₁ kd₁ rec₁ m₂) (t′ , d′ , memr))
-  where
-  σ₁   = proj₁ (ingest σ t)
-  kd₁  = ingest-keyed t σ kd
-  rec₁ = ingest-recon t σ kd rec
-  tgt₁ = ingest-tgt-big t σ big kd rec tgt (λ m → rc (∈-++⁺ˡ m))
-           (⊑-trans (⊑-trans (ingest-⊑ u σ₁ kd₁) (grow-app t u σ kd)) sub)
-  rcu : ∀ {r} → r ∈ refsT u → ClosedIn big r
-  rcu m = rc (∈-++⁺ʳ (refsT t) m)
-
-------------------------------------------------------------------------
--- Where an entry came from
---
--- After an ingest, a stored hash is either one the base store already had, or
--- one of the ingested term's own nodes — in which case it reconstructs to a
--- subterm, whose references are among the whole term's. Clause (iii) for a
--- migration needs this: to bound an entry's out-edges you must first know which
--- term put it there.
-
-ingest-prov : ∀ t σ → HashKeyed σ →
-              ∀ {g} → g ∈dom (proj₁ (ingest σ t)) →
-              (g ∈dom σ)
-            ⊎ (∃ λ t′ → ((proj₁ (ingest σ t)) ⊢ g ⇝ t′)
-                      × (∀ {r} → r ∈ refsT t′ → r ∈ refsT t))
-
-ingest-prov (var i) σ kd mem with update-dom (nvar i) mem
-... | inj₂ mσ = inj₁ mσ
-... | inj₁ eq = inj₂ (var i , subst (λ x → _ ⊢ x ⇝ var i) (sym eq)
-                                    (ingest-⇝ (var i) σ kd)
-                             , λ m → m)
-
-ingest-prov (ref g) σ kd mem with update-dom (nref g) mem
-... | inj₂ mσ = inj₁ mσ
-... | inj₁ eq = inj₂ (ref g , subst (λ x → _ ⊢ x ⇝ ref g) (sym eq)
-                                    (ingest-⇝ (ref g) σ kd)
-                            , λ m → m)
-
-ingest-prov (lam t) σ kd mem with update-dom (nlam (proj₂ (ingest σ t))) mem
-... | inj₁ eq = inj₂ (lam t , subst (λ x → _ ⊢ x ⇝ lam t) (sym eq)
-                                    (ingest-⇝ (lam t) σ kd)
-                            , λ m → m)
-... | inj₂ m₁ with ingest-prov t σ kd m₁
-...   | inj₁ mσ = inj₁ mσ
-...   | inj₂ (t′ , d′ , sub) =
-        inj₂ (t′ , ⇝-mono (grow-lam t σ kd) d′ , sub)
-
-ingest-prov (app t u) σ kd mem
-  with update-dom (napp (proj₂ (ingest σ t))
-                        (proj₂ (ingest (proj₁ (ingest σ t)) u))) mem
-... | inj₁ eq = inj₂ (app t u , subst (λ x → _ ⊢ x ⇝ app t u) (sym eq)
-                                      (ingest-⇝ (app t u) σ kd)
-                              , λ m → m)
-... | inj₂ m₂ with ingest-prov u (proj₁ (ingest σ t)) (ingest-keyed t σ kd) m₂
-...   | inj₂ (t′ , d′ , sub) =
-        inj₂ (t′ , ⇝-mono (grow-app t u σ kd) d′
-                 , λ m → ∈-++⁺ʳ (refsT t) (sub m))
-...   | inj₁ m₁ with ingest-prov t σ kd m₁
-...     | inj₁ mσ = inj₁ mσ
-...     | inj₂ (t′ , d′ , sub) =
-          inj₂ (t′ , ⇝-mono (⊑-trans (ingest-⊑ u (proj₁ (ingest σ t))
-                                               (ingest-keyed t σ kd))
-                                     (grow-app t u σ kd)) d′
-                   , λ m → ∈-++⁺ˡ (sub m))
+-- (removed with wf clauses (ii)/(iii))

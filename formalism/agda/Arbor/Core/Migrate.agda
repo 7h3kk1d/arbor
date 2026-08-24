@@ -23,6 +23,9 @@ module Arbor.Core.Migrate (P : Params) where
 open import Arbor.Core.History P public
 
 open import Data.Bool.Base using (Bool; true; false)
+open import Relation.Nullary.Decidable.Core using (yes; no)
+open import Arbor.Hash using (HashModel)
+open HashModel hashModel using (_≟_)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.List.Membership.Propositional using (_∈_)
 open import Data.Maybe.Base using (Maybe; just; nothing)
@@ -52,16 +55,23 @@ explicit : (Hash → Bool) → Scope
 explicit S = S
 
 ------------------------------------------------------------------------
--- Reference substitution (def:substrefs)
+-- Substitution for migration (def:substrefs)
 --
--- "ρ rewrites every ref h in t with h ∈ dom(ρ) to ref (ρ h), leaving all else
--- fixed."
+-- Under reference transparency the paper's "rewrite every ref h in t" has no
+-- reference leaves to rewrite. Its content moves to whole SUBTERMS: replace any
+-- subterm hashing to g_old by the new content, otherwise descend. Structural
+-- recursion, so it is a plain function — the well-founded construction and its
+-- irrelevance lemma are gone (Arbor.Core.Rewrite).
 
-substRefs : (Hash → Hash) → Term → Term
-substRefs f (var i)   = var i
-substRefs f (lam t)   = lam (substRefs f t)
-substRefs f (app t u) = app (substRefs f t) (substRefs f u)
-substRefs f (ref h)   = ref (f h)
+substAt : Hash → Term → Term → Term
+substAt gold tnew t = go t
+  where
+  go : Term → Term
+  go t′ with hashOf t′ ≟ gold
+  ... | yes _ = tnew
+  go (var i)   | no _ = var i
+  go (lam t′)  | no _ = lam (go t′)
+  go (app t′ u) | no _ = app (go t′) (go u)
 
 ------------------------------------------------------------------------
 -- What a migration rewrite is (def:cascade + def:migrate's store half)
@@ -70,7 +80,7 @@ substRefs f (ref h)   = ref (f h)
 -- Migrate transition cites, and the fields are exactly the paper's claims
 -- about ρ that anything downstream uses.
 
-record RewriteData (σ : Store) (gold gnew : Hash) (sc : Scope) : Set where
+record RewriteData (σ : Store) (gold gnew : Hash) : Set where
   field
     -- The rewrite itself, and the store extended by its image.
     ρ     : Hash → Hash
@@ -112,11 +122,10 @@ multiRebind ν η τ ((x , h) ∷ bs) =
 ------------------------------------------------------------------------
 -- Dependency order (def:deporder)
 --
--- "referents before referrers". By wf (iii) a dependency order always exists
--- (any topological sort of the acyclic reference graph restricted to K);
--- without (iii) it need not (rem:acyclic). Used only by lem:cascade-order,
--- the bridge to p11's sequential implementation — the rewrite itself is
--- order-free by construction.
+-- "referents before referrers". Retained as the bridge to p11's sequential
+-- implementation; the rewrite itself is order-free by construction, and under
+-- transparency more plainly so, since no step of the registration fold has a
+-- premise about another entry's image at all.
 
 -- "i occurs strictly before j": scanning the list we meet i, and j lies in
 -- what remains.

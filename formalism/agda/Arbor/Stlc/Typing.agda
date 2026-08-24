@@ -59,7 +59,6 @@ data _⨾_⊢_∶_ (σ : Store) : List Term → Term → Term → Set where
             σ ⨾ Γ ⊢ iff c a b ∶ T
   -- T-Ref: types the reference THROUGH the store, the same idealization step
   -- arbor-core took when it reintroduced the reference node.
-  t-ref   : ∀ {Γ h t T} → σ ⊢ h ⇝ t → σ ⨾ [] ⊢ t ∶ T → σ ⨾ Γ ⊢ ref h ∶ T
 
 ------------------------------------------------------------------------
 -- lem:ty-scope — typing implies scoping
@@ -73,7 +72,6 @@ ty-scope (t-var l)       = s-var (lookup-< l)
 ty-scope (t-abs isT d)   = s-lam (ty-scoped _ isT) (ty-scope d)
 ty-scope (t-app d₁ d₂)   = s-app (ty-scope d₁) (ty-scope d₂)
 ty-scope (t-if d₁ d₂ d₃) = s-if (ty-scope d₁) (ty-scope d₂) (ty-scope d₃)
-ty-scope (t-ref _ _)     = s-ref
 
 ------------------------------------------------------------------------
 -- lem:ty-unique — the rules are syntax-directed
@@ -91,8 +89,6 @@ ty-unique (t-app d₁ _)  (t-app e₁ _)  = arr-cod (ty-unique d₁ e₁)
   arr-cod : ∀ {A B C D} → TArr A B ≡ TArr C D → B ≡ D
   arr-cod refl = refl
 ty-unique (t-if _ d _)  (t-if _ e _)  = ty-unique d e
-ty-unique (t-ref r₁ d)  (t-ref r₂ e)  with ⇝-func r₁ r₂
-... | refl = ty-unique d e
 
 ------------------------------------------------------------------------
 -- def:typeof — typeof and well-typedness
@@ -130,7 +126,6 @@ ty-mono sub (t-var l)       = t-var l
 ty-mono sub (t-abs isT d)   = t-abs isT (ty-mono sub d)
 ty-mono sub (t-app d₁ d₂)   = t-app (ty-mono sub d₁) (ty-mono sub d₂)
 ty-mono sub (t-if d₁ d₂ d₃) = t-if (ty-mono sub d₁) (ty-mono sub d₂) (ty-mono sub d₃)
-ty-mono sub (t-ref r d)     = t-ref (⇝-mono sub r) (ty-mono sub d)
 
 ty-stable : ∀ {σ σ′ h T} → σ ⊑ σ′ → TypeOf σ h T → TypeOf σ′ h T
 ty-stable sub (t , r , d) = t , ⇝-mono sub r , ty-mono sub d

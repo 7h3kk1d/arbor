@@ -31,7 +31,6 @@ data Value : Term → Set where
 infix 4 _⊢_⇓_
 data _⊢_⇓_ (σ : Store) : Term → Term → Set where
   e-val     : ∀ {v} → Value v → σ ⊢ v ⇓ v
-  e-ref     : ∀ {h t v} → σ ⊢ h ⇝ t → σ ⊢ t ⇓ v → σ ⊢ ref h ⇓ v
   e-app     : ∀ {t u T t₀ vu v} →
               σ ⊢ t ⇓ lamT T t₀ → σ ⊢ u ⇓ vu → σ ⊢ beta t₀ vu ⇓ v →
               σ ⊢ app t u ⇓ v
@@ -41,8 +40,6 @@ data _⊢_⇓_ (σ : Store) : Term → Term → Set where
 -- Determinism carries over: "the guard's value selects at most one rule".
 ⇓-det : ∀ {σ t v₁ v₂} → σ ⊢ t ⇓ v₁ → σ ⊢ t ⇓ v₂ → v₁ ≡ v₂
 ⇓-det (e-val _) (e-val _) = refl
-⇓-det (e-ref r₁ d₁) (e-ref r₂ d₂) with ⇝-func r₁ r₂
-... | refl = ⇓-det d₁ d₂
 ⇓-det (e-app f₁ a₁ b₁) (e-app f₂ a₂ b₂) with ⇓-det f₁ f₂ | ⇓-det a₁ a₂
 ... | refl | refl = ⇓-det b₁ b₂
 ⇓-det (e-if-true  g₁ d₁) (e-if-true  g₂ d₂) = ⇓-det d₁ d₂
@@ -55,7 +52,6 @@ data _⊢_⇓_ (σ : Store) : Term → Term → Set where
 -- Stability under store growth, exactly as in arbor-core.
 ⇓-mono : ∀ {σ σ′ t v} → σ ⊑ σ′ → σ ⊢ t ⇓ v → σ′ ⊢ t ⇓ v
 ⇓-mono sub (e-val vv)        = e-val vv
-⇓-mono sub (e-ref r d)       = e-ref (⇝-mono sub r) (⇓-mono sub d)
 ⇓-mono sub (e-app f a b)     = e-app (⇓-mono sub f) (⇓-mono sub a) (⇓-mono sub b)
 ⇓-mono sub (e-if-true g d)   = e-if-true (⇓-mono sub g) (⇓-mono sub d)
 ⇓-mono sub (e-if-false g d)  = e-if-false (⇓-mono sub g) (⇓-mono sub d)

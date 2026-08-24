@@ -22,7 +22,6 @@ module Everything where
 -- Shared infrastructure
 import Arbor.Prelude
 import Arbor.Hash
-import Arbor.NodeSig
 
 -- The signature-generic store layer (M4 groundwork): everything about the
 -- store that does not depend on the language, so that arbor-stlc instantiates
@@ -52,8 +51,13 @@ import Arbor.Core.Rewrite
 import Arbor.Core.Meta
 import Arbor.Core.Model
 
--- A machine-checked refutation of lem:closed-no-stuck as the paper states it
-import Arbor.Core.Counterexamples
+-- Arbor.Core.Counterexamples is GONE (2026-08-24). It machine-checked a
+-- refutation of lem:closed-no-stuck as the paper states it, by exhibiting a
+-- two-entry well-formed store in which `ref h` is closed as a term while h
+-- reconstructs to the open term `var 5`. Under reference transparency that
+-- store cannot be built: there is no reference node, so nothing is closed as a
+-- term while denoting something open, and the paper's statement is true — and
+-- true without its wf premise. See Arbor.Core.Meta.Lem-closed-no-stuck.
 
 -- M4: the STLC rung (paper/arbor-stlc.tex), as a second instantiation of the
 -- generic store layer rather than a second copy of it.

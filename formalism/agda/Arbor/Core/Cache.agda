@@ -29,13 +29,15 @@ Cache = PMap Hash
 -- Cache-sound (def:cache). Stated with the value existentially quantified
 -- rather than as reconstruct(Σ, E(h)) applied: same content, since ⇝ is
 -- functional (⇝-func).
+-- "Evaluating h" is now "reconstruct h, then evaluate", since there is no
+-- reference node to evaluate. Same content: ⇝ is functional either way.
 CacheSound : Store → Cache → Set
 CacheSound σ ε = ∀ {h hv} → ε h ≡ just hv →
-                 ∃[ v ] ((σ ⊢ hv ⇝ v) × (σ ⊢ ref h ⇓ v))
+                 ∃[ t ] ∃[ v ] ((σ ⊢ h ⇝ t) × (σ ⊢ hv ⇝ v) × (σ ⊢ t ⇓ v))
 
 -- The mathematical content of cor:cache: a written entry stays valid in every
 -- future store. What remains for the transition relation to supply is that no
 -- rule ever removes or overwrites an entry.
 CacheSound-mono : ∀ {σ σ′ ε} → σ ⊑ σ′ → CacheSound σ ε → CacheSound σ′ ε
 CacheSound-mono sub cs eq with cs eq
-... | (v , r , d) = v , ⇝-mono sub r , ⇓-mono sub d
+... | (t , v , rt , r , d) = t , v , ⇝-mono sub rt , ⇝-mono sub r , ⇓-mono sub d

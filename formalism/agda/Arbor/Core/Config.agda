@@ -80,24 +80,28 @@ record Coherent (C : Config) : Set where
 infix 2 _⟶_
 data _⟶_ : Config → Config → Set where
 
+  -- Ingest's second premise ("every reference of t denotes a closed term") is
+  -- gone: a term has no references, so Closed t already says everything the
+  -- premise said.
   t-ingest : ∀ {σ ν ε η t} →
              Closed t →
-             (∀ {r} → r ∈ refsT t → ClosedIn σ r) →
              ⟨ σ , ν , ε , η ⟩ ⟶ ⟨ proj₁ (ingest σ t) , ν , ε , η ⟩
 
   -- Eval grows Σ: the cache is hash-valued, so the computed value is itself
   -- ingested (decisions.md 2026-07-30).
   --
-  -- The ClosedIn premise is NOT in the paper's def:transitions, and is a
-  -- correction rather than a convenience. thm:wf's Eval case argues "Eval
-  -- ingests a value that is closed (evaluation preserves closedness,
-  -- lem:closed-no-stuck)" — but that lemma is false without knowing h's target
-  -- is closed (Arbor.Core.Counterexamples), and nothing else in the rule
-  -- supplies it. It costs nothing operationally: p4 evaluates definitions, and
-  -- a named hash is closed by coherence clause (b).
-  t-eval   : ∀ {σ ν ε η h v} →
+  -- The ClosedIn premise was a CORRECTION under opaque references: thm:wf's
+  -- Eval case needs the evaluated value closed, lem:closed-no-stuck was false
+  -- without knowing h's target closed (Arbor.Core.Counterexamples), and nothing
+  -- else in the rule supplied it. Under transparency the paper's original form
+  -- is sound again — but the premise is kept, because it is now doing a
+  -- different and still necessary job: `ref h` is no longer a term, so the rule
+  -- has to say which term is being evaluated, and ClosedIn σ h is exactly
+  -- "h reconstructs, to a closed term".
+  t-eval   : ∀ {σ ν ε η h t v} →
              ClosedIn σ h →
-             σ ⊢ ref h ⇓ v →
+             σ ⊢ h ⇝ t →
+             σ ⊢ t ⇓ v →
              ε h ≡ nothing →
              ⟨ σ , ν , ε , η ⟩ ⟶
              ⟨ proj₁ (ingest σ v) , ν , ε [ h ↦ proj₂ (ingest σ v) ] , η ⟩
@@ -121,8 +125,8 @@ data _⟶_ : Config → Config → Set where
   -- Migrate (def:migrate). The bundle U is validated — every target closed in
   -- Σ′ — and commits all-or-nothing; on failure there is simply no step, so
   -- ⟨N,H⟩ is untouched while Σ may retain candidate hashes.
-  t-migrate : ∀ {σ ν ε η x₀ gold gnew sc τ}
-              (R : RewriteData σ gold gnew sc) (U : Bundle) →
+  t-migrate : ∀ {σ ν ε η x₀ gold gnew τ}
+              (R : RewriteData σ gold gnew) (U : Bundle) →
               ν x₀ ≡ just gold →
               ClosedIn σ gnew →
               (x₀ , gnew) ∈ U →

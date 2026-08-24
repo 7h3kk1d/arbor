@@ -15,6 +15,18 @@
 -- el-bound takes the LEAST index, el-free requires x ∉ Γ). Printing is
 -- deliberately a *relation* — p-lam picks any binder name, p-ref any alias —
 -- whose leaf side conditions silently reject capturing choices.
+--
+-- BOTH JUDGMENTS NOW MENTION THE STORE, and that is the substantive effect of
+-- reference transparency here. A free identifier used to elaborate to `ref h`,
+-- a leaf that named its definition; there is no such leaf now, so `x`
+-- elaborates to the RECONSTRUCTION of what x resolves to — it inlines. Dually,
+-- printing may render any subterm as a name, provided that subterm is what the
+-- name resolves to. Re-abbreviation is therefore a printing concern driven by
+-- the namespace, which is the whole mechanism transparency needs and the reason
+-- inlining loses nothing a reader can see.
+--
+-- prop:print-elab is unaffected: both rules carry the same reconstruction
+-- premise, so print-then-elaborate still returns the very term.
 ------------------------------------------------------------------------
 
 open import Arbor.Core.Params using (Params)
@@ -40,7 +52,7 @@ open import Data.Product using (_×_; _,_; ∃; ∃-syntax; proj₁; proj₂)
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Empty using (⊥-elim)
 open import Relation.Binary.PropositionalEquality
-  using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
+  using (_≡_; _≢_; refl; sym; trans; cong; cong₂; subst)
 open import Arbor.Prelude using (just-inj)
 
 ------------------------------------------------------------------------
@@ -92,28 +104,28 @@ firstIdx-∈ (fst-there _ f) = there (firstIdx-∈ f)
 ------------------------------------------------------------------------
 -- Elaboration: surface → core (def:elab)
 
-data Elab (ν : Namespace) : List Name → Surface → Term → Set where
+data Elab (σ : Store) (ν : Namespace) : List Name → Surface → Term → Set where
   el-bound : ∀ {Γ x i} → FirstIdx x Γ i →
-             Elab ν Γ (svar x) (var i)
-  el-free  : ∀ {Γ x h} → x ∉ Γ → Resolves ν x h →
-             Elab ν Γ (svar x) (ref h)
-  el-lam   : ∀ {Γ x s t} → Elab ν (x ∷ Γ) s t →
-             Elab ν Γ (slam x s) (lam t)
-  el-app   : ∀ {Γ s₁ s₂ t₁ t₂} → Elab ν Γ s₁ t₁ → Elab ν Γ s₂ t₂ →
-             Elab ν Γ (sapp s₁ s₂) (app t₁ t₂)
+             Elab σ ν Γ (svar x) (var i)
+  el-free  : ∀ {Γ x h t} → x ∉ Γ → Resolves ν x h → σ ⊢ h ⇝ t →
+             Elab σ ν Γ (svar x) t
+  el-lam   : ∀ {Γ x s t} → Elab σ ν (x ∷ Γ) s t →
+             Elab σ ν Γ (slam x s) (lam t)
+  el-app   : ∀ {Γ s₁ s₂ t₁ t₂} → Elab σ ν Γ s₁ t₁ → Elab σ ν Γ s₂ t₂ →
+             Elab σ ν Γ (sapp s₁ s₂) (app t₁ t₂)
 
 ------------------------------------------------------------------------
 -- Printing: core → surface (def:print)
 
-data Print (ν : Namespace) : List Name → Term → Surface → Set where
+data Print (σ : Store) (ν : Namespace) : List Name → Term → Surface → Set where
   p-var : ∀ {Δ x i} → FirstIdx x Δ i →
-          Print ν Δ (var i) (svar x)
-  p-ref : ∀ {Δ x h} → x ∉ Δ → Resolves ν x h →
-          Print ν Δ (ref h) (svar x)
-  p-lam : ∀ {Δ x t s} → Print ν (x ∷ Δ) t s →
-          Print ν Δ (lam t) (slam x s)
-  p-app : ∀ {Δ t₁ t₂ s₁ s₂} → Print ν Δ t₁ s₁ → Print ν Δ t₂ s₂ →
-          Print ν Δ (app t₁ t₂) (sapp s₁ s₂)
+          Print σ ν Δ (var i) (svar x)
+  p-ref : ∀ {Δ x h t} → x ∉ Δ → Resolves ν x h → σ ⊢ h ⇝ t →
+          Print σ ν Δ t (svar x)
+  p-lam : ∀ {Δ x t s} → Print σ ν (x ∷ Δ) t s →
+          Print σ ν Δ (lam t) (slam x s)
+  p-app : ∀ {Δ t₁ t₂ s₁ s₂} → Print σ ν Δ t₁ s₁ → Print σ ν Δ t₂ s₂ →
+          Print σ ν Δ (app t₁ t₂) (sapp s₁ s₂)
 
 ------------------------------------------------------------------------
 -- Printing inverts to elaboration (prop:print-elab)
@@ -122,9 +134,9 @@ data Print (ν : Namespace) : List Name → Term → Surface → Set where
 -- the stored term." Each P rule's side condition is precisely the matching El
 -- rule's premise, so the induction is a rule-for-rule rename.
 
-print-elab : ∀ {ν Δ t s} → Print ν Δ t s → Elab ν Δ s t
-print-elab (p-var f)     = el-bound f
-print-elab (p-ref nx r)  = el-free nx r
+print-elab : ∀ {σ ν Δ t s} → Print σ ν Δ t s → Elab σ ν Δ s t
+print-elab (p-var f)      = el-bound f
+print-elab (p-ref nx r d) = el-free nx r d
 print-elab (p-lam p)     = el-lam (print-elab p)
 print-elab (p-app p₁ p₂) = el-app (print-elab p₁) (print-elab p₂)
 
@@ -135,32 +147,31 @@ print-elab (p-app p₁ p₂) = el-app (print-elab p₁) (print-elab p₂)
 -- lie in ran(N) — under a coherent configuration these are exactly the
 -- premises of the Ingest transition."
 
-elab-scoped : ∀ {ν Γ s t} → Elab ν Γ s t → length Γ ⊢ t
-elab-scoped (el-bound f)     = s-var (firstIdx-< f)
-elab-scoped (el-free _ _)    = s-ref
-elab-scoped (el-lam d)       = s-lam (elab-scoped d)
-elab-scoped (el-app d₁ d₂)   = s-app (elab-scoped d₁) (elab-scoped d₂)
+-- Names denote closed stored terms. Under opacity wf clause (ii) did this work;
+-- it is a NAMESPACE invariant now, which is where Bind's premise put it all
+-- along (def:transitions: naming a closed stored term is the only assertion of
+-- definition-hood).
+NamesClosed : Store → Namespace → Set
+NamesClosed σ ν = ∀ {x h} → Resolves ν x h → ClosedIn σ h
 
-elab-refs : ∀ {ν Γ s t} → Elab ν Γ s t →
-            ∀ {r} → r ∈ refsT t → MN._∈ran_ r ν
-elab-refs (el-bound _) ()
-elab-refs (el-free {x = x} _ res) (here refl) = x , res
-elab-refs (el-lam d)   mem = elab-refs d mem
-elab-refs {t = app t₁ t₂} (el-app d₁ d₂) mem with ∈-++⁻ (refsT t₁) mem
-... | inj₁ m₁ = elab-refs d₁ m₁
-... | inj₂ m₂ = elab-refs d₂ m₂
+elab-scoped : ∀ {σ ν Γ s t} → NamesClosed σ ν → Elab σ ν Γ s t → length Γ ⊢ t
+elab-scoped nc (el-bound f)   = s-var (firstIdx-< f)
+elab-scoped nc (el-free _ r d) with nc r
+... | (t′ , d′ , c′) = ⊢-mono z≤n (subst (0 ⊢_) (⇝-func d′ d) c′)
+elab-scoped nc (el-lam d)     = s-lam (elab-scoped nc d)
+elab-scoped nc (el-app d₁ d₂) = s-app (elab-scoped nc d₁) (elab-scoped nc d₂)
 
-------------------------------------------------------------------------
--- Elaboration is a partial function (def:elab)
---
--- "The least-index premise makes shadowing unambiguous, and the two
--- identifier rules are disjoint, so elaboration is a partial *function*."
+-- elab-refs is GONE. It said every reference of an elaborated term is in the
+-- namespace's range — cor:no-dangle's elaboration half. A term has no
+-- references, so there is nothing to be in range; what the corollary now needs
+-- is NamesClosed above, and it is an invariant rather than a lemma.
 
-elab-func : ∀ {ν Γ s t t′} → Elab ν Γ s t → Elab ν Γ s t′ → t ≡ t′
+elab-func : ∀ {σ ν Γ s t t′} → Elab σ ν Γ s t → Elab σ ν Γ s t′ → t ≡ t′
 elab-func (el-bound f)   (el-bound g)    = cong var (firstIdx-func f g)
-elab-func (el-bound f)   (el-free nx _)  = ⊥-elim (nx (firstIdx-∈ f))
-elab-func (el-free nx _) (el-bound g)    = ⊥-elim (nx (firstIdx-∈ g))
-elab-func (el-free _ r₁) (el-free _ r₂)  = cong ref (just-inj (trans (sym r₁) r₂))
+elab-func (el-bound f)   (el-free nx _ _) = ⊥-elim (nx (firstIdx-∈ f))
+elab-func (el-free nx _ _) (el-bound f)  = ⊥-elim (nx (firstIdx-∈ f))
+elab-func (el-free _ r₁ d₁) (el-free _ r₂ d₂) with just-inj (trans (sym r₁) r₂)
+... | refl = ⇝-func d₁ d₂
 elab-func (el-lam d₁)    (el-lam d₂)     = cong lam (elab-func d₁ d₂)
 elab-func (el-app a₁ b₁) (el-app a₂ b₂)  =
   cong₂ app (elab-func a₁ a₂) (elab-func b₁ b₂)
@@ -181,8 +192,8 @@ elab-func (el-app a₁ b₁) (el-app a₂ b₂)  =
 -- "choosing binder names away from the finitely many aliases the subterm's
 -- references need") would not go through at all. Reusing s avoids the issue.
 
-elab-print : ∀ {ν Γ s t} → Elab ν Γ s t → Print ν Γ t s
+elab-print : ∀ {σ ν Γ s t} → Elab σ ν Γ s t → Print σ ν Γ t s
 elab-print (el-bound f)    = p-var f
-elab-print (el-free nx r)  = p-ref nx r
+elab-print (el-free nx r d) = p-ref nx r d
 elab-print (el-lam d)      = p-lam (elab-print d)
 elab-print (el-app d₁ d₂)  = p-app (elab-print d₁) (elab-print d₂)

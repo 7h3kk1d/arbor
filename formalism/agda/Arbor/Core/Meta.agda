@@ -105,22 +105,24 @@ lem-determinism = ⇓-det
 -- missing Var rule loses no closed-term behaviour. Stated as the consequence
 -- thm:wf's Eval case needs: evaluation preserves closedness.
 --
--- FINDING (2026-08-05): the paper's premises — wf(Σ) and closed(t) — do not
--- suffice, and the statement they give is FALSE. `closed (ref h)` holds for
--- every h, while wf constrains only the references of *stored* entries, so h
--- may reconstruct to an open term and the value inherits that.
--- Arbor.Core.Counterexamples.paper-statement-is-false refutes it outright, with
--- wf(Σ) discharged for an explicit two-entry store — not assumed.
+-- FINDING (2026-08-05), NOW RETRACTED (2026-08-24). Under opaque references the
+-- paper's premises — wf(Σ) and closed(t) — did not suffice and the statement was
+-- FALSE: `closed (ref h)` held for every h, while wf constrained only the
+-- references of *stored* entries, so h could reconstruct to an open term and the
+-- value inherited that. The repair was an extra RefsClosed premise threaded
+-- through the induction and into Config.t-eval.
 --
--- The repair is one premise, RefsClosed: t's references denote closed terms.
--- It is exactly Ingest's second premise and coherence clause (b). The
--- conclusion must carry RefsClosed as well, because the App case reduces to
--- `beta t₀ vu` and needs the references of the value it received. And the Eval
--- transition needs closed_Σ(h) added to it, which is where the missing premise
--- actually bit (Config.t-eval).
+-- Under reference transparency THE PAPER'S ORIGINAL STATEMENT IS TRUE, and it is
+-- even weaker than the paper: wf(Σ) is not needed either. A term has no
+-- reference leaves, so `closed` already means what the repair had to say out
+-- loud — the term carries its whole support inline. The counterexample cannot be
+-- built, since it was a reference that was closed AS A TERM while denoting
+-- something open, and transparency removes the gap between the two.
+--
+-- This is the one place the transparency decision makes a paper statement
+-- stronger rather than weaker.
 Lem-closed-no-stuck : Set
-Lem-closed-no-stuck = ∀ {σ t v} → WF σ → Closed t → RefsClosed σ t →
-                      σ ⊢ t ⇓ v → Closed v × RefsClosed σ v
+Lem-closed-no-stuck = ∀ {σ t v} → Closed t → σ ⊢ t ⇓ v → Closed v
 
 lem-closed-no-stuck : Lem-closed-no-stuck
 lem-closed-no-stuck = ⇓-closed
@@ -141,19 +143,23 @@ beta-closed′ = beta-closed
 --
 -- "A top-level elaboration produces a closed term all of whose references lie
 -- in ran(N) — these are exactly the premises of the Ingest transition."
+--
+-- The second conjunct is gone with references, and so is Ingest's second
+-- premise. What remains needs the namespace invariant that names denote closed
+-- terms, since a free identifier now elaborates to the referent's own term.
 Lem-elab-premises : Set
-Lem-elab-premises = ∀ {ν Γ s t} → Elab ν Γ s t →
-                    (length Γ ⊢ t) × (∀ {r} → r ∈ refsT t → MN._∈ran_ r ν)
+Lem-elab-premises = ∀ {σ ν Γ s t} → NamesClosed σ ν → Elab σ ν Γ s t →
+                    length Γ ⊢ t
 
 lem-elab-premises : Lem-elab-premises
-lem-elab-premises d = elab-scoped d , elab-refs d
+lem-elab-premises = elab-scoped
 
 -- (prop:print-elab) [proved] — Printing inverts to elaboration
 --
 -- "Whatever rendering the printer chooses, re-resolving it recovers exactly
 -- the stored term."
 Prop-print-elab : Set
-Prop-print-elab = ∀ {ν Δ t s} → Print ν Δ t s → Elab ν Δ s t
+Prop-print-elab = ∀ {σ ν Δ t s} → Print σ ν Δ t s → Elab σ ν Δ s t
 
 prop-print-elab : Prop-print-elab
 prop-print-elab = print-elab
@@ -172,9 +178,9 @@ prop-print-elab = print-elab
 -- names away from the finitely many aliases the subterm's references need")
 -- could not be carried out. Returning s itself sidesteps the choice entirely.
 Prop-elab-print : Set
-Prop-elab-print = ∀ {ν Γ s t} → Elab ν Γ s t →
-                  ∃[ s′ ] ((Print ν Γ t s′)
-                         × (∀ {s″} → Print ν Γ t s″ → Elab ν Γ s″ t))
+Prop-elab-print = ∀ {σ ν Γ s t} → Elab σ ν Γ s t →
+                  ∃[ s′ ] ((Print σ ν Γ t s′)
+                         × (∀ {s″} → Print σ ν Γ t s″ → Elab σ ν Γ s″ t))
 
 prop-elab-print : Prop-elab-print
 prop-elab-print {s = s} d = s , elab-print d , print-elab
@@ -203,12 +209,13 @@ thm-nsb (ne-rebind _) = refl
 thm-nsb (ne-unbind _) = refl
 
 Thm-nsb-eval : Set
-Thm-nsb-eval = ∀ {C C′ h v} → NameEdit C C′ →
-               (store C ⊢ ref h ⇓ v) → (store C′ ⊢ ref h ⇓ v)
+Thm-nsb-eval = ∀ {C C′ h t v} → NameEdit C C′ →
+               (store C ⊢ h ⇝ t) → (store C ⊢ t ⇓ v) →
+               (store C′ ⊢ h ⇝ t) × (store C′ ⊢ t ⇓ v)
 
 thm-nsb-eval : Thm-nsb-eval
-thm-nsb-eval {h = h} {v = v} ne d =
-  subst (λ σ → σ ⊢ ref h ⇓ v) (thm-nsb ne) d
+thm-nsb-eval ne r d =
+  subst (λ σ → σ ⊢ _ ⇝ _) (thm-nsb ne) r , subst (λ σ → σ ⊢ _ ⇓ _) (thm-nsb ne) d
 
 -- (thm:mono) [proved] — Monotonicity and immutability
 --
@@ -223,8 +230,8 @@ Thm-mono : Set
 Thm-mono = ∀ {C C′} → Coherent C → C ⟶ C′ → store C ⊑ store C′
 
 thm-mono : Thm-mono
-thm-mono coh (t-ingest {σ = σ} {t = t} _ _) = ingest-⊑ t σ (Coherent.keyed coh)
-thm-mono coh (t-eval {σ = σ} {v = v} _ _ _) = ingest-⊑ v σ (Coherent.keyed coh)
+thm-mono coh (t-ingest {σ = σ} {t = t} _) = ingest-⊑ t σ (Coherent.keyed coh)
+thm-mono coh (t-eval {σ = σ} {v = v} _ _ _ _) = ingest-⊑ v σ (Coherent.keyed coh)
 thm-mono coh (t-bind _ _)                   = ⊑-refl
 thm-mono coh (t-rebind _)                   = ⊑-refl
 thm-mono coh (t-unbind _)                   = ⊑-refl
@@ -258,10 +265,10 @@ thm-wf = coherent-preserved
 -- open-questions.md.
 Thm-stability : Set
 Thm-stability = ∀ {σ σ′} → WF σ → σ ⊑ σ′ → WF σ′ →
-                ∀ {h v} → σ ⊢ ref h ⇓ v → σ′ ⊢ ref h ⇓ v
+                ∀ {h t v} → σ ⊢ h ⇝ t → σ ⊢ t ⇓ v → (σ′ ⊢ h ⇝ t) × (σ′ ⊢ t ⇓ v)
 
 thm-stability : Thm-stability
-thm-stability _ sub _ d = ⇓-mono sub d
+thm-stability _ sub _ r d = ⇝-mono sub r , ⇓-mono sub d
 
 Thm-stability-strong : Set
 Thm-stability-strong = ∀ {σ σ′ t v} → σ ⊑ σ′ → σ ⊢ t ⇓ v → σ′ ⊢ t ⇓ v
@@ -295,10 +302,11 @@ cor-cache = cache-preserved
 -- is the form the computational-commons argument uses, and the form Unison
 -- relies on when it syncs test results across codebases.
 Cor-transfer : Set
-Cor-transfer = ∀ {σ₀ σ h v} → σ₀ ⊑ σ → σ₀ ⊢ ref h ⇓ v → σ ⊢ ref h ⇓ v
+Cor-transfer = ∀ {σ₀ σ h t v} → σ₀ ⊑ σ → σ₀ ⊢ h ⇝ t → σ₀ ⊢ t ⇓ v →
+               (σ ⊢ h ⇝ t) × (σ ⊢ t ⇓ v)
 
 cor-transfer : Cor-transfer
-cor-transfer = ⇓-mono
+cor-transfer sub r d = ⇝-mono sub r , ⇓-mono sub d
 
 -- (thm:histcoh) [proved] — History coherence
 --
@@ -353,11 +361,12 @@ cor-fuel = (λ k σ t v → eval-mono k σ t)
 -- pins hv and h into Σ. The second half ("only new hashes may need
 -- re-evaluation") is the contrapositive read off the same fact.
 Cor-incremental : Set
-Cor-incremental = ∀ {σ ε gold gnew sc} (R : RewriteData σ gold gnew sc) →
+Cor-incremental = ∀ {σ ε gold gnew} (R : RewriteData σ gold gnew) →
                   CacheSound σ ε →
                   ∀ {h hv} → ε h ≡ just hv → h ∈dom σ →
-                  ∃[ v ] ((RewriteData.σ′ R ⊢ hv ⇝ v)
-                        × (RewriteData.σ′ R ⊢ ref h ⇓ v))
+                  ∃[ t ] ∃[ v ] ((RewriteData.σ′ R ⊢ h ⇝ t)
+                               × (RewriteData.σ′ R ⊢ hv ⇝ v)
+                               × (RewriteData.σ′ R ⊢ t ⇓ v))
 
 cor-incremental : Cor-incremental
 cor-incremental R cs eq _ = CacheSound-mono (RewriteData.grows R) cs eq
@@ -389,7 +398,7 @@ cor-incremental R cs eq _ = CacheSound-mono (RewriteData.grows R) cs eq
 --       definition. So the field is no longer a promise, and Thm-migosc-realized
 --       below is what makes this statement non-vacuous.
 Thm-migosc : Set
-Thm-migosc = ∀ {σ gold gnew sc} (R : RewriteData σ gold gnew sc) →
+Thm-migosc = ∀ {σ gold gnew} (R : RewriteData σ gold gnew) →
              WF σ → HashKeyed σ → WF (RewriteData.σ′ R)
 
 thm-migosc : Thm-migosc
@@ -403,14 +412,18 @@ thm-migosc R wf kd = RewriteData.wf′ R wf kd
 -- re-established for the result. The finiteness premise is what registration
 -- needs and nothing else does — hence a separate `Finite`, not a change to
 -- def:store.
+-- The seed is a TERM now, not a hash: replacing a subterm needs the
+-- replacement's content, where the opaque rewrite could exchange one reference
+-- leaf for another without leaving the term. `Scope` is no longer an argument —
+-- see Arbor.Core.Rewrite's header on where scope went.
 Thm-migosc-realized : Set
-Thm-migosc-realized = ∀ {σ gold gnew} (sc : Scope) →
-                      (w : WF σ) → HashKeyed σ → Finite σ → ClosedIn σ gnew →
-                      RewriteData σ gold gnew sc
+Thm-migosc-realized = ∀ {σ gold} (tnew : Term) →
+                      (w : WF σ) → HashKeyed σ → Finite σ → gold ∈dom σ →
+                      RewriteData σ gold (hashOf tnew)
 
 thm-migosc-realized : Thm-migosc-realized
-thm-migosc-realized {σ} {gold} {gnew} sc w kd fin cg =
-  Rho.rewriteData σ w gold gnew sc fin kd cg
+thm-migosc-realized {σ} {gold} tnew w kd fin mem =
+  Rho.rewriteData σ w gold tnew fin kd mem
 
 -- (lem:cascade-order) [deferred, M3] — Sequential passes compute ρ
 --

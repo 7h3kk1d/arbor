@@ -59,7 +59,6 @@ weaken Γ₂ (t-var l)       = t-var (lookup-++ˡ l)
 weaken Γ₂ (t-abs isT d)   = t-abs isT (weaken Γ₂ d)
 weaken Γ₂ (t-app d₁ d₂)   = t-app (weaken Γ₂ d₁) (weaken Γ₂ d₂)
 weaken Γ₂ (t-if d₁ d₂ d₃) = t-if (weaken Γ₂ d₁) (weaken Γ₂ d₂) (weaken Γ₂ d₃)
-weaken Γ₂ (t-ref r d)     = t-ref r d
 
 ------------------------------------------------------------------------
 -- lem:subst — substitution
@@ -98,7 +97,6 @@ subst-typed Γ₁ cv (t-app d₁ d₂)   dv =
   t-app (subst-typed Γ₁ cv d₁ dv) (subst-typed Γ₁ cv d₂ dv)
 subst-typed Γ₁ cv (t-if d₁ d₂ d₃) dv =
   t-if (subst-typed Γ₁ cv d₁ dv) (subst-typed Γ₁ cv d₂ dv) (subst-typed Γ₁ cv d₃ dv)
-subst-typed Γ₁ cv (t-ref r d)     dv = t-ref r d
 
 -- The paper's statement, at the context preservation uses.
 lem-subst : ∀ {σ T t U v} →
@@ -115,16 +113,14 @@ lem-subst {σ} {T} {t} {U} {v} d dv
 -- E-Ref: inversion of T-Ref IS the typing of the unfolded target — no appeal
 -- to any aspect or store invariant. E-IfTrue/False: inversion of T-If."
 --
--- The E-Ref line is the one worth pausing on. Nothing here consults Θ, and
--- nothing here assumes anything about the store beyond what the derivation
--- itself carries: T-Ref's premise is the target's typing, so unfolding a
--- reference hands back exactly the derivation needed. That is what makes
--- thm:local below hold with no global hypothesis.
+-- Nothing here consults Θ, and nothing assumes anything about the store beyond
+-- what the derivation itself carries. Under reference transparency that is
+-- almost trivially so: a term HAS no reference leaves, so a derivation cannot
+-- depend on another entry at all. What used to be T-Ref's premise carrying the
+-- target's typing is now the fact that the target's content is simply present.
 
 thm-pres : ∀ {σ t T v} → σ ⨾ [] ⊢ t ∶ T → σ ⊢ t ⇓ v → σ ⨾ [] ⊢ v ∶ T
 thm-pres d (e-val _) = d
-thm-pres (t-ref r′ d) (e-ref r e) with ⇝-func r′ r
-... | refl = thm-pres d e
 thm-pres (t-if d₁ d₂ d₃) (e-if-true  g e) = thm-pres d₂ e
 thm-pres (t-if d₁ d₂ d₃) (e-if-false g e) = thm-pres d₃ e
 thm-pres (t-app d₁ d₂)   (e-app f a b) with thm-pres d₁ f
@@ -133,32 +129,38 @@ thm-pres (t-app d₁ d₂)   (e-app f a b) with thm-pres d₁ f
 ------------------------------------------------------------------------
 -- thm:local — local soundness, well-typed islands
 --
--- "Suppose wt_Σ(h). Then evaluating ref h ... if it converges the value has
--- type typeof(Σ,h) — INDEPENDENTLY of the typing status of every other entry
--- and every name. The store may be full of ill-typed closed debris and
+-- "Suppose wt_Σ(h). Then evaluating h ... if it converges the value has type
+-- typeof(Σ,h) — INDEPENDENTLY of the typing status of every other entry and
+-- every name. The store may be full of ill-typed closed debris and
 -- broken(Σ,N) may be non-empty; none of it is reachable from h."
 --
--- The independence is not a side condition discharged below; it is visible in
--- the statement, which quantifies over nothing but h's own derivation. "A
--- well-typed term carries its support with it" is exactly T-Ref: the
--- derivation contains the typing of everything in h's reference closure.
+-- Restated through reconstruction rather than through `ref h`, since there is
+-- no reference node to evaluate: "evaluating the definition at h" is now
+-- "reconstruct h, then evaluate". The content is unchanged, and the
+-- independence is still visible in the statement rather than discharged in the
+-- proof — it quantifies over nothing but h's own derivation.
+--
+-- FINDING. Under reference transparency "a well-typed term carries its support
+-- with it" stops being a theorem about T-Ref and becomes a tautology about
+-- storage: h's content IS its support, inlined. The island result is therefore
+-- weaker as a claim even though its statement is unchanged — it no longer says
+-- anything about a term that cites other definitions, because no term does.
 
-thm-local : ∀ {σ h T v} → TypeOf σ h T → σ ⊢ ref h ⇓ v → σ ⨾ [] ⊢ v ∶ T
-thm-local (t , r , d) (e-ref r′ e) with ⇝-func r r′
+thm-local : ∀ {σ h T t v} → TypeOf σ h T → σ ⊢ h ⇝ t → σ ⊢ t ⇓ v → σ ⨾ [] ⊢ v ∶ T
+thm-local (t′ , r , d) r′ e with ⇝-func r r′
 ... | refl = thm-pres d e
 
 -- And it survives store growth, by lem:ty-stable and ⇓-mono — so the island
 -- stays sound in every future store, not merely the one it was checked in.
-thm-local-mono : ∀ {σ σ′ h T v} → σ ⊑ σ′ →
-                 TypeOf σ h T → σ′ ⊢ ref h ⇓ v → σ′ ⨾ [] ⊢ v ∶ T
-thm-local-mono sub tp e = thm-local (ty-stable sub tp) e
+thm-local-mono : ∀ {σ σ′ h T t v} → σ ⊑ σ′ →
+                 TypeOf σ h T → σ′ ⊢ h ⇝ t → σ′ ⊢ t ⇓ v → σ′ ⨾ [] ⊢ v ∶ T
+thm-local-mono sub tp r e = thm-local (ty-stable sub tp) r e
 
 -- Every evaluation ends in a value — which needs no typing at all, only the
 -- shape of the rules. Worth separating from thm:pres for that reason: the
 -- typed content of preservation is the TYPE of the value, not its being one.
 ⇓-value : ∀ {σ t v} → σ ⊢ t ⇓ v → Value v
 ⇓-value (e-val vv)       = vv
-⇓-value (e-ref _ e)      = ⇓-value e
 ⇓-value (e-app _ _ b)    = ⇓-value b
 ⇓-value (e-if-true _ e)  = ⇓-value e
 ⇓-value (e-if-false _ e) = ⇓-value e
