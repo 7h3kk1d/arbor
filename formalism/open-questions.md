@@ -113,6 +113,47 @@ systems chose differently and this paper has not said why.
   σ* — since it is what makes the positional encoding total? **(iii)** Does `thm:alpha` need
   restating for groups: hashing collapses α-equivalence *and* group automorphism, but not
   observational equivalence of members.
+- **SPIKE RESULT (2026-08-24): transparency makes the generic layer *smaller*, and ρ stops being a
+  well-founded construction.** `agda/Arbor/Spike/{SigT,StoreT}.agda`, 18 + 124 lines, typechecked
+  under `--safe`; `make check` still green (the spike is not in `Everything.agda`). Ported: the
+  signature, `Node`/`Term`, `thm:alpha`, reconstruction, and ρ's construction — i.e. exactly the
+  places the two-arity split was load-bearing. Not ported: `ingest`, `wf`, monotonicity, the
+  transfer lemmas, the registration fold, the STLC rung.
+
+  **(1) `Sig` loses a field.** Three fields to two. The two arities per shape were forced by the
+  *reference shape*; removing the shape collapses the split, so the finding recorded in `3126f36`
+  ("two arities — that is what the shallow/deep split forces") is scoped to opacity rather than
+  general.
+
+  **(2) `Term` loses `Hash` entirely, and leaves its module.** Under opacity `Term` had to sit
+  inside `module WithHash (Hash : Set)` because reference children stayed hashes. Transparency
+  removes the only place a deep term mentions a hash, so `Term` is a plain tree over `Shape`,
+  declarable at top level. The deep/shallow split becomes *deep = hash-free tree, shallow = hashes*,
+  which is a cleaner statement of what it was always trying to say.
+
+  **(3) `thm:alpha` survives, one argument shorter** — `cong` where the opaque version needs
+  `cong₂`, and `node-rchil` is gone.
+
+  **(4) The payload: ρ becomes ordinary structural recursion.** `rewriteT` is a total function
+  defined by pattern matching on `Term`. No `Acc`, no accessibility argument, and **no `rho-irr`** —
+  which existed *only* because `Acc` is propositional up to funext and `--safe` does not provide it
+  (`afad188`'s transcription note). 51 lines of `Generic/Rewrite.agda` mention that machinery. The
+  reason is that a deep term under transparency is a finite tree with no indirection, so there is
+  nothing left to be well-founded *about*.
+
+  **(5) `refsT`/`refsV`/`substRefsD`/`mapIn` and their congruence lemmas leave the deep layer** — 54
+  mentions in `Generic/Syntax.agda`, replaced by nothing at term level. Migration substitutes at the
+  *shallow* level, and containment is a plain fold.
+
+  **(6) `def:wf` clause (iii) is not merely free, it is unnecessary.** It was acyclicity of the
+  reference graph, and ρ recursed on its accessibility. With no reference graph the clause is
+  vacuous *and* the order it supplied is not needed, since recursion is on `Term`'s own structure.
+  Clause (i) still carries termination of reconstruction, via `⇝` being an inductive relation.
+
+  **What the spike does not answer.** Whether dense containment-based migration is tolerable in
+  practice — that is p21's question, not a proof question — and whether transparency holds at every
+  reference position or only the whole body.
+
 - **Hash-transparent `Ref` — decided, and it retires `nRef`.** Filed as "is arbor's opacity
   deliberate?"; `docs/design/decisions.md` 2026-08-24 answers **no**, and `decisions.md` 2026-08-24
   here records the statement-by-statement delta and retracts 2026-07-23's "vacuous without
