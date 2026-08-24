@@ -113,13 +113,23 @@ systems chose differently and this paper has not said why.
   σ* — since it is what makes the positional encoding total? **(iii)** Does `thm:alpha` need
   restating for groups: hashing collapses α-equivalence *and* group automorphism, but not
   observational equivalence of members.
-- **Hash-transparent `Ref` vs. opaque `Ref`.** Unison's reference node contributes the *referent's*
-  hash to its parent, so `y = x` and `x = 1+1` are one object and **inlining is hash-preserving**
-  (`unison-hashing-v2/src/Unison/Hashing/V2/Term.hs:135-146`). Both systems keep the indirection —
-  the 2026-07-23 "vacuous without indirection" rationale is untouched — but arbor's `\nRef{h}` has
-  its own encoding, so the *factoring* the author chose is part of identity. Question: is that
-  deliberate? `docs/design/12-type-abstraction.md`'s projection-inlining dependency model needs
-  arbor's answer; `thm:alpha` should then say it collapses α-equivalence and not more.
+- **Hash-transparent `Ref` — decided, and it retires `nRef`.** Filed as "is arbor's opacity
+  deliberate?"; `docs/design/decisions.md` 2026-08-24 answers **no**, and `decisions.md` 2026-08-24
+  here records the statement-by-statement delta and retracts 2026-07-23's "vacuous without
+  indirection" rationale. Short version: `nRef` cannot be a stored node (it would collide at its own
+  referent's key), so the node set returns to p4's three; `reconstruct` inlines; re-abbreviation is
+  a printing concern driven by `N`; `callers` becomes structural containment, still derivable from
+  $\Store$ alone. What remains genuinely open:
+
+  **(i) Does transparency hold at every reference position, or only at the whole body?** One
+  encoding rule gives both, and the strong form makes inlining hash-preserving, which
+  `docs/design/12-type-abstraction.md`'s projection-inlining dependency model contradicts.
+  **(ii) Is dense migration tolerable?** Containment reaches coincidental convergence, so the mint
+  may become the common case rather than the exception — an empirical question a prototype answers,
+  not a proof. **(iii) Does the generic layer shrink?** Transparency removes a shape rather than
+  adding an arity, so the two arities per shape may collapse to one; if they do,
+  `Generic/Store.agda` and `Generic/Rewrite.agda` both simplify. Spike `Arbor/Sig.agda` first, the
+  way `b552376` spiked the two-arity split before `3126f36` committed to it.
 - **Type-in-hash vs. Θ.** Unison hashes a term wrapped in its type (`Hashing/V2/Term.hs:92-109`),
   so a signature change *is* an identity change and a cached type can never be stale. arbor-stlc's
   observational Θ currently reads as the obvious choice; it is not — it is the choice the holes

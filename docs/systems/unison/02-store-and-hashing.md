@@ -96,9 +96,28 @@ A reference node contributes **literally the referenced hash** to its parent's h
 `formalism/decisions.md` (2026-07-23, "Abstract hash + indirect `Ref`") reintroduced `Ref` precisely because *"the interesting metatheory … is vacuous without indirection."* That rationale is untouched by this finding — Unison keeps the indirection too. What is at stake is narrower and still real:
 
 - **Hash-transparent (Unison)** — inlining, factoring, and aliasing are all identity-preserving, so an optimizer or a translator may freely move between them. Cost: the store cannot represent the difference between "the author factored this out" and "the author wrote it inline," so that intent is unrecoverable from the store alone.
-- **Opaque `Ref` (arbor)** — the shape the author wrote survives into the hash, which is what `../../design/12-type-abstraction.md`'s projection-inlining dependency model needs in order to say that inlining a projection *changes* the dependency structure. Cost: two definitions that differ only by a factoring do not deduplicate, and `thm:alpha` has to be read as "collapses α-equivalence" and not "collapses observational equivalence."
+- **Opaque `Ref` (arbor as of p12–p20)** — the shape the author wrote survives into the hash, which is what `../../design/12-type-abstraction.md`'s projection-inlining dependency model needs in order to say that inlining a projection *changes* the dependency structure. Cost: two definitions that differ only by a factoring do not deduplicate, and `thm:alpha` has to be read as "collapses α-equivalence" and not "collapses observational equivalence."
 
-Filed as a question in `formalism/open-questions.md` §"Divergences from Unison"; see `07-arbor-mapping.md` §"Ref".
+**Resolved on Unison's side, 2026-08-24.** `../../design/decisions.md` commits to *naming a term by
+reference does not change its hash*, absent a mint — so this read changed a substrate position
+rather than only recording a fork. The argument that carried it is not the inlining one above: it is
+that under opacity, **citing** a definition silently creates a second object, which duplicates what
+the mint exists to do and makes distinctness accidental.
+
+Where arbor's mechanism then departs from Unison's is worth keeping straight, because a first draft
+of this note got it backwards. Unison keeps a reference *node* in the stored representation while
+the hash erases it, which is available to it because its store holds serialized component
+definitions — the thing stored and the thing hashed are already different objects. arbor's store is
+shallow and keyed by the hash of the very node stored, so it cannot do that: a reference node would
+collide at its referent's own key. arbor therefore **retires the node entirely**, reconstructs by
+inlining, and recovers citations at *print* time from the namespace. Consequence, and it is a real
+divergence: Unison's dependents index is a function of whichever representation happened to be
+saved, while arbor's `callers` becomes structural containment — derivable from the store alone, but
+dense, so it reaches coincidental convergence and leans on the mint as the escape.
+
+See `formalism/decisions.md` 2026-08-24 for the statement-by-statement delta and the retraction of
+the 2026-07-23 "vacuous without indirection" rationale, `../../design/03-content-addressing.md`
+§"Reference transparency" for the design-side statement, and `07-arbor-mapping.md` §"Ref".
 
 ## The type is inside the term hash
 

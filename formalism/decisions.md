@@ -642,3 +642,64 @@ general context. Mechanizing finds these reliably because an unused premise is v
 unused argument — worth remembering when writing the next rung, since the cost is not merely
 inelegance: `lem:subst`'s generality would have committed the proof to machinery the document
 does not need.
+
+---
+
+## 2026-08-24 — Reference transparency is the target; `nRef` is retired, and 2026-07-23 is retracted
+
+`docs/design/decisions.md` (2026-08-24) commits the substrate to *naming a term by reference does
+not change its hash*, absent a mint. This entry records what that does to the model. **No
+definition in either paper and no line of Agda has changed yet**; see "Scope", below.
+
+**The 2026-07-23 entry above is retracted in its rationale, not its date.** It reintroduced `Ref`
+because *"the interesting metatheory is vacuous without indirection: if references are inlined there
+are no cross-definition edges to break or rewrite."* The second clause is false. Inlining leaves
+**structural containment** edges — `callers(h) = { h' : h occurs as a subterm hash of h' }` — which
+are derivable from `Σ` alone, consult no namespace, and are exactly what `def:cascade` already
+rewrites over, since `rem:nosort` makes migration a whole-store structural rewrite. What p4 and p9
+actually lack is a namespace-driven *printer*, so a citation never comes back on screen. That is an
+interface gap, not a substrate one, and it does not bear on the metatheory.
+
+**`nRef` cannot survive.** `hashof(nRef h) = h` collides with whatever node sits at `h`, and
+`def:store` is a partial *function*. So the stored node set becomes `nVar | nLam | nApp` — p4's,
+exactly. `tRef` survives as a surface/elaboration device that resolves to the referent's hash and
+never reaches the store.
+
+**The statement-by-statement delta.**
+
+| statement | effect |
+| --- | --- |
+| `def:node` | drop `nRef`; three constructors |
+| `def:ingest` | the `tRef` case leaves the stored language; `tRef h` elaborates to `h` |
+| `def:reconstruct` | inlines; no longer stops at reference leaves |
+| `def:refs` | becomes subterm-hash containment, not direct citation |
+| `def:wf` (ii) | loses its subject (no reference leaves); restate on *named* hashes — `N(x) = h ⟹ closed(Σ,h)`, which fits "definition-hood is conferred by naming" better than the current form |
+| `def:wf` (iii) | **free**. Containment cannot cycle: a hash is not knowable before the node it hashes exists. The accessibility argument built in `afad188` gets easier |
+| `thm:alpha` | injectivity holds; restate what it collapses — α-equivalence **and** the reference-vs-inline factoring, still not observational equivalence |
+| `def:cascade` / ρ | unchanged in spirit; substitutes hash-for-hash structurally |
+| `prop:print-elab` | survives. `P-Ref` fires on "this hash is named" instead of "this node is `nRef`"; eliding a name back to its hash returns the same term |
+| `thm:nsb`, `thm:mono`, `thm:stability`, `cor:cache` | untouched |
+
+**The real cost, recorded so it is not rediscovered.** Containment is *dense* where citation was
+sparse: `hashof(nVar 0)` is inside nearly everything. So migration reaches coincidental convergence
+— terms that contain `\x.x` but never meant to cite `id`. That is `docs/design/10-minted-identity.md`
+§"The coincidental-convergence hazard", and the mint is its escape, which is why the substrate
+decision reads "absent a mint". The open empirical question is whether this makes minting the common
+case rather than the exception.
+
+**Scope, and why nothing has moved.** `nRef`/`tRef`/`refs` appear at ~730 sites across all 27 Agda
+files, and 48 times in the two papers. Changing `def:node` invalidates a large share of the 17 + 13
+discharged statements. Editing the papers first would put them out of sync with the mechanization —
+which is precisely the drift this line exists to catch, caught most recently by `43b24ea` ("bring
+the papers back in line with the mechanization") and enforced by `scripts/check-labels.sh`. So this
+is a **costed rung, not a pending edit**: it lands as its own milestone, spiked first, the way the
+two-arity split was spiked in `b552376` before `3126f36` committed to it.
+
+**Where to spike.** `Arbor/Sig.agda`. Transparency removes a *shape* rather than adding an arity, so
+the generic layer should get shorter, and the two-arity split (structural children recurse, reference
+children stay hashes) may collapse to one. If it does, `Generic/Store.agda` and
+`Generic/Rewrite.agda` both simplify, and the spike is cheap. If it does not, that is the finding.
+
+**Alternatives considered.** Keep opaque `Ref` and let the formalism diverge from the substrate
+decision — rejected; the formalism's purpose is to state what the substrate guarantees. Change the
+papers now and mechanize later — rejected under the rule that produced `check-labels.sh`.

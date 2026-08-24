@@ -51,6 +51,18 @@ Following the surface→internal→node discipline used elsewhere:
 - **Node encoding.** The canonical byte sequence prepends or includes the mint mark for minted definitions; structural definitions encode unchanged. Two structural definitions hash as they always did. A minted definition hashes differently from its structural twin, and from every other minted definition with a different mark.
 - **Re-ingestion.** Round-tripping a minted definition through serialization preserves its mark — the mark is content, not metadata.
 
+**The mint is the only intentional-distinctness mechanism (added 2026-08-24).** `decisions.md`
+2026-08-24 commits to *naming a term by reference does not change its hash*, which makes this
+document's subject the sole way to say "a new thing, even though it reads the same." Before that
+decision there were two, and one of them was accidental: an opaque `Ref` meant that merely *citing*
+a definition produced a distinct object. Two consequences worth carrying. Minting becomes
+load-bearing where it was previously one option among several — if a definition needs to be
+distinguishable from a coincidentally-identical one, a mint is now the mechanism, not a factoring.
+And the per-sort answer this document records at §"Per-definition vs. per-language opt-in" is
+strengthened: terms stay structural *and* transparent under reference, while labels (p16/p17) and
+`Opaque` types (p12) mint — which is where Unison also landed (`../systems/unison/04-caching-update-merge.md`
+§"Minting"). See `03-content-addressing.md` §"Reference transparency" for the open mechanism.
+
 The mint mark is *not* an aspect. Aspects are associated data outside the hash; the mint mark is inside the hash by construction. (Whether the *mapping* from mint mark to some richer record — author, creation time, history — lives in the aspect store is a separate question, and one the substrate would handle the usual way.)
 
 ## Threads under exploration

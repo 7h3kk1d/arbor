@@ -39,6 +39,8 @@ No active open questions. New ones will accumulate as implementation surfaces th
 
 ## Content addressing
 
+- **Reference transparency — the open half.** The principle is decided (`decisions.md` 2026-08-24: naming a term by reference does not change its hash, absent a mint), and so is the mechanism: no stored reference node, `reconstruct` inlines, re-abbreviation is a printing concern driven by the namespace, and `callers` becomes structural containment. Two things remain open. **(i)** Whether transparency holds at every reference position or only at the whole body; the strong form makes **inlining hash-preserving**, which `12-type-abstraction.md`'s projection-inlining dependency model contradicts and which needs re-deriving. **(ii)** Whether dense containment-based migration is tolerable in practice, or whether it forces minting to become the common case rather than the exception. See `03-content-addressing.md` §"Reference transparency".
+
 Addressed in `03-content-addressing.md`:
 - ~~Canonicalization.~~ Syntactic by default, α-equivalence at minimum, per-language declarations allowed; coarser (semantic) equivalences are per-language opt-ins left open.
 - ~~Primitive / builtin identity.~~ Manually-versioned tags, same model as procedure identity.

@@ -170,3 +170,73 @@ Derived-aspect entries are cached by `(definition-hash, aspect, procedure-identi
 **Rationale.** Tag+version lets us build the substrate without first building the meta-language. Honest cost: silent changes to procedures without version bumps cause the cache to return stale/incorrect entries — a discipline problem we accept. The cache key keeps `procedure-identity` abstract, so moving to content hashes later is an infrastructure swap, not a semantic one.
 
 **Alternatives considered.** Content-addressed procedures from day one (blocked on designing the meta-language first); ad-hoc per-procedure invalidation (sacrifices the uniform caching model).
+
+---
+
+## 2026-08-24 — Reference transparency: naming a term by reference does not change its hash
+
+**Decision.** Absent a mint — or some other *intentional* uniqueness mechanism — naming a stored
+term by reference produces the same hash as the term itself. A definition whose whole body is a
+bare reference **is** its referent, not a second object wrapping it. Distinctness must be asked
+for; it is never a side effect of citing something.
+
+This reverses the position implicit in `03-content-addressing.md` since 2026-04-20 and realized in
+p12–p20, where `Ref(h)` carries its own tag byte (p17 `node.re:129-131` encodes it as
+`0x0b ‖ h`) and so hashes differently from the definition at `h`.
+
+**Rationale.**
+
+- *It is what the namespace already means.* Under transparency, `y = x` binds a second name to
+  `x`'s hash — which is precisely the aliasing the namespace exists to do. The stronger reading is
+  that a bare reference is **not a new object; it is a name**, which is exactly arbor-core's
+  no-definition-sort stance (`rem:nosort`: naming a closed stored term is the only assertion of
+  definition-hood). Opaque `Ref` quietly created a second way to make an object, one that looks
+  like naming but is not.
+- *Distinctness should be intentional.* The mint already exists to say "this is a new thing even
+  though it reads the same" (`10-minted-identity.md`). If citing a definition also produces a new
+  thing, there are two mechanisms for distinctness, one of them accidental.
+- *It is the closest comparable system's answer, and per-sort.* Unison's reference node
+  contributes the referent's hash literally
+  (`unison-hashing-v2/src/Unison/Hashing/V2/Term.hs:135-146`); terms are never minted, while type
+  declarations are minted by default (`DeclParser.hs:230`). arbor converged on per-sort minting
+  independently (p12 mints `Opaque`, p16/p17 mint only labels, terms stay structural). This
+  decision aligns the reference axis with the minting axis already taken.
+
+**What this costs, corrected.** A first draft of this entry claimed the mechanism was blocked on
+keeping `thm:alpha`'s injectivity, and proposed separating the stored representation from the
+hashed one. Both were wrong, and the error was the same one twice: treating the principle's own
+content as a defect.
+
+The store cannot keep a reference *node*. `hashOf(Ref(h)) = h` collides with whatever node already
+sits at `h`, so under transparency the stored node set is just `Var | Lam | App` — **p4's node set,
+exactly**. That is fine, because nothing downstream needs to recover "this child was a citation":
+`reconstruct` inlines, and re-abbreviating a subterm back to a name is a *printing* concern, done
+by consulting `N` (`arbor-core.tex` Part III already makes printing a judgment; `prop:print-elab`
+survives, since eliding a name back to its hash returns the same term).
+
+What was really being asked for was a way to tell `k = id id` from `q = (\x.x) (\x.x)`. Under this
+decision **they are the same definition**, so there is nothing to tell apart. The reference/citation
+distinction is not lost by the store; it is given up on purpose.
+
+**The real cost is density, not detection.** `callers` stops being a sparse citation DAG and becomes
+**structural containment** — `callers(h) = { h' : h occurs as a subterm hash of h' }` — still
+derivable from `Σ` alone, so no layering violation and no threat to `thm:nsb`. But containment is
+dense, so migrating a definition reaches every term that *coincidentally* contains it. That is the
+hazard `10-minted-identity.md` §"The coincidental-convergence hazard" already names, and the mint is
+already its stated escape — which is exactly why this decision reads "absent a mint." The remaining
+cost is performance: a scan rather than a walk over a small edge set. `def:cascade` is already a
+whole-store rewrite (`rem:nosort`), so the formalism is undisturbed on this point.
+
+**Still open.** Whether transparency holds at every reference position or only at the whole body.
+The single encoding rule gives both, and the strong form makes **inlining hash-preserving**, which
+`12-type-abstraction.md`'s projection-inlining dependency model contradicts; that model needs
+re-deriving either way. Tracked in `open-questions.md` and `formalism/open-questions.md`.
+
+**Alternatives considered.** Opaque `Ref` — retained through p20, and defensible: it keeps the
+*factoring* the author chose inside identity, which `12-type-abstraction.md` currently relies on.
+Rejected because it makes distinctness accidental. Inlining at resolution (p4–p11, including p9,
+which has no `Ref` node at all and splices the referent's whole AST via `Store.reconstruct`) —
+this satisfies the principle trivially, and the 2026-07-23 rejection of it — that inlining leaves
+"no cross-definition edges to break or rewrite" — is **retracted here**: containment edges exist and
+are derivable. What p9 actually lacks is not edges but a namespace-driven printer, so a reader never
+sees the citation come back. That is an interface gap, not a substrate one.

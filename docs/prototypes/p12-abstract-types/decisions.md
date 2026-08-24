@@ -120,3 +120,40 @@ visible); the detail pane renders an abstract type's derived implementation set.
 `Base.Hash` shadowing the substrate's `Hash`, the `src/` library dropped
 `(wrapped false)`; it is now the wrapped module `P12_substrate`, and the REPL and
 tests `open P12_substrate`. No substrate code changed.
+
+---
+
+### 2026-08-24 — Both reasons for `Ref(Hash)` are retracted (substrate decision elsewhere)
+
+**Context.** `docs/design/decisions.md` 2026-08-24 commits the substrate to *naming a term by
+reference does not change its hash*, absent a mint. That retires the stored reference node
+(`formalism/decisions.md` 2026-08-24). p12 is where `Ref(Hash)` entered the type-abstraction line, so
+its 2026-06-04 entry above is the one to answer. **No p12 code changes** — p12 is a finished,
+disposable prototype and stays as built. This entry records that its two stated reasons do not hold,
+so a reader does not treat them as still-live arguments.
+
+**Reason 1 — criterion-4 observability — retracted, and it survives anyway.** The entry held that
+"editing one op leaves untouched consumers byte-identical" requires the consumer to *point at* the
+op rather than inline it. It does not. Under inlining, a consumer of `incr` holds `incr`'s structure
+directly; editing `decr` produces a different definition and leaves that consumer byte-identical
+just the same. Editing `incr` also leaves it byte-identical, for the same reason it does today — the
+consumer holds the old content either way. Criterion 4 is about *pinning*, and inlining pins harder
+than a reference does, not less.
+
+**Reason 2 — "inlining a sealed op would drag its raw body into the consumer" — retracted, on
+inspection of the checker.** The abstraction barrier is the **`Seal` node, not the `Ref`**.
+`prototypes/p17-translucent-modules/src/typecheck.re:399-405` types `Seal{opens, ty, impl}` as `ty`:
+`impl` is checked against `ty` under `seal_opens @ opens`, and the *result* is the external type.
+Erasing the `Ref` indirection inlines the `Seal` node itself — `App(Seal{…}, x)` rather than
+`App(Ref(h), x)` — so the wrapper survives and the consumer still synthesizes `ty` without the
+representation ever unfolding.
+
+Two things the reason was conflating. Reachability of the raw body is not hiding: the `impl` hash is
+DAG-reachable from the consumer *today*, and `Opaque{mint, witness}` puts the witness in the hash
+**on purpose** (soundness, `00-scope.md`). Nothing was ever hidden from a reader who walks the store;
+what is controlled is whether the *checker* unfolds, and that is the open set, untouched here.
+
+**What this does not settle.** Whether inlining a `Seal` whose `impl` is large is *tolerable* — a
+size/dedup question, not a soundness one — and the standing question of whether transparency holds at
+every reference position or only the whole body, which is where `../../design/12-type-abstraction.md`'s
+projection-inlining dependency model still needs re-deriving.

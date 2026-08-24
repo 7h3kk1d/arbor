@@ -54,6 +54,49 @@ Every cross-definition reference inside a stored program is a hash reference —
 - **Callers pin automatically.** Editing a definition produces a new hash; existing callers still reference the old hash. There is no silent migration. Upgrading callers is the editing layer's job — not the substrate's. See `04-naming-layer.md`.
 - **Hashes ground transitively.** Definition A's hash depends on the hashes of definitions A references, which depend on theirs, and so on, bottoming out at primitives.
 
+### Reference transparency (added 2026-08-24)
+
+**Naming a term by reference does not change its hash.** Absent a mint — or some other
+*intentional* uniqueness mechanism — a definition whose whole body is a bare reference **is** its
+referent. `y = x` and `x` are one object, and binding `y` is aliasing, which is what the namespace
+already does. See `decisions.md` 2026-08-24 for the argument; the short form is that distinctness
+should have to be asked for, and citing a definition is not asking.
+
+This reverses what this document said from 2026-04-20 and what p12–p20 implement, where `Ref(h)`
+carries its own tag byte and so hashes differently from the definition at `h`.
+
+**What the mechanism actually is.** A reference cannot remain a *stored node*: if `hashOf(Ref(h)) = h`
+then `Ref(h)` collides with whatever node already sits at `h`, and `Σ : Hash ⇀ Node` cannot hold
+both. So under transparency the stored node set is `Var | Lam | App` and nothing else — **p4's node
+set**. Two things make that unalarming:
+
+- **`reconstruct` inlines, and that is fine.** No consumer needs it to recover "this child was a
+  citation." It returns a term, and the term is correct.
+- **Re-abbreviation is a printing concern.** When displaying a term, consult the namespace and
+  render any subterm whose hash is named as that name. `arbor-core.tex` Part III already models
+  printing as a judgment rather than a function, and `prop:print-elab` survives: eliding a name back
+  to its hash recovers the same term.
+
+The question this appears to lose — *did the author write `id id` or `(\x.x) (\x.x)`?* — is one this
+decision deliberately stops asking. Under transparency those are the same definition. Asking the
+store to separate them is asking to un-take the decision.
+
+**The real cost is density, not lost information.** `refs`/`callers` becomes **structural
+containment**: `callers(h) = { h' : h occurs as a subterm hash of h' }`. That is derivable from the
+store alone — no namespace consulted, so no layering inversion and no threat to no-silent-breakage.
+But it is *dense* where citation edges were sparse, so migrating a definition reaches every term
+that merely *contains* it, including terms written with no knowledge of it. That is the hazard
+`10-minted-identity.md` §"The coincidental-convergence hazard" names, and the mint is its stated
+escape — which is what "absent a mint" is doing in the principle above. Beyond that the cost is
+performance: a scan rather than a walk over a small edge set.
+
+**One question deliberately left open**: whether transparency holds only for the whole-body case,
+or at *every* reference position. The single encoding rule that gives the first gives the second
+for free — and the second makes **inlining hash-preserving**, so factoring a subterm out into its
+own definition and folding it back in become identity-preserving. `12-type-abstraction.md`'s
+projection-inlining dependency model turns on inlining a projection *changing* what a definition
+depends on, and needs re-deriving. Tracked in `open-questions.md` and `formalism/open-questions.md`.
+
 ## Primitive identity
 
 Primitives (language builtins with no body the system can hash over) ground the whole hash chain.
