@@ -97,6 +97,12 @@ replaced by the cells themselves:
 - **A live binding's arrow starts at the text of the cell it follows**, so
   `main · inc` and `alt · inc` visibly meet at `lib/inc`'s text. A pinned
   binding's arrow starts at its exact linked term.
+- **The canvas uses the window.** Column widths come from the window width,
+  reported by the once-a-second tick and on load. Every level column gets its
+  minimum, the editor column takes what is left up to 560px, and any further
+  room widens the cards, which then truncate less. A lane is as many rows as
+  its cell's text needs, so a multi-line cell is shown whole: `main/b` spans
+  two rows.
 - **Each canvas is a band of lanes** under a header. The header shows whether
   the canvas's context is closed, and has buttons for its bindings and for
   `+ cell`.
@@ -354,8 +360,8 @@ it never re-ran anything.
   means the last few keystrokes, not the trail's one-per-editing-session
   entries. Stacks show at most three; older shunted nodes are hidden but stay
   in the session until *forget stale*.
-- Editors are one lane high and grow over the lanes below only while focused.
-  A long cell is clipped when not focused.
+- Lane height follows line count, not line length: a long line is clipped at
+  the editor's width. Text size does not scale with the window.
 - The trail records on leaving a cell, not on a pause in typing, and lives in
   the interface's state rather than the store.
 - Graph layout is rows assigned at first appearance, plus straight column

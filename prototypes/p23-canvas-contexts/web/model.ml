@@ -85,6 +85,7 @@ type t =
   ; layout : layout
   ; scope : scope
   ; versions : versions
+  ; viewport : int (* window width, reported by the tick *)
   ; hidden : int list (* columns (levels) the user has switched off *)
   ; drafts : (string * (string * string)) list (* canvas -> (name, target) *)
   ; message : string
@@ -123,7 +124,7 @@ type action =
   | Set_versions of versions
   | Toggle_layer of int
   | Forget_stale
-  | Tick of float (* seconds since the epoch *)
+  | Tick of float * int (* seconds since the epoch; window width in px *)
 [@@deriving sexp, equal]
 
 (* ---- levels as columns ------------------------------------------------ *)
@@ -234,8 +235,19 @@ let live_set m =
    below it down a row. Store nodes are placed once and never move, so their
    rows are anchored to the lane they first appeared in. *)
 
+(* Vertical geometry is fixed: rows are 58px. A cell's lane is as many rows as
+   its text needs, so a multi-line cell is shown whole. *)
+let row_h = 58
+
+let rows_for_text text =
+  let lines = Int.max 1 (List.length (String.split_lines text)) in
+  (* header 16px, 18px a line, padding 12px *)
+  Int.max 1 ((16 + (18 * lines) + 12 + row_h - 12 - 1) / row_h)
+;;
+
 type lanes =
   { cell_row : ((string * string) * int) list
+  ; cell_rows : ((string * string) * int) list (* how many rows each lane spans *)
   ; canvas_row : (string * int) list
   ; last_row : int (* the first free row after every band *)
   }
@@ -243,21 +255,32 @@ type lanes =
 let lanes (ws : Workspace.t) =
   let r = ref 0 in
   let cells = ref [] in
+  let spans = ref [] in
   let canvases = ref [] in
   List.iter ws ~f:(fun (cv : Workspace.canvas) ->
     canvases := (cv.id, !r) :: !canvases;
     incr r;
     List.iter cv.cells ~f:(fun (k : Workspace.cell) ->
+      let n = rows_for_text k.text in
       cells := ((cv.id, k.id), !r) :: !cells;
-      incr r);
+      spans := ((cv.id, k.id), n) :: !spans;
+      r := !r + n);
     incr r (* a gap between bands *));
-  { cell_row = List.rev !cells; canvas_row = List.rev !canvases; last_row = !r }
+  { cell_row = List.rev !cells
+  ; cell_rows = List.rev !spans
+  ; canvas_row = List.rev !canvases
+  ; last_row = !r
+  }
 ;;
 
 let key_equal (a, b) (c, d) = String.equal a c && String.equal b d
 
 let lane_row (l : lanes) k =
   Option.value (List.Assoc.find l.cell_row k ~equal:key_equal) ~default:0
+;;
+
+let lane_rows (l : lanes) k =
+  Option.value (List.Assoc.find l.cell_rows k ~equal:key_equal) ~default:1
 ;;
 
 let cell_key (c, k) = "cell:" ^ c ^ ":" ^ k
@@ -670,7 +693,8 @@ let compact_stacks (seen : placed String.Map.t) =
    the 1.5 s fade itself, it is dropped from the canvas, as "forget stale"
    would. The store keeps it; only its place on screen goes. Fade 0 means
    never fade, so never forget. *)
-let tick m now =
+let tick m (now, width) =
+  let m = if m.viewport = width then m else { m with viewport = width } in
   if m.fade = 0
   then if Map.is_empty m.stale_since then m else { m with stale_since = String.Map.empty }
   else (
@@ -817,7 +841,7 @@ let apply_action m (a : action) =
          then List.filter m.hidden ~f:(fun x -> x <> c)
          else c :: m.hidden)
     }
-  | Tick now -> tick m now
+  | Tick (now, width) -> tick m (now, width)
   | Forget_stale ->
     let live = live_set m in
     { m with
@@ -845,6 +869,7 @@ let initial =
     ; layout = Layered
     ; scope = Session
     ; versions = Stacked
+    ; viewport = 1600
     ; hidden = [ 1 ] (* the lossless cst converges nothing; one click away *)
     ; drafts = []
     ; message = ""

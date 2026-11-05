@@ -23,15 +23,36 @@ open! Bonsai_web
 open P23_substrate
 open Ui
 
-let col_w = 122
-let node_w = 100
-let editor_w = 214 (* the text column holds the editors, so it is wider *)
-let node_h = 46
-let row_h = 58
+(* Geometry is computed per render from the window width (see [fit]): the
+   editor column takes what is left once every level column has its minimum,
+   up to 560px, and anything beyond that widens the level columns. Kept in a
+   ref set at the top of [view], so the helpers below read the current one. *)
+type geometry =
+  { col_w : int
+  ; node_w : int
+  ; editor_w : int
+  ; node_h : int
+  ; row_h : int
+  }
+
+let g = ref { col_w = 122; node_w = 100; editor_w = 214; node_h = 46; row_h = Model.row_h }
 let pad_x = 14
 let pad_y = 34
 
-let y_of row = pad_y + (row * row_h)
+let fit ~viewport ~ncols =
+  let avail = viewport - 360 - 40 in
+  let fixed = pad_x + 22 + 40 in
+  let min_col = 122 in
+  let editor_w = Int.clamp_exn (avail - fixed - (ncols * min_col)) ~min:214 ~max:560 in
+  let spare = Int.max 0 (avail - fixed - editor_w - (ncols * min_col)) in
+  let node_w = Int.min 300 (100 + (spare / Int.max 1 ncols)) in
+  { col_w = node_w + 22; node_w; editor_w; node_h = 46; row_h = Model.row_h }
+;;
+
+(* how many characters of a summary fit on a card *)
+let card_chars () = Int.max 10 (((!g).node_w - 14) / 7)
+
+let y_of row = pad_y + (row * (!g).row_h)
 
 let svg tag attrs kids = Vdom.Node.create_svg tag ~attrs kids
 let a k v = Vdom.Attr.create k v
@@ -45,13 +66,13 @@ type edge_kind =
   | Occupant (* editor -> the text object currently in the cell *)
   | Bind_use of Model.binding * Model.use (* binding -> a link that used it *)
 
-let width_of col = if col = Model.canvas_col then editor_w else node_w
+let width_of col = if col = Model.canvas_col then (!g).editor_w else (!g).node_w
 
 let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
   let node_w1 = width_of p1.col in
   let node_w2 = width_of p2.col in
-  let y1 = y_of p1.row + (node_h / 2) in
-  let y2 = y_of p2.row + (node_h / 2) in
+  let y1 = y_of p1.row + ((!g).node_h / 2) in
+  let y2 = y_of p2.row + ((!g).node_h / 2) in
   if x_of p1.col > x_of p2.col
   then (
     (* leftwards (a resolved term into its binding): left side to right side *)
@@ -64,7 +85,7 @@ let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
     (* same column: an arc out to the right *)
     let x = x_of p1.col + node_w1 in
     (* kept inside the gutter, so arcs never cross into the next column *)
-    let bulge = Int.min (col_w - node_w - 4) (10 + (Int.abs (p2.row - p1.row) * 3)) in
+    let bulge = Int.min ((!g).col_w - (!g).node_w - 4) (10 + (Int.abs (p2.row - p1.row) * 3)) in
     sprintf "M %d %d C %d %d, %d %d, %d %d" x y1 (x + bulge) y1 (x + bulge) y2 x y2)
   else (
     let x1 = x_of p1.col + node_w1 in
@@ -144,13 +165,14 @@ let view ~inject (m : Model.t) =
   in
   (* shown columns close up: a column's x is its rank among the shown ones *)
   let shown_cols = List.filter Model.display_order ~f:(Model.layer_shown m) in
+  g := fit ~viewport:m.viewport ~ncols:(List.length shown_cols - 1);
   let x_of col =
     let rank =
       Option.value
         (List.findi shown_cols ~f:(fun _ c -> c = col) |> Option.map ~f:fst)
         ~default:0
     in
-    if rank = 0 then pad_x else pad_x + editor_w + 22 + ((rank - 1) * col_w)
+    if rank = 0 then pad_x else pad_x + (!g).editor_w + 22 + ((rank - 1) * (!g).col_w)
   in
   let lanes = Model.lanes m.ws in
   (* each editor stands in for its cell's current text object *)
@@ -262,7 +284,7 @@ let view ~inject (m : Model.t) =
   let max_row =
     Map.fold nodes ~init:(drow lanes.last_row) ~f:(fun ~key:_ ~data acc -> Int.max acc data.row)
   in
-  let width = pad_x + editor_w + 22 + ((List.length shown_cols - 1) * col_w) + 40 in
+  let width = pad_x + (!g).editor_w + 22 + ((List.length shown_cols - 1) * (!g).col_w) + 40 in
   let height = y_of (max_row + 1) + 40 in
   let edge_view (i, o, kind) =
     let p1 = Map.find_exn nodes i in
@@ -339,7 +361,7 @@ let view ~inject (m : Model.t) =
       svg
         "text"
         [ a "x" (fi (x_of p2.col - 3))
-        ; a "y" (fi (y_of p2.row + node_h - 4))
+        ; a "y" (fi (y_of p2.row + (!g).node_h - 4))
         ; a "class" "elabel"
         ; a "text-anchor" "end"
         ]
@@ -362,7 +384,7 @@ let view ~inject (m : Model.t) =
           ; Css_gen.create
               ~field:"z-index"
               ~value:(Int.to_string (if rows_mode then 2 else 2 - Int.min p.behind 2))
-          ; Css_gen.width (`Px node_w)
+          ; Css_gen.width (`Px (!g).node_w)
           ]
           @
           if Set.mem live h || m.fade = 0
@@ -421,7 +443,7 @@ let view ~inject (m : Model.t) =
         ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some h)))
         ]
       [ div "nhead" [ span "nh" canvas ]
-      ; div "nbody" [ text (truncate 14 (name ^ " ↦ " ^ desc)) ]
+      ; div "nbody" [ text (truncate (card_chars ()) (name ^ " ↦ " ^ desc)) ]
       ]
   in
   let node_view (h, (p : Model.placed)) =
@@ -461,7 +483,7 @@ let view ~inject (m : Model.t) =
           [ span "nh" ("#" ^ short h)
           ; (if deg > 1 then span "conv" (sprintf "⇉%d" deg) else Vdom.Node.none)
           ]
-      ; div "nbody" [ text ((if failed then "⚠ " else "") ^ truncate 14 summary) ]
+      ; div "nbody" [ text ((if failed then "⚠ " else "") ^ truncate (card_chars ()) summary) ]
       ]
   in
   let selected_is k =
@@ -493,6 +515,7 @@ let view ~inject (m : Model.t) =
       | None -> false
     in
     let lines = Int.max 1 (List.length (String.split_lines src)) in
+    let span = Model.lane_rows lanes (cid, kid) in
     Vdom.Node.div
       ~key:ek
       ~attrs:
@@ -507,7 +530,8 @@ let view ~inject (m : Model.t) =
             (Css_gen.concat
                [ Css_gen.left (`Px (x_of Model.canvas_col))
                ; Css_gen.top (`Px (y_of p.row))
-               ; Css_gen.width (`Px editor_w)
+               ; Css_gen.width (`Px (!g).editor_w)
+               ; Css_gen.height (`Px ((span * (!g).row_h) - ((!g).row_h - (!g).node_h)))
                ])
         ]
       [ div
@@ -569,7 +593,7 @@ let view ~inject (m : Model.t) =
       ; Vdom.Node.textarea
           ~attrs:
             [ cls "esrc"
-            ; Vdom.Attr.create "rows" (Int.to_string (if focused then lines else 1))
+            ; Vdom.Attr.create "rows" (Int.to_string lines)
             ; Vdom.Attr.create "spellcheck" "false"
             ; Vdom.Attr.value_prop src
             ; Vdom.Attr.on_input (fun _ v -> inject (Model.Set_text (cid, kid, v)))
@@ -602,7 +626,7 @@ let view ~inject (m : Model.t) =
                 (Css_gen.concat
                    [ Css_gen.left (`Px (x_of Model.canvas_col))
                    ; Css_gen.top (`Px (y_of row + 14))
-                   ; Css_gen.width (`Px editor_w)
+                   ; Css_gen.width (`Px (!g).editor_w)
                    ])
             ]
           [ Vdom.Node.span
