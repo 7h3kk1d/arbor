@@ -660,7 +660,7 @@ let view ~inject (m : Model.t) =
                  @ if Model.equal_scope m.scope Live then [ Vdom.Attr.selected ] else [])
               [ text "live chains only" ]
           ]
-      ; span "k" "fade after"
+      ; span "k" "fade, then forget, after"
       ; Vdom.Node.input
           ~attrs:
             [ cls "num"
@@ -671,7 +671,7 @@ let view ~inject (m : Model.t) =
                 inject (Model.Set_fade (Option.value (Int.of_string_opt v) ~default:0)))
             ]
           ()
-      ; span "k" "s (0 = never)"
+      ; span "k" "s (0 = keep)"
       ; Vdom.Node.button
           ~attrs:[ cls "mini"; Vdom.Attr.on_click (fun _ -> inject Model.Forget_stale) ]
           [ text "forget stale" ]
@@ -728,8 +728,15 @@ let view ~inject (m : Model.t) =
                   ]
                 :: (List.map edges ~f:edge_view @ List.map edges ~f:edge_label))
            ]
+         (* Oldest first, so new nodes are appended. With keys sorted by
+            hash, a new node landed mid-list and vdom's reorder re-inserted
+            existing elements -- which restarts their styles and cancels the
+            fade transition, so a shunted card jumped straight to faded. *)
          @ List.map
-             (Map.to_alist nodes |> List.filter ~f:(fun (k, _) -> not (Model.is_cell_key k)))
+             (Map.to_alist nodes
+              |> List.filter ~f:(fun (k, _) -> not (Model.is_cell_key k))
+              |> List.stable_sort ~compare:(fun (_, (a : Model.placed)) (_, b) ->
+                Int.compare a.born b.born))
              ~f:node_view
          @ canvas_views
          @ List.map editors ~f:editor_view)

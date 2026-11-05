@@ -67,6 +67,9 @@ type t =
       (* the cell being edited, and its text hash when editing began *)
   ; lane_rows : (string * int) list
       (* where each cell lane and canvas header was at the last update *)
+  ; stale_since : float String.Map.t
+      (* when each placed node was first seen stale, in seconds; cleared when
+         it becomes live again *)
   ; trail : ((string * string) * string list) list
       (* per cell: earlier text hashes, newest first, one per editing session *)
   ; fade : int (* seconds before a node no chain touches fades; 0 = never *)
@@ -109,6 +112,7 @@ type action =
   | Set_scope of scope
   | Toggle_layer of int
   | Forget_stale
+  | Tick of float (* seconds since the epoch *)
 [@@deriving sexp, equal]
 
 (* ---- levels as columns ------------------------------------------------ *)
@@ -498,6 +502,54 @@ let commit_trail m =
      | _ -> m)
 ;;
 
+(* After forgetting, close the gaps a stack was left with, keeping its order. A
+   stack that lost its front keeps its cards behind: a stale card is never
+   promoted to look current. *)
+let compact_stacks (seen : placed String.Map.t) =
+  let slots =
+    Map.fold seen ~init:Map.Poly.empty ~f:(fun ~key ~data acc ->
+      Map.add_multi acc ~key:(data.col, data.row) ~data:(key, data.behind))
+  in
+  Map.fold slots ~init:seen ~f:(fun ~key:_ ~data:members acc ->
+    let sorted = List.sort members ~compare:(fun (_, a) (_, b) -> Int.compare a b) in
+    let base = match sorted with (_, 0) :: _ -> 0 | _ -> 1 in
+    List.foldi sorted ~init:acc ~f:(fun i acc (k, _) ->
+      Map.update acc k ~f:(function
+        | Some p -> { p with behind = base + i }
+        | None -> assert false)))
+;;
+
+(* Faded means forgotten: once a node has been stale for the fade delay plus
+   the 1.5 s fade itself, it is dropped from the canvas, as "forget stale"
+   would. The store keeps it; only its place on screen goes. Fade 0 means
+   never fade, so never forget. *)
+let tick m now =
+  if m.fade = 0
+  then if Map.is_empty m.stale_since then m else { m with stale_since = String.Map.empty }
+  else (
+    let live = live_set m in
+    let stale_since =
+      Map.filter_mapi m.seen ~f:(fun ~key ~data:_ ->
+        if Set.mem live key
+        then None
+        else Some (Option.value (Map.find m.stale_since key) ~default:now))
+    in
+    let limit = Float.of_int m.fade +. 1.5 in
+    let expired =
+      Map.filter stale_since ~f:(fun since -> Float.( >= ) (now -. since) limit)
+    in
+    if Map.is_empty expired && Map.equal Float.equal stale_since m.stale_since
+    then m
+    else (
+      let seen =
+        Map.filter_keys m.seen ~f:(fun k -> not (Map.mem expired k)) |> compact_stacks
+      in
+      { m with
+        seen
+      ; stale_since = Map.filter_keys stale_since ~f:(fun k -> not (Map.mem expired k))
+      }))
+;;
+
 let fresh m prefix = prefix ^ Int.to_string m.next_id, { m with next_id = m.next_id + 1 }
 
 let apply_action m (a : action) =
@@ -617,9 +669,13 @@ let apply_action m (a : action) =
          then List.filter m.hidden ~f:(fun x -> x <> c)
          else c :: m.hidden)
     }
+  | Tick now -> tick m now
   | Forget_stale ->
     let live = live_set m in
-    { m with seen = Map.filter_keys m.seen ~f:(Set.mem live) }
+    { m with
+      seen = Map.filter_keys m.seen ~f:(Set.mem live) |> compact_stacks
+    ; stale_since = String.Map.empty
+    }
 ;;
 
 let initial =
@@ -635,6 +691,7 @@ let initial =
     ; focus = Some ("main", "a")
     ; editing = None
     ; lane_rows = []
+    ; stale_since = String.Map.empty
     ; trail = []
     ; fade = 12
     ; layout = Aligned

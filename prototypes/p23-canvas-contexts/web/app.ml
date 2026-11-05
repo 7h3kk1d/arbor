@@ -16,6 +16,18 @@ let component : Vdom.Node.t Bonsai.Computation.t =
       ~default_model:Model.initial
       ~apply_action:(fun ~inject:_ ~schedule_event:_ m a -> Model.apply_action m a)
   in
+  (* once a second: let the model forget nodes that have finished fading *)
+  let%sub get_time = Bonsai.Clock.get_current_time in
+  let%sub () =
+    Bonsai.Clock.every
+      ~when_to_start_next_effect:`Every_multiple_of_period_blocking
+      ~trigger_on_activate:false
+      (Time_ns.Span.of_sec 1.0)
+      (let%map _, inject = state_and_inject
+       and get_time = get_time in
+       Effect.bind get_time ~f:(fun t ->
+         inject (Model.Tick (Time_ns.Span.to_sec (Time_ns.to_span_since_epoch t)))))
+  in
   let%arr m, inject = state_and_inject in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "app" ]

@@ -116,7 +116,10 @@ Placement and display rules:
 - Placement policy is a setting: *aligned with upstream* or *packed*.
 - Scope is a setting: *everything seen this session* or *live chains only*.
 - A node no chain touches turns dashed at once and fades after a configurable
-  delay (CSS transition; 0 = never). *Forget stale* drops faded nodes.
+  delay (CSS transition). Once faded it is forgotten: dropped from the canvas
+  by a once-a-second clock tick, with stacks closing up. The store keeps it,
+  and a cell's trail can still restore an old text. A delay of 0 keeps stale
+  nodes indefinitely; *forget stale* drops them at once.
 - `⇉n` on a node counts the distinct inputs that converged on it.
 - The focused cell's chain is highlighted; on it, link and instantiate edges
   are labelled with the reduced context they ran under.
@@ -377,6 +380,14 @@ Five cases check which cells re-run. Driven in headless Chrome over CDP:
   - binding from a canvas header's inspector, and adding a cell, which takes
     focus;
   - editor and syntax-tree heights match through adding and removing cells.
+
+Fading into forgetting was checked over real time with a 3 s delay: a
+shunted card is opaque at 2.5 s, mid-fade at 4.3 s and gone by 6.8 s, and
+its text stays restorable from the trail. It first jumped straight to faded:
+new nodes were inserted mid-list (sorted by hash), and vdom's keyed reorder
+re-inserted existing elements, which restarts their styles and cancels the
+transition. Nodes are now ordered by when they were placed, so new ones are
+appended.
 
 The fade delay was broken until this was driven: it was set as a CSS custom
 property, which vdom's style attribute silently drops, so stale nodes faded
