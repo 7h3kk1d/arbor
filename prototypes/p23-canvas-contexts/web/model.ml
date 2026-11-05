@@ -20,6 +20,12 @@ type layout =
          edge crossings; see [layered] *)
 [@@deriving sexp, equal]
 
+(* How a cell's earlier versions are shown where it was edited. *)
+type versions =
+  | Stacked (* as cards tucked behind the current version *)
+  | As_rows (* as rows of their own, just below the current version *)
+[@@deriving sexp, equal]
+
 type scope =
   | Session (* everything that has appeared this session *)
   | Live (* only what some cell's current chain touches *)
@@ -78,6 +84,7 @@ type t =
   ; fade : int (* seconds before a node no chain touches fades; 0 = never *)
   ; layout : layout
   ; scope : scope
+  ; versions : versions
   ; hidden : int list (* columns (levels) the user has switched off *)
   ; drafts : (string * (string * string)) list (* canvas -> (name, target) *)
   ; message : string
@@ -113,6 +120,7 @@ type action =
   | Set_fade of int
   | Set_layout of layout
   | Set_scope of scope
+  | Set_versions of versions
   | Toggle_layer of int
   | Forget_stale
   | Tick of float (* seconds since the epoch *)
@@ -801,6 +809,7 @@ let apply_action m (a : action) =
   | Set_fade n -> { m with fade = Int.max 0 n }
   | Set_layout l -> recompute { m with layout = l }
   | Set_scope s -> { m with scope = s }
+  | Set_versions v -> { m with versions = v }
   | Toggle_layer c ->
     { m with
       hidden =
@@ -835,6 +844,7 @@ let initial =
     ; fade = 12
     ; layout = Layered
     ; scope = Session
+    ; versions = Stacked
     ; hidden = [ 1 ] (* the lossless cst converges nothing; one click away *)
     ; drafts = []
     ; message = ""

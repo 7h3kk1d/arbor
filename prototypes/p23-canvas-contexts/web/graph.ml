@@ -118,6 +118,30 @@ let view ~inject (m : Model.t) =
   (* in scope, whether or not their layer is shown *)
   let in_scope = Map.filter_keys m.seen ~f:visible in
   let nodes = Map.filter_keys in_scope ~f:(Model.hash_shown m) in
+  (* Earlier versions: at most three are shown per slot. Stacked, they are
+     cards behind the current one. As rows, each slot's versions get rows of
+     their own below it, inserted across every column -- editors, headers and
+     other chains shift down with them -- so lanes stay aligned. This is
+     display only: layout still places one slot per stack, so switching back
+     restores the stacks. *)
+  let rows_mode = Model.equal_versions m.versions As_rows in
+  let nodes = Map.filter nodes ~f:(fun p -> p.behind <= 3) in
+  let extra =
+    if not rows_mode
+    then []
+    else
+      Map.fold nodes ~init:Int.Map.empty ~f:(fun ~key:_ ~data:p acc ->
+        if p.behind > 0
+        then Map.update acc p.row ~f:(fun o -> Int.max p.behind (Option.value o ~default:0))
+        else acc)
+      |> Map.to_alist
+  in
+  let drow r = r + List.sum (module Int) extra ~f:(fun (r', e) -> if r' < r then e else 0) in
+  let nodes =
+    if rows_mode
+    then Map.map nodes ~f:(fun p -> { p with row = drow p.row + p.behind })
+    else nodes
+  in
   (* shown columns close up: a column's x is its rank among the shown ones *)
   let shown_cols = List.filter Model.display_order ~f:(Model.layer_shown m) in
   let x_of col =
@@ -137,7 +161,7 @@ let view ~inject (m : Model.t) =
         ( Model.cell_key k
         , k
         , ch.text
-        , ({ col = Model.canvas_col; row = Model.lane_row lanes k; born = 0; behind = 0 }
+        , ({ col = Model.canvas_col; row = drow (Model.lane_row lanes k); born = 0; behind = 0 }
            : Model.placed) ))
   in
   let current_texts = List.map editors ~f:(fun (_, _, t, _) -> t) in
@@ -226,7 +250,9 @@ let view ~inject (m : Model.t) =
   in
   (* shunted nodes are drawn without edges: they sit behind the node that
      replaced them, and their provenance is in the inspector *)
-  let in_front k = Option.value_map (Map.find nodes k) ~default:true ~f:(fun p -> p.behind = 0) in
+  let in_front k =
+    rows_mode || Option.value_map (Map.find nodes k) ~default:true ~f:(fun p -> p.behind = 0)
+  in
   let edges =
     List.filter
       (deriv @ refs @ binding_edges)
@@ -234,7 +260,7 @@ let view ~inject (m : Model.t) =
     @ occupant_edges
   in
   let max_row =
-    Map.fold nodes ~init:lanes.last_row ~f:(fun ~key:_ ~data acc -> Int.max acc data.row)
+    Map.fold nodes ~init:(drow lanes.last_row) ~f:(fun ~key:_ ~data acc -> Int.max acc data.row)
   in
   let width = pad_x + editor_w + 22 + ((List.length shown_cols - 1) * col_w) + 40 in
   let height = y_of (max_row + 1) + 40 in
@@ -331,9 +357,11 @@ let view ~inject (m : Model.t) =
   let place_style h (p : Model.placed) =
     Vdom.Attr.style
       (Css_gen.concat
-         ([ Css_gen.left (`Px (x_of p.col + (5 * p.behind)))
-          ; Css_gen.top (`Px (y_of p.row - (4 * p.behind)))
-          ; Css_gen.create ~field:"z-index" ~value:(Int.to_string (2 - Int.min p.behind 2))
+         ([ Css_gen.left (`Px (x_of p.col + if rows_mode then 0 else 5 * p.behind))
+          ; Css_gen.top (`Px (y_of p.row - if rows_mode then 0 else 4 * p.behind))
+          ; Css_gen.create
+              ~field:"z-index"
+              ~value:(Int.to_string (if rows_mode then 2 else 2 - Int.min p.behind 2))
           ; Css_gen.width (`Px node_w)
           ]
           @
@@ -409,8 +437,7 @@ let view ~inject (m : Model.t) =
       String.concat
         ~sep:" "
         ([ "node"; level_class h ]
-         @ (if p.behind > 0 then [ "behind" ] else [])
-         @ (if p.behind > 3 then [ "deep" ] else [])
+         @ (if p.behind > 0 then [ (if rows_mode then "oldver" else "behind") ] else [])
          @ (if Set.mem live h then [ "live" ] else [ "stale" ])
          @ (if Set.mem focus_set h then [ "focus" ] else [])
          @ (if p.born = m.gen then [ "fresh" ] else [])
@@ -555,7 +582,7 @@ let view ~inject (m : Model.t) =
   let canvas_views =
     List.concat_map m.ws ~f:(fun (cv : Workspace.canvas) ->
       let row =
-        Option.value (List.Assoc.find lanes.canvas_row cv.id ~equal:String.equal) ~default:0
+        drow (Option.value (List.Assoc.find lanes.canvas_row cv.id ~equal:String.equal) ~default:0)
       in
       let ck = Model.canvas_key cv.id in
       let open_names = Workspace.open_names_of Model.engine cv in
@@ -607,7 +634,7 @@ let view ~inject (m : Model.t) =
             [ cls "mini addcanvas"
             ; Vdom.Attr.style
                 (Css_gen.concat
-                   [ Css_gen.left (`Px (x_of Model.canvas_col)); Css_gen.top (`Px (y_of lanes.last_row + 10)) ])
+                   [ Css_gen.left (`Px (x_of Model.canvas_col)); Css_gen.top (`Px (y_of (drow lanes.last_row) + 10)) ])
             ; Vdom.Attr.on_click (fun _ -> inject Model.Add_canvas)
             ]
           [ text "+ canvas" ]
@@ -671,6 +698,23 @@ let view ~inject (m : Model.t) =
                 ([ a "value" "packed" ]
                  @ if Model.equal_layout m.layout Packed then [ Vdom.Attr.selected ] else [])
               [ text "packed" ]
+          ]
+      ; span "k" "earlier versions"
+      ; Vdom.Node.select
+          ~attrs:
+            [ Vdom.Attr.on_change (fun _ v ->
+                inject (Model.Set_versions (if String.equal v "rows" then As_rows else Stacked)))
+            ]
+          [ Vdom.Node.option
+              ~attrs:
+                ([ a "value" "stacked" ]
+                 @ if Model.equal_versions m.versions Stacked then [ Vdom.Attr.selected ] else [])
+              [ text "stacked behind" ]
+          ; Vdom.Node.option
+              ~attrs:
+                ([ a "value" "rows" ]
+                 @ if Model.equal_versions m.versions As_rows then [ Vdom.Attr.selected ] else [])
+              [ text "as rows below" ]
           ]
       ; span "k" "show"
       ; Vdom.Node.select

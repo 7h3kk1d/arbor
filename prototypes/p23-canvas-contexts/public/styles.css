@@ -382,3 +382,7 @@ textarea.esrc {
    coordinates are still relative to the graph */
 .layer-heads, .layer-edges, .layer-nodes, .layer-canvas { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .layer-canvas { z-index: 4; }
+
+/* earlier versions shown as rows: full cards, dashed and dimmed like any
+   stale node, with a marker on the left */
+.node.oldver { border-style: dashed; box-shadow: inset 3px 0 0 0 currentColor; }

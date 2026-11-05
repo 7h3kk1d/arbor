@@ -87,6 +87,13 @@ replaced by the cells themselves:
   restore, or by typing it back) returns to the front of its stack. Shunted
   cards have no edges drawn; hovering one shows it, and clicking one offers
   "restore into" its cell.
+- **Earlier versions can be stacked or shown as rows**, a setting in the
+  controls. *Stacked* is as above. *As rows* gives each slot's earlier
+  versions full-size rows directly below the current one, with their edges.
+  The rows are inserted across every column, so editors, canvas headers and
+  other chains shift down together and stay aligned. This is display only:
+  layout still places one slot per stack, so switching back restores the
+  stacks. At most three earlier versions are shown per slot in either mode.
 - **A live binding's arrow starts at the text of the cell it follows**, so
   `main · inc` and `alt · inc` visibly meet at `lib/inc`'s text. A pinned
   binding's arrow starts at its exact linked term.
@@ -343,7 +350,9 @@ it never re-ran anything.
 - The layered scheme reorders rows but never compacts them. Shared nodes
   settle between their users' lanes, which can leave gaps, and long-lived
   sessions still get tall.
-- Stacks show at most four versions; older shunted nodes are hidden but stay
+- Earlier versions shown are the most recent per slot, which while typing
+  means the last few keystrokes, not the trail's one-per-editing-session
+  entries. Stacks show at most three; older shunted nodes are hidden but stay
   in the session until *forget stale*.
 - Editors are one lane high and grow over the lanes below only while focused.
   A long cell is clipped when not focused.
