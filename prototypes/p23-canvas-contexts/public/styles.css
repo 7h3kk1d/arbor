@@ -377,3 +377,8 @@ textarea.esrc {
 
 /* moves are animated: relayouts glide rather than jump */
 .editor, .canvashdr, .band, .addcanvas { transition: top .45s ease; }
+
+/* layers: zero-size positioned boxes, so their children's absolute
+   coordinates are still relative to the graph */
+.layer-heads, .layer-edges, .layer-nodes, .layer-canvas { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.layer-canvas { z-index: 4; }

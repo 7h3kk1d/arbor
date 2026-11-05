@@ -411,6 +411,14 @@ re-inserted existing elements, which restarts their styles and cancels the
 transition. Nodes are now ordered by when they were placed, so new ones are
 appended.
 
+Editors lost focus mid-typing under the layered layout. They shared a child
+list with the store nodes, so inserting or forgetting a node sometimes made
+vdom's keyed reorder detach and re-insert an editor, and a detached textarea
+loses focus to the app's root. The graph is now four layers (headers, edges,
+nodes, canvas), each its own element. Checked by typing a 23-character suffix
+into three cells, a character at a time with pauses long enough for faded
+nodes to be forgotten: no focus lost, and no editor moved.
+
 The fade delay was broken until this was driven: it was set as a CSS custom
 property, which vdom's style attribute silently drops, so stale nodes faded
 after 0 s whatever the control said. It is now set inline as

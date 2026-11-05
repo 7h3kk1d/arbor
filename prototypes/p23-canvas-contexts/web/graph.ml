@@ -736,8 +736,16 @@ let view ~inject (m : Model.t) =
                  ; Css_gen.height (`Px height)
                  ])
           ]
-        (headers
-         @ [ svg
+        (* Three layers, each its own element, so churn in one never
+           reorders another. Editors used to share a child list with the
+           store nodes; inserting or forgetting a node could make vdom's keyed
+           reorder detach and re-insert an editor, and a detached textarea
+           loses focus mid-typing. *)
+        [ Vdom.Node.div ~key:"layer:heads" ~attrs:[ cls "layer-heads" ] headers
+        ; Vdom.Node.div
+            ~key:"layer:edges"
+            ~attrs:[ cls "layer-edges" ]
+            [ svg
                "svg"
                [ a "width" (fi width); a "height" (fi height); a "class" "edges" ]
                (svg
@@ -756,18 +764,24 @@ let view ~inject (m : Model.t) =
                       [ svg "path" [ a "d" "M 0 0 L 8 4 L 0 8 z"; a "class" "arrowhead" ] [] ]
                   ]
                 :: (List.map edges ~f:edge_view @ List.map edges ~f:edge_label))
-           ]
-         (* Oldest first, so new nodes are appended. With keys sorted by
-            hash, a new node landed mid-list and vdom's reorder re-inserted
-            existing elements -- which restarts their styles and cancels the
-            fade transition, so a shunted card jumped straight to faded. *)
-         @ List.map
-             (Map.to_alist nodes
-              |> List.filter ~f:(fun (k, _) -> not (Model.is_cell_key k))
-              |> List.stable_sort ~compare:(fun (_, (a : Model.placed)) (_, b) ->
-                Int.compare a.born b.born))
-             ~f:node_view
-         @ canvas_views
-         @ List.map editors ~f:editor_view)
+            ]
+        ; Vdom.Node.div
+            ~key:"layer:nodes"
+            ~attrs:[ cls "layer-nodes" ]
+            (* Oldest first, so new nodes are appended. With keys sorted by
+               hash, a new node landed mid-list and vdom's reorder re-inserted
+               existing elements -- which restarts their styles and cancels the
+               fade transition. *)
+            (List.map
+               (Map.to_alist nodes
+                |> List.filter ~f:(fun (k, _) -> not (Model.is_cell_key k))
+                |> List.stable_sort ~compare:(fun (_, (a : Model.placed)) (_, b) ->
+                  Int.compare a.born b.born))
+               ~f:node_view)
+        ; Vdom.Node.div
+            ~key:"layer:canvas"
+            ~attrs:[ cls "layer-canvas" ]
+            (canvas_views @ List.map editors ~f:editor_view)
+        ]
     ]
 ;;
