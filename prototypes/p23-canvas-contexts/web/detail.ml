@@ -99,9 +99,111 @@ let binding_body ~inject (m : Model.t) (b : Model.binding) =
     ]
 ;;
 
+let head ~inject level_cls title =
+  div
+    "dhead"
+    [ span ("lvlname " ^ level_cls) title
+    ; Vdom.Node.button
+        ~attrs:[ cls "mini"; Vdom.Attr.on_click (fun _ -> inject (Model.Select None)) ]
+        [ text "×" ]
+    ]
+;;
+
+(* A selected cell: its chain, the contexts its link saw, and its trail of
+   earlier versions, each restorable. *)
+let cell_body ~inject (m : Model.t) (cid, kid) =
+  match Workspace.find_canvas m.ws cid, Model.chain_of m (cid, kid) with
+  | Some cv, Some ch ->
+    let trail = Model.trail_of m (cid, kid) in
+    [ head ~inject "lvl0" ("cell " ^ Workspace.cell_title m.ws cid kid)
+    ; Canvases.chain_view ~inject m ch
+    ; Vdom.Node.h3 [ text (sprintf "earlier versions (%d)" (List.length trail)) ]
+    ]
+    @ (if List.is_empty trail
+       then
+         [ div
+             "note"
+             [ text
+                 "Leaving the cell after an edit shunts the text it had into \
+                  this trail. Every keystroke's text is in the store; the trail \
+                  keeps one per editing session."
+             ]
+         ]
+       else
+         List.map trail ~f:(fun h ->
+           div
+             "erow"
+             [ hash_chip ~inject h
+             ; span "esum" (truncate 30 (show_hash h))
+             ; Vdom.Node.button
+                 ~attrs:
+                   [ cls "mini"
+                   ; Vdom.Attr.on_click (fun _ -> inject (Model.Restore (cid, kid, h)))
+                   ]
+                 [ text "restore" ]
+             ]))
+    @ [ Vdom.Node.h3 [ text ("in canvas " ^ cv.name) ]
+      ; Vdom.Node.button
+          ~attrs:
+            [ cls "mini"
+            ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some (Model.canvas_key cid))))
+            ]
+          [ text "its bindings" ]
+      ]
+  | _ -> [ div "note" [ text "This cell has been removed." ] ]
+;;
+
+let canvas_body ~inject (m : Model.t) cid =
+  match Workspace.find_canvas m.ws cid with
+  | None -> [ div "note" [ text "This canvas has been removed." ] ]
+  | Some cv ->
+    let open_names = Workspace.open_names_of Model.engine cv in
+    [ head ~inject "lvl7" ("canvas " ^ cv.name)
+    ; (match open_names with
+       | [] -> div "closed" [ text "context closed: every needed name is bound" ]
+       | ns ->
+         div "notclosed" [ text ("context NOT closed: needs " ^ String.concat ~sep:", " ns) ])
+    ]
+    @ (if String.is_empty m.message then [] else [ div "msg" [ text m.message ] ])
+    @ [ Canvases.context_view ~inject m cv
+      ; div
+          "note"
+          [ text
+              "Bind a name to canvas/cell (live), #hash (pinned) or ?y \
+               (rename). Each binding is also a node in the graph's bindings \
+               column; click a row to see it there."
+          ]
+      ]
+;;
+
+(* For an old text object: which cells have it in their trail. *)
+let restore_rows ~inject (m : Model.t) h =
+  List.filter_map m.trail ~f:(fun ((cid, kid), hs) ->
+    if List.mem hs h ~equal:String.equal
+    then
+      Some
+        (div
+           "erow"
+           [ span "eproc" ("earlier " ^ Workspace.cell_title m.ws cid kid)
+           ; Vdom.Node.button
+               ~attrs:
+                 [ cls "mini"
+                 ; Vdom.Attr.on_click (fun _ -> inject (Model.Restore (cid, kid, h)))
+                 ]
+               [ text "restore" ]
+           ])
+    else None)
+;;
+
 let view ~inject (m : Model.t) =
   let body =
     match m.selected with
+    | Some key when Model.is_cell_key key ->
+      (match Model.parse_cell_key key with
+       | Some k -> cell_body ~inject m k
+       | None -> [])
+    | Some key when Model.is_canvas_key key ->
+      canvas_body ~inject m (String.drop_prefix key (String.length "canvas:"))
     | Some key when Model.is_binding_key key ->
       (match Model.binding_of m key with
        | Some b -> binding_body ~inject m b
@@ -133,7 +235,8 @@ let view ~inject (m : Model.t) =
               ; text (if List.is_empty fr then "none: closed" else String.concat ~sep:", " fr)
               ]
           ]
-        | _ -> []
+        | Some (Store.Text _) -> restore_rows ~inject m h
+      | _ -> []
       in
       [ div
           "dhead"

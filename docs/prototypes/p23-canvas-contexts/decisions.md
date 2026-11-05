@@ -161,3 +161,19 @@ was direct, through a dependency, or unresolved. A binding node's identity is
 **Why.** Bindings are the second input to every link and were visible only in
 the side pane. They are declarations, so giving them hashes would invent an
 identity the substrate does not have; see open questions.
+
+---
+
+### 2026-11-05 — Cells are edited on the canvas; nodes move with their lane
+
+**Decision.** The left pane is gone. Each cell is an editor in the graph's
+text column, in a lane derived from the workspace's order, and canvases are
+bands of lanes. Store nodes are placed level with their cell's lane. When
+lanes move because a cell or canvas was added or removed, placed nodes shift
+with the nearest lane above them. Leaving a cell after an edit pushes its
+previous text onto a per-cell trail, restorable from the inspector.
+
+**Why.** Editing beside the graph, rather than in it, was disjointed. The
+earlier rule "a node never moves" left chains misaligned with their editors
+as soon as a cell was added, so it is revised to "a node keeps its place
+relative to its lane".

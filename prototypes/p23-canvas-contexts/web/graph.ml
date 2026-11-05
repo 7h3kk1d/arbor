@@ -25,6 +25,7 @@ open Ui
 
 let col_w = 122
 let node_w = 100
+let editor_w = 214 (* the text column holds the editors, so it is wider *)
 let node_h = 46
 let row_h = 58
 let pad_x = 14
@@ -43,26 +44,31 @@ type edge_kind =
   | Bind_target of Model.binding (* resolved term -> binding *)
   | Bind_use of Model.binding * Model.use (* binding -> a link that used it *)
 
+let width_of col = if col = 0 then editor_w else node_w
+
 let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
+  let node_w1 = width_of p1.col in
+  let node_w2 = width_of p2.col in
   let y1 = y_of p1.row + (node_h / 2) in
   let y2 = y_of p2.row + (node_h / 2) in
   if x_of p1.col > x_of p2.col
   then (
     (* leftwards (a resolved term into its binding): left side to right side *)
     let x1 = x_of p1.col in
-    let x2 = x_of p2.col + node_w in
+    let x2 = x_of p2.col + node_w2 in
     let dx = (x1 - x2) / 2 in
     sprintf "M %d %d C %d %d, %d %d, %d %d" x1 y1 (x1 - dx) y1 (x2 + dx) y2 x2 y2)
   else if p1.col = p2.col
   then (
     (* same column: an arc out to the right *)
-    let x = x_of p1.col + node_w in
+    let x = x_of p1.col + node_w1 in
     (* kept inside the gutter, so arcs never cross into the next column *)
     let bulge = Int.min (col_w - node_w - 4) (10 + (Int.abs (p2.row - p1.row) * 3)) in
     sprintf "M %d %d C %d %d, %d %d, %d %d" x y1 (x + bulge) y1 (x + bulge) y2 x y2)
   else (
-    let x1 = x_of p1.col + node_w in
+    let x1 = x_of p1.col + node_w1 in
     let x2 = x_of p2.col in
+    ignore node_w2;
     let dx = (x2 - x1) / 2 in
     sprintf "M %d %d C %d %d, %d %d, %d %d" x1 y1 (x1 + dx) y1 (x2 - dx) y2 x2 y2)
 ;;
@@ -75,7 +81,10 @@ let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
 let fade_delay (m : Model.t) = Int.to_string m.fade ^ "s"
 
 let view ~inject (m : Model.t) =
-  let live = Model.live_set m in
+  let live =
+    List.fold m.chains ~init:(Model.live_set m) ~f:(fun acc (ch : Workspace.chain) ->
+      Set.add acc (Model.cell_key (ch.canvas_id, ch.cell_id)))
+  in
   (* highlighted: the focused cell's chain and the bindings it used; and a
      selected binding with its target and the links that used it *)
   let focus_set =
@@ -89,7 +98,7 @@ let view ~inject (m : Model.t) =
             then Some b.key
             else None)
         in
-        Model.chain_nodes ch @ used
+        (Model.cell_key (ch.canvas_id, ch.cell_id) :: Model.chain_nodes ch) @ used
       | None -> []
     in
     let selected_part =
@@ -116,12 +125,20 @@ let view ~inject (m : Model.t) =
         (List.findi shown_cols ~f:(fun _ c -> c = col) |> Option.map ~f:fst)
         ~default:0
     in
-    pad_x + (rank * col_w)
+    if rank = 0 then pad_x else pad_x + editor_w + 22 + ((rank - 1) * col_w)
   in
+  let lanes = Model.lanes m.ws in
+  (* each editor stands in for its cell's current text object *)
+  let editors =
+    List.filter_map m.chains ~f:(fun (ch : Workspace.chain) ->
+      let k = ch.canvas_id, ch.cell_id in
+      Some (Model.cell_key k, k, ch.text, ({ col = 0; row = Model.lane_row lanes k; born = 0 } : Model.placed)))
+  in
+  let current_texts = List.map editors ~f:(fun (_, _, t, _) -> t) in
   (* derivations among in-scope nodes; parallel ones collapse to one *)
   let all_deriv =
     List.fold Model.store.edges ~init:[] ~f:(fun acc (e : Store.edge) ->
-      if Map.mem in_scope e.input
+      if (Map.mem in_scope e.input || List.mem current_texts e.input ~equal:String.equal)
          && Map.mem in_scope e.output
          && not
               (List.exists acc ~f:(fun ((e' : Store.edge)) ->
@@ -131,8 +148,12 @@ let view ~inject (m : Model.t) =
   in
   let out_of h = List.filter all_deriv ~f:(fun e -> String.equal e.input h) in
   (* from each shown node, follow edges through hidden nodes to shown ones *)
+  let sources =
+    Map.fold nodes ~init:[] ~f:(fun ~key ~data:_ acc -> (key, key) :: acc)
+    @ List.map editors ~f:(fun (ek, _, t, _) -> ek, t)
+  in
   let deriv =
-    Map.fold nodes ~init:[] ~f:(fun ~key:src ~data:_ acc ->
+    List.fold sources ~init:[] ~f:(fun acc (src, start) ->
       let rec walk acc procs visited h =
         List.fold (out_of h) ~init:acc ~f:(fun acc (e : Store.edge) ->
           if Set.mem visited e.output
@@ -150,7 +171,11 @@ let view ~inject (m : Model.t) =
             else (src, e.output, kind) :: acc)
           else walk acc (e.proc :: procs) (Set.add visited e.output) e.output)
       in
-      walk acc [] (String.Set.singleton src) src)
+      walk acc [] (String.Set.singleton start) start)
+  in
+  (* editors are drawn by edges like nodes, so give them positions *)
+  let nodes =
+    List.fold editors ~init:nodes ~f:(fun acc (ek, _, _, p) -> Map.set acc ~key:ek ~data:p)
   in
   let refs =
     Map.fold nodes ~init:[] ~f:(fun ~key:h ~data:_ acc ->
@@ -178,8 +203,10 @@ let view ~inject (m : Model.t) =
         target @ uses))
   in
   let edges = deriv @ refs @ binding_edges in
-  let max_row = Map.fold nodes ~init:0 ~f:(fun ~key:_ ~data acc -> Int.max acc data.row) in
-  let width = pad_x + (List.length shown_cols * col_w) + 40 in
+  let max_row =
+    Map.fold nodes ~init:lanes.last_row ~f:(fun ~key:_ ~data acc -> Int.max acc data.row)
+  in
+  let width = pad_x + editor_w + 22 + ((List.length shown_cols - 1) * col_w) + 40 in
   let height = y_of (max_row + 1) + 40 in
   let edge_view (i, o, kind) =
     let p1 = Map.find_exn nodes i in
@@ -248,7 +275,12 @@ let view ~inject (m : Model.t) =
     | _ -> Vdom.Node.none
   in
   (* convergence counts real edges, whether or not the inputs are shown *)
-  let in_degree h = List.count all_deriv ~f:(fun e -> String.equal e.output h) in
+  let in_degree h =
+    List.filter_map Model.store.edges ~f:(fun (e : Store.edge) ->
+      if String.equal e.output h then Some e.input else None)
+    |> List.dedup_and_sort ~compare:String.compare
+    |> List.length
+  in
   let place_style h (p : Model.placed) =
     Vdom.Attr.style
       (Css_gen.concat
@@ -350,14 +382,190 @@ let view ~inject (m : Model.t) =
       ; div "nbody" [ text ((if failed then "⚠ " else "") ^ truncate 14 summary) ]
       ]
   in
+  let selected_is k =
+    match m.selected with
+    | Some s -> String.equal s k
+    | None -> false
+  in
+  (* A cell, edited in place. Keyed by cell, never by text hash, so typing
+     keeps focus and cursor. Fixed height in the lane; it grows over the lanes
+     below while focused, without moving anything. *)
+  let editor_view (ek, (cid, kid), th, (p : Model.placed)) =
+    let cell = Workspace.find_cell m.ws cid kid in
+    let src = Option.value_map cell ~default:"" ~f:(fun (k : Workspace.cell) -> k.text) in
+    let label = Option.value_map cell ~default:"" ~f:(fun (k : Workspace.cell) -> k.label) in
+    let ch = Model.chain_of m (cid, kid) in
+    let trouble =
+      match ch with
+      | Some ch ->
+        ch.cst.failed
+        || (not (List.is_empty ch.open_names))
+        || (not (List.is_empty ch.problems))
+        || Option.value_map ch.value ~default:false ~f:(fun (s : Pipeline.step) -> s.failed)
+      | None -> false
+    in
+    let trail = Model.trail_of m (cid, kid) in
+    let focused =
+      match m.focus with
+      | Some k -> Model.key_equal k (cid, kid)
+      | None -> false
+    in
+    let lines = Int.max 1 (List.length (String.split_lines src)) in
+    Vdom.Node.div
+      ~key:ek
+      ~attrs:
+        [ cls
+            (String.concat
+               ~sep:" "
+               ([ "editor" ]
+                @ (if focused then [ "focus" ] else [])
+                @ (if selected_is ek then [ "selected" ] else [])
+                @ if trouble then [ "trouble" ] else []))
+        ; Vdom.Attr.style
+            (Css_gen.concat
+               [ Css_gen.left (`Px (x_of 0))
+               ; Css_gen.top (`Px (y_of p.row))
+               ; Css_gen.width (`Px editor_w)
+               ])
+        ]
+      [ div
+          "ehead"
+          [ Vdom.Node.input
+              ~attrs:
+                [ cls "elabel-in"
+                ; Vdom.Attr.placeholder kid
+                ; Vdom.Attr.value_prop label
+                ; Vdom.Attr.title "label: other canvases bind to this cell as canvas/label"
+                ; Vdom.Attr.on_input (fun _ v -> inject (Model.Set_label (cid, kid, v)))
+                ]
+              ()
+          ; Vdom.Node.span
+              ~attrs:
+                [ cls "ehash lvl0"
+                ; Vdom.Attr.title "this cell's current text object; click for the cell"
+                ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some ek)))
+                ]
+              [ text ("#" ^ short th) ]
+          ; (if Model.reran m (cid, kid)
+             then
+               Vdom.Node.span
+                 ~key:(Int.to_string m.gen)
+                 ~attrs:[ cls "rdot ran"; Vdom.Attr.title "re-ran in the last update" ]
+                 [ text "●" ]
+             else
+               Vdom.Node.span
+                 ~attrs:[ cls "rdot"; Vdom.Attr.title "cached: inputs unchanged" ]
+                 [ text "●" ])
+          ; (if trouble
+             then
+               Vdom.Node.span
+                 ~attrs:
+                   [ cls "etrouble"
+                   ; Vdom.Attr.title "fails, or is open, or has an unresolved binding: click for details"
+                   ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some ek)))
+                   ]
+                 [ text "⚠" ]
+             else Vdom.Node.none)
+          ; (if List.is_empty trail
+             then Vdom.Node.none
+             else
+               Vdom.Node.span
+                 ~attrs:
+                   [ cls "etrail"
+                   ; Vdom.Attr.title "earlier versions of this cell: click to see and restore"
+                   ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some ek)))
+                   ]
+                 [ text (sprintf "↶%d" (List.length trail)) ])
+          ; Vdom.Node.button
+              ~attrs:
+                [ cls "mini ex"
+                ; Vdom.Attr.title "remove this cell"
+                ; Vdom.Attr.on_click (fun _ -> inject (Model.Remove_cell (cid, kid)))
+                ]
+              [ text "×" ]
+          ]
+      ; Vdom.Node.textarea
+          ~attrs:
+            [ cls "esrc"
+            ; Vdom.Attr.create "rows" (Int.to_string (if focused then lines else 1))
+            ; Vdom.Attr.create "spellcheck" "false"
+            ; Vdom.Attr.value_prop src
+            ; Vdom.Attr.on_input (fun _ v -> inject (Model.Set_text (cid, kid, v)))
+            ; Vdom.Attr.on_focus (fun _ -> inject (Model.Focus (cid, kid)))
+            ; Vdom.Attr.on_blur (fun _ -> inject (Model.Blur (cid, kid)))
+            ]
+          []
+      ]
+  in
+  let canvas_views =
+    List.concat_map m.ws ~f:(fun (cv : Workspace.canvas) ->
+      let row =
+        Option.value (List.Assoc.find lanes.canvas_row cv.id ~equal:String.equal) ~default:0
+      in
+      let ck = Model.canvas_key cv.id in
+      let open_names = Workspace.open_names_of Model.engine cv in
+      [ Vdom.Node.div
+          ~key:("band:" ^ cv.id)
+          ~attrs:
+            [ cls "band"
+            ; Vdom.Attr.style
+                (Css_gen.concat [ Css_gen.top (`Px (y_of row + 2)); Css_gen.width (`Px width) ])
+            ]
+          []
+      ; Vdom.Node.div
+          ~key:ck
+          ~attrs:
+            [ cls (if selected_is ck then "canvashdr selected" else "canvashdr")
+            ; Vdom.Attr.style
+                (Css_gen.concat
+                   [ Css_gen.left (`Px (x_of 0))
+                   ; Css_gen.top (`Px (y_of row + 14))
+                   ; Css_gen.width (`Px editor_w)
+                   ])
+            ]
+          [ Vdom.Node.span
+              ~attrs:
+                [ cls "cname"
+                ; Vdom.Attr.title "this canvas's bindings"
+                ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some ck)))
+                ]
+              [ text cv.name ]
+          ; (match open_names with
+             | [] -> span "closed" "closed"
+             | ns -> span "notclosed" ("open: " ^ String.concat ~sep:", " ns))
+          ; Vdom.Node.button
+              ~attrs:
+                [ cls "mini"
+                ; Vdom.Attr.title "this canvas's bindings"
+                ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some ck)))
+                ]
+              [ text (sprintf "bindings (%d)" (List.length cv.context)) ]
+          ; Vdom.Node.button
+              ~attrs:
+                [ cls "mini"; Vdom.Attr.on_click (fun _ -> inject (Model.Add_cell cv.id)) ]
+              [ text "+ cell" ]
+          ]
+      ])
+    @ [ Vdom.Node.button
+          ~key:"addcanvas"
+          ~attrs:
+            [ cls "mini addcanvas"
+            ; Vdom.Attr.style
+                (Css_gen.concat
+                   [ Css_gen.left (`Px (x_of 0)); Css_gen.top (`Px (y_of lanes.last_row + 10)) ])
+            ; Vdom.Attr.on_click (fun _ -> inject Model.Add_canvas)
+            ]
+          [ text "+ canvas" ]
+      ]
+  in
   let headers =
     List.map shown_cols ~f:(fun i ->
-      let name = Model.columns.(i) in
+      let name = if i = 0 then "canvas (text)" else Model.columns.(i) in
          Vdom.Node.div
            ~attrs:
              [ cls "colhead"
              ; Vdom.Attr.style
-                 (Css_gen.concat [ Css_gen.left (`Px (x_of i)); Css_gen.width (`Px node_w) ])
+                 (Css_gen.concat [ Css_gen.left (`Px (x_of i)); Css_gen.width (`Px (width_of i)) ])
              ]
            [ text name ])
   in
@@ -365,7 +573,7 @@ let view ~inject (m : Model.t) =
     div
       "controls layers"
       ([ span "k" "layers" ]
-       @ List.map Model.display_order ~f:(fun i ->
+       @ List.map (List.tl_exn Model.display_order) ~f:(fun i ->
               let name = Model.columns.(i) in
               Vdom.Node.button
                 ~attrs:
@@ -451,7 +659,7 @@ let view ~inject (m : Model.t) =
   in
   Vdom.Node.div
     ~attrs:[ cls "pane graphpane" ]
-    [ Vdom.Node.h2 [ text "store, by level" ]
+    [ Vdom.Node.h2 [ text "canvas and store, by level" ]
     ; controls
     ; layers
     ; Vdom.Node.div
@@ -484,6 +692,10 @@ let view ~inject (m : Model.t) =
                   ]
                 :: (List.map edges ~f:edge_view @ List.map edges ~f:edge_label))
            ]
-         @ List.map (Map.to_alist nodes) ~f:node_view)
+         @ List.map
+             (Map.to_alist nodes |> List.filter ~f:(fun (k, _) -> not (Model.is_cell_key k)))
+             ~f:node_view
+         @ canvas_views
+         @ List.map editors ~f:editor_view)
     ]
 ;;

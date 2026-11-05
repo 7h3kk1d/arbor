@@ -1,4 +1,5 @@
-(* Three panes: canvases, the store graph, the selected object. *)
+(* Two panes: the canvas (cells edited in place, with the store graph laid
+   out from them) and an inspector for whatever is selected. *)
 open! Core
 open! Bonsai_web
 open Bonsai.Let_syntax
@@ -18,5 +19,5 @@ let component : Vdom.Node.t Bonsai.Computation.t =
   let%arr m, inject = state_and_inject in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "app" ]
-    [ Canvases.view ~inject m; Graph.view ~inject m; Detail.view ~inject m ]
+    [ Graph.view ~inject m; Detail.view ~inject m ]
 ;;

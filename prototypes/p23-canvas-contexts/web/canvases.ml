@@ -1,8 +1,8 @@
-(* Left pane: canvases, each with its declared context and its cells.
-
-   Under each cell is the chain the last run produced, one chip per level,
-   followed by the three context hashes the link recorded. The chips are the
-   same objects the graph draws, so clicking one selects it there too. *)
+(* Pieces the inspector shows for a canvas and for a cell: a canvas's
+   bindings, editable; and a cell's chain, one chip per level, followed by the
+   three context hashes its link recorded. The chips are the same objects the
+   graph draws, so clicking one selects it there too. (This was the left pane
+   before cells moved onto the canvas.) *)
 open! Core
 open! Bonsai_web
 open P23_substrate
@@ -159,78 +159,4 @@ let chain_view ~inject (m : Model.t) (ch : Workspace.chain) =
         [ text "cached" ]
   in
   div "chain" ([ div "stages" (ran :: stages); ctx_line ] @ flags)
-;;
-
-let cell_view ~inject (m : Model.t) (cv : Workspace.canvas) (k : Workspace.cell) =
-  let focused =
-    match m.focus with
-    | Some (c, kk) -> String.equal c cv.id && String.equal kk k.id
-    | None -> false
-  in
-  Vdom.Node.div
-    ~attrs:
-      [ cls (if focused then "cell focus" else "cell")
-      ; Vdom.Attr.on_click (fun _ -> inject (Model.Focus (cv.id, k.id)))
-      ]
-    [ div
-        "cellhead"
-        [ Vdom.Node.input
-            ~attrs:
-              [ cls "label"
-              ; Vdom.Attr.placeholder "label"
-              ; Vdom.Attr.value_prop k.label
-              ; Vdom.Attr.on_input (fun _ v -> inject (Model.Set_label (cv.id, k.id, v)))
-              ]
-            ()
-        ; span "cid" (cv.name ^ "/" ^ k.id)
-        ; Vdom.Node.button
-            ~attrs:
-              [ cls "mini"; Vdom.Attr.on_click (fun _ -> inject (Model.Remove_cell (cv.id, k.id))) ]
-            [ text "×" ]
-        ]
-    ; Vdom.Node.textarea
-        ~attrs:
-          [ cls "src"
-          ; Vdom.Attr.create "rows" (Int.to_string (Int.max 1 (List.length (String.split_lines k.text))))
-          ; Vdom.Attr.create "spellcheck" "false"
-          ; Vdom.Attr.value_prop k.text
-          ; Vdom.Attr.on_input (fun _ v -> inject (Model.Set_text (cv.id, k.id, v)))
-          ; Vdom.Attr.on_focus (fun _ -> inject (Model.Focus (cv.id, k.id)))
-          ]
-        []
-    ; (match Model.chain_of m (cv.id, k.id) with
-       | Some ch -> chain_view ~inject m ch
-       | None -> Vdom.Node.none)
-    ]
-;;
-
-let canvas_view ~inject (m : Model.t) (cv : Workspace.canvas) =
-  let open_names = Workspace.open_names_of Model.engine cv in
-  div
-    "canvas"
-    [ div
-        "canvashead"
-        [ span "cname" cv.name
-        ; (match open_names with
-           | [] -> span "closed" "context closed"
-           | ns -> span "notclosed" ("context NOT closed: " ^ String.concat ~sep:", " ns))
-        ]
-    ; context_view ~inject m cv
-    ; div "cells" (List.map cv.cells ~f:(cell_view ~inject m cv))
-    ; Vdom.Node.button
-        ~attrs:[ cls "addcell"; Vdom.Attr.on_click (fun _ -> inject (Model.Add_cell cv.id)) ]
-        [ text "+ cell" ]
-    ]
-;;
-
-let view ~inject (m : Model.t) =
-  div
-    "pane canvases"
-    ([ Vdom.Node.h2 [ text "canvases" ] ]
-     @ (if String.is_empty m.message then [] else [ div "msg" [ text m.message ] ])
-     @ List.map m.ws ~f:(canvas_view ~inject m)
-     @ [ Vdom.Node.button
-           ~attrs:[ cls "addcell"; Vdom.Attr.on_click (fun _ -> inject Model.Add_canvas) ]
-           [ text "+ canvas" ]
-       ])
 ;;

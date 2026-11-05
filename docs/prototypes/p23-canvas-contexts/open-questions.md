@@ -83,6 +83,15 @@ entries are struck through in place with a date, not deleted.
   a fixed set, for example "text, linked, value" for a reader and all seven
   for the author.
 
+- **Should the trail be in the store?** A cell's trail of earlier texts lives
+  in interface state. As an append-only list of (cell, text hash) it is
+  history in exactly the sense p22's operation log was, and would survive a
+  reload if stored.
+
+- **Free canvases.** Bands are fixed and stacked. Dragging a canvas, or a
+  cell, to a position would make "where" an editing-layer fact. The region
+  overrides in the note need that.
+
 - **Is "everything seen this session" the right default scope?** Every
   keystroke adds a text node and usually a failure node, so the graph grows
   fast while typing. Fade handles it visually; *forget stale* handles it

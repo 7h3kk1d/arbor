@@ -71,13 +71,37 @@ for a newline, `⇥` for a tab. Trailing trivia hangs off a `root` node. The
 detail pane shows the indented multi-line form; graph nodes and chips show
 one line.
 
-**Interface.** Bonsai + jsoo, three panes. Left: canvases, each with its
-context editor and cells. Under each cell is its chain, one chip per level,
-and the three context hashes, with flags for "open: needs …" and
-"context NOT closed". Centre: the store as a graph with one column per level.
-Right: the selected object and its provenance in both directions.
+**Interface.** Bonsai + jsoo, two panes: the canvas, and an inspector.
 
-- A node is placed the first time it appears and never moves.
+The canvas is the store graph, one column per level, with the text column
+replaced by the cells themselves:
+
+- **Each cell is edited in place**, in a lane of its own, and its chain runs
+  to the right from there. The editor stands in for the cell's current text
+  object, and the derivation edges start from it.
+- **Each canvas is a band of lanes** under a header. The header shows whether
+  the canvas's context is closed, and has buttons for its bindings and for
+  `+ cell`.
+- **Each editor's header** shows the cell's label (what other canvases bind
+  it by), its current text hash, a ran/cached dot, a ⚠ if the cell fails or
+  is open, and `↶n` for earlier versions.
+- **Earlier versions form a trail.** Leaving a cell after an edit shunts the
+  text it had into the cell's trail: one entry per editing session, though
+  every keystroke's text is still in the store. Any entry can be restored,
+  which is itself an edit, so the replaced text joins the trail too.
+
+The inspector shows whatever is selected:
+
+- a cell: its chain, its three context hashes and its trail;
+- a canvas: its bindings, editable (bind, pin, remove);
+- a binding: its declaration, target and users;
+- a store object: its provenance in both directions, plus "restore into" for
+  an old text.
+
+Placement and display rules:
+
+- A node is placed the first time it appears, level with its cell's lane.
+  It moves only when lanes move (see Findings), never while you type.
 - Placement policy is a setting: *aligned with upstream* or *packed*.
 - Scope is a setting: *everything seen this session* or *live chains only*.
 - A node no chain touches turns dashed at once and fades after a configurable
@@ -189,6 +213,24 @@ leaves the pin's arrow on the old `1`. The old term does not fade: `main/g`'s
 linked term still refers to it, so it is live. "Pinned" visibly means "still
 holding the old object", not "showing a ghost".
 
+**Editing in place forced a revision of "a node never moves".** With the
+editors in the graph, adding a cell moves the lanes below it. If store nodes
+kept their first rows, every chain below the new cell would sit a row off
+its editor. That is exactly the disjointedness editing in place was meant to
+remove; it was visible in the first build. Now, when lanes move, each placed
+node moves with the nearest lane above it, and collisions push down. The
+rule is now "a node keeps its place relative to its lane", and typing still
+never moves anything. Measured in the browser, `main/a`'s editor and its
+syntax-tree node stay at the same height through adding and removing a cell
+above them.
+
+**A cell is a place; its text objects pass through it.** A text object can
+belong to several cells (`main/g` and `alt/g` are both `inc 10`), so the text
+node itself cannot be what you edit. The editor is keyed by cell, which also
+keeps focus and cursor across re-renders. The trail is how "the old one gets
+shunted aside" shows up. Earlier text objects are not deleted or overwritten:
+they are the cell's previous occupants.
+
 **Seven levels do not fit on one screen, so which levels are shown is a
 view setting.** Hiding a level must not hide the chain through it, hence the
 pass-through edges. The tree levels are the natural ones to hide once their
@@ -255,8 +297,12 @@ it never re-ran anything.
   visible but no downstream arrow uses it.
 - The store is in memory; a reload starts over. Every intermediate keystroke
   is a text node, and usually a failure node, in session scope.
-- Cells are a list per canvas, not free-floating on a 2-D canvas. The 2-D view
-  is the store graph. No region overrides (the note's extension).
+- Canvases are fixed bands stacked vertically, not freely positioned regions
+  you can drag. No region overrides (the note's extension).
+- Editors are one lane high and grow over the lanes below only while focused.
+  A long cell is clipped when not focused.
+- The trail records on leaving a cell, not on a pause in typing, and lives in
+  the interface's state rather than the store.
 - Graph layout is rows assigned at first appearance, plus straight column
   gutters. There is no edge routing, so long-lived sessions get tall.
 - Incrementality stops at the cell. Editing one token re-parses and re-hashes
@@ -302,7 +348,14 @@ Five cases check which cells re-run. Driven in headless Chrome over CDP:
 - the fade delay, over real time: dashed but opaque at 1 s, faded by 7.5 s
   with a 5 s delay;
 - binding nodes and edges: 6 bindings, 13 use edges (4 via a dependency),
-  selecting from the context list, pin then edit the source.
+  selecting from the context list, pin then edit the source;
+- editing in place:
+  - focus is kept on the same element across keystrokes;
+  - leaving a cell adds one trail entry, and restore puts it back (the
+    replaced text joins the trail);
+  - binding from a canvas header's inspector, and adding a cell, which takes
+    focus;
+  - editor and syntax-tree heights match through adding and removing cells.
 
 The fade delay was broken until this was driven: it was set as a CSS custom
 property, which vdom's style attribute silently drops, so stale nodes faded

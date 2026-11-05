@@ -57,6 +57,12 @@ type t =
   ; gen : int
   ; selected : string option
   ; focus : (string * string) option
+  ; editing : ((string * string) * string) option
+      (* the cell being edited, and its text hash when editing began *)
+  ; lane_rows : (string * int) list
+      (* where each cell lane and canvas header was at the last update *)
+  ; trail : ((string * string) * string list) list
+      (* per cell: earlier text hashes, newest first, one per editing session *)
   ; fade : int (* seconds before a node no chain touches fades; 0 = never *)
   ; layout : layout
   ; scope : scope
@@ -84,6 +90,8 @@ type action =
   | Remove_cell of string * string
   | Add_canvas
   | Focus of string * string
+  | Blur of string * string
+  | Restore of string * string * string (* cell, text hash to put back *)
   | Select of string option
   | Draft_name of string * string
   | Draft_target of string * string
@@ -180,7 +188,88 @@ let live_set m =
   List.fold m.bindings ~init:from_chains ~f:(fun acc b -> Set.add acc b.key)
 ;;
 
-let place ~layout ~gen (seen : placed String.Map.t) chains =
+(* ---- lanes -------------------------------------------------------------
+
+   The text column is the canvas: each cell is an editor in a lane of its
+   own, grouped into one band per canvas, with a header row on top. Lane rows
+   are derived from the workspace's order, so adding a cell moves the editors
+   below it down a row. Store nodes are placed once and never move, so their
+   rows are anchored to the lane they first appeared in. *)
+
+type lanes =
+  { cell_row : ((string * string) * int) list
+  ; canvas_row : (string * int) list
+  ; last_row : int (* the first free row after every band *)
+  }
+
+let lanes (ws : Workspace.t) =
+  let r = ref 0 in
+  let cells = ref [] in
+  let canvases = ref [] in
+  List.iter ws ~f:(fun (cv : Workspace.canvas) ->
+    canvases := (cv.id, !r) :: !canvases;
+    incr r;
+    List.iter cv.cells ~f:(fun (k : Workspace.cell) ->
+      cells := ((cv.id, k.id), !r) :: !cells;
+      incr r);
+    incr r (* a gap between bands *));
+  { cell_row = List.rev !cells; canvas_row = List.rev !canvases; last_row = !r }
+;;
+
+let key_equal (a, b) (c, d) = String.equal a c && String.equal b d
+
+let lane_row (l : lanes) k =
+  Option.value (List.Assoc.find l.cell_row k ~equal:key_equal) ~default:0
+;;
+
+let cell_key (c, k) = "cell:" ^ c ^ ":" ^ k
+let canvas_key c = "canvas:" ^ c
+let is_cell_key k = String.is_prefix k ~prefix:"cell:"
+let is_canvas_key k = String.is_prefix k ~prefix:"canvas:"
+
+let parse_cell_key k =
+  match String.split k ~on:':' with
+  | [ "cell"; c; kk ] -> Some (c, kk)
+  | _ -> None
+;;
+
+let lane_anchors (l : lanes) =
+  List.map l.cell_row ~f:(fun (k, r) -> cell_key k, r)
+  @ List.map l.canvas_row ~f:(fun (c, r) -> canvas_key c, r)
+;;
+
+(* When lanes move (a cell or canvas was added or removed), placed nodes move
+   with the lane above them, so a band's chains stay level with its editors.
+   A node's shift is that of the nearest surviving anchor at or above its old
+   row. Collisions, possible when a lane is removed, push the later node down
+   a row. Typing never moves lanes, so nothing moves while you type. *)
+let shift_with_lanes ~(old_rows : (string * int) list) ~(new_rows : (string * int) list) seen =
+  let pairs =
+    List.filter_map old_rows ~f:(fun (k, o) ->
+      Option.map (List.Assoc.find new_rows k ~equal:String.equal) ~f:(fun n -> o, n - o))
+    |> List.sort ~compare:(fun (a, _) (b, _) -> Int.compare a b)
+  in
+  if List.for_all pairs ~f:(fun (_, d) -> d = 0)
+  then seen
+  else (
+    let delta r =
+      List.fold pairs ~init:0 ~f:(fun acc (o, d) -> if o <= r then d else acc)
+    in
+    let moved =
+      Map.to_alist seen
+      |> List.map ~f:(fun (h, p) -> h, { p with row = Int.max 0 (p.row + delta p.row) })
+      |> List.sort ~compare:(fun (_, a) (_, b) -> Int.compare a.row b.row)
+    in
+    let taken = Hash_set.Poly.create () in
+    List.fold moved ~init:String.Map.empty ~f:(fun acc (h, p) ->
+      let rec free r = if Hash_set.mem taken (p.col, r) then free (r + 1) else r in
+      let row = free p.row in
+      Hash_set.add taken (p.col, row);
+      Map.set acc ~key:h ~data:{ p with row }))
+;;
+
+(* Text objects are not placed: the editor is the text level. *)
+let place ~layout ~gen ~(lanes : lanes) (seen : placed String.Map.t) chains =
   let occupied =
     ref
       (Map.fold seen ~init:Set.Poly.empty ~f:(fun ~key:_ ~data acc ->
@@ -190,8 +279,9 @@ let place ~layout ~gen (seen : placed String.Map.t) chains =
     let rec go r = if Set.mem !occupied (col, r) then go (r + 1) else r in
     go from
   in
-  List.fold chains ~init:seen ~f:(fun seen ch ->
-    let prev = ref 0 in
+  List.fold chains ~init:seen ~f:(fun seen (ch : Workspace.chain) ->
+    let lane = lane_row lanes (ch.canvas_id, ch.cell_id) in
+    let prev = ref lane in
     List.fold (chain_nodes ch) ~init:seen ~f:(fun seen h ->
       match Map.find seen h with
       | Some p ->
@@ -199,12 +289,12 @@ let place ~layout ~gen (seen : placed String.Map.t) chains =
         seen
       | None ->
         (match column_of_hash h with
-         | None -> seen
+         | None | Some 0 -> seen
          | Some col ->
            let from =
              match layout with
              | Aligned -> !prev
-             | Packed -> 0
+             | Packed -> lane
            in
            let row = free_row col from in
            occupied := Set.add !occupied (col, row);
@@ -246,9 +336,12 @@ let recompute m =
   in
   let bindings = compute_bindings m.ws chains in
   let gen = m.gen + 1 in
-  let seen = place ~layout:m.layout ~gen m.seen ran_chains in
+  let lanes = lanes m.ws in
+  let new_rows = lane_anchors lanes in
+  let seen = shift_with_lanes ~old_rows:m.lane_rows ~new_rows m.seen in
+  let seen = place ~layout:m.layout ~gen ~lanes seen ran_chains in
   let seen = place_bindings ~layout:m.layout ~gen seen bindings in
-  { m with chains; ran; gave_up = engine.gave_up; bindings; seen; gen }
+  { m with chains; ran; gave_up = engine.gave_up; bindings; seen; gen; lane_rows = new_rows }
 ;;
 
 let reran m (cid, kid) =
@@ -332,6 +425,30 @@ let parse_target m (s : string) : (Workspace.entry, string) result =
     | None -> Error "target is canvas/cell, #hash or ?name")
 ;;
 
+let current_text m k =
+  Option.map (chain_of m k) ~f:(fun (ch : Workspace.chain) -> ch.text)
+;;
+
+let trail_of m k =
+  Option.value (List.Assoc.find m.trail k ~equal:key_equal) ~default:[]
+;;
+
+(* Leaving a cell shunts the text it had when editing began into its trail,
+   if the text changed. One trail entry per editing session, not per
+   keystroke: every keystroke's text is still in the store. *)
+let commit_trail m =
+  match m.editing with
+  | None -> m
+  | Some (k, start) ->
+    let m = { m with editing = None } in
+    (match current_text m k with
+     | Some now when not (String.equal now start) ->
+       let old = trail_of m k in
+       let t = if List.mem old start ~equal:String.equal then old else start :: old in
+       { m with trail = List.Assoc.add m.trail k t ~equal:key_equal }
+     | _ -> m)
+;;
+
 let fresh m prefix = prefix ^ Int.to_string m.next_id, { m with next_id = m.next_id + 1 }
 
 let apply_action m (a : action) =
@@ -368,7 +485,36 @@ let apply_action m (a : action) =
               }
             ]
       }
-  | Focus (cid, kid) -> { m with focus = Some (cid, kid) }
+  | Focus (cid, kid) ->
+    let m =
+      match m.editing with
+      | Some (k, _) when key_equal k (cid, kid) -> m
+      | _ -> commit_trail m
+    in
+    let editing =
+      match m.editing with
+      | Some _ -> m.editing
+      | None -> Option.map (current_text m (cid, kid)) ~f:(fun h -> (cid, kid), h)
+    in
+    { m with focus = Some (cid, kid); editing; selected = Some (cell_key (cid, kid)) }
+  | Blur (cid, kid) ->
+    (match m.editing with
+     | Some (k, _) when key_equal k (cid, kid) -> commit_trail m
+     | _ -> m)
+  | Restore (cid, kid, h) ->
+    (match Store.get store h with
+     | Some (Store.Text text) ->
+       (* restoring is an edit like any other: the text it replaces goes on
+          the trail *)
+       let m = commit_trail m in
+       let m =
+         match current_text m (cid, kid) with
+         | Some now -> { m with editing = Some ((cid, kid), now) }
+         | None -> m
+       in
+       let m = recompute (map_cell m cid kid ~f:(fun k -> { k with text })) in
+       commit_trail m
+     | _ -> m)
   | Select s -> { m with selected = s }
   | Draft_name (cid, n) -> set_draft m cid (n, snd (draft m cid))
   | Draft_target (cid, t) -> set_draft m cid (fst (draft m cid), t)
@@ -438,6 +584,9 @@ let initial =
     ; gen = 0
     ; selected = None
     ; focus = Some ("main", "a")
+    ; editing = None
+    ; lane_rows = []
+    ; trail = []
     ; fade = 12
     ; layout = Aligned
     ; scope = Session
