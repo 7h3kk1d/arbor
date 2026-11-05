@@ -1,0 +1,4 @@
+(library
+ (name p23_substrate)
+ (public_name p23_canvas_contexts.substrate)
+ (libraries digestif.ocaml))

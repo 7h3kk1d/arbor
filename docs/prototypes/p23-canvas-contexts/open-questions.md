@@ -1,0 +1,81 @@
+# p23 — Open questions
+
+Running list. Findings that generalize bubble up to `docs/design/`. Resolved
+entries are struck through in place with a date, not deleted.
+
+## Contexts
+
+- **How do same-named free variables get split?** Unification by name is
+  global within a link. Giving `inc` and `dec` different `step`s in one canvas
+  needs a way to retag one dependency's free variable before linking: a
+  per-entry rename scoped to that entry, rather than to the whole context.
+  Would that make a context entry a (term, sub-context) pair, i.e. nested
+  contexts?
+
+- **What is the direct reduced context for?** It cannot be the key, but it
+  records what the author's text referred to as opposed to what the result
+  depends on. Is that the right thing to show by default, with the transitive
+  context as the detail?
+
+- **Should the full context be resolved lazily?** Today every live entry is
+  re-run on every link, used or not. A lazily resolved full context would be a
+  different, smaller object. It would then record what was *consulted*, not
+  what was *offered*.
+
+- **Recursion through a context.** A cell that needs itself, directly or
+  through another cell, is a cyclic-context failure. Close the cycle in the
+  context, the way p22 closed it in the link? Or require recursion to be
+  explicit in the object language?
+
+- **Should renames chain?** `x ↦ ?y` leaves `y` free and does not look `y` up.
+  Chaining would make contexts composable transforms, at the cost of possible
+  cycles among renames.
+
+- **Region overrides.** The note's lasso extension: a region of the canvas
+  binding a name differently. It is a context that applies to the cells inside
+  the region, so it needs cells with positions first.
+
+## Levels and identity
+
+- **Should a failure's identity include its input?** Today it is
+  `(level, message)`, so identical messages from different inputs converge.
+  Including the input makes failures as distinct as their causes. Excluding it
+  makes "how many routes reach this failure" a question the graph can answer.
+
+- **Should anything consume the erased level?** Linking from (erased, slot
+  names) instead of from the named AST would give p22's split back, with the
+  link factored out as its own object. Is a linked term with `Ref` leaves the
+  right executable form, or should it be (erased hash, target vector)?
+
+- **Should sugar be allowed to desugar to names?** If `[a, b]` desugared to a
+  free `cons`, a context could rebind list syntax. That is spatial
+  configuration of syntax, and it would make convergence context-dependent.
+
+- **Instantiated copies proliferate.** Each distinct filling of an open
+  dependency is a new linked object. Fine for a session; what reclaims them?
+
+- **Subterm sharing and an e-graph level.** Objects are whole terms. Where
+  should Merkle structure go first: CST, for incremental reparse, or linked, for
+  evaluation sharing? The note's e-graph remark applies to which layers?
+
+## Interface
+
+- **Trees for the other levels.** The CST and syntax tree print as
+  S-expressions; the named, erased and linked levels still print as terms.
+  Should every tree-shaped level use the same form, so that what changed
+  between two adjacent levels is a visible diff between two trees?
+
+- **Saved views of levels.** Hiding layers is per session. A canvas might want
+  a fixed set, for example "text, linked, value" for a reader and all seven
+  for the author.
+
+- **Is "everything seen this session" the right default scope?** Every
+  keystroke adds a text node and usually a failure node, so the graph grows
+  fast while typing. Fade handles it visually; *forget stale* handles it
+  structurally. A "settled for n ms" rule before a node is placed may be
+  better.
+
+- **Column-per-level is one projection of the store.** Provenance by cell (a
+  row per cell) and by object (a node's in/out neighbourhood) are the obvious
+  others. Placement is already a policy in `Model.place`, so they are cheap to
+  try.

@@ -1,0 +1,526 @@
+open P23_substrate;
+
+/* ---- helpers ------------------------------------------------------------ */
+
+let ok_step = (what, s: Pipeline.step) =>
+  if (s.failed) {
+    Alcotest.failf("%s failed", what);
+  };
+
+/* Run one expression through every level in a given context. */
+type levels = {
+  text: Hash.t,
+  cst: Hash.t,
+  stree: Hash.t,
+  named: Hash.t,
+  erased: Hash.t,
+  linked: Hash.t,
+  value: Hash.t,
+  li: Pipeline.link_info,
+};
+
+let chain = (~ctx=[], st, src) => {
+  let text = Pipeline.text(st, src);
+  let cst = Pipeline.parse(st, text);
+  ok_step("parse " ++ src, cst);
+  let stree = Pipeline.strip(st, cst.output);
+  let named = Pipeline.desugar(st, stree.output);
+  let erased = Pipeline.erase(st, stree.output);
+  let (linked, li) = Pipeline.link(st, Context.of_list(ctx), named.output);
+  ok_step("link " ++ src, linked);
+  let value = Pipeline.eval(st, linked.output);
+  {
+    text,
+    cst: cst.output,
+    stree: stree.output,
+    named: named.output,
+    erased: erased.output,
+    linked: linked.output,
+    value: value.output,
+    li,
+  };
+};
+
+let show = (st, h) =>
+  switch (Store.get(st, h)) {
+  | Some(o) => Store.show_obj(o)
+  | None => "<missing>"
+  };
+
+let hash = Alcotest.testable(Fmt.string, Hash.equal);
+let same = (msg, a, b) => Alcotest.check(hash, msg, a, b);
+let differ = (msg, a, b) =>
+  if (Hash.equal(a, b)) {
+    Alcotest.failf("%s: expected different hashes", msg);
+  };
+
+let value_is = (st, expected, h) =>
+  Alcotest.(check(string))("value", expected, show(st, h));
+
+/* A linked term for a library definition, in an empty context. */
+let def = (~ctx=[], st, src) => chain(~ctx, st, src).linked;
+
+/* ---- convergence, one level at a time --------------------------------- */
+
+let test_layout_converges_at_stree = () => {
+  let st = Store.create();
+  let a = chain(st, "f x 3");
+  let b = chain(st, "-- a comment\nf   x\n   3  ");
+  differ("text", a.text, b.text);
+  differ("cst is lossless", a.cst, b.cst);
+  same("syntax tree", a.stree, b.stree);
+};
+
+let cst_of = s =>
+  switch (Syntax.parse(s)) {
+  | Ok(r) => r
+  | Error(_) => Alcotest.failf("no parse: %s", s)
+  };
+
+let test_cst_is_lossless = () =>
+  List.iter(
+    s => Alcotest.(check(string))("print . parse", s, Cst.print(cst_of(s))),
+    [
+      "f x 3",
+      "  -- leading comment\n\tf   x\n   3  -- trailing\n",
+      "\\f  x .  f ( f x )",
+      "let d x = x + x in twice d 3",
+      "if 1<2 then [ 1 ,2,3 ] else []",
+      "( + ) 1 2 :: 007 :: []",
+    ],
+  );
+
+let test_cst_prints_as_a_tree = () => {
+  Alcotest.(check(string))(
+    "tokens and trivia",
+    "(app (app f (var (ws ·) x)) (nat (ws ·) 3))",
+    Cst.show(cst_of("f x 3")),
+  );
+  Alcotest.(check(string))(
+    "trailing comment hangs off the root",
+    "(root (paren \"(\" f \")\") (ws ·) (comment \"-- hi\"))",
+    Cst.show(cst_of("(f) -- hi")),
+  );
+};
+
+let test_stree_prints_as_a_tree = () => {
+  let st = Store.create();
+  let a = chain(st, "f x 3");
+  let b = chain(st, "-- a comment\nf   x\n   3  ");
+  let c = chain(st, "(f) (x) (3)");
+  Alcotest.(check(string))("tree", "(app (app f x) 3)", show(st, a.stree));
+  Alcotest.(check(string))("layout gone", show(st, a.stree), show(st, b.stree));
+  Alcotest.(check(string))(
+    "parens kept",
+    "(app (app (paren f) (paren x)) (paren 3))",
+    show(st, c.stree),
+  );
+  let d = chain(st, "let d x = x + x in twice d 3");
+  Alcotest.(check(string))(
+    "sugar kept",
+    "(let d (x) (infix + x x) (app (app twice d) 3))",
+    show(st, d.stree),
+  );
+};
+
+let test_parens_converge_at_named = () => {
+  let st = Store.create();
+  let a = chain(st, "f x 3");
+  let b = chain(st, "((f) (x)) (3)");
+  differ("syntax tree keeps parentheses", a.stree, b.stree);
+  same("named", a.named, b.named);
+};
+
+let test_sugar_converges_at_named = () => {
+  let st = Store.create();
+  let pairs = [
+    ("\\x y. x", "\\x. \\y. x"),
+    ("let f x = x + 1 in f 2", "(\\f. f 2) (\\x. x + 1)"),
+    ("1 + 2 * 3", "(+) 1 ((*) 2 3)"),
+    ("[1, 2]", "1 :: 2 :: []"),
+    ("[]", "[ ]"),
+  ];
+  List.iter(
+    ((l, r)) => {
+      let a = chain(st, l);
+      let b = chain(st, r);
+      same(l ++ " ~ " ++ r, a.named, b.named);
+    },
+    pairs,
+  );
+};
+
+let test_alpha_converges_at_erased = () => {
+  let st = Store.create();
+  let a = chain(st, "\\x y. x y");
+  let b = chain(st, "\\a b. a b");
+  differ("named keeps binder names", a.named, b.named);
+  same("erased", a.erased, b.erased);
+  same("linked", a.linked, b.linked);
+};
+
+let test_erased_forgets_free_names = () => {
+  let st = Store.create();
+  let a = chain(st, "twice double 3");
+  let b = chain(st, "twice inc 3");
+  differ("named", a.named, b.named);
+  same("erased: one shape, two dependency sets", a.erased, b.erased);
+};
+
+let test_distinct_programs_converge_on_value = () => {
+  let st = Store.create();
+  let vs =
+    List.map(
+      src => chain(st, src).value,
+      [
+        "5",
+        "2 + 3",
+        "(\\x y. x + y) 2 3",
+        "let x = 2 in x + 3",
+        "if 1 < 2 then 5 else 0",
+      ],
+    );
+  List.iter(v => same("value", List.hd(vs), v), vs);
+  value_is(st, "5", List.hd(vs));
+};
+
+let test_lists_evaluate = () => {
+  let st = Store.create();
+  let a = chain(st, "[1, 1 + 1, 3]");
+  value_is(st, "[1, 2, 3]", a.value);
+  same("value", a.value, chain(st, "1 :: 2 :: 3 :: []").value);
+};
+
+/* ---- linking ------------------------------------------------------------ */
+
+let test_link_refs_and_shares = () => {
+  let st = Store.create();
+  let double = def(st, "\\x. x + x");
+  let twice = def(st, "\\f x. f (f x)");
+  let ctx = [("double", Context.Term(double)), ("twice", Context.Term(twice))];
+  let a = chain(~ctx, st, "twice double 3");
+  value_is(st, "12", a.value);
+  /* an inline lambda alpha-equal to double links to the same term */
+  same("\\y. y + y is double", def(st, "\\y. y + y"), double);
+  let e = chain(~ctx, st, "twice (\\y. y + y) 3");
+  differ("ref vs inline differ at linked", a.linked, e.linked);
+  same("but converge on value", a.value, e.value);
+};
+
+let test_reduced_context_is_stable = () => {
+  let st = Store.create();
+  let double = def(st, "\\x. x + x");
+  let unrelated = def(st, "42");
+  let base = [("double", Context.Term(double))];
+  let a = chain(~ctx=base, st, "double 4");
+  let hits_before = st.hits;
+  let b =
+    chain(~ctx=[("zzz", Context.Term(unrelated)), ...base], st, "double 4");
+  differ("full context changed", a.li.info.full, b.li.info.full);
+  same("reduced context did not", a.li.info.reduced, b.li.info.reduced);
+  same("so the linked term did not", a.linked, b.linked);
+  Alcotest.(check(bool))("and the link was a cache hit", true, st.hits > hits_before);
+  /* both full contexts are recorded as provenance of the one linked term */
+  let fulls =
+    List.filter_map(
+      (e: Store.edge) =>
+        e.proc == "link" ? Option.map((c: Store.ctx_info) => c.full, e.ctx) : None,
+      Store.edges_into(st, a.linked),
+    );
+  Alcotest.(check(int))("two provenance edges", 2, List.length(fulls));
+};
+
+let test_unbound_stays_free_and_is_stored_failure = () => {
+  let st = Store.create();
+  let a = chain(st, "f 1");
+  Alcotest.(check(string))("linked keeps the name", "?f 1", show(st, a.linked));
+  Alcotest.(check(bool))("eval is a stored failure", true, Store.is_failure(st, a.value));
+  Alcotest.(check(bool))(
+    "with an edge to it",
+    true,
+    List.exists((e: Store.edge) => e.proc == "eval", Store.edges_into(st, a.value)),
+  );
+};
+
+let test_parse_failure_is_stored = () => {
+  let st = Store.create();
+  let th = Pipeline.text(st, "\\x x");
+  let s = Pipeline.parse(st, th);
+  Alcotest.(check(bool))("failed", true, s.failed);
+  Alcotest.(check(string))(
+    "message",
+    "failed: 1:5 expected '.' after the parameters, found end of input",
+    show(st, s.output),
+  );
+  let again = Pipeline.parse(st, th);
+  Alcotest.(check(bool))("memoised like a success", true, again.hit);
+};
+
+let test_open_dependency_propagates = () => {
+  let st = Store.create();
+  let inc = def(st, "\\n. n + step");
+  Alcotest.(check(list(string)))("inc is open", ["step"], Store.free_closure(st, inc));
+  /* linking to it without step leaves the user open in step */
+  let a = chain(~ctx=[("inc", Context.Term(inc))], st, "inc 10");
+  Alcotest.(check(list(string)))(
+    "propagated up",
+    ["step"],
+    Store.free_closure(st, a.linked),
+  );
+  Alcotest.(check(bool))("not evaluable", true, Store.is_failure(st, a.value));
+  /* binding step in the user's context fills the dependency: injection */
+  let one = def(st, "1");
+  let hundred = def(st, "100");
+  let b =
+    chain(
+      ~ctx=[("inc", Context.Term(inc)), ("step", Context.Term(one))],
+      st,
+      "inc 10",
+    );
+  let c =
+    chain(
+      ~ctx=[("inc", Context.Term(inc)), ("step", Context.Term(hundred))],
+      st,
+      "inc 10",
+    );
+  value_is(st, "11", b.value);
+  value_is(st, "110", c.value);
+  same("same named term", b.named, c.named);
+  differ("different linked terms", b.linked, c.linked);
+  /* the direct context is identical in both -- {inc -> the same open term} --
+     so it cannot be the memo key; only the transitive one tells them apart */
+  same("direct contexts agree", b.li.info.direct, c.li.info.direct);
+  differ("transitive contexts do not", b.li.info.reduced, c.li.info.reduced);
+  /* direct vs transitive reduced contexts */
+  Alcotest.(check(list(string)))("direct", ["inc"], Context.names(b.li.direct));
+  Alcotest.(check(list(string)))(
+    "transitive",
+    ["inc", "step"],
+    Context.names(b.li.reduced),
+  );
+  /* the instantiated dependency is its own linked object, with an edge */
+  let inst =
+    List.filter((e: Store.edge) => e.proc == "instantiate", Store.edges_from(st, inc));
+  Alcotest.(check(int))("two instantiations of inc", 2, List.length(inst));
+};
+
+let test_same_name_unifies = () => {
+  let st = Store.create();
+  let inc = def(st, "\\n. n + step");
+  let dec = def(st, "\\n. n - step");
+  let five = def(st, "5");
+  let a =
+    chain(
+      ~ctx=[
+        ("inc", Context.Term(inc)),
+        ("dec", Context.Term(dec)),
+        ("step", Context.Term(five)),
+      ],
+      st,
+      "dec (inc (inc step))",
+    );
+  /* one `step` everywhere: 5 + 5 + 5 - 5 */
+  value_is(st, "10", a.value);
+};
+
+let test_rename_entry = () => {
+  let st = Store.create();
+  let a = chain(~ctx=[("x", Context.Var("y"))], st, "x + 1");
+  Alcotest.(check(string))("renamed", "(+) ?y 1", show(st, a.linked));
+  let inc = def(st, "\\n. n + step");
+  /* a rename applies inside an open dependency too */
+  let b =
+    chain(
+      ~ctx=[("inc", Context.Term(inc)), ("step", Context.Var("delta"))],
+      st,
+      "inc 1",
+    );
+  Alcotest.(check(list(string)))("now open in delta", ["delta"], Store.free_closure(st, b.linked));
+};
+
+let test_cyclic_context_fails = () => {
+  let st = Store.create();
+  let f = def(st, "\\n. g n");
+  let named = {
+    let s = Pipeline.parse(st, Pipeline.text(st, "g 1"));
+    Pipeline.desugar(st, Pipeline.strip(st, s.output).output).output;
+  };
+  /* g bound to a term that needs g */
+  let (s, _) = Pipeline.link(st, Context.of_list([("g", Context.Term(f))]), named);
+  Alcotest.(check(bool))("link failed", true, s.failed);
+};
+
+/* ---- workspace ---------------------------------------------------------- */
+
+let test_seed_workspace = () => {
+  let st = Store.create();
+  let ws = Seed.workspace;
+  let run = (c, k) => Option.get(Workspace.run(st, ws, c, k));
+  let value = ch =>
+    switch (ch.Workspace.value) {
+    | Some(s) => show(st, s.output)
+    | None => "<none>"
+    };
+  List.iter(
+    k => Alcotest.(check(string))("main/" ++ k, "12", value(run("main", k))),
+    ["a", "b", "c", "d", "e"],
+  );
+  Alcotest.(check(string))("main/f", "5", value(run("main", "f")));
+  Alcotest.(check(string))("main/g", "11", value(run("main", "g")));
+  Alcotest.(check(string))("alt/g", "110", value(run("alt", "g")));
+  Alcotest.(check(list(string)))("alt/x open", ["extra"], run("alt", "x").open_names);
+  let lib = Option.get(Workspace.find_canvas(ws, "lib"));
+  Alcotest.(check(list(string)))(
+    "lib's context is not closed",
+    ["step"],
+    Workspace.canvas_open_names(st, ws, lib),
+  );
+  let main = Option.get(Workspace.find_canvas(ws, "main"));
+  Alcotest.(check(list(string)))("main's is", [], Workspace.canvas_open_names(st, ws, main));
+};
+
+let test_live_cell_cycle_reported = () => {
+  let st = Store.create();
+  let ws: Workspace.t = [
+    {
+      id: "c",
+      name: "c",
+      context: [("a", Workspace.Cell("c", "a")), ("b", Workspace.Cell("c", "b"))],
+      cells: [
+        {id: "a", label: "a", text: "b + 1"},
+        {id: "b", label: "b", text: "a + 1"},
+        {id: "k", label: "k", text: "2"},
+      ],
+    },
+  ];
+  let a = Option.get(Workspace.run(st, ws, "c", "a"));
+  Alcotest.(check(list(string)))(
+    "a needs itself through b: reported against a",
+    ["a"],
+    List.map(fst, a.problems),
+  );
+  Alcotest.(check(list(string)))("and a is left open", ["a"], a.open_names);
+  /* k needs neither, so the cycle is not reported against it */
+  let k = Option.get(Workspace.run(st, ws, "c", "k"));
+  Alcotest.(check(int))("k unaffected", 0, List.length(k.problems));
+  switch (k.value) {
+  | Some(s) => Alcotest.(check(string))("k evaluates", "2", show(st, s.output))
+  | None => Alcotest.fail("no value")
+  };
+};
+
+/* ---- properties --------------------------------------------------------- */
+
+/* Random closed-ish terms over a small name pool; renaming every binder
+   consistently changes the named hash and never the erased one. */
+let gen_named: QCheck.Gen.t(Named.t) =
+  QCheck.Gen.(
+    sized(
+      fix((self, n) => {
+        let leaf =
+          oneof([
+            map(i => Named.Var(List.nth(["x", "y", "f", "g"], i)), int_bound(3)),
+            map(k => Named.Nat(k), int_bound(9)),
+          ]);
+        n <= 0
+          ? leaf
+          : oneof_weighted([
+              (2, leaf),
+              (
+                2,
+                map2(
+                  (i, b) => Named.Lam(List.nth(["x", "y"], i), b),
+                  int_bound(1),
+                  self(n / 2),
+                ),
+              ),
+              (3, map2((f, a) => Named.App(f, a), self(n / 2), self(n / 2))),
+            ]);
+      }),
+    )
+  );
+
+let rec rename_binders = (bound: list((string, string)), t: Named.t): Named.t =>
+  switch (t) {
+  | Named.Var(x) =>
+    switch (List.assoc_opt(x, bound)) {
+    | Some(y) => Named.Var(y)
+    | None => t
+    }
+  | Named.Lam(x, b) =>
+    let y = "b" ++ string_of_int(List.length(bound)) ++ "_" ++ x;
+    Named.Lam(y, rename_binders([(x, y), ...bound], b));
+  | Named.App(f, a) => Named.App(rename_binders(bound, f), rename_binders(bound, a))
+  | Named.If(c, a, b) =>
+    Named.If(rename_binders(bound, c), rename_binders(bound, a), rename_binders(bound, b))
+  | Named.Nat(_)
+  | Named.Prim(_) => t
+  };
+
+let prop_alpha =
+  QCheck.Test.make(
+    ~name="alpha-renaming never moves the erased hash",
+    ~count=300,
+    QCheck.make(~print=Named.show, gen_named),
+    t => {
+      let t' = rename_binders([], t);
+      Store.hash_obj(Store.Erased(Erased.of_named(t)))
+      == Store.hash_obj(Store.Erased(Erased.of_named(t')));
+    },
+  );
+
+let prop_roundtrip =
+  QCheck.Test.make(
+    ~name="reparsing a printed named term gives it back, and the cst prints the text",
+    ~count=300,
+    QCheck.make(~print=Named.show, gen_named),
+    t =>
+    switch (Syntax.parse(Named.show(t))) {
+    | Ok(c) =>
+      Named.of_stree(Stree.of_cst(c.body)) == t && Cst.print(c) == Named.show(t)
+    | Error(_) => false
+    }
+  );
+
+let () =
+  Alcotest.run(
+    "p23",
+    [
+      (
+        "levels",
+        [
+          Alcotest.test_case("cst is lossless", `Quick, test_cst_is_lossless),
+          Alcotest.test_case("cst prints as a tree", `Quick, test_cst_prints_as_a_tree),
+          Alcotest.test_case("layout converges at syntax tree", `Quick, test_layout_converges_at_stree),
+          Alcotest.test_case("syntax tree prints as a tree", `Quick, test_stree_prints_as_a_tree),
+          Alcotest.test_case("parens converge at named", `Quick, test_parens_converge_at_named),
+          Alcotest.test_case("sugar converges at named", `Quick, test_sugar_converges_at_named),
+          Alcotest.test_case("alpha converges at erased", `Quick, test_alpha_converges_at_erased),
+          Alcotest.test_case("erased forgets free names", `Quick, test_erased_forgets_free_names),
+          Alcotest.test_case("programs converge on value", `Quick, test_distinct_programs_converge_on_value),
+          Alcotest.test_case("lists evaluate", `Quick, test_lists_evaluate),
+          Alcotest.test_case("parse failure is stored", `Quick, test_parse_failure_is_stored),
+        ],
+      ),
+      (
+        "linking",
+        [
+          Alcotest.test_case("refs and sharing", `Quick, test_link_refs_and_shares),
+          Alcotest.test_case("reduced context is stable", `Quick, test_reduced_context_is_stable),
+          Alcotest.test_case("unbound stays free", `Quick, test_unbound_stays_free_and_is_stored_failure),
+          Alcotest.test_case("open dependency propagates", `Quick, test_open_dependency_propagates),
+          Alcotest.test_case("same name unifies", `Quick, test_same_name_unifies),
+          Alcotest.test_case("rename entry", `Quick, test_rename_entry),
+          Alcotest.test_case("cyclic context fails", `Quick, test_cyclic_context_fails),
+        ],
+      ),
+      (
+        "workspace",
+        [
+          Alcotest.test_case("seed workspace", `Quick, test_seed_workspace),
+          Alcotest.test_case("live-cell cycle reported", `Quick, test_live_cell_cycle_reported),
+        ],
+      ),
+      ("properties", List.map(QCheck_alcotest.to_alcotest, [prop_alpha, prop_roundtrip])),
+    ],
+  );

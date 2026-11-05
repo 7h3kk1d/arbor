@@ -1,0 +1,238 @@
+# Phase 23 — Content addressing at every level, per-canvas linking contexts
+
+**Status:** Written after the first cut landed (2026-11-05). The findings below come from building it.
+**Design context:** Notion idea *Multi-level content addressing + per-canvas linking contexts* (Arbor Ideas, Exploring, 2026-11-05); `../../design/2026-09-17-design-doc.md` §"projections" (line 221: each layer of the toolchain as a content-addressed projection, ordered by how much it discards); `../../design/05-translation.md` (translations as cached, keyed arrows); p22's open-term / link split.
+**Built from scratch.** No p22 code. Lessons carried over: the hash input discipline, positional free-variable slots, and failures as values.
+**Prototype design lives here:** `docs/prototypes/p23-canvas-contexts/`.
+**Implementation code lives at:** `prototypes/p23-canvas-contexts/`.
+
+**Question.** Make every stage of one language's pipeline visible and
+content-addressed, with each arrow between stages a cached, possibly failing,
+recorded translation. Then make free-variable binding an explicit step
+against a context that each canvas declares. What converges where? What must
+a linked term record about the context it was linked in?
+
+## What was built
+
+One small untyped λ-calculus (Nat, `+ - * == <`, `::`/`[]`, `if`) with a lot
+of sugar, run through seven levels. Every level is stored in one store under
+its own tag.
+
+```
+text --parse--> cst --strip--> syntax tree --desugar--> named ast --link[ctx]--> linked --eval--> value
+                                           \--erase---> erased ast
+linked --instantiate[ctx]--> linked        (an open dependency, filled in)
+```
+
+| level | holds | converges |
+|---|---|---|
+| text | the characters | — |
+| cst | every token, with whitespace and comments attached as leading trivia; prints back to the exact text | nothing: it is isomorphic to the text |
+| syntax tree | the CST without trivia: parens and sugar kept | layout- and comment-only variants |
+| named ast | core λ with binder and free names; no sugar | parens, `\x y.`/`\x.\y.`, `let`, infix/`(+)`, list literals/`::` |
+| erased ast | de Bruijn binders, free variables as positional slots, no names | α-variants; *and* terms differing only in which free names they use (`twice double 3` ≡ `twice inc 3`) |
+| linked | de Bruijn binders; `Ref(h)` for a filled free variable; `Free(x)` for one left free | α-variants; an inline λ α-equal to a referenced definition (`\y. y + y` is `double`) |
+| value | a linked term in value form | distinct programs with one result |
+
+Every arrow is memoised under `(procedure, input hash, key)` and recorded as
+an edge on a cache hit as well as on a miss. A failure (bad parse, cyclic
+context, stuck or open evaluation) is a stored `Failure(level, message)`
+object reached by an ordinary edge, so "tried and failed" never looks like
+"never tried".
+
+**Contexts.** A canvas declares `name ↦ entry`, where an entry is one of:
+
+- **live** `canvas/cell`: whatever that cell links to now;
+- **pinned** `#h`: an exact linked term;
+- **rename** `?y`: leave the variable free, under the name `y`.
+
+Running a cell resolves the declaration into a `Context.t` and hashes it.
+Each link records three context hashes:
+
+- **full**: everything the canvas offered. This is provenance.
+- **direct**: the entries that filled the term's own free names.
+- **transitive** (reduced): direct, plus whatever the open dependencies it
+  linked to needed in turn, closed under that. This is the memo key.
+
+**Open dependencies.** A context entry may point at an open linked term (lib's
+`inc = \n. n + step`). Linking to it *instantiates* it under the same
+context. Its free names are filled from the canvas if the canvas binds them,
+and left free otherwise, so they propagate up into the dependent. The
+instantiated copy is its own linked object with an `instantiate` edge from
+the open one. Same-named free variables unify into one: a context fills
+`step` at every depth.
+
+**Two levels print as trees.** The CST and the syntax tree are displayed as
+S-expressions headed by node kind, not as source. The CST shows every
+token, with punctuation quoted, and its trivia as `(ws …)` and
+`(comment "…")` siblings. Whitespace is drawn visibly: `·` for a space, `⏎`
+for a newline, `⇥` for a tab. Trailing trivia hangs off a `root` node. The
+detail pane shows the indented multi-line form; graph nodes and chips show
+one line.
+
+**Interface.** Bonsai + jsoo, three panes. Left: canvases, each with its
+context editor and cells. Under each cell is its chain, one chip per level,
+and the three context hashes, with flags for "open: needs …" and
+"context NOT closed". Centre: the store as a graph with one column per level.
+Right: the selected object and its provenance in both directions.
+
+- A node is placed the first time it appears and never moves.
+- Placement policy is a setting: *aligned with upstream* or *packed*.
+- Scope is a setting: *everything seen this session* or *live chains only*.
+- A node no chain touches turns dashed at once and fades after a configurable
+  delay (CSS transition; 0 = never). *Forget stale* drops faded nodes.
+- `⇉n` on a node counts the distinct inputs that converged on it.
+- The focused cell's chain is highlighted; on it, link and instantiate edges
+  are labelled with the reduced context they ran under.
+- **Layers** can be switched off one at a time. A hidden level's column
+  closes up and its chips leave the cell strips. Derivations that ran through
+  it are drawn as one dotted edge from the nearest shown node before it to
+  each shown node after it; the tooltip names the procedures it passed
+  through (e.g. `via parse, strip, erase`). Convergence counts still count
+  the real edges.
+
+## Findings
+
+**A lossless CST is a level that converges nothing, and that is what it is
+for.** The first cut called the trivia-free tree a CST. That made the
+printout look like the text and hid which step dropped the layout. The CST
+is now lossless (`Cst.print ∘ parse = id`, tested and checked by qcheck) and
+isomorphic to the text, and the first convergence is one step later, at the
+syntax tree. The chain now shows two different kinds of step: a
+re-encoding (text → CST) and a projection (CST → syntax tree).
+
+**Each level after the CST has a convergence the others don't, and the demo
+seed shows each one.** Of main's nine cells, five evaluate to 12, by five
+different routes. Two of them converge at the syntax tree, the parenthesised one joins at the named AST, the
+`let` version only on the value, and `twice (\y. y + y) 3` differs at linked
+(inline λ vs `@double`) and joins on the value. `[1, 2, 3]` and
+`1 :: 2 :: (3 :: [])` converge at the named AST. `inc 10` in main and in alt
+is one object from text to erased and splits at linked. Nothing was asserted
+to make this happen: it falls out of each level holding only what its arrow
+needs.
+
+**The name-erased level is p22's open term with no link attached, and it
+over-shares on purpose.** `twice double 3` and `twice inc 3` are one erased
+object. That object is the right answer to "is this the same shape?" and the
+wrong answer to "is this the same program?". Making it a level of its own,
+rather than half of a definition, makes that explicit. Nothing downstream
+reads it: the linker reads the named AST, because linking needs the names.
+
+**The direct reduced context is not a valid cache key; the transitive one
+is.** This is the sharpest result of the build. `inc 10` in main
+(`step ↦ 1`) and in alt (`step ↦ 100`) has the *same* direct context,
+`{inc ↦ #42c4ce}`, the same open `inc` in both, and different linked terms.
+A link reaches through every open dependency it touches, so the key must
+close over them. The direct context is still worth recording: it says what
+the author's text referred to, whereas the transitive one says what the
+result depends on. A test asserts direct-equal / transitive-different /
+linked-different on exactly this pair.
+
+**Stability under unrelated additions holds and is observable.** Binding
+`zzz ↦ lib/one` in main moves every main cell's full-context hash. No reduced
+context moves, every link is a memo hit, and the one linked object gains a
+second provenance edge. That was checked in the browser, and a test checks
+it in the store.
+
+**Dependency injection fell out, at the price of global name unification.**
+`inc` is open in `step` and lib is flagged *not closed*. main and alt each
+close it differently, and the instantiated copies are distinct objects with
+`instantiate` edges back to the one open `inc`. `dec (inc (inc step))` with
+`step ↦ 5` is 10: one `step` everywhere. The cost is the one the Notion page
+anticipated. Inside one link, there is no way to give two dependencies
+different `step`s. A rename entry (`step ↦ ?delta`) renames at every depth
+too, so it does not help.
+
+**Residual free names belong in the linked term, not in a side table.** An
+open linked term carries `Free(x)`, so it can be filled later by name, and
+its transitive free set is a cached aspect computed from it. That is the
+note's "avoid side tables where a stage can carry the information". It also
+means linked hashes, unlike erased ones, depend on free *names*. That is
+correct, since the name is what a later context is keyed by.
+
+**Live versus pinned is the distinction the Notion page asked for, and it
+needs no new machinery.** "Exact version" is a pinned entry and "whatever this
+currently means here" is a live one. "Injected parameter" is an entry left
+unbound, or a rename. After pinning main's `step` and changing `lib/one` to
+2, `main/g` stays 11, while anything still following `lib/one` live moves.
+The pin gesture just replaces a live entry with its current hash.
+
+**The full context must be resolved eagerly, but its failures must be reported
+lazily.** The first version reported "step: cyclic" against `alt/hundred`,
+which does not mention `step`. The full context is provenance, so it has to
+say what was on offer, and resolving it touched a cyclic entry. Problems are
+now reported only for names in the cell's transitive closure. Found in the
+browser, not by the tests.
+
+**Failures converge, because their identity is (level, message).** Every
+`open: needs step` is one object, so the graph shows `⇉n` on failure nodes.
+That is arguably right: one failure, many routes in. But two parse errors
+with the same message at the same position in different texts are also one
+object. See open questions.
+
+**Seven levels do not fit on one screen, so which levels are shown is a
+view setting.** Hiding a level must not hide the chain through it, hence the
+pass-through edges. The tree levels are the natural ones to hide once their
+point has been seen.
+
+**Whole-workspace re-runs on every keystroke are affordable only because of
+the memo.** The interface re-runs every cell of every canvas on each input
+event, and live entries re-run the cells they name. After a short session the
+counter reads several thousand hits against under a hundred runs.
+
+## Limits
+
+- No IR or runtime-code level. The chain stops at a substitution evaluator's
+  value.
+- Objects are whole terms. The only Merkle edges are `Ref`s between linked
+  terms; there is no subterm sharing (p2's lesson is not carried).
+- No recursion through a context: a cell that needs itself is a cyclic-context
+  failure. Inline fixpoint combinators work. p22's bundles were not carried.
+- Text flows forward only. There is no bidirectional editing, one concrete
+  syntax, and no holes or error recovery (p8's parser was not carried). The
+  CST is lossless, so printing it back is already the identity; nothing yet
+  edits a CST.
+- Trivia attaches only as *leading* trivia, so a comment after a token on the
+  same line belongs to the next token. That is a choice of attachment rule,
+  not a loss.
+- The named, erased, linked and value levels still print as source-like
+  terms, not as trees.
+- The slow "evaluate the named AST" path the note floated was not built.
+- Linking reads the named AST, not the erased one. So the erased level is
+  visible but no downstream arrow uses it.
+- The store is in memory; a reload starts over. Every intermediate keystroke
+  is a text node, and usually a failure node, in session scope.
+- Cells are a list per canvas, not free-floating on a 2-D canvas. The 2-D view
+  is the store graph. No region overrides (the note's extension).
+- Graph layout is rows assigned at first appearance, plus straight column
+  gutters. There is no edge routing, so long-lived sessions get tall.
+
+## Verification
+
+22 alcotest/qcheck cases (`dune test`). Two of them are qcheck properties:
+α-renaming never moves the erased hash, and re-parsing a printed named term
+gives the same term while its CST prints back the exact text. Driven in headless Chrome over CDP:
+
+- boot and seed values;
+- typing into a cell: the value updates, the old text node goes stale,
+  new nodes are marked fresh;
+- binding an unrelated entry: full hash moves, all links hit the memo;
+- pin, then edit the pinned source: the pinned dependent holds;
+- a rename entry: the cell is open in the new name and the canvas is flagged;
+- a bad target: the message is shown;
+- selecting a converged node: provenance lists both inputs;
+- adding a canvas and evaluating in it;
+- a parse error: stored failure chip with position;
+- the CST and syntax-tree detail views on a commented, re-spaced cell;
+- hiding the cst and syntax-tree layers: columns close, strips shorten,
+  pass-through edges appear.
+
+Not driven: the layout/scope/fade controls (only seen rendered), *forget
+stale*, and removing cells and entries.
+
+```sh
+cd prototypes/p23-canvas-contexts
+eval $(opam env --switch=. --set-switch)
+dune build && dune test
+scripts/build-web.sh     # then open public/index.html
+```
