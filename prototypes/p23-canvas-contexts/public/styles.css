@@ -210,7 +210,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 .edge.ref { stroke-dasharray: 3 3; }
 .edge.instantiate { stroke: var(--lc); }
 .edge.stale { stroke-opacity: .5; }
-.fading .edge.stale { stroke-opacity: .1; transition-delay: var(--fade-delay); }
+.fading .edge.stale { stroke-opacity: .1; } /* delay set inline, from the fade control */
 .elabel { fill: var(--lc); font-size: 9.5px; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 
 .node {
@@ -229,7 +229,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 .node .conv { color: var(--fg); background: #ffffff18; border-radius: 3px; padding: 0 4px; }
 .node.failed { color: var(--bad); border-style: double; border-width: 3px; }
 .node.stale { border-style: dashed; opacity: .55; }
-.fading .node.stale { opacity: .12; transition-delay: var(--fade-delay); }
+.fading .node.stale { opacity: .12; } /* delay set inline, from the fade control */
 .node.focus { box-shadow: 0 0 0 1px currentColor, 0 0 12px -2px currentColor; }
 .node.selected { background: #2a3142; }
 .node.fresh { animation: born 1.2s ease-out; }

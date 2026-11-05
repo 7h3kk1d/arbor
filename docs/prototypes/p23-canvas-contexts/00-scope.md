@@ -272,10 +272,19 @@ Five cases check which cells re-run. Driven in headless Chrome over CDP:
   pass-through edges appear;
 - the ran/cached markers on a comment edit (1 cell), an edit to `lib/one`
   (3 cells) and removing `lib/one` (its 2 dependents, now flagged unbound);
-- keystroke timing against the previous commit.
+- keystroke timing against the previous commit;
+- scope (live only hides the stale nodes; session brings them back),
+  *forget stale*, packed placement (a new node reuses the row *forget stale*
+  freed), and removing a context entry (the cells that needed it go open; the
+  canvas is flagged);
+- the fade delay, over real time: dashed but opaque at 1 s, faded by 7.5 s
+  with a 5 s delay.
 
-Not driven: the layout/scope/fade controls (only seen rendered), *forget
-stale*, and removing context entries.
+The fade delay was broken until this was driven: it was set as a CSS custom
+property, which vdom's style attribute silently drops, so stale nodes faded
+after 0 s whatever the control said. It is now set inline as
+`transition-delay` on each stale element. Nothing else in the interface is
+known to be undriven.
 
 ```sh
 cd prototypes/p23-canvas-contexts

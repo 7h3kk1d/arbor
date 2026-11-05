@@ -52,6 +52,13 @@ let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
     sprintf "M %d %d C %d %d, %d %d, %d %d" x1 y1 (x1 + dx) y1 (x2 - dx) y2 x2 y2)
 ;;
 
+(* The configurable fade delay goes straight onto each stale element as a
+   transition-delay. (A CSS custom property set from here does not take: vdom
+   assigns style fields by name, and custom properties need setProperty.)
+   Only stale elements carry it, so a node that becomes live again brightens
+   at once. *)
+let fade_delay (m : Model.t) = Int.to_string m.fade ^ "s"
+
 let view ~inject (m : Model.t) =
   let live = Model.live_set m.chains in
   let focus_set =
@@ -149,7 +156,11 @@ let view ~inject (m : Model.t) =
     in
     svg
       "path"
-      [ a "d" (path_between ~x_of p1 p2); a "class" c ]
+      ([ a "d" (path_between ~x_of p1 p2); a "class" c ]
+       @
+       if is_live || m.fade = 0
+       then []
+       else [ a "style" ("transition-delay: " ^ fade_delay m) ])
       [ svg "title" [] [ text label ] ]
   in
   (* On the focused chain only, label link/instantiate edges with the reduced
@@ -199,10 +210,14 @@ let view ~inject (m : Model.t) =
         [ cls c
         ; Vdom.Attr.style
             (Css_gen.concat
-               [ Css_gen.left (`Px (x_of p.col))
-               ; Css_gen.top (`Px (y_of p.row))
-               ; Css_gen.width (`Px node_w)
-               ])
+               ([ Css_gen.left (`Px (x_of p.col))
+                ; Css_gen.top (`Px (y_of p.row))
+                ; Css_gen.width (`Px node_w)
+                ]
+                @
+                if Set.mem live h || m.fade = 0
+                then []
+                else [ Css_gen.create ~field:"transition-delay" ~value:(fade_delay m) ]))
         ; Vdom.Attr.title summary
         ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some h)))
         ]
@@ -325,7 +340,6 @@ let view ~inject (m : Model.t) =
               (Css_gen.concat
                  [ Css_gen.width (`Px width)
                  ; Css_gen.height (`Px height)
-                 ; Css_gen.create ~field:"--fade-delay" ~value:(Int.to_string m.fade ^ "s")
                  ])
           ]
         (headers
