@@ -176,13 +176,28 @@ let canvas_body ~inject (m : Model.t) cid =
       ]
 ;;
 
-(* For an old text object: which cells have it in their trail. *)
+(* For a text object: the cells it can be restored into -- those with it in
+   their trail, and the cell whose lane it sits in (a shunted version). The
+   cell it currently occupies is left out. *)
 let restore_rows ~inject (m : Model.t) h =
-  List.filter_map m.trail ~f:(fun ((cid, kid), hs) ->
-    if List.mem hs h ~equal:String.equal
-    then
-      Some
-        (div
+  let from_trail =
+    List.filter_map m.trail ~f:(fun (k, hs) ->
+      if List.mem hs h ~equal:String.equal then Some k else None)
+  in
+  let from_lane =
+    match Map.find m.seen h with
+    | Some p ->
+      List.filter_map (Model.lanes m.ws).cell_row ~f:(fun (k, r) ->
+        if r = p.row then Some k else None)
+    | None -> []
+  in
+  List.dedup_and_sort (from_trail @ from_lane) ~compare:Poly.compare
+  |> List.filter ~f:(fun k ->
+    match Model.current_text m k with
+    | Some now -> not (String.equal now h)
+    | None -> false)
+  |> List.map ~f:(fun (cid, kid) ->
+      (div
            "erow"
            [ span "eproc" ("earlier " ^ Workspace.cell_title m.ws cid kid)
            ; Vdom.Node.button
@@ -191,8 +206,7 @@ let restore_rows ~inject (m : Model.t) h =
                  ; Vdom.Attr.on_click (fun _ -> inject (Model.Restore (cid, kid, h)))
                  ]
                [ text "restore" ]
-           ])
-    else None)
+           ]))
 ;;
 
 let view ~inject (m : Model.t) =

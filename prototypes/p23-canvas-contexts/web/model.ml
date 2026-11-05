@@ -28,6 +28,9 @@ type placed =
   { col : int
   ; row : int
   ; born : int
+  ; behind : int
+      (* 0 = in front; n = shunted n places back in a stack, by newer
+         versions that took its slot *)
   }
 
 (* A canvas binding, drawn as a node of its own between the terms it resolves
@@ -44,6 +47,9 @@ type binding =
   ; name : string
   ; entry : Workspace.entry
   ; target : string option (* the linked term it resolves to now, if any *)
+  ; follows : string option
+      (* for a live binding: the target cell's current text, which is what it
+         follows *)
   ; uses : (string * string * use) list (* cell id, that cell's linked hash, how *)
   }
 
@@ -108,14 +114,25 @@ type action =
 (* ---- levels as columns ------------------------------------------------ *)
 
 let columns =
-  [| "text"; "cst"; "syntax tree"; "named ast"; "erased ast"; "linked"; "value"; "bindings" |]
+  [| "text"
+   ; "cst"
+   ; "syntax tree"
+   ; "named ast"
+   ; "erased ast"
+   ; "linked"
+   ; "value"
+   ; "bindings"
+   ; "canvas"
+  |]
 ;;
 
 let bindings_col = 7
+let canvas_col = 8
 
-(* Left to right on screen. Bindings sit just before linked: they are the
-   other input to every link. *)
-let display_order = [ 0; 1; 2; 3; 4; 7; 5; 6 ]
+(* Left to right on screen. The canvas (the cells' editors) comes first, then
+   the levels. Bindings sit just before linked: they are the other input to
+   every link. *)
+let display_order = [ 8; 0; 1; 2; 3; 4; 7; 5; 6 ]
 
 let binding_key canvas name = "bind:" ^ canvas ^ ":" ^ name
 let is_binding_key k = String.is_prefix k ~prefix:"bind:"
@@ -155,6 +172,12 @@ let compute_bindings (ws : Workspace.t) (chains : Workspace.chain list) =
         | Rename _ -> None
         | Cell (c, k) -> Option.bind (Workspace.chain engine (c, k)) ~f:Workspace.linked_of
       in
+      let follows =
+        match entry with
+        | Workspace.Cell (c, k) ->
+          Option.map (Workspace.chain engine (c, k)) ~f:(fun (ch : Workspace.chain) -> ch.text)
+        | _ -> None
+      in
       let uses =
         List.filter_map chains ~f:(fun (ch : Workspace.chain) ->
           if not (String.equal ch.canvas_id cv.id)
@@ -172,7 +195,7 @@ let compute_bindings (ws : Workspace.t) (chains : Workspace.chain list) =
                  then Some (ch.cell_id, s.output, Transitive)
                  else None)))
       in
-      { key = binding_key cv.id name; canvas = cv.id; name; entry; target; uses }))
+      { key = binding_key cv.id name; canvas = cv.id; name; entry; target; follows; uses }))
 ;;
 
 let binding_of m key = List.find m.bindings ~f:(fun b -> String.equal b.key key)
@@ -262,44 +285,69 @@ let shift_with_lanes ~(old_rows : (string * int) list) ~(new_rows : (string * in
     in
     let taken = Hash_set.Poly.create () in
     List.fold moved ~init:String.Map.empty ~f:(fun acc (h, p) ->
-      let rec free r = if Hash_set.mem taken (p.col, r) then free (r + 1) else r in
+      let rec free r = if Hash_set.mem taken (p.col, r, p.behind) then free (r + 1) else r in
       let row = free p.row in
-      Hash_set.add taken (p.col, row);
+      Hash_set.add taken (p.col, row, p.behind);
       Map.set acc ~key:h ~data:{ p with row }))
 ;;
 
-(* Text objects are not placed: the editor is the text level. *)
-let place ~layout ~gen ~(lanes : lanes) (seen : placed String.Map.t) chains =
-  let occupied =
-    ref
-      (Map.fold seen ~init:Set.Poly.empty ~f:(fun ~key:_ ~data acc ->
-         Set.add acc (data.col, data.row)))
+(* Place the nodes of chains that re-ran. A new node goes level with its
+   upstream node (aligned) or its lane (packed). If that slot's front node is
+   stale -- nothing current uses it, typically the previous version of the
+   same cell -- the new node takes the slot and the old one is shunted back
+   in a stack behind it, next to where it was. A slot held by a live node is
+   skipped, and the search moves down a row. *)
+let place ~layout ~gen ~(lanes : lanes) ~(live : String.Set.t) (seen : placed String.Map.t) chains
+  =
+  let front = Hashtbl.Poly.create () in
+  Map.iteri seen ~f:(fun ~key ~data ->
+    if data.behind = 0 then Hashtbl.set front ~key:(data.col, data.row) ~data:key);
+  let usable col r =
+    match Hashtbl.find front (col, r) with
+    | None -> true
+    | Some k -> not (Set.mem live k)
   in
-  let free_row col from =
-    let rec go r = if Set.mem !occupied (col, r) then go (r + 1) else r in
-    go from
-  in
+  let rec slot col r = if usable col r then r else slot col (r + 1) in
   List.fold chains ~init:seen ~f:(fun seen (ch : Workspace.chain) ->
     let lane = lane_row lanes (ch.canvas_id, ch.cell_id) in
     let prev = ref lane in
     List.fold (chain_nodes ch) ~init:seen ~f:(fun seen h ->
       match Map.find seen h with
+      | Some p when p.behind > 0 && usable p.col p.row ->
+        (* a shunted version is current again (restored, or typed back): it
+           returns to the front of its stack, and what was in front moves
+           back one *)
+        prev := p.row;
+        Hashtbl.set front ~key:(p.col, p.row) ~data:h;
+        Map.mapi seen ~f:(fun ~key ~data:q ->
+          if String.equal key h
+          then { q with behind = 0 }
+          else if q.col = p.col && q.row = p.row && q.behind < p.behind
+          then { q with behind = q.behind + 1 }
+          else q)
       | Some p ->
         prev := p.row;
         seen
       | None ->
         (match column_of_hash h with
-         | None | Some 0 -> seen
+         | None -> seen
          | Some col ->
            let from =
              match layout with
              | Aligned -> !prev
              | Packed -> lane
            in
-           let row = free_row col from in
-           occupied := Set.add !occupied (col, row);
+           let row = slot col from in
+           let seen =
+             if Hashtbl.mem front (col, row)
+             then
+               Map.map seen ~f:(fun p ->
+                 if p.col = col && p.row = row then { p with behind = p.behind + 1 } else p)
+             else seen
+           in
+           Hashtbl.set front ~key:(col, row) ~data:h;
            prev := row;
-           Map.set seen ~key:h ~data:{ col; row; born = gen })))
+           Map.set seen ~key:h ~data:{ col; row; born = gen; behind = 0 })))
 ;;
 
 (* Only cells that re-ran can have produced new nodes, so only their chains
@@ -325,7 +373,7 @@ let place_bindings ~layout ~gen seen bindings =
         Map.exists seen ~f:(fun p -> p.col = bindings_col && p.row = r)
       in
       let rec free r = if taken r then free (r + 1) else r in
-      Map.set seen ~key:b.key ~data:{ col = bindings_col; row = free anchor; born = gen }))
+      Map.set seen ~key:b.key ~data:{ col = bindings_col; row = free anchor; born = gen; behind = 0 }))
 ;;
 
 let recompute m =
@@ -339,7 +387,8 @@ let recompute m =
   let lanes = lanes m.ws in
   let new_rows = lane_anchors lanes in
   let seen = shift_with_lanes ~old_rows:m.lane_rows ~new_rows m.seen in
-  let seen = place ~layout:m.layout ~gen ~lanes seen ran_chains in
+  let live = live_set { m with chains; bindings } in
+  let seen = place ~layout:m.layout ~gen ~lanes ~live seen ran_chains in
   let seen = place_bindings ~layout:m.layout ~gen seen bindings in
   { m with chains; ran; gave_up = engine.gave_up; bindings; seen; gen; lane_rows = new_rows }
 ;;

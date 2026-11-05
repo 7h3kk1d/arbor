@@ -365,3 +365,11 @@ textarea.esrc {
 .notclosed { color: var(--bad); }
 .canvashdr button { white-space: nowrap; }
 .canvashdr .notclosed, .canvashdr .closed { white-space: nowrap; }
+
+/* shunted versions: a stack of cards behind the current one */
+.node.behind { opacity: .45 !important; box-shadow: 1px -1px 0 0 #0006; transition: none; }
+.node.behind .nbody { visibility: hidden; }
+.node.behind:hover { opacity: 1 !important; z-index: 9 !important; }
+.node.behind:hover .nbody { visibility: visible; }
+.node.deep { display: none; }
+.edge.occupant { stroke: var(--l0); stroke-width: 1.4; }

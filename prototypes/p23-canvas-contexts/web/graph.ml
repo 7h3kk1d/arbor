@@ -41,10 +41,11 @@ type edge_kind =
   | Derivation of Store.edge
   | Via of string list (* procs along a path through hidden layers *)
   | Ref
-  | Bind_target of Model.binding (* resolved term -> binding *)
+  | Bind_target of Model.binding (* resolved term (or followed text) -> binding *)
+  | Occupant (* editor -> the text object currently in the cell *)
   | Bind_use of Model.binding * Model.use (* binding -> a link that used it *)
 
-let width_of col = if col = 0 then editor_w else node_w
+let width_of col = if col = Model.canvas_col then editor_w else node_w
 
 let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
   let node_w1 = width_of p1.col in
@@ -132,7 +133,12 @@ let view ~inject (m : Model.t) =
   let editors =
     List.filter_map m.chains ~f:(fun (ch : Workspace.chain) ->
       let k = ch.canvas_id, ch.cell_id in
-      Some (Model.cell_key k, k, ch.text, ({ col = 0; row = Model.lane_row lanes k; born = 0 } : Model.placed)))
+      Some
+        ( Model.cell_key k
+        , k
+        , ch.text
+        , ({ col = Model.canvas_col; row = Model.lane_row lanes k; born = 0; behind = 0 }
+           : Model.placed) ))
   in
   let current_texts = List.map editors ~f:(fun (_, _, t, _) -> t) in
   (* derivations among in-scope nodes; parallel ones collapse to one *)
@@ -148,9 +154,17 @@ let view ~inject (m : Model.t) =
   in
   let out_of h = List.filter all_deriv ~f:(fun e -> String.equal e.input h) in
   (* from each shown node, follow edges through hidden nodes to shown ones *)
+  (* an editor points at its text node when that is shown; otherwise it
+     stands in for it as the source of derivations *)
+  let text_shown t = Map.mem nodes t in
   let sources =
     Map.fold nodes ~init:[] ~f:(fun ~key ~data:_ acc -> (key, key) :: acc)
-    @ List.map editors ~f:(fun (ek, _, t, _) -> ek, t)
+    @ List.filter_map editors ~f:(fun (ek, _, t, _) ->
+      if text_shown t then None else Some (ek, t))
+  in
+  let occupant_edges =
+    List.filter_map editors ~f:(fun (ek, _, t, _) ->
+      if text_shown t then Some (ek, t, Occupant) else None)
   in
   let deriv =
     List.fold sources ~init:[] ~f:(fun acc (src, start) ->
@@ -190,10 +204,18 @@ let view ~inject (m : Model.t) =
       if not (Map.mem nodes b.key)
       then []
       else (
+        (* live: drawn from the text it follows, so bindings to one cell
+           visibly meet at its text; pinned: from the exact linked term *)
+        let source =
+          match b.entry, b.follows, b.target with
+          | Workspace.Cell _, Some t, _ when Map.mem nodes t -> Some t
+          | _, _, Some h when Map.mem nodes h -> Some h
+          | _ -> None
+        in
         let target =
-          match b.target with
-          | Some h when Map.mem nodes h -> [ h, b.key, Bind_target b ]
-          | _ -> []
+          match source with
+          | Some h -> [ h, b.key, Bind_target b ]
+          | None -> []
         in
         let uses =
           List.filter_map b.uses ~f:(fun (_, h, u) ->
@@ -202,7 +224,15 @@ let view ~inject (m : Model.t) =
         in
         target @ uses))
   in
-  let edges = deriv @ refs @ binding_edges in
+  (* shunted nodes are drawn without edges: they sit behind the node that
+     replaced them, and their provenance is in the inspector *)
+  let in_front k = Option.value_map (Map.find nodes k) ~default:true ~f:(fun p -> p.behind = 0) in
+  let edges =
+    List.filter
+      (deriv @ refs @ binding_edges)
+      ~f:(fun (i, o, _) -> in_front i && in_front o)
+    @ occupant_edges
+  in
   let max_row =
     Map.fold nodes ~init:lanes.last_row ~f:(fun ~key:_ ~data acc -> Int.max acc data.row)
   in
@@ -224,10 +254,12 @@ let view ~inject (m : Model.t) =
         e.proc ^ ctx, "edge " ^ e.proc
       | Via procs -> "via " ^ String.concat ~sep:", " procs, "edge via"
       | Ref -> "ref", "edge ref"
+      | Occupant -> "this cell's current text", "edge occupant"
       | Bind_target b ->
         ( (match b.entry with
            | Workspace.Pinned _ -> b.name ^ " is pinned to this term"
-           | _ -> b.name ^ " resolves to this term")
+           | Workspace.Cell _ -> b.name ^ " follows this cell's text"
+           | Workspace.Rename _ -> b.name ^ " is renamed")
         , "edge bind "
           ^
           match b.entry with
@@ -281,11 +313,13 @@ let view ~inject (m : Model.t) =
     |> List.dedup_and_sort ~compare:String.compare
     |> List.length
   in
+  (* a shunted node peeks out from behind the one that replaced it *)
   let place_style h (p : Model.placed) =
     Vdom.Attr.style
       (Css_gen.concat
-         ([ Css_gen.left (`Px (x_of p.col))
-          ; Css_gen.top (`Px (y_of p.row))
+         ([ Css_gen.left (`Px (x_of p.col + (5 * p.behind)))
+          ; Css_gen.top (`Px (y_of p.row - (4 * p.behind)))
+          ; Css_gen.create ~field:"z-index" ~value:(Int.to_string (2 - Int.min p.behind 2))
           ; Css_gen.width (`Px node_w)
           ]
           @
@@ -356,6 +390,8 @@ let view ~inject (m : Model.t) =
       String.concat
         ~sep:" "
         ([ "node"; level_class h ]
+         @ (if p.behind > 0 then [ "behind" ] else [])
+         @ (if p.behind > 3 then [ "deep" ] else [])
          @ (if Set.mem live h then [ "live" ] else [ "stale" ])
          @ (if Set.mem focus_set h then [ "focus" ] else [])
          @ (if p.born = m.gen then [ "fresh" ] else [])
@@ -423,7 +459,7 @@ let view ~inject (m : Model.t) =
                 @ if trouble then [ "trouble" ] else []))
         ; Vdom.Attr.style
             (Css_gen.concat
-               [ Css_gen.left (`Px (x_of 0))
+               [ Css_gen.left (`Px (x_of Model.canvas_col))
                ; Css_gen.top (`Px (y_of p.row))
                ; Css_gen.width (`Px editor_w)
                ])
@@ -518,7 +554,7 @@ let view ~inject (m : Model.t) =
             [ cls (if selected_is ck then "canvashdr selected" else "canvashdr")
             ; Vdom.Attr.style
                 (Css_gen.concat
-                   [ Css_gen.left (`Px (x_of 0))
+                   [ Css_gen.left (`Px (x_of Model.canvas_col))
                    ; Css_gen.top (`Px (y_of row + 14))
                    ; Css_gen.width (`Px editor_w)
                    ])
@@ -552,7 +588,7 @@ let view ~inject (m : Model.t) =
             [ cls "mini addcanvas"
             ; Vdom.Attr.style
                 (Css_gen.concat
-                   [ Css_gen.left (`Px (x_of 0)); Css_gen.top (`Px (y_of lanes.last_row + 10)) ])
+                   [ Css_gen.left (`Px (x_of Model.canvas_col)); Css_gen.top (`Px (y_of lanes.last_row + 10)) ])
             ; Vdom.Attr.on_click (fun _ -> inject Model.Add_canvas)
             ]
           [ text "+ canvas" ]
@@ -560,7 +596,7 @@ let view ~inject (m : Model.t) =
   in
   let headers =
     List.map shown_cols ~f:(fun i ->
-      let name = if i = 0 then "canvas (text)" else Model.columns.(i) in
+      let name = Model.columns.(i) in
          Vdom.Node.div
            ~attrs:
              [ cls "colhead"

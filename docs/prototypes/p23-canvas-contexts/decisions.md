@@ -177,3 +177,18 @@ previous text onto a per-cell trail, restorable from the inspector.
 earlier rule "a node never moves" left chains misaligned with their editors
 as soon as a cell was added, so it is revised to "a node keeps its place
 relative to its lane".
+
+---
+
+### 2026-11-05 — Edits shunt the old version behind the new one; the text column returns
+
+**Decision.** Placement treats a slot whose front node is stale as free: the
+new node takes it and the slot's earlier nodes move one place back in a
+stack. A shunted node that becomes current again returns to the front. The
+editors move to a canvas column of their own, so the text column is drawn
+again, with an edge from each editor to its text. A live binding's arrow
+starts at the followed cell's text; a pin's starts at its linked term.
+
+**Why.** New versions landing in the next free row separated a cell's
+versions from the cell. Merging the editors into the text column hid shared
+text and which cell a binding follows.

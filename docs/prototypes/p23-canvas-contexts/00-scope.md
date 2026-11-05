@@ -76,9 +76,20 @@ one line.
 The canvas is the store graph, one column per level, with the text column
 replaced by the cells themselves:
 
-- **Each cell is edited in place**, in a lane of its own, and its chain runs
-  to the right from there. The editor stands in for the cell's current text
-  object, and the derivation edges start from it.
+- **Each cell is edited in place**, in a lane of its own, in a canvas column
+  left of the text column. An edge goes from each editor to its current text
+  object, and the chain runs right from there. Two cells with the same text
+  point at one text node: `main/g` and `alt/g` share `inc 10`.
+- **Edits shunt the old version aside, in place.** A new node takes its lane's
+  slot when the node there is stale (no current chain uses it, typically the
+  cell's previous version). The old node slides behind it as a stack of
+  offset cards, at every level. A version that becomes current again (by
+  restore, or by typing it back) returns to the front of its stack. Shunted
+  cards have no edges drawn; hovering one shows it, and clicking one offers
+  "restore into" its cell.
+- **A live binding's arrow starts at the text of the cell it follows**, so
+  `main · inc` and `alt · inc` visibly meet at `lib/inc`'s text. A pinned
+  binding's arrow starts at its exact linked term.
 - **Each canvas is a band of lanes** under a header. The header shows whether
   the canvas's context is closed, and has buttons for its bindings and for
   `+ cell`.
@@ -224,6 +235,14 @@ never moves anything. Measured in the browser, `main/a`'s editor and its
 syntax-tree node stay at the same height through adding and removing a cell
 above them.
 
+**Shunting in place needs a notion of "stale slot", and that is the whole
+mechanism.** The first in-place version put a new version wherever the next
+free row was, so an edited cell's new nodes piled up below other lanes. A
+slot whose front node no current chain uses can be taken over, and the old
+node kept behind it. That keeps a cell's versions together where the cell is,
+without tracking which cell a node "belongs" to. A node shared with a live
+chain is never shunted; the new node goes down a row instead.
+
 **A cell is a place; its text objects pass through it.** A text object can
 belong to several cells (`main/g` and `alt/g` are both `inc 10`), so the text
 node itself cannot be what you edit. The editor is keyed by cell, which also
@@ -299,6 +318,8 @@ it never re-ran anything.
   is a text node, and usually a failure node, in session scope.
 - Canvases are fixed bands stacked vertically, not freely positioned regions
   you can drag. No region overrides (the note's extension).
+- Stacks show at most four versions; older shunted nodes are hidden but stay
+  in the session until *forget stale*.
 - Editors are one lane high and grow over the lanes below only while focused.
   A long cell is clipped when not focused.
 - The trail records on leaving a cell, not on a pause in typing, and lives in
