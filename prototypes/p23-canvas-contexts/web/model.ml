@@ -8,6 +8,10 @@ open P23_substrate
 
 let store = Store.create ()
 
+(* The incremental engine: one chain per cell, re-run only when something it
+   read changed. Global and mutable, like the store. *)
+let engine = Workspace.create store
+
 type layout =
   | Aligned (* a new node sits level with its upstream node when it can *)
   | Packed (* a new node takes the first free row in its column *)
@@ -29,6 +33,8 @@ type placed =
 type t =
   { ws : Workspace.t
   ; chains : Workspace.chain list
+  ; ran : (string * string) list (* cells the last update re-ran *)
+  ; gave_up : bool (* the last update hit the run cap *)
   ; seen : placed String.Map.t
   ; gen : int
   ; selected : string option
@@ -96,7 +102,7 @@ let column_of_hash h =
 
 (* ---- running ---------------------------------------------------------- *)
 
-let chain_nodes ch = Workspace.chain_nodes store ch
+let chain_nodes (ch : Workspace.chain) = ch.nodes
 
 let live_set chains =
   List.fold chains ~init:String.Set.empty ~f:(fun acc ch ->
@@ -135,11 +141,22 @@ let place ~layout ~gen (seen : placed String.Map.t) chains =
            Map.set seen ~key:h ~data:{ col; row; born = gen })))
 ;;
 
+(* Only cells that re-ran can have produced new nodes, so only their chains
+   are placed. *)
 let recompute m =
-  let chains = Workspace.run_all store m.ws in
+  let ran = Workspace.update engine m.ws in
+  let chains = Workspace.chains engine in
+  let ran_chains =
+    List.filter_map ran ~f:(fun k -> Workspace.chain engine k)
+  in
   let gen = m.gen + 1 in
-  let seen = place ~layout:m.layout ~gen m.seen chains in
-  { m with chains; seen; gen }
+  let seen = place ~layout:m.layout ~gen m.seen ran_chains in
+  { m with chains; ran; gave_up = engine.gave_up; seen; gen }
+;;
+
+let reran m (cid, kid) =
+  List.mem m.ran (cid, kid) ~equal:(fun (a, b) (c, d) ->
+    String.equal a c && String.equal b d)
 ;;
 
 let chain_of m (cid, kid) =
@@ -317,6 +334,8 @@ let initial =
   recompute
     { ws = Seed.workspace
     ; chains = []
+    ; ran = []
+    ; gave_up = false
     ; seen = String.Map.empty
     ; gen = 0
     ; selected = None

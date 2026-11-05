@@ -17,10 +17,17 @@ entries are struck through in place with a date, not deleted.
   depends on. Is that the right thing to show by default, with the transitive
   context as the detail?
 
-- **Should the full context be resolved lazily?** Today every live entry is
-  re-run on every link, used or not. A lazily resolved full context would be a
-  different, smaller object. It would then record what was *consulted*, not
-  what was *offered*.
+- **Should the full context be resolved lazily?** *Partly answered,
+  2026-11-05:* the incremental engine resolves needed names lazily and only
+  those create dependencies. Unneeded entries are still listed in the full
+  context, read from cache, so a cell's full context is as of its last run.
+  The open part is whether the full context should instead record what was
+  *consulted*, and drop what was merely *offered*. That would make it always
+  current, at the cost of no longer showing the canvas's whole offer.
+
+- **What should decide which member of a cycle wins?** Today it is run order.
+  A deterministic rule (declaration order, or omitting the entry on every
+  member) would make the result independent of editing history.
 
 - **Recursion through a context.** A cell that needs itself, directly or
   through another cell, is a cyclic-context failure. Close the cycle in the

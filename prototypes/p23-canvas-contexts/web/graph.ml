@@ -298,7 +298,10 @@ let view ~inject (m : Model.t) =
       ; span
           "stats"
           (sprintf
-             "store: %d objects · %d edges · memo %d hit / %d ran"
+             "last update re-ran %d of %d cells%s · store: %d objects · %d edges · memo %d hit / %d ran"
+             (List.length m.ran)
+             (List.length m.chains)
+             (if m.gave_up then " (hit the run cap: a cycle is oscillating)" else "")
              (Stdlib.Hashtbl.length Model.store.objects)
              (List.length Model.store.edges)
              Model.store.hits

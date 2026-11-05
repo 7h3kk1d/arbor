@@ -120,3 +120,30 @@ the syntax tree. Text and CST hashes are in bijection.
 **Decision.** Each level can be hidden in the interface. A hidden level closes
 up in the graph and drops out of cell strips; derivations through it are
 drawn as contracted edges. Nothing in the store changes.
+
+---
+
+### 2026-11-05 — An incremental engine replaces whole-workspace re-runs
+
+**Decision.** `Workspace.engine` keeps one chain per cell. `update` diffs the
+workspace and marks a cell dirty if:
+
+- its text changed;
+- its canvas's context declaration changed;
+- it is new;
+- a cell it wanted was removed.
+
+Dirty cells re-run. When a re-run's linked hash changes, every cell that
+*wants* it is marked dirty. A cell wants a live cell if a name it needs,
+transitively, is bound to that cell. Entries are resolved lazily, name by
+name. A cell is never triggered by its own change. Live entries that would
+close a cycle are omitted and reported, so the graph of cells actually used
+stays acyclic.
+
+**Why.** The linked hash is the only thing a dependent reads, so it is a
+complete change signal and gives early cutoff for free.
+
+**Consequence.** Cycle-breaking depends on run order, not on which cell a run
+started from. The full context recorded for a cell is as of its last run.
+`run`, `run_all` and `canvas_open_names` remain, as one-shot wrappers over a
+fresh engine.

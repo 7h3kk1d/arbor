@@ -136,7 +136,19 @@ let chain_view ~inject (m : Model.t) (ch : Workspace.chain) =
     @ List.map ch.problems ~f:(fun (n, p) ->
       div "flag problem" [ text (n ^ " is unbound here: " ^ p) ])
   in
-  div "chain" ([ div "stages" stages; ctx_line ] @ flags)
+  let ran =
+    if Model.reran m (ch.canvas_id, ch.cell_id)
+    then
+      Vdom.Node.span
+        ~key:(Int.to_string m.gen)
+        ~attrs:[ cls "ran yes"; Vdom.Attr.title "re-ran in the last update" ]
+        [ text "ran" ]
+    else
+      Vdom.Node.span
+        ~attrs:[ cls "ran no"; Vdom.Attr.title "unchanged inputs: not re-run" ]
+        [ text "cached" ]
+  in
+  div "chain" ([ div "stages" (ran :: stages); ctx_line ] @ flags)
 ;;
 
 let cell_view ~inject (m : Model.t) (cv : Workspace.canvas) (k : Workspace.cell) =
@@ -183,7 +195,7 @@ let cell_view ~inject (m : Model.t) (cv : Workspace.canvas) (k : Workspace.cell)
 ;;
 
 let canvas_view ~inject (m : Model.t) (cv : Workspace.canvas) =
-  let open_names = Workspace.canvas_open_names Model.store m.ws cv in
+  let open_names = Workspace.open_names_of Model.engine cv in
   div
     "canvas"
     [ div

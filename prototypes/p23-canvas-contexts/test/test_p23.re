@@ -409,6 +409,179 @@ let test_live_cell_cycle_reported = () => {
   };
 };
 
+/* ---- incrementality --------------------------------------------------- */
+
+let set_text = (ws: Workspace.t, cid, kid, text): Workspace.t =>
+  List.map(
+    (c: Workspace.canvas) =>
+      c.id != cid
+        ? c
+        : {
+          ...c,
+          cells:
+            List.map(
+              (k: Workspace.cell) => k.id == kid ? {...k, text} : k,
+              c.cells,
+            ),
+        },
+    ws,
+  );
+
+let ran_names = ran =>
+  List.sort(compare, List.map(((c, k)) => c ++ "/" ++ k, ran));
+
+let ran_is = (msg, expected, ran) =>
+  Alcotest.(check(list(string)))(msg, List.sort(compare, expected), ran_names(ran));
+
+let fresh_engine = () => {
+  let e = Workspace.create(Store.create());
+  let ran = Workspace.update(e, Seed.workspace);
+  (e, ran);
+};
+
+let test_only_the_edit_reruns = () => {
+  let (e, ran) = fresh_engine();
+  Alcotest.(check(int))("first update runs every cell", 16, List.length(ran));
+  let ws = set_text(Seed.workspace, "main", "a", "twice double 4");
+  ran_is("an edit nothing depends on", ["main/a"], Workspace.update(e, ws));
+  ran_is("no change, nothing runs", [], Workspace.update(e, ws));
+};
+
+let test_cutoff_at_unchanged_link = () => {
+  let (e, _) = fresh_engine();
+  let before = Option.get(Workspace.chain(e, ("lib", "double")));
+  let ws = set_text(Seed.workspace, "lib", "double", "\\x. x + x  -- doubled");
+  ran_is("a comment edit stops at the edited cell", ["lib/double"], Workspace.update(e, ws));
+  let after = Option.get(Workspace.chain(e, ("lib", "double")));
+  differ("new cst", before.cst.output, after.cst.output);
+  Alcotest.(check(option(hash)))(
+    "same linked term, so no dependent re-ran",
+    Workspace.linked_of(before),
+    Workspace.linked_of(after),
+  );
+};
+
+let test_changes_propagate_to_needers = () => {
+  let (e, _) = fresh_engine();
+  let ws = set_text(Seed.workspace, "lib", "double", "\\x. x * 2");
+  ran_is(
+    "only cells that need double",
+    ["lib/double", "main/a", "main/b", "main/c"],
+    Workspace.update(e, ws),
+  );
+  let ws = set_text(ws, "lib", "one", "2");
+  ran_is(
+    "step is needed through inc: main/f and main/g, not alt",
+    ["lib/one", "main/f", "main/g"],
+    Workspace.update(e, ws),
+  );
+  let g = Option.get(Workspace.chain(e, ("main", "g")));
+  Alcotest.(check(string))("new value", "12", show(e.st, Option.get(g.value).output));
+};
+
+let test_context_change_reruns_canvas = () => {
+  let (e, _) = fresh_engine();
+  let ws =
+    List.map(
+      (c: Workspace.canvas) =>
+        c.id == "main"
+          ? {...c, context: c.context @ [("zzz", Workspace.Cell("lib", "one"))]} : c,
+      Seed.workspace,
+    );
+  let hits = e.st.hits;
+  let ran = Workspace.update(e, ws);
+  Alcotest.(check(int))("every main cell, nothing else", 9, List.length(ran));
+  Alcotest.(check(bool))(
+    "all of them only main",
+    true,
+    List.for_all(((c, _)) => c == "main", ran),
+  );
+  Alcotest.(check(bool))("and their links were memo hits", true, e.st.hits > hits);
+};
+
+let test_removing_a_live_cell = () => {
+  let (e, _) = fresh_engine();
+  let ws =
+    List.map(
+      (c: Workspace.canvas) =>
+        c.id == "lib"
+          ? {...c, cells: List.filter((k: Workspace.cell) => k.id != "one", c.cells)}
+          : c,
+      Seed.workspace,
+    );
+  ran_is("its needers re-run", ["main/f", "main/g"], Workspace.update(e, ws));
+  let g = Option.get(Workspace.chain(e, ("main", "g")));
+  Alcotest.(check(list(string)))("step is now a problem", ["step"], List.map(fst, g.problems));
+  Alcotest.(check(list(string)))("and open", ["step"], g.open_names);
+};
+
+/* After any sequence of edits, the engine agrees with a fresh build. Edits
+   are confined to lib and main, whose live references cannot form a cycle:
+   cycle-breaking depends on run order, so a fresh build may legitimately
+   break a cycle elsewhere. */
+let edit_pool = [
+  "1",
+  "2",
+  "\\x. x + x",
+  "\\x. x * 2",
+  "\\n. n + step",
+  "twice double 3",
+  "twice inc 3 -- c",
+  "inc 10",
+  "x +",
+  "step",
+  "double one",
+  "\\f x. f (f x)",
+];
+
+let edit_cells = [
+  ("lib", "double"),
+  ("lib", "twice"),
+  ("lib", "inc"),
+  ("lib", "one"),
+  ("main", "a"),
+  ("main", "f"),
+  ("main", "g"),
+];
+
+let prop_incremental_agrees =
+  QCheck.Test.make(
+    ~name="incremental updates agree with a fresh build",
+    ~count=60,
+    QCheck.(list_size(Gen.int_range(1, 6), pair(int_bound(6), int_bound(11)))),
+    edits => {
+      let st = Store.create();
+      let e = Workspace.create(st);
+      ignore(Workspace.update(e, Seed.workspace));
+      let ws =
+        List.fold_left(
+          (ws, (ci, ti)) => {
+            let (c, k) = List.nth(edit_cells, ci);
+            let ws = set_text(ws, c, k, List.nth(edit_pool, ti));
+            ignore(Workspace.update(e, ws));
+            ws;
+          },
+          Seed.workspace,
+          edits,
+        );
+      let fresh = Workspace.create(st);
+      ignore(Workspace.update(fresh, ws));
+      let summary = (eng, k) =>
+        switch (Workspace.chain(eng, k)) {
+        | Some(ch) => (
+            Workspace.linked_of(ch),
+            Option.map((s: Pipeline.step) => s.output, ch.value),
+            List.map(fst, ch.problems),
+          )
+        | None => (None, None, [])
+        };
+      List.for_all(
+        k => summary(e, k) == summary(fresh, k),
+        Workspace.all_keys(ws),
+      );
+    },
+  );
+
 /* ---- properties --------------------------------------------------------- */
 
 /* Random closed-ish terms over a small name pool; renaming every binder
@@ -521,6 +694,22 @@ let () =
           Alcotest.test_case("live-cell cycle reported", `Quick, test_live_cell_cycle_reported),
         ],
       ),
-      ("properties", List.map(QCheck_alcotest.to_alcotest, [prop_alpha, prop_roundtrip])),
+      (
+        "incremental",
+        [
+          Alcotest.test_case("only the edit re-runs", `Quick, test_only_the_edit_reruns),
+          Alcotest.test_case("cutoff at an unchanged link", `Quick, test_cutoff_at_unchanged_link),
+          Alcotest.test_case("changes reach their needers", `Quick, test_changes_propagate_to_needers),
+          Alcotest.test_case("context change re-runs the canvas", `Quick, test_context_change_reruns_canvas),
+          Alcotest.test_case("removing a live cell", `Quick, test_removing_a_live_cell),
+        ],
+      ),
+      (
+        "properties",
+        List.map(
+          QCheck_alcotest.to_alcotest,
+          [prop_alpha, prop_roundtrip, prop_incremental_agrees],
+        ),
+      ),
     ],
   );

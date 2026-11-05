@@ -47,6 +47,7 @@ object reached by an ordinary edge, so "tried and failed" never looks like
 - **rename** `?y`: leave the variable free, under the name `y`.
 
 Running a cell resolves the declaration into a `Context.t` and hashes it.
+Cells re-run incrementally; see Findings.
 Each link records three context hashes:
 
 - **full**: everything the canvas offered. This is provenance.
@@ -175,10 +176,40 @@ view setting.** Hiding a level must not hide the chain through it, hence the
 pass-through edges. The tree levels are the natural ones to hide once their
 point has been seen.
 
-**Whole-workspace re-runs on every keystroke are affordable only because of
-the memo.** The interface re-runs every cell of every canvas on each input
-event, and live entries re-run the cells they name. After a short session the
-counter reads several thousand hits against under a hundred runs.
+**The levels make incremental re-running cheap to get right, because the
+linked hash is a complete change signal.** A dependent cell reads exactly one
+thing from a live cell: its linked hash. So "did this edit matter to anyone
+else?" is a single hash comparison. `Workspace.update` diffs the workspace,
+re-runs only the edited cells, and propagates to dependents only when a
+re-run's linked hash moved. A comment edit to `lib/double` re-runs one cell
+and stops: new text, new CST, same syntax tree, nothing else touched.
+Changing `lib/one` re-runs exactly `lib/one`, `main/f` and `main/g`, the
+cells that need `step` through `inc`. alt is untouched, because it binds
+`step` elsewhere.
+
+The first cut re-ran all 16 seed cells, recursively re-running live entries,
+on every keystroke. It was correct only because of the memo, which turned
+each re-run into hash lookups. The engine is now checked against that
+behaviour by a qcheck property: random edit sequences, applied
+incrementally, agree with a fresh build on every cell's linked term, value
+and problems. Measured in headless Chrome on the seed, a keystroke's median
+time to an updated DOM went from 26.5 ms to 18.3 ms. The substrate work fell
+from 16 cells to 1, but at seed size most of a keystroke is rendering. The
+gain grows with the workspace; the rendering cost does not shrink.
+
+**Dependencies are the names a cell needs, not the entries its canvas
+offers.** That is what makes the propagation narrow. The cost is that a
+cell's *full* context, its provenance, is as of its last run: an unneeded
+live entry that changes does not re-run anyone, so the full-context hash
+shown for an untouched cell can be out of date. Changing a canvas's
+declaration re-runs every cell in it, and those links are memo hits.
+
+**Incremental re-running made a latent cycle bug visible.** A cell that
+needs itself through another cell listed itself among its dependencies. Each
+of its changes re-triggered it, and the two members of the cycle took turns
+winning until the run cap stopped them. The fix is that a cell is never
+triggered by its own change. The recursive driver never showed this, because
+it never re-ran anything.
 
 ## Limits
 
@@ -206,12 +237,25 @@ counter reads several thousand hits against under a hundred runs.
   is the store graph. No region overrides (the note's extension).
 - Graph layout is rows assigned at first appearance, plus straight column
   gutters. There is no edge routing, so long-lived sessions get tall.
+- Incrementality stops at the cell. Editing one token re-parses and re-hashes
+  the whole cell at every level; there is no subterm reuse.
+- Cycle-breaking among live cells depends on the order cells were run in:
+  whichever member is reached first keeps its reference. A cap of 20 runs per
+  cell per update guards against oscillation and is reported in the
+  interface if it is ever hit.
+- The engine and the store are global and mutable beside an immutable Bonsai
+  model. That is fine for one tab; it is not a model of concurrent editors.
 
 ## Verification
 
-22 alcotest/qcheck cases (`dune test`). Two of them are qcheck properties:
-α-renaming never moves the erased hash, and re-parsing a printed named term
-gives the same term while its CST prints back the exact text. Driven in headless Chrome over CDP:
+28 alcotest/qcheck cases (`dune test`). Three of them are qcheck properties:
+
+- α-renaming never moves the erased hash;
+- re-parsing a printed named term gives the same term, while its CST prints
+  back the exact text;
+- incremental updates agree with a fresh build.
+
+Five cases check which cells re-run. Driven in headless Chrome over CDP:
 
 - boot and seed values;
 - typing into a cell: the value updates, the old text node goes stale,
@@ -225,10 +269,13 @@ gives the same term while its CST prints back the exact text. Driven in headless
 - a parse error: stored failure chip with position;
 - the CST and syntax-tree detail views on a commented, re-spaced cell;
 - hiding the cst and syntax-tree layers: columns close, strips shorten,
-  pass-through edges appear.
+  pass-through edges appear;
+- the ran/cached markers on a comment edit (1 cell), an edit to `lib/one`
+  (3 cells) and removing `lib/one` (its 2 dependents, now flagged unbound);
+- keystroke timing against the previous commit.
 
 Not driven: the layout/scope/fade controls (only seen rendered), *forget
-stale*, and removing cells and entries.
+stale*, and removing context entries.
 
 ```sh
 cd prototypes/p23-canvas-contexts

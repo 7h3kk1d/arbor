@@ -264,3 +264,8 @@ pre {
 .controls.layers { margin-top: -2px; }
 .layer { font-size: 10.5px; padding: 0 6px; border-color: currentColor; }
 .layer.off { opacity: .35; text-decoration: line-through; border-style: dashed; }
+
+.ran { font-size: 9.5px; padding: 0 4px; border-radius: 3px; margin-right: 3px; }
+.ran.no { color: var(--dimmer); border: 1px solid var(--line); }
+.ran.yes { color: var(--bg); background: var(--ok); animation: ranflash 1.2s ease-out; }
+@keyframes ranflash { from { box-shadow: 0 0 0 3px var(--ok); } to { box-shadow: none; } }
