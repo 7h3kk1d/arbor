@@ -65,6 +65,18 @@ Other design docs are topic-specific; read them on demand. `docs/design/07-hazel
 - `docs/systems/unison/` (read @ `db60ce2`, 2026-08-07): thirteen files on store and hashing, namespace and history, caching/update/merge, what Unison deleted, branching (`13-branching.md`), the scratch file, and a census of all maintained state (`12-state-inventory.md`). Read `07-arbor-mapping.md` before claiming how arbor differs from Unison; several older claims in `docs/design/` were wrong.
 - `docs/systems/jj/` (read @ `253d3be`, 2026-08-19): Jujutsu's operation log and `View`, workspaces, change IDs, first-class conflicts, and the arbor mapping. jj keeps the namespace and working sets in one content-addressed object and lets a name be conflicted.
 
+## Notion (personal ideation)
+
+The repo is the shareable record. Rough design thinking, including Claude chat sessions, lives in Notion under Alexander PhD → **Arbor** (`40e066003ad3813ea958d7b877213d68`):
+
+- **Arbor: where things stand** (`40e066003ad38188a13acf66bd0f74d7`): a condensed brief for loading into chats, stamped with the date and commit it was taken from.
+- **Arbor Ideas** (data source `collection://07369a8e-183b-4745-89cb-0624d339a45e`): one row per idea, with Status (Raw / Exploring / Graduated / Dropped), Topic and Repo link.
+
+Nothing syncs automatically. Two requests move material:
+
+- *"Graduate idea X"*: read the row and write it into `docs/design/` or the relevant `open-questions.md` as a reflective finding, not a decision. Then set Status to Graduated and fill in Repo link.
+- *"Refresh the Notion brief"*: regenerate the brief from `00-overview.md`, `06-architecture.md`, `decisions.md`, `open-questions.md`, `2026-09-17-design-doc.md` and the current prototype's `00-scope.md` / `open-questions.md`. Update the snapshot date and commit.
+
 ## Conventions
 
 - **Aspect, not kind.** Categories of associated data (types, names, translations) are *aspects*. "Kind" is reserved for the type-theory concept.
