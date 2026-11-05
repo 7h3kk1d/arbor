@@ -147,3 +147,17 @@ complete change signal and gives early cutoff for free.
 started from. The full context recorded for a cell is as of its last run.
 `run`, `run_all` and `canvas_open_names` remain, as one-shot wrappers over a
 fresh engine.
+
+---
+
+### 2026-11-05 — Bindings are drawn as graph nodes, keyed by declaration
+
+**Decision.** Each canvas binding is a node in a `bindings` column placed just
+before `linked`. Its edges are: resolved term → binding, and binding → each
+linked term whose cell needed the name. The edge style says whether the need
+was direct, through a dependency, or unresolved. A binding node's identity is
+`(canvas, name)`, not a hash.
+
+**Why.** Bindings are the second input to every link and were visible only in
+the side pane. They are declarations, so giving them hashes would invent an
+identity the substrate does not have; see open questions.

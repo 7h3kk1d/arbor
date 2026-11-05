@@ -269,3 +269,20 @@ pre {
 .ran.no { color: var(--dimmer); border: 1px solid var(--line); }
 .ran.yes { color: var(--bg); background: var(--ok); animation: ranflash 1.2s ease-out; }
 @keyframes ranflash { from { box-shadow: 0 0 0 3px var(--ok); } to { box-shadow: none; } }
+
+/* ---- bindings ---------------------------------------------------------- */
+.lvl7 { color: var(--lc); }
+.node.binding { border-radius: 12px; }
+.node.binding.pinned .nbody { color: var(--l6); }
+.node.binding.rename .nbody { color: var(--lc); }
+.edge.bind { stroke: var(--lc); stroke-width: 1.4; }
+.edge.bind.pinned { stroke: var(--l6); stroke-dasharray: 5 2; }
+.edge.binduse { stroke: var(--lc); stroke-opacity: .75; }
+.edge.binduse.trans { stroke-dasharray: 4 3; }
+.edge.binduse.bad { stroke: var(--bad); stroke-dasharray: 2 2; }
+.edge.bind.focus, .edge.binduse.focus { stroke-width: 2.2; stroke-opacity: 1; }
+.ctxrow { cursor: pointer; border-radius: 3px; padding: 0 3px; }
+.ctxrow:hover { background: #ffffff0a; }
+.ctxrow.selected { background: #e58fc622; }
+.earr.bad { color: var(--bad); }
+.arrowhead { fill: var(--lc); }

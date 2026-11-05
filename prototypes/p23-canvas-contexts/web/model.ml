@@ -30,11 +30,29 @@ type placed =
   ; born : int
   }
 
+(* A canvas binding, drawn as a node of its own between the terms it resolves
+   to and the links that used it. Bindings are editing-layer declarations,
+   not store objects, so a binding's key is its (canvas, name), not a hash. *)
+type use =
+  | Direct (* the cell's own text uses the name *)
+  | Transitive (* only an open dependency the cell linked to uses it *)
+  | Unresolved of string (* the cell needed it and it did not resolve *)
+
+type binding =
+  { key : string
+  ; canvas : string
+  ; name : string
+  ; entry : Workspace.entry
+  ; target : string option (* the linked term it resolves to now, if any *)
+  ; uses : (string * string * use) list (* cell id, that cell's linked hash, how *)
+  }
+
 type t =
   { ws : Workspace.t
   ; chains : Workspace.chain list
   ; ran : (string * string) list (* cells the last update re-ran *)
   ; gave_up : bool (* the last update hit the run cap *)
+  ; bindings : binding list
   ; seen : placed String.Map.t
   ; gen : int
   ; selected : string option
@@ -82,10 +100,22 @@ type action =
 (* ---- levels as columns ------------------------------------------------ *)
 
 let columns =
-  [| "text"; "cst"; "syntax tree"; "named ast"; "erased ast"; "linked"; "value" |]
+  [| "text"; "cst"; "syntax tree"; "named ast"; "erased ast"; "linked"; "value"; "bindings" |]
 ;;
 
+let bindings_col = 7
+
+(* Left to right on screen. Bindings sit just before linked: they are the
+   other input to every link. *)
+let display_order = [ 0; 1; 2; 3; 4; 7; 5; 6 ]
+
+let binding_key canvas name = "bind:" ^ canvas ^ ":" ^ name
+let is_binding_key k = String.is_prefix k ~prefix:"bind:"
+
 let column_of_hash h =
+  if is_binding_key h
+  then Some bindings_col
+  else (
   match Store.get store h with
   | None -> None
   | Some o ->
@@ -97,16 +127,57 @@ let column_of_hash h =
      | L_erased -> Some 4
      | L_linked -> Some 5
      | L_value -> Some 6
-     | L_context -> None)
+     | L_context -> None))
 ;;
 
 (* ---- running ---------------------------------------------------------- *)
 
+let compute_bindings (ws : Workspace.t) (chains : Workspace.chain list) =
+  List.concat_map ws ~f:(fun (cv : Workspace.canvas) ->
+    (* the last declaration of a name wins, as in the substrate *)
+    let decls =
+      List.fold cv.context ~init:[] ~f:(fun acc (n, e) ->
+        List.Assoc.add acc n e ~equal:String.equal)
+      |> List.rev
+    in
+    List.map decls ~f:(fun (name, entry) ->
+      let target =
+        match entry with
+        | Workspace.Pinned h -> Some h
+        | Rename _ -> None
+        | Cell (c, k) -> Option.bind (Workspace.chain engine (c, k)) ~f:Workspace.linked_of
+      in
+      let uses =
+        List.filter_map chains ~f:(fun (ch : Workspace.chain) ->
+          if not (String.equal ch.canvas_id cv.id)
+          then None
+          else (
+            match ch.link with
+            | None -> None
+            | Some (s, li) ->
+              (match List.Assoc.find ch.problems name ~equal:String.equal with
+               | Some why -> Some (ch.cell_id, s.output, Unresolved why)
+               | None ->
+                 if List.mem (Context.names li.direct) name ~equal:String.equal
+                 then Some (ch.cell_id, s.output, Direct)
+                 else if List.mem (Context.names li.reduced) name ~equal:String.equal
+                 then Some (ch.cell_id, s.output, Transitive)
+                 else None)))
+      in
+      { key = binding_key cv.id name; canvas = cv.id; name; entry; target; uses }))
+;;
+
+let binding_of m key = List.find m.bindings ~f:(fun b -> String.equal b.key key)
+
 let chain_nodes (ch : Workspace.chain) = ch.nodes
 
-let live_set chains =
-  List.fold chains ~init:String.Set.empty ~f:(fun acc ch ->
-    List.fold (chain_nodes ch) ~init:acc ~f:Set.add)
+(* Everything some current chain touches, plus every declared binding. *)
+let live_set m =
+  let from_chains =
+    List.fold m.chains ~init:String.Set.empty ~f:(fun acc ch ->
+      List.fold (chain_nodes ch) ~init:acc ~f:Set.add)
+  in
+  List.fold m.bindings ~init:from_chains ~f:(fun acc b -> Set.add acc b.key)
 ;;
 
 let place ~layout ~gen (seen : placed String.Map.t) chains =
@@ -143,15 +214,41 @@ let place ~layout ~gen (seen : placed String.Map.t) chains =
 
 (* Only cells that re-ran can have produced new nodes, so only their chains
    are placed. *)
+(* A new binding node sits level with the first link that used it, else with
+   the term it resolves to, so its edges stay short. *)
+let place_bindings ~layout ~gen seen bindings =
+  List.fold bindings ~init:seen ~f:(fun seen b ->
+    if Map.mem seen b.key
+    then seen
+    else (
+      let row_of h = Option.map (Map.find seen h) ~f:(fun p -> p.row) in
+      let anchor =
+        match layout with
+        | Packed -> 0
+        | Aligned ->
+          let first_use = List.find_map b.uses ~f:(fun (_, h, _) -> row_of h) in
+          Option.value
+            (Option.first_some first_use (Option.bind b.target ~f:row_of))
+            ~default:0
+      in
+      let taken r =
+        Map.exists seen ~f:(fun p -> p.col = bindings_col && p.row = r)
+      in
+      let rec free r = if taken r then free (r + 1) else r in
+      Map.set seen ~key:b.key ~data:{ col = bindings_col; row = free anchor; born = gen }))
+;;
+
 let recompute m =
   let ran = Workspace.update engine m.ws in
   let chains = Workspace.chains engine in
   let ran_chains =
     List.filter_map ran ~f:(fun k -> Workspace.chain engine k)
   in
+  let bindings = compute_bindings m.ws chains in
   let gen = m.gen + 1 in
   let seen = place ~layout:m.layout ~gen m.seen ran_chains in
-  { m with chains; ran; gave_up = engine.gave_up; seen; gen }
+  let seen = place_bindings ~layout:m.layout ~gen seen bindings in
+  { m with chains; ran; gave_up = engine.gave_up; bindings; seen; gen }
 ;;
 
 let reran m (cid, kid) =
@@ -326,7 +423,7 @@ let apply_action m (a : action) =
          else c :: m.hidden)
     }
   | Forget_stale ->
-    let live = live_set m.chains in
+    let live = live_set m in
     { m with seen = Map.filter_keys m.seen ~f:(Set.mem live) }
 ;;
 
@@ -336,6 +433,7 @@ let initial =
     ; chains = []
     ; ran = []
     ; gave_up = false
+    ; bindings = []
     ; seen = String.Map.empty
     ; gen = 0
     ; selected = None
@@ -343,7 +441,7 @@ let initial =
     ; fade = 12
     ; layout = Aligned
     ; scope = Session
-    ; hidden = []
+    ; hidden = [ 1 ] (* the lossless cst converges nothing; one click away *)
     ; drafts = []
     ; message = ""
     ; next_id = 1

@@ -85,7 +85,16 @@ Right: the selected object and its provenance in both directions.
 - `⇉n` on a node counts the distinct inputs that converged on it.
 - The focused cell's chain is highlighted; on it, link and instantiate edges
   are labelled with the reduced context they ran under.
-- **Layers** can be switched off one at a time. A hidden level's column
+- **Bindings are nodes** in their own column, just left of linked, one per
+  canvas binding (`main · step ↦ live lib/one`). An arrow comes in from the
+  term the binding resolves to: solid for a live cell, dashed yellow for a pin.
+  Arrows go out to every link that used it: solid when the cell's own text
+  names it, dashed when only a dependency does, red when the cell needed it
+  and it did not resolve. Clicking a binding, in the graph or in the canvas's
+  context list, selects it: the detail pane shows the declaration, what it
+  resolves to and which cells used it. Its edges are highlighted.
+- **Layers** can be switched off one at a time. The lossless CST is off by
+  default, since it converges nothing. A hidden level's column
   closes up and its chips leave the cell strips. Derivations that ran through
   it are drawn as one dotted edge from the nearest shown node before it to
   each shown node after it; the tooltip names the procedures it passed
@@ -171,6 +180,15 @@ That is arguably right: one failure, many routes in. But two parse errors
 with the same message at the same position in different texts are also one
 object. See open questions.
 
+**Drawing bindings in the graph makes "which links did this binding reach?"
+a question you can see the answer to.** `main · step` has no edge to
+`main/f`'s or `main/g`'s own text. Its arrows land on their linked terms,
+dashed, because both cells use `step` only through `inc`. That is the
+transitive reduced context, drawn. Pinning `step` and then editing `lib/one`
+leaves the pin's arrow on the old `1`. The old term does not fade: `main/g`'s
+linked term still refers to it, so it is live. "Pinned" visibly means "still
+holding the old object", not "showing a ghost".
+
 **Seven levels do not fit on one screen, so which levels are shown is a
 view setting.** Hiding a level must not hide the chain through it, hence the
 pass-through edges. The tree levels are the natural ones to hide once their
@@ -228,6 +246,10 @@ it never re-ran anything.
   not a loss.
 - The named, erased, linked and value levels still print as source-like
   terms, not as trees.
+- Binding nodes are keyed by (canvas, name), not hashed: a binding is an
+  editing-layer declaration. The hashed counterpart is the context a link
+  resolved it into. The gap between the bindings and linked columns is narrow
+  and busy; arrowheads keep edge direction readable.
 - The slow "evaluate the named AST" path the note floated was not built.
 - Linking reads the named AST, not the erased one. So the erased level is
   visible but no downstream arrow uses it.
@@ -278,7 +300,9 @@ Five cases check which cells re-run. Driven in headless Chrome over CDP:
   freed), and removing a context entry (the cells that needed it go open; the
   canvas is flagged);
 - the fade delay, over real time: dashed but opaque at 1 s, faded by 7.5 s
-  with a 5 s delay.
+  with a 5 s delay;
+- binding nodes and edges: 6 bindings, 13 use edges (4 via a dependency),
+  selecting from the context list, pin then edit the source.
 
 The fade delay was broken until this was driven: it was set as a CSS custom
 property, which vdom's style attribute silently drops, so stale nodes faded

@@ -42,6 +42,13 @@ entries are struck through in place with a date, not deleted.
   binding a name differently. It is a context that applies to the cells inside
   the region, so it needs cells with positions first.
 
+- **Should a binding be a store object?** Today it is a declaration keyed by
+  `(canvas, name)`, and only the resolved context is hashed. A hashed binding
+  would be `(name, entry)`, so two canvases binding `step` to the same live
+  cell would share one. Is that the identity we want? It would also make a
+  binding's history (pinned, then re-pointed, then removed) a sequence of
+  objects, like a cell's text history.
+
 ## Levels and identity
 
 - **Should a failure's identity include its input?** Today it is

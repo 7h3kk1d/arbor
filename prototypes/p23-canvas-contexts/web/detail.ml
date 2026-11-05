@@ -31,9 +31,81 @@ let edge_row ~inject ~(dir : [ `In | `Out ]) (e : Store.edge) =
        ])
 ;;
 
+(* A selected binding: its declaration, what it resolves to, and every link
+   in its canvas that used it. *)
+let binding_body ~inject (m : Model.t) (b : Model.binding) =
+  let decl =
+    match b.entry with
+    | Workspace.Cell (c, k) ->
+      "live: whatever " ^ Workspace.cell_title m.ws c k ^ " links to now"
+    | Pinned h -> "pinned: exactly #" ^ short h
+    | Rename y -> "rename: leave it free, as ?" ^ y
+  in
+  let target =
+    match b.target with
+    | Some h ->
+      [ div
+          "erow"
+          [ span "eproc" "resolves to"
+          ; hash_chip ~inject h
+          ; span "esum" (truncate 34 (show_hash h))
+          ]
+      ]
+    | None ->
+      [ div
+          "note"
+          [ text
+              (match b.entry with
+               | Workspace.Rename _ -> "a rename resolves to no term"
+               | _ -> "does not resolve: the cell does not link")
+          ]
+      ]
+  in
+  let use_row (cell, h, (u : Model.use)) =
+    div
+      "erow"
+      [ span "eproc" (b.canvas ^ "/" ^ cell)
+      ; span
+          (match u with
+           | Direct -> "earr"
+           | Transitive -> "earr"
+           | Unresolved _ -> "earr bad")
+          (match u with
+           | Direct -> "uses it"
+           | Transitive -> "uses it via a dependency"
+           | Unresolved why -> "needs it: " ^ why)
+      ; hash_chip ~inject h
+      ]
+  in
+  [ div
+      "dhead"
+      [ span "lvlname lvl7" "binding"
+      ; Vdom.Node.button
+          ~attrs:[ cls "mini"; Vdom.Attr.on_click (fun _ -> inject (Model.Select None)) ]
+          [ text "×" ]
+      ]
+  ; Vdom.Node.pre [ text (b.canvas ^ " :  " ^ b.name ^ "  ↦  " ^ decl) ]
+  ]
+  @ target
+  @ [ Vdom.Node.h3 [ text (sprintf "used by (%d)" (List.length b.uses)) ] ]
+  @ List.map b.uses ~f:use_row
+  @ [ div
+        "note"
+        [ text
+            "A binding is a declaration, not a store object, so it has no hash. \
+             What gets hashed is the context a link resolved it into: see the \
+             full / direct / transitive chips under each cell."
+        ]
+    ]
+;;
+
 let view ~inject (m : Model.t) =
   let body =
     match m.selected with
+    | Some key when Model.is_binding_key key ->
+      (match Model.binding_of m key with
+       | Some b -> binding_body ~inject m b
+       | None -> [ div "note" [ text "This binding has been removed." ] ])
     | None ->
       [ div
           "note"

@@ -9,6 +9,12 @@
    dotted edge from the nearest shown node before it to each shown node after
    it ("via strip, desugar" in its tooltip), so the chain still reads.
 
+   Bindings are nodes too, in their own column just before linked. A binding
+   has an edge in from the term it resolves to (a live cell's current linked
+   term, or a pinned hash) and an edge out to every link that used it: solid
+   when the cell's own text names it, dashed when only a dependency does, red
+   when the cell needed it and it did not resolve.
+
    A node no current chain touches is "stale": drawn dashed at once, and faded
    by CSS after the configured delay. Fading is a CSS transition on a keyed
    element, so it needs no timer here. *)
@@ -34,11 +40,20 @@ type edge_kind =
   | Derivation of Store.edge
   | Via of string list (* procs along a path through hidden layers *)
   | Ref
+  | Bind_target of Model.binding (* resolved term -> binding *)
+  | Bind_use of Model.binding * Model.use (* binding -> a link that used it *)
 
 let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
   let y1 = y_of p1.row + (node_h / 2) in
   let y2 = y_of p2.row + (node_h / 2) in
-  if p1.col = p2.col
+  if x_of p1.col > x_of p2.col
+  then (
+    (* leftwards (a resolved term into its binding): left side to right side *)
+    let x1 = x_of p1.col in
+    let x2 = x_of p2.col + node_w in
+    let dx = (x1 - x2) / 2 in
+    sprintf "M %d %d C %d %d, %d %d, %d %d" x1 y1 (x1 - dx) y1 (x2 + dx) y2 x2 y2)
+  else if p1.col = p2.col
   then (
     (* same column: an arc out to the right *)
     let x = x_of p1.col + node_w in
@@ -60,11 +75,30 @@ let path_between ~x_of (p1 : Model.placed) (p2 : Model.placed) =
 let fade_delay (m : Model.t) = Int.to_string m.fade ^ "s"
 
 let view ~inject (m : Model.t) =
-  let live = Model.live_set m.chains in
+  let live = Model.live_set m in
+  (* highlighted: the focused cell's chain and the bindings it used; and a
+     selected binding with its target and the links that used it *)
   let focus_set =
-    match Option.bind m.focus ~f:(Model.chain_of m) with
-    | Some ch -> String.Set.of_list (Model.chain_nodes ch)
-    | None -> String.Set.empty
+    let chain_part =
+      match Option.bind m.focus ~f:(Model.chain_of m) with
+      | Some ch ->
+        let used =
+          List.filter_map m.bindings ~f:(fun b ->
+            if String.equal b.canvas ch.canvas_id
+               && List.exists b.uses ~f:(fun (k, _, _) -> String.equal k ch.cell_id)
+            then Some b.key
+            else None)
+        in
+        Model.chain_nodes ch @ used
+      | None -> []
+    in
+    let selected_part =
+      match Option.bind m.selected ~f:(Model.binding_of m) with
+      | Some b ->
+        (b.key :: Option.to_list b.target) @ List.map b.uses ~f:(fun (_, h, _) -> h)
+      | None -> []
+    in
+    String.Set.of_list (chain_part @ selected_part)
   in
   let visible h =
     match m.scope with
@@ -75,9 +109,7 @@ let view ~inject (m : Model.t) =
   let in_scope = Map.filter_keys m.seen ~f:visible in
   let nodes = Map.filter_keys in_scope ~f:(Model.hash_shown m) in
   (* shown columns close up: a column's x is its rank among the shown ones *)
-  let shown_cols =
-    List.filter (List.init (Array.length Model.columns) ~f:Fn.id) ~f:(Model.layer_shown m)
-  in
+  let shown_cols = List.filter Model.display_order ~f:(Model.layer_shown m) in
   let x_of col =
     let rank =
       Option.value
@@ -128,7 +160,24 @@ let view ~inject (m : Model.t) =
           if Map.mem nodes r then (r, h, Ref) :: acc else acc)
       | _ -> acc)
   in
-  let edges = deriv @ refs in
+  let binding_edges =
+    List.concat_map m.bindings ~f:(fun b ->
+      if not (Map.mem nodes b.key)
+      then []
+      else (
+        let target =
+          match b.target with
+          | Some h when Map.mem nodes h -> [ h, b.key, Bind_target b ]
+          | _ -> []
+        in
+        let uses =
+          List.filter_map b.uses ~f:(fun (_, h, u) ->
+            if Map.mem nodes h then Some (b.key, h, Bind_use (b, u)) else None)
+          |> List.dedup_and_sort ~compare:(fun (_, h1, _) (_, h2, _) -> String.compare h1 h2)
+        in
+        target @ uses))
+  in
+  let edges = deriv @ refs @ binding_edges in
   let max_row = Map.fold nodes ~init:0 ~f:(fun ~key:_ ~data acc -> Int.max acc data.row) in
   let width = pad_x + (List.length shown_cols * col_w) + 40 in
   let height = y_of (max_row + 1) + 40 in
@@ -148,15 +197,33 @@ let view ~inject (m : Model.t) =
         e.proc ^ ctx, "edge " ^ e.proc
       | Via procs -> "via " ^ String.concat ~sep:", " procs, "edge via"
       | Ref -> "ref", "edge ref"
+      | Bind_target b ->
+        ( (match b.entry with
+           | Workspace.Pinned _ -> b.name ^ " is pinned to this term"
+           | _ -> b.name ^ " resolves to this term")
+        , "edge bind "
+          ^
+          match b.entry with
+          | Workspace.Pinned _ -> "pinned"
+          | _ -> "livebind" )
+      | Bind_use (b, Direct) -> b.name ^ ": used by this link", "edge binduse"
+      | Bind_use (b, Transitive) ->
+        b.name ^ ": used by this link through an open dependency", "edge binduse trans"
+      | Bind_use (b, Unresolved why) -> b.name ^ ": needed here, unresolved: " ^ why, "edge binduse bad"
     in
     let c =
       kcls
       ^ (if is_live then " live" else " stale")
       ^ if is_focus then " focus" else ""
     in
+    let arrow =
+      match kind with
+      | Bind_target _ | Bind_use _ -> [ a "marker-end" "url(#bindarrow)" ]
+      | _ -> []
+    in
     svg
       "path"
-      ([ a "d" (path_between ~x_of p1 p2); a "class" c ]
+      ([ a "d" (path_between ~x_of p1 p2); a "class" c ] @ arrow
        @
        if is_live || m.fade = 0
        then []
@@ -182,7 +249,70 @@ let view ~inject (m : Model.t) =
   in
   (* convergence counts real edges, whether or not the inputs are shown *)
   let in_degree h = List.count all_deriv ~f:(fun e -> String.equal e.output h) in
+  let place_style h (p : Model.placed) =
+    Vdom.Attr.style
+      (Css_gen.concat
+         ([ Css_gen.left (`Px (x_of p.col))
+          ; Css_gen.top (`Px (y_of p.row))
+          ; Css_gen.width (`Px node_w)
+          ]
+          @
+          if Set.mem live h || m.fade = 0
+          then []
+          else [ Css_gen.create ~field:"transition-delay" ~value:(fade_delay m) ]))
+  in
+  (* a binding node: the canvas and name, and what it is bound to *)
+  let binding_view (h, (p : Model.placed)) =
+    let b = Model.binding_of m h in
+    let canvas, name =
+      match b with
+      | Some b -> b.canvas, b.name
+      | None ->
+        (match String.split h ~on:':' with
+         | [ _; c; n ] -> c, n
+         | _ -> "?", h)
+    in
+    let desc, kind =
+      match b with
+      | None -> "removed", "removed"
+      | Some b ->
+        (match b.entry with
+         | Workspace.Cell (c, k) -> "live " ^ Workspace.cell_title m.ws c k, "livebind"
+         | Pinned t -> "pinned #" ^ short t, "pinned"
+         | Rename y -> "rename ?" ^ y, "rename")
+    in
+    let bad =
+      match b with
+      | Some b -> List.exists b.uses ~f:(fun (_, _, u) -> match u with Unresolved _ -> true | _ -> false)
+      | None -> false
+    in
+    let c =
+      String.concat
+        ~sep:" "
+        ([ "node"; "lvl7"; "binding"; kind ]
+         @ (if Set.mem live h then [ "live" ] else [ "stale" ])
+         @ (if Set.mem focus_set h then [ "focus" ] else [])
+         @ (if p.born = m.gen then [ "fresh" ] else [])
+         @ (if bad then [ "failed" ] else [])
+         @
+         match m.selected with
+         | Some s when String.equal s h -> [ "selected" ]
+         | _ -> [])
+    in
+    Vdom.Node.div
+      ~key:h
+      ~attrs:
+        [ cls c
+        ; place_style h p
+        ; Vdom.Attr.title (canvas ^ " binds " ^ name ^ " ↦ " ^ desc)
+        ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some h)))
+        ]
+      [ div "nhead" [ span "nh" canvas ]
+      ; div "nbody" [ text (truncate 14 (name ^ " ↦ " ^ desc)) ]
+      ]
+  in
   let node_view (h, (p : Model.placed)) =
+    if Model.is_binding_key h then binding_view (h, p) else
     let obj = Store.get Model.store h in
     let failed = Store.is_failure Model.store h in
     let summary =
@@ -208,16 +338,7 @@ let view ~inject (m : Model.t) =
       ~key:h
       ~attrs:
         [ cls c
-        ; Vdom.Attr.style
-            (Css_gen.concat
-               ([ Css_gen.left (`Px (x_of p.col))
-                ; Css_gen.top (`Px (y_of p.row))
-                ; Css_gen.width (`Px node_w)
-                ]
-                @
-                if Set.mem live h || m.fade = 0
-                then []
-                else [ Css_gen.create ~field:"transition-delay" ~value:(fade_delay m) ]))
+        ; place_style h p
         ; Vdom.Attr.title summary
         ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some h)))
         ]
@@ -244,8 +365,8 @@ let view ~inject (m : Model.t) =
     div
       "controls layers"
       ([ span "k" "layers" ]
-       @ Array.to_list
-           (Array.mapi Model.columns ~f:(fun i name ->
+       @ List.map Model.display_order ~f:(fun i ->
+              let name = Model.columns.(i) in
               Vdom.Node.button
                 ~attrs:
                   [ cls
@@ -256,7 +377,7 @@ let view ~inject (m : Model.t) =
                       (if Model.layer_shown m i then "hide this level" else "show this level")
                   ; Vdom.Attr.on_click (fun _ -> inject (Model.Toggle_layer i))
                   ]
-                [ text name ])))
+                [ text name ]))
   in
   let controls =
     div
@@ -346,7 +467,22 @@ let view ~inject (m : Model.t) =
          @ [ svg
                "svg"
                [ a "width" (fi width); a "height" (fi height); a "class" "edges" ]
-               (List.map edges ~f:edge_view @ List.map edges ~f:edge_label)
+               (svg
+                  "defs"
+                  []
+                  [ svg
+                      "marker"
+                      [ a "id" "bindarrow"
+                      ; a "viewBox" "0 0 8 8"
+                      ; a "refX" "7"
+                      ; a "refY" "4"
+                      ; a "markerWidth" "6"
+                      ; a "markerHeight" "6"
+                      ; a "orient" "auto-start-reverse"
+                      ]
+                      [ svg "path" [ a "d" "M 0 0 L 8 4 L 0 8 z"; a "class" "arrowhead" ] [] ]
+                  ]
+                :: (List.map edges ~f:edge_view @ List.map edges ~f:edge_label))
            ]
          @ List.map (Map.to_alist nodes) ~f:node_view)
     ]

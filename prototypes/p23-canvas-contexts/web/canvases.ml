@@ -18,8 +18,18 @@ let entry_desc (m : Model.t) (e : Workspace.entry) =
 let context_view ~inject (m : Model.t) (cv : Workspace.canvas) =
   let rows =
     List.map cv.context ~f:(fun (name, e) ->
-      div
-        "ctxrow"
+      let key = Model.binding_key cv.id name in
+      let selected =
+        match m.selected with
+        | Some s -> String.equal s key
+        | None -> false
+      in
+      Vdom.Node.div
+        ~attrs:
+          [ cls (if selected then "ctxrow selected" else "ctxrow")
+          ; Vdom.Attr.title "show this binding in the graph"
+          ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (Some key)))
+          ]
         [ span "ctxname" name
         ; span "ctxarrow" "↦"
         ; span
