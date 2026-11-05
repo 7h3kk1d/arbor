@@ -203,7 +203,7 @@ textarea.src {
 
 svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 
-.edge { fill: none; stroke: #3a4256; stroke-width: 1.2; transition: stroke-opacity 1.5s linear; }
+.edge { fill: none; stroke: #3a4256; stroke-width: 1.2; transition: stroke-opacity 1.5s linear, d .45s ease; }
 .edge.live { stroke: #56607a; }
 .edge.focus { stroke: var(--l5); stroke-width: 1.8; }
 .edge.via { stroke-dasharray: 1 3; stroke-linecap: round; }
@@ -222,7 +222,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
   background: var(--panel2);
   cursor: pointer;
   overflow: hidden;
-  transition: opacity 1.5s linear, box-shadow .3s;
+  transition: opacity 1.5s linear, box-shadow .3s, left .45s ease, top .45s ease;
 }
 .node .nhead { display: flex; justify-content: space-between; font-size: 10.5px; }
 .node .nbody { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -374,3 +374,6 @@ textarea.esrc {
 .node.behind:hover .nbody { visibility: visible; }
 .node.deep { display: none; }
 .edge.occupant { stroke: var(--l0); stroke-width: 1.4; }
+
+/* moves are animated: relayouts glide rather than jump */
+.editor, .canvashdr, .band, .addcanvas { transition: top .45s ease; }

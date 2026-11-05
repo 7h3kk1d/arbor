@@ -15,6 +15,9 @@ let engine = Workspace.create store
 type layout =
   | Aligned (* a new node sits level with its upstream node when it can *)
   | Packed (* a new node takes the first free row in its column *)
+  | Layered
+      (* aligned placement, then rows reordered within each column to cut
+         edge crossings; see [layered] *)
 [@@deriving sexp, equal]
 
 type scope =
@@ -338,7 +341,7 @@ let place ~layout ~gen ~(lanes : lanes) ~(live : String.Set.t) (seen : placed St
          | Some col ->
            let from =
              match layout with
-             | Aligned -> !prev
+             | Aligned | Layered -> !prev
              | Packed -> lane
            in
            let row = slot col from in
@@ -367,7 +370,7 @@ let place_bindings ~layout ~gen seen bindings =
       let anchor =
         match layout with
         | Packed -> 0
-        | Aligned ->
+        | Aligned | Layered ->
           let first_use = List.find_map b.uses ~f:(fun (_, h, _) -> row_of h) in
           Option.value
             (Option.first_some first_use (Option.bind b.target ~f:row_of))
@@ -378,6 +381,137 @@ let place_bindings ~layout ~gen seen bindings =
       in
       let rec free r = if taken r then free (r + 1) else r in
       Map.set seen ~key:b.key ~data:{ col = bindings_col; row = free anchor; born = gen; behind = 0 }))
+;;
+
+(* ---- the layered scheme ---------------------------------------------------
+
+   Columns stay levels; only the order of rows within a column changes. A
+   stack (a slot's front node and the versions shunted behind it) moves as one.
+
+   Each node is pulled towards the mean row of its neighbours:
+   - a text node towards the lanes of the cells holding it;
+   - a binding towards the lanes of the cells that used it;
+   - anything else towards its neighbours in earlier columns (on a forward
+     sweep) or later ones (on a backward sweep).
+   Three sweeps -- forward, backward, forward -- is the usual barycentre
+   heuristic for reducing crossings in a layered drawing.
+
+   Stability: a pull smaller than 0.75 of a row is ignored, and a node with
+   nothing to pull it stays where it was. Rows within a column are then
+   assigned in pull order, each at its wanted row or just below the previous
+   one. Existing nodes therefore move only when the order around them has to
+   change, and the moves are animated. *)
+
+let rank_of_col col =
+  Option.value_map
+    (List.findi display_order ~f:(fun _ c -> c = col))
+    ~default:99
+    ~f:fst
+;;
+
+let layered ~(lanes : lanes) ~(chains : Workspace.chain list) ~(bindings : binding list) seen =
+  (* stacks: one representative per slot, the member nearest the front *)
+  let slots =
+    Map.fold seen ~init:Map.Poly.empty ~f:(fun ~key ~data acc ->
+      Map.add_multi acc ~key:(data.col, data.row) ~data:(key, data.behind))
+  in
+  let rep_of = Hashtbl.create (module String) in
+  let reps =
+    Map.fold slots ~init:[] ~f:(fun ~key:(col, row) ~data:members acc ->
+      let rep, _ =
+        List.min_elt members ~compare:(fun (_, a) (_, b) -> Int.compare a b)
+        |> Option.value_exn
+      in
+      List.iter members ~f:(fun (k, _) -> Hashtbl.set rep_of ~key:k ~data:rep);
+      (rep, col, row) :: acc)
+  in
+  let row = Hashtbl.create (module String) in
+  let col_of = Hashtbl.create (module String) in
+  List.iter reps ~f:(fun (r, c, rw) ->
+    Hashtbl.set row ~key:r ~data:rw;
+    Hashtbl.set col_of ~key:r ~data:c);
+  (* fixed anchors: lanes *)
+  let anchors = Hashtbl.create (module String) in
+  let anchor k r = Hashtbl.add_multi anchors ~key:k ~data:r in
+  List.iter chains ~f:(fun ch ->
+    match Hashtbl.find rep_of ch.text with
+    | Some r -> anchor r (lane_row lanes (ch.canvas_id, ch.cell_id))
+    | None -> ());
+  List.iter bindings ~f:(fun b ->
+    List.iter b.uses ~f:(fun (cell, _, _) -> anchor b.key (lane_row lanes (b.canvas, cell))));
+  (* neighbours between representatives in different columns *)
+  let preds = Hashtbl.create (module String) in
+  let succs = Hashtbl.create (module String) in
+  let link i o =
+    match Hashtbl.find rep_of i, Hashtbl.find rep_of o with
+    | Some ri, Some ro when not (String.equal ri ro) ->
+      let ci = Hashtbl.find_exn col_of ri in
+      let co = Hashtbl.find_exn col_of ro in
+      if rank_of_col ci < rank_of_col co
+      then (
+        Hashtbl.add_multi preds ~key:ro ~data:ri;
+        Hashtbl.add_multi succs ~key:ri ~data:ro)
+      else if rank_of_col ci > rank_of_col co
+      then (
+        Hashtbl.add_multi preds ~key:ri ~data:ro;
+        Hashtbl.add_multi succs ~key:ro ~data:ri)
+    | _ -> ()
+  in
+  List.iter store.edges ~f:(fun (e : Store.edge) -> link e.input e.output);
+  List.iter bindings ~f:(fun b ->
+    List.iter b.uses ~f:(fun (_, h, _) -> link b.key h);
+    Option.iter b.follows ~f:(fun t -> link t b.key));
+  let mean l = List.sum (module Float) l ~f:Float.of_int /. Float.of_int (List.length l) in
+  let cols = List.filter display_order ~f:(fun c -> c <> canvas_col) in
+  let sweep ~forward =
+    List.iter
+      (if forward then cols else List.rev cols)
+      ~f:(fun c ->
+        let members = List.filter reps ~f:(fun (_, col, _) -> col = c) in
+        let wanted (r, _, _) =
+          let cur = Float.of_int (Hashtbl.find_exn row r) in
+          let pulls =
+            match Hashtbl.find anchors r with
+            | Some rows -> rows
+            | None ->
+              let ns =
+                Option.value
+                  ~default:[]
+                  (Hashtbl.find (if forward then preds else succs) r)
+              in
+              List.filter_map ns ~f:(Hashtbl.find row)
+          in
+          match pulls with
+          | [] -> cur
+          | rows ->
+            let target = mean rows in
+            if Float.( < ) (Float.abs (target -. cur)) 0.75 then cur else target
+        in
+        let ordered =
+          List.map members ~f:(fun m -> m, wanted m)
+          |> List.sort ~compare:(fun ((ra, _, _), wa) ((rb, _, _), wb) ->
+            match Float.compare wa wb with
+            | 0 ->
+              (match Int.compare (Hashtbl.find_exn row ra) (Hashtbl.find_exn row rb) with
+               | 0 -> String.compare ra rb
+               | n -> n)
+            | n -> n)
+        in
+        ignore
+          (List.fold ordered ~init:(-1) ~f:(fun last ((r, _, _), w) ->
+             let rw = Int.max (Float.iround_nearest_exn w) (last + 1) in
+             let rw = Int.max rw 0 in
+             Hashtbl.set row ~key:r ~data:rw;
+             rw)))
+  in
+  sweep ~forward:true;
+  sweep ~forward:false;
+  sweep ~forward:true;
+  (* every member of a stack follows its representative *)
+  Map.mapi seen ~f:(fun ~key ~data ->
+    match Hashtbl.find rep_of key with
+    | Some r -> { data with row = Hashtbl.find_exn row r }
+    | None -> data)
 ;;
 
 let recompute m =
@@ -394,6 +528,11 @@ let recompute m =
   let live = live_set { m with chains; bindings } in
   let seen = place ~layout:m.layout ~gen ~lanes ~live seen ran_chains in
   let seen = place_bindings ~layout:m.layout ~gen seen bindings in
+  let seen =
+    match m.layout with
+    | Layered -> layered ~lanes ~chains ~bindings seen
+    | Aligned | Packed -> seen
+  in
   { m with chains; ran; gave_up = engine.gave_up; bindings; seen; gen; lane_rows = new_rows }
 ;;
 
@@ -660,7 +799,7 @@ let apply_action m (a : action) =
     in
     recompute m'
   | Set_fade n -> { m with fade = Int.max 0 n }
-  | Set_layout l -> { m with layout = l }
+  | Set_layout l -> recompute { m with layout = l }
   | Set_scope s -> { m with scope = s }
   | Toggle_layer c ->
     { m with
@@ -694,7 +833,7 @@ let initial =
     ; stale_since = String.Map.empty
     ; trail = []
     ; fade = 12
-    ; layout = Aligned
+    ; layout = Layered
     ; scope = Session
     ; hidden = [ 1 ] (* the lossless cst converges nothing; one click away *)
     ; drafts = []

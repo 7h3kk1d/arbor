@@ -280,14 +280,28 @@ let view ~inject (m : Model.t) =
       | Bind_target _ | Bind_use _ -> [ a "marker-end" "url(#bindarrow)" ]
       | _ -> []
     in
-    svg
+    (* The path is given as the CSS [d] property too, so that when a node
+       glides to a new row its edges morph with it. Keyed, so an edge's
+       element follows the edge rather than its index in the list. The fade
+       delay applies to stroke-opacity only, not to the morph. *)
+    let d = path_between ~x_of p1 p2 in
+    let delay = if is_live || m.fade = 0 then "0s" else fade_delay m in
+    Vdom.Node.create_svg
       "path"
-      ([ a "d" (path_between ~x_of p1 p2); a "class" c ] @ arrow
-       @
-       if is_live || m.fade = 0
-       then []
-       else [ a "style" ("transition-delay: " ^ fade_delay m) ])
+      ~key:(i ^ ">" ^ o)
+      ~attrs:
+        ([ a "d" d
+         ; a "class" c
+         ; a "style" (sprintf "d: path(\"%s\"); transition-delay: %s, 0s" d delay)
+         ]
+         @ arrow)
       [ svg "title" [] [ text label ] ]
+  in
+  (* oldest edges first, so new ones are appended (see the note on nodes) *)
+  let born k = Option.value_map (Map.find nodes k) ~default:0 ~f:(fun p -> p.born) in
+  let edges =
+    List.stable_sort edges ~compare:(fun (i1, o1, _) (i2, o2, _) ->
+      Int.compare (Int.max (born i1) (born o1)) (Int.max (born i2) (born o2)))
   in
   (* On the focused chain only, label link/instantiate edges with the reduced
      context they ran under, just left of the node they produced. *)
@@ -325,7 +339,12 @@ let view ~inject (m : Model.t) =
           @
           if Set.mem live h || m.fade = 0
           then []
-          else [ Css_gen.create ~field:"transition-delay" ~value:(fade_delay m) ]))
+          else
+            (* opacity waits for the fade; box-shadow, left and top do not *)
+            [ Css_gen.create
+                ~field:"transition-delay"
+                ~value:(fade_delay m ^ ", 0s, 0s, 0s")
+            ]))
   in
   (* a binding node: the canvas and name, and what it is bound to *)
   let binding_view (h, (p : Model.placed)) =
@@ -630,9 +649,19 @@ let view ~inject (m : Model.t) =
       ; Vdom.Node.select
           ~attrs:
             [ Vdom.Attr.on_change (fun _ v ->
-                inject (Model.Set_layout (if String.equal v "packed" then Packed else Aligned)))
+                inject
+                  (Model.Set_layout
+                     (match v with
+                      | "packed" -> Packed
+                      | "aligned" -> Aligned
+                      | _ -> Layered)))
             ]
           [ Vdom.Node.option
+              ~attrs:
+                ([ a "value" "layered" ]
+                 @ if Model.equal_layout m.layout Layered then [ Vdom.Attr.selected ] else [])
+              [ text "layered: fewer crossings" ]
+          ; Vdom.Node.option
               ~attrs:
                 ([ a "value" "aligned" ]
                  @ if Model.equal_layout m.layout Aligned then [ Vdom.Attr.selected ] else [])

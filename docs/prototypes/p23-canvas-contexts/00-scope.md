@@ -113,7 +113,15 @@ Placement and display rules:
 
 - A node is placed the first time it appears, level with its cell's lane.
   It moves only when lanes move (see Findings), never while you type.
-- Placement policy is a setting: *aligned with upstream* or *packed*.
+- Layout is a scheme, chosen in the controls. *Aligned* puts a new node level
+  with its upstream node, *packed* puts it in its cell's lane. *Layered*, the
+  default, places like aligned and then reorders rows within each column to
+  cut edge crossings. Each node is pulled towards the mean row of its
+  neighbours (text towards its cells' lanes, a binding towards its users'
+  lanes), over three barycentre sweeps: forward, backward, forward. A pull of
+  under 0.75 of a row is ignored, and a stack moves as one.
+- Moves are animated: nodes glide (CSS `left`/`top`) and edges morph with them
+  (CSS `d: path(...)`), so a relayout reads as motion, not a jump.
 - Scope is a setting: *everything seen this session* or *live chains only*.
 - A node no chain touches turns dashed at once and fades after a configurable
   delay (CSS transition). Once faded it is forgotten: dropped from the canvas
@@ -253,6 +261,17 @@ keeps focus and cursor across re-renders. The trail is how "the old one gets
 shunted aside" shows up. Earlier text objects are not deleted or overwritten:
 they are the cell's previous occupants.
 
+**A layered layout halves the crossings, at the cost of nodes moving.** With
+the same crossing count (pairs of edges spanning the same columns whose ends
+swap order), the seed has 17 crossings under aligned placement and 9 under
+layered. After one edit to `main/a` it is 30 against 12. A keystroke moves 2
+existing nodes instead of 1, and both moves are animated. Bindings benefit
+most: pulled towards the lanes of the cells that used them, they sit beside
+those cells and their edges are short. The barycentre rule is also honest
+about sharing in a way slots were not: `inc 10`'s text, shared by `main/g`
+and `alt/g`, settles between the two bands. That leaves a visible gap in
+`main/g`'s lane.
+
 **Seven levels do not fit on one screen, so which levels are shown is a
 view setting.** Hiding a level must not hide the chain through it, hence the
 pass-through edges. The tree levels are the natural ones to hide once their
@@ -321,6 +340,9 @@ it never re-ran anything.
   is a text node, and usually a failure node, in session scope.
 - Canvases are fixed bands stacked vertically, not freely positioned regions
   you can drag. No region overrides (the note's extension).
+- The layered scheme reorders rows but never compacts them. Shared nodes
+  settle between their users' lanes, which can leave gaps, and long-lived
+  sessions still get tall.
 - Stacks show at most four versions; older shunted nodes are hidden but stay
   in the session until *forget stale*.
 - Editors are one lane high and grow over the lanes below only while focused.

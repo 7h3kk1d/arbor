@@ -98,6 +98,11 @@ entries are struck through in place with a date, not deleted.
   structurally. A "settled for n ms" rule before a node is placed may be
   better.
 
+- **Ghosts for shared nodes.** A node used by distant lanes is either far
+  from some of its users (slot placement) or between all of them (layered).
+  A small proxy in each user's lane, tethered to the real node, would keep
+  lanes intact and convergence visible.
+
 - **Column-per-level is one projection of the store.** Provenance by cell (a
   row per cell) and by object (a node's in/out neighbourhood) are the obvious
   others. Placement is already a policy in `Model.place`, so they are cheap to
