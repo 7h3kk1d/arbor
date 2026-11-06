@@ -1,0 +1,4 @@
+(library
+ (name p24_substrate)
+ (public_name p24_swarm_records.substrate)
+ (libraries digestif.ocaml))
