@@ -163,4 +163,21 @@ cd prototypes/p24-swarm-records
 eval $(opam env --switch=. --set-switch)
 dune build && dune test            # 19 cases
 dune exec harness/swarm.exe -- 60 7
+dune exec demo/demo.exe -- --pause # narrated walkthrough; Enter between scenes
 ```
+
+The demo plays the design note's worked example as eight scenes, printing
+every record as it is written:
+
+1. two libraries with two meanings of `step`;
+2. a collision instead of silent unification;
+3. a concurrent settle;
+4. drafts that never reach followers;
+5. identical concurrent decisions;
+6. divergence, with speculation;
+7. resolution;
+8. every actor's log.
+
+It also shows something the design note did not plan for: A's `inc` and B's
+`tick` (`\x. step x`, `\s. step s`) publish the same linked hash. Content
+addressing alone cannot tell the two apart; scope can.
