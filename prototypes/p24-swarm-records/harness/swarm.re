@@ -1,13 +1,13 @@
 /* A scripted swarm over one store.
  *
- * Three producer agents each own a library canvas with a function open in
+ * Three producer agents each own a library namespace with a function open in
  * `step`, and each means something different by `step`:
  *
  *   A  lib  inc   = \x. x + step      step is a number to add
  *   B  sim  tick  = \s. step s        step is a state transition
  *   C  geo  scale = \x. x * step      step is a factor
  *
- * Two consumer agents, D and E, share canvas `app` and use all three. They
+ * Two consumer agents, D and E, share namespace `app` and use all three. They
  * start by binding `step` by name once, which p23 would have used to fill all
  * three requirements. Every round, each agent acts once, on what it saw at
  * the start of the round, so writes within a round are concurrent:
@@ -33,15 +33,15 @@ let chance = p => Random.State.float(rng, 1.0) < p;
 
 let w = World.create();
 
-let own = (canvas, actor): World.view => {canvas, logs: [actor]};
-let app: World.view = {canvas: "app", logs: ["D", "E"]};
+let own = (namespace, actor): World.view => {namespace, logs: [actor]};
+let app: World.view = {namespace: "app", logs: ["D", "E"]};
 
 type producer = {
   actor,
   view: World.view,
-  cell,
+  definition,
   variants: list(string),
-  constant: cell,
+  constant: definition,
   constant_text: string,
 };
 
@@ -49,7 +49,7 @@ let producers = [
   {
     actor: "A",
     view: own("lib", "A"),
-    cell: World.mint("A", "inc"),
+    definition: World.mint("A", "inc"),
     variants: ["\\x. x + step", "\\y. y + step", "\\x. step + x", "\\x. (x + step"],
     constant: World.mint("A", "one"),
     constant_text: "1",
@@ -57,7 +57,7 @@ let producers = [
   {
     actor: "B",
     view: own("sim", "B"),
-    cell: World.mint("B", "tick"),
+    definition: World.mint("B", "tick"),
     variants: ["\\s. step s", "\\t. step t", "\\s. step (step s)", "\\s. step s)"],
     constant: World.mint("B", "double"),
     constant_text: "\\s. s * 2",
@@ -65,7 +65,7 @@ let producers = [
   {
     actor: "C",
     view: own("geo", "C"),
-    cell: World.mint("C", "scale"),
+    definition: World.mint("C", "scale"),
     variants: ["\\x. x * step", "\\y. y * step", "\\x. step * x", "\\x. x *"],
     constant: World.mint("C", "two"),
     constant_text: "2",
@@ -73,7 +73,7 @@ let producers = [
 ];
 
 let consumers = ["D", "E"];
-let app_cells = [
+let app_definitions = [
   (World.mint("D", "p"), "tick (inc 1)"),
   (World.mint("D", "q"), "scale (inc 2)"),
   (World.mint("E", "r"), "tick (scale 3)"),
@@ -86,10 +86,10 @@ let every_write: ref(list((actor, Hash.t))) = ref([]);
 let concurrent_groups = ref(0); /* keys written by two or more actors in one round */
 let concurrent_identical = ref(0); /* ... all writing the same record */
 let lww_lost = ref(0); /* writes last-writer-wins would have dropped silently */
-let divergent_seen = ref(0); /* (cell, key) divergences seen in app, per round */
+let divergent_seen = ref(0); /* (definition, key) divergences seen in app, per round */
 let divergent_alike = ref(0); /* binding keys with several heads that resolved alike */
 let refused_links = ref(0);
-let collisions_seen = ref(0); /* (cell, name) collisions seen in app, per round */
+let collisions_seen = ref(0); /* (definition, name) collisions seen in app, per round */
 let p23_would_unify = ref(0); /* ... where a by-name binding existed */
 let publishes = ref(0);
 let publishes_unchanged = ref(0); /* same linked hash as the previous publish */
@@ -108,32 +108,32 @@ let () = {
     p => {
       List.iter(
         ((c, src)) => {
-          ignore(World.write(w, ~actor=p.actor, ~sees=all(), ~view=p.view, Place(c, p.view.canvas)));
+          ignore(World.write(w, ~actor=p.actor, ~sees=all(), ~view=p.view, Home(c, p.view.namespace)));
           ignore(World.point(w, ~actor=p.actor, ~sees=all(), ~view=p.view, c, src));
           ignore(World.publish(w, ~sees=all(), ~view=p.view, c));
         },
-        [(p.cell, List.hd(p.variants)), (p.constant, p.constant_text)],
+        [(p.definition, List.hd(p.variants)), (p.constant, p.constant_text)],
       );
     },
     producers,
   );
   List.iter(
     ((c, src)) => {
-      ignore(World.write(w, ~actor=c.owner, ~sees=all(), ~view=app, Place(c, "app")));
+      ignore(World.write(w, ~actor=c.owner, ~sees=all(), ~view=app, Home(c, "app")));
       ignore(World.point(w, ~actor=c.owner, ~sees=all(), ~view=app, c, src));
     },
-    app_cells,
+    app_definitions,
   );
   let bind = (name, e) =>
     ignore(World.write(w, ~actor="D", ~sees=all(), ~view=app, Bind("app", [name], e)));
-  List.iter(p => bind(p.cell.name, Published(p.cell)), producers);
+  List.iter(p => bind(p.definition.name, Published(p.definition)), producers);
   /* the by-name binding p23 would have used for every step */
   bind("step", Published(List.hd(producers).constant));
 };
 
 /* ---- one round ---------------------------------------------------------- */
 
-let last_publish: Hashtbl.t(cell, Hash.t) = Hashtbl.create(8);
+let last_publish: Hashtbl.t(definition, Hash.t) = Hashtbl.create(8);
 
 type write = {
   actor,
@@ -159,17 +159,17 @@ let round = () => {
           incr(drafts_broken);
         };
         let th = Pipeline.text(w.st, src);
-        write(~actor=p.actor, ~view=p.view, Point(p.cell, th));
+        write(~actor=p.actor, ~view=p.view, Point(p.definition, th));
       } else {
-        let ch = World.run(w, sees, p.view, p.cell);
+        let ch = World.run(w, sees, p.view, p.definition);
         switch (World.linked_of(ch), ch.text) {
         | (Some(lh), Some(th)) =>
           incr(publishes);
-          if (Hashtbl.find_opt(last_publish, p.cell) == Some(lh)) {
+          if (Hashtbl.find_opt(last_publish, p.definition) == Some(lh)) {
             incr(publishes_unchanged);
           };
-          Hashtbl.replace(last_publish, p.cell, lh);
-          write(~actor=p.actor, ~view=p.view, Publish(p.cell, lh, th));
+          Hashtbl.replace(last_publish, p.definition, lh);
+          write(~actor=p.actor, ~view=p.view, Publish(p.definition, lh, th));
         | _ => ()
         };
       },
@@ -221,7 +221,7 @@ let round = () => {
            path; they need not pick the same provider */
         let (r: World.requirement) = List.hd(collided);
         let provider =
-          switch (List.find_opt(p => p.view.canvas == r.scope, producers)) {
+          switch (List.find_opt(p => p.view.namespace == r.scope, producers)) {
           | Some(p) => chance(0.6) ? p : pick(producers)
           | None => pick(producers)
           };
@@ -244,11 +244,11 @@ let round = () => {
         /* flip one dependency between following and pinning */
         let p = pick(producers);
         let e =
-          switch (Hashtbl.find_opt(last_publish, p.cell)) {
+          switch (Hashtbl.find_opt(last_publish, p.definition)) {
           | Some(lh) when chance(0.5) => Pinned(lh)
-          | _ => Published(p.cell)
+          | _ => Published(p.definition)
           };
-        write(~actor, ~view=app, Bind("app", [p.cell.name], e));
+        write(~actor, ~view=app, Bind("app", [p.definition.name], e));
       };
     },
     consumers,
@@ -325,7 +325,7 @@ let () = {
     round();
   };
   let pr = (label, v) => Printf.printf("  %-58s %6d\n", label, v);
-  Printf.printf("p24 swarm: %d rounds, seed %d, 3 producers, 2 consumers sharing one canvas\n\n", rounds, seed);
+  Printf.printf("p24 swarm: %d rounds, seed %d, 3 producers, 2 consumers sharing one namespace\n\n", rounds, seed);
   print_endline("writes");
   pr("records written", records_written^);
   pr("keys written by two actors in one round", concurrent_groups^);
@@ -351,7 +351,7 @@ let () = {
     );
   pr("writes lost by the records model (checked)", List.length(lost));
   print_endline("\ndivergence (app, as seen at the start of each round)");
-  pr("divergent bindings seen by a cell", divergent_seen^);
+  pr("divergent bindings seen by a definition", divergent_seen^);
   pr("links refused for divergence", refused_links^);
   pr("binding keys with several heads that resolved alike", divergent_alike^);
   pr("divergences resolved by an agent", resolved_by_agents^);
@@ -363,7 +363,7 @@ let () = {
   pr("  ... with an unchanged linked hash (no downstream change)", publishes_unchanged^);
   pr("unparseable drafts (publish needs a link, so none published)", drafts_broken^);
   print_endline("\nshared work");
-  pr("cell chains computed by consumers", eval_lookups^);
+  pr("definition chains computed by consumers", eval_lookups^);
   pr("store misses, first consumer's pass", eval_misses_first^);
   pr("store misses, second consumer's pass", eval_misses_others^);
   pr("store hits / misses overall", w.st.hits);

@@ -132,7 +132,7 @@ let show_obj_tree =
 /* The contexts an edge was run under. `direct` is the entries for the
    input's own free names. `reduced` is every requirement path the link
    resolved, transitively; it is the memo key. (p23 also recorded the full
-   context a canvas offered. A view resolves lazily and offers nothing beyond
+   context a namespace offered. A view resolves lazily and offers nothing beyond
    what was asked, so there is no full context to record.) */
 type ctx_info = {
   direct: Hash.t,

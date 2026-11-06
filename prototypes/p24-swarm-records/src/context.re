@@ -1,10 +1,10 @@
 /* A linking context: requirement paths to what they link to.
  * Content-addressed.
  *
- * A key is a requirement *path*: `step` for a cell's own free name, and
+ * A key is a requirement *path*: `step` for a definition's own free name, and
  * `inc/step` for the free `step` of whatever the binding `inc` resolved to.
  * The context is the *resolved* form, which is what gets hashed: a binding may
- * follow a cell or a publish, but the context a link saw records the hash it
+ * follow a definition or a publish, but the context a link saw records the hash it
  * got. So the context hash is a fact about one link, not about any record.
  *
  * A target is a linked term (closed or open) or a free name. `Var(y)` is a

@@ -10,14 +10,14 @@ let differ = (msg, a, b) =>
     Alcotest.failf("%s: expected different hashes", msg);
   };
 
-/* An actor's own canvas: reads only its own log. */
-let own = (canvas, actor): World.view => {canvas, logs: [actor]};
+/* An actor's own namespace: reads only its own log. */
+let own = (namespace, actor): World.view => {namespace, logs: [actor]};
 
 let everything = w => World.index(w);
 
-/* Place a new cell with some text, as its owner. */
-let new_cell = (w, v: World.view, c: cell, src) => {
-  ignore(World.write(w, ~actor=c.owner, ~sees=everything(w), ~view=v, Place(c, v.canvas)));
+/* Home a new definition with some text, as its owner. */
+let new_definition = (w, v: World.view, c: definition, src) => {
+  ignore(World.write(w, ~actor=c.owner, ~sees=everything(w), ~view=v, Home(c, v.namespace)));
   ignore(World.point(w, ~actor=c.owner, ~sees=everything(w), ~view=v, c, src));
 };
 
@@ -25,12 +25,12 @@ let edit = (w, ~actor, v, c, src) =>
   ignore(World.point(w, ~actor, ~sees=everything(w), ~view=v, c, src));
 
 let bind = (w, ~actor, v: World.view, path, e) =>
-  World.write(w, ~actor, ~sees=everything(w), ~view=v, Bind(v.canvas, path_of_string(path), e));
+  World.write(w, ~actor, ~sees=everything(w), ~view=v, Bind(v.namespace, path_of_string(path), e));
 
 let publish = (w, v, c) =>
   switch (World.publish(w, ~sees=everything(w), ~view=v, c)) {
   | Some(h) => h
-  | None => Alcotest.failf("%s does not link", show_cell(c))
+  | None => Alcotest.failf("%s does not link", show_definition(c))
   };
 
 let run = (w, v, c) => World.run(w, everything(w), v, c);
@@ -38,7 +38,7 @@ let run = (w, v, c) => World.run(w, everything(w), v, c);
 let value = (w, v, c) => World.show_value(w, run(w, v, c));
 
 let value_is = (w, v, c, expected) =>
-  Alcotest.(check(string))(show_cell(c), expected, value(w, v, c));
+  Alcotest.(check(string))(show_definition(c), expected, value(w, v, c));
 
 let open_names = (w: World.t, ch: World.chain) =>
   switch (World.linked_of(ch)) {
@@ -77,7 +77,7 @@ let test_levels_converge = () => {
 
 let test_identical_decisions_converge = () => {
   let w = World.create();
-  let main = {World.canvas: "main", logs: ["C", "D"]};
+  let main = {World.namespace: "main", logs: ["C", "D"]};
   let r0 = bind(w, ~actor="C", main, "x", Rename("y"));
   let sees = everything(w);
   let a = World.write(w, ~actor="C", ~sees, ~view=main, Bind("main", ["x"], Rename("z")));
@@ -111,12 +111,12 @@ let test_logs_are_single_writer = () => {
   let w = World.create();
   let lib = own("lib", "A");
   let inc = World.mint("A", "inc");
-  new_cell(w, lib, inc, "\\x. x + 1");
+  new_definition(w, lib, inc, "\\x. x + 1");
   let main = own("main", "C");
   ignore(bind(w, ~actor="C", main, "inc", Published(inc)));
-  /* C writing into A's canvas lands in C's log; A's own view of lib does not
+  /* C writing into A's namespace lands in C's log; A's own view of lib does not
      read it */
-  ignore(bind(w, ~actor="C", {canvas: "lib", logs: ["C"]}, "step", Rename("q")));
+  ignore(bind(w, ~actor="C", {namespace: "lib", logs: ["C"]}, "step", Rename("q")));
   let idx = everything(w);
   Alcotest.(check(list(hash)))(
     "A's view of lib has no step binding",
@@ -140,30 +140,30 @@ type example = {
   lib: World.view,
   sim: World.view,
   main: World.view,
-  inc: cell,
-  succ: cell,
-  tick: cell,
-  advance: cell,
-  f: cell,
+  inc: definition,
+  succ: definition,
+  tick: definition,
+  advance: definition,
+  f: definition,
 };
 
 let example = () => {
   let w = World.create();
   let lib = own("lib", "A");
   let sim = own("sim", "B");
-  let main = {World.canvas: "main", logs: ["C", "D"]};
+  let main = {World.namespace: "main", logs: ["C", "D"]};
   let inc = World.mint("A", "inc");
   let succ = World.mint("A", "succ");
   let tick = World.mint("B", "tick");
   let advance = World.mint("B", "advance");
   let f = World.mint("C", "f");
-  new_cell(w, lib, inc, "\\x. step x");
-  new_cell(w, lib, succ, "\\n. n + 1");
-  new_cell(w, sim, tick, "\\s. step s");
-  new_cell(w, sim, advance, "\\s. s * 2");
+  new_definition(w, lib, inc, "\\x. step x");
+  new_definition(w, lib, succ, "\\n. n + 1");
+  new_definition(w, sim, tick, "\\s. step s");
+  new_definition(w, sim, advance, "\\s. s * 2");
   List.iter(c => ignore(publish(w, lib, c)), [inc, succ]);
   List.iter(c => ignore(publish(w, sim, c)), [tick, advance]);
-  new_cell(w, own("main", "C"), f, "tick (inc 0)");
+  new_definition(w, own("main", "C"), f, "tick (inc 0)");
   ignore(bind(w, ~actor="C", main, "inc", Published(inc)));
   ignore(bind(w, ~actor="C", main, "tick", Published(tick)));
   {w, lib, sim, main, inc, succ, tick, advance, f};
@@ -336,12 +336,12 @@ let test_same_scope_unifies = () => {
   let twice = World.mint("A", "twice");
   let inc = World.mint("A", "inc");
   let one = World.mint("A", "one");
-  new_cell(w, lib, twice, "\\f x. f (f (x + step))");
-  new_cell(w, lib, inc, "\\n. n + step");
-  new_cell(w, lib, one, "1");
+  new_definition(w, lib, twice, "\\f x. f (f (x + step))");
+  new_definition(w, lib, inc, "\\n. n + step");
+  new_definition(w, lib, one, "1");
   List.iter(c => ignore(publish(w, lib, c)), [twice, inc, one]);
   let g = World.mint("C", "g");
-  new_cell(w, main, g, "twice inc 10");
+  new_definition(w, main, g, "twice inc 10");
   ignore(bind(w, ~actor="C", main, "twice", Published(twice)));
   ignore(bind(w, ~actor="C", main, "inc", Published(inc)));
   ignore(bind(w, ~actor="C", main, "step", Published(one)));
@@ -355,12 +355,12 @@ let test_referrer_counts_as_a_scope = () => {
   let lib = own("lib", "A");
   let main = own("main", "C");
   let inc = World.mint("A", "inc");
-  new_cell(w, lib, inc, "\\n. n + step");
+  new_definition(w, lib, inc, "\\n. n + step");
   ignore(publish(w, lib, inc));
   let one = World.mint("C", "one");
-  new_cell(w, main, one, "1");
+  new_definition(w, main, one, "1");
   let g = World.mint("C", "g");
-  new_cell(w, main, g, "inc step");
+  new_definition(w, main, g, "inc step");
   ignore(bind(w, ~actor="C", main, "inc", Published(inc)));
   ignore(bind(w, ~actor="C", main, "step", Live(one)));
   let ch = run(w, main, g);
@@ -378,10 +378,10 @@ let test_unbound_dependency_name_propagates = () => {
   let lib = own("lib", "A");
   let main = own("main", "C");
   let inc = World.mint("A", "inc");
-  new_cell(w, lib, inc, "\\n. n + step");
+  new_definition(w, lib, inc, "\\n. n + step");
   ignore(publish(w, lib, inc));
   let g = World.mint("C", "g");
-  new_cell(w, main, g, "inc 1");
+  new_definition(w, main, g, "inc 1");
   ignore(bind(w, ~actor="C", main, "inc", Published(inc)));
   Alcotest.(check(list(string)))("open in step", ["step"], open_names(w, run(w, main, g)));
 };
@@ -391,7 +391,7 @@ let test_cycles = () => {
   let main = own("main", "C");
   let st = w.st;
   /* a pinned term free in step, pinned as step: the pin is its own scope, so
-     the cell's step and the pin's step collide rather than loop */
+     the definition's step and the pin's step collide rather than loop */
   let named =
     Pipeline.desugar(
       st,
@@ -399,16 +399,16 @@ let test_cycles = () => {
     );
   let (l, _) = Pipeline.link(st, [], named.output);
   let g = World.mint("C", "g");
-  new_cell(w, main, g, "step");
+  new_definition(w, main, g, "step");
   let r = bind(w, ~actor="C", main, "step", Pinned(l.output));
   Alcotest.(check(list(string)))(
     "pin: collision",
     ["step"],
     List.map(fst, run(w, main, g).collisions),
   );
-  /* within one scope it is a cycle: a live cell bound as the name it needs */
+  /* within one scope it is a cycle: a live definition bound as the name it needs */
   let a = World.mint("C", "a");
-  new_cell(w, main, a, "step + 1");
+  new_definition(w, main, a, "step + 1");
   ignore(World.append(w, ~actor="C", ~supersedes=[r], Bind("main", ["step"], Live(a))));
   let ch = run(w, main, g);
   Alcotest.(check(bool))(
@@ -435,25 +435,25 @@ let test_horizon_hides_unseen_records = () => {
 
 /* ---- properties --------------------------------------------------------- */
 
-/* A random scenario: actors over two canvases, each step one record. Replay
+/* A random scenario: actors over two namespaces, each step one record. Replay
    it into two worlds in different orders (each actor's own order kept, since
    a log is an actor's sequence) and compare everything a view computes. */
 type op =
-  | Op_point(int, int) /* cell, text */
+  | Op_point(int, int) /* definition, text */
   | Op_bind(int, int, int) /* actor, name, entry choice */
   | Op_publish(int);
 
 let texts = [|"1", "x + 1", "step", "inc 2", "\\n. n + step", "x y", "(", "inc x"|];
 let names = [|"x", "y", "step", "inc"|];
 
-let scenario_cells = [|
+let scenario_definitions = [|
   World.mint("A", "c0"),
   World.mint("A", "c1"),
   World.mint("B", "c2"),
   World.mint("B", "c3"),
 |];
 
-let canvas_of_cell = i => i < 2 ? "lib" : "main";
+let namespace_of_definition = i => i < 2 ? "lib" : "main";
 let actors = [|"A", "B", "C"|];
 
 /* Run a scenario. Each actor sees everything so far, except that writes in
@@ -463,10 +463,10 @@ let play = (ops: list(op)) => {
   let w = World.create();
   Array.iteri(
     (i, c) => {
-      let v = own(canvas_of_cell(i), c.owner);
-      new_cell(w, v, c, "1");
+      let v = own(namespace_of_definition(i), c.owner);
+      new_definition(w, v, c, "1");
     },
-    scenario_cells,
+    scenario_definitions,
   );
   let round = ref(everything(w));
   List.iteri(
@@ -477,22 +477,22 @@ let play = (ops: list(op)) => {
       let sees = round^;
       switch (op) {
       | Op_point(ci, ti) =>
-        let c = scenario_cells[ci];
-        let v = own(canvas_of_cell(ci), c.owner);
+        let c = scenario_definitions[ci];
+        let v = own(namespace_of_definition(ci), c.owner);
         ignore(World.point(w, ~actor=c.owner, ~sees, ~view=v, c, texts[ti]));
       | Op_bind(ai, ni, e) =>
         let a = actors[ai];
-        let v = {World.canvas: "main", logs: ["B", "C"]};
+        let v = {World.namespace: "main", logs: ["B", "C"]};
         let entry =
           switch (e mod 3) {
-          | 0 => Live(scenario_cells[e mod 4])
-          | 1 => Published(scenario_cells[e mod 4])
+          | 0 => Live(scenario_definitions[e mod 4])
+          | 1 => Published(scenario_definitions[e mod 4])
           | _ => Rename(names[e mod 4])
           };
         ignore(World.write(w, ~actor=a, ~sees, ~view=v, Bind("main", [names[ni]], entry)));
       | Op_publish(ci) =>
-        let c = scenario_cells[ci];
-        ignore(World.publish(w, ~sees, ~view=own(canvas_of_cell(ci), c.owner), c));
+        let c = scenario_definitions[ci];
+        ignore(World.publish(w, ~sees, ~view=own(namespace_of_definition(ci), c.owner), c));
       };
     },
     ops,
@@ -504,7 +504,7 @@ let observe = (w: World.t) => {
   let idx = everything(w);
   let views = [
     own("lib", "A"),
-    {World.canvas: "main", logs: ["B", "C"]},
+    {World.namespace: "main", logs: ["B", "C"]},
     own("main", "B"),
   ];
   List.concat_map(
@@ -512,7 +512,7 @@ let observe = (w: World.t) => {
       List.map(
         (ch: World.chain) =>
           (
-            v.canvas ++ "/" ++ show_cell(ch.cell),
+            v.namespace ++ "/" ++ show_definition(ch.definition),
             Option.value(~default="-", World.linked_of(ch)),
             List.length(ch.divergent),
           ),
@@ -619,7 +619,7 @@ let prop_no_silent_cross_scope_unification =
             },
             World.run_view(w, idx, v),
           ),
-        [own("lib", "A"), {World.canvas: "main", logs: ["B", "C"]}],
+        [own("lib", "A"), {World.namespace: "main", logs: ["B", "C"]}],
       );
     },
   );
@@ -631,7 +631,7 @@ let prop_agreement_converges =
     QCheck.(pair(arb_ops, pair(int_bound(3), int_bound(11)))),
     ((ops, (ni, e))) => {
       let w = play(ops);
-      let v = {World.canvas: "main", logs: ["B", "C"]};
+      let v = {World.namespace: "main", logs: ["B", "C"]};
       let sees = everything(w);
       let d = Bind("main", [names[ni]], Rename(names[e mod 4]));
       let a = World.write(w, ~actor="B", ~sees, ~view=v, d);

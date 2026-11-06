@@ -160,10 +160,10 @@ let blank = () => emit("");
 let w = World.create();
 let all = () => World.index(w);
 
-let own = (canvas, actor): World.view => {canvas, logs: [actor]};
+let own = (namespace, actor): World.view => {namespace, logs: [actor]};
 let lib = own("lib", "A");
 let sim = own("sim", "B");
-let main: World.view = {canvas: "main", logs: ["C", "D"]};
+let main: World.view = {namespace: "main", logs: ["C", "D"]};
 
 let inc = World.mint("A", "inc");
 let succ = World.mint("A", "succ");
@@ -177,21 +177,21 @@ let text_of = th =>
   | _ => Hash.short(th)
   };
 
-let cell_s = c => c.owner ++ ":" ++ c.name;
+let definition_s = c => c.owner ++ ":" ++ c.name;
 
 let entry_s =
   fun
-  | Live(c) => "live " ++ cell_s(c)
-  | Published(c) => "published " ++ cell_s(c)
+  | Live(c) => "live " ++ definition_s(c)
+  | Published(c) => "published " ++ definition_s(c)
   | Pinned(h) => "pinned " ++ Hash.short(h)
   | Rename(y) => "?" ++ y;
 
 let decl_s =
   fun
-  | Place(c, k) => "place " ++ cell_s(c) ++ " in " ++ k
-  | Unplace(c) => "unplace " ++ cell_s(c)
-  | Point(c, th) => cell_s(c) ++ " := " ++ text_of(th)
-  | Publish(c, lh, _) => "publish " ++ cell_s(c) ++ " as " ++ Hash.short(lh)
+  | Home(c, k) => "home " ++ definition_s(c) ++ " in " ++ k
+  | Unhome(c) => "unhome " ++ definition_s(c)
+  | Point(c, th) => definition_s(c) ++ " := " ++ text_of(th)
+  | Publish(c, lh, _) => "publish " ++ definition_s(c) ++ " as " ++ Hash.short(lh)
   | Bind(k, p, e) => k ++ ": " ++ path_to_string(p) ++ " ↦ " ++ entry_s(e)
   | Unbind(k, p) => k ++ ": unbind " ++ path_to_string(p)
   | Wire(k, p, n) => k ++ ": wire " ++ path_to_string(p) ++ " = " ++ n;
@@ -227,7 +227,7 @@ let publish = (a, view, c) => {
   let ch = World.run(w, all(), view, c);
   switch (World.linked_of(ch), ch.text) {
   | (Some(lh), Some(th)) => ignore(write(a, view, Publish(c, lh, th)))
-  | _ => say(agent(a) ++ " cannot publish " ++ cell_s(c) ++ ": it does not link")
+  | _ => say(agent(a) ++ " cannot publish " ++ definition_s(c) ++ ": it does not link")
   };
 };
 
@@ -335,7 +335,7 @@ let show_logs = () => as_view(~caption="every log, in full", show_logs_);
 
 let kind_of =
   fun
-  | Place(_) | Unplace(_) => "place"
+  | Home(_) | Unhome(_) => "home"
   | Point(_) => "point"
   | Publish(_) => "publish"
   | Bind(_) => "bind"
@@ -384,7 +384,7 @@ let () =
                  ),
                ])
              );
-        let cell_state = (v: World.view, c) => {
+        let definition_state = (v: World.view, c) => {
           let text =
             switch (World.heads_in(idx, v, K_point(c))) {
             | [h] =>
@@ -404,9 +404,9 @@ let () =
             | _ => Null
             };
           Obj([
-            ("cell", Str(cell_s(c))),
+            ("definition", Str(definition_s(c))),
             ("owner", Str(c.owner)),
-            ("canvas", Str(v.canvas)),
+            ("namespace", Str(v.namespace)),
             ("text", Str(text)),
             ("published", published),
           ]);
@@ -425,7 +425,7 @@ let () =
             "f",
             Obj([
               ("text", Str("tick (inc 0)")),
-              ("placed", Bool(World.cells(idx, main) != [])),
+              ("placed", Bool(World.definitions(idx, main) != [])),
               ("value", Str(World.show_value(w, ch))),
               ("ok", Bool(ok)),
               (
@@ -470,10 +470,10 @@ let () =
           ),
           ("bindings", Arr(bindings)),
           (
-            "cells",
+            "definitions",
             Arr(
-              [cell_state(lib, inc), cell_state(lib, succ), cell_state(sim, tick), cell_state(sim, advance)]
-              @ [cell_state(main, f)],
+              [definition_state(lib, inc), definition_state(lib, succ), definition_state(sim, tick), definition_state(sim, advance)]
+              @ [definition_state(main, f)],
             ),
           ),
         ]);
@@ -520,7 +520,7 @@ let records_json = () => {
 
 let () = {
   emit(bold("\np24 — four agents, one store, no overwrites"));
-  say(dim("A owns canvas lib · B owns canvas sim · C owns canvas main · D pairs with C on main"));
+  say(dim("A owns namespace lib · B owns namespace sim · C owns namespace main · D pairs with C on main"));
 
   scene(
     "Two libraries, two meanings of `step`",
@@ -529,13 +529,13 @@ let () = {
       "to supply `step` later. They mean different things by it.",
     ],
   );
-  ignore(write("A", lib, Place(inc, "lib")));
+  ignore(write("A", lib, Home(inc, "lib")));
   ignore(point("A", lib, inc, "\\x. step x"));
-  ignore(write("A", lib, Place(succ, "lib")));
+  ignore(write("A", lib, Home(succ, "lib")));
   ignore(point("A", lib, succ, "\\n. n + 1"));
-  ignore(write("B", sim, Place(tick, "sim")));
+  ignore(write("B", sim, Home(tick, "sim")));
   ignore(point("B", sim, tick, "\\s. step s"));
-  ignore(write("B", sim, Place(advance, "sim")));
+  ignore(write("B", sim, Home(advance, "sim")));
   ignore(point("B", sim, advance, "\\s. s * 2"));
   note("Every line above is a record: an immutable object in the store. Nothing is a mutable slot.");
   blank();
@@ -554,7 +554,7 @@ let () = {
       "Then C binds `step` by name, the way one would in a single-author codebase.",
     ],
   );
-  ignore(write("C", own("main", "C"), Place(f, "main")));
+  ignore(write("C", own("main", "C"), Home(f, "main")));
   ignore(point("C", own("main", "C"), f, "tick (inc 0)"));
   ignore(write("C", main, Bind("main", ["inc"], Published(inc))));
   ignore(write("C", main, Bind("main", ["tick"], Published(tick))));

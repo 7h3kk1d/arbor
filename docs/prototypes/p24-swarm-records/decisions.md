@@ -79,3 +79,22 @@ per head.
 **Why.** Following and pinning the same current term are different records
 with the same meaning. Treating them as a conflict would make agents resolve
 non-problems.
+
+---
+
+### 2026-11-06 — Namespaces in the substrate, canvases in the interface
+
+**Decision.** The substrate's vocabulary is terms, definitions, namespaces,
+logs and namespace views. What p23 called a canvas is a namespace, and what
+it called a cell is a definition. `Place`/`Unplace` are renamed `Home`/`Unhome`.
+A canvas is an interface concept: a display of one or more namespace views
+that writes the user's edits as records. A scope is a namespace.
+
+**Why.** A canvas is for observing and interacting, and it should be free to
+show several namespaces, or part of one, without changing what anything
+means. Defining scope by a canvas would have made the layout of a display
+decide which free names unify.
+
+**Consequence.** A rename only: record hashes are unchanged, because the
+hashed tokens did not change. This revises the vocabulary of every entry
+above. Their substance stands.

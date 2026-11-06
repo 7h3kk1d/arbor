@@ -7,11 +7,11 @@
  *   heads(key)   the records for `key` in a record set that no record in that
  *                set supersedes. One head is a value, none is unbound, several
  *                is divergent.
- *   view         a canvas plus the logs it reads. Which records count for a
+ *   view         a namespace plus the logs it reads. Which records count for a
  *                key depends on the key:
- *                  binding (canvas, path)   the view's logs
- *                  place, point (cell)      the view's logs and the owner's
- *                  publish (cell)           the owner's log only
+ *                  binding (namespace, path)   the view's logs
+ *                  place, point (definition)      the view's logs and the owner's
+ *                  publish (definition)           the owner's log only
  *
  * A view is a function of a record *set*: delivery order is irrelevant, and
  * merging two actors' work is set union. A `horizon` limits how much of each
@@ -187,14 +187,14 @@ let heads = (idx: index, ~from: list(actor), k: key): list(Hash.t) => {
 /* ---- views ------------------------------------------------------------ */
 
 type view = {
-  canvas,
+  namespace,
   logs: list(actor),
 };
 
 let readers = (v: view, k: key): list(actor) =>
   switch (k) {
   | K_binding(_) => v.logs
-  | K_place(c)
+  | K_home(c)
   | K_point(c) => [c.owner, ...v.logs]
   | K_publish(c) => [c.owner]
   };
@@ -209,41 +209,41 @@ let write = (w, ~actor, ~sees: index, ~view: view, ~rationale=?, d: decl) =>
 
 let decl_of = (idx, h) => (Hashtbl.find(idx.recs, h): Record.t).decl;
 
-/* the canvas a cell is placed in, as seen through a view */
-let canvas_of = (idx, v, c): option(canvas) =>
-  switch (heads_in(idx, v, K_place(c))) {
+/* the namespace a definition is homed in, as seen through a view */
+let namespace_of = (idx, v, c): option(namespace) =>
+  switch (heads_in(idx, v, K_home(c))) {
   | [h] =>
     switch (decl_of(idx, h)) {
-    | Place(_, k) => Some(k)
+    | Home(_, k) => Some(k)
     | _ => None
     }
   | _ => None
   };
 
-/* the cells placed in the view's canvas, sorted */
-let cells = (idx: index, v: view): list(cell) => {
+/* the definitions homed in the view's namespace, sorted */
+let definitions = (idx: index, v: view): list(definition) => {
   let cs =
     Hashtbl.fold(
       (k, _, acc) =>
         switch (k) {
-        | K_place(c) => [c, ...acc]
+        | K_home(c) => [c, ...acc]
         | _ => acc
         },
       idx.by_key,
       [],
     );
-  List.filter(c => canvas_of(idx, v, c) == Some(v.canvas), cs)
+  List.filter(c => namespace_of(idx, v, c) == Some(v.namespace), cs)
   |> List.sort_uniq(compare);
 };
 
 /* ---- resolution ------------------------------------------------------- */
 
 /* A requirement: a free name reached along `path`, free in a term whose
-   scope is `scope` (the canvas it was linked in). */
+   scope is `scope` (the namespace it was linked in). */
 type how =
   | By_name /* looked up by its last segment */
   | Exact /* a binding for exactly this path */
-  | Wired(string) /* a wire to this canvas's own name */
+  | Wired(string) /* a wire to this namespace's own name */
   | Collided; /* same name, several scopes: left open under its path */
 
 type requirement = {
@@ -254,8 +254,8 @@ type requirement = {
 };
 
 type chain = {
-  cell,
-  canvas,
+  definition,
+  namespace,
   text: option(Hash.t),
   named: option(Pipeline.step),
   erased: option(Pipeline.step),
@@ -281,13 +281,13 @@ type session = {
   w: t,
   idx: index,
   force,
-  cache: Hashtbl.t((cell, list(actor)), chain),
+  cache: Hashtbl.t((definition, list(actor)), chain),
 };
 
 let session = (~force=[], w, idx) => {w, idx, force, cache: Hashtbl.create(16)};
 
 let binding_heads = (s, v: view, path) => {
-  let k = K_binding(v.canvas, path);
+  let k = K_binding(v.namespace, path);
   switch (List.assoc_opt(k, s.force)) {
   | Some(h) => [h]
   | None => heads_in(s.idx, v, k)
@@ -309,7 +309,7 @@ let same_resolution = (a, b) =>
   | _ => false
   };
 
-let rec run_cell = (s: session, ~stack: list(cell), v: view, c: cell): chain => {
+let rec run_definition = (s: session, ~stack: list(definition), v: view, c: definition): chain => {
   let ck = (c, List.sort_uniq(compare, v.logs));
   switch (Hashtbl.find_opt(s.cache, ck)) {
   | Some(ch) => ch
@@ -322,8 +322,8 @@ let rec run_cell = (s: session, ~stack: list(cell), v: view, c: cell): chain => 
 and compute = (s, ~stack, v, c) => {
   let st = s.w.st;
   let blank = {
-    cell: c,
-    canvas: v.canvas,
+    definition: c,
+    namespace: v.namespace,
     text: None,
     named: None,
     erased: None,
@@ -363,7 +363,7 @@ and compute = (s, ~stack, v, c) => {
         named: Some(named),
         erased: Some(erased),
       };
-      link_cell(s, ~stack=[c, ...stack], v, base, named.output);
+      link_definition(s, ~stack=[c, ...stack], v, base, named.output);
     };
   };
 }
@@ -374,21 +374,21 @@ and resolve_entry = (s, ~stack, v, rh, e: entry): resolution =>
   | Rename(y) => R_var(y)
   | Live(c') =>
     if (List.mem(c', stack)) {
-      R_problem("cyclic: " ++ show_cell(c') ++ " needs itself");
+      R_problem("cyclic: " ++ show_definition(c') ++ " needs itself");
     } else {
       let v' = {
-        canvas: Option.value(~default="?", canvas_of(s.idx, v, c')),
+        namespace: Option.value(~default="?", namespace_of(s.idx, v, c')),
         logs: List.sort_uniq(compare, [c'.owner, ...v.logs]),
       };
-      let ch = run_cell(s, ~stack, v', c');
+      let ch = run_definition(s, ~stack, v', c');
       switch (linked_of(ch)) {
-      | Some(h) => R_term(h, v'.canvas)
-      | None => R_problem(show_cell(c') ++ " has no linked term")
+      | Some(h) => R_term(h, v'.namespace)
+      | None => R_problem(show_definition(c') ++ " has no linked term")
       };
     }
   | Published(c') =>
-    let pv = {canvas: "", logs: [c'.owner]};
-    let scope = Option.value(~default="?", canvas_of(s.idx, pv, c'));
+    let pv = {namespace: "", logs: [c'.owner]};
+    let scope = Option.value(~default="?", namespace_of(s.idx, pv, c'));
     switch (
       heads_in(s.idx, pv, K_publish(c'))
       |> List.filter_map(h =>
@@ -399,12 +399,12 @@ and resolve_entry = (s, ~stack, v, rh, e: entry): resolution =>
          )
       |> List.sort_uniq(Hash.compare)
     ) {
-    | [] => R_problem(show_cell(c') ++ " has published nothing")
+    | [] => R_problem(show_definition(c') ++ " has published nothing")
     | [lh] => R_term(lh, scope)
-    | _ => R_problem(show_cell(c') ++ " has divergent publishes")
+    | _ => R_problem(show_definition(c') ++ " has divergent publishes")
     };
   }
-and link_cell = (s, ~stack, v, base: chain, nh: Hash.t): chain => {
+and link_definition = (s, ~stack, v, base: chain, nh: Hash.t): chain => {
   let st = s.w.st;
   /* A binding key's resolution: unbound, one resolution, a wire, or
      divergent heads that resolve differently. */
@@ -445,7 +445,7 @@ and link_cell = (s, ~stack, v, base: chain, nh: Hash.t): chain => {
     | _ => `Divergent(hs)
     };
   };
-  /* Expand every requirement reachable from the cell's own free names.
+  /* Expand every requirement reachable from the definition's own free names.
      `collided` names are left open instead of looked up. */
   let expand = (~collided: list(string)) => {
     let reqs = ref([]);
@@ -500,7 +500,7 @@ and link_cell = (s, ~stack, v, base: chain, nh: Hash.t): chain => {
       };
       reqs := [{path, scope, how, filled}, ...reqs^];
     };
-    List.iter(x => go(~above=[], [x], v.canvas), Pipeline.free_names_of_named(st, nh));
+    List.iter(x => go(~above=[], [x], v.namespace), Pipeline.free_names_of_named(st, nh));
     (List.rev(reqs^), ctx^, List.rev(problems^), List.rev(divergent^));
   };
   let (reqs1, _, _, _) = expand(~collided=[]);
@@ -536,7 +536,7 @@ and link_cell = (s, ~stack, v, base: chain, nh: Hash.t): chain => {
            List.map(
              ((p, hs)) =>
                path_to_string(p) ++ " has " ++ string_of_int(List.length(hs))
-               ++ " heads in " ++ v.canvas,
+               ++ " heads in " ++ v.namespace,
              divergent,
            ),
          );
@@ -545,12 +545,12 @@ and link_cell = (s, ~stack, v, base: chain, nh: Hash.t): chain => {
 };
 
 let run = (~force=[], w, idx, v: view, c) =>
-  run_cell(session(~force, w, idx), ~stack=[], v, c);
+  run_definition(session(~force, w, idx), ~stack=[], v, c);
 
-/* Link the cell once per head of a divergent binding. Memoised like any
+/* Link the definition once per head of a divergent binding. Memoised like any
    link, so it costs one link per head, shared with anyone who asks. */
 let speculate = (w, idx, v: view, c, path): list((Hash.t, chain)) => {
-  let k = K_binding(v.canvas, path);
+  let k = K_binding(v.namespace, path);
   List.map(h => (h, run(~force=[(k, h)], w, idx, v, c)), heads_in(idx, v, k));
 };
 
@@ -558,13 +558,13 @@ let speculate = (w, idx, v: view, c, path): list((Hash.t, chain)) => {
 
 let mint = (owner, name) => {owner, name};
 
-/* Ingest text (always: there is no commit gate) and point the cell at it. */
+/* Ingest text (always: there is no commit gate) and point the definition at it. */
 let point = (w, ~actor, ~sees, ~view, c, src) => {
   let th = Pipeline.text(w.st, src);
   write(w, ~actor, ~sees, ~view, Point(c, th));
 };
 
-/* Publish what the cell links to now, as the owner sees it through `view`.
+/* Publish what the definition links to now, as the owner sees it through `view`.
    Returns None if it does not link. */
 let publish = (w, ~sees, ~view, c) => {
   let ch = run(w, sees, view, c);
@@ -593,8 +593,8 @@ let show_value = (w, ch: chain) =>
     }
   };
 
-/* Every cell in a view, linked. */
+/* Every definition in a view, linked. */
 let run_view = (w, idx, v) => {
   let s = session(w, idx);
-  List.map(c => run_cell(s, ~stack=[], v, c), cells(idx, v));
+  List.map(c => run_definition(s, ~stack=[], v, c), definitions(idx, v));
 };

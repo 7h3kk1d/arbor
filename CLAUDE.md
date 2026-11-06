@@ -28,7 +28,7 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p21-unison-model` — built from scratch and outside the arbor line. An executable model of `formalism/paper/mini-unison.tex`, used as a control group.
 - `p22-open-terms` — p21's object language with arbor's proposed storage: open terms plus explicit links.
 - `p23-canvas-contexts` — content addressing at every level of one language's pipeline (text, lossless CST, syntax tree, named and erased ASTs, linked, value), with free variables linked through contexts declared per canvas, and an in-canvas Bonsai graph UI.
-- `p24-swarm-records` — p23's substrate, headless, for concurrent agents. Every declaration is a record that supersedes earlier ones by hash, each actor writes only its own log, and canvases are views. Free variables are requirements (path, scope) that collide across scopes instead of unifying. **Current prototype.**
+- `p24-swarm-records` — p23's substrate, headless, for concurrent agents. Every declaration is a record that supersedes earlier ones by hash, each actor writes only its own log, and a namespace is a view over logs. Free variables are requirements (path, namespace) that collide across namespaces instead of unifying. Canvases are an interface concept; its demo replays in the browser. **Current prototype.**
 
 ## Layout
 

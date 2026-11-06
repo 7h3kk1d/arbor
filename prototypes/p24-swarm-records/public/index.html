@@ -125,10 +125,10 @@
   }
   const { steps, records } = window.TRACE;
   const agents = {
-    A: { role: "owns canvas lib", canvas: "lib" },
-    B: { role: "owns canvas sim", canvas: "sim" },
-    C: { role: "owns canvas main", canvas: "main" },
-    D: { role: "pairs with C on main", canvas: "main" },
+    A: { role: "owns namespace lib", namespace: "lib" },
+    B: { role: "owns namespace sim", namespace: "sim" },
+    C: { role: "owns namespace main", namespace: "main" },
+    D: { role: "pairs with C on main", namespace: "main" },
   };
   const sceneFirst = {};
   steps.forEach((s, i) => { if (!(s.scene in sceneFirst)) sceneFirst[s.scene] = i; });
@@ -159,7 +159,7 @@
     }));
     const inLogs = h => Object.keys(st.logs).filter(a => st.logs[a].includes(h));
 
-    const cellsOf = a => st.cells.filter(c => c.owner === a);
+    const cellsOf = a => st.definitions.filter(c => c.owner === a);
 
     const card = (h, a) => {
       const r = records[h];
@@ -183,9 +183,9 @@
 
     const lane = a => {
       const log = st.logs[a] || [];
-      const cells = cellsOf(a).filter(c => c.text);
-      const cellbox = cells.length ? `<div class="cellbox">${cells.map(c => `
-        <div class="c"><span class="name">${esc(c.cell.split(":")[1])}</span><code>${esc(c.text)}</code>
+      const definitions = cellsOf(a).filter(c => c.text);
+      const cellbox = definitions.length ? `<div class="cellbox">${definitions.map(c => `
+        <div class="c"><span class="name">${esc(c.definition.split(":")[1])}</span><code>${esc(c.text)}</code>
         ${c.published ? `<span class="pub">published <b>${esc(c.published.linked)}</b>${c.published.text !== c.text ? " · draft differs" : ""}</span>` : (c.owner === "C" ? "" : `<span class="pub">not published</span>`)}
         </div>`).join("")}</div>` : "";
       return `<section class="lane">
@@ -256,7 +256,7 @@
         <span><i style="background:var(--main)"></i>binding</span>
         <span><i style="background:var(--warn)"></i>publish</span>
         <span><i style="background:#9a978d"></i>text</span>
-        <span><i style="background:var(--rule)"></i>placement</span>
+        <span><i style="background:var(--rule)"></i>home</span>
         <span>faded = replaced by a later record · hover a record to see what it replaces · <kbd>←</kbd> <kbd>→</kbd> step</span>
       </div>`;
   }
