@@ -1,0 +1,4 @@
+(library
+ (name p25_substrate)
+ (public_name p25_e_summaries.substrate)
+ (libraries digestif.ocaml))

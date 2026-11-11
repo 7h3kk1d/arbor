@@ -26,7 +26,9 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p16-records` — adds the label sort and records canonical by sorted label hash. Only labels mint, at the record-type declaration. Record interfaces let `open` recover field names.
 - `p17-translucent-modules` — replaces existentials with first-class translucent modules: `Sig`, `Struct`, ascription, n-ary `Open` and local open. Head of the type-abstraction line.
 - `p21-unison-model` — built from scratch and outside the arbor line. An executable model of `formalism/paper/mini-unison.tex`, used as a control group.
-- `p22-open-terms` — p21's object language with arbor's proposed storage: open terms plus explicit links. **Current prototype.**
+- `p22-open-terms` — p21's object language with arbor's proposed storage: open terms plus explicit links.
+- `p23-canvas-contexts` — every pipeline level content-addressed, arrows as cached translations; free variables linked against per-canvas contexts (live / pinned / rename). Branch `p23-canvas-contexts`.
+- `p25-e-summaries` — p23's substrate with Maziarz et al.'s e-summary (structure + VarMap of position trees) as the open-term representation, drawn as the paper's Fig. 1. Branch `p25-e-summaries`, off p23. **Current prototype.** (p24 is on its own branch.)
 
 ## Layout
 
@@ -40,7 +42,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p22-open-terms`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p25-e-summaries`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -93,7 +95,21 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p22-open-terms)
+## Current prototype (p25-e-summaries)
+
+Hashing Modulo Alpha-Equivalence (Maziarz et al., PLDI 2021) §4 as arbor's open-term form, on p23's pipeline and contexts.
+
+- `text → cst → syntax tree → named → e-summary → linked → value`, with `structure` a projection of the e-summary. An e-summary is a `Structure.t` (every variable an anonymous `SVar`; each λ holds the `Postree.t` of its occurrences) plus a `Varmap.t(string)` from free name to position tree. Position trees are `Here | Kids([option])` and only branch at nodes with ≥2 children; λ is transparent, as in the paper.
+- Paper's Step 1 (§4.6) only: no PTJoin, no XOR hashing. `Esummary.rebuild` inverts up to α (qcheck).
+- Linking is `Varmap.map_keys`: keys become `Linked.Ref(h) | Free(x)`; the structure is untouched. Names merge only here, when bound to one target (`f x y` ≡ `f x x` with `x, y ↦ one` at linked, distinct at every earlier level). Evaluation goes through `Linked.to_term` (de Bruijn) and p23's evaluator.
+- p23's contexts, open-dependency instantiation and incremental engine carry over with the same logic (`Workspace` still says canvas; a worktree is a canvas).
+- `Worktree.joined`: mergeVM over a worktree's cells, so each free name has one position tree branching by cell; names classified local / external / renamed / unbound; `residual` drops local ones.
+- Interface: Bonsai + jsoo, slim. Worktree bands with editable contexts, a joined-VarMap table, cards with Structure | VarMap; the inspector draws the selected cell as Fig. 1 (pick a subexpression in panel a; strip of e-summaries out to the root; linked map).
+- 35 alcotest/qcheck cases.
+
+See `docs/prototypes/p25-e-summaries/00-scope.md`.
+
+## Earlier: open terms (p22-open-terms)
 
 `docs/design/2026-09-17-design-doc.md` argues that Unison's naming-related propagation failures come from resolving a free variable to a hash at edit time and discarding the name. p22 stores open terms and links separately so that binding is a recorded step. It reuses p21's language so the comparison is controlled.
 

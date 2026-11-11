@@ -1,0 +1,25 @@
+(lang dune 3.17)
+
+(name p25_e_summaries)
+
+(generate_opam_files true)
+
+(package
+ (name p25_e_summaries)
+ (synopsis "Phase 25 prototype: e-summaries (structure + free-variable map) as the open-term representation")
+ (description
+  "p23's small untyped lambda-calculus, with the e-summary of Maziarz et al. (PLDI 2021) -- an anonymous structure whose binders hold position trees, plus a map from free names to position trees -- as the open-term representation. Linking rewrites the map's keys; a worktree joins its bindings' maps.")
+ (depends
+  (ocaml (>= 5.2))
+  (reason (>= 3.12))
+  ppx_deriving
+  (digestif (>= 1.1))
+  (js_of_ocaml (>= 5.6.0))
+  (js_of_ocaml-ppx (>= 5.6.0))
+  (bonsai (and (>= v0.17) (< v0.18)))
+  (virtual_dom (and (>= v0.17) (< v0.18)))
+  (core (and (>= v0.17) (< v0.18)))
+  (ppx_jane (and (>= v0.17) (< v0.18)))
+  (alcotest :with-test)
+  (qcheck :with-test)
+  (qcheck-alcotest :with-test)))
