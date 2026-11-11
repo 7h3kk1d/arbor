@@ -18,7 +18,80 @@ let names_list ctx =
 
 let fact k v = div "fact" [ span "k" k; Vdom.Node.span ~attrs:[ cls "v" ] [ text v ] ]
 
+(* A class picked in the ladder: its members side by side, then every
+   merge or split that involves it, with the explanations. *)
+let class_view ~inject (m : Model.t) (l : Ladder.level) (h : string) =
+  let cols = m.ladder.columns in
+  let members =
+    List.filter cols ~f:(fun ch -> Option.equal String.equal (Ladder.get Model.store ch l) (Some h))
+  in
+  let title_of (c, k) = Workspace.cell_title m.ws c k in
+  let member (ch : Workspace.chain) =
+    let key = Ladder.key_of ch in
+    div
+      "member"
+      [ Vdom.Node.div
+          ~attrs:
+            [ cls "mtitle"
+            ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (fst key, snd key)))
+            ]
+          [ text (title_of key) ]
+      ; Vdom.Node.pre
+          ~attrs:[ cls "srcview" ]
+          [ text
+              (Option.value_map (Workspace.find_cell m.ws (fst key) (snd key)) ~default:"" ~f:(fun k ->
+                 k.text))
+          ]
+      ; (match Model.annotated ch with
+         | Some root -> div "cardfig" [ Figure.structure_panel ~scale:0.7 ~sub:[] root; Figure.varmap_panel ~scale:0.7 root ]
+         | None -> Vdom.Node.none)
+      ]
+  in
+  let involved =
+    List.filter m.ladder.marks ~f:(fun (mk : Ladder.mark) ->
+      (* marks relating at least two of these cells *)
+      List.count (List.concat mk.groups) ~f:(fun k ->
+        List.exists members ~f:(fun ch -> Model.key_equal (Ladder.key_of ch) k))
+      >= 2)
+  in
+  let mark_view (mk : Ladder.mark) =
+    div
+      ("markrow " ^ match mk.kind with Ladder.Merge -> "merge" | Split -> "split")
+      ([ div
+           "markhead"
+           [ text
+               (match mk.kind with
+                | Ladder.Merge -> "⋈ " ^ Ladder.name mk.from ^ " → " ^ Ladder.name mk.level ^ ": merge"
+                | Split -> "✂ " ^ Ladder.name mk.from ^ " → " ^ Ladder.name mk.level ^ ": split")
+           ]
+       ; div
+           "groups"
+           (List.map mk.groups ~f:(fun g ->
+              span "group" (String.concat ~sep:", " (List.map g ~f:title_of))))
+       ]
+       @ List.map mk.why ~f:(fun w -> div "why" [ text w ]))
+  in
+  div
+    "pane detail"
+    ([ Vdom.Node.h2
+         [ text
+             (Printf.sprintf "%s #%s · %d cells" (Ladder.name l) (short h) (List.length members))
+         ]
+     ; div "objview" [ text (show_hash h) ]
+     ; Vdom.Node.h3 [ text "members" ]
+     ; div "members" (List.map members ~f:member)
+     ; Vdom.Node.h3 [ text "where sharing changes" ]
+     ]
+     @
+     match involved with
+     | [] -> [ div "dim" [ text "no merge or split touches these cells at the levels shown" ] ]
+     | ms -> List.map ms ~f:mark_view)
+;;
+
 let view ~inject (m : Model.t) =
+  match m.picked_class with
+  | Some (l, h) -> class_view ~inject m l h
+  | None ->
   match m.selected with
   | None -> div "pane detail" [ div "dim" [ text "select a cell" ] ]
   | Some ((cid, kid) as key) ->

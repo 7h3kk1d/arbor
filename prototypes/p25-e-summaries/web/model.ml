@@ -22,7 +22,23 @@ type t =
   ; drafts : (string * (string * string)) list (* worktree -> (name, target) *)
   ; message : string
   ; next_id : int
+  ; ladder : ladder (* the sharing ladder, recomputed with the chains *)
+  ; ladder_scope : string option (* a worktree id; None = the whole workspace *)
+  ; ladder_rows : Ladder.level list (* levels shown, in display order *)
+  ; ladder_open : bool
+  ; hover : hover option
+  ; picked_class : (Ladder.level * string) option
+      (* a class picked in the ladder: the inspector shows it instead of a cell *)
   }
+
+and ladder =
+  { columns : Workspace.chain list (* in ladder order *)
+  ; marks : Ladder.mark list
+  }
+
+and hover =
+  | Hover_class of Ladder.level * string
+  | Hover_cell of string * string
 
 module Model = struct
   type nonrec t = t
@@ -46,13 +62,39 @@ type action =
   | Add_entry of string
   | Remove_entry of string * string
   | Pin_entry of string * string
+  | Ladder_scope of string option
+  | Ladder_row of int (* toggle a level, by index into Ladder.all *)
+  | Ladder_open of bool
+  | Hover_class of int * string (* level index, class hash *)
+  | Hover_cell of string * string
+  | Unhover
+  | Pick_class of int * string
 [@@deriving sexp, equal]
+
+let level_index l =
+  fst (List.findi_exn Ladder.all ~f:(fun _ l' -> Poly.equal l l'))
+;;
+
+let level_of_index i = List.nth_exn Ladder.all i
 
 let key_equal (a1, b1) (a2, b2) = String.equal a1 a2 && String.equal b1 b2
 
+(* The ladder over the chains in scope. Ordering searches column orders, so
+   it is computed here, once per update, not on every render. *)
+let relayout m =
+  let chains =
+    match m.ladder_scope with
+    | None -> m.chains
+    | Some cid ->
+      List.filter m.chains ~f:(fun (ch : Workspace.chain) -> String.equal ch.canvas_id cid)
+  in
+  let columns = Ladder.order store chains m.ladder_rows in
+  { m with ladder = { columns; marks = Ladder.marks store m.ws columns m.ladder_rows } }
+;;
+
 let recompute m =
   let ran = Workspace.update engine m.ws in
-  { m with ran; gave_up = engine.gave_up; chains = Workspace.chains engine }
+  relayout { m with ran; gave_up = engine.gave_up; chains = Workspace.chains engine }
 ;;
 
 let chain_of _m k = Workspace.chain engine k
@@ -253,8 +295,24 @@ let apply_action m (a : action) =
             ]
       }
   | Select (cid, kid) ->
+    let m = { m with picked_class = None } in
     if Option.equal key_equal m.selected (Some (cid, kid)) then m else select_cell m (cid, kid)
-  | Select_sub (cid, kid, path) -> { m with selected = Some (cid, kid); sub = path }
+  | Select_sub (cid, kid, path) ->
+    { m with selected = Some (cid, kid); sub = path; picked_class = None }
+  | Ladder_scope s -> relayout { m with ladder_scope = s }
+  | Ladder_row i ->
+    let l = level_of_index i in
+    let rows =
+      if List.mem m.ladder_rows l ~equal:Poly.equal
+      then List.filter m.ladder_rows ~f:(fun l' -> not (Poly.equal l l'))
+      else List.filter Ladder.all ~f:(fun l' -> Poly.equal l l' || List.mem m.ladder_rows l' ~equal:Poly.equal)
+    in
+    relayout { m with ladder_rows = rows }
+  | Ladder_open b -> { m with ladder_open = b }
+  | Hover_class (i, h) -> { m with hover = Some (Hover_class (level_of_index i, h)) }
+  | Hover_cell (c, k) -> { m with hover = Some (Hover_cell (c, k)) }
+  | Unhover -> { m with hover = None }
+  | Pick_class (i, h) -> { m with picked_class = Some (level_of_index i, h) }
   | Toggle_residual cid ->
     { m with
       residual =
@@ -314,6 +372,23 @@ let initial =
     ; drafts = []
     ; message = ""
     ; next_id = 1
+    ; ladder = { columns = []; marks = [] }
+    ; ladder_scope = None
+    ; ladder_rows = Ladder.[ Named; Esummary; Structure; Varmap; Linked; Value ]
+    ; ladder_open = true
+    ; hover = None
+    ; picked_class = None
     }
   |> fun m -> select_cell m ("fig1", "paper")
+;;
+
+(* Is this cell lit by the current hover (a class or a column)? *)
+let lit m (key : string * string) =
+  match m.hover with
+  | None -> false
+  | Some (Hover_cell (c, k)) -> key_equal key (c, k)
+  | Some (Hover_class (l, h)) ->
+    (match chain_of m key with
+     | Some ch -> Option.equal String.equal (Ladder.get store ch l) (Some h)
+     | None -> false)
 ;;

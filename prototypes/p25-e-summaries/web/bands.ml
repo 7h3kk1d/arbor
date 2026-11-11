@@ -179,7 +179,7 @@ let card ~inject (m : Model.t) (cv : Workspace.canvas) (k : Workspace.cell) =
   Vdom.Node.div
     ~key:("card:" ^ cv.id ^ ":" ^ k.id)
     ~attrs:
-      [ cls ("card" ^ if selected then " selected" else "")
+      [ cls ("card" ^ (if selected then " selected" else "") ^ if Model.lit m key then " lit" else "")
       ; Vdom.Attr.on_click (fun _ -> inject (Model.Select (cv.id, k.id)))
       ]
     [ div
@@ -251,6 +251,7 @@ let view ~inject (m : Model.t) =
          ; (if String.is_empty m.message then Vdom.Node.none else span "msg" m.message)
          ; (if m.gave_up then span "msg" "run cap hit: a cycle among live cells" else Vdom.Node.none)
          ]
+     ; Sharing.view ~inject m
      ]
      @ List.map m.ws ~f:(band ~inject m))
 ;;

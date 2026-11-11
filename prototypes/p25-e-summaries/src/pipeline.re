@@ -5,6 +5,7 @@
  *   text --parse--> cst --strip--> syntax tree --desugar--> named
  *        --summarise--> e-summary --link[ctx]--> linked --eval--> value
  *                                 \--shape--> structure
+ *                                 \--vars---> varmap
  *   linked --instantiate[ctx]--> linked      (an open dependency, filled in)
  *
  * The linker reads the e-summary, not the named AST: the varmap's keys are
@@ -91,6 +92,16 @@ let shape = (st: Store.t, eh: Hash.t): step =>
     switch (Store.get(st, eh)) {
     | Some(Store.Esummary(e)) => Store.put(st, Store.Structure(e.structure))
     | _ => fail(st, Store.L_structure, "shape: input is not an e-summary")
+    }
+  );
+
+/* The e-summary's varmap on its own: which free names, and where. Equal
+   e-summaries are exactly equal structure and equal varmap. */
+let vars = (st: Store.t, eh: Hash.t): step =>
+  run(st, ~proc="vars", ~input=eh, () =>
+    switch (Store.get(st, eh)) {
+    | Some(Store.Esummary(e)) => Store.put(st, Store.Vars(e.vars))
+    | _ => fail(st, Store.L_varmap, "vars: input is not an e-summary")
     }
   );
 

@@ -61,6 +61,7 @@ type chain = {
   named: option(Pipeline.step),
   esummary: option(Pipeline.step),
   structure: option(Pipeline.step),
+  varmap: option(Pipeline.step),
   link: option((Pipeline.step, Pipeline.link_info)),
   value: option(Pipeline.step),
   /* names still free after linking, transitively; non-empty means this cell's
@@ -126,6 +127,7 @@ let chain_nodes = (st: Store.t, ch: chain): list(Hash.t) => {
   @ opt(ch.named)
   @ opt(ch.esummary)
   @ opt(ch.structure)
+  @ opt(ch.varmap)
   @ linked
   @ opt(ch.value)
   @ dep_nodes;
@@ -282,6 +284,7 @@ and run_one = (e: engine, ~stack: list(key), cv: canvas, k: cell): chain => {
     named: None,
     esummary: None,
     structure: None,
+    varmap: None,
     link: None,
     value: None,
     open_names: [],
@@ -298,6 +301,7 @@ and run_one = (e: engine, ~stack: list(key), cv: canvas, k: cell): chain => {
     let named = Pipeline.desugar(st, stree.output);
     let esummary = Pipeline.summarise(st, named.output);
     let structure = Pipeline.shape(st, esummary.output);
+    let varmap = Pipeline.vars(st, esummary.output);
     let free =
       switch (Store.get(st, esummary.output)) {
       | Some(Store.Esummary(es)) => Esummary.free_names(es)
@@ -362,6 +366,7 @@ and run_one = (e: engine, ~stack: list(key), cv: canvas, k: cell): chain => {
       named: Some(named),
       esummary: Some(esummary),
       structure: Some(structure),
+      varmap: Some(varmap),
       link: Some((ls, li)),
       problems: List.rev(problems^),
       uses: List.rev(uses^),

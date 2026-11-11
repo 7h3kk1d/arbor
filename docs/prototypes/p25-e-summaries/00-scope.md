@@ -1,6 +1,6 @@
 # Phase 25 — E-summaries as the open-term representation
 
-**Status:** Written after the first cut landed (2026-11-11). The findings below come from building it.
+**Status:** Written after the first cut landed (2026-11-11), and extended the same day with the sharing ladder. The findings below come from building it.
 **Design context:**
 - Maziarz, Ellis, Lawrence, Fitzgibbon, Peyton Jones, *Hashing Modulo Alpha-Equivalence* (PLDI 2021, arXiv 2105.02856), §4 and Fig. 1; cited in `../../related-work/01-content-addressing.md`.
 - p23's levels, contexts and open dependencies (`../p23-canvas-contexts/00-scope.md`).
@@ -28,6 +28,7 @@ Fig. 1 be drawn live from it?
 text --parse--> cst --strip--> syntax tree --desugar--> named
      --summarise--> e-summary --link[ctx]--> linked --eval--> value
                               \--shape--> structure
+                              \--vars---> varmap
 linked --instantiate[ctx]--> linked        (an open dependency, filled in)
 ```
 
@@ -36,6 +37,7 @@ linked --instantiate[ctx]--> linked        (an open dependency, filled in)
 | named ast | core λ, every binder and free name | sugar, parens, layout |
 | e-summary | structure + {free name ↦ position tree} | α-variants (bound names gone); free names kept |
 | structure | the shape; every variable an anonymous `□`; λ holds its position tree | free names *and* which free occurrences are the same variable |
+| varmap | {free name ↦ position tree}, without the shape | everything but where free names occur (`inc 10` ≡ `inc (1 + 2)`) |
 | linked | the same structure + {`@h` or `?x` ↦ position tree} | names bound to one target merge |
 | value | a term in value form | distinct programs with one result |
 
@@ -103,6 +105,49 @@ blue λ boxes, orange application nodes, green variable circles.
   - **Linked map.** The same Structure beside the linked map, with keys
     `@h` / `?x`.
   - The levels as text, including `rebuild`.
+
+**The sharing ladder** (`src/ladder.re`, `web/sharing.ml`) sits above the
+worktree bands. It replaces p23's store graph for one question: what
+converges where.
+
+- **Layout.** One row per level, one column per cell.
+  - Cells that hold one object at a level are joined by a bar in that
+    level's colour.
+  - An unshared cell is a dim dot, and a closed cell is `∅` on the varmap
+    row.
+  - Structure and varmap are drawn as siblings under the e-summary.
+  - Scope is the whole workspace or one worktree.
+  - Text, CST and syntax tree are off by default; each row has a toggle.
+- **Column order.** `Ladder.order` sorts cells by class, trying each level
+  as the first sort key and keeping the order with the fewest broken bars.
+  It then moves single cells while that breaks fewer. A class that still is
+  not contiguous is joined by dashed arcs under its row.
+- **Marks.** Between a level and its nearest shown ancestor:
+  - ⋈ marks a merge: a class gathering cells the ancestor kept apart.
+  - ✂ marks a split: an ancestor class falling apart.
+
+  Each mark carries explanations that compare one cell from each group, and
+  the hover tooltip shows them:
+
+  | change | explanation |
+  |---|---|
+  | layout and comments only | the syntax tree merges what the CST kept apart |
+  | sugar or parentheses only | named merges what the syntax tree kept apart |
+  | bound names | the binder names on each side |
+  | varmap diff | names on one side only, and the same name at different positions |
+  | same varmap, different shapes | both structures |
+  | context diff | the transitive-context entries that disagree, with targets named by cell |
+  | names grouped by target | when several names link to one target |
+  | one result | when different programs produce the same value |
+
+  When rows are hidden, the explanation walks the levels in between and
+  explains the step where the relation actually changes.
+- **Interaction.**
+  - Hovering a bar or a column header lights up those cards in the bands.
+  - Clicking a column header selects the cell.
+  - Clicking a bar or a mark switches the inspector to a class view: the
+    members with their texts and Structure | VarMap, and every merge and
+    split relating two or more of them, with explanations.
 
 ## Findings
 
@@ -190,6 +235,49 @@ passes with its fig1 additions:
 - changing `lib/one` re-runs exactly its needers;
 - incremental runs agree with a fresh build (qcheck).
 
+**Only linked can split, and the seed has exactly one split.** Every arrow
+but `link` is a function of its input, so sharing can only grow going down,
+except at linked, which also reads a context. A test asserts that all other
+marks are merges. The seed's one ✂ is `inc 10`: one e-summary in main and alt,
+two linked terms, explained as `context: step ↦ lib/one vs alt/hundred`.
+Splits are where the context does work, so they are the marks worth seeing.
+
+**Every merge has a one-line reason, because each level drops one kind of
+thing.** The explanation is a diff of the two sides at the parent level,
+restricted to what the arrow drops. For the structure merge of `twice double
+3` / `twice inc 3` the reason is `free names {double} vs {inc}`. For
+`f x y` / `f x x` it is `free names {y} vs {}; x at [[· •] ·] vs [[· •] •]`,
+which is the sharing-pattern blindness from the first finding, shown as
+data. The decomposition does the work: an e-summary is equal exactly when its
+structure and its varmap are, so a structure merge is always a varmap diff,
+and a varmap merge is always a shape diff.
+
+**Hidden levels must be walked, not skipped.** With named hidden, `a`, `b`
+and `c` merge at the e-summary straight from the CST. Their reasons differ:
+`a`~`b` is "layout and comments only", reached at the syntax tree, and
+`a`~`c` is "sugar or parentheses only", reached at named. An explanation for
+the pair (cst, e-summary) would have hidden that. `explain` walks the path
+and explains the first step where the pair's relation changes.
+
+**The empty varmap is trivially shared, so it is not a class.** Every closed
+term has `{}`, and the first ladder drew one long bar across all of them that
+said only "closed". It is now `∅` on each cell. Failures are excluded for the
+same reason: `open: needs g` converges trivially.
+
+**Sorting alone does not keep bars whole.** main's value class is
+`{a, b, c, d, e}` and its structure class `{a, b, c, f}`. Both are contiguous
+only in an order like `d e a b c f`, where the unshared-at-structure cells sit
+at the far edge of the value bar. No lexicographic sort over class ranks
+produces that, so `order` follows the sort with a single-move local search.
+On the seed, no bar is broken in the default view or with every row shown.
+
+**Ordering cost is the ladder's cost.** Scoring an order first rebuilt
+classes from the store each time, which put a keystroke's median time to an
+updated DOM at 116 ms for 21 cells, against 22 ms with the ladder scoped to
+fig1. Precomputing per-level class ids and scoring orders as int arrays
+brought it to 34 ms. Columns re-sort on every update, so a cell can move
+sideways while you type in it; its editor in the bands does not move.
+
 ## Limits
 
 - Step 1 only (§4.6), so it is O(n²). No PTJoin (§4.8), no XOR map hashing
@@ -211,10 +299,20 @@ passes with its fig1 additions:
   - Each SVG redeclares the same arrow marker id; it is harmless because
     every copy is identical.
   - The store is in memory, so a reload starts over.
+- Ladder:
+  - Columns re-sort on every update, and the local search is greedy and
+    capped at 40 moves, so larger workspaces may get broken bars (drawn as
+    arcs).
+  - Merges and splits are computed between each level and its nearest shown
+    ancestor only, not between siblings (structure against varmap).
+  - Explanations compare the first cell of one group with the first of each
+    other group, not every pair.
+  - The ladder is wider than the pane once there are more than about 16
+    cells, so it scrolls horizontally.
 
 ## Verification
 
-35 alcotest/qcheck cases (`dune test`). Five are qcheck properties:
+41 alcotest/qcheck cases (`dune test`). Five are qcheck properties:
 
 - α-renaming never moves the e-summary hash;
 - `rebuild (summarise e)` is α-equal to `e`;
@@ -229,7 +327,15 @@ New unit cases:
 - shadowing;
 - the structure forgets free names;
 - the joined VarMap for fig1, with classification and residual;
-- an edit moves one branch.
+- an edit moves one branch;
+- the ladder:
+  - classes, with the empty varmap and failures excluded;
+  - the `inc 10` split, with its explanation, and the assertion that only
+    linked splits;
+  - merge explanations at structure, linked and value;
+  - hidden levels walked;
+  - column order, with the structure and value bars unbroken;
+  - a varmap shared across two shapes.
 
 Driven in headless Chrome over CDP:
 
@@ -247,6 +353,19 @@ Driven in headless Chrome over CDP:
   - The linked map of `xy` showed `@…, @…, ?why`.
 - **Convergence chips.** Read off the seed: structure ×4 for the `twice _ 3`
   family; linked ×2 for `f x y` / `f x x`.
+- **The ladder:**
+  - The seed's marks and tooltips: one ✂ and the ⋈s above, with their
+    explanations.
+  - Hovering the structure bar lit exactly main/a, b, c and f, with four
+    column highlights; leaving cleared them.
+  - Clicking the ✂ opened the class view for main/g and alt/g with the
+    context diff.
+  - Typing `twice double 3` into main/e a character at a time kept focus;
+    main/e then joined the named bar.
+  - Scoping to fig1 left four columns.
+  - Toggling the syntax-tree row on added "sugar or parentheses" marks.
+  - No arcs, in the default rows or with all nine.
+  - Latency was measured as above.
 
 ```sh
 cd prototypes/p25-e-summaries

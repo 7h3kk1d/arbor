@@ -867,6 +867,186 @@ let prop_roundtrip =
     }
   );
 
+/* ---- the sharing ladder ------------------------------------------------ */
+
+let contains = (s, sub) => {
+  let n = String.length(sub);
+  let rec go = i =>
+    i + n <= String.length(s) && (String.sub(s, i, n) == sub || go(i + 1));
+  go(0);
+};
+
+let seed_chains = () => {
+  let e = Workspace.create(Store.create());
+  ignore(Workspace.update(e, Seed.workspace));
+  (e, Workspace.chains(e));
+};
+
+let titles = keys => List.map(((c, k)) => c ++ "/" ++ k, keys);
+
+let class_of = (st, chains, l, key) =>
+  List.find(
+    (c: Ladder.klass) => List.mem(key, c.members),
+    Ladder.classes(st, chains, l),
+  );
+
+let ladder_levels = Ladder.[Named, Esummary, Structure, Varmap, Linked, Value];
+
+let test_ladder_classes = () => {
+  let (e, chains) = seed_chains();
+  let st = e.st;
+  Alcotest.(check(list(string)))(
+    "one structure for the twice _ 3 family",
+    ["main/a", "main/b", "main/c", "main/f"],
+    titles(class_of(st, chains, Ladder.Structure, ("main", "a")).members),
+  );
+  Alcotest.(check(list(string)))(
+    "the varmap separates twice inc 3",
+    ["main/a", "main/b", "main/c"],
+    titles(class_of(st, chains, Ladder.Varmap, ("main", "a")).members),
+  );
+  Alcotest.(check(bool))(
+    "the empty varmap is not a class",
+    true,
+    List.for_all(
+      (c: Ladder.klass) => !Ladder.trivial(st, c.hash),
+      Ladder.classes(st, chains, Ladder.Varmap),
+    ),
+  );
+  Alcotest.(check(bool))(
+    "a failure is not a shared object",
+    true,
+    Ladder.get(st, Option.get(Workspace.chain(e, ("fig1", "open"))), Ladder.Value) == None,
+  );
+};
+
+let marks_at = (st, ws, chains, kind, level) =>
+  List.filter(
+    (m: Ladder.mark) => m.kind == kind && m.level == level,
+    Ladder.marks(st, ws, chains, ladder_levels),
+  );
+
+let test_ladder_split_at_linked = () => {
+  let (e, chains) = seed_chains();
+  let splits = marks_at(e.st, e.ws, chains, Ladder.Split, Ladder.Linked);
+  let g =
+    List.find(
+      (m: Ladder.mark) => List.mem([("main", "g")], m.groups),
+      splits,
+    );
+  Alcotest.(check(list(list(string))))(
+    "inc 10 falls apart at linked",
+    [["main/g"], ["alt/g"]],
+    List.map(titles, g.groups),
+  );
+  Alcotest.(check(list(string)))(
+    "because step is bound differently",
+    ["context: step ↦ lib/one vs alt/hundred"],
+    g.why,
+  );
+  Alcotest.(check(bool))(
+    "only linked splits",
+    true,
+    List.for_all(
+      (m: Ladder.mark) => m.kind == Ladder.Merge || m.level == Ladder.Linked,
+      Ladder.marks(e.st, e.ws, chains, ladder_levels),
+    ),
+  );
+};
+
+let test_ladder_merges_explained = () => {
+  let (e, chains) = seed_chains();
+  let st = e.st;
+  let at = (kind, level, key) =>
+    List.find(
+      (m: Ladder.mark) => List.exists(g => List.mem(key, g), m.groups),
+      marks_at(st, e.ws, chains, kind, level),
+    );
+  let s = at(Ladder.Merge, Ladder.Structure, ("main", "f"));
+  Alcotest.(check(list(string)))(
+    "structure merge: the varmaps differ",
+    ["same shape; free names {double} vs {inc}"],
+    s.why,
+  );
+  let l = at(Ladder.Merge, Ladder.Linked, ("fig1", "xy"));
+  Alcotest.(check(bool))(
+    "linked merge: names to one target (" ++ String.concat(" / ", l.why) ++ ")",
+    true,
+    contains(List.hd(l.why), "x, y ↦ lib/one"),
+  );
+  let v = at(Ladder.Merge, Ladder.Value, ("main", "d"));
+  Alcotest.(check(bool))(
+    "value merge",
+    true,
+    contains(List.hd(v.why), "one result: 12"),
+  );
+};
+
+let test_ladder_hidden_levels_walked = () => {
+  let (e, chains) = seed_chains();
+  /* named hidden: a/b/c merge at the e-summary straight from the cst; the
+     explanation is for the step where they actually converge */
+  let ms =
+    List.filter(
+      (m: Ladder.mark) =>
+        m.level == Ladder.Esummary && List.exists(g => List.mem(("main", "c"), g), m.groups),
+      Ladder.marks(e.st, e.ws, chains, Ladder.[Text, Cst, Esummary]),
+    );
+  Alcotest.(check(list(string)))(
+    "a~b: layout; a~c: parentheses -- the step where each converges",
+    ["layout and comments only", "sugar or parentheses only"],
+    (List.hd(ms)).why,
+  );
+};
+
+let test_ladder_order = () => {
+  let (e, chains) = seed_chains();
+  let main = List.filter((ch: Workspace.chain) => ch.canvas_id == "main", chains);
+  let ordered = Ladder.order(e.st, main, ladder_levels);
+  Alcotest.(check(int))(
+    "structure and value bars are unbroken",
+    0,
+    Ladder.fragments(e.st, ordered, Ladder.[Structure, Value]),
+  );
+  Alcotest.(check(bool))(
+    "no worse than workspace order",
+    true,
+    Ladder.fragments(e.st, ordered, ladder_levels)
+    <= Ladder.fragments(e.st, main, ladder_levels),
+  );
+};
+
+let test_varmap_shared_across_shapes = () => {
+  let e = Workspace.create(Store.create());
+  let ws: Workspace.t = [
+    {
+      id: "w",
+      name: "w",
+      context: [],
+      cells: [
+        {id: "p", label: "", text: "inc 10"},
+        {id: "q", label: "", text: "inc (1 + 2)"},
+      ],
+    },
+  ];
+  ignore(Workspace.update(e, ws));
+  let chains = Workspace.chains(e);
+  let vm = class_of(e.st, chains, Ladder.Varmap, ("w", "p"));
+  Alcotest.(check(int))("one varmap", 2, List.length(vm.members));
+  let st = class_of(e.st, chains, Ladder.Structure, ("w", "p"));
+  Alcotest.(check(int))("two structures", 1, List.length(st.members));
+  let m =
+    List.find(
+      (m: Ladder.mark) => m.level == Ladder.Varmap,
+      Ladder.marks(e.st, e.ws, chains, ladder_levels),
+    );
+  Alcotest.(check(bool))(
+    "explained by shape",
+    true,
+    contains(List.hd(m.why), "same free names in the same places"),
+  );
+};
+
 let () =
   Alcotest.run(
     "p25",
@@ -914,6 +1094,17 @@ let () =
         [
           Alcotest.test_case("joined varmap", `Quick, test_worktree_join),
           Alcotest.test_case("an edit moves one branch", `Quick, test_worktree_edit_moves_one_branch),
+        ],
+      ),
+      (
+        "ladder",
+        [
+          Alcotest.test_case("classes", `Quick, test_ladder_classes),
+          Alcotest.test_case("split at linked", `Quick, test_ladder_split_at_linked),
+          Alcotest.test_case("merges explained", `Quick, test_ladder_merges_explained),
+          Alcotest.test_case("hidden levels walked", `Quick, test_ladder_hidden_levels_walked),
+          Alcotest.test_case("column order", `Quick, test_ladder_order),
+          Alcotest.test_case("varmap shared across shapes", `Quick, test_varmap_shared_across_shapes),
         ],
       ),
       (

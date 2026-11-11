@@ -182,3 +182,74 @@ svg.fig { display: block; overflow: visible; }
 .flag { margin-top: 6px; font-size: 11.5px; }
 .flag.open { color: var(--renamed); }
 .flag.problem { color: var(--unbound); }
+
+/* ---- the sharing ladder ---- */
+
+.ladder {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 12px 6px; margin-bottom: 16px;
+}
+.lctrl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.lctrl .h { font-weight: 700; font-size: 14px; }
+.lctrl select { font: inherit; font-size: 11.5px; }
+.rowtoggles { display: flex; gap: 3px; flex-wrap: wrap; }
+.rowtog {
+  font: inherit; font-size: 10.5px; padding: 0 6px; border-radius: 9px;
+  border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer;
+}
+.rowtog.on { color: var(--fg); background: var(--bg); border-color: var(--dim); }
+.legend { color: var(--dim); font-size: 11px; }
+.lscroll { overflow-x: auto; }
+svg.laddersvg { display: block; }
+.laddersvg .rowbg { fill: #faf9f6; }
+.laddersvg .rowlabel { font-size: 11.5px; fill: var(--fg); }
+.laddersvg .colhead { font-size: 10.5px; fill: var(--dim); cursor: pointer; }
+.laddersvg .colhead:hover, .laddersvg .colhead.selected { fill: var(--fg); font-weight: 600; }
+.laddersvg .colhl { fill: #fff1c2; }
+.laddersvg .solo { fill: #c9c5bb; }
+.laddersvg .absent { fill: none; stroke: #c9c5bb; stroke-width: 1; stroke-dasharray: 2 1.5; }
+.laddersvg .klass { cursor: pointer; }
+.laddersvg .bar { stroke-width: 9; stroke-linecap: round; stroke-opacity: .32; }
+.laddersvg .arc { fill: none; stroke-width: 1.4; stroke-dasharray: 3 2; }
+.laddersvg .klass:hover .bar { stroke-opacity: .6; }
+.laddersvg .mark { cursor: pointer; }
+.laddersvg .markglyph { font-size: 13px; fill: var(--fg); font-weight: 700; }
+.laddersvg .mark.split .markglyph { fill: var(--unbound); }
+.laddersvg .markbg { fill: var(--paper); stroke: var(--unbound); }
+.laddersvg .splitline { stroke: var(--unbound); stroke-width: 1.4; stroke-dasharray: 4 3; }
+
+/* one hue per level, for bars, dots, arcs and row labels */
+.lv-text { stroke: #8a8f99; fill: #8a8f99; }
+.lv-cst { stroke: #a58bd6; fill: #a58bd6; }
+.lv-syntax-tree { stroke: #d16a87; fill: #d16a87; }
+.lv-named { stroke: #d4651c; fill: #d4651c; }
+.lv-e-summary { stroke: #2f7d3a; fill: #2f7d3a; }
+.lv-structure { stroke: #3d6fd6; fill: #3d6fd6; }
+.lv-varmap { stroke: #0f8f8f; fill: #0f8f8f; }
+.lv-linked { stroke: #8a56c2; fill: #8a56c2; }
+.lv-value { stroke: #b8860b; fill: #b8860b; }
+.rowlabel.lv-structure, .rowlabel.lv-varmap { fill: var(--dim); }
+.laddersvg .rowlabel { stroke: none; }
+.rowtog.on.lv-named { border-color: #d4651c; }
+.rowtog.on.lv-e-summary { border-color: #2f7d3a; }
+.rowtog.on.lv-structure { border-color: #3d6fd6; }
+.rowtog.on.lv-varmap { border-color: #0f8f8f; }
+.rowtog.on.lv-linked { border-color: #8a56c2; }
+.rowtog.on.lv-value { border-color: #b8860b; }
+
+.card.lit { border-color: #d4a017; box-shadow: 0 0 0 3px rgba(240, 200, 60, .35); }
+
+/* class view */
+.objview { font-family: ui-monospace, Menlo, monospace; color: var(--dim); margin-bottom: 4px; word-break: break-word; }
+.members { display: flex; flex-direction: column; gap: 10px; }
+.member .mtitle { font-weight: 600; cursor: pointer; margin-bottom: 2px; }
+.member .mtitle:hover { color: var(--lam); }
+.markrow { border-left: 3px solid var(--line); padding: 2px 0 4px 8px; margin: 6px 0; }
+.markrow.split { border-left-color: var(--unbound); }
+.markrow.merge { border-left-color: var(--var); }
+.markhead { font-weight: 600; }
+.groups { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0; }
+.group { background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; font-size: 11.5px; }
+.why { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
+.why::before { content: "• "; color: var(--dim); }
+.laddersvg .closedglyph { font-size: 10px; fill: #b5b0a5; }

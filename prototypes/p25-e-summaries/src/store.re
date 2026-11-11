@@ -16,6 +16,7 @@ type level =
   | L_named
   | L_esummary
   | L_structure
+  | L_varmap
   | L_linked
   | L_value
   | L_context;
@@ -27,6 +28,7 @@ let level_tag =
   | L_named => 3
   | L_esummary => 4
   | L_structure => 10
+  | L_varmap => 11
   | L_linked => 5
   | L_value => 6
   | L_context => 7
@@ -40,6 +42,7 @@ let level_name =
   | L_named => "named ast"
   | L_esummary => "e-summary"
   | L_structure => "structure"
+  | L_varmap => "varmap"
   | L_linked => "linked"
   | L_value => "value"
   | L_context => "context";
@@ -51,6 +54,7 @@ type obj =
   | Named(Named.t)
   | Esummary(Esummary.t)
   | Structure(Structure.t)
+  | Vars(Varmap.t(string))
   | Linked(Linked.t)
   | Value(Term.t)
   | Context(Context.t)
@@ -64,6 +68,7 @@ let level_of =
   | Named(_) => L_named
   | Esummary(_) => L_esummary
   | Structure(_) => L_structure
+  | Vars(_) => L_varmap
   | Linked(_) => L_linked
   | Value(_) => L_value
   | Context(_) => L_context
@@ -90,6 +95,9 @@ let hash_obj = (o: obj): Hash.t =>
     | Structure(s) =>
       p(Tag(10));
       Structure.put(p, s);
+    | Vars(m) =>
+      p(Tag(11));
+      Varmap.put(p, x => p(Text(x)), m);
     | Linked(l) =>
       p(Tag(5));
       Linked.put(p, l);
@@ -114,6 +122,7 @@ let show_obj =
   | Named(n) => Named.show(n)
   | Esummary(e) => Esummary.show(e)
   | Structure(s) => Structure.show(s)
+  | Vars(m) => Varmap.show(x => x, m)
   | Linked(l) => Linked.show(l)
   | Value(v) => Term.show(v)
   | Context(c) => Context.show(c)

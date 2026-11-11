@@ -104,8 +104,9 @@ Hashing Modulo Alpha-Equivalence (Maziarz et al., PLDI 2021) §4 as arbor's open
 - Linking is `Varmap.map_keys`: keys become `Linked.Ref(h) | Free(x)`; the structure is untouched. Names merge only here, when bound to one target (`f x y` ≡ `f x x` with `x, y ↦ one` at linked, distinct at every earlier level). Evaluation goes through `Linked.to_term` (de Bruijn) and p23's evaluator.
 - p23's contexts, open-dependency instantiation and incremental engine carry over with the same logic (`Workspace` still says canvas; a worktree is a canvas).
 - `Worktree.joined`: mergeVM over a worktree's cells, so each free name has one position tree branching by cell; names classified local / external / renamed / unbound; `residual` drops local ones.
-- Interface: Bonsai + jsoo, slim. Worktree bands with editable contexts, a joined-VarMap table, cards with Structure | VarMap; the inspector draws the selected cell as Fig. 1 (pick a subexpression in panel a; strip of e-summaries out to the root; linked map).
-- 35 alcotest/qcheck cases.
+- Varmap is its own level (`vars` arrow beside `shape`). `Ladder`: rows = levels, columns = cells, bars = classes sharing one object; ⋈ merge / ✂ split marks between a level and its nearest shown ancestor, each with a one-line explanation (layout, sugar, binder names, varmap diff, context diff, …). Only linked can split. Columns ordered by class sort plus a single-move local search.
+- Interface: Bonsai + jsoo, slim. The sharing ladder on top (hover a bar to light up its cards, click for a class view with explanations); worktree bands with editable contexts, a joined-VarMap table, cards with Structure | VarMap; the inspector draws the selected cell as Fig. 1 (pick a subexpression in panel a; strip of e-summaries out to the root; linked map).
+- 41 alcotest/qcheck cases.
 
 See `docs/prototypes/p25-e-summaries/00-scope.md`.
 

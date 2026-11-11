@@ -57,3 +57,19 @@ entries are struck through in place with a date, not deleted.
   e-summaries and never hashed. Hashed, it would be a worktree's open
   interface as an object, and two worktrees with the same needs at the same
   positions would share it.
+
+## The ladder
+
+- **Should columns be stable while typing?** Today they re-sort on every
+  update, so the edited cell's column can jump. Freezing the order while a
+  cell has focus, and re-sorting on blur, is the obvious fix. Is a moving
+  column information (it just joined a class) or noise?
+
+- **Marks between siblings.** Structure and varmap are both children of the
+  e-summary. Two cells can share one and not the other, and the ladder shows
+  that only as two separate merges. Is a "same shape, different wiring" mark
+  between the sibling rows worth having?
+
+- **Subterm sharing.** The ladder is per cell. The paper's actual use case is
+  equal subexpressions, and every subterm already has an e-summary (the
+  `×n` badges in the Fig. 1 panel were the proposed second step).

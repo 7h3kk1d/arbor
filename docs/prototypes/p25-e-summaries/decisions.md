@@ -68,3 +68,22 @@ as Fig. 1.
 **Why.** Chosen by the user. The question is the representation and how it
 looks. p23's graph answered a different question, convergence across levels,
 and carrying it would have doubled the interface.
+
+---
+
+### 2026-11-11 — Varmap is a level; the ladder shows sharing, not a graph
+
+**Decision.**
+- The e-summary's varmap is stored as its own level, with a `vars` arrow
+  beside `shape`.
+- Sharing is shown as a ladder: rows are levels, columns are cells, bars
+  are classes.
+- Merges and splits are marked against each level's nearest shown ancestor
+  and explained on demand.
+- The empty varmap and failures are not classes.
+
+**Why.** The user asked for p23's view of what shares what, without the
+overwhelm. Structure and varmap are the two halves of the e-summary, and
+only with both as rows does the ladder show which half two cells differ in.
+A bar for "closed" or for "failed the same way" is trivial sharing and
+drowns the real bars.
