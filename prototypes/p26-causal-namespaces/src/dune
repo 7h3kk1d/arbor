@@ -1,0 +1,4 @@
+(library
+ (name p26_substrate)
+ (public_name p26_causal_namespaces.substrate)
+ (libraries digestif.ocaml))

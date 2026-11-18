@@ -28,7 +28,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p21-unison-model` — built from scratch and outside the arbor line. An executable model of `formalism/paper/mini-unison.tex`, used as a control group.
 - `p22-open-terms` — p21's object language with arbor's proposed storage: open terms plus explicit links.
 - `p23-canvas-contexts` — every pipeline level content-addressed, arrows as cached translations; free variables linked against per-canvas contexts (live / pinned / rename). Branch `p23-canvas-contexts`.
-- `p25-e-summaries` — p23's substrate with Maziarz et al.'s e-summary (structure + VarMap of position trees) as the open-term representation, drawn as the paper's Fig. 1. Branch `p25-e-summaries`, off p23. **Current prototype.** (p24 is on its own branch.)
+- `p25-e-summaries` — p23's substrate with Maziarz et al.'s e-summary (structure + VarMap of position trees) as the open-term representation, drawn as the paper's Fig. 1. Branch `p25-e-summaries`, off p23. (p24 is on its own branch.)
+- `p26-causal-namespaces` — arbor's own namespace and causal: a namespace parameterized by what a child slot holds (tree or causal), a linear causal, and p23's pipeline lifted over both, so the AST or the values can be walked over time. Branch `p26-causal-namespaces`, off p25. **Current prototype.**
 
 ## Layout
 
@@ -42,7 +43,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p25-e-summaries`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p26-causal-namespaces`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -95,7 +96,21 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p25-e-summaries)
+## Current prototype (p26-causal-namespaces)
+
+Arbor's own minimal namespace and causal, built on p23's term pipeline (copied; p23's canvas/workspace layer dropped). Prepares for mounting, which is out of scope.
+
+- `Namespace('a, 'c) = Map Name (Term('a) | Child('c))`; the child sort (`ChildTree | ChildCausal`) is stored and hashed. `LinearCausal('x) = Init | Commit('x, msg, #parent)`, message hashed, no merge.
+- Three working-tree shapes from those two types: `plain` (`#Tree`, no history), `rooted` (`#Causal(Tree)`, git: history at the root only), `nested` (`#Causal(Hist)` with causal children, Unison: every level has history). `nested` commits cons only along a changed path.
+- Only text is authored. `Translate` lifts p23's arrows to namespaces (`ns_map`, pointwise) and causals (`causal_map`, commit by commit, preserving length and messages); `Translate.at(level, h)` for text / named / linked / value.
+- Scope is the term's own namespace and below: `inc` = sibling, `lib/inc` = into child `lib` (`/` lexes into one identifier). Unresolved names stay `Free`; whoever links to an open term fills it via p23's `instantiate`. Subtree translation is compositional.
+- Findings: in `nested`, a comment-only edit converges lib's namespace but not its causal (a stutter commit), so the root doesn't converge; revert doesn't restore the root hash. In `rooted`, both do.
+- Interface: Bonsai + jsoo, three panes. Left: working-tree tabs and the draft, with a value/error/open-name status under every editor, `+`/`~` marks and restorable removals, rename, Enter/⌘↵. Centre: a commit cursor (scrubber, ←/→) shared by a timeline (newest first, working column, sticky names, directories unfolded inline with `⟲ @k · covers n`, changes only, levels as rows), tree, store (neighbourhood of the selection) and compare (two trees aligned by commit); the cursor's diff (with renames) under timeline and tree. Every hash and truncated line is a reference that opens in place (causal → msg/value/parent, namespace → entry hashes, term → full form, refs, translations with their contexts); a focused name's history card (levels × commits) sits atop the centre; the inspector is optional.
+- 23 alcotest cases.
+
+See `docs/prototypes/p26-causal-namespaces/00-scope.md`.
+
+## Earlier: e-summaries (p25-e-summaries)
 
 Hashing Modulo Alpha-Equivalence (Maziarz et al., PLDI 2021) §4 as arbor's open-term form, on p23's pipeline and contexts.
 
