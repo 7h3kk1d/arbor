@@ -34,13 +34,7 @@ let sort_index = function
   | _ -> 2
 ;;
 
-let level_pos = function
-  | Store.L_text -> Some 0
-  | Store.L_named -> Some 1
-  | Store.L_linked -> Some 2
-  | Store.L_value -> Some 3
-  | _ -> None
-;;
+let level_pos l = List.findi Model.levels ~f:(fun _ l' -> Poly.equal l l') |> Option.map ~f:fst
 
 let label_of h =
   match Model.get h with
@@ -328,7 +322,7 @@ let view ~inject (m : Model.t) =
       let lp = k / 3 in
       Vdom.Node.div
         ~attrs:
-          [ cls ("gcolh l" ^ Int.to_string lp)
+          [ cls ("gcolh " ^ Model.level_cls lp)
           ; Vdom.Attr.style (Css_gen.concat [ Css_gen.left (`Px (x_of i)); Css_gen.width (`Px col_w) ])
           ]
         [ text (List.nth_exn level_names lp ^ " · " ^ List.nth_exn [ "causals"; "namespaces"; "terms" ] (k % 3)) ])

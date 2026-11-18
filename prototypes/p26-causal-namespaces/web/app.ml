@@ -58,6 +58,13 @@ let centre ~inject (m : Model.t) =
             ; level_picker ~inject m
             ; Vdom.Node.span
                 ~attrs:
+                  [ cls ("act" ^ if m.compact then " on" else "")
+                  ; Vdom.Attr.title "one line per cell, truncated (off: show each term in full, up to 8 lines)"
+                  ; Vdom.Attr.on_click (fun _ -> inject (Model.Compact (not m.compact)))
+                  ]
+                [ text (if m.compact then "compact ✓" else "compact") ]
+            ; Vdom.Node.span
+                ~attrs:
                   [ cls "act"
                   ; Vdom.Attr.title "close every reference opened in place"
                   ; Vdom.Attr.on_click (fun _ -> inject Model.Collapse_all)
@@ -104,6 +111,10 @@ let component : Vdom.Node.t Bonsai.Computation.t =
   in
   let%arr m, inject = state_and_inject in
   Vdom.Node.div
-    ~attrs:[ cls ("app" ^ if m.inspector then "" else " noinsp"); Vdom.Attr.tabindex 0; keys ~inject ]
+    ~attrs:
+      [ cls ("app" ^ (if m.inspector then "" else " noinsp") ^ if m.compact then " compact" else "")
+      ; Vdom.Attr.tabindex 0
+      ; keys ~inject
+      ]
     [ Worktree.view ~inject m; centre ~inject m; Detail.view ~inject m ]
 ;;

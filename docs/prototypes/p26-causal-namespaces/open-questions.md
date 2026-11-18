@@ -17,9 +17,10 @@ entries are struck through in place with a date, not deleted.
   Would an aspect keyed by the text causal be enough? Finding 1 (the stutter commit) is one
   argument for keeping it: the named history is a different object from "the text history,
   deduplicated".
-- **Stutter commits.** Should a translated history drop commits whose value equals their
-  parent's value? That would make `causal_map` no longer length-preserving, but it would make
-  `nested` converge the way `rooted` does.
+- ~~**Stutter commits.** Should a translated history drop commits whose value equals their
+  parent's value?~~ *No (2026-11-18): they are kept as empty commits and labelled in the
+  interface. See decisions.md.* What remains open: is there a use for a deduplicated view
+  (only commits that change something at a level) as a separate, explicitly lossy arrow?
 
 ## Namespace
 
@@ -42,3 +43,6 @@ entries are struck through in place with a date, not deleted.
 - **Grafting.** Unison's `fork #h path` drops a causal, with its history, into any path. Here a
   `Child` always holds what was committed under it. What is the minimal `Mount(#causal)` entry,
   and does it need its own child sort?
+  *Sketched in `01-graft.md` (2026-11-18): no new entry kind is needed. A graft rewrites a
+  `Child` slot to another causal, pinned by hash. The open parts are a per-directory base in the
+  draft, live vs pinned slots, and divergence.*

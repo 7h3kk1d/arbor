@@ -99,7 +99,7 @@ let name_card ~inject (m : Model.t) p =
             ])
     in
     Vdom.Node.tr
-      (Vdom.Node.th ~attrs:[ cls ("nl l" ^ Int.to_string li) ] [ text (List.nth_exn level_names li) ]
+      (Vdom.Node.th ~attrs:[ cls ("nl " ^ Model.level_cls li) ] [ text (List.nth_exn level_names li) ]
        :: cells)
   in
   let source =
@@ -141,7 +141,7 @@ let name_card ~inject (m : Model.t) p =
                            ]
                          [ text label ]))
                 ]
-            ; Vdom.Node.tbody (List.map [ 0; 1; 2; 3 ] ~f:row)
+            ; Vdom.Node.tbody (List.map Model.all_level_indices ~f:row)
             ]
         ]
     ]

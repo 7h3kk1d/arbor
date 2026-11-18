@@ -186,6 +186,15 @@ let test_comment_only_commit_converges_at_named = () => {
   differ("nested root namespace, named", at(nested.head, Store.L_named, 0), at(nested.head, Store.L_named, 1));
 };
 
+let test_layout_edit_stops_at_syntax_tree = () => {
+  let (st, _, rooted, _) = seeded();
+  let at = (level, i) => nth_value(st, Translate.at(st, level, rooted.head), i);
+  /* commit 2 reformats lib/double and adds a comment: the cst (lossless)
+     sees it; the syntax tree (trivia dropped) does not */
+  differ("cst 1 vs 2", at(Store.L_cst, 0), at(Store.L_cst, 1));
+  check_hash("syntax tree 1 vs 2", at(Store.L_stree, 0), at(Store.L_stree, 1));
+};
+
 let test_values_over_time = () => {
   let (st, nested, _, _) = seeded();
   let vh = Translate.at(st, Store.L_value, nested.head);
@@ -272,6 +281,18 @@ let test_terms_shared_across_shapes = () => {
 let one_tree = (st, draft) => {
   let wt = Working.create(st, ~id="t", ~name="t", Working.Plain);
   Working.commit(st, {...wt, draft}, "").head;
+};
+
+let test_parse_error_carried_up = () => {
+  let st = Store.create();
+  let h = one_tree(st, [("bad", Working.Text("(1 +"))]);
+  List.iter(
+    level =>
+      if (level != Store.L_text && !Store.is_failure(st, term(st, Translate.at(st, level, h), "bad"))) {
+        Alcotest.failf("not a failure at %s", Store.level_name(level));
+      },
+    Translate.levels,
+  );
 };
 
 let test_unknown_name_stays_free = () => {
@@ -418,6 +439,28 @@ let test_diff_by_level = () => {
   );
 };
 
+let test_diff_between_any_two = () => {
+  let (st, nested, rooted, _) = seeded();
+  let ids = h => List.map(((c, _, _)) => c, commits(st, h));
+  let d = (h, level, i, j) =>
+    show_changes(Translate.diff_between(st, level, List.nth(ids(h), i), List.nth(ids(h), j)));
+  let l = Alcotest.(list(string));
+  /* commit 2 -> commit 6 at text: everything from 3, 4, 5 and 6 at once */
+  Alcotest.check(
+    l,
+    "rooted 2 -> 6 @text",
+    ["+ factor", "+ lib/scale", "~ lib/step", "~ main", "+ main2"],
+    d(rooted.head, Store.L_text, 1, 5),
+  );
+  /* commit 1 -> commit 2 is commit 2's own diff */
+  Alcotest.check(l, "1 -> 2 equals commit 2", d(rooted.head, Store.L_text, 0, 1),
+    show_changes(Translate.commit_diff(st, Store.L_text, List.nth(ids(rooted.head), 1))));
+  /* nested: lib's history moved twice between 1 and 2 at named, contents same */
+  Alcotest.check(l, "nested 1 -> 2 @named", ["⟲ lib/"], d(nested.head, Store.L_named, 0, 1));
+  /* a commit against itself is empty */
+  Alcotest.check(l, "6 -> 6", [], d(nested.head, Store.L_value, 5, 5));
+};
+
 let test_qualified_lexing = () => {
   let st = Store.create();
   /* `/` joins only between identifier parts */
@@ -448,11 +491,14 @@ let () =
           Alcotest.test_case("causal map preserves messages", `Quick, test_causal_map_preserves_shape),
           Alcotest.test_case("comment-only commit converges", `Quick, test_comment_only_commit_converges_at_named),
           Alcotest.test_case("values over time", `Quick, test_values_over_time),
+          Alcotest.test_case("layout edit stops at the syntax tree", `Quick, test_layout_edit_stops_at_syntax_tree),
+          Alcotest.test_case("parse error carried up", `Quick, test_parse_error_carried_up),
           Alcotest.test_case("unchanged dependent keeps its hash", `Quick, test_unchanged_dependent_keeps_hash),
           Alcotest.test_case("open term filled by its user", `Quick, test_open_term_filled_by_user),
           Alcotest.test_case("compositional", `Quick, test_compositional),
           Alcotest.test_case("terms shared across shapes", `Quick, test_terms_shared_across_shapes),
           Alcotest.test_case("diff by level", `Quick, test_diff_by_level),
+          Alcotest.test_case("diff between any two commits", `Quick, test_diff_between_any_two),
         ],
       ),
       (

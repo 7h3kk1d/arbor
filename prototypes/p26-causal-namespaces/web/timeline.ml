@@ -2,8 +2,9 @@
    newest first, one row per name. The working state is the first column
    when there is one, built in the tree's own shape so it lines up with the
    commits. A cell equal to the one to its right (the older commit) is
-   dimmed; "changes only" blanks those cells and drops rows that never
-   change. "Levels as rows" shows all four levels for every name at once. *)
+   dimmed. "Show changes" turns each cell into a token diff against the older
+   one (removed struck, added marked), shows unchanged cells as =, and drops
+   rows that never change. "Levels as rows" shows every level for every name at once. *)
 open! Core
 open! Bonsai_web
 open P26_substrate
@@ -36,7 +37,7 @@ let view ~inject (m : Model.t) =
       { c; root; num })
     |> List.rev
   in
-  let shown_levels = if m.levels_as_rows then [ 0; 1; 2; 3 ] else [ m.level ] in
+  let shown_levels = if m.levels_as_rows then Model.all_level_indices else [ m.level ] in
   let ns_at li (col : col) = Model.ns_at (Model.level_of_index li) m.path col.c in
   (* ns per (level, column), computed once *)
   let table = List.map shown_levels ~f:(fun li -> li, List.map cols ~f:(fun col -> col, ns_at li col)) in
@@ -91,7 +92,7 @@ let view ~inject (m : Model.t) =
     go es
   in
   (* the rows: a flattened tree, directories followed by their entries
-     unless folded. Under "changes only", a directory stays if it or
+     unless folded. Under "show changes", a directory stays if it or
      anything below it changes. *)
   let rec build depth rel =
     List.concat_map (children_of rel) ~f:(fun (n, dir) ->
@@ -131,9 +132,18 @@ let view ~inject (m : Model.t) =
     in
     Vdom.Node.th
       ~attrs:
-        [ cls ("colh" ^ (if on then " cur" else "") ^ if Option.is_none col.root then " working" else "")
-        ; Vdom.Attr.title (col.c.msg ^ "\ncommit #" ^ col.c.id ^ "\nclick: move the cursor here")
-        ; Vdom.Attr.on_click (fun _ -> set_cursor col)
+        [ cls
+            ("colh"
+             ^ (if on then " cur" else "")
+             ^ (if Option.is_none col.root then " working" else "")
+             ^ if Option.is_some col.root && Option.equal String.equal col.root m.against then " base" else "")
+        ; Vdom.Attr.title
+            (col.c.msg ^ "\ncommit #" ^ col.c.id
+             ^ "\nclick: move the cursor here\n⇧-click: compare the cursor with this commit")
+        ; Vdom.Attr.on_click (fun ev ->
+            match col.root with
+            | Some r when Js_of_ocaml.Js.to_bool ev##.shiftKey -> inject (Model.Against (Some r))
+            | _ -> set_cursor col)
         ]
       [ div "msg" [ text label ]
       ; div
@@ -159,24 +169,45 @@ let view ~inject (m : Model.t) =
     let cur = if cursor_col col then " cur" else "" in
     let p = m.path @ rel in
     let dname = Model.path_key rel ^ "/" in
+    let older = match prev with [ o ] -> o | _ -> None in
+    let has_older = not (List.is_empty prev) in
+    let at = sprintf "tl:%d:%s:%s" li (Option.value col.root ~default:"w") (Model.path_key p) in
     match e with
-    | None -> Vdom.Node.td ~attrs:[ cls ("cell none" ^ cur) ] [ text "" ]
-    | Some _ when eq && m.changes_only -> Vdom.Node.td ~attrs:[ cls ("cell blank" ^ cur) ] [ text "·" ]
+    | None ->
+      (match older with
+       | Some (Namespace.Term h') when m.changes_only ->
+         (* it existed in the older commit and is gone here *)
+         Vdom.Node.td
+           ~attrs:[ cls ("cell gone" ^ cur); Vdom.Attr.title "removed in this commit" ]
+           [ div "cin" [ span "csym rem" "−"; Tdiff.whole Tdiff.Del h' ] ]
+       | _ -> Vdom.Node.td ~attrs:[ cls ("cell none" ^ cur) ] [ text "" ])
+    | Some _ when eq && m.changes_only ->
+      Vdom.Node.td
+        ~attrs:[ cls ("cell blank" ^ cur); Vdom.Attr.title "unchanged from the older commit" ]
+        [ text "=" ]
     | Some (Namespace.Term h) ->
+      (* under "changes only", show how this cell differs from the older one *)
+      let sym, label_node =
+        if not m.changes_only
+        then text "", None
+        else (
+          match older with
+          | Some (Namespace.Term h') when not (String.equal h h') ->
+            span "csym chg" "~", Some (Tdiff.render ~max_lines:12 (Tdiff.ops_between h' h))
+          | None when has_older -> span "csym add" "+", Some (Tdiff.whole Tdiff.Add h)
+          | _ -> text "", None)
+      in
       Vdom.Node.td
         ~attrs:
           [ cls ("cell" ^ (if eq then " same" else "") ^ (if Model.is_failure h then " failed" else "") ^ cur)
           ; Vdom.Attr.on_click (fun _ -> Effect.Many [ set_cursor col; pick ~inject p h ])
           ; Vdom.Attr.title (Model.short_show h ^ "\n#" ^ h)
           ]
-        [ (if eq then span "eq" "=" else text "")
-        ; Xref.view
-            ~inject
-            m
-            ~style:Xref.Summary
-            ~n:28
-            ~at:(sprintf "tl:%d:%s:%s" li (Option.value col.root ~default:"w") (Model.path_key p))
-            h
+        [ div
+            "cin"
+            [ (if eq then span "eq" "=" else sym)
+            ; Xref.view ~inject m ~style:Xref.Summary ?label_node ~n:28 ~at h
+            ]
         ]
     | Some (Namespace.Child h) ->
       let prev_h =
@@ -184,7 +215,7 @@ let view ~inject (m : Model.t) =
         | [ Some (Namespace.Child x) ] -> Some x
         | _ -> None
       in
-      (* how many of the directory's own commits this root commit covers:
+      (* how many of the directory's own commits this root commit advances it by:
          walk back from its head to the head the older column held *)
       let covers =
         match Model.get h with
@@ -197,14 +228,22 @@ let view ~inject (m : Model.t) =
         | _ -> None
       in
       let k = List.length (Translate.history Model.store h) in
+      (* the directory's history moved but its contents at this level did not:
+         its new commits are empty here (they changed something at a lower level) *)
+      let empty =
+        match covers, prev_h with
+        | Some c, Some x when c > 0 ->
+          Option.equal String.equal (Translate.ns_of Model.store h) (Translate.ns_of Model.store x)
+        | _ -> false
+      in
       let label =
         match Model.get h with
         | Some (Store.Causal (_, Causal.Init)) -> "⟲ empty"
         | Some (Store.Causal (_, Causal.Commit _)) ->
           (match covers with
            | Some 0 -> sprintf "⟲ @%d" k
-           | Some c -> sprintf "⟲ @%d · covers %d" k c
-           | None -> sprintf "⟲ @%d · jumped" k)
+           | Some c -> sprintf "⟲ @%d +%d%s" k c (if empty then " · empty" else "")
+           | None -> sprintf "⟲ @%d ↺" k)
         | Some (Store.Ns (_, _)) -> "tree #" ^ short h
         | _ -> "?"
       in
@@ -218,18 +257,35 @@ let view ~inject (m : Model.t) =
             dname
             k
             (match covers with
-             | Some 0 -> "= this root commit reused the previous one: it covers none of its commits"
-             | Some 1 -> "Advancing the root to here covers 1 commit of " ^ dname
-             | Some c -> sprintf "Advancing the root to here covers %d commits of %s" c dname
+             | Some 0 -> "= this root commit kept it where it was"
+             | Some c when empty ->
+               sprintf
+                 "Advancing the root to here moves %s from its commit %d to its commit %d, but its \
+                  contents are the same at this level: the new commit%s changed something only at a \
+                  lower level (e.g. layout or comments). Translation keeps one commit per commit, so \
+                  at this level %s empty."
+                 dname
+                 (k - c)
+                 k
+                 (if c = 1 then "" else "s")
+                 (if c = 1 then "it is" else "they are")
+             | Some c ->
+               sprintf
+                 "Advancing the root to here moves %s from its commit %d to its commit %d (%d commit%s)"
+                 dname
+                 (k - c)
+                 k
+                 c
+                 (if c = 1 then "" else "s")
              | None ->
-               "Its previous head is not an ancestor of this one: the root moved it to an unrelated \
-                history")
+               "↺ its previous head is not an ancestor of this one: the root moved it to a \
+                different history (a reset)")
             dname
         | _ -> sprintf "#%s\nclick the label: open %s" h dname
       in
       Vdom.Node.td
         ~attrs:
-          [ cls ("cell dircell" ^ (if eq then " same" else "") ^ cur)
+          [ cls ("cell dircell" ^ (if eq then " same" else "") ^ (if empty then " empty" else "") ^ cur)
           ; Vdom.Attr.title title
           ]
         [ (if eq then span "eq" "=" else text "")
@@ -287,7 +343,7 @@ let view ~inject (m : Model.t) =
         in
         let lvl =
           if m.levels_as_rows
-          then [ Vdom.Node.td ~attrs:[ cls ("lvlh l" ^ Int.to_string li) ] [ text (List.nth_exn level_names li) ] ]
+          then [ Vdom.Node.td ~attrs:[ cls ("lvlh " ^ Model.level_cls li) ] [ text (List.nth_exn level_names li) ] ]
           else []
         in
         Vdom.Node.tr
@@ -301,8 +357,8 @@ let view ~inject (m : Model.t) =
     | Working.Nested ->
       "Every directory has its own history. A root commit holds one hash per directory: that \
        directory's current commit (⟲ @k), which points back through its own parents. Advancing the root \
-       by one commit covers however many of a directory's commits lie between the old and new heads \
-       (· covers n); = means it covered none."
+       by one commit advances each directory by however many of its own commits lie between the old \
+       and new heads (+n); = means it stayed put, ↺ that it was reset."
     | Working.Rooted when not (List.is_empty m.path) ->
       "Root commits where this directory changed (git log -- path); it has no history of its own."
     | Working.Rooted -> "One history, at the root; directories are plain trees."
@@ -331,7 +387,14 @@ let view ~inject (m : Model.t) =
     [ div
         "tlbar"
         [ crumbs
-        ; check ~label:"changes only" m.changes_only (inject (Model.Changes_only (not m.changes_only)))
+        ; Vdom.Node.span
+            ~attrs:
+              [ Vdom.Attr.title
+                  "Show each commit as a change from the commit to its right (the older one): \
+                   removed text struck, added text highlighted, unchanged cells shown as =, and rows \
+                   that never change hidden."
+              ]
+            [ check ~label:"show changes" m.changes_only (inject (Model.Changes_only (not m.changes_only))) ]
         ; check
             ~label:"all levels as rows"
             m.levels_as_rows

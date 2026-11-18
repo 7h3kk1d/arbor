@@ -29,12 +29,15 @@ type t =
   ; level : int (* index into Translate.levels *)
   ; view : view
   ; cursor : string option (* a root commit (text causal); None = latest *)
+  ; against : string option
+      (* the root commit the cursor's changes are measured from; None = its parent *)
   ; focus : string list option (* a name path in the current tree *)
   ; selected : string option (* a store hash *)
   ; hover : string option (* a store hash, in the graph *)
   ; expanded : String.Set.t
       (* references opened in place, by location: a view-specific prefix and the hash *)
   ; inspector : bool (* the right-hand pane is open *)
+  ; compact : bool (* summaries on one line, truncated, instead of in full *)
   ; folded : String.Set.t (* timeline directory rows folded shut, by tree:path *)
   ; msg : string
   ; adding : (string * string) list (* tree:dir -> what is typed in its add box *)
@@ -86,6 +89,7 @@ type action =
   | Level of int
   | View of view
   | Cursor of string option
+  | Against of string option (* compare the cursor with this commit; None = its parent *)
   | Step of int (* move the cursor: -1 older, +1 newer *)
   | Focus of string list option
   | Pick of string list * string (* focus a name and select an object *)
@@ -94,6 +98,7 @@ type action =
   | Toggle of string (* open or close a reference in place *)
   | Collapse_all
   | Inspector of bool
+  | Compact of bool
   | Fold of string list (* fold or unfold a directory row in the timeline *)
   | Show_diff of bool
   | Changes_only of bool
@@ -109,7 +114,35 @@ type action =
 
 let levels = Translate.levels
 let level_of_index i = List.nth_exn levels i
-let level_names = [ "text"; "named"; "linked"; "value" ]
+let level_names = List.map levels ~f:(function
+  | Store.L_text -> "text"
+  | Store.L_cst -> "cst"
+  | Store.L_stree -> "syntax tree"
+  | Store.L_named -> "named"
+  | Store.L_linked -> "linked"
+  | Store.L_value -> "value"
+  | l -> Store.level_name l)
+;;
+
+let level_count = List.length levels
+let all_level_indices = List.range 0 level_count
+
+let level_index l =
+  Option.value_map (List.findi levels ~f:(fun _ l' -> Poly.equal l l')) ~default:0 ~f:fst
+;;
+
+(* one CSS class per level, so colour means "which level" everywhere *)
+let level_cls_of_level = function
+  | Store.L_text -> "lv-text"
+  | Store.L_cst -> "lv-cst"
+  | Store.L_stree -> "lv-stree"
+  | Store.L_named -> "lv-named"
+  | Store.L_linked | Store.L_erased -> "lv-linked"
+  | Store.L_value -> "lv-value"
+  | _ -> "lv-other"
+;;
+
+let level_cls i = level_cls_of_level (List.nth_exn levels i)
 
 let initial =
   (* drafts read back from their heads, so their order is the namespace's *)
@@ -120,14 +153,16 @@ let initial =
   { wts
   ; current = List.hd_exn ids
   ; path = []
-  ; level = 3
+  ; level = level_count - 1
   ; view = Timeline
   ; cursor = None
+  ; against = None
   ; focus = None
   ; selected = None
   ; hover = None
   ; expanded = String.Set.empty
   ; inspector = false
+  ; compact = false
   ; folded = String.Set.empty
   ; msg = ""
   ; adding = []
@@ -141,7 +176,7 @@ let initial =
   ; g_trees = [ List.hd_exn ids ]
   ; g_history = false
   ; g_translations = true
-  ; g_levels = [ 0; 1; 2; 3 ]
+  ; g_levels = [ 0; 3; 4; 5 ] (* text, named, linked, value *)
   ; cmp = List.nth_exn ids 0, List.nth_exn ids 1
   ; next_id = 1
   ; note = ""
@@ -269,7 +304,15 @@ let rec prefix_of a b =
 let apply_action m a =
   match a with
   | Switch id ->
-    { m with current = id; path = []; cursor = None; focus = None; renaming = None; note = "" }
+    { m with
+      current = id
+    ; path = []
+    ; cursor = None
+    ; against = None
+    ; focus = None
+    ; renaming = None
+    ; note = ""
+    }
   | New_name s -> { m with new_name = s }
   | New_shape s -> { m with new_shape = s }
   | Create ->
@@ -380,6 +423,7 @@ let apply_action m a =
   | Level i -> { m with level = i }
   | View v -> { m with view = v }
   | Cursor c -> { m with cursor = c }
+  | Against a -> { m with against = a; show_diff = true }
   | Step d -> { m with cursor = step m d }
   | Focus f -> { m with focus = f }
   | Pick (p, h) -> { m with focus = Some p; selected = Some h }
@@ -391,6 +435,7 @@ let apply_action m a =
     }
   | Collapse_all -> { m with expanded = String.Set.empty }
   | Inspector b -> { m with inspector = b }
+  | Compact b -> { m with compact = b }
   | Fold p ->
     let k = m.current ^ ":" ^ path_key p in
     { m with folded = (if Set.mem m.folded k then Set.remove m.folded k else Set.add m.folded k) }
@@ -431,11 +476,8 @@ let level_of_hash h =
 
 let level_class h =
   match level_of_hash h with
-  | Some Store.L_text -> "l0"
-  | Some Store.L_named -> "l1"
-  | Some (Store.L_linked | Store.L_erased) -> "l2"
-  | Some Store.L_value -> "l3"
-  | _ -> "lx"
+  | Some l -> level_cls_of_level l
+  | None -> "lv-other"
 ;;
 
 let short_show h =
@@ -521,3 +563,10 @@ let is_scratch h =
 ;;
 
 let is_folded m p = Set.mem m.folded (m.current ^ ":" ^ path_key p)
+
+(* "3 · step = 2" for a root commit of the current tree *)
+let commit_label m id =
+  match List.findi (root_history m) ~f:(fun _ (x, _) -> String.equal x id) with
+  | Some (i, (_, msg)) -> sprintf "%d · %s" (i + 1) msg
+  | None -> if String.equal id (working_head m) then "working" else "#" ^ String.prefix id 6
+;;

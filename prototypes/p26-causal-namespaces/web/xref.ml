@@ -42,6 +42,28 @@ let summary ?(n = 30) h =
   | None -> "?"
 ;;
 
+(* The full form of a term, as it is printed when opened, clipped to a
+   reasonable size: the text with its line breaks, a tree level indented,
+   anything else as printed. Namespaces and causals keep their one-line
+   summary. *)
+let full ?(lines = 8) ?(chars = 480) h =
+  let s =
+    match Model.get h with
+    | Some (Store.Text s) -> Some s
+    | Some (Store.Failure (_, msg)) -> Some ("⚠ " ^ msg)
+    | Some ((Store.Cst _ | Store.Stree _) as o) -> Some (Store.show_obj_tree o)
+    | Some ((Store.Named _ | Store.Linked _ | Store.Value _ | Store.Erased _) as o) ->
+      Some (Store.show_obj o)
+    | _ -> None
+  in
+  Option.map s ~f:(fun s ->
+    let ls = String.split_lines s in
+    let more = List.length ls > lines in
+    let s = String.concat ~sep:"\n" (List.take ls lines) in
+    let s = if String.length s > chars then String.prefix s (chars - 1) ^ "…" else s in
+    if more then s ^ "\n…" else s)
+;;
+
 let kind_of h =
   match Model.get h with
   | Some o ->
@@ -56,7 +78,7 @@ let kind_of h =
 
 let stop ev = Dom_html.stopPropagation ev
 
-let rec view ~inject (m : Model.t) ?(style = Hash) ?label ?(n = 30) ?on_label ~at h =
+let rec view ~inject (m : Model.t) ?(style = Hash) ?label ?label_node ?(n = 30) ?on_label ~at h =
   let key = at ^ "@" ^ h in
   let open_ = Set.mem m.expanded key in
   let failed = Model.is_failure h in
@@ -75,12 +97,20 @@ let rec view ~inject (m : Model.t) ?(style = Hash) ?label ?(n = 30) ?on_label ~a
     let shown =
       match label, style with
       | Some l, _ -> l
-      | None, Summary -> summary ~n h
+      | None, Summary ->
+        if m.compact then summary ~n h else Option.value (full h) ~default:(summary ~n h)
       | None, Hash -> "#" ^ short h
     in
     Vdom.Node.span
       ~attrs:
-        [ cls ("rlabel " ^ Model.level_class h ^ (if failed then " failed" else "") ^ match style with Hash -> " rhash" | Summary -> "")
+        [ cls
+            ("rlabel " ^ Model.level_class h
+             ^ (if failed then " failed" else "")
+             ^
+             match style, label with
+             | Hash, _ -> " rhash"
+             | Summary, None when not m.compact -> " rfull"
+             | Summary, _ -> "")
         ; Vdom.Attr.title (kind_of h ^ "  #" ^ h ^ "\n" ^ summary ~n:200 h)
         ; Vdom.Attr.on_click (fun ev ->
             stop ev;
@@ -88,7 +118,10 @@ let rec view ~inject (m : Model.t) ?(style = Hash) ?label ?(n = 30) ?on_label ~a
             | Some f -> f ()
             | None -> inject (Model.Toggle key))
         ]
-      [ text shown ]
+      [ (match label_node with
+         | Some node -> node
+         | None -> text shown)
+      ]
   in
   if not open_
   then Vdom.Node.span ~attrs:[ cls "ref" ] [ toggle; head ]

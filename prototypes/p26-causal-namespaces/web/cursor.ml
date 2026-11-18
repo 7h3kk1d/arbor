@@ -39,12 +39,13 @@ let scrubber ~inject (m : Model.t) =
     | None -> (not working) && Option.equal String.equal (Option.map (List.last roots) ~f:fst) (Some id)
   in
   let level = Model.level_of_index m.level in
-  let pill ~on ~label ~title ~changes act =
+  let pill ?(base = false) ?(on_shift = fun () -> Effect.Ignore) ~on ~label ~title ~changes act =
     Vdom.Node.span
       ~attrs:
-        [ cls ("pill" ^ if on then " on" else "")
+        [ cls ("pill" ^ (if on then " on" else "") ^ if base then " base" else "")
         ; Vdom.Attr.title title
-        ; Vdom.Attr.on_click (fun _ -> act)
+        ; Vdom.Attr.on_click (fun ev ->
+            if Js_of_ocaml.Js.to_bool ev##.shiftKey then on_shift () else act)
         ]
       (text label :: (if List.is_empty changes then [] else [ span "psum" " " ] @ summary changes))
   in
@@ -64,9 +65,11 @@ let scrubber ~inject (m : Model.t) =
     List.rev
       (List.mapi roots ~f:(fun i (id, msg) ->
          pill
+           ~base:(Option.equal String.equal m.against (Some id))
+           ~on_shift:(fun () -> inject (Model.Against (Some id)))
            ~on:(at_cursor id)
            ~label:(sprintf "%d %s" (i + 1) (truncate 16 msg))
-           ~title:(msg ^ "\n#" ^ id)
+           ~title:(msg ^ "\n#" ^ id ^ "\n⇧-click: compare the cursor with this commit")
            ~changes:(changes_of m level id)
            (move_cursor ~inject (Model.Cursor (if i = n - 1 && not working then None else Some id)))))
   in
@@ -85,7 +88,11 @@ let diff_panel ~inject (m : Model.t) =
   else (
     let level = Model.level_of_index m.level in
     let root = Model.cursor_root m in
-    let changes = changes_of m level root in
+    let changes =
+      match m.against with
+      | Some a -> Translate.diff_between Model.store level a root
+      | None -> changes_of m level root
+    in
     (* a removal and an addition of the same object is a rename *)
     let renames =
       List.filter_map changes ~f:(function
@@ -103,13 +110,26 @@ let diff_panel ~inject (m : Model.t) =
         | _ -> true)
     in
     let lname = List.nth_exn level_names m.level in
-    let title =
-      if Model.cursor_is_working m
-      then "working vs head"
-      else (
-        match Store.get_causal Model.store root with
-        | Some (Causal.Commit { msg; _ }) -> sprintf "%S vs its parent" msg
-        | _ -> "snapshot")
+    let this = if Model.cursor_is_working m then "working" else Model.commit_label m root in
+    let against_picker =
+      let roots = Model.root_history m in
+      Vdom.Node.select
+        ~attrs:
+          [ cls "against"
+          ; Vdom.Attr.title "measure the cursor's changes from this commit (or ⇧-click a commit pill)"
+          ; Vdom.Attr.on_change (fun _ v ->
+              inject (Model.Against (if String.is_empty v then None else Some v)))
+          ]
+        (Vdom.Node.option
+           ~attrs:([ Vdom.Attr.value "" ] @ if Option.is_none m.against then [ Vdom.Attr.selected ] else [])
+           [ text (if Model.cursor_is_working m then "the head" else "its parent") ]
+         :: List.rev
+              (List.mapi roots ~f:(fun i (id, msg) ->
+                 Vdom.Node.option
+                   ~attrs:
+                     ([ Vdom.Attr.value id ]
+                      @ if Option.equal String.equal m.against (Some id) then [ Vdom.Attr.selected ] else [])
+                   [ text (sprintf "%d · %s" (i + 1) (truncate 28 msg)) ])))
     in
     let path_of c = String.split (String.chop_suffix_if_exists (Translate.change_path c) ~suffix:"/") ~on:'/' in
     let row (c : Translate.change) =
@@ -130,6 +150,39 @@ let diff_panel ~inject (m : Model.t) =
           ~attrs:[ cls "dval" ]
           [ Xref.view ~inject m ~style ~n:40 ~at:("diff:" ^ Translate.change_path c) h ]
       in
+      let is_term h =
+        match Model.get h with
+        | Some (Store.Causal _) | Some (Store.Ns _) -> false
+        | _ -> true
+      in
+      let at = "diff:" ^ Translate.change_path c in
+      (* a term change is one block: removed tokens struck, added ones marked *)
+      let body =
+        match c with
+        | Changed (_, x, y) when is_term x && is_term y ->
+          [ Vdom.Node.span
+              ~attrs:[ cls "dval" ]
+              [ Xref.view
+                  ~inject
+                  m
+                  ~style:Xref.Summary
+                  ~label_node:(Tdiff.render ~max_lines:12 (Tdiff.ops_between x y))
+                  ~at
+                  y
+              ]
+          ]
+        | Added (_, h) when is_term h ->
+          [ Vdom.Node.span
+              ~attrs:[ cls "dval" ]
+              [ Xref.view ~inject m ~style:Xref.Summary ~label_node:(Tdiff.whole Tdiff.Add h) ~at h ]
+          ]
+        | Removed (_, h) when is_term h ->
+          [ Vdom.Node.span
+              ~attrs:[ cls "dval" ]
+              [ Xref.view ~inject m ~style:Xref.Summary ~label_node:(Tdiff.whole Tdiff.Del h) ~at h ]
+          ]
+        | _ -> List.intersperse (List.map hs ~f:side) ~sep:(span "darrow" " → ")
+      in
       Vdom.Node.div
         ~attrs:[ cls ("drow " ^ k ^ if Model.focused m (path_of c) then " focused" else "") ]
         ([ span "dsym" sym
@@ -138,7 +191,7 @@ let diff_panel ~inject (m : Model.t) =
                [ cls "dpath"; Vdom.Attr.on_click (fun _ -> focus_name ~inject (path_of c)) ]
              [ text (Translate.change_path c) ]
          ]
-         @ List.intersperse (List.map hs ~f:side) ~sep:(span "darrow" " → ")
+         @ body
          @
          match c with
          | History_only _ -> [ span "dim" "  history moved; namespace unchanged" ]
@@ -148,8 +201,18 @@ let diff_panel ~inject (m : Model.t) =
       "diffpanel"
       ([ div
            "dtitle"
-           [ text ("changes · " ^ title ^ " · at ")
-           ; span ("l" ^ Int.to_string m.level) lname
+           [ text "changes in "
+           ; span "dmsg" this
+           ; text "  compared with "
+           ; against_picker
+           ; (match m.against with
+              | Some _ ->
+                Vdom.Node.span
+                  ~attrs:[ cls "act"; Vdom.Attr.on_click (fun _ -> inject (Model.Against None)) ]
+                  [ text " reset" ]
+              | None -> text "")
+           ; text "  at "
+           ; span (Model.level_cls m.level) lname
            ; Vdom.Node.span
                ~attrs:[ cls "x"; Vdom.Attr.on_click (fun _ -> inject (Model.Show_diff false)) ]
                [ text " hide" ]

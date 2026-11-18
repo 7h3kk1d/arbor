@@ -101,16 +101,19 @@ let chip ~inject ?(label = "") h =
     [ text ((if failed then "⚠ " else "") ^ label ^ "#" ^ short h) ]
 ;;
 
+(* The level picker: the pipeline in order, one stop per level. *)
 let level_picker ~inject (m : Model.t) =
   div
-    "seg"
-    (List.mapi level_names ~f:(fun i n ->
-       Vdom.Node.button
-         ~attrs:
-           [ cls ("segb l" ^ Int.to_string i ^ if i = m.level then " on" else "")
-           ; Vdom.Attr.on_click (fun _ -> inject (Model.Level i))
-           ]
-         [ text n ]))
+    "pipe"
+    (List.concat_mapi level_names ~f:(fun i n ->
+       (if i = 0 then [] else [ span "pipearrow" "›" ])
+       @ [ Vdom.Node.button
+             ~attrs:
+               [ cls ("pipeb " ^ Model.level_cls i ^ if i = m.level then " on" else "")
+               ; Vdom.Attr.on_click (fun _ -> inject (Model.Level i))
+               ]
+             [ text n ]
+         ]))
 ;;
 
 let check ~label on act =

@@ -56,3 +56,32 @@ names open (rather than failing) keeps the subtree usable by a parent that suppl
 
 **Consequence.** No unqualified use of a child's names, and no import. Filling an open term
 comes from its user, which is upward in the tree, but only by instantiation, never by lookup.
+
+---
+
+### 2026-11-18 — Translated histories keep empty commits
+
+**Decision.** `causal_map` stays one commit per commit. A text commit that changes nothing at a
+higher level (the reformat of `lib/double` at named) is kept there as an empty commit, whose
+value equals its parent's value. The interface labels it (`⟲ @2 +1 · empty`) and does not drop it.
+
+**Why.** The translated history is a faithful image of the authored one. Every level has the
+same commits with the same messages, so a commit means the same thing at every level, and a
+column lines up across levels without any mapping. Dropping empty commits would make a
+named commit stand for several text commits and lose messages at that level.
+
+**Consequence.** In a nested tree a higher level does not converge where the text commit was
+empty there. The root holds `lib`'s causal, and that causal gained an empty commit. "Same code at
+this level" is a comparison of head namespaces, not of causal hashes (finding 1).
+
+---
+
+### 2026-11-18 — cst and syntax tree are levels of their own
+
+**Decision.** The lifted `named` arrow is split into `parse`, `strip` and `desugar`, each
+lifted pointwise. Namespaces and causals now exist at six levels: text, cst, syntax tree,
+named, linked and value. A text entry is only text; its cst is a translation.
+
+**Why.** With one combined arrow, expanding a text term showed `→ parse` to a cst that was
+not a level anywhere else. Making every pipeline step a level makes the picker match the
+pipeline. It also shows where a layout-only edit stops mattering (finding 11).

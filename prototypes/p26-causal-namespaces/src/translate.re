@@ -75,25 +75,21 @@ and causal_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
 let pointwise = (f: (Store.t, Hash.t) => Hash.t) =>
   (st, ns, _kids) => List.map(((n, h)) => (n, f(st, h)), Namespace.terms(ns));
 
-/* text -> cst -> syntax tree -> named, stopping at the first failure */
-let to_named = (st: Store.t, th: Hash.t): Hash.t => {
-  let s = Pipeline.parse(st, th);
-  if (s.failed) {
-    s.output;
-  } else {
-    let s = Pipeline.strip(st, s.output);
-    if (s.failed) {
-      s.output;
-    } else {
-      Pipeline.desugar(st, s.output).output;
-    };
-  };
-};
+/* One pipeline step per level. A failure is carried up unchanged, so a
+   parse error sits in the cst namespace and in every level above it. */
+let step = (f: (Store.t, Hash.t) => Pipeline.step, st, h) =>
+  Store.is_failure(st, h) ? h : f(st, h).output;
 
 let to_value = (st: Store.t, lh: Hash.t): Hash.t =>
   Store.is_failure(st, lh) ? lh : Pipeline.eval(st, lh).output;
 
-let named = {name: "named", out: Store.L_named, terms: pointwise(to_named)};
+let cst = {name: "parse", out: Store.L_cst, terms: pointwise(step(Pipeline.parse))};
+let stree = {name: "strip", out: Store.L_stree, terms: pointwise(step(Pipeline.strip))};
+let named = {
+  name: "desugar",
+  out: Store.L_named,
+  terms: pointwise(step(Pipeline.desugar)),
+};
 let value = {name: "eval", out: Store.L_value, terms: pointwise(to_value)};
 
 /* The namespace a child slot stands for: a tree is itself; a causal is its
@@ -210,17 +206,26 @@ let link = {name: "link", out: Store.L_linked, terms: link_terms};
 /* ---- whole stacks ----------------------------------------------------- */
 
 /* The image of a text namespace or causal at `level`. */
-let at = (st: Store.t, level: level, h: Hash.t): Hash.t =>
+let rec at = (st: Store.t, level: level, h: Hash.t): Hash.t =>
   switch (level) {
   | Store.L_text => h
-  | Store.L_named => obj_map(st, named, h)
-  | Store.L_linked => obj_map(st, link, obj_map(st, named, h))
-  | Store.L_value =>
-    obj_map(st, value, obj_map(st, link, obj_map(st, named, h)))
+  | Store.L_cst => obj_map(st, cst, h)
+  | Store.L_stree => obj_map(st, stree, at(st, Store.L_cst, h))
+  | Store.L_named => obj_map(st, named, at(st, Store.L_stree, h))
+  | Store.L_linked => obj_map(st, link, at(st, Store.L_named, h))
+  | Store.L_value => obj_map(st, value, at(st, Store.L_linked, h))
   | _ => h
   };
 
-let levels = [Store.L_text, Store.L_named, Store.L_linked, Store.L_value];
+/* the levels a namespace or causal can be read at, in pipeline order */
+let levels = [
+  Store.L_text,
+  Store.L_cst,
+  Store.L_stree,
+  Store.L_named,
+  Store.L_linked,
+  Store.L_value,
+];
 
 /* ---- walking history -------------------------------------------------- */
 
@@ -422,3 +427,8 @@ let rec flatten = (st: Store.t, h: Hash.t): list((list(string), Hash.t)) =>
       ns.entries,
     )
   };
+
+/* The changes from one root (text causal or namespace) to another, at a
+   level: any two commits, not only a commit and its parent. */
+let diff_between = (st: Store.t, level: level, a: Hash.t, b: Hash.t): list(change) =>
+  diff(st, ns_of(st, at(st, level, a)), ns_of(st, at(st, level, b)), ());

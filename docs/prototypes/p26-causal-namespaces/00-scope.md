@@ -50,11 +50,16 @@ Every namespace and causal at a level other than text is the image of a text one
 cached and recorded as an edge, exactly like p23's term arrows.
 
 ```
-ns@text --ns:named--> ns@named --ns:link--> ns@linked --ns:eval--> ns@value
-causal@text --causal:named--> causal@named --causal:link--> …
+ns@text --ns:parse--> ns@cst --ns:strip--> ns@syntax tree --ns:desugar--> ns@named --ns:link--> ns@linked --ns:eval--> ns@value
+causal@text --causal:parse--> causal@cst --causal:strip--> …
 ```
 
-- `ns_map` is pointwise over terms. A failing term becomes a `Failure` entry, and the namespace
+Six levels, one lifted arrow per pipeline step. Before 2026-11-18 the first three steps were
+one arrow (`ns:named`), and the cst and syntax tree existed only per term. Now each has its own
+namespaces and histories. A failure is carried up unchanged, so a parse error sits in the cst
+namespace and in every level above it.
+
+- `ns_map` is pointwise over terms (parse, strip, desugar, eval). A failing term becomes a `Failure` entry, and the namespace
   still builds.
 - `causal_map` maps commit by commit: `Init ↦ Init`, `Commit(v, msg, p) ↦ Commit(f v, msg, f p)`.
   A translated history therefore has the same length and messages as its source.
@@ -95,7 +100,8 @@ Bonsai + jsoo, three panes. Reworked on 2026-11-18 after working through edits i
   - Click a name to focus it everywhere; double-click to rename. The add box takes `name` or
     `name = expr` with Enter and focuses the new editor. Enter in the message box commits, and
     so does ⌘↵ in any editor.
-- **Centre.** A sticky header holds the view tabs, the level picker and the **commit
+- **Centre.** A sticky header holds the view tabs, the level picker (drawn as the pipeline:
+  text › cst › syntax tree › named › linked › value) and the **commit
   cursor**. The cursor is a scrubber of commits, newest first, each with its change counts at
   the current level. ←/→ step it. One cursor drives every view: the timeline highlights its
   column, the tree view draws it, the store view centres on it, and the panel under the
@@ -107,15 +113,23 @@ Bonsai + jsoo, three panes. Reworked on 2026-11-18 after working through edits i
     to descend. Directories unfold inline (▾/▸): a directory row is followed by its entries,
     indented and read at the current level, so a whole tree's history fits in one table. In a
     nested tree, a directory row shows what the root commit holds for it, `⟲ @k` (the
-    directory's own commit k), and how many of the directory's commits advancing the root to
-    here covers (`· covers n`), found by walking back from the new head to the previous one.
-    It reads `=` when it covers none, and `jumped` when the old head isn't an ancestor. In the seed every
-    advance covers 0 or 1, because `lib` only gets a commit when the root does. Covering several
-    needs a directory that advances on its own, which is what mounting would add.
-    *Changes only* blanks unchanged cells and drops rows that never change. *All
+    directory's own commit k), and how many of the directory's own commits advancing the root to
+    here moves it by (`+n`), found by walking back from the new head to the previous one. It
+    reads `=` when the directory stayed put, and `↺` when the old head isn't an ancestor (a reset). In the
+    seed every advance is +0 or +1, because `lib` only gets a commit when the root does. Larger
+    steps need a directory that advances on its own, which is what mounting would add. When a
+    directory advanced but its contents at the current level did not, the row adds `· empty`
+    (commit 2 at named: `⟲ @2 +1 · empty`).
+    *Show changes* turns each cell into a token diff against the commit to its right (the older
+    one): removed tokens struck in red, added ones highlighted in green, `+` for an entry added
+    there, `−` and a struck ghost in the column where one was removed, `=` for unchanged cells.
+    Rows that never change are hidden. *All
     levels as rows* shows text, named, linked and value for every name at once.
   - **Diff** (under timeline and tree). The cursor's commit against its parent, at the current
-    level. A removal and an addition of the same object show as one rename line (`↦ lib/inc →
+    level, or against any other commit chosen in *compared with* (or by ⇧-clicking a commit pill
+    or column header, which is then marked). So commit 6 against commit 2 shows everything from 3
+    to 6 at once (`Translate.diff_between`). A changed term is shown as one token-diff block, an added
+    or removed term whole in green or red. A removal and an addition of the same object show as one rename line (`↦ lib/inc →
     lib/succ`, "callers still say the old one").
   - **Tree.** The cursor's commit as nested boxes. The focused name is highlighted.
   - **Store.** By default, two hops around the selected object, or around the focused name's
@@ -138,6 +152,10 @@ Bonsai + jsoo, three panes. Reworked on 2026-11-18 after working through edits i
 
   What is open is kept per location, so opening a namespace in one cell does not open it
   everywhere. *Collapse all* closes everything.
+
+  A term's summary is shown in full by default: text with its line breaks, the cst and syntax
+  tree indented, anything else as printed, up to 8 lines and wrapped to the cell. *Compact* in
+  the header goes back to one truncated line per cell.
 - **Focused name** (top of the centre). A history card for the focused name: a grid of levels
   × commits (working first) with = where unchanged. Every cell is an expandable reference, and
   clicking a cell moves the cursor.
@@ -223,6 +241,11 @@ snapshot of the last state. The term objects are shared across all three.
     empty, because `lib/inc`'s past is not its past. Mint-style identity (p10/p11) is what
     would carry it across.
 
+11. **A layout edit stops at the syntax tree.** With cst and syntax tree as levels, commit 2 (a
+    comment and reflowed whitespace in `lib/double`) changes at text and cst and is `=` from
+    syntax tree up. So `lib/`'s `· empty` marker first appears at syntax tree, one level before
+    named. Test: `layout edit stops at the syntax tree`.
+
 ### Usability pass (2026-11-18)
 
 Driving the first interface in Chrome on a real task (add `lib/square`, use it from `main`,
@@ -244,7 +267,8 @@ commit, make a typo) turned up the following. Each is fixed above.
 ## Limits
 
 - Linear causals only: no merge, no branches inside a working tree, no LCA.
-- No mounting, grafting or `fork`. A `Child` always holds what was committed under it.
+- No mounting, grafting or `fork`. A `Child` always holds what was committed under it. A design for
+  grafting is in `01-graft.md`.
 - No recursion (a self-reference is a cycle), and no import/open.
 - The working tree's dirty check compares drafts structurally, not hashes.
 - The working column is a scratch commit (message `(working)`) in the store. It is never a
@@ -253,10 +277,15 @@ commit, make a typo) turned up the following. Each is fixed above.
 - The store graph is a simple barycentre layout of level × sort columns. It is wide, and edges
   can cross.
 - `held by` in the inspector is a linear scan of the store.
+- Highlighting is a token diff (LCS over identifier, number, punctuation and whitespace
+  tokens of each level's printed form), not a tree diff. On every level but text, whitespace is
+  ignored, since it comes from the printer. When several minimal diffs exist it can pick an
+  unnatural one (commit 6's `main` at syntax tree marks the outer `(app` rather than `3 →
+  (paren …)`). A diff over the trees themselves would fix that.
 
 ## Verification
 
-- `dune build && dune runtest`: 23 alcotest cases in `test/test_p26.re`, grouped as structure,
+- `dune build && dune runtest`: 26 alcotest cases in `test/test_p26.re`, grouped as structure,
   translation, scope and working.
 - `scripts/build-web.sh`, then `public/index.html` driven in headless Chrome over CDP
   (2026-11-18). Paths driven:
