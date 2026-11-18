@@ -34,6 +34,101 @@ Users meet the per-node history in exactly three places: `history lib.base` walk
 chain; `reset`/`fork` onto a sub-path clobbers that subtree's history and conses only its ancestors;
 and a bare `reset` after `deprecated.cd` resets where the cursor is, not the branch.
 
+### Two hashes, two types
+
+Simplified, as pseudo-types (the real `Namespace` also carries patches and per-term metadata):
+
+```
+record Namespace {                     -- Branch0: one level, content only
+  terms    : Map Name (Set TermRef)
+  types    : Map Name (Set TypeRef)
+  children : Map Name CausalHash       -- a child's Causal, not its Namespace
+}
+record Causal {                        -- one history entry for one level
+  value   : BranchHash                 -- = H(Namespace)
+  parents : Set CausalHash             -- earlier Causals of the same level
+}
+-- Branch = Causal wrapped around Branch0; a project branch head is one CausalHash.
+```
+
+`BranchHash` answers *what does this level contain*; `CausalHash` answers *which point in this
+level's history is this*. The same content reached by two histories has one `BranchHash` and two
+`CausalHash`es. The types alternate going down: head → Causal → Namespace → (child) Causal →
+Namespace → …, and each Causal has its own `parents`.
+
+An edit to `lib.base.map` conses one new Causal per level on the path, leaf first:
+
+```
+cb' = Causal { value: H(base'), parents: {cb} }
+cl' = Causal { value: H(lib'  = {base ↦ cb'}), parents: {cl} }
+cr' = Causal { value: H(root' = {lib ↦ cl', app ↦ ca}), parents: {cr} }   -- app reused by hash
+```
+
+### Compared with git `[inferred — git from its object model, not a source read]`
+
+| | git | Unison |
+|---|---|---|
+| content node | `Tree` | `Namespace` (`Branch0`) |
+| history node | `Commit {tree, parents, author, message, …}` | `Causal {value, parents}` — no author, time or message |
+| a directory entry points at | the child's **tree** hash (content) | the child's **causal** hash (history) |
+| where history exists | root only | every level |
+| `log`/`history` of a subpath | `git log -- p` filters root commits by whether `p`'s tree hash changed | `history p` walks `p`'s own chain |
+| squash | rewrites commits only; trees have no parents | `squashCausal` recurses, emptying `parents` at every level |
+
+Git's one exception is the submodule: a tree entry of mode `160000` (a gitlink) holds a **commit**
+hash, so the parent pins a point in the child's own history. Unison's `children` is a gitlink at
+every level, made automatically — every edit conses a "submodule commit" at each level from the edit
+to the root. What git offers as an opt-in for embedding another project, Unison makes the only shape
+a namespace has.
+
+### Grafting a causal at any path
+
+Because a child slot holds a Causal, the user-facing operation is "put this history here."
+`fork` (alias `copy.namespace`) takes a causal hash as its source:
+
+```haskell
+ForkLocalBranchI (Either ShortCausalHash BranchRelativePath) BranchRelativePath   -- Input.hs:167
+```
+
+and the handler drops the resolved `Branch` into the destination whole —
+`Cli.updateAtM description dest (const $ pure srcb)` (`HandleInput.hs:513-527`). So
+`fork #abc123 vendor.json.v2` installs that causal *with its history* at an arbitrary path and
+conses one new causal at each ancestor. `history vendor.json.v2` then shows the grafted project's
+own chain. `reset #hash [/branch]` and `history`/`reflog` expose causal hashes the same way;
+`BranchHash` stays mostly internal.
+
+Three limits, from source only `[not run]`:
+
+- **The hash must be local.** `resolveShortCausalHash` looks only in the local codebase; a remote
+  project's causals arrive first through `pull`, `clone` or `lib.install`.
+- **It repoints.** An existing destination's history is replaced, not merged, and survives only in
+  the reflog (see the cons-vs-repoint table below).
+- **Outside `lib` a graft is your code.** `update` propagates into it and edits are allowed;
+  only the `lib` segment is excluded (`08-merge-and-branching.md` §"`lib` is a magic name
+  segment"). Grafting is general; pinning is a property of one path.
+
+`lib.install` is the same mechanism with the destination fixed to `lib.<fresh name>`
+(`Cli.updateAt … (\_empty -> libBranch)`, `InstallLib.hs:102`). A remote install keeps the
+library's history; `lib.install.local` squashes first (`InstallLib.hs:152`).
+
+### Unison's own documentation of this
+
+None of it is in user-facing docs in the repo; what exists is design notes and a format spec under
+`docs/`:
+
+- `docs/codebase-editor-design.markdown` (added 2018-09) — the five-operation algebraic spec of
+  `Causal` that the source later copied into `Causal/Type.hs`. Note the drift: this doc says `merge`
+  is *associative and commutative*; the source comment says *commutative (but not associative)*.
+- `docs/branchless.md` (added 2019-04) — the design that introduced per-level history:
+  `data Branch' m = Branch' (Causal m Namespace)` with `children :: Relation NameSegment (Branch' m)`,
+  and sketched commands `fork <someurl> thing`, `fork Foo /outside/Foo` — grafting at any path was
+  intended from the start. Its own aside, "There's no history for `sqrt`!", marks that history is
+  per-namespace, not per-definition.
+- `docs/repoformats/v2.markdown` (added 2021-05) — the SQLite format: `causal(self_hash_id,
+  value_hash_id)`, `causal_parent`, and `branchChildLookup :: Vector (BranchObjectId,
+  CausalHashId)`, *"a `CausalHashId` which points to the history of the child."* The clearest
+  statement of the per-level design in Unison's own words.
+
 ## The causal, precisely
 
 A causal hash is SHA3-512 over **the namespace hash followed by the sorted parent causal hashes**
