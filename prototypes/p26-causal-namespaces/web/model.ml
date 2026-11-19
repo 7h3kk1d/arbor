@@ -22,12 +22,29 @@ type view =
   | Compare
 [@@deriving sexp, equal]
 
+(* The workbench: a row of editor groups, each a strip of tabs. A term tab
+   names a working tree and a path in its draft; a view tab is one of the
+   centre views (each open at most once). *)
+type tab =
+  | Term of string * string list
+  | View of view
+[@@deriving sexp, equal]
+
+type group =
+  { tabs : tab list
+  ; active : int
+  }
+[@@deriving sexp, equal]
+
 type t =
   { wts : Working.t list
   ; current : string (* working tree id *)
   ; path : string list (* the directory the timeline looks at *)
   ; level : int (* index into Translate.levels *)
-  ; view : view
+  ; groups : group list (* left to right, never empty *)
+  ; active_group : int
+  ; draft_folded : String.Set.t (* explorer directories folded shut, by tree:path *)
+  ; history_open : bool (* term tabs show the name's history *)
   ; cursor : string option (* a root commit (text causal); None = latest *)
   ; against : string option
       (* the root commit the cursor's changes are measured from; None = its parent *)
@@ -87,7 +104,15 @@ type action =
   | Discard
   | Go of string list
   | Level of int
-  | View of view
+  | Open_view of view
+  | Activate of int * int (* group, tab *)
+  | Activate_group of int
+  | Close of int * int
+  | Close_group of int
+  | Move_tab of int * int * bool (* group, tab, to the right *)
+  | Split of int
+  | Fold_draft of string list
+  | History of bool
   | Cursor of string option
   | Against of string option (* compare the cursor with this commit; None = its parent *)
   | Step of int (* move the cursor: -1 older, +1 newer *)
@@ -154,10 +179,16 @@ let initial =
   ; current = List.hd_exn ids
   ; path = []
   ; level = level_count - 1
-  ; view = Timeline
+  ; groups =
+      [ { tabs = [ Term (List.hd_exn ids, [ "main" ]) ]; active = 0 }
+      ; { tabs = [ View Timeline ]; active = 0 }
+      ]
+  ; active_group = 0
+  ; draft_folded = String.Set.empty
+  ; history_open = true
   ; cursor = None
   ; against = None
-  ; focus = None
+  ; focus = Some [ "main" ]
   ; selected = None
   ; hover = None
   ; expanded = String.Set.empty
@@ -264,6 +295,196 @@ let step m d =
   if pos >= n || (pos = n - 1 && not (is_dirty m)) then None else Some (List.nth_exn ids pos)
 ;;
 
+let rec prefix_of a b =
+  match a, b with
+  | [], _ -> true
+  | x :: a, y :: b -> String.equal x y && prefix_of a b
+  | _ -> false
+;;
+
+
+(* ---- the workbench ------------------------------------------------------ *)
+
+let switch_tree m id =
+  if String.equal id m.current
+  then m
+  else
+    { m with
+      current = id
+    ; path = []
+    ; cursor = None
+    ; against = None
+    ; focus = None
+    ; renaming = None
+    ; note = ""
+    }
+;;
+
+let group_at m g = List.nth m.groups g
+
+let active_tab_of (g : group) = List.nth g.tabs g.active
+
+let active_tab m = Option.bind (group_at m m.active_group) ~f:active_tab_of
+
+(* After the active tab changes: a term tab makes its tree current and its
+   name the focus. A view tab leaves both alone, so the last term stays
+   highlighted while you look at the timeline. *)
+let sync m =
+  let g = Int.clamp_exn m.active_group ~min:0 ~max:(List.length m.groups - 1) in
+  let m = { m with active_group = g } in
+  match active_tab m with
+  | Some (Term (tid, p)) ->
+    let m = switch_tree m tid in
+    { m with focus = Some p }
+  | _ -> m
+;;
+
+let set_group m gi f = { m with groups = List.mapi m.groups ~f:(fun i g -> if i = gi then f g else g) }
+
+let find_tab m t =
+  List.find_mapi m.groups ~f:(fun gi g ->
+    Option.map (List.findi g.tabs ~f:(fun _ t' -> equal_tab t t')) ~f:(fun (ti, _) -> gi, ti))
+;;
+
+let activate m gi ti = sync { (set_group m gi (fun g -> { g with active = ti })) with active_group = gi }
+
+let append m gi t =
+  let m = set_group m gi (fun g -> { tabs = g.tabs @ [ t ]; active = List.length g.tabs }) in
+  sync { m with active_group = gi }
+;;
+
+let is_term = function
+  | Term _ -> true
+  | View _ -> false
+;;
+
+(* Where a term opens: the active group if it is showing a term; otherwise
+   the nearest group that holds a term, else the nearest neighbour, so the
+   view you clicked from stays on screen beside it. *)
+let term_target m =
+  let ag = m.active_group in
+  match active_tab m with
+  | Some (Term _) | None -> ag
+  | Some (View _) ->
+    let others =
+      List.filter_mapi m.groups ~f:(fun i g -> if i = ag then None else Some (abs (i - ag), i, g))
+      |> List.sort ~compare:(fun (d, i, _) (d', i', _) -> [%compare: int * int] (d, -i) (d', -i'))
+    in
+    (match List.find others ~f:(fun (_, _, g) -> List.exists g.tabs ~f:is_term) with
+     | Some (_, i, _) -> i
+     | None ->
+       (match others with
+        | (_, i, _) :: _ -> i
+        | [] -> ag))
+;;
+
+let open_tab m t ~target =
+  match find_tab m t with
+  | Some (gi, ti) -> activate m gi ti
+  | None -> append m (target m) t
+;;
+
+let open_term m p = open_tab m (Term (m.current, p)) ~target:term_target
+let open_view m v = open_tab m (View v) ~target:(fun m -> m.active_group)
+
+let drop_empty_groups m =
+  let groups = List.filter m.groups ~f:(fun g -> not (List.is_empty g.tabs)) in
+  if List.is_empty groups
+  then { m with groups = [ { tabs = []; active = 0 } ]; active_group = 0 }
+  else (
+    (* keep the active group pointing at the same group, or its left neighbour *)
+    let before = List.take m.groups m.active_group in
+    let removed_before = List.count before ~f:(fun g -> List.is_empty g.tabs) in
+    { m with groups; active_group = Int.max 0 (m.active_group - removed_before) })
+;;
+
+let remove_tab m gi ti =
+  let m =
+    set_group m gi (fun g ->
+      let tabs = List.filteri g.tabs ~f:(fun i _ -> i <> ti) in
+      let active = if g.active > ti || g.active >= List.length tabs then Int.max 0 (g.active - 1) else g.active in
+      { tabs; active })
+  in
+  m
+;;
+
+let close m gi ti =
+  let only_group = List.length m.groups = 1 in
+  let m = remove_tab m gi ti in
+  sync (if only_group then m else drop_empty_groups m)
+;;
+
+let insert_group m at g =
+  let before, after = List.split_n m.groups at in
+  { m with groups = before @ [ g ] @ after }
+;;
+
+let move_tab m gi ti right =
+  match Option.bind (group_at m gi) ~f:(fun g -> List.nth g.tabs ti) with
+  | None -> m
+  | Some t ->
+    let n = List.length m.groups in
+    if (not right) && gi = 0
+    then (
+      (* moving left from the first group makes a new group on the left *)
+      let m = remove_tab m gi ti in
+      let m = insert_group m 0 { tabs = [ t ]; active = 0 } in
+      sync (drop_empty_groups { m with active_group = 0 }))
+    else if right && gi = n - 1
+    then (
+      let m = remove_tab m gi ti in
+      let m = insert_group m n { tabs = [ t ]; active = 0 } in
+      sync (drop_empty_groups { m with active_group = n }))
+    else (
+      let dst = if right then gi + 1 else gi - 1 in
+      let m = remove_tab m gi ti in
+      let m = set_group m dst (fun g -> { tabs = g.tabs @ [ t ]; active = List.length g.tabs }) in
+      sync (drop_empty_groups { m with active_group = dst }))
+;;
+
+(* split: the active tab moves to a new group on the right; with a single tab,
+   the new group starts empty *)
+let split m gi =
+  match group_at m gi with
+  | None -> m
+  | Some g when List.length g.tabs >= 2 ->
+    let t = List.nth_exn g.tabs g.active in
+    let m = remove_tab m gi g.active in
+    sync { (insert_group m (gi + 1) { tabs = [ t ]; active = 0 }) with active_group = gi + 1 }
+  | Some _ -> { (insert_group m (gi + 1) { tabs = []; active = 0 }) with active_group = gi + 1 }
+;;
+
+(* tabs follow renames and disappear with their tree *)
+let rename_tabs m tid p p' =
+  let rewrite q = if prefix_of p q then p' @ List.drop q (List.length p) else q in
+  { m with
+    groups =
+      List.map m.groups ~f:(fun g ->
+        { g with
+          tabs =
+            List.map g.tabs ~f:(function
+              | Term (t, q) when String.equal t tid -> Term (t, rewrite q)
+              | t -> t)
+        })
+  }
+;;
+
+let drop_tree_tabs m tid =
+  let m =
+    { m with
+      groups =
+        List.map m.groups ~f:(fun g ->
+          let keep = function
+            | Term (t, _) -> not (String.equal t tid)
+            | View _ -> true
+          in
+          let tabs = List.filter g.tabs ~f:keep in
+          { tabs; active = Int.min g.active (Int.max 0 (List.length tabs - 1)) })
+    }
+  in
+  sync (if List.length m.groups > 1 then drop_empty_groups m else m)
+;;
+
 (* "name = expr" adds a term with that source; a bare name adds an empty one. *)
 let parse_add s =
   match String.lsplit2 s ~on:'=' with
@@ -290,32 +511,17 @@ let add_item m dir make =
     { m with
       adding = List.Assoc.remove m.adding key ~equal:String.equal
     ; note = ""
-    ; focus = Some (dir @ [ name ])
-    })
-;;
-
-let rec prefix_of a b =
-  match a, b with
-  | [], _ -> true
-  | x :: a, y :: b -> String.equal x y && prefix_of a b
-  | _ -> false
+    }
+    |> fun m -> open_term m (dir @ [ name ]))
 ;;
 
 let apply_action m a =
   match a with
-  | Switch id ->
-    { m with
-      current = id
-    ; path = []
-    ; cursor = None
-    ; against = None
-    ; focus = None
-    ; renaming = None
-    ; note = ""
-    }
+  | Switch id -> switch_tree m id
   | New_name s -> { m with new_name = s }
   | New_shape s -> { m with new_shape = s }
   | Create ->
+    let m = { m with focus = None } in
     let name = if String.is_empty m.new_name then sprintf "tree %d" m.next_id else m.new_name in
     let shape = Option.value (Working.shape_of_string m.new_shape) ~default:Working.Nested in
     let id = sprintf "w%d" m.next_id in
@@ -335,21 +541,15 @@ let apply_action m a =
     if List.is_empty wts
     then m
     else
-      { m with
-        wts
-      ; current = (if String.equal m.current id then (List.hd_exn wts).id else m.current)
-      ; g_trees = List.filter m.g_trees ~f:(fun t -> not (String.equal t id))
-      }
+      drop_tree_tabs
+        { (if String.equal m.current id then switch_tree m (List.hd_exn wts).id else m) with
+          wts
+        ; g_trees = List.filter m.g_trees ~f:(fun t -> not (String.equal t id))
+        }
+        id
   | Set_text (p, s) -> { (edit_draft m (fun d -> Working.set_text d p s)) with cursor = None }
   | Remove p ->
-    let m = edit_draft m (fun d -> Working.remove d p) in
-    { m with
-      cursor = None
-    ; focus =
-        (match m.focus with
-         | Some f when prefix_of p f -> None
-         | f -> f)
-    }
+    { (edit_draft m (fun d -> Working.remove d p)) with cursor = None }
   | Restore p ->
     let w = current m in
     (match item_at (Working.draft_of store w.head) p with
@@ -387,7 +587,11 @@ let apply_action m a =
        then { m with note = sprintf "%s already exists here" s }
        else (
          let m = edit_draft m (fun d -> Working.rename_at d p s) in
-         { m with renaming = None; note = ""; cursor = None; focus = Some (dir @ [ s ]) }))
+         let m = rename_tabs m m.current p (dir @ [ s ]) in
+         let focus =
+           Option.map m.focus ~f:(fun f -> if prefix_of p f then dir @ [ s ] @ List.drop f (List.length p) else f)
+         in
+         { m with renaming = None; note = ""; cursor = None; focus }))
   | Msg s -> { m with msg = s }
   | Commit ->
     let w = current m in
@@ -413,20 +617,38 @@ let apply_action m a =
   | Discard ->
     let w = current m in
     let w' = Working.checkout store w w.head in
-    let focus =
-      match m.focus with
-      | Some p when Option.is_some (item_at w'.draft p) -> Some p
-      | _ -> None
-    in
-    { (replace m w') with note = ""; cursor = None; focus; renaming = None }
+    { (replace m w') with note = ""; cursor = None; renaming = None }
   | Go p -> { m with path = p }
   | Level i -> { m with level = i }
-  | View v -> { m with view = v }
+  | Open_view v -> open_view m v
+  | Activate (g, t) -> activate m g t
+  | Activate_group g ->
+    if g = m.active_group
+    then m
+    else (
+      match group_at m g with
+      | Some gr -> activate m g gr.active
+      | None -> m)
+  | Close (g, t) -> close m g t
+  | Close_group g ->
+    if List.length m.groups <= 1
+    then m
+    else sync (drop_empty_groups (set_group m g (fun _ -> { tabs = []; active = 0 })))
+  | Move_tab (g, t, right) -> move_tab m g t right
+  | Split g -> split m g
+  | Fold_draft p ->
+    let k = m.current ^ ":" ^ path_key p in
+    { m with
+      draft_folded =
+        (if Set.mem m.draft_folded k then Set.remove m.draft_folded k else Set.add m.draft_folded k)
+    }
+  | History b -> { m with history_open = b }
   | Cursor c -> { m with cursor = c }
   | Against a -> { m with against = a; show_diff = true }
   | Step d -> { m with cursor = step m d }
-  | Focus f -> { m with focus = f }
-  | Pick (p, h) -> { m with focus = Some p; selected = Some h }
+  | Focus (Some p) -> open_term m p
+  | Focus None -> m
+  | Pick (p, h) -> { (open_term m p) with selected = Some h }
   | Select h -> { m with selected = h }
   | Hover h -> { m with hover = h }
   | Toggle k ->

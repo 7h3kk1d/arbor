@@ -111,18 +111,18 @@ let name_card ~inject (m : Model.t) p =
     "namecard"
     [ div
         "nchead"
-        [ span "ncname" (Model.path_key p)
+        [ span "ncname" "history over commits"
         ; Vdom.Node.span
             ~attrs:
               [ cls "act"
               ; Vdom.Attr.title "show its directory in the timeline"
               ; Vdom.Attr.on_click (fun _ ->
-                  Effect.Many [ inject (Model.Go (List.drop_last_exn p)); inject (Model.View Model.Timeline) ])
+                  Effect.Many [ inject (Model.Go (List.drop_last_exn p)); inject (Model.Open_view Model.Timeline) ])
               ]
             [ text "timeline" ]
         ; Vdom.Node.span
-            ~attrs:[ cls "x"; Vdom.Attr.on_click (fun _ -> inject (Model.Focus None)) ]
-            [ text "×" ]
+            ~attrs:[ cls "x"; Vdom.Attr.title "hide history"; Vdom.Attr.on_click (fun _ -> inject (Model.History false)) ]
+            [ text "▾ hide" ]
         ]
     ; Vdom.Node.pre ~attrs:[ cls "obj" ] [ text source ]
     ; div

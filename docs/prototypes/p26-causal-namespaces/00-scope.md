@@ -84,28 +84,44 @@ the names its open dependencies need. A cycle among siblings fails only the term
 
 ### Interface
 
-Bonsai + jsoo, three panes. Reworked on 2026-11-18 after working through edits in the browser
-(see "Usability pass" below).
+Bonsai + jsoo. Reworked on 2026-11-18 after working through edits in the browser (see
+"Usability pass" below). Reshaped on 2026-11-19 into an editor workbench: an explorer on the
+left, a row of tabbed editor groups, and an optional inspector.
 
-- **Working trees** (left). Tabs for every working tree, plus a create form (name and shape,
-  Enter to create). The draft is an editable tree.
-  - Under every editor is a status line: its value; or a parse or link error; or, for an open
-    term, each free name explained. `lib/ has no sqare` is a probable typo, since scope is
-    downward only. `factor is free; whoever uses this fills it` is a real open name, and `did
-    you mean lib/x?` covers an unqualified name that exists below.
-  - Entries are marked `+`/`~` against the head. Removed entries stay as struck-through ghosts
-    with *restore* until the next commit.
-  - The commit bar shows a change summary and warns how many entries fail. Committing them is
-    still allowed: breakage is visible, not gated.
-  - Click a name to focus it everywhere; double-click to rename. The add box takes `name` or
-    `name = expr` with Enter and focuses the new editor. Enter in the message box commits, and
-    so does ⌘↵ in any editor.
-- **Centre.** A sticky header holds the view tabs, the level picker (drawn as the pipeline:
-  text › cst › syntax tree › named › linked › value) and the **commit
-  cursor**. The cursor is a scrubber of commits, newest first, each with its change counts at
-  the current level. ←/→ step it. One cursor drives every view: the timeline highlights its
-  column, the tree view draws it, the store view centres on it, and the panel under the
-  timeline and tree shows its diff.
+- **Explorer** (left). A working-tree switcher (with *+ new tree*: name and shape), the
+  commit strip, and the draft as a file tree.
+  - Directories fold. Each term row has a `+`/`~` mark against the head and a status dot:
+    green for a value, amber for open, red for an error. The dot's tooltip carries the status.
+  - Click a term to open it in an editor tab; double-click to rename. Hover shows × (remove)
+    and, on a directory, ⏱ to show it in the timeline. Removed entries stay as struck-through
+    ghosts with *restore* until the next commit.
+  - Each directory's add row takes `name` or `name = expr` and opens the new term. The commit
+    strip shows a change summary and warns how many entries fail. Committing them is still
+    allowed: breakage is visible, not gated.
+- **Workbench.** A top bar holds the level picker (drawn as the pipeline: text › cst ›
+  syntax tree › named › linked › value) and the **commit cursor**. Below it is a row of
+  **editor groups**, each a tab strip and the active tab's body.
+  - Window management is deliberately small: ◫ splits the active tab into a new group on the
+    right; ◂/▸ on a tab move it to the neighbouring group (off either end makes a new group);
+    ✕ closes a tab, and a group closes with its last tab; + opens a view in that group. There
+    is no drag-and-drop, no vertical split and no persistence. One row keeps "beside" well
+    defined.
+  - **Term tabs** (tree id + path). A large buffer bound to the draft entry, and ⌘↵ commits.
+    Under it is the status line: its value; or a parse or link error; or, for an open term,
+    each free name explained. `lib/ has no sqare` is a probable typo, since scope is downward
+    only. `factor is free; whoever uses this fills it` is a real open name, and `did you mean
+    lib/x?` covers an unqualified name that exists below. Then comes the name's history card
+    (levels × commits). A tab whose entry was removed offers *restore*; a rename carries its
+    tab along. Tabs from several working trees coexist, and activating one switches the
+    explorer to its tree.
+  - **View tabs** (timeline, tree, store, compare), each open at most once.
+  - Views are not totalizing. Clicking a name in a view opens its term **beside** the view:
+    in a group already showing a term, or the nearest neighbour. So the timeline stays on
+    screen. The last active term stays focused, highlighted in every view.
+  - The cursor is a scrubber of commits, newest first, each with its change counts at the
+    current level. ←/→ step it. One cursor drives every view: the timeline highlights its
+    column, the tree view draws it, the store view centres on it, and the panel under the
+    timeline and tree shows its diff.
   - **Timeline.** Newest first, with the working state as the first column. The working state
     is built as a real commit in the tree's own shape (a scratch commit that is never a head),
     so it lines up with the committed columns. The name column and header are sticky. Click a
