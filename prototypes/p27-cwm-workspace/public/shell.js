@@ -62,6 +62,15 @@
           group: 'p27',
           run: () => ws.open('p27/view', { view: v }, { title: v }),
         }))
+        items.push({
+          id: 'p27-reset-layout',
+          title: 'Reset layout',
+          group: 'p27',
+          keywords: ['start over', 'default', 'fresh'],
+          hint: '⌘Z undoes',
+          // replaces the whole layout as one undoable step (and saves it)
+          run: () => (ws.doc = initialDoc()),
+        })
         const n = ctx.node
         if (n.type === 'leaf' && n.content.kind === 'p27/term' && n.content.data.tree) {
           const { tree, path } = n.content.data
