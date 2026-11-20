@@ -111,7 +111,7 @@ let opt_int (d : js) k = if defined d && defined d.%{k} then Some (int d.%{k}) e
 (* A window's context: each setting from the window itself (pinned), else
    from the nearest container that sets it, else a default. A compare
    container sets the tree per side. *)
-let resolve ~node ~(own : js) ~(default_at : Model.at) (ancestors : js list) : Model.ctx =
+let resolve ~node ~(own : js) ~(default_at : Model.at) ~default_level (ancestors : js list) : Model.ctx =
   let root = Option.value_map (List.hd ancestors) ~default:node ~f:(fun a -> str a.%{"nodeId"}) in
   let parent = Option.value_map (List.last ancestors) ~default:node ~f:(fun a -> str a.%{"nodeId"}) in
   let field key ~side =
@@ -169,7 +169,8 @@ let resolve ~node ~(own : js) ~(default_at : Model.at) (ancestors : js list) : M
   { tree = Option.value_map tree ~default:"" ~f:fst
   ; at = Option.value_map at ~default:default_at ~f:(fun (v, _) -> at_of_string v)
   ; cursor = Option.map cursor ~f:fst
-  ; level = Option.value_map level_v ~default:(Model.level_count - 1) ~f:fst
+  ; level = Option.value_map level_v ~default:default_level ~f:fst
+  ; names = List.map ancestors ~f:(fun a -> str a.%{"nodeId"}, (if defined a.%{"title"} then str a.%{"title"} else ""))
   ; against = Option.map against ~f:fst
   ; dir = (if defined own && defined own.%{"dir"} then List.map (to_list own.%{"dir"}) ~f:str else [])
   ; own = own_fields
@@ -194,8 +195,11 @@ let decode (detail : js) =
     | _ ->
       let d = p.%{"data"} in
       (* bindings nobody set: a term edits the draft; a view follows the scrubber *)
-      let default_at : Model.at = if String.equal (str p.%{"kind"}) "p28/term" then Working else Follow in
-      let ctx = resolve ~node ~own:d ~default_at (to_list p.%{"ancestors"}) in
+      (* a term starts as the source text you edit; views at the value *)
+      let is_term = String.equal (str p.%{"kind"}) "p28/term" in
+      let default_at : Model.at = if is_term then Working else Follow in
+      let default_level = if is_term then 0 else Model.level_count - 1 in
+      let ctx = resolve ~node ~own:d ~default_at ~default_level (to_list p.%{"ancestors"}) in
       let tab : Model.tab option =
         match str p.%{"kind"} with
         | "p28/term" -> Some (Term (ctx.tree, List.map (to_list d.%{"path"}) ~f:str))
@@ -245,7 +249,14 @@ let run (m : Model.t) (r : Model.wm) =
   | Wm_open (tab, extra) ->
     let kind, data = payload tab in
     let data = data @ List.map extra ~f:(fun (k, v) -> k, jvalue v) in
-    call "open" [| jstr kind; obj data; obj [ "title", jstr (title m tab) ] |]
+    (* a diff opens beside the editor it came from, not as a tab over it *)
+    let where =
+      match tab with
+      | Diff _ -> [ "where", jstr "beside"; "near", jstr "p28/term" ]
+      | _ -> []
+    in
+    call "open" [| jstr kind; obj data; obj ([ "title", jstr (title m tab) ] @ where) |]
+  | Wm_highlight n -> call "highlight" [| (match n with Some n -> jstr n | None -> Js.Unsafe.inject Js.null) |]
   | Wm_patch (node, fields) -> call "patchData" [| jstr node; obj (List.map fields ~f:(fun (k, v) -> k, jvalue v)) |]
   | Wm_retarget (tid, p, p') ->
     List.iter m.placements ~f:(fun pl ->

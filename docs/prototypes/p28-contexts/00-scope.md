@@ -77,17 +77,21 @@ Where it falls apart:
    finding: You can't choose "stay on working" or "follow head" for
    one window: clicking `○ #8194c2` pins that commit. A pinned setting needs a small picker:
    working / head / this commit / inherit.
-3. **Settings panels in tab containers become tabs.** The panel then hides everything it
+3. ~~**Settings panels in tab containers become tabs.**~~ Fixed: "Add a settings panel" wraps the container in a named dock ("Terms settings") with the panel docked on top. A dock gets the panel directly. Original finding: The panel then hides everything it
    controls. Panels want to be docked: in a dock, or at the top of a split. "Add a settings
    panel" should wrap the container rather than add a tab.
-4. **Nothing shows which panel a window follows.** "○ value" doesn't say where it comes from.
+4. ~~**Nothing shows which panel a window follows.**~~ Fixed: each setting names its source ("○ named · Terms settings"). Hovering it, or a panel's ◎ label, outlines that container. Original finding: "○ value" doesn't say where it comes from.
    Each settings line should name its source, and a panel should highlight its scope.
-5. **Level means little for an editor.** The buffer is always source text; the level only
+5. ~~**Level means little for an editor.**~~ Fixed: a term past `text` shows the term printed at that level, read-only ("switch to text to edit"). Terms default to `text` and views to `value`. Original finding: The buffer is always source text; the level only
    changes the status line and history card. An editor at `named` or `value` could show the term
    printed at that level, read-only. That would also make "a column at `named`" useful.
-6. **Containers are hard to tell apart.** "Move to…" lists them by automatic titles ("main +1 ›
+6. ~~**Containers are hard to tell apart.**~~ Partly fixed: the starting layout names its containers (Workspace, Columns, Terms, History), and scopes and compares get names. Containers made by dragging still take automatic titles (rename with a double-click). Original finding: "Move to…" lists them by automatic titles ("main +1 ›
    main +5"). Columns, and scopes especially, want names.
-7. **Diffs pile up as tabs** in the focused column, hiding the editor that opened them. VS Code
+7. ~~**Diffs pile up as tabs**~~ Fixed: a diff opens beside the editor it came from. A shift-click in a panel opens it beside the last focused term. Original finding: in the focused column, hiding the editor that opened them. VS Code
    does the same, but here "beside" would serve better: a diff split beside its source.
-8. **The bottom panel is tall and mostly empty**, and the scrubber wraps. A one-line panel would
+8. ~~**The bottom panel is tall and mostly empty**~~ Fixed: a panel is one line docked on top: ◎ scope, tree, level, and a scrubber that scrolls. Original finding:, and the scrubber wraps. A one-line panel would
    do.
+9. **Diffs beside an editor keep splitting it** (found 2026-11-20, after fixing 7). A second
+   diff opens beside the first, so a half-width column ends up as three narrow panes. Maybe a
+   diff opened beside a term should replace the previous one, unless it was pinned, like VS
+   Code's preview tabs.

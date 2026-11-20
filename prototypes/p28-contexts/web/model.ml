@@ -64,6 +64,7 @@ type ctx =
   ; own : field list (* pinned by the window itself *)
   ; from : (field * string) list (* the container each inherited setting comes from *)
   ; root : string (* the root container: where settings nobody set are written *)
+  ; names : (string * string) list (* container -> its title, for naming where a setting comes from *)
   ; parent : string (* the container the window sits in *)
   }
 [@@deriving sexp, equal]
@@ -115,6 +116,7 @@ type value =
 type wm =
   | Wm_open of tab * (string * value) list (* extra payload fields: pinned settings *)
   | Wm_patch of string * (string * value) list (* node, fields to merge into its payload *)
+  | Wm_highlight of string option (* outline a container (a setting's source) *)
   | Wm_retarget of string * string list * string list (* tree, old path, new path *)
   | Wm_close_tree of string
   | Wm_close_view of view
@@ -202,6 +204,7 @@ type action =
   | Compare_with_selected of string
   | Set_inline of string * bool (* a diff window: inline or side by side *)
   | Lens_menu of (string * field) option (* open or close a window's setting menu *)
+  | Highlight of string option (* outline a container while hovering what refers to it *)
   | Set_field of string * field * value (* placement: set a setting; V_null inherits *)
   | Restore_from of string (* a read-only term: copy what it shows into the draft, and edit it *)
   | Open_at of string * string (* a term, a commit: open it read-only at that commit *)
@@ -813,6 +816,7 @@ let rec apply_action m a =
        let path = if Option.equal [%equal: string list] path_a path_b then path_a else Option.first_some path_b path_a in
        send m (Wm_open (Diff (a, { s_tree = Some p.ctx.tree; s_at = shown_at p.ctx }, path, true), []))
      | _ -> m)
+  | Highlight n -> send m (Wm_highlight n)
   | Lens_menu o -> { m with lens_open = (if Option.equal [%equal: string * field] o m.lens_open then None else o) }
   | Set_field (pid, f, v) ->
     (match find_placement m pid with

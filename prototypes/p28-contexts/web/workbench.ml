@@ -19,16 +19,35 @@ let scoped ~inject pid a = inject (Model.Scoped (pid, a))
 
 (* tree · binding · level. Each says where it comes from (● this window,
    ○ inherited, and from where); click one for a menu: inherit, or a value. *)
+let container_name (c : Model.ctx) n =
+  match List.Assoc.find c.names n ~equal:String.equal with
+  | Some t when not (String.is_empty t) -> t
+  | _ ->
+    if String.equal n c.root
+    then "root"
+    else if String.equal n c.parent
+    then "its container"
+    else "an outer container"
+;;
+
 let source (p : Model.placement) f =
   let c = p.ctx in
   if List.mem c.own f ~equal:Model.equal_field
   then "this window"
   else (
     match List.Assoc.find c.from f ~equal:Model.equal_field with
-    | Some n when String.equal n c.root -> "root"
-    | Some n when String.equal n c.parent -> "its container"
-    | Some _ -> "an outer container"
+    | Some n -> container_name c n
     | None -> "default")
+;;
+
+(* hovering a setting outlines the container it comes from *)
+let hover_source ~inject (p : Model.placement) f =
+  match List.Assoc.find p.ctx.from f ~equal:Model.equal_field with
+  | Some n when not (List.mem p.ctx.own f ~equal:Model.equal_field) ->
+    [ Vdom.Attr.on_mouseenter (fun _ -> inject (Model.Highlight (Some n)))
+    ; Vdom.Attr.on_mouseleave (fun _ -> inject (Model.Highlight None))
+    ]
+  | _ -> []
 ;;
 
 let menu ~inject (p : Model.placement) f (options : (string * Model.value) list) =
@@ -36,8 +55,7 @@ let menu ~inject (p : Model.placement) f (options : (string * Model.value) list)
     "inherit"
     ^
     match List.Assoc.find p.ctx.from f ~equal:Model.equal_field with
-    | Some n when String.equal n p.ctx.root -> " (from root)"
-    | Some _ -> " (from its container)"
+    | Some n -> " (from " ^ container_name p.ctx n ^ ")"
     | None -> " (default)"
   in
   div
@@ -57,10 +75,11 @@ let lens_line ?(commit = true) ~inject (m : Model.t) (p : Model.placement) extra
     let pinned = List.mem c.own f ~equal:Model.equal_field in
     Vdom.Node.span
       ~attrs:
-        [ cls ("lens" ^ (if pinned then " pinned" else "") ^ if is_open f then " open" else "")
+        ([ cls ("lens" ^ (if pinned then " pinned" else "") ^ if is_open f then " open" else "")
         ; Vdom.Attr.title (title ^ "\nfrom: " ^ source p f ^ " (click to change)")
         ; Vdom.Attr.on_click (fun _ -> inject (Model.Lens_menu (Some (p.id, f))))
         ]
+        @ hover_source ~inject p f)
       [ text ((if pinned then "● " else "○ ") ^ label); span "lsrc" (if pinned then "" else " · " ^ source p f) ]
   in
   let tree_name = Option.value_map (Model.find m c.tree) ~default:c.tree ~f:(fun w -> w.name) in
@@ -190,7 +209,7 @@ let diff_view ~inject (m : Model.t) (p : Model.placement) (a : Model.side) (b : 
 
 (* the settings of the container it sits in, for everything inside that
    does not pin its own; shift-click a commit to open a diff *)
-let context_panel ~inject (local : Model.t) =
+let context_panel ~inject ~raw (p : Model.placement) (local : Model.t) =
   let tree_select =
     Vdom.Node.select
       ~attrs:[ cls "treesel"; Vdom.Attr.on_change (fun _ v -> inject (Model.Switch v)) ]
@@ -199,7 +218,18 @@ let context_panel ~inject (local : Model.t) =
            ~attrs:([ Vdom.Attr.value w.id ] @ if String.equal w.id local.current then [ Vdom.Attr.selected ] else [])
            [ text w.name ]))
   in
-  div "ctxpanel" [ div "crow" [ tree_select; level_picker ~inject local ]; Cursor.scrubber ~inject local ]
+  (* which container this panel sets; hover to outline it *)
+  let scope =
+    Vdom.Node.span
+      ~attrs:
+        [ cls "ctxscope"
+        ; Vdom.Attr.title "this panel sets tree, scrubber and level for everything in this container (hover to outline it)"
+        ; Vdom.Attr.on_mouseenter (fun _ -> raw (Model.Highlight (Some p.ctx.parent)))
+        ; Vdom.Attr.on_mouseleave (fun _ -> raw (Model.Highlight None))
+        ]
+      [ text ("◎ " ^ container_name p.ctx p.ctx.parent) ]
+  in
+  div "ctxpanel" [ scope; tree_select; level_picker ~inject local; Cursor.scrubber ~inject local ]
 ;;
 
 (* ---- a term while the scrubber is elsewhere ----------------------------- *)
@@ -266,7 +296,7 @@ let body ~inject (m : Model.t) (p : Model.placement) =
         (history_doors
          @ [ act "changes" "open a diff of this term: the head against the working draft" (inject (Model.Open_changes p.id)) ]
          @ compare_actions ~inject m p)
-    ; Editor.view ~inject:si local ~at:shown ~tree:tid path
+    ; Editor.view ~inject:si local ~at:shown ~level:p.ctx.level ~tree:tid path
     ; peek ~inject m p tid path
     ]
   | Model.Diff (a, b, path, inline) ->
@@ -274,7 +304,7 @@ let body ~inject (m : Model.t) (p : Model.placement) =
     [ lens_line ~commit:false ~inject m p []; diff_view ~inject m p a b path inline ]
   | Model.View Model.Explorer -> [ Explorer.view ~inject:si local ]
   | Model.View Model.Inspector -> [ Detail.view ~inject m ]
-  | Model.View Model.Context -> [ context_panel ~inject:si local ]
+  | Model.View Model.Context -> [ context_panel ~inject:si ~raw:inject p local ]
   | Model.View v ->
     let main =
       match v with

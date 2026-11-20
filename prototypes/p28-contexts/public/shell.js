@@ -13,21 +13,61 @@
   const term = (tree, path) => core.makeLeaf(path.at(-1), 'p28/term', { tree, path })
   const view = (name) => core.makeLeaf(name, 'p28/view', { view: name })
 
-  // explorer docked left, the settings panel for everything docked at the
-  // bottom; terms and views in a scrolling strip of columns (niri-style)
+  // A settings panel is one line, docked above what it sets.
+  const PANEL = { side: 'top', collapsed: false, size: 66 }
+
+  // the explorer docked left, the settings for everything docked on top;
+  // terms and views in a scrolling strip of named columns (niri-style)
   function initialDoc() {
-    const root = core.makeContainer('', 'dock')
+    const root = core.makeContainer('Workspace', 'dock')
     const doc = { root: root.id, nodes: { [root.id]: root } }
     core.addChild(doc, root.id, view('explorer'), { meta: { dock: { side: 'left', collapsed: false } } })
-    core.addChild(doc, root.id, view('context'), { meta: { dock: { side: 'bottom', collapsed: false } } })
-    const strip = core.makeContainer('', 'scroll')
+    core.addChild(doc, root.id, view('context'), { meta: { dock: PANEL } })
+    const strip = core.makeContainer('Columns', 'scroll')
     core.addChild(doc, root.id, strip, { meta: { dock: { side: 'main', collapsed: false } } })
-    for (const leaf of [term('unison', ['main']), view('timeline')]) {
-      const col = core.makeContainer('', 'tabs')
+    for (const [name, leaf] of [['Terms', term('unison', ['main'])], ['History', view('timeline')]]) {
+      const col = core.makeContainer(name, 'tabs')
       core.addChild(doc, strip.id, col, { meta: { scroll: { width: 0.5 } } })
       core.addChild(doc, col.id, leaf)
     }
     return doc
+  }
+
+  /**
+   * Give a container its own settings: a panel docked on top of it. A dock
+   * gets the panel directly; anything else is wrapped in a named dock (its
+   * scope), so the panel never becomes a tab hiding what it controls.
+   */
+  function addPanel(ctx) {
+    const c = ctx.container
+    const path = ctx.containerPath
+    let panelPath = null
+    ctx.ws.act((d) => {
+      if (ctx.view === 'dock') {
+        const sid = core.addChild(d, c.id, view('context'), { meta: { dock: PANEL } })
+        panelPath = [...path, sid]
+        return
+      }
+      const name = core.displayTitle(d, c.id) + ' settings'
+      if (!path.length) {
+        // the root: a new dock becomes the root
+        const scope = core.makeContainer(name, 'dock')
+        d.nodes[scope.id] = scope
+        scope.slots.push({ id: core.newId('s'), nodeId: c.id, meta: { dock: { side: 'main', collapsed: false } }, view: ctx.view })
+        d.root = scope.id
+        const sid = core.addChild(d, scope.id, view('context'), { meta: { dock: PANEL } })
+        panelPath = [sid]
+        return
+      }
+      const parentPath = path.slice(0, -1)
+      const parent = core.resolvePath(d, parentPath).nodes.at(-1)
+      const scopeId = core.wrap(d, parent.id, path.at(-1), 'dock', name)
+      const scope = d.nodes[scopeId]
+      scope.slots[0].meta = { dock: { side: 'main', collapsed: false } }
+      const sid = core.addChild(d, scopeId, view('context'), { meta: { dock: PANEL } })
+      panelPath = [...path, sid]
+    })
+    if (panelPath) focusTo(ctx.ws, panelPath)
   }
 
   // Compare: two windows side by side under a header we fill (the trees it
@@ -77,14 +117,7 @@
           group: 'p28',
           keywords: ['context', 'level', 'commit', 'scope', 'settings'],
           // a panel sets tree / commit / level for everything in its container
-          run: () => {
-            const t = addTarget(ctx)
-            let sid = null
-            ctx.ws.act((d) => {
-              sid = core.addChild(d, t.container.id, view('context'), { meta: t.meta, index: t.index, parentView: t.view })
-            })
-            if (sid) focusTo(ctx.ws, [...t.path, sid])
-          },
+          run: () => addPanel(ctx),
         })
         items.push({
           id: 'p28-reset-layout',
@@ -108,7 +141,7 @@
               const t = addTarget(ctx)
               let sid = null
               ctx.ws.act((d) => {
-                const c = core.makeContainer('', 'compare')
+                const c = core.makeContainer('Compare ' + path.join('/'), 'compare')
                 c.data = { a: tree, b: tree === 'git' ? 'unison' : 'git' }
                 sid = core.addChild(d, t.container.id, c, { meta: t.meta, index: t.index, parentView: t.view })
                 // the sides carry only the path: the tree comes from the container

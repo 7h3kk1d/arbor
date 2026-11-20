@@ -90,7 +90,7 @@ let mark (c : ctx) p (it : Working.item) =
 
 (* [at]: the working draft is edited; the head or a commit is history,
    shown read-only (and its status is the status it had then) *)
-let view ~inject (m : Model.t) ?(at = Model.Working) ~tree p =
+let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ~tree p =
   match Model.find m tree with
   | None -> div "editor missing" [ span "dim" "this working tree was deleted" ]
   | Some w ->
@@ -104,6 +104,23 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ~tree p =
     in
     let key = tree ^ ":" ^ Model.at_label at ^ ":" ^ Model.path_key p in
     (match Model.item_at c.draft p with
+     | Some (Working.Text _) when level <> 0 ->
+       (* past the text, the term is what the pipeline made of it: shown, not edited *)
+       let printed =
+         match Model.term_at_level (Model.level_of_index level) c.wh p with
+         | Some h -> Tdiff.printed h
+         | None -> "(not built at this level)"
+       in
+       Vdom.Node.div
+         ~attrs:[ cls "editor" ]
+         [ div
+             "edhead"
+             [ span "edpath" (Model.path_key p)
+             ; span "dim" ("  in " ^ w.name ^ "  at " ^ List.nth_exn Model.level_names level ^ " (switch to text to edit)")
+             ]
+         ; Vdom.Node.pre ~attrs:[ cls "buffer readonly printed" ] [ text printed ]
+         ; status_view ~inject m (status_of c p) p
+         ]
      | Some (Working.Text s) ->
        let lines = List.length (String.split_lines s) + 1 in
        let current = String.equal tree m.current && editable in
