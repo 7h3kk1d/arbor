@@ -762,3 +762,8 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .rgver { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; padding-left: 10px; }
 .rgv { color: var(--l3); min-width: 22px; }
 .cfl.blocked { color: var(--dimmer); border-style: dashed; }
+
+/* p29: the resolved (package-rooted) and absolute (app-rooted) levels */
+:root { --lres: #9fd6c2; --labs: #7fc3e0; }
+.lv-resolved, .chip.lv-resolved { color: var(--lres); }
+.lv-absolute, .chip.lv-absolute { color: var(--labs); }

@@ -32,6 +32,9 @@ let status_of (c : ctx) p =
   match fail_at Store.L_named with
   | Some msg -> Bad ("parse " ^ msg)
   | None ->
+    match fail_at Store.L_resolved with
+    | Some msg -> Bad msg
+    | None ->
     (match fail_at Store.L_linked with
      | Some msg -> Bad ("link: " ^ msg)
      | None ->
@@ -49,11 +52,7 @@ let status_of (c : ctx) p =
               | None -> Unknown)
            | frees ->
              let why = List.map frees ~f:(Model.explain_free c.draft dir) in
-             let typo =
-               List.exists why ~f:(fun s ->
-                 String.is_substring s ~substring:" has no "
-                 || String.is_substring s ~substring:"no directory")
-             in
+             let typo = List.exists why ~f:(fun s -> String.is_substring s ~substring:"did you mean") in
              Open (typo, why))))
 ;;
 

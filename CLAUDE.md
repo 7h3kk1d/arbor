@@ -109,8 +109,9 @@ An app pulls libraries from a registry into its own tree, like a monorepo, while
 - jj model (`Change`): every edit is a commit, snapshotted against the change's base so it amends. `describe`, `new_change` (lazy), `undo`, `squash` are provided. The change id is hashed in the commit (`Commit(value, msg, change, parents)`; merges derive theirs from their parents'); the private `Oplog` keeps only the evolution (`New`/`Rewrite`/`Drop`).
 - `Remote`: one store per party; `fetch ~limits` (history depth, enter grafts or not) copies only text-level objects, verified against their hashes. A missing object is a stub. A name whose path crosses a stub is `unavailable`, never filled from an outer scope (no dependency confusion). `Pipeline.run` does not memoise a translation that saw a missing object.
 - `Change.rebase_onto` / `merge_into` move or merge the working tree; opened grafts stay open across changes; diffs show `⇢` for a changed graft; `Registry.label` gives `comments@v1 + 1 patch`.
+- Scope: `text → cst → syntax tree → named → resolved → absolute → linked → value`. Resolved: names looked up from the term's directory upward to its package root (a graft, or the app), rewritten to package-rooted paths. Absolute: the same paths rooted at the app, by prefixing with the graft path. Linked from resolved, once per package. Packages are closed.
 - `Registry`: one causal per package (its versions); an index of `pkg/version` graft tags; `unlist` edits only the index. `Query`: `paths_to`, `users`, `registry_reaching`. `Fixtures`: the Notion corpus's Base/Blog/Stats/Search/Comments/LibA/App world.
-- 51 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
+- 53 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
 
 See `docs/prototypes/p29-grafted-deps/00-scope.md`.
 

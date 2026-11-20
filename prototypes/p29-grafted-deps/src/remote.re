@@ -12,7 +12,7 @@
  *
  * A stub is not an object: it is a hash something references that the
  * store does not hold. Translation passes stubs through, and a name that
- * crosses one is unavailable (Translate.blocked). */
+ * crosses one is unavailable (Translate.resolve_name). */
 
 type party = {
   name: string,

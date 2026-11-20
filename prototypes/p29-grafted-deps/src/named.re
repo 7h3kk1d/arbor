@@ -67,6 +67,20 @@ let free_names = (t: t): list(string) => {
   List.rev(seen^);
 };
 
+/* Rename the free variables (binders shadow, as in free_names). */
+let rename_free = (f: string => string, t: t): t => {
+  let rec go = (bound, t) =>
+    switch (t) {
+    | Var(x) => List.mem(x, bound) ? t : Var(f(x))
+    | Lam(x, b) => Lam(x, go([x, ...bound], b))
+    | App(a, b) => App(go(bound, a), go(bound, b))
+    | If(c, a, b) => If(go(bound, c), go(bound, a), go(bound, b))
+    | Nat(_)
+    | Prim(_) => t
+    };
+  go([], t);
+};
+
 let rec put = (p: Hash.token => unit, t: t): unit =>
   switch (t) {
   | Var(x) =>

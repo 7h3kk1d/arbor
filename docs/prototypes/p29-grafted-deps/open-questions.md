@@ -43,6 +43,19 @@ Running list. Resolved entries are struck through in place with a date.
   version of one change, so the ambiguity above does not arise. The log is still not shared:
   should a party's evolution travel, as jj's operation log does between its own workspaces?
 
+## Names
+
+- **Suffix matching.** Unison resolves `slugify` alone if exactly one name ends with it, with
+  direct dependencies beating transitive ones (`lib.x` over `lib.y.lib.x`). Worth adding above
+  lexical lookup, now that the absolute level shows what each name became?
+- **Renames.** A rename changes every absolute path below it. Should a rename rewrite the
+  referring text (each short name re-derived from its absolute path), or show the breakage?
+  Unison renames for free because it stores only hashes; this design deliberately keeps the
+  names.
+- **Package parameters.** Packages are closed: their free names are breakage. The
+  plugin-registry singleton case wants a package to declare names its consumer fills at the
+  graft (peer dependencies, p23's open dependencies). Declared where, and filled how?
+
 ## Merge
 
 - **Convergent vs ordered merges.** Chosen: convergent (decisions.md), which loses "which side

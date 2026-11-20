@@ -289,6 +289,8 @@ let level_names = List.map levels ~f:(function
   | Store.L_cst -> "cst"
   | Store.L_stree -> "syntax tree"
   | Store.L_named -> "named"
+  | Store.L_resolved -> "resolved"
+  | Store.L_absolute -> "absolute"
   | Store.L_linked -> "linked"
   | Store.L_value -> "value"
   | l -> Store.level_name l)
@@ -307,6 +309,8 @@ let level_cls_of_level = function
   | Store.L_cst -> "lv-cst"
   | Store.L_stree -> "lv-stree"
   | Store.L_named -> "lv-named"
+  | Store.L_resolved -> "lv-resolved"
+  | Store.L_absolute -> "lv-absolute"
   | Store.L_linked | Store.L_erased -> "lv-linked"
   | Store.L_value -> "lv-value"
   | _ -> "lv-other"
@@ -1212,31 +1216,22 @@ let root_commit_for m (c : Translate.column) =
       | _ -> None)
 ;;
 
-(* A free name a term still needs, explained against the draft it sits in.
-   Scope is downward only, so a qualified name into a directory that exists
-   but lacks the entry is almost certainly a typo. *)
+(* A name a term still needs: resolution looked for it from the term's
+   directory upward to the package root and found nothing. A term elsewhere
+   with the same last segment is suggested. *)
 let explain_free (d : Working.draft) (dir : string list) (x : string) =
-  match String.rsplit2 x ~on:'/' with
-  | Some (q, n) ->
-    let qp = String.split q ~on:'/' in
-    (match dir_at d (dir @ qp) with
-     | None -> sprintf "no directory %s/ here" q
-     | Some sub ->
-       if List.Assoc.mem sub n ~equal:String.equal
-       then sprintf "%s is free inside %s/" x q
-       else sprintf "%s/ has no %s" q n)
-  | None ->
-    let rec find_all prefix (d : Working.draft) =
-      List.concat_map d ~f:(fun (k, it) ->
-        match (it : Working.item) with
-        | Text _ when String.equal k x -> [ prefix @ [ k ] ]
-        | Dir sub -> find_all (prefix @ [ k ]) sub.items
-        | _ -> [])
-    in
-    let here = Option.value (dir_at d dir) ~default:[] in
-    (match find_all [] here with
-     | p :: _ -> sprintf "%s is free; did you mean %s?" x (path_key p)
-     | [] -> sprintf "%s is free; whoever uses this fills it" x)
+  let last = List.last_exn (String.split x ~on:'/') in
+  let rec find_all prefix (d : Working.draft) =
+    List.concat_map d ~f:(fun (k, it) ->
+      match (it : Working.item) with
+      | Text _ when String.equal k last -> [ prefix @ [ k ] ]
+      | Dir sub -> find_all (prefix @ [ k ]) sub.items
+      | _ -> [])
+  in
+  let where = if List.is_empty dir then "the root" else path_key dir ^ "/" in
+  match find_all [] d with
+  | p :: _ -> sprintf "%s: not found in %s or above; did you mean %s?" x where (path_key p)
+  | [] -> sprintf "%s: not found in %s or above" x where
 ;;
 
 (* A timeline column, re-read at a level. Columns are always computed at

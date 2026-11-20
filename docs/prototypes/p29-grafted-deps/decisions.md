@@ -166,6 +166,28 @@ embedded change id is what lets a rebased commit name itself.
 
 ---
 
+### 2026-11-20 — Names resolve upward to absolute paths; packages are closed (reverses p26's scope)
+
+**Decision.** Two levels go between named and linked.
+- `resolved`: a free name is looked up from the term's directory upward to the package root,
+  and rewritten to a package-rooted path. Unresolved names stay as written.
+- `absolute`: those paths are rooted at the app by prefixing each package's paths with its
+  graft path.
+
+Linking runs from resolved, per package. A package (a graft, or the app) is the boundary:
+lookup never leaves it.
+
+**Why.** p26's downward-only rule made a term in a new directory unable to see the app's
+`deps/` (user, 2026-11-20). A layer of absolute paths, with short names as an editing and
+diffing convenience, is the user's framing. Rooting it at the app, as a translation of
+package-relative trees, keeps a package one object wherever it is grafted.
+
+**Consequence.** Directories of your own code are no longer compositional above named; packages
+are. Fill-by-user is subsumed within a package and not allowed across one. A package's free
+names are visible breakage.
+
+---
+
 ### 2026-11-20 — A name crossing a missing slot is unavailable, not free
 
 **Decision.** In `link_terms`, a qualified name whose path crosses a slot this store does not

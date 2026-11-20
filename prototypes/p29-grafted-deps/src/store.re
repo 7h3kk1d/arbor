@@ -14,6 +14,8 @@ type level =
   | L_cst
   | L_stree
   | L_named
+  | L_resolved /* names made absolute paths, from the package root */
+  | L_absolute /* ...and from the app root: translated by graft prefix */
   | L_erased
   | L_linked
   | L_value
@@ -28,7 +30,9 @@ let level_tag =
   | L_linked => 5
   | L_value => 6
   | L_context => 7
-  | L_stree => 9;
+  | L_stree => 9
+  | L_resolved => 13
+  | L_absolute => 14;
 
 let level_name =
   fun
@@ -36,6 +40,8 @@ let level_name =
   | L_cst => "cst"
   | L_stree => "syntax tree"
   | L_named => "named ast"
+  | L_resolved => "resolved"
+  | L_absolute => "absolute"
   | L_erased => "erased ast"
   | L_linked => "linked"
   | L_value => "value"
@@ -95,6 +101,8 @@ type obj =
   | Cst(Cst.root)
   | Stree(Stree.t)
   | Named(Named.t)
+  | Resolved(Named.t) /* free names: "/path" from the package root, or unresolved */
+  | Absolute(Named.t) /* free names: "/path" from the app root */
   | Erased(Erased.t)
   | Linked(Linked.t)
   | Value(Linked.t)
@@ -114,6 +122,8 @@ let level_of =
   | Cst(_) => L_cst
   | Stree(_) => L_stree
   | Named(_) => L_named
+  | Resolved(_) => L_resolved
+  | Absolute(_) => L_absolute
   | Erased(_) => L_erased
   | Linked(_) => L_linked
   | Value(_) => L_value
@@ -151,6 +161,12 @@ let hash_obj = (o: obj): Hash.t =>
       Stree.put(p, c);
     | Named(n) =>
       p(Tag(3));
+      Named.put(p, n);
+    | Resolved(n) =>
+      p(Tag(13));
+      Named.put(p, n);
+    | Absolute(n) =>
+      p(Tag(14));
       Named.put(p, n);
     | Erased(e) =>
       p(Tag(4));
@@ -198,7 +214,9 @@ let show_obj =
   | Text(s) => s
   | Cst(c) => Cst.show(c)
   | Stree(c) => Stree.show(c)
-  | Named(n) => Named.show(n)
+  | Named(n)
+  | Resolved(n)
+  | Absolute(n) => Named.show(n)
   | Erased(e) => Erased.show(e)
   | Linked(l) => Linked.show(l)
   | Value(v) => Linked.show(v)

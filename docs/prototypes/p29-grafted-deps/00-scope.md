@@ -24,8 +24,19 @@ p26's nested shape, in which every directory has its own causal, with these addi
   fetch can skip it. Editing inside an opened graft commits back as a `Graft` whose commit has
   the pinned version as its parent: a *patched* dependency.
 - **Transitive dependencies are nested grafts**, as in npm. Each library's tree contains its own
-  `deps/base`. Scope is still "own namespace and below", so each library resolves its own
-  pinned copy.
+  `deps/base`, and resolves its own pinned copy.
+- **Names become absolute paths** (2026-11-20, replacing p26's "own namespace and below"). The
+  pipeline is `text → cst → syntax tree → named → resolved → absolute → linked → value`.
+  - *Resolved*: each free name is looked up from the term's directory upward to its package
+    root, and rewritten to a path from that root (`/deps/base/slugify`). A package is the tree a
+    graft holds, or the app itself. Lookup never leaves it, so packages are closed: a name found
+    nowhere stays as written (open), and a path crossing an unfetched slot is unavailable.
+  - *Absolute*: the same paths rooted at the app, by prefixing each package's paths with its
+    graft path. Blog's `/deps/base/slugify` is `/deps/blog/deps/base/slugify`. One namespace for
+    the whole monorepo, as a translation per graft site.
+  - *Linked* is computed from resolved, once per package: prefixing doesn't change what a path
+    binds to, so a package is linked once and shared wherever it is grafted.
+  - Short names are what you type and read. The absolute level is what a name means.
 - **A registry party** holds one causal per package: the version chain, with one change per
   version. Its index is a tree of tags: `base/v2` is a graft slot.
 - **A store per party, and fetch by hash with limits.**
@@ -216,6 +227,14 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
     - It also closed a gap: commits made by a rebase are recognised as the change's own by their
       id, so editing a rebased change inside an opened graft amends instead of stacking.
 
+13. **Absolute paths split per graft site, and linking merges them again.** Blog grafted at two
+    sites has one resolved form, two absolute forms (only for terms that refer to something; a
+    closed term has no paths) and one linked form. Up to named, a directory translates on its
+    own; from resolved up, a directory of your own code means what its position gives it (`util/foo`
+    finds the root's `deps/`), while a grafted package is one object at every level but absolute.
+    p26's fill-by-user is subsumed for your own code: what p26 left open for a user to fill
+    (`lib/scale`'s `factor`) is now found upward.
+
 ## Limits
 
 - Compare and diff windows read one party's store; comparing trees of two parties needs
@@ -242,4 +261,10 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
   editing a rebased patch inside an opened graft stacks a commit rather than amending.
 - Version labels come from the registry's index at text level only. Unlisted packages lose
   their labels.
+- Resolution is lexical upward lookup only. Unison's suffix matching (`slugify` alone, with
+  direct dependencies beating transitive ones) is not built.
+- A directory's history at resolved and linked is read against the root commit that holds it:
+  its own subtree from the historical commit, everything else from that root's snapshot.
+- Renaming a directory changes the absolute paths of everything that uses it; the text that
+  refers to it is not rewritten.
 - The registry is one party. There are no mirrors, and versions aren't semantic.

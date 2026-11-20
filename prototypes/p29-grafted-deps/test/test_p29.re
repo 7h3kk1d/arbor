@@ -171,24 +171,68 @@ let test_values_over_time = () => {
   check_strs("lib/step", ["1", "1", "2", "2", "2", "2"], over("lib/step"));
 };
 
-let test_open_term_filled_by_user = () => {
+/* p26 left lib/scale open in `factor` for main2 to fill; now the name is
+   found upward, at the root */
+let test_name_resolves_upward = () => {
   let (st, wt) = seeded();
-  starts("lib/scale is open", "failed: open", value(st, wt.head, "lib/scale"));
+  let r = term(st, Translate.at(st, Store.L_resolved, wt.head), "lib/scale");
+  check_str("factor is /factor", "\\n. (*) n /factor", shown(st, r));
+  check_strs("so lib/scale is closed", [], Store.free_closure(st, term(st, Translate.at(st, Store.L_linked, wt.head), "lib/scale")));
   check_str("main2", "30", value(st, wt.head, "main2"));
 };
 
+/* up to named, a directory translates on its own; from resolved up, what
+   its names mean depends on where it sits (lib/scale finds the root's
+   factor) */
 let test_compositional = () => {
   let (st, wt) = seeded();
   let lib = Option.get(Translate.descend(st, wt.head, ["lib"]));
+  let alone = level => Translate.at(st, level, lib);
+  let inside = level => Option.get(Translate.descend(st, Translate.at(st, level, wt.head), ["lib"]));
+  List.iter(
+    level => check_hash(Store.level_name(level), alone(level), inside(level)),
+    [Store.L_text, Store.L_cst, Store.L_stree, Store.L_named],
+  );
+  differ("resolved: position matters", alone(Store.L_resolved), inside(Store.L_resolved));
+};
+
+/* a grafted package is one object at every level, wherever it is grafted
+   (but the absolute level, which is per graft site) */
+let test_package_is_one_object = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let blog = w.v("blog", "v2");
   List.iter(
     level =>
       check_hash(
         Store.level_name(level),
-        Translate.at(st, level, lib),
-        Option.get(Translate.descend(st, Translate.at(st, level, wt.head), ["lib"])),
+        Translate.at(st, level, blog),
+        Option.get(Translate.descend(st, Translate.at(st, level, w.app_wt.head), ["deps", "blog"])),
       ),
-    Translate.levels,
+    [Store.L_named, Store.L_resolved, Store.L_linked, Store.L_value],
   );
+};
+
+let test_absolute_paths = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let root = w.app_wt.head;
+  let r = term(st, Translate.at(st, Store.L_resolved, root), "deps/blog/postUrl");
+  check_str("resolved: rooted at blog", "\\n. (*) (/deps/base/slugify n) 10", shown(st, r));
+  let a = term(st, Translate.at(st, Store.L_absolute, root), "deps/blog/postUrl");
+  check_str("absolute: rooted at the app", "\\n. (*) (/deps/blog/deps/base/slugify n) 10", shown(st, a));
+  let v = term(st, Translate.at(st, Store.L_absolute, root), "viaBlog");
+  check_str("the app's own term", "/deps/blog/postUrl 1", shown(st, v));
+  /* blog grafted at a second site: its referring terms get one absolute form
+     per site, and are one object again at linked */
+  let root2 = Change.edit(w.app, Change.new_change(w.app, w.app_wt), d => Working.graft(d, ["other", "blog"], w.v("blog", "v2"))).head;
+  let abs = p => term(st, Translate.at(st, Store.L_absolute, root2), p);
+  check_str("second site", "\\n. (*) (/other/blog/deps/base/slugify n) 10", shown(st, abs("other/blog/postUrl")));
+  differ("absolute: one per site", abs("deps/blog/postUrl"), abs("other/blog/postUrl"));
+  let lnk = p => term(st, Translate.at(st, Store.L_linked, root2), p);
+  check_hash("linked: one object", lnk("deps/blog/postUrl"), lnk("other/blog/postUrl"));
+  /* a term that refers to nothing has no paths: one object even at absolute */
+  check_hash("closed terms are site-free", abs("deps/blog/deps/base/wordCount"), abs("other/blog/deps/base/wordCount"));
 };
 
 let test_unknown_name_stays_free = () => {
@@ -197,10 +241,12 @@ let test_unknown_name_stays_free = () => {
   check_strs("free", ["b"], Store.free_closure(st, term(st, Translate.at(st, Store.L_linked, h), "a")));
 };
 
-let test_no_upward_lookup = () => {
+let test_upward_lookup = () => {
   let st = Store.create();
-  let h = one_tree(st, [("k", Text("5")), ("sub", dir([("a", Text("k"))]))]);
-  check_strs("sub/a does not see k", ["k"], Store.free_closure(st, term(st, Translate.at(st, Store.L_linked, h), "sub/a")));
+  let h = one_tree(st, [("k", Text("5")), ("sub", dir([("k", Text("7")), ("a", Text("k"))])), ("b", Text("sub/a"))]);
+  check_str("sub/a sees its own k first", "7", value(st, h, "sub/a"));
+  let h2 = one_tree(st, [("k", Text("5")), ("sub", dir([("a", Text("k"))]))]);
+  check_str("and the root's when it has none", "5", value(st, h2, "sub/a"));
 };
 
 let test_cycle_fails_only_its_members = () => {
@@ -992,10 +1038,12 @@ let () =
           Alcotest.test_case("causal map preserves messages", `Quick, test_causal_map_preserves_messages),
           Alcotest.test_case("comment-only commit stutters lib", `Quick, test_comment_only_commit),
           Alcotest.test_case("values over time", `Quick, test_values_over_time),
-          Alcotest.test_case("open term filled by its user", `Quick, test_open_term_filled_by_user),
-          Alcotest.test_case("compositional", `Quick, test_compositional),
+          Alcotest.test_case("a name resolves upward", `Quick, test_name_resolves_upward),
+          Alcotest.test_case("compositional up to named", `Quick, test_compositional),
+          Alcotest.test_case("a package is one object", `Quick, test_package_is_one_object),
+          Alcotest.test_case("absolute paths", `Quick, test_absolute_paths),
           Alcotest.test_case("unknown name stays free", `Quick, test_unknown_name_stays_free),
-          Alcotest.test_case("no upward lookup", `Quick, test_no_upward_lookup),
+          Alcotest.test_case("upward lookup", `Quick, test_upward_lookup),
           Alcotest.test_case("cycle fails only its members", `Quick, test_cycle_fails_only_its_members),
           Alcotest.test_case("qualified names, deep", `Quick, test_qualified_deep),
           Alcotest.test_case("checkout + commit is a no-op", `Quick, test_checkout_then_commit_is_noop),

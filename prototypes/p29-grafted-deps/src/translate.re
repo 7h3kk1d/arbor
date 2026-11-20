@@ -14,13 +14,13 @@
  * whatever it points at, so one function serves every shape: a tree's child
  * is translated as a tree, a causal child as a causal.
  *
- * Scope is the namespace a term sits in and everything below it. `inc` is a
- * sibling; `lib/inc` is the entry `inc` of child `lib` (for a causal child,
- * of its head). Nothing is looked up in an enclosing namespace. A name that
- * does not resolve stays `Free` and the term is open; whoever links to an
- * open term later fills its free names from its own scope (p23's
- * `Pipeline.instantiate`). So every subtree translates on its own, and its
- * translation is the same object wherever it sits.
+ * Scope (p29, below "scope"): a name is looked up from the term's own
+ * directory upward to its package root and rewritten to an absolute path
+ * (the resolved level); the absolute level roots those paths at the app;
+ * linking runs per package. Text, cst, syntax tree and named still translate
+ * every subtree on its own; from resolved up, a directory of your own code
+ * means what its position gives it, while a grafted package is one object
+ * wherever it is grafted.
  *
  * p29: a graft is translated exactly like a child (its kind is kept), a
  * causal maps every parent, and an object the store does not hold is passed
@@ -112,148 +112,510 @@ let view = (st: Store.t, h: Hash.t): option(Namespace.t) =>
   | _ => None
   };
 
-/* Every term below the given (already linked) children, by qualified name:
-   `lib/inc`, `lib/util/sq`, ... */
-let rec qualified =
-        (st: Store.t, kids: list((string, Hash.t))): list((string, Hash.t)) =>
-  List.concat_map(
-    ((k, c)) =>
-      switch (view(st, c)) {
-      | None => []
-      | Some(ns) =>
-        List.map(((n, h)) => (k ++ "/" ++ n, h), Namespace.terms(ns))
-        @ List.map(
-            ((n, h)) => (k ++ "/" ++ n, h),
-            qualified(st, Namespace.children(ns)),
-          )
-      },
-    kids,
-  );
+/* ---- scope: names to absolute paths ---------------------------------------
+
+   p29 replaces p26's "own namespace and below" rule.
+
+   Resolution (named -> resolved). A free name `x` in a term at directory D
+   of a package is looked up lexically: D/x, then D's parent/x, ... up to the
+   package root. The first that names a term wins, and the name is rewritten
+   to the absolute path from the package root, "/a/b/x". A package is the
+   tree a graft holds, or the app's own tree: lookup never goes above it, so
+   a package can see nothing of whoever grafts it (packages are closed). A
+   name found nowhere stays as written and the term is open; a path crossing
+   an unfetched slot makes the term unavailable.
+
+   What a name means depends on where the term sits, so resolution takes the
+   package's snapshot as its environment: each root commit resolves against
+   its own snapshot, and a directory's history is resolved against the
+   snapshot of the root commit that holds it (its own subtree read from the
+   historical commit, everything else from the root's). A grafted package is
+   resolved on its own, so it is one object wherever it is grafted.
+
+   Absolute (resolved -> absolute). A package's paths are rooted at the
+   package; the app sees them rooted at the app by prefixing each package's
+   paths with where it is grafted: blog's "/deps/base/slugify", grafted at
+   deps/blog, is "/deps/blog/deps/base/slugify". One namespace for the whole
+   monorepo; a translation, per graft site.
+
+   Linking (resolved -> linked) runs per package on package-rooted paths:
+   prefixing does not change what a path binds to, so a package is linked
+   once and shared wherever it is grafted. */
 
 exception Cycle(list(string));
-exception Unavailable(string, Hash.t);
 
-/* Does the path of a qualified name cross a slot whose object (or head
-   namespace) this store does not hold? Returns the missing hash. */
-let blocked = (st: Store.t, kids: list((string, Hash.t)), x: string): option(Hash.t) => {
-  let rec go = (kids, segs) =>
-    switch (segs) {
-    | []
-    | [_] => None
-    | [k, ...rest] =>
-      switch (List.assoc_opt(k, kids)) {
-      | None => None
-      | Some(c) =>
-        switch (Store.get(st, c)) {
-        | None => Some(c)
-        | Some(Store.Causal(_, Causal.Commit({value, _})))
-            when !Store.mem(st, value) =>
-          Some(value)
-        | _ =>
-          switch (view(st, c)) {
-          | Some(ns) => go(Namespace.children(ns), rest)
-          | None => None
-          }
+/* overlays: historical directory snapshots that replace the root's own
+   version of that subtree while resolving inside them (outermost first) */
+type env = {
+  root: Hash.t, /* the package root's snapshot namespace, at this level */
+  over: list((list(string), Hash.t)),
+};
+
+let env_key = (env: env, dir) =>
+  env.root
+  ++ String.concat(
+       "",
+       List.map(((p, h)) => "|" ++ String.concat("/", p) ++ "=" ++ h, env.over),
+     )
+  ++ "@"
+  ++ String.concat("/", dir);
+
+type found =
+  | F_term(Hash.t)
+  | F_slot
+  | F_none
+  | F_missing(Hash.t);
+
+/* What an absolute path (segments from the package root) names. */
+let lookup = (st: Store.t, env: env, segs: list(string)): found => {
+  let at_path = (here, h) =>
+    switch (List.assoc_opt(here, env.over)) {
+    | Some(o) => o
+    | None => h
+    };
+  let rec go = (here, h, segs) => {
+    let h = at_path(here, h);
+    switch (view(st, h)) {
+    | None => F_missing(h)
+    | Some(ns) =>
+      switch (segs) {
+      | [] => F_slot
+      | [n] =>
+        switch (Namespace.find(ns, n)) {
+        | Some(Namespace.Term(t)) => F_term(t)
+        | Some(_) => F_slot
+        | None => F_none
+        }
+      | [k, ...rest] =>
+        switch (Namespace.find(ns, k)) {
+        | Some(Namespace.Child(c))
+        | Some(Namespace.Graft(c)) =>
+          Store.mem(st, c) ? go(here @ [k], c, rest) : F_missing(c)
+        | _ => F_none
         }
       }
     };
-  go(kids, String.split_on_char('/', x));
+  };
+  go([], env.root, segs);
 };
 
-let free_of_named = (st, nh) =>
+/* Resolve one free name written at `dir`: Ok(Some(absolute)), Ok(None) when
+   nothing up to the package root names it, Error(h) when the walk reached
+   an unfetched object. */
+let resolve_name = (st, env, dir, x): result(option(string), Hash.t) => {
+  let segs = String.split_on_char('/', x);
+  let rec up = d => {
+    let r = lookup(st, env, d @ segs);
+    switch (r) {
+    | F_term(_) => Ok(Some("/" ++ String.concat("/", d @ segs)))
+    | F_missing(h) => Error(h)
+    | F_slot
+    | F_none =>
+      switch (List.rev(d)) {
+      | [] => Ok(None)
+      | [_, ...rd] => up(List.rev(rd))
+      }
+    };
+  };
+  up(dir);
+};
+
+let is_abs = x => String.length(x) > 0 && x.[0] == '/';
+
+/* named -> resolved, for one term */
+let rec resolve_term = (st: Store.t, env, dir, nh: Hash.t): Hash.t =>
   switch (Store.get(st, nh)) {
-  | Some(Store.Named(n)) => Named.free_names(n)
-  | _ => []
+  | Some(Store.Named(n)) =>
+    let missing = ref(None);
+    let names =
+      List.map(
+        x =>
+          (
+            x,
+            switch (resolve_name(st, env, dir, x)) {
+            | Ok(Some(a)) => a
+            | Ok(None) => x
+            | Error(h) =>
+              if (missing^ == None) {
+                missing := Some((x, h));
+              };
+              x;
+            },
+          ),
+        Named.free_names(n),
+      );
+    switch (missing^) {
+    | Some((x, h)) =>
+      Pipeline.fail(
+        st,
+        Store.L_resolved,
+        "unavailable: " ++ x ++ " (" ++ Hash.short(h) ++ " not fetched)",
+      )
+    | None =>
+      Store.put(st, Store.Resolved(Named.rename_free(x => List.assoc(x, names), n)))
+    };
+  | Some(Store.Conflict(_, c)) =>
+    Pipeline.lift(st, ~level=Store.L_resolved, resolve_term(st, env, dir), c)
+  | _ => nh /* a failure, carried up */
   };
 
-/* Link every term of one namespace. Siblings resolve to each other's linked
-   terms, recursively; qualified names to the children's linked terms. Each
-   term is linked against exactly the entries it needs, transitively (the
-   names its open dependencies need are filled from here too). A cycle among
-   siblings fails the terms on it and no others. */
-let link_terms = (st: Store.t, ns: Namespace.t, kids) => {
-  let named = Namespace.terms(ns);
-  let below = qualified(st, kids);
-  let done_: Hashtbl.t(string, Hash.t) = Hashtbl.create(8);
-  let rec resolve = (stack: list(string), name: string): Hash.t =>
-    switch (Hashtbl.find_opt(done_, name)) {
-    | Some(h) => h
-    | None =>
-      if (List.mem(name, stack)) {
-        raise(Cycle(List.rev([name, ...stack])));
-      };
-      let nh = List.assoc(name, named);
-      let out =
-        if (Store.is_failure(st, nh)) {
-          nh;
-        } else {
-          let stack = [name, ...stack];
-          /* the names this term needs, closed over what the entries they
-             resolve to need in turn */
-          let rec need = (acc, todo) =>
-            switch (todo) {
-            | [] => List.rev(acc)
-            | [x, ...rest] when List.mem_assoc(x, acc) => need(acc, rest)
-            | [x, ...rest] =>
-              let tgt =
-                if (List.mem_assoc(x, named)) {
-                  Some(resolve(stack, x));
-                } else {
-                  List.assoc_opt(x, below);
-                };
-              switch (tgt) {
-              | None =>
-                switch (blocked(st, kids, x)) {
-                | Some(h) => raise(Unavailable(x, h))
-                | None => need(acc, rest) /* stays free */
-                }
-              | Some(h) =>
-                need([(x, h), ...acc], rest @ Store.free_closure(st, h))
-              };
-            };
-          let ctx =
-            Context.of_list(
-              List.map(
-                ((x, h)) => (x, Context.Term(h)),
-                need([], free_of_named(st, nh)),
-              ),
-            );
-          fst(Pipeline.link(st, ctx, nh)).output;
-        };
-      Hashtbl.replace(done_, name, out);
-      out;
-    };
-  List.map(
-    ((n, _)) =>
-      (
-        n,
-        switch (resolve([], n)) {
-        | h => h
-        | exception (Cycle(path)) =>
-          let h =
-            Pipeline.fail(
-              st,
-              Store.L_linked,
-              "cyclic: " ++ String.concat(" → ", path),
-            );
-          Hashtbl.replace(done_, n, h);
-          h;
-        | exception (Unavailable(x, missing)) =>
-          let h =
-            Pipeline.fail(
-              st,
-              Store.L_linked,
-              "unavailable: " ++ x ++ " (" ++ Hash.short(missing) ++ " not fetched)",
-            );
-          Hashtbl.replace(done_, n, h);
-          h;
-        },
-      ),
-    named,
-  );
-};
+/* a namespace (of this package) at `dir` */
+let rec resolve_ns = (st, env, dir, h: Hash.t): Hash.t =>
+  Pipeline.run(st, ~proc="ns:resolve", ~input=h, ~key=env_key(env, dir), () =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Ns(_, ns)) =>
+      let entries =
+        List.map(
+          ((n, e)) =>
+            (
+              n,
+              switch (e) {
+              | Namespace.Term(t) => Namespace.Term(resolve_term(st, env, dir, t))
+              | Namespace.Child(c) => Namespace.Child(resolve_causal(st, env, dir @ [n], c))
+              | Namespace.Graft(g) => Namespace.Graft(resolve_pkg(st, g))
+              },
+            ),
+          ns.entries,
+        );
+      Store.put(st, Store.Ns(Store.L_resolved, Namespace.make(ns.sort, entries)));
+    | _ => h
+    }
+  ).
+    output
 
-let link = {name: "link", out: Store.L_linked, terms: link_terms};
+/* a directory's history, under the environment of the root commit that holds
+   it: each commit resolves its own subtree from itself */
+and resolve_causal = (st, env, dir, c: Hash.t): Hash.t =>
+  Pipeline.run(st, ~proc="causal:resolve", ~input=c, ~key=env_key(env, dir), () =>
+    switch (Store.get(st, c)) {
+    | Some(Store.Causal(_, Causal.Init)) =>
+      Store.put(st, Store.Causal(Store.L_resolved, Causal.Init))
+    | Some(Store.Causal(_, Causal.Commit({value, msg, change, parents}))) =>
+      let env' = {...env, over: env.over @ [(dir, value)]};
+      Store.put(
+        st,
+        Store.Causal(
+          Store.L_resolved,
+          Causal.Commit({
+            value: resolve_ns(st, env', dir, value),
+            msg,
+            change,
+            parents: List.map(resolve_causal(st, env, dir), parents),
+          }),
+        ),
+      );
+    | _ => c
+    }
+  ).
+    output
+
+/* a package root (the app, or a graft): each root commit is its own
+   environment */
+and resolve_pkg = (st, h: Hash.t): Hash.t =>
+  switch (Store.get(st, h)) {
+  | Some(Store.Ns(_)) => resolve_ns(st, {root: h, over: []}, [], h)
+  | Some(Store.Causal(_)) =>
+    Pipeline.run(st, ~proc="pkg:resolve", ~input=h, () =>
+      switch (Store.get(st, h)) {
+      | Some(Store.Causal(_, Causal.Init)) =>
+        Store.put(st, Store.Causal(Store.L_resolved, Causal.Init))
+      | Some(Store.Causal(_, Causal.Commit({value, msg, change, parents}))) =>
+        Store.put(
+          st,
+          Store.Causal(
+            Store.L_resolved,
+            Causal.Commit({
+              value: resolve_ns(st, {root: value, over: []}, [], value),
+              msg,
+              change,
+              parents: List.map(resolve_pkg(st), parents),
+            }),
+          ),
+        )
+      | _ => h
+      }
+    ).
+      output
+  | _ => h
+  };
+
+/* ---- absolute: a package's paths, rooted at the app ----------------------- */
+
+let rec absolutize = (st: Store.t, ~prefix: string, ~dir: list(string), h: Hash.t): Hash.t =>
+  Pipeline.run(st, ~proc="absolute", ~input=h, ~key=prefix ++ "@" ++ String.concat("/", dir), () =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Ns(_, ns)) =>
+      let entries =
+        List.map(
+          ((n, e)) =>
+            (
+              n,
+              switch (e) {
+              | Namespace.Term(t) => Namespace.Term(abs_term(st, ~prefix, t))
+              | Namespace.Child(c) => Namespace.Child(absolutize(st, ~prefix, ~dir=dir @ [n], c))
+              | Namespace.Graft(g) =>
+                Namespace.Graft(
+                  absolutize(st, ~prefix=prefix ++ "/" ++ String.concat("/", dir @ [n]), ~dir=[], g),
+                )
+              },
+            ),
+          ns.entries,
+        );
+      Store.put(st, Store.Ns(Store.L_absolute, Namespace.make(ns.sort, entries)));
+    | Some(Store.Causal(_, Causal.Init)) =>
+      Store.put(st, Store.Causal(Store.L_absolute, Causal.Init))
+    | Some(Store.Causal(_, Causal.Commit({value, msg, change, parents}))) =>
+      Store.put(
+        st,
+        Store.Causal(
+          Store.L_absolute,
+          Causal.Commit({
+            value: absolutize(st, ~prefix, ~dir, value),
+            msg,
+            change,
+            parents: List.map(absolutize(st, ~prefix, ~dir), parents),
+          }),
+        ),
+      )
+    | _ => h
+    }
+  ).
+    output
+
+and abs_term = (st, ~prefix, h) =>
+  switch (Store.get(st, h)) {
+  | Some(Store.Resolved(n)) =>
+    Store.put(st, Store.Absolute(Named.rename_free(x => is_abs(x) ? prefix ++ x : x, n)))
+  | Some(Store.Conflict(_, c)) => Pipeline.lift(st, ~level=Store.L_absolute, abs_term(st, ~prefix), c)
+  | _ => h
+  };
+
+/* ---- linking, per package, on package-rooted paths ----------------------- */
+
+/* Link every term of one package snapshot (environment). Each absolute name
+   binds to the linked term at that path: in this package, linked on demand
+   (a cycle fails the terms on it and no others); inside a graft, the
+   grafted package's own linked term. */
+let rec link_env = (st: Store.t, env: env) => {
+  let done_: Hashtbl.t(string, Hash.t) = Hashtbl.create(16);
+  let rec link_path = (stack, path: string): option(Hash.t) =>
+    switch (Hashtbl.find_opt(done_, path)) {
+    | Some(h) => Some(h)
+    | None =>
+      let segs = List.tl(String.split_on_char('/', path));
+      /* inside a graft? its package is linked on its own */
+      let rec graft_split = (here, h, segs) =>
+        switch (view(st, h), segs) {
+        | (Some(ns), [k, ...rest]) when rest != [] =>
+          switch (Namespace.find(ns, k)) {
+          | Some(Namespace.Graft(g)) => Some((g, rest))
+          | Some(Namespace.Child(c)) => graft_split(here @ [k], c, rest)
+          | _ => None
+          }
+        | _ => None
+        };
+      switch (graft_split([], env.root, segs)) {
+      | Some((g, rest)) =>
+        term_at_seg(st, link_pkg(st, g), rest)
+      | None =>
+        switch (lookup(st, env, segs)) {
+        | F_term(rh) =>
+          if (List.mem(path, stack)) {
+            raise(Cycle(List.rev([path, ...stack])));
+          };
+          let out = link_one(stack, path, rh);
+          Hashtbl.replace(done_, path, out);
+          Some(out);
+        | _ => None
+        }
+      };
+    }
+  and link_one = (stack, path, rh) =>
+    if (Store.is_failure(st, rh)) {
+      rh;
+    } else {
+      switch (Store.get(st, rh)) {
+      | Some(Store.Conflict(l, {adds, _})) when List.mem(None, adds) =>
+        Pipeline.fail(
+          st,
+          Store.L_linked,
+          "conflict: removed on one side, changed on the other (still at " ++ Store.level_name(l) ++ ")",
+        )
+      | Some(Store.Conflict(l, {adds, _})) =>
+        Pipeline.fail(
+          st,
+          Store.L_linked,
+          Printf.sprintf("conflict: %d sides still differ at %s", List.length(adds), Store.level_name(l)),
+        )
+      | Some(Store.Resolved(n)) =>
+        let ctx =
+          Context.of_list(
+            List.filter_map(
+              x =>
+                if (is_abs(x)) {
+                  switch (link_path([path, ...stack], x)) {
+                  | Some(h) => Some((x, Context.Term(h)))
+                  | None => None
+                  };
+                } else {
+                  None;
+                },
+              Named.free_names(n),
+            ),
+          );
+        fst(Pipeline.link(st, ctx, rh)).output;
+      | _ => rh
+      };
+    };
+  let link_term = (path, rh) =>
+    switch (link_path([], path)) {
+    | Some(h) => h
+    | None => rh
+    | exception (Cycle(p)) =>
+      let h = Pipeline.fail(st, Store.L_linked, "cyclic: " ++ String.concat(" → ", p));
+      Hashtbl.replace(done_, path, h);
+      h;
+    };
+  link_term;
+}
+
+and term_at_seg = (st, h, segs) =>
+  switch (List.rev(segs)) {
+  | [] => None
+  | [name, ...rdir] =>
+    let rec down = (h, d) =>
+      switch (d) {
+      | [] => Some(h)
+      | [k, ...rest] =>
+        switch (Option.bind(view(st, h), ns => Namespace.find(ns, k))) {
+        | Some(Namespace.Child(c))
+        | Some(Namespace.Graft(c)) => down(c, rest)
+        | _ => None
+        }
+      };
+    switch (Option.bind(down(h, List.rev(rdir)), view(st))) {
+    | Some(ns) =>
+      switch (Namespace.find(ns, name)) {
+      | Some(Namespace.Term(t)) => Some(t)
+      | _ => None
+      }
+    | None => None
+    };
+  }
+
+/* a resolved namespace of a package, at `dir`, under `env` */
+and link_ns = (st, env, link_term, dir, h: Hash.t): Hash.t =>
+  Pipeline.run(st, ~proc="ns:link", ~input=h, ~key=env_key(env, dir), () =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Ns(_, ns)) =>
+      let entries =
+        List.map(
+          ((n, e)) =>
+            (
+              n,
+              switch (e) {
+              | Namespace.Term(t) =>
+                Namespace.Term(link_term("/" ++ String.concat("/", dir @ [n]), t))
+              | Namespace.Child(c) => Namespace.Child(link_causal(st, env, link_term, dir @ [n], c))
+              | Namespace.Graft(g) => Namespace.Graft(link_pkg(st, g))
+              },
+            ),
+          ns.entries,
+        );
+      Store.put(st, Store.Ns(Store.L_linked, Namespace.make(ns.sort, entries)));
+    | _ => h
+    }
+  ).
+    output
+
+and link_causal = (st, env, link_term, dir, c: Hash.t): Hash.t =>
+  Pipeline.run(st, ~proc="causal:link", ~input=c, ~key=env_key(env, dir), () =>
+    switch (Store.get(st, c)) {
+    | Some(Store.Causal(_, Causal.Init)) => Store.put(st, Store.Causal(Store.L_linked, Causal.Init))
+    | Some(Store.Causal(_, Causal.Commit({value, msg, change, parents}))) =>
+      /* the head commit is the root's own view of this directory; older
+         commits link their own subtree against the rest of the root */
+      let head = lookup(st, env, dir) == F_slot && Some(value) == head_of(st, env, dir);
+      let (env', lt) =
+        if (head) {
+          (env, link_term);
+        } else {
+          let env' = {...env, over: env.over @ [(dir, value)]};
+          (env', link_env(st, env'));
+        };
+      Store.put(
+        st,
+        Store.Causal(
+          Store.L_linked,
+          Causal.Commit({
+            value: link_ns(st, env', lt, dir, value),
+            msg,
+            change,
+            parents: List.map(link_causal(st, env, link_term, dir), parents),
+          }),
+        ),
+      );
+    | _ => c
+    }
+  ).
+    output
+
+/* the namespace the environment holds at `dir` (its head there) */
+and head_of = (st, env, dir) => {
+  let rec go = (here, h, d) => {
+    let h =
+      switch (List.assoc_opt(here, env.over)) {
+      | Some(o) => o
+      | None => h
+      };
+    switch (d) {
+    | [] =>
+      switch (Store.get(st, h)) {
+      | Some(Store.Ns(_)) => Some(h)
+      | Some(Store.Causal(_, Causal.Commit({value, _}))) => Some(value)
+      | _ => None
+      }
+    | [k, ...rest] =>
+      switch (Option.bind(view(st, h), ns => Namespace.find(ns, k))) {
+      | Some(Namespace.Child(c))
+      | Some(Namespace.Graft(c)) => go(here @ [k], c, rest)
+      | _ => None
+      }
+    };
+  };
+  go([], env.root, dir);
+}
+
+/* a resolved package root: each root commit linked as its own environment */
+and link_pkg = (st, h: Hash.t): Hash.t =>
+  switch (Store.get(st, h)) {
+  | Some(Store.Ns(_)) =>
+    let env = {root: h, over: []};
+    link_ns(st, env, link_env(st, env), [], h);
+  | Some(Store.Causal(_)) =>
+    Pipeline.run(st, ~proc="pkg:link", ~input=h, () =>
+      switch (Store.get(st, h)) {
+      | Some(Store.Causal(_, Causal.Init)) => Store.put(st, Store.Causal(Store.L_linked, Causal.Init))
+      | Some(Store.Causal(_, Causal.Commit({value, msg, change, parents}))) =>
+        let env = {root: value, over: []};
+        Store.put(
+          st,
+          Store.Causal(
+            Store.L_linked,
+            Causal.Commit({
+              value: link_ns(st, env, link_env(st, env), [], value),
+              msg,
+              change,
+              parents: List.map(link_pkg(st), parents),
+            }),
+          ),
+        );
+      | _ => h
+      }
+    ).
+      output
+  | _ => h
+  };
 
 /* ---- whole stacks ----------------------------------------------------- */
 
@@ -264,7 +626,9 @@ let rec at = (st: Store.t, level: level, h: Hash.t): Hash.t =>
   | Store.L_cst => obj_map(st, cst, h)
   | Store.L_stree => obj_map(st, stree, at(st, Store.L_cst, h))
   | Store.L_named => obj_map(st, named, at(st, Store.L_stree, h))
-  | Store.L_linked => obj_map(st, link, at(st, Store.L_named, h))
+  | Store.L_resolved => resolve_pkg(st, at(st, Store.L_named, h))
+  | Store.L_absolute => absolutize(st, ~prefix="", ~dir=[], at(st, Store.L_resolved, h))
+  | Store.L_linked => link_pkg(st, at(st, Store.L_resolved, h))
   | Store.L_value => obj_map(st, value, at(st, Store.L_linked, h))
   | _ => h
   };
@@ -275,6 +639,8 @@ let levels = [
   Store.L_cst,
   Store.L_stree,
   Store.L_named,
+  Store.L_resolved,
+  Store.L_absolute,
   Store.L_linked,
   Store.L_value,
 ];
