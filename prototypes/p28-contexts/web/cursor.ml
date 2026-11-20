@@ -68,8 +68,17 @@ let scrubber ~inject (m : Model.t) =
            ~base:(Option.equal String.equal m.against (Some id))
            ~on_shift:(fun () -> inject (Model.Diff_with id))
            ~on:(at_cursor id)
-           ~label:(sprintf "%d %s" (i + 1) (truncate 16 msg))
-           ~title:(msg ^ "\n#" ^ id ^ "\n⇧-click: open a diff of this commit against the cursor")
+           ~label:
+             (sprintf "%d %s" (i + 1) (truncate 16 msg)
+              (* with no changes, the newest commit is where you edit *)
+              ^ if i = n - 1 && not working then " · working" else "")
+           ~title:
+             (msg
+              ^ "\n#"
+              ^ id
+              ^ (if i = n - 1 && working then "\nthe version before your edits (read-only)" else "")
+              ^ (if i = n - 1 && not working then "\nno changes: this is the working draft" else "")
+              ^ "\n⇧-click: open a diff of this commit against the cursor")
            ~changes:(changes_of m level id)
            (move_cursor ~inject (Model.Cursor (if i = n - 1 && not working then None else Some id)))))
   in

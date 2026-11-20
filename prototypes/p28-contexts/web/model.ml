@@ -475,7 +475,21 @@ let add_item m dir make =
 
 (* ---- contexts: what a window shows ---------------------------------------- *)
 
-let find_placement m id = List.find m.placements ~f:(fun (p : placement) -> String.equal p.id id)
+(* The scrubber has two kinds of position: the working draft (None) or a
+   commit. With no changes, the newest commit *is* the draft: a cursor left
+   on it reads as working, so editors following it can write. With changes,
+   the newest commit is the version before them, read-only. *)
+let normalize_cursor m (c : ctx) =
+  match c.cursor, find m c.tree with
+  | Some h, Some w when String.equal h w.head && not (Working.dirty store w) -> { c with cursor = None }
+  | _ -> c
+;;
+
+let normalize m (p : placement) = { p with ctx = normalize_cursor m p.ctx }
+
+let find_placement m id =
+  Option.map (List.find m.placements ~f:(fun (p : placement) -> String.equal p.id id)) ~f:(normalize m)
+;;
 
 (* what a window shows: its binding, with the cursor resolved *)
 let shown_at (c : ctx) =
@@ -522,7 +536,9 @@ let at_name m tree at =
     (match find m tree with
      | Some w ->
        (match List.findi (root_history_of w) ~f:(fun _ (id, _) -> String.equal id c) with
-        | Some (i, (_, msg)) -> sprintf "%d · %s" (i + 1) msg
+        | Some (i, (_, msg)) ->
+          sprintf "%d · %s" (i + 1) msg
+          ^ if String.equal c w.head && Working.dirty store w then " (before your edits)" else ""
         | None -> at_label at)
      | None -> at_label at)
   | _ -> at_label at

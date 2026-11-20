@@ -348,7 +348,9 @@ let compare_header ~inject (m : Model.t) (r : Model.region) =
 let slotted id kids = Vdom.Node.div ~key:id ~attrs:[ Vdom.Attr.create "slot" id; cls "slotted" ] kids
 
 let children ~inject (m : Model.t) =
-  List.map m.placements ~f:(fun (p : Model.placement) -> slotted p.id [ div "wbody" (body ~inject m p) ])
+  List.map m.placements ~f:(fun (p : Model.placement) ->
+    let p = Model.normalize m p in
+    slotted p.id [ div "wbody" (body ~inject m p) ])
   @ List.map m.regions ~f:(fun r -> slotted r.rid [ compare_header ~inject m r ])
 ;;
 

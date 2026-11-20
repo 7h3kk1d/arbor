@@ -52,3 +52,17 @@ consequence.
 **Consequence.** An editor shows a strip with what its term was at the cursor. Changes to
 settings are written only for what an action is about: an edit's side effect of resetting the
 cursor no longer moves the scope's cursor.
+
+---
+
+### 2026-11-20 — The scrubber's positions are the draft or a commit; with no changes, the newest commit is the draft
+
+**Decision.** The scrubber has no separate "head". With no changes, the newest commit's pill is
+the working draft ("6 · … · working"), so editors following the scrubber can write. When you
+start typing, a working pill appears and the selection moves onto it. The newest commit then
+means the version before your edits, read-only. A cursor on a commit stays there when you
+commit. A window *bound* to head stays read-only even with no changes.
+
+**Why.** Before this, the scrubber's "latest" quietly switched between the draft and the newest
+commit. A head binding that became writable when clean would lose what you typed the moment the
+draft diverged.
