@@ -277,7 +277,7 @@ let peek ~inject (m : Model.t) (p : Model.placement) tid path =
 
 let body ~inject (m : Model.t) (p : Model.placement) =
   let si = scoped ~inject p.id in
-  let local = Model.localize m p.ctx in
+  let local = Model.localize_placement m p in
   match p.tab with
   | Model.Term (tid, path) ->
     let shown = Model.shown_at p.ctx in
@@ -355,6 +355,6 @@ let children ~inject (m : Model.t) =
 let view ~inject (m : Model.t) =
   Vdom.Node.create
     "cwm-workspace"
-    ~attrs:[ Vdom.Attr.create "storage-key" "p28-layout-v1"; cls "wm" ]
+    ~attrs:[ Vdom.Attr.create "storage-key" "p28-layout-v2"; cls "wm" ]
     (children ~inject m)
 ;;

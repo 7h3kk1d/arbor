@@ -551,7 +551,15 @@ let localize m (c : ctx) =
   { m with current = c.tree; level = c.level; cursor; against = c.against; path = c.dir }
 ;;
 
+
 let is_panel (p : placement) = equal_tab p.tab (View Context)
+
+(* A window's localized model. A settings panel shows its scope's scrubber
+   whatever its binding: showing (and moving) the cursor is what it is for. *)
+let localize_placement m (p : placement) =
+  let local = localize m p.ctx in
+  if is_panel p then { local with cursor = p.ctx.cursor } else local
+;;
 
 (* Where a change to a setting goes: the window, if it pins it; a context
    panel always sets its container; otherwise wherever the setting comes
@@ -723,7 +731,7 @@ let rec apply_action m a =
     (match find_placement m pid with
      | None -> apply_action m a
      | Some p ->
-       let local = localize m p.ctx in
+       let local = localize_placement m p in
        let after = apply_action { local with outbox = [] } a in
        let changed = ref [] in
        let note f v = changed := !changed @ [ target p f, field_key f, v ] in
