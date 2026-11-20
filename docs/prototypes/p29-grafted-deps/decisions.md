@@ -153,6 +153,19 @@ same commit, and a merge of the same pair, still do. Change ids travel with fetc
 
 ---
 
+### 2026-11-20 — Conflict labels are derived from history, not stored
+
+**Decision.** `Labels.for_conflict` walks first parents to the commit that introduced the
+conflict at that name, then names each term by the parent holding it (a registry version, or the
+commit's change and message), the merge base for a merge's removes, and the commit's own change
+for a rebased one ("rebase destination", "rebased change", as jj words them).
+
+**Why.** jj stores labels in the commit. A table keyed by the conflict's hash would describe every
+event that produced it. Derived from the history being viewed, a label can't go stale. The
+embedded change id is what lets a rebased commit name itself.
+
+---
+
 ### 2026-11-20 — A name crossing a missing slot is unavailable, not free
 
 **Decision.** In `link_terms`, a qualified name whose path crosses a slot this store does not

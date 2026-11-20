@@ -21,7 +21,17 @@ open P29_substrate
 let opening = "<<<<<<< conflict: edit the sides, or delete the markers to resolve"
 let closing = ">>>>>>>"
 
-let render st (c : Store.conflict) =
+let render ?labels st (c : Store.conflict) =
+  let label_add i =
+    match labels with
+    | Some (adds, _) -> (match List.nth adds i with Some l when not (String.is_empty l) -> l | _ -> sprintf "side %d" (i + 1))
+    | None -> sprintf "side %d" (i + 1)
+  in
+  let label_rem i =
+    match labels with
+    | Some (_, rems) -> (match List.nth rems i with Some l when not (String.is_empty l) -> l | _ -> "base")
+    | None -> if List.length c.removes = 1 then "base" else sprintf "base %d" (i + 1)
+  in
   let body = function
     | Some h ->
       (match Store.get st h with
@@ -35,8 +45,8 @@ let render st (c : Store.conflict) =
   String.concat
     ~sep:"\n"
     ([ opening ]
-     @ List.concat (List.mapi c.adds ~f:(fun i t -> section "+++++++" (sprintf "side %d" (i + 1)) t))
-     @ List.concat (List.mapi c.removes ~f:(fun i t -> section "-------" (if List.length c.removes = 1 then "base" else sprintf "base %d" (i + 1)) t))
+     @ List.concat (List.mapi c.adds ~f:(fun i t -> section "+++++++" (label_add i) t))
+     @ List.concat (List.mapi c.removes ~f:(fun i t -> section "-------" (label_rem i) t))
      @ [ closing ])
 ;;
 
@@ -50,7 +60,7 @@ let parse st (s : string) : Store.conflict option =
        let rec go acc cur = function
          | [] -> Some (List.rev (Option.to_list cur @ acc))
          | l :: rest when String.is_prefix l ~prefix:"+++++++" || String.is_prefix l ~prefix:"-------" ->
-           let sec = String.is_prefix l ~prefix:"+++++++", String.is_substring l ~substring:"(removed)", [] in
+           let sec = String.is_prefix l ~prefix:"+++++++", String.is_suffix (String.rstrip l) ~suffix:"(removed)", [] in
            go (Option.to_list cur @ acc) (Some sec) rest
          | l :: rest ->
            (match cur with

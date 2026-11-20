@@ -31,7 +31,7 @@ Running list. Resolved entries are struck through in place with a date.
   (`conflict_labels`, a `jj:conflict-labels` header since 2025-10), an object that already
   identifies an event (it carries the change id). p29's commits are convergent, so that home is
   closed.
-  - Leaning: derive labels instead of storing them. A conflict term found at the same path in
+  - *Done 2026-11-20: labels are derived (`Labels`, decisions.md).* Original leaning: derive labels instead of storing them. A conflict term found at the same path in
     one of the commit's parents is that parent's side, and the oplog names a replayed commit's
     change. Derived from the history being viewed, a label cannot go stale or describe someone
     else's event.

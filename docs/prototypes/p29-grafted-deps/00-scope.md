@@ -81,6 +81,9 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
 - **Conflicts.**
   - A structured view shows each side, the base (or "removed"), and a strip saying at which
     levels the conflict holds (✗), resolves (✓) or blocks (–). *Take this* resolves it.
+  - Sides are labelled by where they came from (`Labels`), derived from the history and not
+    stored: `comments@v3 (rebase destination)`, `app-2 “bigger comments” (rebased change)`,
+    `base: what app-2 … was made on`; in a merge, each parent's change and the merge base.
   - *Edit as text* turns it into jj-style marker text. The raw buffer is kept while you type
     and parsed back into a stored conflict on every keystroke, so sides never reorder under
     the cursor. Deleting the markers resolves it.
@@ -217,8 +220,6 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
 
 - Compare and diff windows read one party's store; comparing trees of two parties needs
   their objects fetched first (*install*, *merge from*).
-- A conflict's sides are unlabelled (side 1, side 2): the conflict object records sums, not
-  provenance, so the view cannot say which side is upstream and which is yours.
 - Resolving a conflict inside a rebased dependency is a commit on top of the rebased patch
   (`comments@v3 + 2 patches`) until it is squashed (⊻); squashing a patch that the resolution
   undid drops it, leaving exactly `comments@v3`.

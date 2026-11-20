@@ -142,13 +142,15 @@ let conflict_view ~inject (m : Model.t) ~(c : ctx) ~editable ~wname p (cf : Stor
           [ text "◫ structured view" ]
       ]
     | _ ->
+      let add_labels, rem_labels = Model.conflict_labels c.wh p cf in
+      let lbl ls i d = match List.nth ls i with Some l when not (String.is_empty l) -> l | _ -> d in
       let side i t =
         let removed = Option.is_none t in
         div
           ("cfside" ^ if removed then " removed" else "")
           [ div
               "cfhead"
-              [ span "cflabel" (sprintf "side %d%s" (i + 1) (if removed then ": removed" else ""))
+              [ span "cflabel" (lbl add_labels i (sprintf "side %d" (i + 1)) ^ if removed then " · removed" else "")
               ; (if editable
                  then
                    Vdom.Node.span
@@ -159,15 +161,15 @@ let conflict_view ~inject (m : Model.t) ~(c : ctx) ~editable ~wname p (cf : Stor
           ; Vdom.Node.pre ~attrs:[ cls "cfpre" ] [ text (if removed then "∅" else text_of t) ]
           ]
       in
-      let base t =
+      let base i t =
         div
           "cfside base"
-          [ div "cfhead" [ span "cflabel" (if Option.is_none t then "base: absent" else "base") ]
+          [ div "cfhead" [ span "cflabel" (lbl rem_labels i "base" ^ if Option.is_none t then " · absent" else "") ]
           ; Vdom.Node.pre ~attrs:[ cls "cfpre" ] [ text (text_of t) ]
           ]
       in
       List.mapi cf.adds ~f:side
-      @ List.map cf.removes ~f:base
+      @ List.mapi cf.removes ~f:base
       @
       if editable
       then

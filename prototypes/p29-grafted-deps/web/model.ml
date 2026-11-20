@@ -684,6 +684,17 @@ let shown_fields (p : placement) =
   ]
 ;;
 
+(* Which side of a conflict came from where, read off the history the
+   conflict sits in (Labels): nothing is stored. *)
+let conflict_labels root path (c : Store.conflict) =
+  match List.rev path with
+  | [] -> List.map c.adds ~f:(fun _ -> ""), List.map c.removes ~f:(fun _ -> "")
+  | name :: rdir ->
+    (match Translate.descend (st ()) root (List.rev rdir) with
+     | Some dir -> Labels.for_conflict ~name:(fun h -> Registry.label registry ~st:(st ()) h) (st ()) ~dir ~name c
+     | None -> List.map c.adds ~f:(fun _ -> ""), List.map c.removes ~f:(fun _ -> ""))
+;;
+
 let rec apply_action m a =
   match a with
   | Switch id -> switch_tree m id
@@ -888,7 +899,8 @@ let rec apply_action m a =
      | Some (Working.Sealed (Namespace.Term h)) ->
        (match Store.get (st ()) h with
         | Some (Store.Conflict (_, c)) ->
-          { m with markers = List.Assoc.add m.markers (marker_key m path) (Markers.render (st ()) c) ~equal:String.equal }
+          let labels = conflict_labels w.head path c in
+          { m with markers = List.Assoc.add m.markers (marker_key m path) (Markers.render ~labels (st ()) c) ~equal:String.equal }
         | _ -> m)
      | _ -> m)
   | Leave_markers path -> { m with markers = List.Assoc.remove m.markers (marker_key m path) ~equal:String.equal }

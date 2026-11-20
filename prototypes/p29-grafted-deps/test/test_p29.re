@@ -908,6 +908,54 @@ let test_rebased_change_still_amends_inside_a_graft = () => {
   check_str("value", "2", num(app.st, wt.head, "cmt"));
 };
 
+/* ---- conflict labels, derived from history ----------------------------- */
+
+let labels_at = (~name=?, st, root, path) => {
+  let dir = List.rev(List.tl(List.rev(split(path))));
+  let n = List.hd(List.rev(split(path)));
+  let d = Option.get(Translate.descend(st, root, dir));
+  let c = conflict_of(st, term(st, root, path));
+  Labels.for_conflict(~name?, st, ~dir=d, ~name=n, c);
+};
+
+let test_labels_for_a_merge = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 2"),
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 3"));
+  let m = Merge.merge(st, a, b);
+  let (adds, removes) = labels_at(st, m.result, "direct");
+  let has = (l, sub) => List.exists(x => { let n = String.length(sub); let rec go = i => i + n <= String.length(x) && (String.sub(x, i, n) == sub || go(i + 1)); go(0) }, l);
+  check_bool("one side is the app's change", true, has(adds, "app-"));
+  check_bool("one side is the teammate's", true, has(adds, "mate-"));
+  check_bool("the base is the merge base", true, has(removes, "base: app-1"));
+  /* the same conflict, carried into a later commit, keeps its labels */
+  let later = Change.edit(w.app, Change.on(w.app, ~id="l", ~name="l", m.result), d => Working.set_text(d, ["slug"], "deps/base/slugify 9")).head;
+  check_bool("labels follow the history, not the hash", true, labels_at(st, later, "direct") == (adds, removes));
+};
+
+let test_labels_for_a_rebased_patch = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let path = ["deps", "comments"];
+  let wt = Result.get_ok(Change.open_(app, ~from=[w.reg.party], Change.new_change(app, w.app_wt), path));
+  let wt = Change.describe(app, wt, "comments: bigger");
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], "\\x. deps/base/escapeHtml x + deps/base/parseTimestamp x + 1000"));
+  let change = Option.get(wt.change);
+  let wt = Change.new_change(app, wt);
+  let c3 = w.v("comments", "v3");
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.full, c3));
+  let (wt, _) = Change.upgrade(app, wt, path, ~onto=c3);
+  let name = h => Registry.label(w.reg, ~st=app.st, h);
+  let (adds, removes) = labels_at(~name, app.st, wt.head, "deps/comments/render");
+  check_strs("sides: upstream, and the rebased change",
+    List.sort(compare, ["comments@v3 (rebase destination)", change ++ " “comments: bigger” (rebased change)"]),
+    List.sort(compare, adds));
+  check_strs("base", ["base: what " ++ change ++ " “comments: bigger” was made on"], removes);
+};
+
 /* (g) shallow checkout */
 let test_shallow = () => {
   let w = Fixtures.world();
@@ -1005,6 +1053,8 @@ let () =
           Alcotest.test_case("the change travels with the commit", `Quick, test_change_travels_with_the_commit),
           Alcotest.test_case("merges converge across parties", `Quick, test_merges_converge_across_parties),
           Alcotest.test_case("a rebased change still amends inside a graft", `Quick, test_rebased_change_still_amends_inside_a_graft),
+          Alcotest.test_case("labels for a merge", `Quick, test_labels_for_a_merge),
+          Alcotest.test_case("labels for a rebased patch", `Quick, test_labels_for_a_rebased_patch),
         ],
       ),
     ],
