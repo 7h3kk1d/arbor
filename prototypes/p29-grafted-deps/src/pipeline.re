@@ -16,19 +16,29 @@ let run =
     (st: Store.t, ~proc, ~input, ~key="", ~ctx=?, compute: unit => Hash.t)
     : step => {
   let mkey = (proc, input, key);
+  let partial =
+    switch (Hashtbl.find_opt(st.memo_partial, mkey)) {
+    | Some((out, g)) when g == st.generation => Some(out)
+    | _ => None
+    };
   let (output, hit) =
-    switch (Hashtbl.find_opt(st.memo, mkey)) {
-    | Some(out) =>
+    switch (Hashtbl.find_opt(st.memo, mkey), partial) {
+    | (Some(out), _)
+    | (None, Some(out)) =>
       st.hits = st.hits + 1;
       (out, true);
-    | None =>
+    | (None, None) =>
       st.misses = st.misses + 1;
       let before = st.missing;
+      let g = st.generation;
       let out = compute();
       /* a result that depended on an absent object is not a function of
-         the input alone: recompute it once the object arrives */
+         the input alone: it holds only until one of the absent objects
+         arrives (the store's generation moves on) */
       if (st.missing == before) {
         Hashtbl.replace(st.memo, mkey, out);
+      } else if (st.generation == g) {
+        Hashtbl.replace(st.memo_partial, mkey, (out, g));
       };
       (out, false);
     };
@@ -200,6 +210,7 @@ and target = (st, ctx, ~stack, x): Linked.t =>
   | Some(Context.Term(h)) =>
     switch (Store.get(st, h)) {
     | Some(Store.Linked(_)) => Linked.Ref(instantiate(st, ctx, ~stack, h))
+    | Some(Store.Failure(_, m)) => raise(Link_error(x ++ " fails: " ++ m))
     | _ =>
       raise(Link_error(x ++ " is bound to " ++ Hash.short(h) ++ ", which is not a linked term"))
     }

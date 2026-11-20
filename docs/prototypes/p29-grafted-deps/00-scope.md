@@ -52,6 +52,37 @@ p26's nested shape, in which every directory has its own causal, with these addi
     and a removed side is an absent term.
   - It simplifies by cancellation and is lifted level by level.
 
+## Interface (2026-11-20)
+
+p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), adapted for p29.
+
+- **Parties are columns.** The starting layout is a scrolling strip with three columns: App,
+  Teammate (each a dock: explorer on the left, terms and timeline as tabs) and Registry. A
+  column's payload sets its tree, so everything inside it reads that party's store
+  (`Model.st ()`, set when a window is localized). A term opened from a column opens in that
+  column: the window manager's `open` gained a `within` option (a container to stay inside).
+- **jj in the explorer.** It shows the change id, the snapshot count, a describe box (each
+  keystroke a `describe`), **New change**, undo (↶) and abandon (✕). Every keystroke in an
+  editor is a commit. With the generation-tagged memo (finding 11) a keystroke costs about
+  12 ms, so there is no debounce.
+- **Dependencies.**
+  - A sealed graft row shows its version (`⇢ comments@v1 + 1 patch`) and a count of conflicts
+    inside it.
+  - ◳ opens it, ⇡ upgrades it to the registry's latest version, carrying local patches; the
+    note reports patches carried, dropped or in conflict.
+  - The timeline names graft cells by version at any level.
+  - The registry view lists packages, versions and what each pins, with *graft into* and
+    *unlist*.
+- **Between parties.** *Merge from…*, *rebase onto…* and *install* (fetch what this tree
+  lacks from the other parties).
+- **Conflicts.**
+  - A structured view shows each side, the base (or "removed"), and a strip saying at which
+    levels the conflict holds (✗), resolves (✓) or blocks (–). *Take this* resolves it.
+  - *Edit as text* turns it into jj-style marker text. The raw buffer is kept while you type
+    and parsed back into a stored conflict on every keystroke, so sides never reorder under
+    the cursor. Deleting the markers resolves it.
+  - Dependents fail with the reason passed through (`render fails: conflict: …`).
+
 ## Corpus scenario → test
 
 | corpus page | test | result |
@@ -135,6 +166,13 @@ p26's nested shape, in which every directory has its own causal, with these addi
    - So whether a conflict matters is no longer a merge-time choice of level. It is an
      observable property of the conflict.
 
+9. **Every edit as a commit removes the stutter within a change.**
+   - Snapshots amend against the change's base, so each changed directory has one commit per
+     change.
+   - A comment-only edit within a change that also changed lib adds no second lib commit.
+   - p26's stutter finding still holds across *separate* changes: a change that only adds a
+     comment still conses lib's causal.
+
 10. **jj's conflict algebra carries over unchanged, and does work arbor needs.**
     - A side that is itself a conflict contributes its own adds and removes.
     - Picking the conflicted commit `C + (B − A)` from C onto D gives `D + (B − A)`, with no
@@ -144,16 +182,20 @@ p26's nested shape, in which every directory has its own causal, with these addi
     - The first p29 conflict, a base plus flat sides, lost the inner base when a conflict was
       merged again. That is the information simplification needs.
 
-9. **Every edit as a commit removes the stutter within a change.**
-   - Snapshots amend against the change's base, so each changed directory has one commit per
-     change.
-   - A comment-only edit within a change that also changed lib adds no second lib commit.
-   - p26's stutter finding still holds across *separate* changes: a change that only adds a
-     comment still conses lib's causal.
+11. **A memo for a shallow store needs a generation, not a ban.** Never memoising a
+    translation that saw a missing object (finding 6) made every render of a shallow app
+    recompute its whole history, about 250 ms per keystroke. Results that saw an absence are
+    now memoised with the store's generation. The generation moves only when one of the hashes
+    that was looked up and missing arrives. That brought a keystroke to about 12 ms.
 
 ## Limits
 
-- No interface. p26's web UI was not copied.
+- Compare and diff windows read one party's store; comparing trees of two parties needs
+  their objects fetched first (*install*, *merge from*).
+- A conflict's sides are unlabelled (side 1, side 2): the conflict object records sums, not
+  provenance, so the view cannot say which side is upstream and which is yours.
+- Resolving a conflict inside a rebased dependency adds a commit on top of the rebased patch
+  (`comments@v3 + 2 patches`), even when the result equals upstream: there is no squash yet.
 - Rebase follows first parents only; a merge commit in the replayed line isn't supported.
 - `merge_base` is the first common ancestor found breadth-first from one side, which isn't
   well defined for criss-cross histories.

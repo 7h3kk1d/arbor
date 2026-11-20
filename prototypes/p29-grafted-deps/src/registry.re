@@ -80,8 +80,23 @@ let listed = (reg: t): list((string, string, Hash.t)) =>
    None for anything else (a merge of two versions, or an unknown history).
    Labels come from the registry's index, so only text-level causals have
    them. */
-let label = (reg: t, ~st: Store.t, h: Hash.t): option(string) => {
-  let tags = List.filter(((_, v, _)) => v != "latest", listed(reg));
+let label = (~level=Store.L_text, reg: t, ~st: Store.t, h: Hash.t): option(string) => {
+  /* at another level, a tag is matched by its image there (for the tags
+     this store holds) */
+  let tags =
+    List.filter_map(
+      ((p, v, c)) =>
+        if (v == "latest") {
+          None;
+        } else if (level == Store.L_text) {
+          Some((p, v, c));
+        } else if (Store.mem(st, c)) {
+          Some((p, v, Translate.at(st, level, c)));
+        } else {
+          None;
+        },
+      listed(reg),
+    );
   let tag = h => List.find_opt(((_, _, c)) => Hash.equal(c, h), tags);
   let rec up = (h, n) =>
     switch (tag(h)) {

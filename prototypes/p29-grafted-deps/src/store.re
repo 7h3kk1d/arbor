@@ -252,6 +252,12 @@ type t = {
      looked for something absent is not memoised (see Pipeline.run): its
      result depends on what has been fetched, not only on its input. */
   mutable missing: int,
+  /* hashes looked up and not found; when one of them arrives, the
+     generation moves on, and results that depended on absence lapse */
+  missed: Hashtbl.t(Hash.t, unit),
+  mutable generation: int,
+  /* results that saw an absent object, valid for one generation */
+  memo_partial: Hashtbl.t((string, Hash.t, string), (Hash.t, int)),
 };
 
 let create = (): t => {
@@ -263,12 +269,22 @@ let create = (): t => {
   hits: 0,
   misses: 0,
   missing: 0,
+  missed: Hashtbl.create(64),
+  generation: 0,
+  memo_partial: Hashtbl.create(64),
 };
+
+let arrived = (st: t, h: Hash.t) =>
+  if (Hashtbl.mem(st.missed, h)) {
+    Hashtbl.remove(st.missed, h);
+    st.generation = st.generation + 1;
+  };
 
 let put = (st: t, o: obj): Hash.t => {
   let h = hash_obj(o);
   if (!Hashtbl.mem(st.objects, h)) {
     Hashtbl.replace(st.objects, h, o);
+    arrived(st, h);
   };
   h;
 };
@@ -278,6 +294,7 @@ let get = (st: t, h: Hash.t): option(obj) =>
   | Some(o) => Some(o)
   | None =>
     st.missing = st.missing + 1;
+    Hashtbl.replace(st.missed, h, ());
     None;
   };
 
@@ -299,6 +316,7 @@ let is_text_level =
 let insert_verified = (st: t, h: Hash.t, o: obj): bool =>
   if (Hash.equal(hash_obj(o), h)) {
     Hashtbl.replace(st.objects, h, o);
+    arrived(st, h);
     true;
   } else {
     false;

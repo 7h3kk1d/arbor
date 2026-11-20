@@ -99,7 +99,7 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 
 ## Current prototype (p29-grafted-deps)
 
-An app pulls libraries from a registry into its own tree, like a monorepo, while each library pins its own dependencies. It is built on p26's nested shape (substrate and tests only; p26's web UI was not copied).
+An app pulls libraries from a registry into its own tree, like a monorepo, while each library pins its own dependencies. Built on p26's nested shape; the interface is p28's web layer (`<cwm-workspace>`, per-window contexts) with one column per party (app, teammate, registry). Build: `npm run build:element` in compositional-window-management, then `scripts/build-web.sh`.
 
 - `Namespace.entry = Term | Child | Graft`. `Graft(#causal)` is hashed distinctly; checkout seals it, and a fetch can skip it. Editing inside an opened graft commits back as a `Graft` whose parent is the pinned version (a patched dependency). Transitive dependencies are nested grafts (each library has its own `deps/base`).
 - `Causal = Init | Commit(value, msg, [parents])`. `Merge` is three-way per directory and convergent (parents sorted):
