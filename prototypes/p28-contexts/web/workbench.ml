@@ -17,40 +17,96 @@ let scoped ~inject pid a = inject (Model.Scoped (pid, a))
 
 (* ---- a window's settings line ------------------------------------------- *)
 
-(* tree · commit · level, each pinned (●: set by this window) or inherited
-   (○: from its container); click to pin it as shown or to inherit again *)
+(* tree · binding · level. Each says where it comes from (● this window,
+   ○ inherited, and from where); click one for a menu: inherit, or a value. *)
+let source (p : Model.placement) f =
+  let c = p.ctx in
+  if List.mem c.own f ~equal:Model.equal_field
+  then "this window"
+  else (
+    match List.Assoc.find c.from f ~equal:Model.equal_field with
+    | Some n when String.equal n c.root -> "root"
+    | Some n when String.equal n c.parent -> "its container"
+    | Some _ -> "an outer container"
+    | None -> "default")
+;;
+
+let menu ~inject (p : Model.placement) f (options : (string * Model.value) list) =
+  let inherit_label =
+    "inherit"
+    ^
+    match List.Assoc.find p.ctx.from f ~equal:Model.equal_field with
+    | Some n when String.equal n p.ctx.root -> " (from root)"
+    | Some _ -> " (from its container)"
+    | None -> " (default)"
+  in
+  div
+    "lensmenu"
+    (List.map
+       ((inherit_label, Model.V_null) :: options)
+       ~f:(fun (label, v) ->
+         Vdom.Node.div
+           ~attrs:[ cls "lensopt"; Vdom.Attr.on_click (fun _ -> inject (Model.Set_field (p.id, f, v))) ]
+           [ text label ]))
+;;
+
 let lens_line ?(commit = true) ~inject (m : Model.t) (p : Model.placement) extra =
   let c = p.ctx in
+  let is_open f = Option.equal [%equal: string * Model.field] m.lens_open (Some (p.id, f)) in
   let item f label title =
     let pinned = List.mem c.own f ~equal:Model.equal_field in
     Vdom.Node.span
       ~attrs:
-        [ cls ("lens" ^ if pinned then " pinned" else "")
-        ; Vdom.Attr.title
-            (title
-             ^ if pinned
-               then "\npinned in this window: click to inherit from its container"
-               else "\nfrom its container: click to pin it here")
-        ; Vdom.Attr.on_click (fun _ -> inject (if pinned then Model.Unpin (p.id, [ f ]) else Model.Pin (p.id, [ f ])))
+        [ cls ("lens" ^ (if pinned then " pinned" else "") ^ if is_open f then " open" else "")
+        ; Vdom.Attr.title (title ^ "\nfrom: " ^ source p f ^ " (click to change)")
+        ; Vdom.Attr.on_click (fun _ -> inject (Model.Lens_menu (Some (p.id, f))))
         ]
-      [ text ((if pinned then "● " else "○ ") ^ label) ]
+      [ text ((if pinned then "● " else "○ ") ^ label); span "lsrc" (if pinned then "" else " · " ^ source p f) ]
   in
   let tree_name = Option.value_map (Model.find m c.tree) ~default:c.tree ~f:(fun w -> w.name) in
+  let shown = Model.shown_at c in
+  let binding_label =
+    match c.at with
+    | Model.Follow -> "follow scrubber (" ^ Model.at_name m c.tree shown ^ ")"
+    | a -> Model.at_name m c.tree a
+  in
   let read_only =
-    match p.tab, c.at with
+    match p.tab, shown with
     | Model.Term _, (Model.Head | Model.At _) -> [ span "ro" "read-only" ]
     | _ -> []
   in
+  let commits =
+    Option.value_map (Model.find m c.tree) ~default:[] ~f:(fun w ->
+      List.rev (List.mapi (Model.root_history_of w) ~f:(fun i (id, msg) -> sprintf "%d · %s" (i + 1) msg, Model.V_str id)))
+  in
+  let open_menu =
+    if is_open Model.F_at
+    then
+      [ menu
+          ~inject
+          p
+          Model.F_at
+          ([ "working (editable)", Model.V_str "working"; "head", Model.V_str "head"; "follow scrubber", Model.V_str "follow" ]
+           @ List.take commits 8)
+      ]
+    else if is_open Model.F_level
+    then [ menu ~inject p Model.F_level (List.mapi Model.level_names ~f:(fun i n -> n, Model.V_int i)) ]
+    else if is_open Model.F_tree
+    then [ menu ~inject p Model.F_tree (List.map m.wts ~f:(fun (w : Working.t) -> w.name, Model.V_str w.id)) ]
+    else []
+  in
   div
-    "lensline"
-    ([ item Model.F_tree tree_name "the working tree"
+    "lenswrap"
+    ([ div
+         "lensline"
+         ([ item Model.F_tree tree_name "the working tree" ]
+          @ (if commit then [ item Model.F_at binding_label "what this window shows: the working draft (editable), the head, a fixed commit, or wherever the scrubber is" ] else [])
+          @ [ item Model.F_level (List.nth_exn Model.level_names c.level) "the level" ]
+          @ read_only
+          @ [ Vdom.Node.span ~attrs:[ cls "spacer" ] [] ]
+          @ extra)
      ]
-     @ (if commit then [ item Model.F_at (Model.at_name m c.tree c.at) "the commit: working (editable), head, or a fixed commit" ] else [])
-     @ [ item Model.F_level (List.nth_exn Model.level_names c.level) "the level"
-     ]
-     @ read_only
-     @ [ Vdom.Node.span ~attrs:[ cls "spacer" ] [] ]
-     @ extra)
+     @ open_menu)
 ;;
 
 let act label title a = Vdom.Node.span ~attrs:[ cls "act"; Vdom.Attr.title title; Vdom.Attr.on_click (fun _ -> a) ] [ text label ]
@@ -115,7 +171,7 @@ let diff_view ~inject (m : Model.t) (p : Model.placement) (a : Model.side) (b : 
     (* the whole tree: p26's change list, from a to b *)
     let cursor =
       match b.s_at with
-      | Model.Working -> None
+      | Model.Working | Model.Follow -> None
       | Model.Head -> Option.map (Model.find m (tree b)) ~f:(fun w -> w.head)
       | Model.At c -> Some c
     in
@@ -146,6 +202,47 @@ let context_panel ~inject (local : Model.t) =
   div "ctxpanel" [ div "crow" [ tree_select; level_picker ~inject local ]; Cursor.scrubber ~inject local ]
 ;;
 
+(* ---- a term while the scrubber is elsewhere ----------------------------- *)
+
+(* An editor stays on what it is bound to; while its scope's scrubber is on
+   another commit, it shows what the term was there, and the ways in. *)
+let peek ~inject (m : Model.t) (p : Model.placement) tid path =
+  match p.ctx.at, p.ctx.cursor with
+  | Model.Follow, _ | _, None -> text ""
+  | _, Some h when Model.equal_at (Model.shown_at p.ctx) (Model.At h) -> text ""
+  | _, Some h ->
+    let then_ =
+      match Option.bind (Model.draft_at m tid (Model.At h)) ~f:(fun d -> Model.item_at d path) with
+      | Some (Working.Text s) -> Some s
+      | _ -> None
+    in
+    let now =
+      match Option.bind (Model.draft_at m tid (Model.shown_at p.ctx)) ~f:(fun d -> Model.item_at d path) with
+      | Some (Working.Text s) -> Some s
+      | _ -> None
+    in
+    div
+      "peek"
+      [ div
+          "peekhead"
+          [ span "dim" "scrubber at "
+          ; span "dmsg" (Model.at_name m tid (Model.At h))
+          ; text "  "
+          ; (match then_, now with
+             | None, _ -> span "dim" "not there yet"
+             | Some a, Some b when String.equal a b -> span "dim" "unchanged since"
+             | Some _, _ -> span "dim" "it was:")
+          ; Vdom.Node.span ~attrs:[ cls "spacer" ] []
+          ; act "open there" "open this term read-only at that commit" (inject (Model.Open_at (p.id, h)))
+          ; act "diff with working" "that commit against the working draft" (inject (Model.Diff_at (p.id, h)))
+          ]
+      ; (match then_, now with
+         | Some a, Some b when not (String.equal a b) -> Vdom.Node.pre ~attrs:[ cls "peektext" ] [ text a ]
+         | Some a, None -> Vdom.Node.pre ~attrs:[ cls "peektext" ] [ text a ]
+         | _ -> text "")
+      ]
+;;
+
 (* ---- windows ------------------------------------------------------------- *)
 
 let body ~inject (m : Model.t) (p : Model.placement) =
@@ -153,13 +250,24 @@ let body ~inject (m : Model.t) (p : Model.placement) =
   let local = Model.localize m p.ctx in
   match p.tab with
   | Model.Term (tid, path) ->
+    let shown = Model.shown_at p.ctx in
+    let history_doors =
+      match shown with
+      | Model.Head | Model.At _ ->
+        [ act "restore into the draft" "copy this version into the working draft, and edit it here" (inject (Model.Restore_from p.id))
+        ; act "edit working" "show the working draft here instead" (inject (Model.Set_field (p.id, Model.F_at, Model.V_str "working")))
+        ]
+      | _ -> []
+    in
     [ lens_line
         ~inject
         m
         p
-        ([ act "changes" "open a diff of this term: the head against the working draft" (inject (Model.Open_changes p.id)) ]
+        (history_doors
+         @ [ act "changes" "open a diff of this term: the head against the working draft" (inject (Model.Open_changes p.id)) ]
          @ compare_actions ~inject m p)
-    ; Editor.view ~inject:si local ~at:p.ctx.at ~tree:tid path
+    ; Editor.view ~inject:si local ~at:shown ~tree:tid path
+    ; peek ~inject m p tid path
     ]
   | Model.Diff (a, b, path, inline) ->
     (* each side names its own commit *)

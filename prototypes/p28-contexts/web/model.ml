@@ -30,26 +30,34 @@ type view =
    What a window looks at is an address, and addresses are partial: a
    container's payload holds defaults for everything inside it, a window's
    payload pins what it sets itself, and the rest is inherited (resolved
-   through the window's ancestors, as the workspace reports them). The
-   commit can be the working draft (the only thing that can be edited), the
-   head (moves when you commit), or a fixed commit (read-only history). *)
+   through the window's ancestors, as the workspace reports them).
+
+   A scope has a cursor: where you are looking in history (the scrubber).
+   Each window has a binding for what it shows: the working draft (the only
+   thing that can be edited), the head (moves when you commit), a fixed
+   commit (read-only history), or the cursor (moves when you scrub). Terms
+   start bound to working and views to the cursor, so scrubbing never takes
+   an editor away. *)
 
 type at =
   | Working
   | Head
   | At of string
+  | Follow (* the scope's cursor *)
 [@@deriving sexp, equal]
 
 type field =
   | F_tree
-  | F_at
+  | F_at (* the window's binding *)
+  | F_cursor (* the scope's place in history; never a window's own *)
   | F_level
   | F_against
 [@@deriving sexp, equal]
 
 type ctx =
   { tree : string
-  ; at : at
+  ; at : at (* the binding *)
+  ; cursor : string option (* the scope's cursor: a root commit, or None for the latest *)
   ; level : int
   ; against : string option
   ; dir : string list (* a view's directory (the timeline's); always the window's own *)
@@ -148,6 +156,7 @@ type t =
   ; g_levels : int list
   ; cmp : string * string
   ; compare_base : (side * string list option) option (* "select for compare" *)
+  ; lens_open : (string * field) option (* a window's setting whose menu is open *)
   ; next_id : int
   ; note : string
   }
@@ -192,6 +201,11 @@ type action =
   | Select_for_compare of string
   | Compare_with_selected of string
   | Set_inline of string * bool (* a diff window: inline or side by side *)
+  | Lens_menu of (string * field) option (* open or close a window's setting menu *)
+  | Set_field of string * field * value (* placement: set a setting; V_null inherits *)
+  | Restore_from of string (* a read-only term: copy what it shows into the draft, and edit it *)
+  | Open_at of string * string (* a term, a commit: open it read-only at that commit *)
+  | Diff_at of string * string (* a term, a commit: that commit against the working draft *)
   | Wm_focus of string option (* the focused window's placement id *)
   | Set_trees of string * (string * string)
   | Fold_draft of string list
@@ -291,6 +305,7 @@ let initial =
   ; g_levels = [ 0; 3; 4; 5 ] (* text, named, linked, value *)
   ; cmp = List.nth_exn ids 0, List.nth_exn ids 1
   ; compare_base = None
+  ; lens_open = None
   ; next_id = 1
   ; note = ""
   }
@@ -458,6 +473,16 @@ let add_item m dir make =
 
 let find_placement m id = List.find m.placements ~f:(fun (p : placement) -> String.equal p.id id)
 
+(* what a window shows: its binding, with the cursor resolved *)
+let shown_at (c : ctx) =
+  match c.at with
+  | Follow ->
+    (match c.cursor with
+     | Some h -> At h
+     | None -> Working)
+  | a -> a
+;;
+
 (* the draft as of a commit: the working draft, the head, or a commit *)
 let draft_at m tree at =
   match find m tree with
@@ -465,7 +490,7 @@ let draft_at m tree at =
   | Some (w : Working.t) ->
     Some
       (match at with
-       | Working -> w.draft
+       | Working | Follow -> w.draft
        | Head -> Working.draft_of store w.head
        | At c -> Working.draft_of store c)
 ;;
@@ -474,7 +499,7 @@ let draft_at m tree at =
 let root_at m tree at =
   Option.map (find m tree) ~f:(fun (w : Working.t) ->
     match at with
-    | Working -> working_head_of w
+    | Working | Follow -> working_head_of w
     | Head -> w.head
     | At c -> c)
 ;;
@@ -483,6 +508,7 @@ let at_label = function
   | Working -> "working"
   | Head -> "head"
   | At c -> "#" ^ String.prefix c 6
+  | Follow -> "follow scrubber"
 ;;
 
 (* a commit by its number and message in its tree's history, as the scrubber shows it *)
@@ -502,6 +528,7 @@ let encode_at = function
   | Working -> V_str "working"
   | Head -> V_str "head"
   | At c -> V_str c
+  | Follow -> V_str "follow"
 ;;
 
 (* The model as a window sees it: its tree current, its commit under the
@@ -509,8 +536,8 @@ let encode_at = function
    lens of p26 render unchanged inside any window. *)
 let localize m (c : ctx) =
   let cursor =
-    match c.at with
-    | Working -> None
+    match shown_at c with
+    | Working | Follow -> None
     | Head ->
       (match find m c.tree with
        | Some w when Working.dirty store w -> Some w.head
@@ -526,7 +553,7 @@ let is_panel (p : placement) = equal_tab p.tab (View Context)
    panel always sets its container; otherwise wherever the setting comes
    from, or the root. *)
 let target (p : placement) f =
-  if List.mem p.ctx.own f ~equal:equal_field
+  if List.mem p.ctx.own f ~equal:equal_field && not (equal_field f F_cursor)
   then p.node
   else if is_panel p
   then p.ctx.parent
@@ -536,6 +563,7 @@ let target (p : placement) f =
 let field_key = function
   | F_tree -> "tree"
   | F_at -> "at"
+  | F_cursor -> "cursor"
   | F_level -> "level"
   | F_against -> "against"
 ;;
@@ -551,7 +579,7 @@ let patches (changes : (string * string * value) list) =
 
 let shown_fields (p : placement) =
   [ F_tree, V_str p.ctx.tree
-  ; F_at, encode_at p.ctx.at
+  ; F_at, encode_at (shown_at p.ctx)
   ; F_level, V_int p.ctx.level
   ; F_against, Option.value_map p.ctx.against ~default:V_null ~f:(fun a -> V_str a)
   ]
@@ -690,17 +718,22 @@ let rec apply_action m a =
        let after = apply_action { local with outbox = [] } a in
        let changed = ref [] in
        let note f v = changed := !changed @ [ target p f, field_key f, v ] in
-       if not (String.equal after.current local.current) then note F_tree (V_str after.current);
-       if not (Option.equal String.equal after.cursor local.cursor)
-       then
-         note
-           F_at
-           (encode_at
-              (match after.cursor with
-               | None -> Working
-               | Some h -> At h));
-       if after.level <> local.level then note F_level (V_int after.level);
-       if not (Option.equal String.equal after.against local.against)
+       (* only what the action is about: an edit resets the cursor as a side
+          effect, which is not a request to move the scope's cursor *)
+       let about =
+         match a with
+         | Cursor _ | Step _ -> [ F_cursor ]
+         | Level _ -> [ F_level ]
+         | Against _ -> [ F_against ]
+         | Switch _ | Create | Delete _ -> [ F_tree; F_cursor; F_against ]
+         | _ -> []
+       in
+       let mem f = List.mem about f ~equal:equal_field in
+       if mem F_tree && not (String.equal after.current local.current) then note F_tree (V_str after.current);
+       if mem F_cursor && not (Option.equal String.equal after.cursor local.cursor)
+       then note F_cursor (Option.value_map after.cursor ~default:V_null ~f:(fun h -> V_str h));
+       if mem F_level && after.level <> local.level then note F_level (V_int after.level);
+       if mem F_against && not (Option.equal String.equal after.against local.against)
        then note F_against (Option.value_map after.against ~default:V_null ~f:(fun a -> V_str a));
        let dir =
          if [%equal: string list] after.path local.path
@@ -712,7 +745,7 @@ let rec apply_action m a =
          List.map after.outbox ~f:(function
            | Wm_open ((Term _ as t), extra) ->
              (match p.ctx.at with
-              | At _ -> Wm_open (t, extra @ [ "at", encode_at p.ctx.at ])
+              | At _ -> Wm_open (t, extra @ [ "at", encode_at p.ctx.at ]) (* bound to a fixed commit *)
               | _ -> Wm_open (t, extra))
            | r -> r)
        in
@@ -765,7 +798,7 @@ let rec apply_action m a =
          | _ -> None
        in
        { m with
-         compare_base = Some ({ s_tree = Some p.ctx.tree; s_at = p.ctx.at }, path)
+         compare_base = Some ({ s_tree = Some p.ctx.tree; s_at = shown_at p.ctx }, path)
        ; note = "selected for compare: " ^ Option.value_map path ~default:"the tree" ~f:path_key
        }
      | None -> m)
@@ -778,7 +811,31 @@ let rec apply_action m a =
          | _ -> None
        in
        let path = if Option.equal [%equal: string list] path_a path_b then path_a else Option.first_some path_b path_a in
-       send m (Wm_open (Diff (a, { s_tree = Some p.ctx.tree; s_at = p.ctx.at }, path, true), []))
+       send m (Wm_open (Diff (a, { s_tree = Some p.ctx.tree; s_at = shown_at p.ctx }, path, true), []))
+     | _ -> m)
+  | Lens_menu o -> { m with lens_open = (if Option.equal [%equal: string * field] o m.lens_open then None else o) }
+  | Set_field (pid, f, v) ->
+    (match find_placement m pid with
+     | Some p -> send { m with lens_open = None } (Wm_patch (p.node, [ field_key f, v ]))
+     | None -> m)
+  | Restore_from pid ->
+    (match find_placement m pid with
+     | Some ({ tab = Term (t, path); _ } as p) ->
+       (match Option.bind (draft_at m t (shown_at p.ctx)) ~f:(fun d -> item_at d path) with
+        | Some (Working.Text s) ->
+          let saved = m.current in
+          let m = edit_draft { m with current = t } (fun d -> Working.set_text d path s) in
+          send { m with current = saved; note = "restored " ^ path_key path ^ " into the draft" } (Wm_patch (p.node, [ "at", V_str "working" ]))
+        | _ -> m)
+     | _ -> m)
+  | Open_at (pid, h) ->
+    (match find_placement m pid with
+     | Some { tab = Term _ as tab; _ } -> send m (Wm_open (tab, [ "at", V_str h ]))
+     | _ -> m)
+  | Diff_at (pid, h) ->
+    (match find_placement m pid with
+     | Some { tab = Term (t, path); _ } ->
+       send m (Wm_open (Diff ({ s_tree = Some t; s_at = At h }, { s_tree = Some t; s_at = Working }, Some path, true), [ "level", V_int 0 ]))
      | _ -> m)
   | Set_inline (pid, b) ->
     (match find_placement m pid with

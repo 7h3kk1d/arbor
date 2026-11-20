@@ -708,3 +708,13 @@ cwm-workspace.wm {
 .dsides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 /* shift-click is a gesture here, not a text selection */
 .scrubber, .lensline, .ctxpanel .pipe { user-select: none; -webkit-user-select: none; }
+.lensline .lsrc { color: var(--dimmer); }
+.lensline .lens.open { background: var(--panel2); color: var(--fg); }
+.lenswrap { position: relative; }
+.lensmenu { position: absolute; z-index: 5; left: 0; top: 22px; min-width: 220px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 0; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.lensopt { padding: 3px 10px; cursor: pointer; font-size: 11px; }
+.lensopt:hover { background: var(--line); }
+.peek { margin-top: 8px; border-left: 2px solid var(--causal); padding: 4px 8px; background: var(--panel2); border-radius: 0 6px 6px 0; }
+.peekhead { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.peekhead .spacer { flex: 1; }
+.peektext { margin: 4px 0 0; white-space: pre-wrap; opacity: .85; }

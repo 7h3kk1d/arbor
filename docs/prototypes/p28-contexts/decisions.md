@@ -35,3 +35,20 @@ findings: this default needs revisiting.
 lands. Pin first to keep a setting.
 
 **Why.** Dropping into a context should mean joining it.
+
+---
+
+### 2026-11-20 — The scrubber's cursor is separate from what a window is bound to
+
+**Decision.** A scope holds a cursor, which is where you're looking in history. A window holds a
+binding: working, head, a fixed commit, or follow the cursor. Terms default to working, and views
+default to following the cursor. Moving the scrubber writes only the cursor.
+
+**Why.** In the first version, inheriting the commit meant following the scrubber. Scrubbing
+through history therefore turned every editor read-only, and pinning could only freeze what was
+on screen. That's a revision of the 2026-11-20 "only the working draft is editable"
+consequence.
+
+**Consequence.** An editor shows a strip with what its term was at the cursor. Changes to
+settings are written only for what an action is about: an edit's side effect of resetting the
+cursor no longer moves the scope's cursor.

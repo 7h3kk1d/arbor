@@ -13,10 +13,15 @@ while another stays on the working draft.
   - Everything else is inherited, resolved through the window's ancestors as the workspace
     reports them (`Bridge.resolve`).
   - Anything nobody sets falls back to the first tree, `working`, and `value`.
-- **The commit is one of three things** (`Model.at`):
+- **A scope has a cursor; a window has a binding.** The cursor is where you're looking in history
+  (the scrubber). A window's binding (`Model.at`) is one of:
   - `working`: the draft, and the only thing that can be edited;
   - `head`: moves when you commit;
-  - a fixed commit: history, read-only.
+  - a fixed commit: history, read-only;
+  - follow scrubber: moves with the cursor.
+
+  New windows start with a binding that suits their kind. Terms start on `working`, and views
+  (timeline, tree, store) follow the scrubber, so scrubbing never takes an editor away.
 - **Settings panels.** A `context` window holds the tree picker, the level picker and the
   scrubber, and edits the container it sits in. The root's panel is docked at the bottom and
   replaces p27's top-bar lens. ⌘K › "Add a settings panel to this container" makes any container
@@ -27,8 +32,15 @@ while another stays on the working draft.
   - to the window, if it pins it;
   - to the panel's container, if it comes from a panel;
   - otherwise to the nearest container that sets it, or to the root.
-- **Pinning** happens in each window's settings line (`○` inherited, `●` pinned). Clicking a
-  setting pins it as shown, or makes it inherit again.
+- **Each window's settings line** shows tree, binding and level. Each says where it comes from
+  (`● this window`, or `○ · root` / `· its container` / `· default`). Clicking one opens a menu:
+  inherit, or a value. For the binding the values are working / head / follow scrubber / a recent
+  commit.
+- **Editors while scrubbing.** When the scope's scrubber is on another commit, an editor bound to
+  working shows a strip under its buffer with what the term was there, plus **open there** and
+  **diff with working**.
+- **Read-only windows offer a way back.** **restore into the draft** copies that version into the
+  draft and edits it there. **edit working** rebinds the window to the draft.
 - **Moving between scopes adopts.** A window moved to another container takes that container's
   settings, unless it pinned them.
 - **New windows depend on how they were made.**
@@ -56,11 +68,13 @@ commits, a per-column level, read-only history, and adopting a column's settings
 
 Where it falls apart:
 
-1. **Scrubbing makes your editors read-only.** Terms follow the root's commit by default. Looking
+1. ~~**Scrubbing makes your editors read-only.**~~ Fixed: the scrubber's cursor is now separate
+   from each window's binding (see "A scope has a cursor" above). Original finding: Terms follow the root's commit by default. Looking
    at history therefore turns every following editor read-only, until you scrub back to
    working. Editors probably shouldn't follow the commit by default. Or scrubbing should be a
    "look", separate from what editors are bound to.
-2. **Pinning only pins what's shown.** You can't choose "stay on working" or "follow head" for
+2. ~~**Pinning only pins what's shown.**~~ Fixed: clicking a setting opens a menu. Original
+   finding: You can't choose "stay on working" or "follow head" for
    one window: clicking `○ #8194c2` pins that commit. A pinned setting needs a small picker:
    working / head / this commit / inherit.
 3. **Settings panels in tab containers become tabs.** The panel then hides everything it

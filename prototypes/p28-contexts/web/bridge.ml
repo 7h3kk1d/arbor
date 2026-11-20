@@ -49,6 +49,7 @@ let view_of_name : string -> Model.view option = function
 let at_of_string : string -> Model.at = function
   | "working" -> Working
   | "head" -> Head
+  | "follow" -> Follow
   | c -> At c
 ;;
 
@@ -57,6 +58,7 @@ let jat (a : Model.at) =
   | Working -> jstr "working"
   | Head -> jstr "head"
   | At c -> jstr c
+  | Follow -> jstr "follow"
 ;;
 
 let jvalue : Model.value -> Js.Unsafe.any = function
@@ -109,7 +111,7 @@ let opt_int (d : js) k = if defined d && defined d.%{k} then Some (int d.%{k}) e
 (* A window's context: each setting from the window itself (pinned), else
    from the nearest container that sets it, else a default. A compare
    container sets the tree per side. *)
-let resolve ~node ~(own : js) (ancestors : js list) : Model.ctx =
+let resolve ~node ~(own : js) ~(default_at : Model.at) (ancestors : js list) : Model.ctx =
   let root = Option.value_map (List.hd ancestors) ~default:node ~f:(fun a -> str a.%{"nodeId"}) in
   let parent = Option.value_map (List.last ancestors) ~default:node ~f:(fun a -> str a.%{"nodeId"}) in
   let field key ~side =
@@ -141,10 +143,18 @@ let resolve ~node ~(own : js) (ancestors : js list) : Model.ctx =
   let tree = field "tree" ~side:true
   and at = field "at" ~side:false
   and against = field "against" ~side:false in
+  (* the cursor is the scope's, never the window's own *)
+  let cursor =
+    List.fold ancestors ~init:None ~f:(fun acc a ->
+      match opt_str a.%{"data"} "cursor" with
+      | Some v -> Some (v, str a.%{"nodeId"})
+      | None -> acc)
+  in
   let from =
     List.filter_map
       [ Model.F_tree, Option.bind tree ~f:snd
       ; F_at, Option.bind at ~f:snd
+      ; F_cursor, Option.map cursor ~f:snd
       ; F_level, Option.bind level_v ~f:snd
       ; F_against, Option.bind against ~f:snd
       ]
@@ -157,7 +167,8 @@ let resolve ~node ~(own : js) (ancestors : js list) : Model.ctx =
     @ match level_v with Some (_, None) -> [ Model.F_level ] | _ -> []
   in
   { tree = Option.value_map tree ~default:"" ~f:fst
-  ; at = Option.value_map at ~default:Model.Working ~f:(fun (v, _) -> at_of_string v)
+  ; at = Option.value_map at ~default:default_at ~f:(fun (v, _) -> at_of_string v)
+  ; cursor = Option.map cursor ~f:fst
   ; level = Option.value_map level_v ~default:(Model.level_count - 1) ~f:fst
   ; against = Option.map against ~f:fst
   ; dir = (if defined own && defined own.%{"dir"} then List.map (to_list own.%{"dir"}) ~f:str else [])
@@ -182,7 +193,9 @@ let decode (detail : js) =
       ps, { Model.rid = id; container = node; trees = get "a", get "b" } :: rs
     | _ ->
       let d = p.%{"data"} in
-      let ctx = resolve ~node ~own:d (to_list p.%{"ancestors"}) in
+      (* bindings nobody set: a term edits the draft; a view follows the scrubber *)
+      let default_at : Model.at = if String.equal (str p.%{"kind"}) "p28/term" then Working else Follow in
+      let ctx = resolve ~node ~own:d ~default_at (to_list p.%{"ancestors"}) in
       let tab : Model.tab option =
         match str p.%{"kind"} with
         | "p28/term" -> Some (Term (ctx.tree, List.map (to_list d.%{"path"}) ~f:str))
