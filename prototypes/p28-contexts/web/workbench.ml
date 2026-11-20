@@ -296,7 +296,7 @@ let body ~inject (m : Model.t) (p : Model.placement) =
         (history_doors
          @ [ act "changes" "open a diff of this term: the head against the working draft" (inject (Model.Open_changes p.id)) ]
          @ compare_actions ~inject m p)
-    ; Editor.view ~inject:si local ~at:shown ~level:p.ctx.level ~tree:tid path
+    ; Editor.view ~inject:si local ~at:shown ~level:p.ctx.level ~history:p.ctx.history ~tree:tid path
     ; peek ~inject m p tid path
     ]
   | Model.Diff (a, b, path, inline) ->

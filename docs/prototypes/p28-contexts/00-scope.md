@@ -39,6 +39,10 @@ while another stays on the working draft.
 - **Editors while scrubbing.** When the scope's scrubber is on another commit, an editor bound to
   working shows a strip under its buffer with what the term was there, plus **open there** and
   **diff with working**.
+- **A term's history card** shows the name's value at every level (rows) for every commit
+  (columns). It shows whatever the window shows: working, head, a fixed commit, or following the
+  scrubber, with that column highlighted. The row at the window's level is underlined. Clicking a
+  cell moves the scope's scrubber there. "hide" hides it in that window only.
 - **Read-only windows offer a way back.** **restore into the draft** copies that version into the
   draft and edits it there. **edit working** rebinds the window to the draft.
 - **Moving between scopes adopts.** A window moved to another container takes that container's

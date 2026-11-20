@@ -726,3 +726,6 @@ cwm-workspace.wm {
 .ctxpanel .scrubber { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
 .ctxpanel .scrubber .pill { flex: none; }
 .buffer.printed { white-space: pre-wrap; margin: 0; padding: 8px; min-height: 120px; }
+/* the history card's row at the window's level */
+.namecard tr.lvcur > th { text-decoration: underline; text-underline-offset: 3px; }
+.namecard tr.lvcur > td { background: rgba(138, 180, 248, 0.06); }

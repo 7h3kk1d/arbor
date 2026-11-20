@@ -61,6 +61,7 @@ type ctx =
   ; level : int
   ; against : string option
   ; dir : string list (* a view's directory (the timeline's); always the window's own *)
+  ; history : bool (* a term shows its history card; hidden per window *)
   ; own : field list (* pinned by the window itself *)
   ; from : (field * string) list (* the container each inherited setting comes from *)
   ; root : string (* the root container: where settings nobody set are written *)
@@ -713,6 +714,11 @@ let rec apply_action m a =
     in
     let inspector = List.exists ps ~f:(fun p -> equal_tab p.tab (View Inspector)) in
     { m with placements = ps; regions = rs; inspector }
+  | Scoped (pid, History b) ->
+    (* showing or hiding the history card is this window's own choice *)
+    (match find_placement m pid with
+     | Some p -> send m (Wm_patch (p.node, [ "history", (if b then V_null else V_str "hidden") ]))
+     | None -> m)
   | Scoped (pid, a) ->
     (match find_placement m pid with
      | None -> apply_action m a

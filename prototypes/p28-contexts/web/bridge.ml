@@ -172,6 +172,7 @@ let resolve ~node ~(own : js) ~(default_at : Model.at) ~default_level (ancestors
   ; level = Option.value_map level_v ~default:default_level ~f:fst
   ; names = List.map ancestors ~f:(fun a -> str a.%{"nodeId"}, (if defined a.%{"title"} then str a.%{"title"} else ""))
   ; against = Option.map against ~f:fst
+  ; history = not (String.equal (Option.value (opt_str own "history") ~default:"") "hidden")
   ; dir = (if defined own && defined own.%{"dir"} then List.map (to_list own.%{"dir"}) ~f:str else [])
   ; own = own_fields
   ; from

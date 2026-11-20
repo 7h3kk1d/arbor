@@ -98,7 +98,9 @@ let name_card ~inject (m : Model.t) p =
                    h)
             ])
     in
+    (* the row at the window's level is the one it shows *)
     Vdom.Node.tr
+      ~attrs:[ cls (if li = m.level then "ncrow lvcur" else "ncrow") ]
       (Vdom.Node.th ~attrs:[ cls ("nl " ^ Model.level_cls li) ] [ text (List.nth_exn level_names li) ]
        :: cells)
   in

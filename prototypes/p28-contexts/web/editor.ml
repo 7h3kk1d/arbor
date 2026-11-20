@@ -90,7 +90,8 @@ let mark (c : ctx) p (it : Working.item) =
 
 (* [at]: the working draft is edited; the head or a commit is history,
    shown read-only (and its status is the status it had then) *)
-let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ~tree p =
+(* [history]: whether this window shows the name's history card (hidden per window) *)
+let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ?(history = true) ~tree p =
   match Model.find m tree with
   | None -> div "editor missing" [ span "dim" "this working tree was deleted" ]
   | Some w ->
@@ -105,6 +106,14 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ~tree p =
     let key = tree ^ ":" ^ Model.at_label at ^ ":" ^ Model.path_key p in
     (match Model.item_at c.draft p with
      | Some (Working.Text _) when level <> 0 ->
+       let card =
+         if history
+         then Detail.name_card ~inject m p
+         else
+           Vdom.Node.span
+             ~attrs:[ cls "act"; Vdom.Attr.on_click (fun _ -> inject (Model.History true)) ]
+             [ text "▸ history over commits" ]
+       in
        (* past the text, the term is what the pipeline made of it: shown, not edited *)
        let printed =
          match Model.term_at_level (Model.level_of_index level) c.wh p with
@@ -120,6 +129,7 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ~tree p =
              ]
          ; Vdom.Node.pre ~attrs:[ cls "buffer readonly printed" ] [ text printed ]
          ; status_view ~inject m (status_of c p) p
+         ; card
          ]
      | Some (Working.Text s) ->
        let lines = List.length (String.split_lines s) + 1 in
@@ -150,9 +160,7 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ~tree p =
                ])
              []
          ; status_view ~inject m (status_of c p) p
-         ; (if not current
-            then text ""
-            else if m.history_open
+         ; (if history
             then Detail.name_card ~inject m p
             else
               Vdom.Node.span
