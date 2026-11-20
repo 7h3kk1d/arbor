@@ -129,6 +129,13 @@
           run: () => addPanel(ctx),
         })
         items.push({
+          id: 'p29-tour',
+          title: 'Take the tour',
+          group: 'p29',
+          keywords: ['help', 'tutorial', 'guide', 'intro'],
+          run: () => window.p29Tour?.start(),
+        })
+        items.push({
           id: 'p29-reset-layout',
           title: 'Reset layout',
           group: 'p29',

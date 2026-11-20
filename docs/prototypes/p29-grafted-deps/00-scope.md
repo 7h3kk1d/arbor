@@ -73,6 +73,10 @@ p26's nested shape, in which every directory has its own causal, with these addi
 
 p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), adapted for p29.
 
+- **A guided tour** (`public/tour.js`, driver.js, as in the window-management demo) runs on the
+  first visit. It has twelve stops: parties, levels, grafts, changes, the editor, the timeline,
+  merge and rebase, conflicts, the teammate's clone, and the registry. Replay it with the **?** in
+  the top bar or with ⌘K → “Take the tour”. Stops whose windows the layout lacks are skipped.
 - **Parties are columns.** The starting layout is a scrolling strip with three columns: App,
   Teammate (each a dock: explorer on the left, terms and timeline as tabs) and Registry. A
   column's payload sets its tree, so everything inside it reads that party's store

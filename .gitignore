@@ -6,6 +6,7 @@ _opam/
 
 # Generated JS bundles (produced by scripts/build-web.sh)
 prototypes/*/public/*.js
+prototypes/*/public/driver.css
 
 # Agda interface files (_build/ is already covered above)
 *.agdai

@@ -18,6 +18,16 @@ let centre ~inject (m : Model.t) =
       [ div
           "crow"
           [ span "wtname" "p29"
+          ; Vdom.Node.span
+              ~attrs:
+                [ cls "act tourbtn"
+                ; Vdom.Attr.title "take the tour"
+                ; Vdom.Attr.on_click (fun _ ->
+                    Effect.of_sync_fun
+                      (fun () -> ignore (Js.Unsafe.eval_string "window.p29Tour && window.p29Tour.start()" : Js.Unsafe.any))
+                      ())
+                ]
+              [ text "?" ]
           ; span "dim" (if String.is_empty m.note then "" else m.note)
           ; Vdom.Node.span
               ~attrs:
