@@ -1,0 +1,131 @@
+# p29 — Decisions (ADR-lite)
+
+Append-only. Reversals get new dated entries. Prototype-scoped; substrate-level commitments
+migrate to `docs/design/`.
+
+---
+
+### 2026-11-20 — A graft is a hashed entry kind, not a naming convention
+
+**Decision.** `Namespace.entry = Term | Child | Graft`, with `Graft` tagged in the hash.
+
+**Why.** "This directory is a dependency" should be a fact about the tree. Checkout sealing and
+fetch skipping then key off it, not off a name like `deps/`.
+
+**Consequence.** The same causal under `Child` and under `Graft` gives two different namespaces.
+A patched dependency stays a `Graft`. Translation, diff and merge treat the two alike.
+
+---
+
+### 2026-11-20 — Transitive dependencies are nested grafts
+
+**Decision.** Each library pins its own dependencies inside its own tree (`deps/base`), as npm's
+nested `node_modules` does. The alternative, open names filled by the consumer (peer
+dependencies), was not built.
+
+**Why.** Pinned dependencies (#13): a library's pin is part of its content, so no consumer
+changes it silently. Overriding a pin is an explicit re-graft inside the dependency, which makes
+a commit.
+
+---
+
+### 2026-11-20 — Registry: one causal per package; tags are graft slots in an index
+
+**Decision.** A package's versions are successive changes on its own working tree, so v1 → v2 →
+v3 is an ancestry relation. The index tree holds `pkg/version` and `pkg/latest` as graft slots.
+
+**Why.** Upgrading has to be a fast-forward or a rebase, which needs ancestry. Tags as slots are
+hashed and fetchable, and the index's history doubles as a publish log.
+
+---
+
+### 2026-11-20 — A store per party; only text-level objects travel
+
+**Decision.** Parties (registry, app, teammate) have separate stores and fetch by hash, under
+limits on history depth and whether to enter grafts. Each object is verified. Derived levels
+are recomputed locally.
+
+**Why.** Shallow checkout, withdrawal and "who can serve this" have to be observable, not
+simulated.
+
+---
+
+### 2026-11-20 — Every edit is a commit; change ids live in a private oplog
+
+**Decision.** jj's working-copy-as-commit. An edit snapshots against the change's base (an
+amend), `new_change` closes the change lazily, and `undo` steps back through versions. Change
+ids sit outside the hash, in a per-party, unhashed, unfetched log of `New`, `Rewrite` and `Drop`
+entries.
+
+**Why.** The user wants no separate commit gesture, with snapshots kept but out of the history.
+Keeping ids out of the hash keeps content convergent: replaying the same patch gives the same
+commit.
+
+---
+
+### 2026-11-20 — Merges are convergent
+
+**Decision.** Parents are sorted, conflict sides are sorted, and every merge rule is symmetric,
+so merge(a, b) = merge(b, a).
+
+**Why.** Many concurrent agents merging the same pair should agree on the result.
+
+**Consequence.** Nothing records which side was "mine". The question is also noted in the
+Notion Arbor Ideas database.
+
+---
+
+### 2026-11-20 — Text conflicts are kept, and lifted level by level
+
+**Decision.** When both sides changed a term differently, the merged entry is always
+`Conflict(L_text, {base, sides})`. Each arrow lifts a conflict: map every side, collapse when
+all agree, otherwise `Conflict` at the next level. A conflict still present at named fails
+linking.
+
+**Why.** An earlier draft compared terms at a chosen level and kept the smaller text hash when
+they were equal there. That silently dropped one side's comments. The user ruled that out:
+the text node stays conflicted, and there is no conflict at the AST if both sides parse to the
+same AST.
+
+**Consequence.** The merge takes no level parameter. How deep a conflict goes can be read off
+the levels.
+
+---
+
+### 2026-11-20 — Conflicts take jj's form: adds − removes, absent sides, simplification
+
+**Decision.** This replaces the representation in the previous entry (a base plus a list of
+sides).
+- A conflict is `{adds, removes}` with one more add than remove, both sorted. Each term is a
+  term hash or absent.
+- A merge of ours and theirs over base is `ours + theirs − base`. A conflicted side contributes
+  its own terms, and the sum is simplified by multiset cancellation.
+- It resolves when one add remains, or when every side made the same change.
+- `Pipeline.lift` maps every term to the next level and simplifies there.
+
+**Why.** Three gaps in the first version:
+- delete vs modify needed a stand-in failure object;
+- merging a conflict again lost its base;
+- rebasing an unresolved conflict would grow it.
+
+jj's representation fixes all three, and its documented simplification (`C + (B − A)` moved
+from C onto D is `D + (B − A)`) holds as a test.
+
+**Consequence.** Lifting now resolves wherever the three-way algebra resolves *to a term*, not
+only where every side agrees, so a reformat-only side yields to a meaningful change at the
+syntax tree. It never resolves to absence. A deletion against an edit stays a conflict at every
+level, even when the edit is only a reformat: existence is decided at text, by the merge (user,
+2026-11-20). When simplifying would leave only `∅`, the lifted conflict is kept unsimplified. There is
+no conflict entry kind: jj moved away from per-path conflict entries to tree-level conflicts,
+and the object is enough to recognise one. A resolution is an ordinary edit, recorded in the
+oplog as a version of the change.
+
+---
+
+### 2026-11-20 — A name crossing a missing slot is unavailable, not free
+
+**Decision.** In `link_terms`, a qualified name whose path crosses a slot this store does not
+hold fails the term (`unavailable: x`). It does not stay `Free` for an outer scope to fill.
+
+**Why.** Finding 5: otherwise a shallow store silently binds a dependency's names to the app's
+version of them.

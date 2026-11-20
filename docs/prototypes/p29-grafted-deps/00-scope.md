@@ -1,0 +1,161 @@
+# p29 — Grafted dependencies, merge, rebase, change ids
+
+**Status:** Built 2026-11-20. Substrate and tests only; no interface yet.
+**Branch:** `p29-grafted-deps`, off `p26-causal-namespaces`.
+**Source:** `prototypes/p29-grafted-deps/` (copied from p26's `src/` and `test/`).
+**Motivation:** the Notion corpus's dependency-management scenarios:
+- Pinned dependencies (#13): left-pad, propagating a fix (parseTimestamp), patching
+  dependencies.
+- The diamond (#12): three versions of Base, overriding one library's pin (escapeHtml).
+- Partial checkouts (#7), track identity (#10) and partial upgrades (#16).
+
+## Question
+
+Can an app pull in libraries from a registry so that they sit in its own tree, in one history,
+like a monorepo, while each library still pins its own dependencies and the app fetches only
+what it uses? What do merge, a rebase equivalent and change ids have to be for that to work?
+
+## What it is
+
+p26's nested shape, in which every directory has its own causal, with these additions:
+
+- **`Graft(#causal)`, a third, hashed entry kind.** A graft slot holds another party's causal
+  and is translated, resolved and diffed exactly like `Child`. Checkout leaves it sealed, and a
+  fetch can skip it. Editing inside an opened graft commits back as a `Graft` whose commit has
+  the pinned version as its parent: a *patched* dependency.
+- **Transitive dependencies are nested grafts**, as in npm. Each library's tree contains its own
+  `deps/base`. Scope is still "own namespace and below", so each library resolves its own
+  pinned copy.
+- **A registry party** holds one causal per package: the version chain, with one change per
+  version. Its index is a tree of tags: `base/v2` is a graft slot.
+- **A store per party, and fetch by hash with limits.**
+  - Limits are history depth and whether to enter grafts.
+  - Only text-level objects travel, and each is verified against its hash.
+  - What is missing is a known-hash stub.
+- **Causals with several parents.** Merge is three-way, per directory, and convergent. The same
+  core performs a cherry-pick, and rebase is that pick repeated.
+- **Every edit is a commit**, as in jj. An edit snapshots straight away against the change's
+  base, so it amends the change. History shows one commit per change. Change ids live outside
+  the hash, in a private operation log of `New`, `Rewrite` and `Drop` entries, which also gives
+  undo.
+- **Conflict terms, in jj's form.** A merge never picks a side of a term.
+  - A conflict is a stored object `adds − removes`: a three-way merge is `ours + theirs − base`,
+    and a removed side is an absent term.
+  - It simplifies by cancellation and is lifted level by level.
+
+## Corpus scenario → test
+
+| corpus page | test | result |
+|---|---|---|
+| Diamond: three versions | `(a) diamond` | App reaches Base v1 (via stats), v2 (via blog) and v3 (its own) at once: `viaStats` 3, `viaBlog` 30, `direct` 3 |
+| Diamond: overriding one library's pin | `(b) override` | Re-grafting `deps/comments/deps/base` to v2 is a commit only App has. Comments is fixed (`cmt` 262) and search is untouched (71) |
+| Pinned: transitive dependency withdrawn (left-pad) | `(c) unlisting` | Unlisting breaks only grafting by name; a fresh checkout still builds |
+| Pinned: propagating a fix (parseTimestamp) | `(d) who reaches` | `paths_to` / `users` list every path still on the buggy version, before and after one library republishes |
+| Pinned: patching dependencies; partial upgrades | `(e) upgrade` | The patch rebases onto comments v2 (263, same change id) and drops out against v3 |
+| Track identity | `(e)`, `every edit` | Change ids survive snapshots, rebase and undo |
+| Partial checkouts | `(g) shallow`, substrate fetch tests | A graft fetches nothing; opening one fetches one level |
+
+## Findings
+
+1. **Grafting is enough for "monorepo feel" over pinned dependencies.** `deps/` is an ordinary
+   directory, so app terms say `deps/blog/postUrl`, and one change can touch app code and a
+   dependency together. Three Base versions coexist and share structure:
+   - blog's v2 `slugify` and the app's v3 `slugify` are one linked object;
+   - liba's v1 `leftPad` and the app's v3 one differ as text (v3 adds a comment and changes
+     layout) but are one linked term.
+
+   Deduplication across versions comes free, and it happens at whichever level the copies
+   agree.
+
+2. **A patched dependency is just a commit on the dependency's own history.**
+   - In the nested shape, editing inside an opened graft makes a commit whose parent is the
+     pinned version, and the slot stays a `Graft`.
+   - "Comments v1 with Base v2", which the corpus calls a combination nobody published, is that
+     commit. `who_has` shows only the app holds it.
+   - Upstreaming it means handing over that causal.
+
+3. **Upgrading a patched dependency is a rebase, and change ids make the patch one thing
+   across versions.**
+   - Onto comments v2, the patch is replayed and keeps its change id.
+   - Onto v3, which made the same re-graft upstream, it picks to nothing and is recorded as
+     `Drop{into: v3}`; the slot is then exactly the registry's v3.
+   - Two parties replaying the same patch get the same commit, because no change id is in the
+     hash.
+
+4. **A re-graft to a newer version is a fast-forward.** One merge rule covers "upgrade the
+   graft" and "merge two histories". If one side's causal descends from the other's, take the
+   descendant. Otherwise merge per directory. That also holds inside a dependency: both sides
+   editing comments gives a merge commit inside comments' causal, still grafted.
+
+5. **Shallow stores create a dependency-confusion hazard, which p26's scoping rule would hide.**
+   - A dependency's name that does not resolve stays `Free`, and p26 lets the enclosing scope
+     fill it.
+   - With stats fetched but not stats' own `deps/base`, the app would fill stats'
+     `deps/base/wordCount` from *its own* v3. The value would be 4 instead of 3, with no error.
+   - p29 makes a name whose path crosses a missing slot *unavailable*, so the term fails
+     visibly. Open is one thing; not fetched is another, and they must stay apart.
+
+6. **A memo has to depend on what the store holds, not only on the input hash.** A translation
+   that looked for an absent object is not memoised. Otherwise the "unavailable" failure from
+   before a fetch would stick after it. The store counts misses, and `Pipeline.run` skips the
+   memo when the count moves.
+
+7. **Unlisting can't break a dependent, and so it can't remove anything either.**
+   - Every dependent pins a hash, and the hashes stay servable, so after base is unlisted a
+     teammate's fresh checkout still builds from the registry's objects.
+   - The corpus's "removal that must take effect" (a leaked secret, malware) therefore needs
+     its own mechanism.
+   - `registry_reaching` lists what a yank would have to reach: every listed package that still
+     pins the version.
+
+8. **A text conflict is kept, and the levels say how deep it goes.**
+   - The merge commits a `Conflict(L_text, {adds, removes})`, jj's alternating sum, and never
+     chooses a side.
+   - Each arrow maps every term of the sum to the next level and simplifies there. The
+     conflict resolves at the first level where the algebra does, and otherwise stays a
+     `Conflict` at that level. Three examples:
+     - two layout-only edits: a conflict at text and cst, and the base's syntax tree from then
+       on;
+     - one side reformatting and the other changing meaning: a conflict at cst that resolves at
+       the syntax tree to the meaningful change, with its value;
+     - two real edits: a conflict up to named, where linking fails. Only that term and its
+       dependents fail;
+     - a deletion against any edit, even a reformat: a conflict at every level. Whether a name
+       exists is decided at text, so lifting may choose between versions that exist but never
+       resolves to absence.
+   - So whether a conflict matters is no longer a merge-time choice of level. It is an
+     observable property of the conflict.
+
+10. **jj's conflict algebra carries over unchanged, and does work arbor needs.**
+    - A side that is itself a conflict contributes its own adds and removes.
+    - Picking the conflicted commit `C + (B − A)` from C onto D gives `D + (B − A)`, with no
+      trace of C; a test checks exactly jj's documented example.
+    - Without this, every rebase of an unresolved conflict would nest it deeper.
+    - Delete vs modify needs no marker: the removed side is an absent term.
+    - The first p29 conflict, a base plus flat sides, lost the inner base when a conflict was
+      merged again. That is the information simplification needs.
+
+9. **Every edit as a commit removes the stutter within a change.**
+   - Snapshots amend against the change's base, so each changed directory has one commit per
+     change.
+   - A comment-only edit within a change that also changed lib adds no second lib commit.
+   - p26's stutter finding still holds across *separate* changes: a change that only adds a
+     comment still conses lib's causal.
+
+## Limits
+
+- No interface. p26's web UI was not copied.
+- Rebase follows first parents only; a merge commit in the replayed line isn't supported.
+- `merge_base` is the first common ancestor found breadth-first from one side, which isn't
+  well defined for criss-cross histories.
+- On a shallow store, ancestry can be `Unknown`. A would-be fast-forward then becomes a merge
+  commit; nothing fetches deeper on demand.
+- Delete/modify of a directory keeps the modified directory and only notes it (terms use an
+  absent side). Renames show up as delete plus add.
+- `paths_to` is text-level and `users` is linked-level. They disagree on reformatted copies, on
+  purpose.
+- Resolving a conflict means editing the term's text. That works, since it is an ordinary
+  `set_text`, but there is no resolution gesture or test.
+- The oplog is private and not fetched. A teammate sees rebased commits but not their change
+  ids.
+- The registry is one party. There are no mirrors, and versions aren't semantic.

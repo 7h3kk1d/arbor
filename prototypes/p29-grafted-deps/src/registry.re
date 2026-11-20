@@ -1,0 +1,74 @@
+/* Registry — an npm/pypi-style directory of packages, as a party.
+ *
+ * Each package is its own working tree in the registry's store, so its
+ * causal is its version chain (v1 → v2 → v3, one change per version, the
+ * version as the message). The index is another working tree whose entries
+ * are tags: `base/v2` is a Graft slot holding base's v2 commit, `base/latest`
+ * the newest. Tags are hashed and fetchable like anything else, and each
+ * package directory's own causal in the index is its publish log.
+ *
+ * Unlisting edits the index only. Objects stay servable by hash: a
+ * dependent pins a hash, not a name, so unlisting stops new grafts by name
+ * and breaks nobody (the left-pad case). Making a removal *take effect* (a
+ * leaked secret, malware) is a different mechanism (open-questions.md). */
+
+type t = {
+  party: Remote.party,
+  mutable index: Working.t,
+  pkgs: Hashtbl.t(string, Working.t),
+};
+
+let create = () => {
+  let party = Remote.party("registry");
+  {
+    party,
+    index: Working.create(party.st, ~id="index", ~name="index"),
+    pkgs: Hashtbl.create(8),
+  };
+};
+
+let publish = (reg: t, ~pkg, ~version, draft: Working.draft): Hash.t => {
+  let p = reg.party;
+  let wt =
+    switch (Hashtbl.find_opt(reg.pkgs, pkg)) {
+    | Some(wt) => wt
+    | None => Working.create(p.st, ~id=pkg, ~name=pkg)
+    };
+  let wt = Change.edit(p, {...wt, msg: version}, _ => draft);
+  let c = wt.head;
+  Hashtbl.replace(reg.pkgs, pkg, Change.new_change(p, wt));
+  let idx =
+    Change.edit(p, {...reg.index, msg: "publish " ++ pkg ++ "@" ++ version}, d =>
+      Working.graft(Working.graft(d, [pkg, version], c), [pkg, "latest"], c)
+    );
+  reg.index = Change.new_change(p, idx);
+  c;
+};
+
+let lookup = (reg: t, ~pkg, ~version): option(Hash.t) =>
+  Translate.descend(reg.party.st, reg.index.head, [pkg, version]);
+
+let unlist = (reg: t, ~pkg): unit => {
+  let p = reg.party;
+  let idx =
+    Change.edit(p, {...reg.index, msg: "unlist " ++ pkg}, d =>
+      Working.remove(d, [pkg])
+    );
+  reg.index = Change.new_change(p, idx);
+};
+
+/* every listed tag: (pkg, version, commit) */
+let listed = (reg: t): list((string, string, Hash.t)) =>
+  switch (Translate.view(reg.party.st, reg.index.head)) {
+  | None => []
+  | Some(ns) =>
+    List.concat_map(
+      ((pkg, c)) =>
+        switch (Translate.view(reg.party.st, c)) {
+        | None => []
+        | Some(vs) =>
+          List.map(((v, h)) => (pkg, v, h), Namespace.children(vs))
+        },
+      Namespace.children(ns),
+    )
+  };

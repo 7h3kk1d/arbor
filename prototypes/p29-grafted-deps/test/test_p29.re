@@ -1,0 +1,796 @@
+open P29_substrate;
+
+/* ---- helpers ------------------------------------------------------------ */
+
+let split = p => String.split_on_char('/', p);
+
+let term = (st, h, path): Hash.t =>
+  switch (Translate.term_at(st, h, split(path))) {
+  | Some(t) => t
+  | None => Alcotest.failf("no term %s", path)
+  };
+
+let shown = (st, h) =>
+  switch (Store.get(st, h)) {
+  | Some(o) => Store.show_obj(o)
+  | None => "<missing>"
+  };
+
+let value = (st, h, path) =>
+  shown(st, term(st, Translate.at(st, Store.L_value, h), path));
+
+/* a value as a string: the number, or "error: <why>" */
+let num = (st, root, path) =>
+  switch (Fixtures.value(st, root, path)) {
+  | Ok(n) => string_of_int(n)
+  | Error(m) => "error: " ++ m
+  };
+
+let commits = (st, h) => Translate.history(st, h);
+
+let nth_value = (st, h, i) => {
+  let (_, v, _) = List.nth(commits(st, h), i);
+  v;
+};
+
+let check_hash = (msg, a, b) => Alcotest.(check(string))(msg, a, b);
+let differ = (msg, a, b) =>
+  if (a == b) {
+    Alcotest.failf("%s: both %s", msg, Hash.short(a));
+  };
+let check_str = (msg, a, b) => Alcotest.(check(string))(msg, a, b);
+let check_strs = (msg, a, b) => Alcotest.(check(list(string)))(msg, a, b);
+let check_int = (msg, a, b) => Alcotest.(check(int))(msg, a, b);
+let check_bool = (msg, a, b) => Alcotest.(check(bool))(msg, a, b);
+let starts = (msg, prefix, s) =>
+  if (!String.starts_with(~prefix, s)) {
+    Alcotest.failf("%s: expected %S…, got %S", msg, prefix, s);
+  };
+let contains = (msg, sub, s) => {
+  let n = String.length(sub);
+  let rec go = i =>
+    i + n <= String.length(s) && (String.sub(s, i, n) == sub || go(i + 1));
+  if (!go(0)) {
+    Alcotest.failf("%s: %S not in %S", msg, sub, s);
+  };
+};
+
+let slot = (st, root, path) =>
+  switch (Translate.descend(st, root, split(path))) {
+  | Some(h) => h
+  | None => Alcotest.failf("no slot %s", path)
+  };
+
+/* ---- the p26 script, nested only --------------------------------------- */
+
+open Working;
+
+let set = (d, n, i) =>
+  List.mem_assoc(n, d)
+    ? List.map(((k, j)) => k == n ? (k, i) : (k, j), d) : d @ [(n, i)];
+
+let lib1 = [
+  ("double", Text("\\x. x + x")),
+  ("twice", Text("\\f x. f (f x)")),
+  ("inc", Text("\\n. n + step")),
+  ("step", Text("1")),
+];
+let s1 = [("main", Text("lib/twice lib/double 3")), ("lib", dir(lib1))];
+let lib2 = set(lib1, "double", Text("-- doubles its argument\n\\x.   x + x"));
+let s2 = set(s1, "lib", dir(lib2));
+let lib3 = set(lib2, "step", Text("2"));
+let s3 = set(s2, "lib", dir(lib3));
+let s4 = set(s3, "main", Text("lib/twice lib/inc 3"));
+let lib5 = set(lib3, "scale", Text("\\n. n * factor"));
+let s5 =
+  set(s4, "lib", dir(lib5))
+  |> (d => set(d, "factor", Text("10")))
+  |> (d => set(d, "main2", Text("lib/scale 3")));
+let s6 = set(s5, "main", Text("lib/twice lib/inc (lib/double 3)"));
+let script = [
+  (s1, "lib and main"),
+  (s2, "reformat double"),
+  (s3, "step = 2"),
+  (s4, "main uses inc"),
+  (s5, "open scale, filled at the root"),
+  (s6, "root-only edit"),
+];
+
+let seeded = () => {
+  let st = Store.create();
+  let wt =
+    List.fold_left(
+      (wt, (d, msg)) => Working.commit(st, {...wt, draft: d}, msg),
+      Working.create(st, ~id="n", ~name="nested"),
+      script,
+    );
+  (st, wt);
+};
+
+let one_tree = (st, draft) =>
+  Working.commit(st, {...Working.create(st, ~id="t", ~name="t"), draft}, "").head;
+
+let test_hash_deterministic = () => {
+  let head = () => snd(seeded()).head;
+  check_hash("two fresh stores agree", head(), head());
+};
+
+let test_init_differs_by_level = () => {
+  let st = Store.create();
+  differ(
+    "Init@text vs Init@value",
+    Store.put(st, Store.Causal(Store.L_text, Causal.Init)),
+    Store.put(st, Store.Causal(Store.L_value, Causal.Init)),
+  );
+};
+
+let test_message_hashed = () => {
+  let st = Store.create();
+  let wt = {...Working.create(st, ~id="w", ~name="w"), draft: [("one", Text("1"))]};
+  differ("same edit, other message", Working.commit(st, wt, "a").head, Working.commit(st, wt, "b").head);
+};
+
+let test_root_only_edit_keeps_lib = () => {
+  let (st, wt) = seeded();
+  let lib_at = i => Option.get(Translate.descend(st, nth_value(st, wt.head, i), ["lib"]));
+  check_hash("lib causal unchanged by commit 6", lib_at(4), lib_at(5));
+  differ("lib causal moves at commit 3", lib_at(1), lib_at(2));
+};
+
+let test_lib_history_is_its_own = () => {
+  let (st, wt) = seeded();
+  let lib = Translate.history_at(st, Store.L_text, wt.head, ["lib"]);
+  check_int("root has 6 commits", 6, List.length(Translate.history_at(st, Store.L_text, wt.head, [])));
+  check_strs(
+    "lib's own messages",
+    ["lib and main", "reformat double", "step = 2", "open scale, filled at the root"],
+    List.map((c: Translate.column) => c.msg, lib),
+  );
+};
+
+let test_causal_map_preserves_messages = () => {
+  let (st, wt) = seeded();
+  let msgs = h => List.map(((_, _, m)) => m, commits(st, h));
+  check_strs("same messages", msgs(wt.head), msgs(Translate.at(st, Store.L_value, wt.head)));
+};
+
+let test_comment_only_commit = () => {
+  let (st, wt) = seeded();
+  let at = (level, i) => nth_value(st, Translate.at(st, level, wt.head), i);
+  let lib_ns = (level, i) =>
+    Option.get(Translate.ns_of(st, Option.get(Translate.descend(st, at(level, i), ["lib"]))));
+  check_hash("lib namespace converges at named", lib_ns(Store.L_named, 0), lib_ns(Store.L_named, 1));
+  differ("root namespace does not (lib's causal stuttered)", at(Store.L_named, 0), at(Store.L_named, 1));
+};
+
+let test_values_over_time = () => {
+  let (st, wt) = seeded();
+  let vh = Translate.at(st, Store.L_value, wt.head);
+  let over = path => List.map(((_, v, _)) => shown(st, term(st, v, path)), commits(st, vh));
+  check_strs("main", ["12", "12", "12", "7", "7", "10"], over("main"));
+  check_strs("lib/step", ["1", "1", "2", "2", "2", "2"], over("lib/step"));
+};
+
+let test_open_term_filled_by_user = () => {
+  let (st, wt) = seeded();
+  starts("lib/scale is open", "failed: open", value(st, wt.head, "lib/scale"));
+  check_str("main2", "30", value(st, wt.head, "main2"));
+};
+
+let test_compositional = () => {
+  let (st, wt) = seeded();
+  let lib = Option.get(Translate.descend(st, wt.head, ["lib"]));
+  List.iter(
+    level =>
+      check_hash(
+        Store.level_name(level),
+        Translate.at(st, level, lib),
+        Option.get(Translate.descend(st, Translate.at(st, level, wt.head), ["lib"])),
+      ),
+    Translate.levels,
+  );
+};
+
+let test_unknown_name_stays_free = () => {
+  let st = Store.create();
+  let h = one_tree(st, [("a", Text("b + 1"))]);
+  check_strs("free", ["b"], Store.free_closure(st, term(st, Translate.at(st, Store.L_linked, h), "a")));
+};
+
+let test_no_upward_lookup = () => {
+  let st = Store.create();
+  let h = one_tree(st, [("k", Text("5")), ("sub", dir([("a", Text("k"))]))]);
+  check_strs("sub/a does not see k", ["k"], Store.free_closure(st, term(st, Translate.at(st, Store.L_linked, h), "sub/a")));
+};
+
+let test_cycle_fails_only_its_members = () => {
+  let st = Store.create();
+  let h = one_tree(st, [("a", Text("b")), ("b", Text("a")), ("c", Text("2 + 3"))]);
+  let lh = Translate.at(st, Store.L_linked, h);
+  check_bool("a fails", true, Store.is_failure(st, term(st, lh, "a")));
+  check_bool("b fails", true, Store.is_failure(st, term(st, lh, "b")));
+  check_str("c", "5", value(st, h, "c"));
+};
+
+let test_qualified_deep = () => {
+  let st = Store.create();
+  let h = one_tree(st, [("x", Text("a/b/c + 1")), ("a", dir([("b", dir([("c", Text("41"))]))]))]);
+  check_str("x", "42", value(st, h, "x"));
+};
+
+let test_checkout_then_commit_is_noop = () => {
+  let (st, wt) = seeded();
+  let wt = Working.checkout(st, wt, wt.head);
+  check_hash("head unchanged", wt.head, Working.commit(st, wt, "nothing").head);
+};
+
+let show_changes = cs =>
+  List.map(
+    fun
+    | Translate.Added(p, _) => "+ " ++ p
+    | Translate.Removed(p, _) => "- " ++ p
+    | Translate.Changed(p, _, _) => "~ " ++ p
+    | Translate.History_only(p, _, _) => "⟲ " ++ p,
+    cs,
+  );
+
+let test_diff = () => {
+  let (st, wt) = seeded();
+  let d = (level, i) => {
+    let (c, _, _) = List.nth(commits(st, wt.head), i);
+    show_changes(Translate.commit_diff(st, level, c));
+  };
+  check_strs("2 @text", ["~ lib/double"], d(Store.L_text, 1));
+  check_strs("2 @named: lib's history moved, not its namespace", ["⟲ lib/"], d(Store.L_named, 1));
+  check_strs("5 @text", ["+ factor", "+ lib/scale", "+ main2"], d(Store.L_text, 4));
+};
+
+/* ---- substrate: hashing, ancestry, stubs -------------------------------- */
+
+let test_parents_hashed_in_order = () => {
+  let st = Store.create();
+  let v = Store.put(st, Store.Ns(Store.L_text, Namespace.empty(ChildCausal)));
+  let a = Pipeline.text(st, "a") and b = Pipeline.text(st, "b");
+  let c = ps => Store.put(st, Store.Causal(Store.L_text, Causal.Commit({value: v, msg: "", parents: ps})));
+  differ("[a,b] vs [b,a]", c([a, b]), c([b, a]));
+};
+
+let test_graft_is_hashed = () => {
+  let st = Store.create();
+  let c = Working.init(st);
+  let ns = e => Store.put(st, Store.Ns(Store.L_text, Namespace.make(ChildCausal, [("d", e)])));
+  differ("Child vs Graft of one causal", ns(Namespace.Child(c)), ns(Namespace.Graft(c)));
+};
+
+let test_ancestry_across_missing = () => {
+  let (st, wt) = seeded();
+  let ids = List.map(((c, _, _)) => c, commits(st, wt.head));
+  let c1 = List.nth(ids, 0) and c5 = List.nth(ids, 4) and c6 = List.nth(ids, 5);
+  /* a store holding only commits 5 and 6 */
+  let st2 = Store.create();
+  List.iter(h => ignore(Store.insert_verified(st2, h, Option.get(Store.get(st, h)))), [c5, c6]);
+  let c4 = List.nth(ids, 3);
+  check_bool("4 is an ancestor of 6 (named by 5)", true, Dag.is_ancestor(st2, c4, c6) == Dag.Yes);
+  check_bool("1 is unknown past 4", true, Dag.is_ancestor(st2, c1, c6) == Dag.Unknown(c4));
+};
+
+let test_fetch_limits_and_forgery = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let blog2 = w.v("blog", "v2");
+  check_bool("blog v2 fetched", true, Store.mem(st, blog2));
+  let blog1 = w.v("blog", "v1");
+  check_bool("blog v2's parent (v1) left behind: depth 1", false, Store.mem(st, blog1));
+  check_bool("but named by v2", true, Dag.parents(st, blog2) == Some([blog1]));
+  /* own code only: grafts are skipped */
+  let q = Remote.party("q");
+  let f = Remote.fetch(~into=q, ~from=[w.app], ~limits=Remote.own_code, w.app_wt.head);
+  check_int("six grafts left sealed", 6, List.length(f.left_sealed));
+  /* a forged object is refused */
+  let liar = Remote.party("liar");
+  let bad = Pipeline.text(liar.st, "\\n. n");
+  Hashtbl.replace(liar.st.objects, blog2, Option.get(Store.get(liar.st, bad)));
+  let r = Remote.party("r");
+  let f = Remote.fetch(~into=r, ~from=[liar], ~limits=Remote.shallow, blog2);
+  check_bool("forged root refused", true, f.absent == [blog2] && !Store.mem(r.st, blog2));
+};
+
+let test_no_stale_memo_after_fetch = () => {
+  let w = Fixtures.world();
+  let q = Remote.party("q");
+  let root = w.app_wt.head;
+  ignore(Remote.fetch(~into=q, ~from=[w.app], ~limits=Remote.own_code, root));
+  starts("unavailable before", "error: unavailable: deps/stats/readingTime", num(q.st, root, "viaStats"));
+  ignore(Remote.fetch(~into=q, ~from=[w.reg.party], ~limits=Remote.shallow, root));
+  check_str("available after", "3", num(q.st, root, "viaStats"));
+};
+
+let test_no_dependency_confusion = () => {
+  let w = Fixtures.world();
+  let q = Remote.party("q");
+  let root = w.app_wt.head;
+  /* the app's code and its own deps/base (v3), and stats -- but not stats'
+     own deps/base (v1) */
+  ignore(Remote.fetch(~into=q, ~from=[w.app], ~limits=Remote.own_code, root));
+  ignore(Remote.fetch(~into=q, ~from=[w.app], ~limits=Remote.shallow, w.v("base", "v3")));
+  ignore(Remote.fetch(~into=q, ~from=[w.app], ~limits=Remote.own_code, w.v("stats", "v1")));
+  let v = num(q.st, root, "viaStats");
+  if (v == "4") {
+    Alcotest.fail("stats' deps/base/wordCount was filled from the app's v3");
+  };
+  starts("viaStats fails visibly", "error:", v);
+  let lstats = term(q.st, Translate.at(q.st, Store.L_linked, root), "deps/stats/readingTime");
+  starts("readingTime is unavailable", "failed: unavailable: deps/base/wordCount", shown(q.st, lstats));
+  check_str("direct still works", "3", num(q.st, root, "direct"));
+};
+
+/* ---- every edit is a commit --------------------------------------------- */
+
+let test_edits_amend_one_change = () => {
+  let p = Remote.party("p");
+  let wt = Working.create(p.st, ~id="w", ~name="w");
+  let wt = Change.edit(p, {...wt, msg: "first"}, _ => s1);
+  let wt = Change.new_change(p, wt);
+  let n0 = List.length(commits(p.st, wt.head));
+  let wt = Change.edit(p, wt, d => Working.set_text(d, ["lib", "step"], "2"));
+  let h1 = wt.head;
+  let wt = Change.edit(p, wt, d => Working.set_text(d, ["lib", "step"], "3"));
+  check_int("one history entry for the change", n0 + 1, List.length(commits(p.st, wt.head)));
+  let ch = Option.get(wt.change);
+  check_int("two versions", 2, List.length(Oplog.versions(p.log, ch)));
+  check_bool("both versions stored", true, Store.mem(p.st, h1) && Store.mem(p.st, wt.head));
+  /* lib conses once per change too: its commit amends */
+  check_int("lib: one commit per change", 2, List.length(Translate.history_at(p.st, Store.L_text, wt.head, ["lib"])));
+  check_str("value", "3", value(p.st, wt.head, "lib/step"));
+  /* undo restores the previous version exactly */
+  let wt = Change.undo(p, wt);
+  check_hash("undo", h1, wt.head);
+  check_str("value after undo", "2", value(p.st, wt.head, "lib/step"));
+  let wt = Change.edit(p, wt, d => Working.set_text(d, ["main"], "lib/step"));
+  check_int("still one entry", n0 + 1, List.length(commits(p.st, wt.head)));
+  /* a new change is a new entry */
+  let wt = Change.edit(p, Change.new_change(p, wt), d => Working.set_text(d, ["factor"], "1"));
+  check_int("new change", n0 + 2, List.length(commits(p.st, wt.head)));
+  let ids = List.filter_map(((_, _, c)) => c, Change.log_view(p, wt));
+  check_int("each entry has its own change id", 3, List.length(List.sort_uniq(compare, ids)));
+};
+
+let test_comment_edit_amends_no_stutter = () => {
+  let p = Remote.party("p");
+  let wt = Change.edit(p, Working.create(p.st, ~id="w", ~name="w"), _ => s1);
+  let wt = Change.new_change(p, wt);
+  /* within one change: a real edit then a comment-only one */
+  let wt = Change.edit(p, wt, d => Working.set_text(d, ["lib", "step"], "2"));
+  let wt = Change.edit(p, wt, d => Working.set_text(d, ["lib", "double"], "-- c\n\\x. x + x"));
+  check_int("lib: two commits, no stutter", 2, List.length(Translate.history_at(p.st, Store.L_text, wt.head, ["lib"])));
+};
+
+/* ---- scenarios ---------------------------------------------------------- */
+
+/* (a) three versions of Base at once */
+let test_diamond_three_versions = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let root = w.app_wt.head;
+  List.iter(
+    ((p, v)) => check_str(p, v, num(st, root, p)),
+    [("viaBlog", "30"), ("viaStats", "3"), ("direct", "3"), ("slug", "3"),
+     ("cmt", "161"), ("srch", "71"), ("log", "1005"), ("pad", "1005")],
+  );
+  let lh = Translate.at(st, Store.L_linked, root);
+  check_hash("blog's slugify (v2) is the app's (v3): one object",
+    term(st, lh, "deps/blog/deps/base/slugify"), term(st, lh, "deps/base/slugify"));
+  differ("stats' wordCount (v1) is not the app's (v3)",
+    term(st, lh, "deps/stats/deps/base/wordCount"), term(st, lh, "deps/base/wordCount"));
+  differ("leftPad v1 and v3 differ as text",
+    term(st, root, "deps/liba/deps/base/leftPad"), term(st, root, "deps/base/leftPad"));
+  check_hash("but are one linked term",
+    term(st, lh, "deps/liba/deps/base/leftPad"), term(st, lh, "deps/base/leftPad"));
+  let ns = p => Option.get(Translate.ns_of(st, slot(st, root, p)));
+  differ("base v1 vs v2", ns("deps/stats/deps/base"), ns("deps/blog/deps/base"));
+  differ("base v2 vs v3", ns("deps/blog/deps/base"), ns("deps/base"));
+};
+
+/* (b) override one library's pin: comments onto base v2, search left */
+let override = (w: Fixtures.world) => {
+  let app = w.app;
+  let wt = Change.new_change(app, w.app_wt);
+  let wt = Result.get_ok(Change.open_(app, ~from=[w.reg.party], wt, ["deps", "comments"]));
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.shallow, w.v("base", "v2")));
+  Change.edit(app, {...wt, msg: "comments: escapeHtml fix"}, d =>
+    Working.graft(d, ["deps", "comments", "deps", "base"], w.v("base", "v2"))
+  );
+};
+
+let test_override_one_pin = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let before = w.app_wt.head;
+  let wt = override(w);
+  check_str("cmt uses the fix", "262", num(st, wt.head, "cmt"));
+  check_str("srch untouched", "71", num(st, wt.head, "srch"));
+  check_hash("search slot unchanged", slot(st, before, "deps/search"), slot(st, wt.head, "deps/search"));
+  let patch = slot(st, wt.head, "deps/comments");
+  check_bool("patch sits on comments v1", true, Dag.parents(st, patch) == Some([w.v("comments", "v1")]));
+  check_bool("patch belongs to the change", true, Oplog.change_of(w.app.log, patch) == wt.change);
+  check_strs("only the app has it", ["app"], Remote.who_has([w.reg.party, w.app], patch));
+  /* the slot is still a graft: a patched dependency */
+  let deps = Option.get(Translate.view(st, slot(st, wt.head, "deps")));
+  check_bool("still a Graft", true, Namespace.find(deps, "comments") == Some(Namespace.Graft(patch)));
+  /* opening without editing changes nothing */
+  let wt0 = Change.new_change(w.app, w.app_wt);
+  let wt1 = Result.get_ok(Change.open_(w.app, wt0, ["deps", "blog"]));
+  check_hash("open is a no-op", wt0.head, Change.edit(w.app, wt1, d => d).head);
+};
+
+/* (c) left-pad: base is unlisted */
+let test_unlist = () => {
+  let w = Fixtures.world();
+  let reg = w.reg;
+  let b1 = w.v("base", "v1") and b3 = w.v("base", "v3");
+  let root = w.app_wt.head;
+  Registry.unlist(reg, ~pkg="base");
+  check_bool("base can no longer be looked up", true, Registry.lookup(reg, ~pkg="base", ~version="v1") == None);
+  check_str("the app still runs", "1005", num(w.app.st, root, "log"));
+  /* a teammate's fresh checkout: the app's code from the app, the rest from
+     the registry, by hash */
+  let mate = Remote.party("mate");
+  let f = Remote.fetch(~into=mate, ~from=[w.app], ~limits=Remote.own_code, root);
+  starts("before fetching deps", "error:", num(mate.st, root, "log"));
+  List.iter(
+    c => check_strs("who can serve " ++ Hash.short(c), ["registry", "app"], Remote.who_has([reg.party, w.app, mate], c)),
+    f.left_sealed,
+  );
+  ignore(Remote.fetch(~into=mate, ~from=[reg.party], ~limits=Remote.shallow, root));
+  List.iter(
+    ((p, v)) => check_str("mate " ++ p, v, num(mate.st, root, p)),
+    [("log", "1005"), ("pad", "1005"), ("direct", "3"), ("viaStats", "3")],
+  );
+  /* who still pins base v1, for a yank to reach */
+  let r = Query.registry_reaching(reg, b1);
+  List.iter(p => check_bool(p, true, List.mem(p, r)), ["liba@v1", "stats@v1", "search@v1", "comments@v1"]);
+  check_bool("base itself is unlisted", false, List.exists(p => String.starts_with(~prefix="base@", p), r));
+  check_strs("nothing listed pins v3", [], Query.registry_reaching(reg, b3));
+};
+
+/* (d) parseTimestamp: who still reaches the buggy version */
+let test_who_reaches_old = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let root = w.app_wt.head;
+  let old_text = term(st, w.v("base", "v1"), "parseTimestamp");
+  check_strs(
+    "paths to the old text",
+    ["deps/comments/deps/base/parseTimestamp", "deps/liba/deps/base/parseTimestamp",
+     "deps/search/deps/base/parseTimestamp", "deps/stats/deps/base/parseTimestamp"],
+    Query.paths_to(st, root, old_text),
+  );
+  let old_linked = term(st, Translate.at(st, Store.L_linked, w.v("base", "v1")), "parseTimestamp");
+  let users = Query.users(st, Store.L_linked, root, old_linked);
+  check_bool("cmt uses it", true, List.mem("cmt", users));
+  check_bool("srch uses it", true, List.mem("srch", users));
+  check_bool("log does not", false, List.mem("log", users));
+  /* search republishes against base v2; the app takes it */
+  let search2 =
+    Registry.publish(w.reg, ~pkg="search", ~version="v2",
+      Fixtures.with_base(w.v("base", "v2"),
+        [("applyFilters", Text("\\q. deps/base/parseQuery q + deps/base/parseTimestamp q"))]));
+  ignore(Remote.fetch(~into=w.app, ~from=[w.reg.party], ~limits=Remote.shallow, search2));
+  let wt = Change.edit(w.app, Change.new_change(w.app, w.app_wt), d => Working.graft(d, ["deps", "search"], search2));
+  check_bool("search no longer reaches it", false,
+    List.mem("deps/search/deps/base/parseTimestamp", Query.paths_to(st, wt.head, old_text)));
+  check_bool("srch no longer uses it", false, List.mem("srch", Query.users(st, Store.L_linked, wt.head, old_linked)));
+  check_str("srch with the fix", "72", num(st, wt.head, "srch"));
+};
+
+/* (e) upgrade a patched dependency: rebase carries the patch */
+let test_upgrade_rebases_patch = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let wt = Change.new_change(app, override(w));
+  let patch = slot(app.st, wt.head, "deps/comments");
+  let change = Oplog.change_of(app.log, patch);
+  let c2 = w.v("comments", "v2") and c3 = w.v("comments", "v3");
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.shallow, c2));
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.shallow, c3));
+  /* onto v2 (a feature, no fix): the patch survives */
+  let (wt2, r) = Change.upgrade(app, wt, ["deps", "comments"], ~onto=c2);
+  check_int("one patch rewritten", 1, List.length(r.rewritten));
+  let patch2 = slot(app.st, wt2.head, "deps/comments");
+  check_bool("patch sits on v2", true, Dag.parents(app.st, patch2) == Some([c2]));
+  check_bool("same change id", true, Oplog.change_of(app.log, patch2) == change);
+  check_str("feature + fix", "263", num(app.st, wt2.head, "cmt"));
+  /* a second party replaying the same patch gets the same commit */
+  let mate = Remote.party("mate");
+  ignore(Remote.fetch(~into=mate, ~from=[app], ~limits=Remote.full, patch));
+  ignore(Remote.fetch(~into=mate, ~from=[w.reg.party], ~limits=Remote.full, c2));
+  check_hash("convergent rebase", patch2, Rebase.rebase(mate.st, mate.log, ~head=patch, ~onto=c2).head);
+  /* onto v3 (upstream took the fix): the patch drops out */
+  let (wt3, r) = Change.upgrade(app, wt, ["deps", "comments"], ~onto=c3);
+  check_bool("dropped", true, r.dropped == [patch]);
+  check_hash("the slot is exactly upstream v3", c3, slot(app.st, wt3.head, "deps/comments"));
+  check_bool("oplog records the drop", true, Oplog.dropped(app.log, Option.get(change)) == Some(c3));
+  check_str("value", "263", num(app.st, wt3.head, "cmt"));
+};
+
+/* (f) merge */
+let two_sides = (w: Fixtures.world, fa, fb) => {
+  let mate = Remote.party("mate");
+  let base = w.app_wt.head;
+  ignore(Remote.fetch(~into=mate, ~from=[w.app, w.reg.party], ~limits=Remote.full, base));
+  let a = Change.edit(w.app, Change.new_change(w.app, w.app_wt), fa(w.app)).head;
+  let mwt = Change.on(mate, ~id="m", ~name="mate", base);
+  let b = Change.edit(mate, mwt, fb(mate)).head;
+  ignore(Remote.fetch(~into=w.app, ~from=[mate, w.reg.party], ~limits=Remote.full, b));
+  (a, b);
+};
+
+let test_merge_disjoint_and_convergent = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["slug"], "deps/base/slugify 2"),
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
+  let m = Merge.merge(st, a, b);
+  check_strs("no conflicts", [], m.conflicts);
+  check_str("slug from a", "4", num(st, m.result, "slug"));
+  check_str("pad from b", "1006", num(st, m.result, "pad"));
+  check_int("two parents", 2, List.length(Option.get(Dag.parents(st, m.result))));
+  check_hash("merge(a,b) = merge(b,a)", m.result, Merge.merge(st, b, a).result);
+};
+
+let test_merge_conflict_term = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 2"),
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 3"));
+  let m = Merge.merge(st, a, b);
+  check_strs("conflict at direct", ["direct"], m.conflicts);
+  check_bool("a conflict term is committed", true, Store.is_conflict(st, term(st, m.result, "direct")));
+  contains("direct fails", "conflict", num(st, m.result, "direct"));
+  check_str("the rest works", "30", num(st, m.result, "viaBlog"));
+  check_hash("convergent", m.result, Merge.merge(st, b, a).result);
+};
+
+let test_layout_conflict_resolves_at_syntax_tree = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad  5"),
+      _ => d => Working.set_text(d, ["pad"], "-- five\ndeps/base/leftPad 5"));
+  let m = Merge.merge(st, a, b);
+  check_strs("a text conflict, kept", ["pad"], m.conflicts);
+  let at = level => term(st, Translate.at(st, level, m.result), "pad");
+  check_bool("conflict at text", true, Store.is_conflict(st, at(Store.L_text)));
+  check_bool("conflict at cst", true, Store.is_conflict(st, at(Store.L_cst)));
+  check_bool("one syntax tree", false, Store.is_conflict(st, at(Store.L_stree)));
+  check_str("and a value", "1005", num(st, m.result, "pad"));
+  /* both sides' text survive in the conflict */
+  switch (Store.get(st, at(Store.L_text))) {
+  | Some(Store.Conflict(_, {adds, removes})) =>
+    check_int("two adds", 2, List.length(adds));
+    check_int("one remove (the base)", 1, List.length(removes))
+  | _ => Alcotest.fail("not a conflict")
+  };
+};
+
+let conflict_of = (st, h) =>
+  switch (Store.get(st, h)) {
+  | Some(Store.Conflict(_, c)) => c
+  | _ => Alcotest.failf("not a conflict: %s", shown(st, h))
+  };
+
+let test_delete_vs_modify = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.remove(d, ["direct"]),
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 2"));
+  let m = Merge.merge(st, a, b);
+  check_strs("conflict", ["direct"], m.conflicts);
+  let c = conflict_of(st, term(st, m.result, "direct"));
+  check_bool("one side is absent", true, List.mem(None, c.adds));
+  check_bool("the edit is a side", true, List.mem(Some(Pipeline.text(st, "deps/base/wordCount 2")), c.adds));
+  check_bool("no marker objects", true, List.for_all(h => !Store.is_failure(st, h), Store.conflict_terms(c)));
+  contains("direct fails", "conflict", num(st, m.result, "direct"));
+  check_hash("convergent", m.result, Merge.merge(st, b, a).result);
+};
+
+/* a deletion is decided at text: against a reformat it stays a conflict
+   all the way up, even though the reformat means nothing above cst */
+let test_delete_vs_reformat_stays_a_conflict = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.remove(d, ["pad"]),
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad    5"));
+  let m = Merge.merge(st, a, b);
+  check_strs("conflict", ["pad"], m.conflicts);
+  List.iter(
+    level => {
+      let h = term(st, Translate.at(st, level, m.result), "pad");
+      check_bool("conflict at " ++ Store.level_name(level), true, Store.is_conflict(st, h));
+      check_bool("with the removal as a side at " ++ Store.level_name(level), true,
+        List.mem(None, conflict_of(st, h).adds));
+    },
+    [Store.L_text, Store.L_cst, Store.L_stree, Store.L_named],
+  );
+  starts("linking reports it", "error: conflict: removed on one side, changed on the other", num(st, m.result, "pad"));
+};
+
+let test_reformat_vs_change_resolves_at_syntax_tree = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad    5"),
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
+  let m = Merge.merge(st, a, b);
+  check_strs("kept as a text conflict", ["pad"], m.conflicts);
+  let at = level => term(st, Translate.at(st, level, m.result), "pad");
+  check_bool("conflict at cst", true, Store.is_conflict(st, at(Store.L_cst)));
+  check_bool("resolved at syntax tree", false, Store.is_conflict(st, at(Store.L_stree)));
+  check_str("to the meaningful change", "1006", num(st, m.result, "pad"));
+};
+
+/* jj's example: a conflict C + (B − A), rebased from C onto D, is
+   D + (B − A), with no trace of C */
+let test_rebased_conflict_simplifies = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let txt = s => Pipeline.text(st, "deps/base/wordCount " ++ s);
+  let (s1, s2) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 2"),
+      _ => d => Working.set_text(d, ["direct"], "deps/base/wordCount 3"));
+  let m = Merge.merge(st, s1, s2);
+  let conflict_h = term(st, m.result, "direct");
+  /* K: on top of side 2 (direct = C), a change that sets direct to the
+     conflict B + C − A, i.e. C + (B − A) */
+  let k =
+    Change.edit(w.app, Change.on(w.app, ~id="k", ~name="k", s2), d =>
+      Working.update_at(d, ["direct"], _ => Some(Sealed(Namespace.Term(conflict_h))))
+    ).head;
+  /* D: from the original base, direct = D */
+  let dh =
+    Change.edit(w.app, Change.on(w.app, ~id="d", ~name="d", w.app_wt.head), d =>
+      Working.set_text(d, ["direct"], "deps/base/wordCount 4")
+    ).head;
+  let r = Option.get(Merge.pick(st, ~commit=k, ~onto=dh));
+  let c = conflict_of(st, term(st, r.result, "direct"));
+  check_bool("adds are D and B", true, c.adds == List.sort(compare, [Some(txt("2")), Some(txt("4"))]));
+  check_bool("removes are A", true, c.removes == [Some(txt("1"))]);
+  check_bool("no trace of C", false, List.mem(txt("3"), Store.conflict_terms(c)));
+  /* picking it back onto C's line and then resolving by hand is an edit */
+  let fixed =
+    Change.edit(w.app, Change.on(w.app, ~id="f", ~name="f", r.result), d =>
+      Working.set_text(d, ["direct"], "deps/base/wordCount 5")
+    ).head;
+  check_str("resolved by editing", "15", num(st, fixed, "direct"));
+};
+
+let test_merge_regraft_fast_forwards = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let c2 = w.v("comments", "v2") and c3 = w.v("comments", "v3");
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.graft(d, ["deps", "comments"], c2),
+      _ => d => Working.graft(d, ["deps", "comments"], c3));
+  let m = Merge.merge(st, a, b);
+  check_hash("the later version wins", c3, slot(st, m.result, "deps/comments"));
+  check_bool("as a fast-forward", true, List.mem("deps/comments", m.ffs));
+};
+
+let test_merge_inside_a_dependency = () => {
+  let w = Fixtures.world();
+  let st = w.app.st;
+  let reg = w.reg.party;
+  let opened = (p, d) =>
+    Result.get_ok(Change.open_(p, ~from=[reg], {...Working.create(p.st, ~id="x", ~name="x"), draft: d}, ["deps", "comments"])).draft;
+  let (a, b) =
+    two_sides(w,
+      p => d => Working.set_text(opened(p, d), ["deps", "comments", "render"], "\\x. deps/base/escapeHtml x"),
+      p => d => Working.set_text(opened(p, d), ["deps", "comments", "helper"], "7"));
+  let m = Merge.merge(st, a, b);
+  check_strs("no conflicts", [], m.conflicts);
+  let c = slot(st, m.result, "deps/comments");
+  check_int("a merge commit inside comments' causal", 2, List.length(Option.get(Dag.parents(st, c))));
+  check_str("render edit kept", "101", num(st, m.result, "cmt"));
+  check_str("helper kept", "7", num(st, m.result, "deps/comments/helper"));
+  let deps = Option.get(Translate.view(st, slot(st, m.result, "deps")));
+  check_bool("still a graft", true, Namespace.find(deps, "comments") == Some(Namespace.Graft(c)));
+};
+
+/* (g) shallow checkout */
+let test_shallow = () => {
+  let w = Fixtures.world();
+  /* grafting fetches nothing */
+  let q = Remote.party("q");
+  let wt = Change.edit(q, Working.create(q.st, ~id="q", ~name="q"), d => Working.graft(d, ["deps", "blog"], w.v("blog", "v2")));
+  check_bool("blog not fetched", false, Store.mem(q.st, w.v("blog", "v2")));
+  starts("blog unavailable", "error:", num(q.st, wt.head, "deps/blog/postUrl"));
+  /* opening fetches one level: comments' own code, not its deps */
+  let r = Remote.party("r");
+  let root = w.app_wt.head;
+  ignore(Remote.fetch(~into=r, ~from=[w.app], ~limits=Remote.own_code, root));
+  let rwt = Change.on(r, ~id="r", ~name="r", root);
+  let rwt = Result.get_ok(Change.open_(r, ~from=[w.reg.party], rwt, ["deps", "comments"]));
+  check_bool("comments' head fetched", true, Store.mem(r.st, w.v("comments", "v1")));
+  check_bool("its base not", false, Store.mem(r.st, w.v("base", "v1")));
+  check_bool("blog not", false, Store.mem(r.st, w.v("blog", "v2")));
+  check_bool("inner deps/base stays sealed", true,
+    Working.item_at(rwt.draft, ["deps", "comments", "deps", "base"]) == Some(Sealed(Namespace.Graft(w.v("base", "v1")))));
+};
+
+let () =
+  Alcotest.run(
+    "p29",
+    [
+      (
+        "p26, nested",
+        [
+          Alcotest.test_case("hashing is deterministic", `Quick, test_hash_deterministic),
+          Alcotest.test_case("Init differs by level", `Quick, test_init_differs_by_level),
+          Alcotest.test_case("message is hashed", `Quick, test_message_hashed),
+          Alcotest.test_case("root-only edit keeps lib", `Quick, test_root_only_edit_keeps_lib),
+          Alcotest.test_case("lib has its own history", `Quick, test_lib_history_is_its_own),
+          Alcotest.test_case("causal map preserves messages", `Quick, test_causal_map_preserves_messages),
+          Alcotest.test_case("comment-only commit stutters lib", `Quick, test_comment_only_commit),
+          Alcotest.test_case("values over time", `Quick, test_values_over_time),
+          Alcotest.test_case("open term filled by its user", `Quick, test_open_term_filled_by_user),
+          Alcotest.test_case("compositional", `Quick, test_compositional),
+          Alcotest.test_case("unknown name stays free", `Quick, test_unknown_name_stays_free),
+          Alcotest.test_case("no upward lookup", `Quick, test_no_upward_lookup),
+          Alcotest.test_case("cycle fails only its members", `Quick, test_cycle_fails_only_its_members),
+          Alcotest.test_case("qualified names, deep", `Quick, test_qualified_deep),
+          Alcotest.test_case("checkout + commit is a no-op", `Quick, test_checkout_then_commit_is_noop),
+          Alcotest.test_case("diff", `Quick, test_diff),
+        ],
+      ),
+      (
+        "substrate",
+        [
+          Alcotest.test_case("parents hashed in order", `Quick, test_parents_hashed_in_order),
+          Alcotest.test_case("graft is hashed", `Quick, test_graft_is_hashed),
+          Alcotest.test_case("ancestry across a missing commit", `Quick, test_ancestry_across_missing),
+          Alcotest.test_case("fetch limits; forgery refused", `Quick, test_fetch_limits_and_forgery),
+          Alcotest.test_case("no stale memo after a fetch", `Quick, test_no_stale_memo_after_fetch),
+          Alcotest.test_case("no dependency confusion", `Quick, test_no_dependency_confusion),
+        ],
+      ),
+      (
+        "every edit is a commit",
+        [
+          Alcotest.test_case("edits amend one change; undo", `Quick, test_edits_amend_one_change),
+          Alcotest.test_case("comment edit amends, no stutter", `Quick, test_comment_edit_amends_no_stutter),
+        ],
+      ),
+      (
+        "scenarios",
+        [
+          Alcotest.test_case("(a) diamond: three versions", `Quick, test_diamond_three_versions),
+          Alcotest.test_case("(b) override one library's pin", `Quick, test_override_one_pin),
+          Alcotest.test_case("(c) left-pad: unlisting", `Quick, test_unlist),
+          Alcotest.test_case("(d) who still reaches the old version", `Quick, test_who_reaches_old),
+          Alcotest.test_case("(e) upgrade rebases a patch", `Quick, test_upgrade_rebases_patch),
+          Alcotest.test_case("(f) merge: disjoint, convergent", `Quick, test_merge_disjoint_and_convergent),
+          Alcotest.test_case("(f) merge: conflict term", `Quick, test_merge_conflict_term),
+          Alcotest.test_case("(f) merge: layout conflict ends at syntax tree", `Quick, test_layout_conflict_resolves_at_syntax_tree),
+          Alcotest.test_case("(f) merge: delete vs modify is an absent side", `Quick, test_delete_vs_modify),
+          Alcotest.test_case("(f) merge: reformat vs change resolves at syntax tree", `Quick, test_reformat_vs_change_resolves_at_syntax_tree),
+          Alcotest.test_case("(f) merge: delete vs reformat stays a conflict", `Quick, test_delete_vs_reformat_stays_a_conflict),
+          Alcotest.test_case("(f) a rebased conflict simplifies (jj)", `Quick, test_rebased_conflict_simplifies),
+          Alcotest.test_case("(f) merge: re-graft fast-forwards", `Quick, test_merge_regraft_fast_forwards),
+          Alcotest.test_case("(f) merge inside a dependency", `Quick, test_merge_inside_a_dependency),
+          Alcotest.test_case("(g) shallow checkout", `Quick, test_shallow),
+        ],
+      ),
+    ],
+  );
