@@ -38,6 +38,9 @@ type t = {
   change: option(string),
   msg: string,
   draft,
+  /* grafts the user has opened, by path: they stay open when the draft is
+     rebuilt (a new change, an undo, a rebase) */
+  opened: list(list(string)),
 };
 
 let dir = (items: draft): item => Dir({from: None, graft: false, items});
@@ -47,7 +50,7 @@ let init = (st: Store.t): Hash.t =>
 
 let create = (st, ~id, ~name) => {
   let i = init(st);
-  {id, name, base: i, head: i, change: None, msg: "", draft: []};
+  {id, name, base: i, head: i, change: None, msg: "", draft: [], opened: []};
 };
 
 let head_value = (st, c: Hash.t): option(Hash.t) =>
@@ -142,18 +145,64 @@ let snapshot = (st, wt: t): (Hash.t, list((list(string), Hash.t))) => {
 let first_parent = (st, c) =>
   Option.bind(Store.get_causal(st, c), Causal.first_parent);
 
-/* The draft a text namespace or causal (at its head) stands for. Grafts
-   stay sealed. With `~froms`, each directory remembers the causal it came
-   from — or, for a commit made by the current change (`amend`), that
-   commit's parent, so that editing again amends it. */
+let slot_in = (st, h: option(Hash.t), n) =>
+  switch (Option.bind(h, Translate.view(st))) {
+  | Some(ns) =>
+    switch (Namespace.find(ns, n)) {
+    | Some(Namespace.Child(c))
+    | Some(Namespace.Graft(c)) => Some(c)
+    | _ => None
+    }
+  | None => None
+  };
+
+/* What a materialised directory amends against: the causal its commit will
+   be built on. For our own directory: if its commit sits directly on the
+   base's slot (or, for a new directory, on Init), it was made by the
+   current change, so amend against the base's slot; otherwise it is the
+   base's own, so build on it. A graft's history is someone else's, where a
+   newer version also sits on the older one, so for a graft only the oplog
+   (`amend`) says a commit is ours. */
+let from_of = (~amend, ~graft, st, ~base_slot: option(Hash.t), y: Hash.t): Hash.t => {
+  let parent = first_parent(st, y);
+  let on_base = !graft && parent == Some(Option.value(base_slot, ~default=init(st)));
+  switch (parent) {
+  | Some(p) when on_base || amend(y) => p
+  | _ => y
+  };
+};
+
+/* The draft a text namespace or causal (at its head) stands for, against
+   `base` (the causal at the same place in the change's base). Grafts stay
+   sealed unless their path is in `opened`. With `~froms=false` directories
+   carry no `from` and are matched by name when built (p26 behaviour). */
 let rec draft_of =
-        (~froms=true, ~amend=(_: Hash.t) => false, st: Store.t, h: Hash.t)
+        (
+          ~froms=true,
+          ~amend=(_: Hash.t) => false,
+          ~opened=[],
+          ~prefix=[],
+          ~base: option(Hash.t),
+          st: Store.t,
+          h: Hash.t,
+        )
         : draft =>
   switch (Translate.view(st, h)) {
   | None => []
   | Some(ns) =>
     List.map(
-      ((n, e)) =>
+      ((n, e)) => {
+        let path = prefix @ [n];
+        let dir_of = (~graft, c) => {
+          let from =
+            from_of(~amend, ~graft, st, ~base_slot=slot_in(st, base, n), c);
+          Dir({
+            from: froms ? Some(from) : None,
+            graft,
+            items:
+              draft_of(~froms, ~amend, ~opened, ~prefix=path, ~base=Some(from), st, c),
+          });
+        };
         (
           n,
           switch (e) {
@@ -162,27 +211,16 @@ let rec draft_of =
             | Some(Store.Text(s)) => Text(s)
             | _ => Sealed(e)
             }
-          | Namespace.Graft(_) => Sealed(e)
+          | Namespace.Graft(c) =>
+            List.mem(path, opened) && Translate.view(st, c) != None
+              ? dir_of(~graft=true, c) : Sealed(e)
           | Namespace.Child(c) =>
-            switch (Translate.view(st, c)) {
-            | None => Sealed(e)
-            | Some(_) =>
-              Dir({
-                from: froms ? Some(from_of(~amend, st, c)) : None,
-                graft: false,
-                items: draft_of(~froms, ~amend, st, c),
-              })
-            }
+            Translate.view(st, c) == None ? Sealed(e) : dir_of(~graft=false, c)
           },
-        ),
+        );
+      },
       ns.entries,
     )
-  }
-and from_of = (~amend, st, c) =>
-  if (amend(c)) {
-    Option.value(first_parent(st, c), ~default=init(st));
-  } else {
-    c;
   };
 
 /* ---- editing the draft by path ---------------------------------------- */
@@ -242,9 +280,12 @@ let add = (d, path, item) =>
 let graft = (d, path, c: Hash.t) =>
   update_at(d, path, _ => Some(Sealed(Namespace.Graft(c))));
 
-/* Open a sealed graft one level: its own directories are materialised, the
-   grafts inside it stay sealed. Error(h) names what this store lacks. */
-let open_ = (~amend=(_: Hash.t) => false, st, d, path): result(draft, Hash.t) =>
+/* Open a sealed graft: its own directories are materialised, the grafts
+   inside it stay sealed (unless also in `opened`). Error(h) names what this
+   store lacks. */
+let open_ =
+    (~amend=(_: Hash.t) => false, ~opened=[], st, d, path)
+    : result(draft, Hash.t) =>
   switch (item_at(d, path)) {
   | Some(Sealed(Namespace.Graft(c))) =>
     switch (Store.get(st, c)) {
@@ -253,17 +294,19 @@ let open_ = (~amend=(_: Hash.t) => false, st, d, path): result(draft, Hash.t) =>
       switch (Translate.view(st, c)) {
       | None => Error(Option.value(head_value(st, c), ~default=c))
       | Some(_) =>
+        let from = from_of(~amend, ~graft=true, st, ~base_slot=None, c);
         Ok(
           update_at(d, path, _ =>
             Some(
               Dir({
-                from: Some(from_of(~amend, st, c)),
+                from: Some(from),
                 graft: true,
-                items: draft_of(~amend, st, c),
+                items:
+                  draft_of(~amend, ~opened, ~prefix=path, ~base=Some(from), st, c),
               }),
             )
           ),
-        )
+        );
       }
     }
   | Some(Dir(_)) => Ok(d) /* already open */
@@ -294,12 +337,19 @@ let rec rename_at = (d: draft, path, new_name): draft =>
    name, as in p26. */
 let commit = (st: Store.t, wt: t, msg: string): t => {
   let (h, _) = snapshot(st, {...wt, msg});
-  {...wt, base: h, head: h, change: None, msg: "", draft: draft_of(st, h)};
+  {
+    ...wt,
+    base: h,
+    head: h,
+    change: None,
+    msg: "",
+    draft: draft_of(~opened=wt.opened, ~base=Some(h), st, h),
+  };
 };
 
 /* Put an older state in the draft; the next commit builds on the current
    head. Directories are matched by name, as in p26. */
 let checkout = (st, wt: t, h: Hash.t): t => {
   ...wt,
-  draft: draft_of(~froms=false, st, h),
+  draft: draft_of(~froms=false, ~base=None, st, h),
 };

@@ -72,3 +72,29 @@ let listed = (reg: t): list((string, string, Hash.t)) =>
       Namespace.children(ns),
     )
   };
+
+/* A human name for a causal, read in `st` (which may be a consumer's
+   store, holding patches the registry never saw):
+     "comments@v2"             a published version
+     "comments@v1 + 1 patch"   local commits on top of one (first parents)
+   None for anything else (a merge of two versions, or an unknown history).
+   Labels come from the registry's index, so only text-level causals have
+   them. */
+let label = (reg: t, ~st: Store.t, h: Hash.t): option(string) => {
+  let tags = List.filter(((_, v, _)) => v != "latest", listed(reg));
+  let tag = h => List.find_opt(((_, _, c)) => Hash.equal(c, h), tags);
+  let rec up = (h, n) =>
+    switch (tag(h)) {
+    | Some((pkg, v, _)) =>
+      Some(
+        pkg ++ "@" ++ v
+        ++ (n == 0 ? "" : Printf.sprintf(" + %d patch%s", n, n == 1 ? "" : "es")),
+      )
+    | None =>
+      switch (Store.get_causal(st, h)) {
+      | Some(Causal.Commit({parents: [p], _})) => up(p, n + 1)
+      | _ => None
+      }
+    };
+  up(h, 0);
+};

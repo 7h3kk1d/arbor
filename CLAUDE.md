@@ -108,8 +108,9 @@ An app pulls libraries from a registry into its own tree, like a monorepo, while
 - `Merge.pick` plus `Rebase.rebase` carry local patches onto a new version: a patch that upstream already contains drops out (`Oplog.Drop`).
 - jj model (`Change`): every edit is a commit, snapshotted against the change's base so it amends. `describe`, `new_change` (lazy) and `undo` are provided. Change ids live in a private, unhashed `Oplog` (`New`/`Rewrite`/`Drop`).
 - `Remote`: one store per party; `fetch ~limits` (history depth, enter grafts or not) copies only text-level objects, verified against their hashes. A missing object is a stub. A name whose path crosses a stub is `unavailable`, never filled from an outer scope (no dependency confusion). `Pipeline.run` does not memoise a translation that saw a missing object.
+- `Change.rebase_onto` / `merge_into` move or merge the working tree; opened grafts stay open across changes; diffs show `⇢` for a changed graft; `Registry.label` gives `comments@v1 + 1 patch`.
 - `Registry`: one causal per package (its versions); an index of `pkg/version` graft tags; `unlist` edits only the index. `Query`: `paths_to`, `users`, `registry_reaching`. `Fixtures`: the Notion corpus's Base/Blog/Stats/Search/Comments/LibA/App world.
-- 39 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
+- 43 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
 
 See `docs/prototypes/p29-grafted-deps/00-scope.md`.
 

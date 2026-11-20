@@ -356,14 +356,19 @@ type change =
   | Added(string, Hash.t)
   | Removed(string, Hash.t)
   | Changed(string, Hash.t, Hash.t)
-  | History_only(string, Hash.t, Hash.t);
+  | History_only(string, Hash.t, Hash.t)
+  /* a graft slot now holds another causal: a different version, or a
+     patch on top of the same one. Not entered: what changed inside is
+     someone else's history (diff_between the two causals to see it). */
+  | Regrafted(string, Hash.t, Hash.t);
 
 let change_path =
   fun
   | Added(p, _)
   | Removed(p, _)
   | Changed(p, _, _)
-  | History_only(p, _, _) => p;
+  | History_only(p, _, _)
+  | Regrafted(p, _, _) => p;
 
 let rec diff =
         (st: Store.t, a: option(Hash.t), b: option(Hash.t), ~prefix="", ())
@@ -380,15 +385,14 @@ let rec diff =
   List.concat_map(
     n => {
       let p = prefix ++ n;
-      let slot = e =>
-        switch (e) {
-        | Some(Namespace.Graft(h)) => Some(Namespace.Child(h))
-        | e => e
-        };
-      switch (slot(List.assoc_opt(n, ea)), slot(List.assoc_opt(n, eb))) {
+      switch (List.assoc_opt(n, ea), List.assoc_opt(n, eb)) {
       | (None, None) => []
-      | (_, Some(Namespace.Graft(_)))
-      | (Some(Namespace.Graft(_)), _) => [] /* normalised away above */
+      | (Some(Namespace.Graft(x)), Some(Namespace.Graft(y))) =>
+        x == y ? [] : [Regrafted(p ++ "/", x, y)]
+      | (None, Some(Namespace.Graft(h))) => [Added(p ++ "/", h)]
+      | (Some(Namespace.Graft(h)), None) => [Removed(p ++ "/", h)]
+      | (Some(Namespace.Graft(x)), Some(y)) => [Removed(p ++ "/", x), Added((Namespace.is_slot(y) ? p ++ "/" : p), Namespace.hash_of(y))]
+      | (Some(x), Some(Namespace.Graft(y))) => [Removed((Namespace.is_slot(x) ? p ++ "/" : p), Namespace.hash_of(x)), Added(p ++ "/", y)]
       | (None, Some(Namespace.Term(h))) => [Added(p, h)]
       | (None, Some(Namespace.Child(h))) => [Added(p ++ "/", h)]
       | (Some(Namespace.Term(h)), None) => [Removed(p, h)]

@@ -38,6 +38,15 @@ p26's nested shape, in which every directory has its own causal, with these addi
   base, so it amends the change. History shows one commit per change. Change ids live outside
   the hash, in a private operation log of `New`, `Rewrite` and `Drop` entries, which also gives
   undo.
+- **Working-tree operations the interface needs.**
+  - `Change.rebase_onto` moves the tree's line, including the change in progress, onto another
+    commit.
+  - `Change.merge_into` closes the change and merges another head in; the merge is its own
+    change and the next edit sits on it.
+  - Opened grafts stay open across new changes, undo and rebase.
+  - Diffs show a changed graft as `⇢ deps/comments/` (`Translate.Regrafted`) and do not descend
+    into it.
+  - `Registry.label` names a causal `comments@v2` or `comments@v1 + 1 patch`.
 - **Conflict terms, in jj's form.** A merge never picks a side of a term.
   - A conflict is a stored object `adds − removes`: a three-way merge is `ours + theirs − base`,
     and a removed side is an absent term.
@@ -158,4 +167,10 @@ p26's nested shape, in which every directory has its own causal, with these addi
   `set_text`, but there is no resolution gesture or test.
 - The oplog is private and not fetched. A teammate sees rebased commits but not their change
   ids.
+- A re-derived draft amends a directory against the base's slot when the directory's commit
+  sits directly on it. For grafts it relies on the oplog alone, because a newer upstream version
+  also sits on the older one. Patch commits made inside a rebase are not logged per path, so
+  editing a rebased patch inside an opened graft stacks a commit rather than amending.
+- Version labels come from the registry's index at text level only. Unlisted packages lose
+  their labels.
 - The registry is one party. There are no mirrors, and versions aren't semantic.

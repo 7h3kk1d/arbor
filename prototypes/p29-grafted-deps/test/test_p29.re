@@ -230,7 +230,8 @@ let show_changes = cs =>
     | Translate.Added(p, _) => "+ " ++ p
     | Translate.Removed(p, _) => "- " ++ p
     | Translate.Changed(p, _, _) => "~ " ++ p
-    | Translate.History_only(p, _, _) => "⟲ " ++ p,
+    | Translate.History_only(p, _, _) => "⟲ " ++ p
+    | Translate.Regrafted(p, _, _) => "⇢ " ++ p,
     cs,
   );
 
@@ -708,6 +709,95 @@ let test_merge_inside_a_dependency = () => {
   check_bool("still a graft", true, Namespace.find(deps, "comments") == Some(Namespace.Graft(c)));
 };
 
+/* ---- working-tree operations for the interface ------------------------ */
+
+let test_opened_grafts_stay_open = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let path = ["deps", "comments"];
+  let is_open = (wt: Working.t) =>
+    switch (Working.item_at(wt.draft, path)) {
+    | Some(Dir({graft: true, _})) => true
+    | _ => false
+    };
+  let wt = Result.get_ok(Change.open_(app, ~from=[w.reg.party], Change.new_change(app, w.app_wt), path));
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], "\\x. deps/base/escapeHtml x"));
+  let patch1 = slot(app.st, wt.head, "deps/comments");
+  let wt = Change.new_change(app, wt);
+  check_bool("open after new_change", true, is_open(wt));
+  /* the next change's edit stacks a second patch on the first */
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["helper"], "1"));
+  let patch2 = slot(app.st, wt.head, "deps/comments");
+  check_bool("second patch on the first", true, Dag.parents(app.st, patch2) == Some([patch1]));
+  /* and editing again in the same change amends it */
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["helper"], "2"));
+  check_bool("amended, still on the first", true,
+    Dag.parents(app.st, slot(app.st, wt.head, "deps/comments")) == Some([patch1]));
+  let wt = Change.undo(app, wt);
+  check_bool("open after undo", true, is_open(wt));
+  check_hash("undo restored patch 2", patch2, slot(app.st, wt.head, "deps/comments"));
+};
+
+let test_rebase_change_in_progress = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let (_, mate_head) =
+    two_sides(w, _ => d => d, _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
+  /* the app is mid-change, editing slug, when the teammate's commit lands */
+  let wt = Change.edit(app, Change.new_change(app, w.app_wt), d => Working.set_text(d, ["slug"], "deps/base/slugify 2"));
+  let change = wt.change;
+  let n = List.length(commits(app.st, wt.head));
+  let (wt, r) = Change.rebase_onto(app, wt, ~onto=mate_head);
+  check_int("one commit replayed", 1, List.length(r.rewritten));
+  check_hash("the change now sits on the teammate's", mate_head, wt.base);
+  check_bool("same change, still in progress", true, wt.change == change && wt.head != wt.base);
+  check_str("slug (ours)", "4", num(app.st, wt.head, "slug"));
+  check_str("pad (theirs)", "1006", num(app.st, wt.head, "pad"));
+  /* editing again amends the rebased change */
+  let wt = Change.edit(app, wt, d => Working.set_text(d, ["slug"], "deps/base/slugify 3"));
+  check_int("still one entry on top", n + 1, List.length(commits(app.st, wt.head)));
+  check_hash("on the teammate's", mate_head, Option.get(Working.first_parent(app.st, wt.head)));
+};
+
+let test_merge_into_working_tree = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["slug"], "deps/base/slugify 2"),
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
+  let wt = Change.on(app, ~id="a", ~name="a", a);
+  let (wt, m) = Change.merge_into(app, wt, b);
+  check_hash("the merge is the new base", m.result, wt.base);
+  check_bool("nothing in progress", true, wt.head == wt.base && wt.change == None);
+  check_bool("the merge is a change", true, Oplog.change_of(app.log, m.result) != None);
+  let wt = Change.edit(app, wt, d => Working.set_text(d, ["log"], "deps/liba/log 6"));
+  check_hash("the next edit sits on the merge", m.result, Option.get(Working.first_parent(app.st, wt.head)));
+  check_str("both sides and the edit", "4 1006 1006",
+    num(app.st, wt.head, "slug") ++ " " ++ num(app.st, wt.head, "pad") ++ " " ++ num(app.st, wt.head, "log"));
+};
+
+let test_graft_diff_and_labels = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let st = app.st;
+  let label = h => Option.value(Registry.label(w.reg, ~st, h), ~default="?");
+  check_str("v1", "comments@v1", label(w.v("comments", "v1")));
+  let wt = Change.new_change(app, override(w));
+  let patch = slot(st, wt.head, "deps/comments");
+  check_str("a patch", "comments@v1 + 1 patch", label(patch));
+  check_strs("the change shows a re-graft, not term edits",
+    ["⇢ deps/comments/"], show_changes(Translate.commit_diff(st, Store.L_text, wt.head)));
+  let c2 = w.v("comments", "v2");
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.shallow, c2));
+  let (wt2, _) = Change.upgrade(app, wt, ["deps", "comments"], ~onto=c2);
+  check_str("rebased patch", "comments@v2 + 1 patch", label(slot(st, wt2.head, "deps/comments")));
+  check_strs("upgrade diff", ["⇢ deps/comments/"], show_changes(Translate.commit_diff(st, Store.L_text, wt2.head)));
+  /* adding a dependency is an added slot */
+  let wt3 = Change.edit(app, Change.new_change(app, wt2), d => Working.graft(d, ["deps", "blog1"], w.v("blog", "v1")));
+  check_strs("added graft", ["+ deps/blog1/"], show_changes(Translate.commit_diff(st, Store.L_text, wt3.head)));
+};
+
 /* (g) shallow checkout */
 let test_shallow = () => {
   let w = Fixtures.world();
@@ -790,6 +880,15 @@ let () =
           Alcotest.test_case("(f) merge: re-graft fast-forwards", `Quick, test_merge_regraft_fast_forwards),
           Alcotest.test_case("(f) merge inside a dependency", `Quick, test_merge_inside_a_dependency),
           Alcotest.test_case("(g) shallow checkout", `Quick, test_shallow),
+        ],
+      ),
+      (
+        "working-tree operations",
+        [
+          Alcotest.test_case("opened grafts stay open", `Quick, test_opened_grafts_stay_open),
+          Alcotest.test_case("rebase the change in progress", `Quick, test_rebase_change_in_progress),
+          Alcotest.test_case("merge into the working tree", `Quick, test_merge_into_working_tree),
+          Alcotest.test_case("graft diff and version labels", `Quick, test_graft_diff_and_labels),
         ],
       ),
     ],

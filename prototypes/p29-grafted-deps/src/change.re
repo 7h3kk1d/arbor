@@ -14,7 +14,13 @@
  *   undo        step the current change back one version
  *   open_       unseal a graft (fetching its head if needed)
  *   upgrade     rebase a graft's local patches onto a newer version and
- *               re-graft; the patches keep their change ids */
+ *               re-graft; the patches keep their change ids
+ *   rebase_onto move this tree's line, including the change in progress,
+ *               onto another commit (jj rebases descendants the same way)
+ *   merge_into  close the change and merge another head in; the merge
+ *               commit is a change of its own and the next edit sits on it
+ *
+ * Grafts the user opened stay open whenever the draft is rebuilt. */
 
 open Working;
 
@@ -53,12 +59,16 @@ let edit = (p: Remote.party, wt: Working.t, f: draft => draft): Working.t =>
 let describe = (p: Remote.party, wt: Working.t, msg): Working.t =>
   record(p, ~why="describe", {...wt, msg}, ~before=wt.head);
 
+/* the draft for `head`, amending against `base` */
+let redraft = (p: Remote.party, wt: Working.t, ~base, ~head) =>
+  draft_of(~amend=in_change(p.log, wt), ~opened=wt.opened, ~base=Some(base), p.st, head);
+
 let new_change = (p: Remote.party, wt: Working.t): Working.t => {
   ...wt,
   base: wt.head,
   change: None,
   msg: "",
-  draft: draft_of(p.st, wt.head),
+  draft: draft_of(~opened=wt.opened, ~base=Some(wt.head), p.st, wt.head),
 };
 
 /* Start a working tree on an existing commit (a checkout). */
@@ -69,7 +79,8 @@ let on = (p: Remote.party, ~id, ~name, h: Hash.t): Working.t => {
   head: h,
   change: None,
   msg: "",
-  draft: draft_of(p.st, h),
+  draft: draft_of(~base=Some(h), p.st, h),
+  opened: [],
 };
 
 let undo = (p: Remote.party, wt: Working.t): Working.t =>
@@ -86,12 +97,11 @@ let undo = (p: Remote.party, wt: Working.t): Working.t =>
     switch (prev(wt.base, vs)) {
     | None => wt
     | Some(target) =>
-      let amend = in_change(p.log, wt);
       Oplog.append(
         p.log,
         Oplog.Rewrite({change, old_: wt.head, new_: target, commits: [], why: "undo"}),
       );
-      {...wt, head: target, draft: draft_of(~amend, p.st, target)};
+      {...wt, head: target, draft: redraft(p, wt, ~base=wt.base, ~head=target)};
     };
   };
 
@@ -103,8 +113,9 @@ let open_ = (p: Remote.party, ~from=[], wt: Working.t, path): result(Working.t, 
     ignore(Remote.fetch(~into=p, ~from, ~limits=Remote.own_code, c))
   | _ => ()
   };
-  switch (Working.open_(~amend=in_change(p.log, wt), p.st, wt.draft, path)) {
-  | Ok(draft) => Ok({...wt, draft})
+  switch (Working.open_(~amend=in_change(p.log, wt), ~opened=wt.opened, p.st, wt.draft, path)) {
+  | Ok(draft) =>
+    Ok({...wt, draft, opened: List.mem(path, wt.opened) ? wt.opened : wt.opened @ [path]})
   | Error(h) => Error(h)
   };
 };
@@ -118,6 +129,40 @@ let upgrade = (p: Remote.party, wt: Working.t, path, ~onto: Hash.t): (Working.t,
     };
   let r = Rebase.rebase(p.st, p.log, ~head=cur, ~onto);
   (edit(p, wt, d => graft(d, path, r.head)), r);
+};
+
+/* Move this tree's line onto `onto`: every commit since the common base is
+   picked across, keeping its change id, and the change in progress stays in
+   progress on top. A change that `onto` already contains drops out. */
+let rebase_onto = (p: Remote.party, wt: Working.t, ~onto: Hash.t): (Working.t, Rebase.result) => {
+  let in_progress = !Hash.equal(wt.head, wt.base);
+  let r = Rebase.rebase(p.st, p.log, ~head=wt.head, ~onto);
+  let wt =
+    if (in_progress && !List.mem(wt.head, r.dropped)) {
+      let base = Option.value(Working.first_parent(p.st, r.head), ~default=r.head);
+      {...wt, base, head: r.head, draft: redraft(p, wt, ~base, ~head=r.head)};
+    } else {
+      {
+        ...wt,
+        base: r.head,
+        head: r.head,
+        change: None,
+        msg: "",
+        draft: draft_of(~opened=wt.opened, ~base=Some(r.head), p.st, r.head),
+      };
+    };
+  (wt, r);
+};
+
+/* Close the change, then merge `other` in. The merge commit is a change of
+   its own (unless it is a fast-forward); the next edit starts on it. */
+let merge_into = (p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Merge.report) => {
+  let wt = Hash.equal(wt.head, wt.base) ? wt : new_change(p, wt);
+  let m = Merge.merge(p.st, wt.head, other);
+  if (!Hash.equal(m.result, wt.head) && !Hash.equal(m.result, other)) {
+    Oplog.append(p.log, Oplog.New({change: Oplog.fresh(p.log), head: m.result, commits: []}));
+  };
+  (new_change(p, {...wt, head: m.result}), m);
 };
 
 /* What the history shows: one entry per change, first parents only. */
