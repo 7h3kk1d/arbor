@@ -22,6 +22,25 @@ Running list. Resolved entries are struck through in place with a date.
   not that it replaced the old one. jj's operation log is a hashed, mergeable object. Would
   arbor's be per party, per working tree, or part of the namespace object (jj's View)?
 
+## Facts about events, keyed by content
+
+- **A side table keyed by a hash describes every event that produced that hash.** Labels for a
+  conflict's sides ("upstream comments@v3", "your patch") are facts about one merge. Keyed by
+  the conflict's hash, they would also describe any later merge that produced the same conflict,
+  which content addressing makes routine. jj avoids this by storing labels *in the commit*
+  (`conflict_labels`, a `jj:conflict-labels` header since 2025-10), an object that already
+  identifies an event (it carries the change id). p29's commits are convergent, so that home is
+  closed.
+  - Leaning: derive labels instead of storing them. A conflict term found at the same path in
+    one of the commit's parents is that parent's side, and the oplog names a replayed commit's
+    change. Derived from the history being viewed, a label cannot go stale or describe someone
+    else's event.
+- **Change ids have the same flaw.** The oplog maps commit hash → change. With convergence one
+  hash can belong to several changes: a patch that drops into upstream points at a hash that is
+  also just "comments v3". `change_of` returns the latest entry, which is harmless so far but
+  ambiguous in principle. Is the answer to key change membership by (operation, commit) and read
+  it relative to a history, as for labels?
+
 ## Merge
 
 - **Convergent vs ordered merges.** Chosen: convergent (decisions.md), which loses "which side

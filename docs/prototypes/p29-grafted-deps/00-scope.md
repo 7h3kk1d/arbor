@@ -82,6 +82,9 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
     and parsed back into a stored conflict on every keystroke, so sides never reorder under
     the cursor. Deleting the markers resolves it.
   - Dependents fail with the reason passed through (`render fails: conflict: …`).
+- **Squash.** ⊻ in the explorer folds the change in progress into the change below. ⊻ on a
+  dependency folds its newest patch into the one below. A fold that leaves a commit changing
+  nothing drops it (`Oplog.Drop`).
 
 ## Corpus scenario → test
 
@@ -194,8 +197,9 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
   their objects fetched first (*install*, *merge from*).
 - A conflict's sides are unlabelled (side 1, side 2): the conflict object records sums, not
   provenance, so the view cannot say which side is upstream and which is yours.
-- Resolving a conflict inside a rebased dependency adds a commit on top of the rebased patch
-  (`comments@v3 + 2 patches`), even when the result equals upstream: there is no squash yet.
+- Resolving a conflict inside a rebased dependency is a commit on top of the rebased patch
+  (`comments@v3 + 2 patches`) until it is squashed (⊻); squashing a patch that the resolution
+  undid drops it, leaving exactly `comments@v3`.
 - Rebase follows first parents only; a merge commit in the replayed line isn't supported.
 - `merge_base` is the first common ancestor found breadth-first from one side, which isn't
   well defined for criss-cross histories.

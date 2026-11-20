@@ -353,3 +353,41 @@ let checkout = (st, wt: t, h: Hash.t): t => {
   ...wt,
   draft: draft_of(~froms=false, ~base=None, st, h),
 };
+
+/* ---- folding a commit into its parent (squash) ------------------------- */
+
+/* Fold commit h into its parent: one commit with h's tree, the parent's
+   message and the parent's parents. Built like any snapshot (directories
+   matched by name against the grandparent, grafts kept), so if the result
+   changes nothing against the grandparent the builder returns the
+   grandparent itself: a fold that empties the parent drops it. None if h or
+   its parent is not a single-parent commit. */
+let fold = (st: Store.t, h: Hash.t): option(Hash.t) =>
+  switch (Store.get_causal(st, h)) {
+  | Some(Causal.Commit({parents: [p], _})) =>
+    switch (Store.get_causal(st, p)) {
+    | Some(Causal.Commit({msg, parents: [pp], _})) =>
+      let items = draft_of(~froms=false, ~base=None, st, h);
+      Some(
+        build_dir(
+          st,
+          {from: Some(pp), graft: false, items},
+          ~prev_slot=None,
+          ~msg,
+          ~path=[],
+          ref([]),
+        ),
+      );
+    | _ => None
+    }
+  | _ => None
+  };
+
+/* A single-parent commit that changes nothing against its parent is
+   dropped (repeatedly). */
+let rec drop_empty = (st: Store.t, h: Hash.t): Hash.t =>
+  switch (Store.get_causal(st, h)) {
+  | Some(Causal.Commit({value, parents: [p], _})) when head_value(st, p) == Some(value) =>
+    drop_empty(st, p)
+  | _ => h
+  };

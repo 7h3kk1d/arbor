@@ -163,7 +163,9 @@ type t =
   ; cursor : string option (* a root commit (text causal); None = latest *)
   ; against : string option
       (* the root commit the cursor's changes are measured from; None = its parent *)
-  ; focus : string list option (* a name path in the current tree *)
+  ; focus : string list option (* a name path... *)
+  ; focus_by : (string * string list) list
+      (* each tree's own focused name: every party's explorer keeps its highlight *)
   ; selected : string option (* a store hash *)
   ; hover : string option (* a store hash, in the graph *)
   ; expanded : String.Set.t
@@ -205,6 +207,8 @@ type action =
   | Switch of string
   | New_name of string
   | Undo
+  | Squash (* fold the change in progress into the change below *)
+  | Squash_graft of string list (* fold a dependency's newest patch into the one below *)
   | Open_graft of string list
   | Upgrade of string list (* re-graft onto the registry's latest, carrying local patches *)
   | Graft_pkg of string * string (* package, version: into the current tree at deps/<package> *)
@@ -331,6 +335,7 @@ let initial =
   ; cursor = None
   ; against = None
   ; focus = Some [ "viaBlog" ]
+  ; focus_by = [ "app", [ "viaBlog" ]; "mate", [ "pad" ] ]
   ; selected = None
   ; hover = None
   ; expanded = String.Set.empty
@@ -492,7 +497,7 @@ let switch_tree m id =
 let on_focus m = function
   | Some (Term (tid, p)) ->
     let m = switch_tree m tid in
-    { m with focus = Some p }
+    { m with focus = Some p; focus_by = List.Assoc.add m.focus_by tid p ~equal:String.equal }
   | _ -> m
 ;;
 
@@ -752,10 +757,12 @@ let rec apply_action m a =
        else (
          let m = edit_draft m (fun d -> Working.rename_at d p s) in
          let m = rename_tabs m m.current p (dir @ [ s ]) in
-         let focus =
-           Option.map m.focus ~f:(fun f -> if prefix_of p f then dir @ [ s ] @ List.drop f (List.length p) else f)
+         let follow f = if prefix_of p f then dir @ [ s ] @ List.drop f (List.length p) else f in
+         let focus = Option.map m.focus ~f:follow in
+         let focus_by =
+           List.map m.focus_by ~f:(fun (t, f) -> t, if String.equal t m.current then follow f else f)
          in
-         { m with renaming = None; note = ""; cursor = None; focus }))
+         { m with renaming = None; note = ""; cursor = None; focus; focus_by }))
   | Msg s ->
     (* the message is the change's description: describing is an edit too *)
     { (with_wt m (fun p w -> Change.describe p w s)) with msg = s }
@@ -768,6 +775,20 @@ let rec apply_action m a =
       let w = if String.is_empty w.msg then Change.describe (current_p m) w "edit" else w in
       { (replace m (Change.new_change (current_p m) w)) with msg = ""; note = ""; cursor = None })
   | Undo -> { (with_wt m Change.undo) with cursor = None }
+  | Squash ->
+    (match Change.squash (current_p m) (current m) with
+     | Ok w -> { (replace m w) with note = "squashed into the change below"; cursor = None; msg = "" }
+     | Error e -> { m with note = e })
+  | Squash_graft path ->
+    (match Change.squash_graft (current_p m) (current m) path with
+     | Ok w ->
+       let label =
+         Option.value
+           (Option.bind (Translate.descend (st ()) w.head path) ~f:(fun h -> Registry.label registry ~st:(st ()) h))
+           ~default:"?"
+       in
+       { (replace m w) with note = path_key path ^ ": squashed; now " ^ label; cursor = None }
+     | Error e -> { m with note = e })
   | Checkout (p, h) ->
     let note =
       sprintf "checked out #%s into %s" (String.prefix h 6)
@@ -1160,7 +1181,7 @@ let failure_msg h =
 let term_at_level level root p = Translate.term_at (st ()) (Translate.at (st ()) level root) p
 
 let focused m p =
-  match m.focus with
+  match List.Assoc.find m.focus_by m.current ~equal:String.equal with
   | Some f -> List.equal String.equal f p
   | None -> false
 ;;

@@ -133,6 +133,8 @@ let scm ~inject (m : Model.t) (c : Editor.ctx) =
             ()
         ; button ~c:"btn primary" ~disabled:(not dirty) ~title:"close this change and start the next (⌘↵)" "New change"
             (fun () -> inject Model.Commit)
+        ; button ~c:"btn" ~disabled:(not dirty) ~title:"squash: fold this change into the change below" "⊻" (fun () ->
+            inject Model.Squash)
         ; button ~c:"btn" ~disabled:(not dirty) ~title:"undo the last edit in this change" "↶" (fun () -> inject Model.Undo)
         ; button ~c:"btn" ~disabled:(not dirty) ~title:"abandon this change: back to its base" "✕" (fun () ->
             inject Model.Discard)
@@ -195,6 +197,7 @@ let graft_actions ~inject p =
   in
   [ act "◳" "open: fetch its own code and show it here (its dependencies stay sealed)" (Model.Open_graft p)
   ; act "⇡" "upgrade to the registry's latest, carrying any local patches" (Model.Upgrade p)
+  ; act "⊻" "squash its newest patch into the one below (a patch that ends up changing nothing drops out)" (Model.Squash_graft p)
   ]
 ;;
 

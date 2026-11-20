@@ -110,7 +110,7 @@ An app pulls libraries from a registry into its own tree, like a monorepo, while
 - `Remote`: one store per party; `fetch ~limits` (history depth, enter grafts or not) copies only text-level objects, verified against their hashes. A missing object is a stub. A name whose path crosses a stub is `unavailable`, never filled from an outer scope (no dependency confusion). `Pipeline.run` does not memoise a translation that saw a missing object.
 - `Change.rebase_onto` / `merge_into` move or merge the working tree; opened grafts stay open across changes; diffs show `⇢` for a changed graft; `Registry.label` gives `comments@v1 + 1 patch`.
 - `Registry`: one causal per package (its versions); an index of `pkg/version` graft tags; `unlist` edits only the index. `Query`: `paths_to`, `users`, `registry_reaching`. `Fixtures`: the Notion corpus's Base/Blog/Stats/Search/Comments/LibA/App world.
-- 43 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
+- 45 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
 
 See `docs/prototypes/p29-grafted-deps/00-scope.md`.
 

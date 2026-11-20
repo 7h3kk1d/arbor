@@ -798,6 +798,55 @@ let test_graft_diff_and_labels = () => {
   check_strs("added graft", ["+ deps/blog1/"], show_changes(Translate.commit_diff(st, Store.L_text, wt3.head)));
 };
 
+let test_squash = () => {
+  let p = Remote.party("p");
+  let wt = Change.edit(p, {...Working.create(p.st, ~id="w", ~name="w"), msg: "first"}, _ => s1);
+  let wt = Change.edit(p, Change.describe(p, Change.new_change(p, wt), "step two"), d => Working.set_text(d, ["lib", "step"], "2"));
+  let below = Option.get(wt.change);
+  let wt = Change.edit(p, Change.new_change(p, wt), d => Working.set_text(d, ["main"], "lib/step"));
+  let n = List.length(commits(p.st, wt.head));
+  let wt = Result.get_ok(Change.squash(p, wt));
+  check_int("one entry fewer", n - 1, List.length(commits(p.st, wt.head)));
+  let (_, _, msg) = List.nth(commits(p.st, wt.head), n - 2);
+  check_str("the change below keeps its message", "step two", msg);
+  check_str("with both edits", "2", value(p.st, wt.head, "main"));
+  check_bool("the change below was rewritten", true, Oplog.change_of(p.log, wt.head) == Some(below));
+  check_int("lib still one commit per change", 2, List.length(Translate.history_at(p.st, Store.L_text, wt.head, ["lib"])));
+  /* squashing an edit that undoes the change below drops it */
+  let wt = Change.edit(p, wt, d => Working.set_text(Working.set_text(d, ["lib", "step"], "1"), ["main"], "lib/twice lib/double 3"));
+  let wt = Result.get_ok(Change.squash(p, wt));
+  check_int("both gone", n - 2, List.length(commits(p.st, wt.head)));
+  check_bool("recorded as dropped", true, Oplog.dropped(p.log, below) == Some(wt.head));
+};
+
+/* the UI case: a patch carried onto v3 conflicts, the resolution takes
+   upstream's side in a later change, and squashing drops both */
+let test_squash_resolved_patch_drops_out = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let path = ["deps", "comments"];
+  let wt = Result.get_ok(Change.open_(app, ~from=[w.reg.party], Change.new_change(app, w.app_wt), path));
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], "\\x. deps/base/escapeHtml x + deps/base/parseTimestamp x + 1000"));
+  let patch = slot(app.st, wt.head, "deps/comments");
+  let change = Oplog.change_of(app.log, patch);
+  let wt = Change.new_change(app, wt);
+  let c3 = w.v("comments", "v3");
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.full, c3));
+  let (wt, r) = Change.upgrade(app, wt, path, ~onto=c3);
+  check_strs("conflict", ["render"], r.conflicts);
+  /* resolve by taking upstream's text, in this (later) change */
+  let up = term(app.st, c3, "render");
+  let up_text = switch (Store.get(app.st, up)) { | Some(Store.Text(s)) => s | _ => "" };
+  let wt = Result.get_ok(Change.open_(app, wt, path));
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], up_text));
+  let label = h => Option.value(Registry.label(w.reg, ~st=app.st, h), ~default="?");
+  check_str("two commits on v3", "comments@v3 + 2 patches", label(slot(app.st, wt.head, "deps/comments")));
+  let wt = Result.get_ok(Change.squash_graft(app, wt, path));
+  check_hash("the slot is exactly v3", c3, slot(app.st, wt.head, "deps/comments"));
+  check_bool("the patch's change dropped into v3", true, Oplog.dropped(app.log, Option.get(change)) == Some(c3));
+  check_str("value", "263", num(app.st, wt.head, "cmt"));
+};
+
 /* (g) shallow checkout */
 let test_shallow = () => {
   let w = Fixtures.world();
@@ -889,6 +938,8 @@ let () =
           Alcotest.test_case("rebase the change in progress", `Quick, test_rebase_change_in_progress),
           Alcotest.test_case("merge into the working tree", `Quick, test_merge_into_working_tree),
           Alcotest.test_case("graft diff and version labels", `Quick, test_graft_diff_and_labels),
+          Alcotest.test_case("squash into the change below", `Quick, test_squash),
+          Alcotest.test_case("squash drops a resolved patch", `Quick, test_squash_resolved_patch_drops_out),
         ],
       ),
     ],

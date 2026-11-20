@@ -171,3 +171,65 @@ let log_view = (p: Remote.party, wt: Working.t): list((Hash.t, string, option(st
     ((h, _, msg)) => (h, msg, Oplog.change_of(p.log, h)),
     Translate.history(p.st, wt.head),
   );
+
+/* jj's squash: fold the change in progress into the change below it. The
+   change below keeps its id and message and is rewritten (or, if the fold
+   leaves it changing nothing, dropped); the current change is gone and the
+   next edit starts another. */
+let squash = (p: Remote.party, wt: Working.t): result(Working.t, string) =>
+  if (Hash.equal(wt.head, wt.base)) {
+    Error("nothing in this change to squash");
+  } else {
+    switch (Working.fold(p.st, wt.head)) {
+    | None => Error("the change below is a merge or the root: nothing to squash into")
+    | Some(r) =>
+      let below = Oplog.change_of(p.log, wt.base);
+      let dropped = Some(r) == Working.first_parent(p.st, wt.base);
+      Option.iter(
+        change =>
+          Oplog.append(
+            p.log,
+            dropped
+              ? Oplog.Drop({change, old_: wt.base, into: r})
+              : Oplog.Rewrite({change, old_: wt.base, new_: r, commits: [], why: "squash"}),
+          ),
+        below,
+      );
+      Option.iter(
+        change => Oplog.append(p.log, Oplog.Drop({change, old_: wt.head, into: r})),
+        wt.change,
+      );
+      Ok(new_change(p, {...wt, head: r}));
+    };
+  };
+
+/* Squash inside a dependency: fold the graft's newest patch into the patch
+   below it. If together they change nothing against the version under them
+   (a patch that a resolution undid), both drop out and the slot is that
+   version exactly. The re-graft is an edit of the current change. */
+let squash_graft = (p: Remote.party, wt: Working.t, path): result(Working.t, string) =>
+  switch (Translate.descend(p.st, wt.head, path)) {
+  | None => Error("no graft at " ++ String.concat("/", path))
+  | Some(h) =>
+    switch (Working.fold(p.st, h)) {
+    | None => Error("nothing below to squash into (the newest commit sits on the pinned version)")
+    | Some(r) =>
+      let r = Working.drop_empty(p.st, r);
+      let below = Working.first_parent(p.st, h);
+      Option.iter(
+        b =>
+          Option.iter(
+            change =>
+              Oplog.append(
+                p.log,
+                Some(r) == Working.first_parent(p.st, b)
+                  ? Oplog.Drop({change, old_: b, into: r})
+                  : Oplog.Rewrite({change, old_: b, new_: r, commits: [], why: "squash"}),
+              ),
+            Oplog.change_of(p.log, b),
+          ),
+        below,
+      );
+      Ok(edit(p, wt, d => Working.graft(d, path, r)));
+    }
+  };

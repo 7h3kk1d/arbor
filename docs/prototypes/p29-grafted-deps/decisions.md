@@ -122,6 +122,20 @@ oplog as a version of the change.
 
 ---
 
+### 2026-11-20 — Squash, and drop if empty
+
+**Decision.** `Working.fold` folds a commit into its parent: the child's tree, the parent's
+message and parents. It is built like any snapshot, so a result equal to the grandparent *is* the
+grandparent, and the parent drops out. `Change.squash` folds the change in progress into the
+change below. `Change.squash_graft` folds a dependency's newest patch into the one below. Both
+record `Rewrite` or `Drop` in the oplog.
+
+**Why.** Resolving a conflict in a rebased patch happens in a later change, so it stacks: the
+result was `comments@v3 + 2 patches` whose content equalled v3. That is jj's `squash` and
+`--skip-emptied`.
+
+---
+
 ### 2026-11-20 — A name crossing a missing slot is unavailable, not free
 
 **Decision.** In `link_terms`, a qualified name whose path crosses a slot this store does not
