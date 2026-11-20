@@ -244,7 +244,8 @@ let link = (st: Store.t, ctx: Context.t, nh: Hash.t): (step, link_info) => {
   let free =
     switch (Store.get(st, nh)) {
     | Some(Store.Named(n))
-    | Some(Store.Resolved(n)) => Named.free_names(n)
+    | Some(Store.Resolved(n))
+    | Some(Store.Absolute(n)) => Named.free_names(n)
     | _ => []
     };
   let direct = Context.restrict(ctx, free);
@@ -258,7 +259,8 @@ let link = (st: Store.t, ctx: Context.t, nh: Hash.t): (step, link_info) => {
     run(st, ~proc="link", ~input=nh, ~key=info.reduced, ~ctx=info, () =>
       switch (Store.get(st, nh)) {
       | Some(Store.Named(n))
-      | Some(Store.Resolved(n)) =>
+      | Some(Store.Resolved(n))
+      | Some(Store.Absolute(n)) =>
         /* link against the reduced context: the result must not be able to
            depend on anything outside the memo key */
         switch (link_named(st, reduced, n)) {

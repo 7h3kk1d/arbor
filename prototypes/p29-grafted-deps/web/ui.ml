@@ -101,17 +101,20 @@ let chip ~inject ?(label = "") h =
     [ text ((if failed then "⚠ " else "") ^ label ^ "#" ^ short h) ]
 ;;
 
-(* The level picker: the pipeline in order, one stop per level. *)
+(* The level picker: the main line in order, then the branch off resolved
+   (absolute), set apart so it does not read as a step towards linked. *)
 let level_picker ~inject (m : Model.t) =
   div
     "pipe"
     (List.concat_mapi level_names ~f:(fun i n ->
-       (if i = 0 then [] else [ span "pipearrow" "›" ])
+       let branch = Model.is_branch i in
+       (if i = 0 then [] else if branch then [ span "pipebranch" "  ┊ from resolved:" ] else [ span "pipearrow" "›" ])
        @ [ Vdom.Node.button
              ~attrs:
-               [ cls ("pipeb " ^ Model.level_cls i ^ if i = m.level then " on" else "")
-               ; Vdom.Attr.on_click (fun _ -> inject (Model.Level i))
-               ]
+               ([ cls ("pipeb " ^ Model.level_cls i ^ (if i = m.level then " on" else "") ^ if branch then " branch" else "")
+                ; Vdom.Attr.on_click (fun _ -> inject (Model.Level i))
+                ]
+                @ if branch then [ Vdom.Attr.title Model.branch_title ] else [])
              [ text n ]
          ]))
 ;;

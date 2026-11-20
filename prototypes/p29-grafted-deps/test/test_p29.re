@@ -1002,6 +1002,109 @@ let test_labels_for_a_rebased_patch = () => {
   check_strs("base", ["base: what " ++ change ++ " “comments: bigger” was made on"], removes);
 };
 
+/* ---- property: linking commutes with absolutizing ---------------------
+
+   Linking runs per package on package-rooted paths and never reads the
+   absolute level. For random trees, every term linked that way must equal
+   what an independent linker over the app's one absolute namespace makes of
+   its absolute form (Translate.link_absolute). Names are drawn from a pool
+   that resolves downward, upward, into grafts (including a second graft
+   site), and nowhere; cycles may occur. Failures must fail on both sides
+   (their messages name paths, which differ by design). */
+
+module G = QCheck.Gen;
+
+let pool = [
+  "a", "b", "c", "x/a", "x/b", "x/y/c", "y/c",
+  "deps/p/a", "deps/p/x/b", "deps/q/a", "deps/q/x/y/c", "nope",
+];
+
+let gen_body =
+  G.(
+    pair(int_range(0, 9), list_size(int_range(0, 3), oneof_list(pool)))
+    >|= (((n, refs)) => String.concat(" + ", [string_of_int(n), ...refs]))
+  );
+
+/* for each directory, a few of a, b, c with bodies */
+let gen_tree =
+  G.(
+    flatten_list(
+      List.map(
+        d => list_size(int_range(0, 3), pair(oneof_list(["a", "b", "c"]), gen_body)) >|= (es => (d, es)),
+        ["", "x", "x/y", "y"],
+      ),
+    )
+  );
+
+let draft_of_tree = t =>
+  List.fold_left(
+    (d, (dir, es)) => {
+      let segs = dir == "" ? [] : String.split_on_char('/', dir);
+      List.fold_left((d, (n, body)) => Working.set_text(d, segs @ [n], body), d, es);
+    },
+    [],
+    t,
+  );
+
+let show_tree = t =>
+  String.concat(
+    "; ",
+    List.map(((d, es)) => d ++ ":{" ++ String.concat(", ", List.map(((n, b)) => n ++ "=" ++ b, es)) ++ "}", t),
+  );
+
+let arb_world =
+  QCheck.make(
+    ~print=((a, p, q, twice)) =>
+      "app " ++ show_tree(a) ++ "\npkg p " ++ show_tree(p) ++ "\npkg q " ++ show_tree(q)
+      ++ (twice ? "\np grafted twice" : ""),
+    G.(quad(gen_tree, gen_tree, gen_tree, bool)),
+  );
+
+let linking_commutes = ((app_t, p_t, q_t, twice)) => {
+  let st = Store.create();
+  let pkg = (id, t) =>
+    Working.commit(st, {...Working.create(st, ~id, ~name=id), draft: draft_of_tree(t)}, "v1").head;
+  let p = pkg("p", p_t);
+  let q = pkg("q", q_t);
+  let d =
+    draft_of_tree(app_t)
+    |> (d => Working.graft(d, ["deps", "p"], p))
+    |> (d => Working.graft(d, ["deps", "q"], q))
+    |> (d => twice ? Working.graft(d, ["x", "deps", "p"], p) : d);
+  let root = Working.commit(st, {...Working.create(st, ~id="app", ~name="app"), draft: d}, "app").head;
+  let linked = Translate.at(st, Store.L_linked, root);
+  let via_absolute = Translate.link_absolute(st, Translate.at(st, Store.L_absolute, root));
+  List.for_all(
+    ((path, h)) =>
+      switch (via_absolute("/" ++ String.concat("/", path))) {
+      | Some(h') => h == h' || Store.is_failure(st, h) && Store.is_failure(st, h')
+      | None => false
+      },
+    Translate.flatten(st, linked),
+  );
+};
+
+/* the generator is not vacuous: app terms refer into grafts */
+let test_generator_reaches_grafts = () => {
+  let rand = Random.State.make([|29|]);
+  let into_graft = ref(0);
+  for (_ in 1 to 50) {
+    let app = G.generate1(~rand, gen_tree);
+    List.iter(
+      ((_, es)) =>
+        List.iter(
+          ((_, body)) =>
+            if (List.exists(r => String.starts_with(~prefix="deps/", r), String.split_on_char(' ', body))) {
+              incr(into_graft);
+            },
+          es,
+        ),
+      app,
+    );
+  };
+  check_bool("app terms refer into a graft", true, into_graft^ > 20);
+};
+
 /* (g) shallow checkout */
 let test_shallow = () => {
   let w = Fixtures.world();
@@ -1086,6 +1189,15 @@ let () =
           Alcotest.test_case("(f) merge: re-graft fast-forwards", `Quick, test_merge_regraft_fast_forwards),
           Alcotest.test_case("(f) merge inside a dependency", `Quick, test_merge_inside_a_dependency),
           Alcotest.test_case("(g) shallow checkout", `Quick, test_shallow),
+        ],
+      ),
+      (
+        "properties",
+        [
+          QCheck_alcotest.to_alcotest(
+            QCheck.Test.make(~count=300, ~name="linking commutes with absolutizing", arb_world, linking_commutes),
+          ),
+          Alcotest.test_case("the generator reaches grafts", `Quick, test_generator_reaches_grafts),
         ],
       ),
       (

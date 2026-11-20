@@ -119,7 +119,10 @@ let conflict_view ~inject (m : Model.t) ~(c : ctx) ~editable ~wname p (cf : Stor
            | `Agrees -> "off", " ✓", "the sides agree here: resolved at this level"
          in
          Vdom.Node.span
-           ~attrs:[ cls ("cfl " ^ k ^ " " ^ Model.level_cls i); Vdom.Attr.title title ]
+           ~attrs:
+             [ cls ("cfl " ^ k ^ " " ^ Model.level_cls i ^ if Model.is_branch i then " branch" else "")
+             ; Vdom.Attr.title (if Model.is_branch i then title ^ " (" ^ Model.branch_title ^ ")" else title)
+             ]
            [ text (List.nth_exn Model.level_names i ^ sym) ]))
   in
   let key = Model.marker_key m p in

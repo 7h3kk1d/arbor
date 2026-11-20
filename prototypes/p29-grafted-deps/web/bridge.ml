@@ -201,7 +201,7 @@ let decode (detail : js) =
       (* a term starts as the source text you edit; views at the value *)
       let is_term = String.equal (str p.%{"kind"}) "p29/term" in
       let default_at : Model.at = if is_term then Working else Follow in
-      let default_level = if is_term then 0 else Model.level_count - 1 in
+      let default_level = if is_term then 0 else Model.value_index in
       let ctx = resolve ~node ~own:d ~default_at ~default_level (to_list p.%{"ancestors"}) in
       let tab : Model.tab option =
         match str p.%{"kind"} with

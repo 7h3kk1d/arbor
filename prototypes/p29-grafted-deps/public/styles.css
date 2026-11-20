@@ -767,3 +767,7 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 :root { --lres: #9fd6c2; --labs: #7fc3e0; }
 .lv-resolved, .chip.lv-resolved { color: var(--lres); }
 .lv-absolute, .chip.lv-absolute { color: var(--labs); }
+
+/* absolute is a branch off resolved, not a step towards linked */
+.pipebranch { color: var(--dimmer); margin: 0 4px; }
+.pipeb.branch, .cfl.branch { border-style: dashed; }

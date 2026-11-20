@@ -617,6 +617,54 @@ and link_pkg = (st, h: Hash.t): Hash.t =>
   | _ => h
   };
 
+/* ---- a second linker, over the app's one absolute namespace -------------
+
+   Linking runs per package, on package-rooted paths, and never reads the
+   absolute level. That is sound only if linking commutes with absolutizing:
+   prefixing a package's paths must not change what any of them binds to.
+   This linker checks it from the other side: it knows nothing of packages
+   or prefixes, only the app's absolute namespace (`root` is the app's
+   snapshot at the absolute level), and links an app-rooted path by looking
+   every name up in that one table. The tests compare it with `at(linked)`. */
+let link_absolute = (st: Store.t, root: Hash.t): (string => option(Hash.t)) => {
+  let done_: Hashtbl.t(string, Hash.t) = Hashtbl.create(32);
+  let env = {root, over: []};
+  let rec go = (stack, path) =>
+    switch (Hashtbl.find_opt(done_, path)) {
+    | Some(h) => Some(h)
+    | None =>
+      switch (lookup(st, env, List.tl(String.split_on_char('/', path)))) {
+      | F_term(ah) =>
+        if (List.mem(path, stack)) {
+          raise(Cycle(List.rev([path, ...stack])));
+        };
+        let out =
+          switch (Store.get(st, ah)) {
+          | Some(Store.Absolute(n)) =>
+            let ctx =
+              Context.of_list(
+                List.filter_map(
+                  x =>
+                    is_abs(x)
+                      ? Option.map(h => (x, Context.Term(h)), go([path, ...stack], x)) : None,
+                  Named.free_names(n),
+                ),
+              );
+            fst(Pipeline.link(st, ctx, ah)).output;
+          | _ => ah /* a failure or a conflict: not linked */
+          };
+        Hashtbl.replace(done_, path, out);
+        Some(out);
+      | _ => None
+      }
+    };
+  path =>
+    switch (go([], path)) {
+    | r => r
+    | exception (Cycle(_)) => Some(Pipeline.fail(st, Store.L_linked, "cyclic"))
+    };
+};
+
 /* ---- whole stacks ----------------------------------------------------- */
 
 /* The image of a text namespace or causal at `level`. */
@@ -633,17 +681,35 @@ let rec at = (st: Store.t, level: level, h: Hash.t): Hash.t =>
   | _ => h
   };
 
-/* the levels a namespace or causal can be read at, in pipeline order */
+/* The levels a namespace or causal can be read at: the main line in order
+   (each built from the one before), then absolute, a branch off resolved
+   that nothing is built from. Not a linear pass: see `derived_from`. */
 let levels = [
   Store.L_text,
   Store.L_cst,
   Store.L_stree,
   Store.L_named,
   Store.L_resolved,
-  Store.L_absolute,
   Store.L_linked,
   Store.L_value,
+  Store.L_absolute,
 ];
+
+/* the level each level is translated from */
+let derived_from =
+  fun
+  | Store.L_cst => Some(Store.L_text)
+  | Store.L_stree => Some(Store.L_cst)
+  | Store.L_named => Some(Store.L_stree)
+  | Store.L_resolved => Some(Store.L_named)
+  | Store.L_linked => Some(Store.L_resolved)
+  | Store.L_value => Some(Store.L_linked)
+  | Store.L_absolute => Some(Store.L_resolved)
+  | Store.L_erased => Some(Store.L_named)
+  | _ => None;
+
+/* a level off the main line: a view, not a step */
+let is_branch = l => l == Store.L_absolute;
 
 /* ---- walking history -------------------------------------------------- */
 

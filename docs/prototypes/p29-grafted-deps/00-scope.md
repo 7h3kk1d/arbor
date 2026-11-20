@@ -37,6 +37,9 @@ p26's nested shape, in which every directory has its own causal, with these addi
   - *Linked* is computed from resolved, once per package: prefixing doesn't change what a path
     binds to, so a package is linked once and shared wherever it is grafted.
   - Short names are what you type and read. The absolute level is what a name means.
+  - The levels form a graph, not a line (`Translate.derived_from`): absolute and erased are
+    branches, and nothing is built from absolute. The level picker shows the main line, then
+    `┊ from resolved: ↳ absolute`.
 - **A registry party** holds one causal per package: the version chain, with one change per
   version. Its index is a tree of tags: `base/v2` is a graft slot.
 - **A store per party, and fetch by hash with limits.**
@@ -234,6 +237,15 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
     finds the root's `deps/`), while a grafted package is one object at every level but absolute.
     p26's fill-by-user is subsumed for your own code: what p26 left open for a user to fill
     (`lib/scale`'s `factor`) is now found upward.
+
+14. **Linking commutes with absolutizing, checked by a property.** Linking per package never
+    reads the absolute level, which is sound only if prefixing a package's paths can't change
+    what they bind to. `Translate.link_absolute` is an independent second linker that knows
+    nothing of packages or prefixes, only the app's one absolute namespace. A qcheck property
+    (300 random worlds: two packages, one sometimes grafted twice; names that resolve downward,
+    upward, into grafts and nowhere; cycles allowed) checks that it agrees with `at(linked)` on
+    every term, with failures required to fail on both sides. Dropping the graft prefix in
+    `absolutize` makes the property fail, so it is not vacuous.
 
 ## Limits
 

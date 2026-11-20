@@ -111,7 +111,7 @@ An app pulls libraries from a registry into its own tree, like a monorepo, while
 - `Change.rebase_onto` / `merge_into` move or merge the working tree; opened grafts stay open across changes; diffs show `⇢` for a changed graft; `Registry.label` gives `comments@v1 + 1 patch`.
 - Scope: `text → cst → syntax tree → named → resolved → absolute → linked → value`. Resolved: names looked up from the term's directory upward to its package root (a graft, or the app), rewritten to package-rooted paths. Absolute: the same paths rooted at the app, by prefixing with the graft path. Linked from resolved, once per package. Packages are closed.
 - `Registry`: one causal per package (its versions); an index of `pkg/version` graft tags; `unlist` edits only the index. `Query`: `paths_to`, `users`, `registry_reaching`. `Fixtures`: the Notion corpus's Base/Blog/Stats/Search/Comments/LibA/App world.
-- 53 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
+- 55 alcotest/qcheck cases (including a property: linking per package agrees with an independent linker over the app's absolute namespace) (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
 
 See `docs/prototypes/p29-grafted-deps/00-scope.md`.
 

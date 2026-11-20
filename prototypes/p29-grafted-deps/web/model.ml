@@ -290,13 +290,23 @@ let level_names = List.map levels ~f:(function
   | Store.L_stree -> "syntax tree"
   | Store.L_named -> "named"
   | Store.L_resolved -> "resolved"
-  | Store.L_absolute -> "absolute"
+  | Store.L_absolute -> "↳ absolute"
   | Store.L_linked -> "linked"
   | Store.L_value -> "value"
   | l -> Store.level_name l)
 ;;
 
 let level_count = List.length levels
+
+(* views open at the value, the end of the main line (absolute is a branch
+   after it, not a further step) *)
+let value_index = Option.value_map (List.findi levels ~f:(fun _ l -> Poly.equal l Store.L_value)) ~default:0 ~f:fst
+let is_branch i = Translate.is_branch (List.nth_exn levels i)
+
+let branch_title =
+  "absolute: the resolved paths rooted at the app (per graft site). A branch off resolved: \
+   linking is built from resolved, not from this"
+;;
 let all_level_indices = List.range 0 level_count
 
 let level_index l =
@@ -330,7 +340,7 @@ let initial =
   ; owner = [ "app", "app"; "mate", "mate" ]
   ; current = List.hd_exn ids
   ; path = []
-  ; level = level_count - 1
+  ; level = value_index
   ; placements = []
   ; regions = []
   ; outbox = []
@@ -357,7 +367,7 @@ let initial =
   ; g_trees = [ List.hd_exn ids ]
   ; g_history = false
   ; g_translations = true
-  ; g_levels = [ 0; 3; 4; 5 ] (* text, named, linked, value *)
+  ; g_levels = [ 0; 3; 5; 6 ] (* text, named, linked, value *)
   ; cmp = List.nth_exn ids 0, List.nth_exn ids 1
   ; compare_base = None
   ; lens_open = None
