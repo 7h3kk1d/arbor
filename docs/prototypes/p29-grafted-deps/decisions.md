@@ -136,6 +136,23 @@ result was `comments@v3 + 2 patches` whose content equalled v3. That is jj's `sq
 
 ---
 
+### 2026-11-20 — Change ids go in the commit (reverses "change ids live in a private oplog")
+
+**Decision.** `Causal.Commit({value, msg, change, parents})` hashes the change id. Every commit a
+snapshot makes, nested ones included, carries the change's id. Pick and fold keep the id of the
+commit they rewrite. A merge commit's id is `merge(<sorted parent ids>)`. `""` is anonymous. The
+oplog keeps the evolution only (`New`, `Rewrite`, `Drop`, undo). Membership is
+`Store.change_of`, read off the commit.
+
+**Why.** A side table keyed by a hash describes every event that produced the hash, and
+convergent content makes such collisions routine (user, 2026-11-20). The change id identifies
+an event, so it belongs in the object.
+
+**Consequence.** Identical changes made independently no longer deduplicate. A replay of the
+same commit, and a merge of the same pair, still do. Change ids travel with fetches.
+
+---
+
 ### 2026-11-20 — A name crossing a missing slot is unavailable, not free
 
 **Decision.** In `link_terms`, a qualified name whose path crosses a slot this store does not

@@ -46,6 +46,9 @@ type t = {
 
 let create = party => {party, ops: [], next: 1};
 
+/* the id `fresh` would return, without taking it */
+let peek = (log: t): string => log.party ++ "-" ++ string_of_int(log.next);
+
 let fresh = (log: t): string => {
   let id = log.party ++ "-" ++ string_of_int(log.next);
   log.next = log.next + 1;

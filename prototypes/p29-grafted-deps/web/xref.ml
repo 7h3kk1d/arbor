@@ -155,11 +155,12 @@ and body ~inject m ~at h =
   | Some o ->
     (match o with
      | Store.Causal (_, Causal.Init) -> div "rbody" [ span "dim" "Init: no commits" ]
-     | Store.Causal (_, Causal.Commit { value; msg; parents }) ->
+     | Store.Causal (_, Causal.Commit { value; msg; change; parents }) ->
        let label = Model.version_label h in
        div
          "rbody"
          ([ row "msg" (span "rmsg" msg) ]
+          @ (if String.is_empty change then [] else [ row "change" (span "chid" change) ])
           @ (match label with
              | Some l -> [ row "version" (span "rmsg" l) ]
              | None -> [])

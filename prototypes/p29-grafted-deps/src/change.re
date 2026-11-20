@@ -24,23 +24,24 @@
 
 open Working;
 
-let in_change = (log, wt: Working.t) =>
+/* a commit is part of the change in progress if it says so */
+let in_change = (st, wt: Working.t) =>
   switch (wt.change) {
   | None => (_ => false)
-  | Some(c) =>
-    let cs = Oplog.commits_of(log, c);
-    h => List.exists(Hash.equal(h), cs);
+  | Some(c) => (h => Store.change_of(st, h) == Some(c))
   };
 
 /* Snapshot `wt` (whose draft or message changed) and log it. */
 let record = (p: Remote.party, ~why, wt: Working.t, ~before: Hash.t): Working.t => {
-  let (h, created) = Working.snapshot(p.st, wt);
+  /* the snapshot carries the change's id; a first edit takes the next one */
+  let (h, created) =
+    Working.snapshot(p.st, {...wt, change: Some(Option.value(wt.change, ~default=Oplog.peek(p.log)))});
   if (Hash.equal(h, before)) {
     {...wt, head: h};
   } else {
     switch (wt.change) {
     | None =>
-      let change = Oplog.fresh(p.log);
+      let change = Oplog.fresh(p.log); /* = the id the snapshot carries */
       Oplog.append(p.log, Oplog.New({change, head: h, commits: created}));
       {...wt, head: h, change: Some(change)};
     | Some(change) =>
@@ -61,7 +62,7 @@ let describe = (p: Remote.party, wt: Working.t, msg): Working.t =>
 
 /* the draft for `head`, amending against `base` */
 let redraft = (p: Remote.party, wt: Working.t, ~base, ~head) =>
-  draft_of(~amend=in_change(p.log, wt), ~opened=wt.opened, ~base=Some(base), p.st, head);
+  draft_of(~amend=in_change(p.st, wt), ~opened=wt.opened, ~base=Some(base), p.st, head);
 
 let new_change = (p: Remote.party, wt: Working.t): Working.t => {
   ...wt,
@@ -113,7 +114,7 @@ let open_ = (p: Remote.party, ~from=[], wt: Working.t, path): result(Working.t, 
     ignore(Remote.fetch(~into=p, ~from, ~limits=Remote.own_code, c))
   | _ => ()
   };
-  switch (Working.open_(~amend=in_change(p.log, wt), ~opened=wt.opened, p.st, wt.draft, path)) {
+  switch (Working.open_(~amend=in_change(p.st, wt), ~opened=wt.opened, p.st, wt.draft, path)) {
   | Ok(draft) =>
     Ok({...wt, draft, opened: List.mem(path, wt.opened) ? wt.opened : wt.opened @ [path]})
   | Error(h) => Error(h)
@@ -160,7 +161,10 @@ let merge_into = (p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Me
   let wt = Hash.equal(wt.head, wt.base) ? wt : new_change(p, wt);
   let m = Merge.merge(p.st, wt.head, other);
   if (!Hash.equal(m.result, wt.head) && !Hash.equal(m.result, other)) {
-    Oplog.append(p.log, Oplog.New({change: Oplog.fresh(p.log), head: m.result, commits: []}));
+    Option.iter(
+      change => Oplog.append(p.log, Oplog.New({change, head: m.result, commits: []})),
+      Store.change_of(p.st, m.result),
+    );
   };
   (new_change(p, {...wt, head: m.result}), m);
 };
@@ -168,7 +172,7 @@ let merge_into = (p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Me
 /* What the history shows: one entry per change, first parents only. */
 let log_view = (p: Remote.party, wt: Working.t): list((Hash.t, string, option(string))) =>
   List.rev_map(
-    ((h, _, msg)) => (h, msg, Oplog.change_of(p.log, h)),
+    ((h, _, msg)) => (h, msg, Store.change_of(p.st, h)),
     Translate.history(p.st, wt.head),
   );
 
@@ -183,7 +187,7 @@ let squash = (p: Remote.party, wt: Working.t): result(Working.t, string) =>
     switch (Working.fold(p.st, wt.head)) {
     | None => Error("the change below is a merge or the root: nothing to squash into")
     | Some(r) =>
-      let below = Oplog.change_of(p.log, wt.base);
+      let below = Store.change_of(p.st, wt.base);
       let dropped = Some(r) == Working.first_parent(p.st, wt.base);
       Option.iter(
         change =>
@@ -226,7 +230,7 @@ let squash_graft = (p: Remote.party, wt: Working.t, path): result(Working.t, str
                   ? Oplog.Drop({change, old_: b, into: r})
                   : Oplog.Rewrite({change, old_: b, new_: r, commits: [], why: "squash"}),
               ),
-            Oplog.change_of(p.log, b),
+            Store.change_of(p.st, b),
           ),
         below,
       );

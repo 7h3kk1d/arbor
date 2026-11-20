@@ -252,7 +252,7 @@ let test_parents_hashed_in_order = () => {
   let st = Store.create();
   let v = Store.put(st, Store.Ns(Store.L_text, Namespace.empty(ChildCausal)));
   let a = Pipeline.text(st, "a") and b = Pipeline.text(st, "b");
-  let c = ps => Store.put(st, Store.Causal(Store.L_text, Causal.Commit({value: v, msg: "", parents: ps})));
+  let c = ps => Store.put(st, Store.Causal(Store.L_text, Causal.Commit({value: v, msg: "", change: "", parents: ps})));
   differ("[a,b] vs [b,a]", c([a, b]), c([b, a]));
 };
 
@@ -413,7 +413,7 @@ let test_override_one_pin = () => {
   check_hash("search slot unchanged", slot(st, before, "deps/search"), slot(st, wt.head, "deps/search"));
   let patch = slot(st, wt.head, "deps/comments");
   check_bool("patch sits on comments v1", true, Dag.parents(st, patch) == Some([w.v("comments", "v1")]));
-  check_bool("patch belongs to the change", true, Oplog.change_of(w.app.log, patch) == wt.change);
+  check_bool("patch belongs to the change", true, Store.change_of(w.app.st, patch) == wt.change);
   check_strs("only the app has it", ["app"], Remote.who_has([w.reg.party, w.app], patch));
   /* the slot is still a graft: a patched dependency */
   let deps = Option.get(Translate.view(st, slot(st, wt.head, "deps")));
@@ -490,7 +490,7 @@ let test_upgrade_rebases_patch = () => {
   let app = w.app;
   let wt = Change.new_change(app, override(w));
   let patch = slot(app.st, wt.head, "deps/comments");
-  let change = Oplog.change_of(app.log, patch);
+  let change = Store.change_of(app.st, patch);
   let c2 = w.v("comments", "v2") and c3 = w.v("comments", "v3");
   ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.shallow, c2));
   ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.shallow, c3));
@@ -499,7 +499,7 @@ let test_upgrade_rebases_patch = () => {
   check_int("one patch rewritten", 1, List.length(r.rewritten));
   let patch2 = slot(app.st, wt2.head, "deps/comments");
   check_bool("patch sits on v2", true, Dag.parents(app.st, patch2) == Some([c2]));
-  check_bool("same change id", true, Oplog.change_of(app.log, patch2) == change);
+  check_bool("same change id", true, Store.change_of(app.st, patch2) == change);
   check_str("feature + fix", "263", num(app.st, wt2.head, "cmt"));
   /* a second party replaying the same patch gets the same commit */
   let mate = Remote.party("mate");
@@ -770,7 +770,7 @@ let test_merge_into_working_tree = () => {
   let (wt, m) = Change.merge_into(app, wt, b);
   check_hash("the merge is the new base", m.result, wt.base);
   check_bool("nothing in progress", true, wt.head == wt.base && wt.change == None);
-  check_bool("the merge is a change", true, Oplog.change_of(app.log, m.result) != None);
+  check_bool("the merge is a change", true, Store.change_of(app.st, m.result) != None);
   let wt = Change.edit(app, wt, d => Working.set_text(d, ["log"], "deps/liba/log 6"));
   check_hash("the next edit sits on the merge", m.result, Option.get(Working.first_parent(app.st, wt.head)));
   check_str("both sides and the edit", "4 1006 1006",
@@ -810,7 +810,7 @@ let test_squash = () => {
   let (_, _, msg) = List.nth(commits(p.st, wt.head), n - 2);
   check_str("the change below keeps its message", "step two", msg);
   check_str("with both edits", "2", value(p.st, wt.head, "main"));
-  check_bool("the change below was rewritten", true, Oplog.change_of(p.log, wt.head) == Some(below));
+  check_bool("the change below was rewritten", true, Store.change_of(p.st, wt.head) == Some(below));
   check_int("lib still one commit per change", 2, List.length(Translate.history_at(p.st, Store.L_text, wt.head, ["lib"])));
   /* squashing an edit that undoes the change below drops it */
   let wt = Change.edit(p, wt, d => Working.set_text(Working.set_text(d, ["lib", "step"], "1"), ["main"], "lib/twice lib/double 3"));
@@ -828,7 +828,7 @@ let test_squash_resolved_patch_drops_out = () => {
   let wt = Result.get_ok(Change.open_(app, ~from=[w.reg.party], Change.new_change(app, w.app_wt), path));
   let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], "\\x. deps/base/escapeHtml x + deps/base/parseTimestamp x + 1000"));
   let patch = slot(app.st, wt.head, "deps/comments");
-  let change = Oplog.change_of(app.log, patch);
+  let change = Store.change_of(app.st, patch);
   let wt = Change.new_change(app, wt);
   let c3 = w.v("comments", "v3");
   ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.full, c3));
@@ -845,6 +845,67 @@ let test_squash_resolved_patch_drops_out = () => {
   check_hash("the slot is exactly v3", c3, slot(app.st, wt.head, "deps/comments"));
   check_bool("the patch's change dropped into v3", true, Oplog.dropped(app.log, Option.get(change)) == Some(c3));
   check_str("value", "263", num(app.st, wt.head, "cmt"));
+};
+
+/* ---- change ids are part of the commit ---------------------------------- */
+
+let test_change_id_hashed = () => {
+  let st = Store.create();
+  let v = Store.put(st, Store.Ns(Store.L_text, Namespace.empty(ChildCausal)));
+  let i = Working.init(st);
+  let c = change => Store.put(st, Store.Causal(Store.L_text, Causal.Commit({value: v, msg: "m", change, parents: [i]})));
+  differ("same content, other change", c("a-1"), c("b-1"));
+};
+
+let test_change_travels_with_the_commit = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let wt = Change.new_change(app, override(w));
+  let patch = slot(app.st, wt.head, "deps/comments");
+  let change = Store.change_of(app.st, patch);
+  check_bool("the patch carries its change", true, change != None);
+  let c2 = w.v("comments", "v2");
+  ignore(Remote.fetch(~into=app, ~from=[w.reg.party], ~limits=Remote.full, c2));
+  let (wt2, _) = Change.upgrade(app, wt, ["deps", "comments"], ~onto=c2);
+  let patch2 = slot(app.st, wt2.head, "deps/comments");
+  /* a teammate fetches the rebased patch: no oplog, the change is on it */
+  let mate = Remote.party("mate");
+  ignore(Remote.fetch(~into=mate, ~from=[app], ~limits=Remote.shallow, patch2));
+  check_bool("the teammate sees the change", true, Store.change_of(mate.st, patch2) == change);
+  check_bool("and it has no log of it", true, mate.log.ops == []);
+};
+
+let test_merges_converge_across_parties = () => {
+  let w = Fixtures.world();
+  let (a, b) =
+    two_sides(w,
+      _ => d => Working.set_text(d, ["slug"], "deps/base/slugify 2"),
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
+  let m1 = Merge.merge(w.app.st, a, b).result;
+  let other = Remote.party("other");
+  ignore(Remote.fetch(~into=other, ~from=[w.app, w.reg.party], ~limits=Remote.full, a));
+  ignore(Remote.fetch(~into=other, ~from=[w.app, w.reg.party], ~limits=Remote.full, b));
+  let m2 = Merge.merge(other.st, b, a).result;
+  check_hash("same merge commit, made elsewhere, other order", m1, m2);
+  check_bool("its change is derived from both sides", true,
+    switch (Store.change_of(w.app.st, m1)) { | Some(c) => String.starts_with(~prefix="merge(", c) | None => false });
+};
+
+/* the gap the oplog-only design had: a change in progress, rebased, whose
+   commits inside an opened dependency the log did not know by path */
+let test_rebased_change_still_amends_inside_a_graft = () => {
+  let w = Fixtures.world();
+  let app = w.app;
+  let path = ["deps", "comments"];
+  let (_, mate_head) =
+    two_sides(w, _ => d => d, _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
+  let wt = Result.get_ok(Change.open_(app, ~from=[w.reg.party], Change.new_change(app, w.app_wt), path));
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], "\\x. 1"));
+  let (wt, _) = Change.rebase_onto(app, wt, ~onto=mate_head);
+  let wt = Change.edit(app, wt, d => Working.set_text(d, path @ ["render"], "\\x. 2"));
+  check_bool("the dependency's patch still sits on the pinned version", true,
+    Dag.parents(app.st, slot(app.st, wt.head, "deps/comments")) == Some([w.v("comments", "v1")]));
+  check_str("value", "2", num(app.st, wt.head, "cmt"));
 };
 
 /* (g) shallow checkout */
@@ -940,6 +1001,10 @@ let () =
           Alcotest.test_case("graft diff and version labels", `Quick, test_graft_diff_and_labels),
           Alcotest.test_case("squash into the change below", `Quick, test_squash),
           Alcotest.test_case("squash drops a resolved patch", `Quick, test_squash_resolved_patch_drops_out),
+          Alcotest.test_case("the change id is hashed", `Quick, test_change_id_hashed),
+          Alcotest.test_case("the change travels with the commit", `Quick, test_change_travels_with_the_commit),
+          Alcotest.test_case("merges converge across parties", `Quick, test_merges_converge_across_parties),
+          Alcotest.test_case("a rebased change still amends inside a graft", `Quick, test_rebased_change_still_amends_inside_a_graft),
         ],
       ),
     ],

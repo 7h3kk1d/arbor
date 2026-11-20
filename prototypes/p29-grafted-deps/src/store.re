@@ -414,3 +414,10 @@ let is_conflict = (st: t, h: Hash.t): bool =>
   | Some(Conflict(_)) => true
   | _ => false
   };
+
+/* The change a commit belongs to, read off the commit. */
+let change_of = (st: t, h: Hash.t): option(string) =>
+  switch (get(st, h)) {
+  | Some(Causal(_, Causal.Commit({change, _}))) when change != "" => Some(change)
+  | _ => None
+  };

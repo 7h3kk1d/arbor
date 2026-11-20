@@ -18,8 +18,8 @@ Running list. Resolved entries are struck through in place with a date.
 - **Peer dependencies and the singleton case** ("Diamond: duplicated singleton state").
   Nested grafts give every library its own copy. An open name filled by the consumer gives one
   copy but no pin. Which, and when?
-- **Should the oplog be shared?** A teammate who fetches a rebased patch sees the commit but
-  not that it replaced the old one. jj's operation log is a hashed, mergeable object. Would
+- **Should the oplog be shared?** A teammate who fetches a rebased patch now sees its change
+  (the id is in the commit) but not which earlier commit it replaced. jj's operation log is a hashed, mergeable object. Would
   arbor's be per party, per working tree, or part of the namespace object (jj's View)?
 
 ## Facts about events, keyed by content
@@ -35,11 +35,13 @@ Running list. Resolved entries are struck through in place with a date.
     one of the commit's parents is that parent's side, and the oplog names a replayed commit's
     change. Derived from the history being viewed, a label cannot go stale or describe someone
     else's event.
-- **Change ids have the same flaw.** The oplog maps commit hash → change. With convergence one
-  hash can belong to several changes: a patch that drops into upstream points at a hash that is
-  also just "comments v3". `change_of` returns the latest entry, which is harmless so far but
-  ambiguous in principle. Is the answer to key change membership by (operation, commit) and read
-  it relative to a history, as for labels?
+- ~~**Change ids have the same flaw.**~~ *Resolved 2026-11-20: change ids are in the commit
+  (decisions.md, finding 12).* With ids in commits, derived labels can name a side by the
+  change and message of the commit it came from.
+- **Evolution is still a side table.** Which commit replaced which (`Rewrite`) is keyed by
+  commit hash in the private oplog. Because commits now carry change ids, a hash identifies one
+  version of one change, so the ambiguity above does not arise. The log is still not shared:
+  should a party's evolution travel, as jj's operation log does between its own workspaces?
 
 ## Merge
 

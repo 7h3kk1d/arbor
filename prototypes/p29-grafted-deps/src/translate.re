@@ -72,10 +72,10 @@ and causal_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
     switch (Store.get(st, h)) {
     | Some(Store.Causal(_, Causal.Init)) =>
       Store.put(st, Store.Causal(a.out, Causal.Init))
-    | Some(Store.Causal(_, Causal.Commit({value, msg, parents}))) =>
+    | Some(Store.Causal(_, Causal.Commit({value, msg, change, parents}))) =>
       let value = obj_map(st, a, value);
       let parents = List.map(obj_map(st, a), parents);
-      Store.put(st, Store.Causal(a.out, Causal.Commit({value, msg, parents})));
+      Store.put(st, Store.Causal(a.out, Causal.Commit({value, msg, change, parents})));
     | _ => Pipeline.fail(st, a.out, "causal:" ++ a.name ++ ": not a causal")
     }
   ).
@@ -286,9 +286,9 @@ let levels = [
 let history = (st: Store.t, h: Hash.t): list((Hash.t, Hash.t, string)) => {
   let rec go = (acc, h) =>
     switch (Store.get_causal(st, h)) {
-    | Some(Causal.Commit({value, msg, parents: [p, ..._]})) =>
+    | Some(Causal.Commit({value, msg, parents: [p, ..._], _})) =>
       go([(h, value, msg), ...acc], p)
-    | Some(Causal.Commit({value, msg, parents: []})) => [(h, value, msg), ...acc]
+    | Some(Causal.Commit({value, msg, parents: [], _})) => [(h, value, msg), ...acc]
     | _ => acc
     };
   go([], h);

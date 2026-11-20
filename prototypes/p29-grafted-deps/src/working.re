@@ -71,6 +71,7 @@ let rec build_dir =
           d: dir,
           ~prev_slot: option(Hash.t),
           ~msg,
+          ~change,
           ~path,
           created: ref(list((list(string), Hash.t))),
         )
@@ -98,7 +99,7 @@ let rec build_dir =
               | _ => None
               };
             let h =
-              build_dir(st, sub, ~prev_slot, ~msg, ~path=path @ [n], created);
+              build_dir(st, sub, ~prev_slot, ~msg, ~change, ~path=path @ [n], created);
             sub.graft ? Namespace.Graft(h) : Namespace.Child(h);
           },
         ),
@@ -117,7 +118,7 @@ let rec build_dir =
         st,
         Store.Causal(
           Store.L_text,
-          Causal.Commit({value: ns, msg, parents: [prev]}),
+          Causal.Commit({value: ns, msg, change, parents: [prev]}),
         ),
       );
     created := [(path, c), ...created^];
@@ -134,6 +135,7 @@ let snapshot = (st, wt: t): (Hash.t, list((list(string), Hash.t))) => {
       {from: Some(wt.base), graft: false, items: wt.draft},
       ~prev_slot=None,
       ~msg=wt.msg,
+      ~change=Option.value(wt.change, ~default=""),
       ~path=[],
       created,
     );
@@ -366,7 +368,7 @@ let fold = (st: Store.t, h: Hash.t): option(Hash.t) =>
   switch (Store.get_causal(st, h)) {
   | Some(Causal.Commit({parents: [p], _})) =>
     switch (Store.get_causal(st, p)) {
-    | Some(Causal.Commit({msg, parents: [pp], _})) =>
+    | Some(Causal.Commit({msg, change, parents: [pp], _})) =>
       let items = draft_of(~froms=false, ~base=None, st, h);
       Some(
         build_dir(
@@ -374,6 +376,7 @@ let fold = (st: Store.t, h: Hash.t): option(Hash.t) =>
           {from: Some(pp), graft: false, items},
           ~prev_slot=None,
           ~msg,
+          ~change,
           ~path=[],
           ref([]),
         ),

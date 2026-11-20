@@ -29,7 +29,7 @@
 
 type mode =
   | Merge
-  | Pick(string); /* the picked commit's message */
+  | Pick(string, string); /* the picked commit's message and change id */
 
 type report = {
   result: Hash.t,
@@ -74,6 +74,13 @@ let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
 };
 
 let view = Translate.view;
+
+/* A merge commit's change id comes from what it merges, so two parties
+   merging the same pair (in either order) make the same commit. */
+let merge_change = (st, o, t) => {
+  let id = h => Option.value(Store.change_of(st, h), ~default=Hash.short(h));
+  "merge(" ++ String.concat(",", List.sort(String.compare, [id(o), id(t)])) ++ ")";
+};
 
 let rec entries =
         (
@@ -193,7 +200,7 @@ and slots = (st, acc, ~mode, ~path, base_slot, o: Hash.t, t: Hash.t): Hash.t =>
       let base_c =
         switch (mode) {
         | Merge => Dag.merge_base(st, o, t)
-        | Pick(_) => base_slot
+        | Pick(_, _) => base_slot
         };
       let base_ns = Option.bind(base_c, view(st));
       let merged = namespaces(st, acc, ~mode, ~path, base_ns, o_ns, t_ns);
@@ -207,11 +214,12 @@ and slots = (st, acc, ~mode, ~path, base_slot, o: Hash.t, t: Hash.t): Hash.t =>
             Causal.Commit({
               value,
               msg: "merge",
+              change: merge_change(st, o, t),
               parents: List.sort(Hash.compare, [o, t]),
             }),
           ),
         )
-      | Pick(msg) =>
+      | Pick(msg, change) =>
         if (Some(merged) == view(st, o)) {
           o;
         } else {
@@ -219,7 +227,7 @@ and slots = (st, acc, ~mode, ~path, base_slot, o: Hash.t, t: Hash.t): Hash.t =>
             st,
             Store.Causal(
               Store.L_text,
-              Causal.Commit({value, msg, parents: [o]}),
+              Causal.Commit({value, msg, change, parents: [o]}),
             ),
           );
         }
@@ -249,9 +257,9 @@ let merge = (st: Store.t, a: Hash.t, b: Hash.t): report => {
 let pick = (st: Store.t, ~commit as c: Hash.t, ~onto: Hash.t): option(report) => {
   let acc = {conflicts: [], ffs: [], notes: []};
   switch (Store.get_causal(st, c)) {
-  | Some(Causal.Commit({msg, parents: [parent, ..._], _})) =>
+  | Some(Causal.Commit({msg, change, parents: [parent, ..._], _})) =>
     let r =
-      slots(st, acc, ~mode=Pick(msg), ~path="", Some(parent), onto, c);
+      slots(st, acc, ~mode=Pick(msg, change), ~path="", Some(parent), onto, c);
     Hash.equal(r, onto) ? None : Some(finish(acc, r));
   | _ => None
   };

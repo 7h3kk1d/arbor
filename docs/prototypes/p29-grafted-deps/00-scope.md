@@ -35,8 +35,11 @@ p26's nested shape, in which every directory has its own causal, with these addi
 - **Causals with several parents.** Merge is three-way, per directory, and convergent. The same
   core performs a cherry-pick, and rebase is that pick repeated.
 - **Every edit is a commit**, as in jj. An edit snapshots straight away against the change's
-  base, so it amends the change. History shows one commit per change. Change ids live outside
-  the hash, in a private operation log of `New`, `Rewrite` and `Drop` entries, which also gives
+  base, so it amends the change. History shows one commit per change.
+- **Change ids are part of the commit** (`Commit(value, msg, change, parents)`). A rebased or
+  squashed commit keeps its id, and a merge commit's id is derived from its parents' ids. The
+  first version kept ids in a side table: see finding 12. The party's private operation log of
+  `New`, `Rewrite` and `Drop` entries now records only how a change evolved, which also gives
   undo.
 - **Working-tree operations the interface needs.**
   - `Change.rebase_onto` moves the tree's line, including the change in progress, onto another
@@ -190,6 +193,25 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
     recompute its whole history, about 250 ms per keystroke. Results that saw an absence are
     now memoised with the store's generation. The generation moves only when one of the hashes
     that was looked up and missing arrives. That brought a keystroke to about 12 ms.
+
+12. **A fact about an event can't be keyed by content when content converges.**
+    - The first p29 kept change ids in a side table (commit hash → change), and conflict labels
+      would have gone in another (conflict hash → "upstream" / "yours").
+    - With convergent content, one hash is routinely produced by several events: two parties'
+      identical rebases, a patch that drops into upstream, a merge recreating an earlier
+      conflict. A table keyed by the hash then describes all of them, and it is unclear which
+      the entry was written for.
+    - Putting the change id in the commit makes membership a fact of the object, and it travels
+      with fetches, so a teammate sees which change a rebased patch belongs to.
+    - Almost nothing converges less: a rebased commit keeps its id, so the same replay still
+      gives the same commit; a merge's id is derived from its parents', so merges still
+      converge; drop-if-empty compares contents, not hashes. What is lost is deduplicating two
+      *independent* changes with identical content and message, which are two events anyway.
+    - This takes arbor's side (p10/p11's mint inside the hash) of the fork the jj read recorded
+      (`docs/systems/jj/04-arbor-mapping.md` §"Where the mint lives"). jj itself keeps the change
+      id in a side table but puts its conflict labels in the commit.
+    - It also closed a gap: commits made by a rebase are recognised as the change's own by their
+      id, so editing a rebased change inside an opened graft amends instead of stacking.
 
 ## Limits
 

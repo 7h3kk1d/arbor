@@ -30,7 +30,7 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p23-canvas-contexts` — every pipeline level content-addressed, arrows as cached translations; free variables linked against per-canvas contexts (live / pinned / rename). Branch `p23-canvas-contexts`.
 - `p25-e-summaries` — p23's substrate with Maziarz et al.'s e-summary (structure + VarMap of position trees) as the open-term representation, drawn as the paper's Fig. 1. Branch `p25-e-summaries`, off p23. (p24 is on its own branch.)
 - `p26-causal-namespaces` — arbor's own namespace and causal: a namespace parameterized by what a child slot holds (tree or causal), a linear causal, and p23's pipeline lifted over both, so the AST or the values can be walked over time. Branch `p26-causal-namespaces`, off p25.
-- `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids (every edit is a commit). Branch `p29-grafted-deps`, off p26. **Current prototype.** (p27/p28 are on their own branches.)
+- `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids embedded in commits (every edit is a commit). Branch `p29-grafted-deps`, off p26. **Current prototype.** (p27/p28 are on their own branches.)
 
 ## Layout
 
@@ -106,11 +106,11 @@ An app pulls libraries from a registry into its own tree, like a monorepo, while
   - a re-graft to a descendant is a fast-forward;
   - a term changed differently on both sides becomes `Conflict(L_text, {adds, removes})`, jj's alternating sum (`ours + theirs − base`, absent sides allowed, simplified by cancellation, so a rebased conflict doesn't grow). `Pipeline.lift` simplifies it at each level and resolves where the algebra resolves to a term, never to absence: a deletion against an edit stays a conflict at every level.
 - `Merge.pick` plus `Rebase.rebase` carry local patches onto a new version: a patch that upstream already contains drops out (`Oplog.Drop`).
-- jj model (`Change`): every edit is a commit, snapshotted against the change's base so it amends. `describe`, `new_change` (lazy) and `undo` are provided. Change ids live in a private, unhashed `Oplog` (`New`/`Rewrite`/`Drop`).
+- jj model (`Change`): every edit is a commit, snapshotted against the change's base so it amends. `describe`, `new_change` (lazy), `undo`, `squash` are provided. The change id is hashed in the commit (`Commit(value, msg, change, parents)`; merges derive theirs from their parents'); the private `Oplog` keeps only the evolution (`New`/`Rewrite`/`Drop`).
 - `Remote`: one store per party; `fetch ~limits` (history depth, enter grafts or not) copies only text-level objects, verified against their hashes. A missing object is a stub. A name whose path crosses a stub is `unavailable`, never filled from an outer scope (no dependency confusion). `Pipeline.run` does not memoise a translation that saw a missing object.
 - `Change.rebase_onto` / `merge_into` move or merge the working tree; opened grafts stay open across changes; diffs show `⇢` for a changed graft; `Registry.label` gives `comments@v1 + 1 patch`.
 - `Registry`: one causal per package (its versions); an index of `pkg/version` graft tags; `unlist` edits only the index. `Query`: `paths_to`, `users`, `registry_reaching`. `Fixtures`: the Notion corpus's Base/Blog/Stats/Search/Comments/LibA/App world.
-- 45 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
+- 49 alcotest cases (p26's, ported to nested; substrate; every-edit; scenarios a–g mapped to corpus pages).
 
 See `docs/prototypes/p29-grafted-deps/00-scope.md`.
 

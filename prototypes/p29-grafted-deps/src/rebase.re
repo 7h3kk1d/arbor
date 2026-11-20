@@ -23,7 +23,7 @@ let rebase = (st: Store.t, log: Oplog.t, ~head: Hash.t, ~onto: Hash.t): result =
     let chain = Dag.first_parent_chain(st, head, ~until=b);
     List.fold_left(
       (r, c) => {
-        let change = Oplog.change_of(log, c);
+        let change = Store.change_of(st, c);
         switch (Merge.pick(st, ~commit=c, ~onto=r.head)) {
         | None =>
           Option.iter(
