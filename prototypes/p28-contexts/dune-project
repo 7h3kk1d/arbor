@@ -1,0 +1,25 @@
+(lang dune 3.17)
+
+(name p26_causal_namespaces)
+
+(generate_opam_files true)
+
+(package
+ (name p26_causal_namespaces)
+ (synopsis "Phase 26 prototype: namespaces and causals, and the pipeline lifted over them")
+ (description
+  "A namespace parameterized by what a child slot holds (a tree or a causal), a linear causal over namespaces, and p23's content-addressed pipeline lifted pointwise over both, so the AST or the values of a codebase can be walked over time.")
+ (depends
+  (ocaml (>= 5.2))
+  (reason (>= 3.12))
+  ppx_deriving
+  (digestif (>= 1.1))
+  (js_of_ocaml (>= 5.6.0))
+  (js_of_ocaml-ppx (>= 5.6.0))
+  (bonsai (and (>= v0.17) (< v0.18)))
+  (virtual_dom (and (>= v0.17) (< v0.18)))
+  (core (and (>= v0.17) (< v0.18)))
+  (ppx_jane (and (>= v0.17) (< v0.18)))
+  (alcotest :with-test)
+  (qcheck :with-test)
+  (qcheck-alcotest :with-test)))

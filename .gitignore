@@ -19,3 +19,4 @@ prototypes/*/public/*.js
 
 # hand-written JS beside a generated bundle
 !prototypes/p27-cwm-workspace/public/shell.js
+!prototypes/p28-contexts/public/shell.js

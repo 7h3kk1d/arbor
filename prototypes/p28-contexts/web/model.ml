@@ -1,0 +1,945 @@
+(* UI state and the actions that change it.
+
+   The store is global and append-only, as in p23. The model holds the
+   working trees (editing-layer state: drafts and heads) and what the views
+   are looking at. Three things are shared by every view:
+
+   - the cursor: one commit of the current tree's root history (or the
+     working state), which the tree view, the diff, the store view and the
+     inspector all read;
+   - the focused name: a path in the current tree, highlighted wherever it
+     appears, and shown over time in the inspector;
+   - the selected object: a store hash, shown in the inspector. *)
+open! Core
+open P26_substrate
+
+let store = Store.create ()
+
+type view =
+  | Timeline
+  | Tree
+  | Graph
+  | Compare
+  | Explorer
+  | Inspector
+  | Context (* the settings of the container it sits in: tree, commit, level *)
+[@@deriving sexp, equal]
+
+(* ---- contexts --------------------------------------------------------------
+
+   What a window looks at is an address, and addresses are partial: a
+   container's payload holds defaults for everything inside it, a window's
+   payload pins what it sets itself, and the rest is inherited (resolved
+   through the window's ancestors, as the workspace reports them). The
+   commit can be the working draft (the only thing that can be edited), the
+   head (moves when you commit), or a fixed commit (read-only history). *)
+
+type at =
+  | Working
+  | Head
+  | At of string
+[@@deriving sexp, equal]
+
+type field =
+  | F_tree
+  | F_at
+  | F_level
+  | F_against
+[@@deriving sexp, equal]
+
+type ctx =
+  { tree : string
+  ; at : at
+  ; level : int
+  ; against : string option
+  ; dir : string list (* a view's directory (the timeline's); always the window's own *)
+  ; own : field list (* pinned by the window itself *)
+  ; from : (field * string) list (* the container each inherited setting comes from *)
+  ; root : string (* the root container: where settings nobody set are written *)
+  ; parent : string (* the container the window sits in *)
+  }
+[@@deriving sexp, equal]
+
+(* one side of a diff: unset parts come from the diff window's context *)
+type side =
+  { s_tree : string option
+  ; s_at : at
+  }
+[@@deriving sexp, equal]
+
+(* Windows are managed by <cwm-workspace> (compositional window management):
+   it owns the layout, we own everything inside it. A window's payload is an
+   address: a term names a working tree and a path in its draft; a view is
+   one of the views (each open at most once: their state is global). *)
+type tab =
+  | Term of string * string list
+  | View of view
+  | Diff of side * side * string list option * bool (* a, b, a path (or the whole tree), inline *)
+[@@deriving sexp, equal]
+
+(* One window the workspace asks us to draw. [node] is its node in the
+   workspace's layout document (to update its payload); [id] is the slot. *)
+type placement =
+  { id : string
+  ; node : string
+  ; tab : tab
+  ; ctx : ctx
+  }
+[@@deriving sexp, equal]
+
+(* A region of a container the workspace lays out and we fill: the header of
+   a compare container, whose payload holds the two trees it compares. *)
+type region =
+  { rid : string
+  ; container : string
+  ; trees : string * string
+  }
+[@@deriving sexp, equal]
+
+type value =
+  | V_str of string
+  | V_int of int
+  | V_list of string list
+  | V_null
+[@@deriving sexp, equal]
+
+(* Requests to the window manager, sent after the action that made them. *)
+type wm =
+  | Wm_open of tab * (string * value) list (* extra payload fields: pinned settings *)
+  | Wm_patch of string * (string * value) list (* node, fields to merge into its payload *)
+  | Wm_retarget of string * string list * string list (* tree, old path, new path *)
+  | Wm_close_tree of string
+  | Wm_close_view of view
+[@@deriving sexp, equal]
+
+type t =
+  { wts : Working.t list
+  ; current : string (* working tree id *)
+  ; path : string list (* the directory the timeline looks at *)
+  ; level : int (* index into Translate.levels *)
+  ; placements : placement list (* the windows, as the workspace last reported them *)
+  ; regions : region list
+  ; outbox : wm list (* requests for the workspace, sent once the action is applied *)
+  ; draft_folded : String.Set.t (* explorer directories folded shut, by tree:path *)
+  ; history_open : bool (* term tabs show the name's history *)
+  ; cursor : string option (* a root commit (text causal); None = latest *)
+  ; against : string option
+      (* the root commit the cursor's changes are measured from; None = its parent *)
+  ; focus : string list option (* a name path in the current tree *)
+  ; selected : string option (* a store hash *)
+  ; hover : string option (* a store hash, in the graph *)
+  ; expanded : String.Set.t
+      (* references opened in place, by location: a view-specific prefix and the hash *)
+  ; inspector : bool (* the right-hand pane is open *)
+  ; compact : bool (* summaries on one line, truncated, instead of in full *)
+  ; folded : String.Set.t (* timeline directory rows folded shut, by tree:path *)
+  ; msg : string
+  ; adding : (string * string) list (* tree:dir -> what is typed in its add box *)
+  ; renaming : (string list * string) option
+  ; new_name : string
+  ; new_shape : string
+  ; show_diff : bool
+  ; changes_only : bool
+  ; levels_as_rows : bool
+  ; g_all : bool (* the store view draws everything, not a neighbourhood *)
+  ; g_trees : string list
+  ; g_history : bool
+  ; g_translations : bool
+  ; g_levels : int list
+  ; cmp : string * string
+  ; compare_base : (side * string list option) option (* "select for compare" *)
+  ; next_id : int
+  ; note : string
+  }
+
+module Model = struct
+  type nonrec t = t
+
+  let sexp_of_t (_ : t) = Sexp.Atom "<model>"
+  let t_of_sexp (_ : Sexp.t) : t = failwith "Model.t_of_sexp"
+  let equal = phys_equal
+end
+
+type action =
+  | Switch of string
+  | New_name of string
+  | New_shape of string
+  | Create
+  | Delete of string
+  | Set_text of string list * string
+  | Remove of string list
+  | Restore of string list (* put a removed entry back from the head *)
+  | Adding of string list * string
+  | Add_term of string list
+  | Add_dir of string list
+  | Rename_start of string list
+  | Rename_text of string
+  | Rename_done
+  | Rename_cancel
+  | Msg of string
+  | Commit
+  | Checkout of string list * string (* path, text namespace or causal *)
+  | Discard
+  | Go of string list
+  | Level of int
+  | Open_view of view
+  | Wm_placements of (placement list * region list)
+  | Scoped of string * action (* an action from inside a window, in that window's context *)
+  | Pin of string * field list (* placement: settings to fix to what it shows now *)
+  | Unpin of string * field list (* placement: settings to inherit again *)
+  | Open_changes of string (* placement of a term: its draft against the head *)
+  | Diff_with of string (* in a context: this commit against what the context shows *)
+  | Select_for_compare of string
+  | Compare_with_selected of string
+  | Set_inline of string * bool (* a diff window: inline or side by side *)
+  | Wm_focus of string option (* the focused window's placement id *)
+  | Set_trees of string * (string * string)
+  | Fold_draft of string list
+  | History of bool
+  | Cursor of string option
+  | Against of string option (* compare the cursor with this commit; None = its parent *)
+  | Step of int (* move the cursor: -1 older, +1 newer *)
+  | Focus of string list option
+  | Pick of string list * string (* focus a name and select an object *)
+  | Select of string option
+  | Hover of string option
+  | Toggle of string (* open or close a reference in place *)
+  | Collapse_all
+  | Inspector of bool
+  | Compact of bool
+  | Fold of string list (* fold or unfold a directory row in the timeline *)
+  | Show_diff of bool
+  | Changes_only of bool
+  | Levels_as_rows of bool
+  | G_all of bool
+  | G_tree of string
+  | G_history of bool
+  | G_translations of bool
+  | G_level of int
+  | Cmp_a of string
+  | Cmp_b of string
+[@@deriving sexp, equal]
+
+let levels = Translate.levels
+let level_of_index i = List.nth_exn levels i
+let level_names = List.map levels ~f:(function
+  | Store.L_text -> "text"
+  | Store.L_cst -> "cst"
+  | Store.L_stree -> "syntax tree"
+  | Store.L_named -> "named"
+  | Store.L_linked -> "linked"
+  | Store.L_value -> "value"
+  | l -> Store.level_name l)
+;;
+
+let level_count = List.length levels
+let all_level_indices = List.range 0 level_count
+
+let level_index l =
+  Option.value_map (List.findi levels ~f:(fun _ l' -> Poly.equal l l')) ~default:0 ~f:fst
+;;
+
+(* one CSS class per level, so colour means "which level" everywhere *)
+let level_cls_of_level = function
+  | Store.L_text -> "lv-text"
+  | Store.L_cst -> "lv-cst"
+  | Store.L_stree -> "lv-stree"
+  | Store.L_named -> "lv-named"
+  | Store.L_linked | Store.L_erased -> "lv-linked"
+  | Store.L_value -> "lv-value"
+  | _ -> "lv-other"
+;;
+
+let level_cls i = level_cls_of_level (List.nth_exn levels i)
+
+let initial =
+  (* drafts read back from their heads, so their order is the namespace's *)
+  let wts =
+    List.map (Seed.workspace store) ~f:(fun (w : Working.t) -> Working.checkout store w w.head)
+  in
+  let ids = List.map wts ~f:(fun (w : Working.t) -> w.id) in
+  { wts
+  ; current = List.hd_exn ids
+  ; path = []
+  ; level = level_count - 1
+  ; placements = []
+  ; regions = []
+  ; outbox = []
+  ; draft_folded = String.Set.empty
+  ; history_open = true
+  ; cursor = None
+  ; against = None
+  ; focus = Some [ "main" ]
+  ; selected = None
+  ; hover = None
+  ; expanded = String.Set.empty
+  ; inspector = false
+  ; compact = false
+  ; folded = String.Set.empty
+  ; msg = ""
+  ; adding = []
+  ; renaming = None
+  ; new_name = ""
+  ; new_shape = "nested"
+  ; show_diff = true
+  ; changes_only = false
+  ; levels_as_rows = false
+  ; g_all = false
+  ; g_trees = [ List.hd_exn ids ]
+  ; g_history = false
+  ; g_translations = true
+  ; g_levels = [ 0; 3; 4; 5 ] (* text, named, linked, value *)
+  ; cmp = List.nth_exn ids 0, List.nth_exn ids 1
+  ; compare_base = None
+  ; next_id = 1
+  ; note = ""
+  }
+;;
+
+let current m = List.find_exn m.wts ~f:(fun (w : Working.t) -> String.equal w.id m.current)
+let find m id = List.find m.wts ~f:(fun (w : Working.t) -> String.equal w.id id)
+
+let replace m (w : Working.t) =
+  { m with
+    wts =
+      List.map m.wts ~f:(fun (w' : Working.t) -> if String.equal w'.id w.id then w else w')
+  }
+;;
+
+let path_key p = String.concat ~sep:"/" p
+
+let valid_name s =
+  (not (String.is_empty s))
+  && Char.is_alpha s.[0]
+  && String.for_all s ~f:(fun c -> Char.is_alphanum c || Char.equal c '_' || Char.equal c '\'')
+;;
+
+let rec dir_at (d : Working.draft) = function
+  | [] -> Some d
+  | k :: rest ->
+    (match List.Assoc.find d k ~equal:String.equal with
+     | Some (Working.Dir sub) -> dir_at sub rest
+     | _ -> None)
+;;
+
+let item_at (d : Working.draft) p =
+  match List.rev p with
+  | [] -> None
+  | n :: rdir -> Option.bind (dir_at d (List.rev rdir)) ~f:(fun d -> List.Assoc.find d n ~equal:String.equal)
+;;
+
+let edit_draft m f =
+  let w = current m in
+  replace m { w with draft = f w.draft }
+;;
+
+let add_key m dir = m.current ^ ":" ^ path_key dir
+
+(* The working state as a commit would build it, in the tree's own shape,
+   without moving the head. Equal to the head when nothing changed. *)
+let working_head_of (w : Working.t) =
+  if Working.dirty store w then (Working.commit store w "(working)").head else w.head
+;;
+
+let working_head m = working_head_of (current m)
+
+(* The root commits, oldest first; for a plain tree, its one snapshot. *)
+let root_history_of (w : Working.t) =
+  match Store.get_causal store w.head with
+  | Some _ -> List.map (Translate.history store w.head) ~f:(fun (id, _, msg) -> id, msg)
+  | None -> [ w.head, "snapshot" ]
+;;
+
+let root_history m = root_history_of (current m)
+let is_dirty m = Working.dirty store (current m)
+
+(* What the cursor points at: a root commit, or the working state. *)
+let cursor_root m =
+  match m.cursor with
+  | Some h -> h
+  | None -> working_head m
+;;
+
+let cursor_is_working m = Option.is_none m.cursor && is_dirty m
+
+let step m d =
+  let ids = List.map (root_history m) ~f:fst in
+  let n = List.length ids in
+  (* positions: 0..n-1 commits, n = working/latest *)
+  let last = if is_dirty m then n else n - 1 in
+  let pos =
+    match m.cursor with
+    | None -> last
+    | Some h ->
+      Option.value_map (List.findi ids ~f:(fun _ x -> String.equal x h)) ~default:last ~f:fst
+  in
+  let pos = Int.clamp_exn (pos + d) ~min:0 ~max:(Int.max 0 last) in
+  if pos >= n || (pos = n - 1 && not (is_dirty m)) then None else Some (List.nth_exn ids pos)
+;;
+
+let rec prefix_of a b =
+  match a, b with
+  | [], _ -> true
+  | x :: a, y :: b -> String.equal x y && prefix_of a b
+  | _ -> false
+;;
+
+
+(* ---- the workbench ------------------------------------------------------ *)
+
+let switch_tree m id =
+  if String.equal id m.current
+  then m
+  else
+    { m with
+      current = id
+    ; path = []
+    ; cursor = None
+    ; against = None
+    ; focus = None
+    ; renaming = None
+    ; note = ""
+    }
+;;
+
+(* Focusing a window: a term window makes its tree current and its name the
+   focus. A view leaves both alone, so the last term stays highlighted while
+   you look at the timeline. *)
+let on_focus m = function
+  | Some (Term (tid, p)) ->
+    let m = switch_tree m tid in
+    { m with focus = Some p }
+  | _ -> m
+;;
+
+let send m r = { m with outbox = m.outbox @ [ r ] }
+
+(* Opening asks the workspace (it focuses the window if one is already open,
+   which reports back through on_focus); the model follows at once. *)
+let open_term m p = on_focus (send m (Wm_open (Term (m.current, p), []))) (Some (Term (m.current, p)))
+let open_view m v = send m (Wm_open (View v, []))
+
+(* windows follow renames, and close with their tree *)
+let rename_tabs m tid p p' = send m (Wm_retarget (tid, p, p'))
+let drop_tree_tabs m tid = send m (Wm_close_tree tid)
+
+(* "name = expr" adds a term with that source; a bare name adds an empty one. *)
+let parse_add s =
+  match String.lsplit2 s ~on:'=' with
+  | Some (n, src) -> String.strip n, String.strip src
+  | None -> String.strip s, ""
+;;
+
+let add_item m dir make =
+  let key = add_key m dir in
+  let typed = Option.value (List.Assoc.find m.adding key ~equal:String.equal) ~default:"" in
+  let name, src = parse_add typed in
+  let w = current m in
+  let exists =
+    match dir_at w.draft dir with
+    | Some d -> List.Assoc.mem d name ~equal:String.equal
+    | None -> true
+  in
+  if not (valid_name name)
+  then { m with note = sprintf "%S is not a name (letters, digits, _ and ')" name }
+  else if exists
+  then { m with note = sprintf "%s already exists here" name }
+  else (
+    let m = edit_draft m (fun d -> Working.add d (dir @ [ name ]) (make src)) in
+    { m with
+      adding = List.Assoc.remove m.adding key ~equal:String.equal
+    ; note = ""
+    }
+    |> fun m -> open_term m (dir @ [ name ]))
+;;
+
+
+(* ---- contexts: what a window shows ---------------------------------------- *)
+
+let find_placement m id = List.find m.placements ~f:(fun (p : placement) -> String.equal p.id id)
+
+(* the draft as of a commit: the working draft, the head, or a commit *)
+let draft_at m tree at =
+  match find m tree with
+  | None -> None
+  | Some (w : Working.t) ->
+    Some
+      (match at with
+       | Working -> w.draft
+       | Head -> Working.draft_of store w.head
+       | At c -> Working.draft_of store c)
+;;
+
+(* the root object a diff measures: the working state as a commit would build it *)
+let root_at m tree at =
+  Option.map (find m tree) ~f:(fun (w : Working.t) ->
+    match at with
+    | Working -> working_head_of w
+    | Head -> w.head
+    | At c -> c)
+;;
+
+let at_label = function
+  | Working -> "working"
+  | Head -> "head"
+  | At c -> "#" ^ String.prefix c 6
+;;
+
+(* a commit by its number and message in its tree's history, as the scrubber shows it *)
+let at_name m tree at =
+  match at with
+  | At c ->
+    (match find m tree with
+     | Some w ->
+       (match List.findi (root_history_of w) ~f:(fun _ (id, _) -> String.equal id c) with
+        | Some (i, (_, msg)) -> sprintf "%d · %s" (i + 1) msg
+        | None -> at_label at)
+     | None -> at_label at)
+  | _ -> at_label at
+;;
+
+let encode_at = function
+  | Working -> V_str "working"
+  | Head -> V_str "head"
+  | At c -> V_str c
+;;
+
+(* The model as a window sees it: its tree current, its commit under the
+   cursor, its level and its baseline. Views written against the one global
+   lens of p26 render unchanged inside any window. *)
+let localize m (c : ctx) =
+  let cursor =
+    match c.at with
+    | Working -> None
+    | Head ->
+      (match find m c.tree with
+       | Some w when Working.dirty store w -> Some w.head
+       | _ -> None)
+    | At h -> Some h
+  in
+  { m with current = c.tree; level = c.level; cursor; against = c.against; path = c.dir }
+;;
+
+let is_panel (p : placement) = equal_tab p.tab (View Context)
+
+(* Where a change to a setting goes: the window, if it pins it; a context
+   panel always sets its container; otherwise wherever the setting comes
+   from, or the root. *)
+let target (p : placement) f =
+  if List.mem p.ctx.own f ~equal:equal_field
+  then p.node
+  else if is_panel p
+  then p.ctx.parent
+  else Option.value (List.Assoc.find p.ctx.from f ~equal:equal_field) ~default:p.ctx.root
+;;
+
+let field_key = function
+  | F_tree -> "tree"
+  | F_at -> "at"
+  | F_level -> "level"
+  | F_against -> "against"
+;;
+
+(* group per target node, so one window's change is one patch *)
+let patches (changes : (string * string * value) list) =
+  List.fold changes ~init:[] ~f:(fun acc (node, k, v) ->
+    match List.Assoc.find acc node ~equal:String.equal with
+    | Some fields -> List.Assoc.add acc node (fields @ [ k, v ]) ~equal:String.equal
+    | None -> acc @ [ node, [ k, v ] ])
+  |> List.map ~f:(fun (node, fields) -> Wm_patch (node, fields))
+;;
+
+let shown_fields (p : placement) =
+  [ F_tree, V_str p.ctx.tree
+  ; F_at, encode_at p.ctx.at
+  ; F_level, V_int p.ctx.level
+  ; F_against, Option.value_map p.ctx.against ~default:V_null ~f:(fun a -> V_str a)
+  ]
+;;
+
+let rec apply_action m a =
+  match a with
+  | Switch id -> switch_tree m id
+  | New_name s -> { m with new_name = s }
+  | New_shape s -> { m with new_shape = s }
+  | Create ->
+    let m = { m with focus = None } in
+    let name = if String.is_empty m.new_name then sprintf "tree %d" m.next_id else m.new_name in
+    let shape = Option.value (Working.shape_of_string m.new_shape) ~default:Working.Nested in
+    let id = sprintf "w%d" m.next_id in
+    let w = Working.create store ~id ~name shape in
+    { m with
+      wts = m.wts @ [ w ]
+    ; current = id
+    ; path = []
+    ; cursor = None
+    ; focus = None
+    ; new_name = ""
+    ; next_id = m.next_id + 1
+    ; g_trees = m.g_trees @ [ id ]
+    }
+  | Delete id ->
+    let wts = List.filter m.wts ~f:(fun (w : Working.t) -> not (String.equal w.id id)) in
+    if List.is_empty wts
+    then m
+    else
+      drop_tree_tabs
+        { (if String.equal m.current id then switch_tree m (List.hd_exn wts).id else m) with
+          wts
+        ; g_trees = List.filter m.g_trees ~f:(fun t -> not (String.equal t id))
+        }
+        id
+  | Set_text (p, s) -> { (edit_draft m (fun d -> Working.set_text d p s)) with cursor = None }
+  | Remove p ->
+    { (edit_draft m (fun d -> Working.remove d p)) with cursor = None }
+  | Restore p ->
+    let w = current m in
+    (match item_at (Working.draft_of store w.head) p with
+     | Some it -> { (edit_draft m (fun d -> Working.add d p it)) with cursor = None }
+     | None -> m)
+  | Adding (dir, s) ->
+    let key = add_key m dir in
+    { m with adding = List.Assoc.add m.adding key s ~equal:String.equal }
+  | Add_term dir -> { (add_item m dir (fun src -> Working.Text src)) with cursor = None }
+  | Add_dir dir -> { (add_item m dir (fun _ -> Working.Dir [])) with cursor = None }
+  | Rename_start p ->
+    { m with renaming = Some (p, Option.value (List.last p) ~default:"") }
+  | Rename_text s ->
+    (match m.renaming with
+     | Some (p, _) -> { m with renaming = Some (p, s) }
+     | None -> m)
+  | Rename_cancel -> { m with renaming = None }
+  | Rename_done ->
+    (match m.renaming with
+     | None -> m
+     | Some (p, s) ->
+       let s = String.strip s in
+       let dir = List.drop_last_exn p in
+       let w = current m in
+       let taken =
+         match dir_at w.draft dir with
+         | Some d -> List.Assoc.mem d s ~equal:String.equal
+         | None -> true
+       in
+       if String.equal s (List.last_exn p)
+       then { m with renaming = None }
+       else if not (valid_name s)
+       then { m with note = sprintf "%S is not a name" s }
+       else if taken
+       then { m with note = sprintf "%s already exists here" s }
+       else (
+         let m = edit_draft m (fun d -> Working.rename_at d p s) in
+         let m = rename_tabs m m.current p (dir @ [ s ]) in
+         let focus =
+           Option.map m.focus ~f:(fun f -> if prefix_of p f then dir @ [ s ] @ List.drop f (List.length p) else f)
+         in
+         { m with renaming = None; note = ""; cursor = None; focus }))
+  | Msg s -> { m with msg = s }
+  | Commit ->
+    let w = current m in
+    if not (Working.dirty store w)
+    then { m with note = "nothing to commit" }
+    else (
+      let msg = if String.is_empty m.msg then "edit" else m.msg in
+      let w' = Working.commit store w msg in
+      { (replace m w') with msg = ""; note = ""; cursor = None })
+  | Checkout (p, h) ->
+    let note =
+      sprintf "checked out #%s into %s" (String.prefix h 6)
+        (if List.is_empty p then "the root" else path_key p ^ "/")
+    in
+    let m =
+      if List.is_empty p
+      then replace m (Working.checkout store (current m) h)
+      else
+        edit_draft m (fun d ->
+          Working.update_at d p (fun _ -> Some (Working.Dir (Working.draft_of store h))))
+    in
+    { m with note; cursor = None }
+  | Discard ->
+    let w = current m in
+    let w' = Working.checkout store w w.head in
+    { (replace m w') with note = ""; cursor = None; renaming = None }
+  | Go p -> { m with path = p }
+  | Level i -> { m with level = i }
+  | Open_view v -> open_view m v
+  | Wm_placements (ps, rs) ->
+    (* settings nobody set: the first tree *)
+    let first = (List.hd_exn m.wts).id in
+    let ps =
+      List.map ps ~f:(fun (p : placement) ->
+        if String.is_empty p.ctx.tree
+        then (
+          let ctx = { p.ctx with tree = first } in
+          { p with
+            ctx
+          ; tab =
+              (match p.tab with
+               | Term ("", path) -> Term (first, path)
+               | t -> t)
+          })
+        else p)
+    in
+    let inspector = List.exists ps ~f:(fun p -> equal_tab p.tab (View Inspector)) in
+    { m with placements = ps; regions = rs; inspector }
+  | Scoped (pid, a) ->
+    (match find_placement m pid with
+     | None -> apply_action m a
+     | Some p ->
+       let local = localize m p.ctx in
+       let after = apply_action { local with outbox = [] } a in
+       let changed = ref [] in
+       let note f v = changed := !changed @ [ target p f, field_key f, v ] in
+       if not (String.equal after.current local.current) then note F_tree (V_str after.current);
+       if not (Option.equal String.equal after.cursor local.cursor)
+       then
+         note
+           F_at
+           (encode_at
+              (match after.cursor with
+               | None -> Working
+               | Some h -> At h));
+       if after.level <> local.level then note F_level (V_int after.level);
+       if not (Option.equal String.equal after.against local.against)
+       then note F_against (Option.value_map after.against ~default:V_null ~f:(fun a -> V_str a));
+       let dir =
+         if [%equal: string list] after.path local.path
+         then []
+         else [ Wm_patch (p.node, [ "dir", V_list after.path ]) ]
+       in
+       (* what it opens, it opens as of the commit it is reading *)
+       let opened =
+         List.map after.outbox ~f:(function
+           | Wm_open ((Term _ as t), extra) ->
+             (match p.ctx.at with
+              | At _ -> Wm_open (t, extra @ [ "at", encode_at p.ctx.at ])
+              | _ -> Wm_open (t, extra))
+           | r -> r)
+       in
+       (* the global lens stays as it was: every window carries its own *)
+       { after with
+         current = m.current
+       ; level = m.level
+       ; cursor = m.cursor
+       ; against = m.against
+       ; path = m.path
+       ; outbox = m.outbox @ opened @ patches !changed @ dir
+       })
+  | Pin (pid, fs) ->
+    (match find_placement m pid with
+     | None -> m
+     | Some p ->
+       let fields = List.filter (shown_fields p) ~f:(fun (f, _) -> List.mem fs f ~equal:equal_field) in
+       send m (Wm_patch (p.node, List.map fields ~f:(fun (f, v) -> field_key f, v))))
+  | Unpin (pid, fs) ->
+    (match find_placement m pid with
+     | None -> m
+     | Some p -> send m (Wm_patch (p.node, List.map fs ~f:(fun f -> field_key f, V_null))))
+  | Open_changes pid ->
+    (match find_placement m pid with
+     | Some { tab = Term (t, path); _ } ->
+       send
+         m
+         (* what you typed: the source text *)
+         (Wm_open
+            (Diff ({ s_tree = Some t; s_at = Head }, { s_tree = Some t; s_at = Working }, Some path, true), [ "level", V_int 0 ]))
+     | _ -> m)
+  | Diff_with h ->
+    (* from a scrubber: that commit against what this context shows, pinned *)
+    let b =
+      match m.cursor with
+      | Some c -> At c
+      | None -> Working
+    in
+    send
+      m
+      (Wm_open
+         ( Diff ({ s_tree = Some m.current; s_at = At h }, { s_tree = Some m.current; s_at = b }, None, false)
+         , [ "level", V_int m.level ] ))
+  | Select_for_compare pid ->
+    (match find_placement m pid with
+     | Some p ->
+       let path =
+         match p.tab with
+         | Term (_, path) -> Some path
+         | _ -> None
+       in
+       { m with
+         compare_base = Some ({ s_tree = Some p.ctx.tree; s_at = p.ctx.at }, path)
+       ; note = "selected for compare: " ^ Option.value_map path ~default:"the tree" ~f:path_key
+       }
+     | None -> m)
+  | Compare_with_selected pid ->
+    (match find_placement m pid, m.compare_base with
+     | Some p, Some (a, path_a) ->
+       let path_b =
+         match p.tab with
+         | Term (_, path) -> Some path
+         | _ -> None
+       in
+       let path = if Option.equal [%equal: string list] path_a path_b then path_a else Option.first_some path_b path_a in
+       send m (Wm_open (Diff (a, { s_tree = Some p.ctx.tree; s_at = p.ctx.at }, path, true), []))
+     | _ -> m)
+  | Set_inline (pid, b) ->
+    (match find_placement m pid with
+     | Some p -> send m (Wm_patch (p.node, [ "inline", V_str (if b then "inline" else "side") ]))
+     | None -> m)
+  | Wm_focus id ->
+    on_focus m (Option.bind id ~f:(fun id -> List.find_map m.placements ~f:(fun p -> Option.some_if (String.equal p.id id) p.tab)))
+  | Set_trees (c, (a, b)) -> send m (Wm_patch (c, [ "a", V_str a; "b", V_str b ]))
+  | Fold_draft p ->
+    let k = m.current ^ ":" ^ path_key p in
+    { m with
+      draft_folded =
+        (if Set.mem m.draft_folded k then Set.remove m.draft_folded k else Set.add m.draft_folded k)
+    }
+  | History b -> { m with history_open = b }
+  | Cursor c -> { m with cursor = c }
+  | Against a -> { m with against = a; show_diff = true }
+  | Step d -> { m with cursor = step m d }
+  | Focus (Some p) -> open_term m p
+  | Focus None -> m
+  | Pick (p, h) -> { (open_term m p) with selected = Some h }
+  | Select h -> { m with selected = h }
+  | Hover h -> { m with hover = h }
+  | Toggle k ->
+    { m with
+      expanded = (if Set.mem m.expanded k then Set.remove m.expanded k else Set.add m.expanded k)
+    }
+  | Collapse_all -> { m with expanded = String.Set.empty }
+  | Inspector b -> if b then open_view m Inspector else send m (Wm_close_view Inspector)
+  | Compact b -> { m with compact = b }
+  | Fold p ->
+    let k = m.current ^ ":" ^ path_key p in
+    { m with folded = (if Set.mem m.folded k then Set.remove m.folded k else Set.add m.folded k) }
+  | Show_diff b -> { m with show_diff = b }
+  | Changes_only b -> { m with changes_only = b }
+  | Levels_as_rows b -> { m with levels_as_rows = b }
+  | G_all b -> { m with g_all = b }
+  | G_tree id ->
+    { m with
+      g_trees =
+        (if List.mem m.g_trees id ~equal:String.equal
+         then List.filter m.g_trees ~f:(fun t -> not (String.equal t id))
+         else m.g_trees @ [ id ])
+    }
+  | G_history b -> { m with g_history = b }
+  | G_translations b -> { m with g_translations = b }
+  | G_level i ->
+    { m with
+      g_levels =
+        (if List.mem m.g_levels i ~equal:Int.equal
+         then List.filter m.g_levels ~f:(fun j -> j <> i)
+         else List.sort (i :: m.g_levels) ~compare:Int.compare)
+    }
+  | Cmp_a id -> { m with cmp = id, snd m.cmp }
+  | Cmp_b id -> { m with cmp = fst m.cmp, id }
+;;
+
+(* ---- queries the views share ------------------------------------------- *)
+
+let get h = Store.get store h
+let is_failure h = Store.is_failure store h
+
+let level_of_hash h =
+  match get h with
+  | Some o -> Some (Store.level_of o)
+  | None -> None
+;;
+
+let level_class h =
+  match level_of_hash h with
+  | Some l -> level_cls_of_level l
+  | None -> "lv-other"
+;;
+
+let short_show h =
+  match get h with
+  | Some o -> Store.show_obj o
+  | None -> "?"
+;;
+
+let failure_msg h =
+  match get h with
+  | Some (Store.Failure (_, msg)) -> Some msg
+  | _ -> None
+;;
+
+(* The term at a name path, at a level, in a text root (namespace or causal). *)
+let term_at_level level root p = Translate.term_at store (Translate.at store level root) p
+
+let focused m p =
+  match m.focus with
+  | Some f -> List.equal String.equal f p
+  | None -> false
+;;
+
+(* The root commit a timeline column belongs to. Rooted columns are root
+   commits already; a nested path's own causal maps to the first root commit
+   that holds it. *)
+let root_commit_for m (c : Translate.column) =
+  let roots = root_history m in
+  if List.exists roots ~f:(fun (id, _) -> String.equal id c.id)
+  then Some c.id
+  else
+    List.find_map roots ~f:(fun (id, _) ->
+      match Translate.descend store id m.path with
+      | Some h when String.equal h c.id -> Some id
+      | _ -> None)
+;;
+
+(* A free name a term still needs, explained against the draft it sits in.
+   Scope is downward only, so a qualified name into a directory that exists
+   but lacks the entry is almost certainly a typo. *)
+let explain_free (d : Working.draft) (dir : string list) (x : string) =
+  match String.rsplit2 x ~on:'/' with
+  | Some (q, n) ->
+    let qp = String.split q ~on:'/' in
+    (match dir_at d (dir @ qp) with
+     | None -> sprintf "no directory %s/ here" q
+     | Some sub ->
+       if List.Assoc.mem sub n ~equal:String.equal
+       then sprintf "%s is free inside %s/" x q
+       else sprintf "%s/ has no %s" q n)
+  | None ->
+    let rec find_all prefix (d : Working.draft) =
+      List.concat_map d ~f:(fun (k, it) ->
+        match (it : Working.item) with
+        | Text _ when String.equal k x -> [ prefix @ [ k ] ]
+        | Dir sub -> find_all (prefix @ [ k ]) sub
+        | _ -> [])
+    in
+    let here = Option.value (dir_at d dir) ~default:[] in
+    (match find_all [] here with
+     | p :: _ -> sprintf "%s is free; did you mean %s?" x (path_key p)
+     | [] -> sprintf "%s is free; whoever uses this fills it" x)
+;;
+
+(* A timeline column, re-read at a level. Columns are always computed at
+   text, so they line up across levels. A column's id is either the path's
+   own causal (nested; or the root) or a root commit the path is projected
+   from (rooted). *)
+let ns_at level path (c : Translate.column) =
+  let id' = Translate.at store level c.id in
+  let own = Option.equal String.equal c.ns (Translate.ns_of store c.id) in
+  if own
+  then Translate.ns_of store id'
+  else Option.bind (Translate.descend store id' path) ~f:(Translate.ns_of store)
+;;
+
+(* Temporary commits built for the working column: present in the store but
+   not part of any history. Views that scan the store skip them. *)
+let is_scratch h =
+  match Store.get_causal store h with
+  | Some (Causal.Commit { msg = "(working)"; _ }) -> true
+  | _ -> false
+;;
+
+let is_folded m p = Set.mem m.folded (m.current ^ ":" ^ path_key p)
+
+(* "3 · step = 2" for a root commit of the current tree *)
+let commit_label m id =
+  match List.findi (root_history m) ~f:(fun _ (x, _) -> String.equal x id) with
+  | Some (i, (_, msg)) -> sprintf "%d · %s" (i + 1) msg
+  | None -> if String.equal id (working_head m) then "working" else "#" ^ String.prefix id 6
+;;
