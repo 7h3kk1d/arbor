@@ -1138,12 +1138,13 @@ let test_demo_world = () => {
   check_strs("merging the teammate", ["config/postsPerPage"], m.conflicts);
 };
 
-/* Setting a dependency's version, either way, and merging two moves. */
+/* Setting a dependency's version, either way; merging two trees that both
+   changed it, as `git pull --rebase` over what the registry published. */
 let test_versions = () => {
   let d = Demo.world();
   let p = d.app;
   let st = p.st;
-  let release = Registry.release_commit(d.reg, ~st);
+  let upstream = Registry.upstream(d.reg);
   let label = h => Option.value(Registry.label(d.reg, ~st, h), ~default="?");
   let v = ver => {
     let c = Option.get(Registry.lookup(d.reg, ~pkg="comments", ~version=ver));
@@ -1152,42 +1153,62 @@ let test_versions = () => {
   };
   let (c100, c120) = (v("1.0.0"), v("1.2.0"));
   let path = ["deps", "comments"];
-  let cur = slot(st, d.app_wt.head, "deps/comments");
+  let at = (wt: Working.t) => slot(st, wt.head, "deps/comments");
+  let cur = at(d.app_wt);
   let set = (wt, onto) =>
-    Change.set_version(~release, ~from=?release(slot(st, wt.Working.head, "deps/comments")), p, wt, path, ~onto);
+    Change.set_version(~upstream, ~from=?Registry.upstream_point(d.reg, ~st, at(wt)), p, wt, path, ~onto);
+  let merge = (a: Working.t, b: Working.t) => Change.merge_into(~upstream, p, a, b.head);
+  let has = (wt: Working.t, name) =>
+    List.mem_assoc(path @ [name], Translate.flatten(st, Translate.at(st, Store.L_text, wt.head)));
   /* downgrade: the patch is replayed onto 1.0.0, keeping its change id */
   let (down, r) = set(d.app_wt, c100);
-  let now = slot(st, down.head, "deps/comments");
-  check_str("downgraded, patch carried", "comments@1.0.0 + 1 patch", label(now));
+  check_str("downgraded, patch carried", "comments@1.0.0 + 1 patch", label(at(down)));
   check_int("one patch replayed", 1, List.length(r.rewritten));
-  check_bool("same change id", true, Store.change_of(st, now) == Store.change_of(st, cur));
+  check_bool("same change id", true, Store.change_of(st, at(down)) == Store.change_of(st, cur));
   check_strs("the app still evaluates", [], failing(st, down.head));
   /* replaying from the common base instead replays upstream's own commits */
   let (wrong, _) = Change.upgrade(p, d.app_wt, path, ~onto=c100);
-  check_bool("the common-base rule gets a downgrade wrong", true,
-    label(slot(st, wrong.head, "deps/comments")) != "comments@1.0.0 + 1 patch");
-  /* one side downgrades, the other upgrades: a version conflict */
+  check_bool("the common-base rule gets a downgrade wrong", true, label(at(wrong)) != "comments@1.0.0 + 1 patch");
+  /* both moved, differently: a version conflict, either way round */
   let (up, _) = set(d.app_wt, c120);
-  check_str("upgraded, patch dropped", "comments@1.2.0", label(slot(st, up.head, "deps/comments")));
-  let (m, rep) = Change.merge_into(~release, p, down, up.head);
-  check_strs("conflict at the slot", ["deps/comments"], rep.conflicts);
-  check_bool("held as a version conflict", true, Merge.is_version_conflict(st, slot(st, m.head, "deps/comments")));
+  check_str("upgraded, patch dropped", "comments@1.2.0", label(at(up)));
+  let (m, rep) = merge(down, up);
+  check_strs("downgrade vs upgrade conflicts", ["deps/comments"], rep.conflicts);
+  check_bool("held as a version conflict", true, Merge.is_version_conflict(st, at(m)));
   check_bool("code using it no longer evaluates", true, failing(st, m.head) != []);
-  check_hash("convergent",
-    Merge.merge(~release, st, down.head, up.head).result, Merge.merge(~release, st, up.head, down.head).result);
-  /* one side moves the version, the other adds a patch: the patch is
-     replayed onto the new version (the old pin patch, now upstream, drops) */
+  check_hash("the same conflict either way",
+    Merge.merge(~upstream, st, down.head, up.head).result, Merge.merge(~upstream, st, up.head, down.head).result);
+  /* they upgraded, I added a patch: my patch goes on their version (the old
+     pin patch is upstream in 1.2.0 and drops out), whichever way round */
   let opened = Result.get_ok(Change.open_(p, d.app_wt, path));
-  let patched = Change.edit(p, {...opened, msg: "comments: a seven"}, dr => Working.set_text(dr, path @ ["seven"], "7"));
-  let (m2, rep2) = Change.merge_into(~release, p, up, patched.head);
-  check_strs("no conflict", [], rep2.conflicts);
-  check_str("new version plus the new patch", "comments@1.2.0 + 1 patch", label(slot(st, m2.head, "deps/comments")));
-  check_hash("convergent too",
-    Merge.merge(~release, st, up.head, patched.head).result, Merge.merge(~release, st, patched.head, up.head).result);
+  let seven = Change.edit(p, {...opened, msg: "comments: a seven"}, dr => Working.set_text(dr, path @ ["seven"], "7"));
+  let (m1, rep1) = merge(seven, up);
+  let (m2, _) = merge(up, seven);
+  check_strs("no conflict", [], rep1.conflicts);
+  check_str("their version plus my patch", "comments@1.2.0 + 1 patch", label(at(m1)));
+  check_hash("the same either way", at(m1), at(m2));
+  /* both patched the same version: mine on top of theirs */
+  let eight = Change.edit(p, {...opened, msg: "comments: an eight"}, dr => Working.set_text(dr, path @ ["eight"], "8"));
+  let (m3, rep3) = merge(seven, eight);
+  check_strs("patch vs patch: no conflict", [], rep3.conflicts);
+  check_str("one line: theirs, then mine", "comments@1.1.0 + 3 patches", label(at(m3)));
+  check_bool("both patches", true, has(m3, "seven") && has(m3, "eight"));
+  check_str("mine on top", "comments: a seven",
+    switch (Store.get_causal(st, at(m3))) {
+    | Some(Causal.Commit({msg, _})) => msg
+    | _ => "?"
+    });
   /* removed on one side, moved on the other: a version conflict */
   let removed = Change.edit(p, d.app_wt, dr => Working.remove(dr, path));
-  let (_, rep3) = Change.merge_into(~release, p, removed, up.head);
-  check_strs("removed vs moved conflicts", ["deps/comments"], rep3.conflicts);
+  let (_, rep4) = merge(removed, up);
+  check_strs("removed vs moved conflicts", ["deps/comments"], rep4.conflicts);
+  /* unlisting changes nothing: same merges, same labels */
+  let before = (Merge.merge(~upstream, st, down.head, up.head).result, Merge.merge(~upstream, st, seven.head, up.head).result);
+  Registry.unlist(d.reg, ~pkg="comments");
+  let upstream = Registry.upstream(d.reg);
+  let after = (Merge.merge(~upstream, st, down.head, up.head).result, Merge.merge(~upstream, st, seven.head, up.head).result);
+  check_bool("merges are the same after unlisting", true, before == after);
+  check_str("labels survive unlisting", "comments@1.0.0 + 1 patch", label(at(down)));
 };
 
 /* (g) shallow checkout */
@@ -1277,7 +1298,7 @@ let () =
         ],
       ),
       ("demo", [Alcotest.test_case("the demo world", `Quick, test_demo_world)]),
-      ("versions", [Alcotest.test_case("set a version either way; merge two moves", `Quick, test_versions)]),
+      ("versions", [Alcotest.test_case("set a version either way; merge as pull --rebase", `Quick, test_versions)]),
       (
         "properties",
         [

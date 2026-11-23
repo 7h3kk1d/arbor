@@ -234,3 +234,26 @@ not by ancestry is symmetric, so merges stay convergent.
 held in the slot as a `Graft`; it is resolved by taking a side. The merge needs to know releases,
 so `Merge.merge` takes `~release` (the registry's view); without it, dependencies merge by
 history as before.
+
+---
+
+### 2026-11-23 — A dependency merges like `git pull --rebase`, against everything published (revises the entry above)
+
+**Decision.** *Upstream* is every commit the registry ever published for a package: its
+histories, released or not, listed or not (`Registry.upstream`). A dependency commit's
+*upstream point* is the newest upstream commit under it; the commits above it are its patches.
+When both sides changed a dependency slot: same point, or only theirs moved → keep theirs and
+replay my patches on top; only mine moved → keep mine and replay theirs; otherwise (both moved
+differently, an unknown point, a removal) → a version conflict. Moving a version replays the
+patches above the upstream point. Labels read every tag the index ever held.
+
+**Why.** Asking the current index which release a commit sits on made unlisting change merges
+(a side review): an unlisted package had no releases, and merges fell back to fast-forwarding,
+which can undo a downgrade. Like git's upstream branch, the published histories only grow. The
+user asked for `pull --rebase`: a dependency stays one line, a point plus patches.
+
+**Consequence.** Patch vs patch on the same point is ordered, mine on top of theirs, so merging
+a into b and b into a give the same content but different dependency commits. This is a
+deliberate exception to "merges are convergent", for dependency slots only; the merge commit
+still records both parents, and if the two orders meet later the duplicates pick to nothing and
+drop out. No merge commits inside dependencies.

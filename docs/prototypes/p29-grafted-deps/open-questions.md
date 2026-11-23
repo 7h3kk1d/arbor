@@ -4,6 +4,12 @@ Running list. Resolved entries are struck through in place with a date.
 
 ## Dependencies
 
+- **Patch order breaks convergence for dependencies.** Patch vs patch replays mine on top of
+  theirs (`pull --rebase`), so the two merge orders differ in the dependency's commits, not its
+  content. Is a fixed order (by hash) better than "whose tree it is"? Do the two orders meeting
+  later always converge, or only when every patch picks cleanly?
+- **Both upgraded, to different newer versions** (1.3 vs 1.4) is a version conflict.
+  `pull --rebase` would take the newer. Is a version a decision (conflict) or a fact (newest)?
 - **Fetching updates without upgrading.** ~~Upgrading only onto `latest`~~ (2026-11-23: any
   listed version, either way, via *version…*). Still open: a "fetch updates" that shows what
   each newer version changed before choosing, and replaying patches onto a teammate's patched

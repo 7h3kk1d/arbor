@@ -850,15 +850,16 @@ let rec apply_action m a =
          Remote.fetch ~into:p ~from:others
            ~limits:(if Option.is_some cur then Remote.full else Remote.shallow) onto
        in
-       let release = Registry.release_commit registry ~st:(st ()) in
+       let upstream = Registry.upstream registry in
+       let point = Registry.upstream_point registry ~st:(st ()) in
        let label h = Option.value (Registry.label registry ~st:(st ()) h) ~default:("#" ^ String.prefix h 6) in
        (match cur with
         | Some c when Merge.is_version_conflict (st ()) c ->
           { m with note = path_key path ^ " is a version conflict: take a side first" }
-        | Some c when Option.is_none (release c) ->
-          { m with note = path_key path ^ " is not on a registry release (a merge of two versions?): cannot tell its patches apart" }
+        | Some c when Option.is_none (point c) ->
+          { m with note = path_key path ^ " does not sit on anything the registry published: cannot tell its patches apart" }
         | _ ->
-          let w', r = Change.set_version ~release ?from:(Option.bind cur ~f:release) p w path ~onto in
+          let w', r = Change.set_version ~upstream ?from:(Option.bind cur ~f:point) p w path ~onto in
           let now = Option.value_map (Translate.descend (st ()) w'.head path) ~default:"?" ~f:label in
           let what =
             match cur with
@@ -894,7 +895,7 @@ let rec apply_action m a =
      | Some o ->
        let p = current_p m in
        ignore (Remote.fetch ~into:p ~from:parties ~limits:Remote.full o.head);
-       let w', r = Change.merge_into ~release:(Registry.release_commit registry ~st:(st ())) p (current m) o.head in
+       let w', r = Change.merge_into ~upstream:(Registry.upstream registry) p (current m) o.head in
        { (replace m w') with
          note =
            (if List.is_empty r.conflicts then "merged " ^ o.name
@@ -907,7 +908,7 @@ let rec apply_action m a =
      | Some o ->
        let p = current_p m in
        ignore (Remote.fetch ~into:p ~from:parties ~limits:Remote.full o.head);
-       let w', r = Change.rebase_onto ~release:(Registry.release_commit registry ~st:(st ())) p (current m) ~onto:o.head in
+       let w', r = Change.rebase_onto ~upstream:(Registry.upstream registry) p (current m) ~onto:o.head in
        { (replace m w') with
          note = sprintf "rebased onto %s: %d replayed, %d dropped" o.name (List.length r.rewritten) (List.length r.dropped)
        ; cursor = None

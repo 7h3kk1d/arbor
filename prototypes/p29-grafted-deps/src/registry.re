@@ -72,9 +72,9 @@ let unlist = (reg: t, ~pkg): unit => {
   reg.index = Change.new_change(p, idx);
 };
 
-/* every listed tag: (pkg, version, commit) */
-let listed = (reg: t): list((string, string, Hash.t)) =>
-  switch (Translate.view(reg.party.st, reg.index.head)) {
+/* the tags in one version of the index: (pkg, version, commit) */
+let tags_at = (reg: t, index: Hash.t): list((string, string, Hash.t)) =>
+  switch (Translate.view(reg.party.st, index)) {
   | None => []
   | Some(ns) =>
     List.concat_map(
@@ -87,6 +87,34 @@ let listed = (reg: t): list((string, string, Hash.t)) =>
       Namespace.children(ns),
     )
   };
+
+/* every listed tag */
+let listed = (reg: t) => tags_at(reg, reg.index.head);
+
+/* every tag the index ever held, unlisted ones included: unlisting edits
+   the index, not its history, so a version once published stays a version */
+let ever_listed = (reg: t) =>
+  List.sort_uniq(
+    compare,
+    List.concat_map(((h, _, _)) => tags_at(reg, h), Translate.history(reg.party.st, reg.index.head)),
+  );
+
+/* Is this commit upstream: on a package's history as the registry
+   published it (released or not, listed or not)? What a merge replays
+   patches against (Merge.merge ~upstream). */
+let upstream = (reg: t): (Hash.t => bool) => {
+  let seen = Hashtbl.create(64);
+  Hashtbl.iter(
+    (_, wt: Working.t) =>
+      List.iter(h => Hashtbl.replace(seen, h, ()), Dag.ancestors(reg.party.st, wt.head)),
+    reg.pkgs,
+  );
+  h => Hashtbl.mem(seen, h);
+};
+
+/* where a dependency commit, read in `st`, leaves upstream: its patches are
+   the commits above it */
+let upstream_point = (reg: t, ~st, h) => Merge.upstream_point(st, upstream(reg), h);
 
 /* The release a dependency commit sits on: the nearest published version
    along first parents, and how many local commits (patches) are on top.
@@ -107,10 +135,7 @@ let release_in = (tags, ~st, h: Hash.t) => {
 
 /* (package, version, release commit, patches on top) */
 let release_of = (reg: t, ~st, h) =>
-  release_in(List.filter(((_, v, _)) => v != "latest", listed(reg)), ~st, h);
-
-/* just the release commit: what Merge and Change.set_version need */
-let release_commit = (reg: t, ~st, h) => Option.map(((_, _, c, _)) => c, release_of(reg, ~st, h));
+  release_in(List.filter(((_, v, _)) => v != "latest", ever_listed(reg)), ~st, h);
 
 /* A human name for a causal, read in `st` (which may be a consumer's
    store, holding patches the registry never saw):
@@ -134,7 +159,7 @@ let label = (~level=Store.L_text, reg: t, ~st: Store.t, h: Hash.t): option(strin
         } else {
           None;
         },
-      listed(reg),
+      ever_listed(reg),
     );
   Option.map(
     ((pkg, v, _, n)) =>

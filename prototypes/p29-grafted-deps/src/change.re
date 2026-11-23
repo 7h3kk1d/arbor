@@ -124,12 +124,12 @@ let open_ = (p: Remote.party, ~from=[], wt: Working.t, path): result(Working.t, 
 
 /* Set the dependency at `path` to version `onto`: add it if absent;
    otherwise replay its local patches (the commits after `from`, the
-   release it sits on) onto `onto`, which may be newer, older or on another
+   upstream point it sits on) onto `onto`, which may be newer, older or on another
    line. A patch `onto` already contains drops out; a surviving one keeps
    its change id. Without `from`, the patches are found from the common
    base, which is right only when moving forward. */
 let set_version =
-    (~release=Merge.no_release, ~from: option(Hash.t)=?, p: Remote.party, wt: Working.t, path, ~onto: Hash.t)
+    (~upstream=?, ~from: option(Hash.t)=?, p: Remote.party, wt: Working.t, path, ~onto: Hash.t)
     : (Working.t, Rebase.result) =>
   switch (Translate.descend(p.st, wt.head, path)) {
   | None =>
@@ -137,21 +137,21 @@ let set_version =
   | Some(cur) =>
     let r =
       switch (from) {
-      | Some(from) => Rebase.replay(~release, p.st, p.log, ~head=cur, ~from, ~onto)
-      | None => Rebase.rebase(~release, p.st, p.log, ~head=cur, ~onto)
+      | Some(from) => Rebase.replay(~upstream?, p.st, p.log, ~head=cur, ~from, ~onto)
+      | None => Rebase.rebase(~upstream?, p.st, p.log, ~head=cur, ~onto)
       };
     (edit(p, wt, d => graft(d, path, r.head)), r);
   };
 
 /* moving forward to a newer version */
-let upgrade = (~release=Merge.no_release, p, wt, path, ~onto) => set_version(~release, p, wt, path, ~onto);
+let upgrade = (~upstream=?, p, wt, path, ~onto) => set_version(~upstream?, p, wt, path, ~onto);
 
 /* Move this tree's line onto `onto`: every commit since the common base is
    picked across, keeping its change id, and the change in progress stays in
    progress on top. A change that `onto` already contains drops out. */
-let rebase_onto = (~release=Merge.no_release, p: Remote.party, wt: Working.t, ~onto: Hash.t): (Working.t, Rebase.result) => {
+let rebase_onto = (~upstream=?, p: Remote.party, wt: Working.t, ~onto: Hash.t): (Working.t, Rebase.result) => {
   let in_progress = !Hash.equal(wt.head, wt.base);
-  let r = Rebase.rebase(~release, p.st, p.log, ~head=wt.head, ~onto);
+  let r = Rebase.rebase(~upstream?, p.st, p.log, ~head=wt.head, ~onto);
   let wt =
     if (in_progress && !List.mem(wt.head, r.dropped)) {
       let base = Option.value(Working.first_parent(p.st, r.head), ~default=r.head);
@@ -171,9 +171,9 @@ let rebase_onto = (~release=Merge.no_release, p: Remote.party, wt: Working.t, ~o
 
 /* Close the change, then merge `other` in. The merge commit is a change of
    its own (unless it is a fast-forward); the next edit starts on it. */
-let merge_into = (~release=Merge.no_release, p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Merge.report) => {
+let merge_into = (~upstream=?, p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Merge.report) => {
   let wt = Hash.equal(wt.head, wt.base) ? wt : new_change(p, wt);
-  let m = Merge.merge(~release, p.st, wt.head, other);
+  let m = Merge.merge(~upstream?, p.st, wt.head, other);
   if (!Hash.equal(m.result, wt.head) && !Hash.equal(m.result, other)) {
     Option.iter(
       change => Oplog.append(p.log, Oplog.New({change, head: m.result, commits: []})),

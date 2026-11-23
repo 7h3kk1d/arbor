@@ -142,7 +142,7 @@
         body:
           '<b>add dependency…</b> grafts a registry version at <code>deps/&lt;pkg&gt;</code> and installs it. <b>install</b> fetches what this tree needs to run from the other parties: the code at every pinned version, dependencies of dependencies included, but no history. ' +
           '<b>merge from…</b> and <b>rebase onto…</b> first fetch the other tree with its full history. Merge joins it: per directory, three-way, fast-forwarding where one side contains the other. Rebase replays this tree’s changes onto it; a change that becomes empty drops out.<br><br>' +
-          'A dependency both sides changed is merged by version first: if one side moved it, that version wins and the other side’s patches are replayed onto it; if both moved it to different versions (or one removed it), it is a <b>version conflict</b>: take a side. Only on the same version are the two sets of patches merged.<br><br>' +
+          'A dependency both sides changed merges like <code>git pull --rebase</code>, never with a merge commit inside it: one side’s dependency is kept and the other side’s patches are replayed on top (yours on top of theirs; on top of whichever side changed the version). If both changed the version, differently, or one removed it, it is a <b>version conflict</b>: take a side. “Upstream” is everything the registry ever published, so unlisting changes nothing here.<br><br>' +
           'Merges are <b>convergent</b>: merging a into b gives the same commit as b into a.',
         before: show(appEx),
         target: () => inWin(appEx(), '.syncrow'),

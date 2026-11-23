@@ -11,11 +11,17 @@
  *      onto D, is D + B − A). If it simplifies to one term, that is the
  *      result; to absence, the entry is removed; otherwise the entry is a
  *      Conflict object. A removed side is an absent term, not a marker.
- *   3. both changed a dependency (graft) slot: by release first (`versions`):
- *      one side moved off the base's release → that version, with the other
- *      side's patches replayed onto it; both moved to different releases →
- *      a version conflict. Removed on one side and changed on the other →
- *      a version conflict. On the same release, as any slot:
+ *   3. both changed a dependency (graft) slot, given what is upstream
+ *      (`~upstream`: the commits the registry ever published): like
+ *      `git pull --rebase`, never a merge commit inside a dependency. Each
+ *      side sits on an upstream point with its own patches on top.
+ *        same point, or only theirs moved off the base's → keep theirs,
+ *          replay my patches on top
+ *        only mine moved → keep mine, replay their patches on top
+ *        both moved, differently, or a point is unknown → a version conflict
+ *      "Mine" is the tree merged into (for a pick, the commit picked).
+ *      Removed on one side and changed on the other → a version conflict.
+ *      Without `~upstream`, a dependency merges as any slot:
  *   3'. both changed a slot (child or graft)           → fast-forward if one
  *      causal descends from the other (so a re-graft to a newer version is
  *      a fast-forward); otherwise merge the two head namespaces recursively
@@ -47,15 +53,29 @@ type acc = {
   mutable conflicts: list(string),
   mutable ffs: list(string),
   mutable notes: list(string),
-  /* the release a dependency commit sits on (Registry.release_commit); a
-     merge without it merges dependency histories directly */
-  release: Hash.t => option(Hash.t),
+  /* is this commit upstream (published by the registry, ever)? None:
+     merge dependencies by history, as any slot */
+  upstream: option(Hash.t => bool),
 };
 
-let no_release = (_: Hash.t) => None;
+/* where a dependency commit leaves upstream: the newest upstream commit
+   along first parents (its patches are the commits above it). None if the
+   walk meets a merge, the start of history, or a commit this store lacks. */
+let upstream_point = (st, up, h) => {
+  let rec go = h =>
+    if (up(h)) {
+      Some(h);
+    } else {
+      switch (Store.get_causal(st, h)) {
+      | Some(Causal.Commit({parents: [p], _})) => go(p)
+      | _ => None
+      };
+    };
+  go(h);
+};
 
 /* A version conflict: a dependency slot both sides moved to different
-   releases, or one removed and the other changed. The same conflict object
+   upstream points, or one removed and the other changed. The same conflict object
    as for terms (adds − removes), its sides dependency commits; the slot
    holds it as a Graft, so nothing below it resolves (visible breakage)
    until a side is chosen. Sides are sorted, so it is convergent. */
@@ -155,15 +175,16 @@ let rec entries =
       fun
       | Some(Namespace.Graft(h)) => Some(h)
       | _ => None;
-    /* decided by release, once (it may replay, so it is not a guard) */
-    let by_release =
+    /* decided by upstream, once (it may replay, so it is not a guard) */
+    let by_upstream =
       switch (o, t) {
-      | (Some(Namespace.Graft(x)), Some(Namespace.Graft(y))) => versions(st, acc, ~path, graft_hash(base), x, y)
+      | (Some(Namespace.Graft(x)), Some(Namespace.Graft(y))) =>
+        dependency(st, acc, ~mode, ~path, graft_hash(base), x, y)
       | _ => None
       };
     switch (o, t) {
     | _ when term(o) && term(t) => merge_terms()
-    | _ when by_release != None => by_release
+    | _ when by_upstream != None => by_upstream
     | (Some(Namespace.Graft(_) as s), None)
     | (None, Some(Namespace.Graft(_) as s)) when graft_hash(base) != None =>
       /* a dependency removed on one side and moved on the other */
@@ -233,27 +254,28 @@ and namespaces = (st, acc, ~mode, ~path, base: option(Namespace.t), o, t): Names
   );
 }
 
-/* A dependency slot both sides changed: first by release, then by history.
-   Some(entry) when releases decide it:
-     - each side's release differs and only one side moved off the base's
-       release → that side's version, with the other side's patches (its
-       commits since its release) replayed onto it
-     - both moved to different releases → a version conflict
-   None when both sit on the same release (or a release is unknown): merge
-   the dependency's histories (`slots`), which combines two sets of
-   patches. Symmetric in the two sides, so merges stay convergent. */
-and versions = (st, acc, ~path, base, x, y): option(Namespace.entry) =>
-  switch (acc.release(x), acc.release(y)) {
-  | (Some(rx), Some(ry)) when !Hash.equal(rx, ry) =>
-    let rb = Option.bind(base, acc.release);
-    if (rb == Some(rx)) {
-      Some(Namespace.Graft(replay(st, acc, ~path, ~head=x, ~from=rx, ~onto=y)));
-    } else if (rb == Some(ry)) {
-      Some(Namespace.Graft(replay(st, acc, ~path, ~head=y, ~from=ry, ~onto=x)));
-    } else {
-      Some(version_conflict(st, acc, ~path, ~base, [Some(x), Some(y)]));
+/* A dependency slot both sides changed, as `git pull --rebase` (see the
+   header). None without `~upstream`: merge the histories (`slots`). */
+and dependency = (st, acc, ~mode, ~path, base, x, y): option(Namespace.entry) =>
+  switch (acc.upstream) {
+  | None => None
+  | Some(up) =>
+    let point = upstream_point(st, up);
+    /* mine goes on top; theirs is kept. A merge merges `y` into `x`; a pick
+       replays commit `y` onto `x` */
+    let (mine, theirs) =
+      switch (mode) {
+      | Merge => (x, y)
+      | Pick(_, _) => (y, x)
+      };
+    let pb = Option.bind(base, point);
+    switch (point(mine), point(theirs)) {
+    | (Some(pm), Some(pt)) when Hash.equal(pm, pt) || pb == Some(pm) =>
+      Some(Namespace.Graft(replay(st, acc, ~path, ~head=mine, ~from=pm, ~onto=theirs)))
+    | (Some(_), Some(pt)) when pb == Some(pt) =>
+      Some(Namespace.Graft(replay(st, acc, ~path, ~head=theirs, ~from=pt, ~onto=mine)))
+    | _ => Some(version_conflict(st, acc, ~path, ~base, [Some(x), Some(y)]))
     };
-  | _ => None
   }
 
 /* the commits after `from` on the way to `head`, picked onto `onto` */
@@ -336,16 +358,16 @@ let finish = (acc, result) => {
 };
 
 /* Merge two causals (two roots, or two versions of one package). */
-let merge = (~release=no_release, st: Store.t, a: Hash.t, b: Hash.t): report => {
-  let acc = {conflicts: [], ffs: [], notes: [], release};
+let merge = (~upstream=?, st: Store.t, a: Hash.t, b: Hash.t): report => {
+  let acc = {conflicts: [], ffs: [], notes: [], upstream};
   let r = a == b ? a : slots(st, acc, ~mode=Merge, ~path="", None, a, b);
   finish(acc, r);
 };
 
 /* Re-apply what commit `c` changed (against its first parent) on top of
    `onto`. None when it changes nothing there: `onto` already has it. */
-let pick = (~release=no_release, st: Store.t, ~commit as c: Hash.t, ~onto: Hash.t): option(report) => {
-  let acc = {conflicts: [], ffs: [], notes: [], release};
+let pick = (~upstream=?, st: Store.t, ~commit as c: Hash.t, ~onto: Hash.t): option(report) => {
+  let acc = {conflicts: [], ffs: [], notes: [], upstream};
   switch (Store.get_causal(st, c)) {
   | Some(Causal.Commit({msg, change, parents: [parent, ..._], _})) =>
     let r =

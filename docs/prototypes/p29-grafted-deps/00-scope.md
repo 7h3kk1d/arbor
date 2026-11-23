@@ -163,21 +163,29 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
    - Two parties replaying the same patch get the same commit, because no change id is in the
      hash.
 
-4. **A re-graft to a newer version is a fast-forward, but a dependency is merged by version
-   first** (revised 2026-11-23). Fast-forwarding alone let a teammate's upgrade (1.2 → 1.3)
-   silently undo my downgrade (1.2 → 1.1), since 1.1 is an ancestor of 1.3. Now a dependency
-   slot both sides changed is decided by release first: one side moved off the base's release →
-   that version, with the other side's patches replayed onto it; both moved to different
-   releases, or one removed it → a version conflict (a conflict object whose sides are
-   dependency commits, held in the slot; nothing below resolves until a side is taken). Only on
-   the same release are the two histories merged, which combines two sets of patches: both
-   sides editing comments gives a merge commit inside comments' causal, still grafted.
+4. **A dependency merges like `git pull --rebase`, against what the registry published**
+   (revised twice on 2026-11-23). Fast-forwarding alone let a teammate's upgrade (1.2 → 1.3)
+   silently undo my downgrade (1.2 → 1.1), since 1.1 is an ancestor of 1.3. A first fix asked
+   the registry's *current* tags which release each side sat on; unlisting then emptied that,
+   and merges fell back to fast-forwarding (found by a side review). Now *upstream* is every
+   commit the registry ever published for a package (its histories, which unlisting does not
+   touch), and each side of a dependency slot sits on an upstream point with patches on top:
+   - same point, or only theirs moved off the base's point → keep theirs, replay my patches;
+   - only mine moved → keep mine, replay theirs;
+   - both moved differently, a point is unknown, or one removed it → a version conflict (a
+     conflict object whose sides are dependency commits, held in the slot; nothing below
+     resolves until a side is taken).
+   History alone would catch downgrade vs upgrade (one side behind the base, one ahead) but not
+   upgrade vs patch: both are "ahead", and only upstream says which commits are a version and
+   which are patches. Replaying "my commits since the common ancestor" would rewrite upstream's
+   own commits when I am the one who upgraded. There is no merge commit inside a dependency any
+   more: it is always a point upstream plus a line of patches.
 
 15. **Moving a dependency backwards needs `rebase --onto`, and a pick must not fast-forward.**
     A patch's own history contains the version it was made on. Replaying "what the slot has
     since its common base with the target" works forward but, for a downgrade, the common base
     is the target itself, so upstream's own commits are replayed too. `Change.set_version`
-    replays only the commits after the release the slot sits on (`Registry.release_of`). And a
+    replays only the commits after the slot's upstream point (`Registry.upstream_point`). And a
     pick onto an older version used to fast-forward to the patch, because the older version is
     its ancestor, dragging the newer version back in; a pick now fast-forwards only onto the
     patch's own parent.

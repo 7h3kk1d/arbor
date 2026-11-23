@@ -19,12 +19,12 @@ type result = {
 /* git's `rebase --onto onto from head`: the commits after `from` on the way
    to `head` (first parents), picked onto `onto` in order. `onto` may be
    anywhere: newer, older, or on another line than `from`. */
-let rec replay = (~release=Merge.no_release, st: Store.t, log: Oplog.t, ~head: Hash.t, ~from: Hash.t, ~onto: Hash.t): result => {
+let rec replay = (~upstream=?, st: Store.t, log: Oplog.t, ~head: Hash.t, ~from: Hash.t, ~onto: Hash.t): result => {
     let chain = Dag.first_parent_chain(st, head, ~until=from);
     List.fold_left(
       (r, c) => {
         let change = Store.change_of(st, c);
-        switch (Merge.pick(~release, st, ~commit=c, ~onto=r.head)) {
+        switch (Merge.pick(~upstream?, st, ~commit=c, ~onto=r.head)) {
         | None =>
           Option.iter(
             change => Oplog.append(log, Oplog.Drop({change, old_: c, into: r.head})),
@@ -63,8 +63,8 @@ let rec replay = (~release=Merge.no_release, st: Store.t, log: Oplog.t, ~head: H
    moving forward; for moving back, the common base is `onto` itself and
    upstream's own commits would be replayed too: use `replay ~from` with
    the release the line sits on. */
-and rebase = (~release=Merge.no_release, st: Store.t, log: Oplog.t, ~head: Hash.t, ~onto: Hash.t): result =>
+and rebase = (~upstream=?, st: Store.t, log: Oplog.t, ~head: Hash.t, ~onto: Hash.t): result =>
   switch (Dag.merge_base(st, head, onto)) {
   | None => {head, rewritten: [], dropped: [], conflicts: ["no common base"]}
-  | Some(b) => replay(~release, st, log, ~head, ~from=b, ~onto)
+  | Some(b) => replay(~upstream?, st, log, ~head, ~from=b, ~onto)
   };
