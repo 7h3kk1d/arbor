@@ -52,7 +52,7 @@ let view ~inject (m : Model.t) =
            ; Vdom.Node.span
                ~attrs:
                  [ cls "act"
-                 ; Vdom.Attr.title (sprintf "graft %s@%s at deps/%s in %s (sealed: nothing is fetched)" pkg v pkg w.name)
+                 ; Vdom.Attr.title (sprintf "graft %s@%s at deps/%s in %s and install its code (sealed; no history)" pkg v pkg w.name)
                  ; Vdom.Attr.on_click (fun _ -> inject (Model.Graft_pkg (pkg, v)))
                  ]
                [ text ("graft into " ^ w.name) ]

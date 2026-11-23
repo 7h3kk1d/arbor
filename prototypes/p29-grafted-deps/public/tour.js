@@ -100,9 +100,10 @@
       {
         title: 'Dependencies are grafts',
         body:
-          'A <b>⇢ graft</b> pins another party’s history by hash, inside your tree: <code>deps/blog</code> is blog@v2, which has its own <code>deps/base</code>@v2. Several versions of base coexist, and identical terms are stored once.<br><br>' +
-          'A graft is <b>sealed</b>: grafting fetches nothing. ' +
-          '◳ opens it (fetches its own code; its dependencies stay sealed), ⇡ upgrades it to the registry’s latest carrying your patches, ⊻ squashes its patches.',
+          'A <b>⇢ graft</b> pins another party’s history by hash, inside your tree: <code>deps/blog</code> is blog@1.1.0, which grafts markdown, which grafts base@1.1.0, while the app itself uses base@2.0.0. Several versions coexist, and identical terms are stored once.<br><br>' +
+          'Two separate things. <b>Sealed</b>: the graft is one entry in your tree, not unfolded for editing. <b>Fetched</b>: its objects are in this party’s store, so code that uses it runs. The <b>graft</b> button does both, as <code>npm install &lt;pkg&gt;</code> does: it pins the version and fetches its code at that version (no history). <b>install</b> fetches whatever else the tree is missing.<br><br>' +
+          '◳ <b>open</b> unfolds it for editing (its own dependencies stay sealed). Opening alone changes nothing; your first edit inside makes a <b>patch</b>, a commit on the package’s own history whose parent is the pinned version. ' +
+          '⇡ <b>upgrade</b> fetches the registry’s latest with its history and replays your patches onto it; a patch upstream already contains drops out. ⊻ squashes its patches.',
         before: show(appEx),
         target: () => inWin(appEx(), '.xrow.dir.graft'),
         side: 'right',
@@ -139,7 +140,8 @@
       {
         title: 'Merge, rebase, install',
         body:
-          '<b>merge from…</b> joins another tree: per directory, three-way, fast-forwarding where one side contains the other. <b>rebase onto…</b> replays this tree’s changes onto another; a change that becomes empty drops out. <b>install</b> fetches what this tree lacks from the other parties.<br><br>' +
+          '<b>install</b> fetches what this tree needs to run from the other parties: the code at every pinned version, dependencies of dependencies included, but no history. ' +
+          '<b>merge from…</b> and <b>rebase onto…</b> first fetch the other tree with its full history. Merge joins it: per directory, three-way, fast-forwarding where one side contains the other. Rebase replays this tree’s changes onto it; a change that becomes empty drops out.<br><br>' +
           'Merges are <b>convergent</b>: merging a into b gives the same commit as b into a.',
         before: show(appEx),
         target: () => inWin(appEx(), '.syncrow'),
@@ -153,10 +155,10 @@
           'Open a ⚠ entry to see where it still differs, take a side, or edit it as <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> markers. A deletion against a change stays a conflict at every level.',
       },
       {
-        title: 'A teammate’s shallow clone',
+        title: 'A teammate’s clone',
         body:
-          'The teammate fetched the app’s own code from the app, and its dependencies from the registry, by hash and without history. Their store holds only that: a path through something unfetched is <b>unavailable</b>, never looked up somewhere else.<br><br>' +
-          'Edit here too, then merge or rebase between the two columns.',
+          'The teammate cloned the app’s own code and history from the app, without entering its grafts, then installed the dependencies from the registry: code at the pinned versions, no history. Their store holds only that: a path through something unfetched is <b>unavailable</b>, never looked up somewhere else.<br><br>' +
+          'They have two changes of their own and one in progress. One sets <code>config/postsPerPage</code>, which the app changed too: merge them to see a conflict.',
         target: () => frame(col('Teammate')),
         side: 'left',
         requires: () => !!col('Teammate'),
@@ -164,7 +166,7 @@
       {
         title: 'The registry',
         body:
-          'One history per package; a version is a commit in it, and the index maps <code>pkg/version</code> to that commit. <b>graft</b> pins a version into a tree, sealed.<br><br>' +
+          'One history per package; a version is a commit in it, and the index maps <code>pkg/version</code> to that commit. <b>graft into…</b> pins a version at <code>deps/&lt;pkg&gt;</code>, sealed, and installs its code (no history), so code that uses it runs right away.<br><br>' +
           '<b>unlist</b> removes a version from the index only: everything that already pins it still builds, and its objects stay fetchable by hash. (Left-pad would not have broken anyone.)',
         before: show(() => viewIn('Registry', 'registry')),
         target: () => win(viewIn('Registry', 'registry')) ?? frame(col('Registry')),
@@ -174,7 +176,7 @@
       {
         title: 'Your turn',
         body:
-          `Try: ◳ open <code>deps/comments</code>, change something in it, then ⇡ upgrade it and watch the patch be carried along (or drop out). Or edit the same term in both columns and merge.<br><br>` +
+          `Try: <code>deps/comments</code> is 1.1.0 plus a local patch pinning its base to 1.1.0 for a security fix. ⇡ upgrade it to 1.2.0, which ships the same fix, and the patch drops out. Or, in the App column, <b>merge from…</b> the teammate and resolve the page-size conflict.<br><br>` +
           `${kbd('⌘K')} opens the palette: more views, a settings panel for any container, “Reset layout”. ` +
           'Replay this tour any time with the <b>?</b> button or ⌘K → “Take the tour”.',
         target: () => document.querySelector('.tourbtn'),

@@ -195,3 +195,21 @@ hold fails the term (`unavailable: x`). It does not stay `Free` for an outer sco
 
 **Why.** Finding 5: otherwise a shallow store silently binds a dependency's names to the app's
 version of them.
+
+---
+
+### 2026-11-23 — Editing a dependency makes a patch commit on its own history
+
+**Decision.** Opening a graft changes nothing. The first edit inside it makes a commit on the
+package's own causal whose parent is the pinned version, and the slot stays a `Graft` of that
+commit. Later edits in the same change amend it. Detaching a dependency into your own
+directory, or making it read-only, are not defaults; if they exist, they are explicit steps.
+
+**Why.** It is what nested shape does for every directory with history, so a dependency is not
+a special case. It makes an upgrade a rebase: patches replay onto the new version, a patch
+upstream already contains drops out, and a surviving one keeps its change id (user,
+2026-11-23: "the most correct" of patch / overlay / detach / read-only).
+
+**Consequence.** A patched dependency is a fork: its slot no longer equals the registry's hash,
+and the label says so ("comments@1.1.0 + 1 patch"). The alternative, an overlay kept in the
+app's own history that leaves the dependency byte-identical to the registry, is not built.

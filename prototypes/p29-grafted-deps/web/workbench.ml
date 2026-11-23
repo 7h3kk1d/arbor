@@ -358,6 +358,6 @@ let children ~inject (m : Model.t) =
 let view ~inject (m : Model.t) =
   Vdom.Node.create
     "cwm-workspace"
-    ~attrs:[ Vdom.Attr.create "storage-key" "p29-layout-v1"; cls "wm" ]
+    ~attrs:[ Vdom.Attr.create "storage-key" "p29-layout-v2"; cls "wm" ]
     (children ~inject m)
 ;;

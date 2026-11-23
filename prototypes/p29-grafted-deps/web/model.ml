@@ -23,17 +23,11 @@ open P29_substrate
 
 (* ---- parties ------------------------------------------------------------ *)
 
-let world = Fixtures.world ()
+(* the demo world: an app with a real-looking history, a teammate's clone
+   with work of their own, and a registry of seven packages (src/demo.re) *)
+let world = Demo.world ()
 let registry = world.reg
-
-let mate =
-  let p = Remote.party "mate" in
-  (* a teammate's clone: the app's code from the app, its dependencies from
-     the registry *)
-  ignore (Remote.fetch ~into:p ~from:[ world.app ] ~limits:Remote.own_code world.app_wt.head);
-  ignore (Remote.fetch ~into:p ~from:[ registry.party ] ~limits:Remote.shallow world.app_wt.head);
-  p
-;;
+let mate = world.mate
 
 let parties = [ world.app; mate; registry.party ]
 let party_named n = List.find parties ~f:(fun (p : Remote.party) -> String.equal p.name n)
@@ -331,9 +325,7 @@ let level_cls i = level_cls_of_level (List.nth_exn levels i)
 let initial =
   (* drafts read back from their heads, so their order is the namespace's *)
   let app_wt = { world.app_wt with name = "app" } in
-  let mate_wt =
-    Change.on mate ~id:"mate" ~name:"teammate" world.app_wt.head
-  in
+  let mate_wt = world.mate_wt in
   let wts = [ app_wt; mate_wt ] in
   let ids = List.map wts ~f:(fun (w : Working.t) -> w.id) in
   { wts
@@ -348,8 +340,8 @@ let initial =
   ; history_open = true
   ; cursor = None
   ; against = None
-  ; focus = Some [ "viaBlog" ]
-  ; focus_by = [ "app", [ "viaBlog" ]; "mate", [ "pad" ] ]
+  ; focus = Some [ "pages"; "post" ]
+  ; focus_by = [ "app", [ "pages"; "post" ]; "mate", [ "config"; "postsPerPage" ] ]
   ; selected = None
   ; hover = None
   ; expanded = String.Set.empty
@@ -870,8 +862,20 @@ let rec apply_action m a =
     (match Registry.lookup registry ~pkg ~version with
      | None -> { m with note = pkg ^ "@" ^ version ^ " is not listed" }
      | Some c ->
+       (* graft, then install what it needs to run (as `npm install <pkg>`): the
+          substrate's graft fetches nothing; the button does both *)
        let m = edit_draft m (fun d -> Working.graft d [ "deps"; pkg ] c) in
-       { m with note = sprintf "grafted %s@%s at deps/%s (sealed: nothing fetched)" pkg version pkg; cursor = None })
+       let p = current_p m in
+       let f =
+         Remote.fetch ~into:p ~from:(List.filter parties ~f:(fun q -> not (phys_equal q p))) ~limits:Remote.shallow c
+       in
+       { m with
+         note =
+           sprintf "grafted %s@%s at deps/%s and installed it (%d object(s) fetched%s)" pkg version pkg
+             (List.length f.copied)
+             (if List.is_empty f.absent then "" else sprintf "; %d nobody has" (List.length f.absent))
+       ; cursor = None
+       })
   | Install ->
     let p = current_p m in
     let f = Remote.fetch ~into:p ~from:(List.filter parties ~f:(fun q -> not (phys_equal q p))) ~limits:Remote.shallow (current m).head in

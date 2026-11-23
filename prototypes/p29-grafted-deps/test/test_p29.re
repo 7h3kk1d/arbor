@@ -1105,6 +1105,39 @@ let test_generator_reaches_grafts = () => {
   check_bool("app terms refer into a graft", true, into_graft^ > 20);
 };
 
+/* ---- the demo world (what the UI opens on) ------------------------------ */
+
+let failing = (st, root) =>
+  Translate.flatten(st, Translate.at(st, Store.L_value, root))
+  |> List.filter(((_, h)) => Store.is_failure(st, h))
+  |> List.map(((p, _)) => String.concat("/", p));
+
+let test_demo_world = () => {
+  let d = Demo.world();
+  let st = d.app.st;
+  check_strs("every app term evaluates", [], failing(st, d.app_wt.head));
+  check_strs("every teammate term evaluates", [], failing(d.mate.st, d.mate_wt.head));
+  check_strs("so does every app commit", [],
+    List.concat_map(((h, _, _)) => failing(st, h), commits(st, d.app_wt.head)));
+  check_int("thirteen changes on the first-parent line (one a merge)", 13, List.length(commits(st, d.app_wt.head)));
+  check_int("base: three releases (and latest)", 3,
+    List.length(List.filter(((p, _, _)) => p == "base", Registry.listed(d.reg))) - 1);
+  let label = (st, h) => Option.value(Registry.label(d.reg, ~st, h), ~default="?");
+  check_str("comments carries its patch", "comments@1.1.0 + 1 patch", label(st, slot(st, d.app_wt.head, "deps/comments")));
+  check_str("blog", "blog@1.1.0", label(st, slot(st, d.app_wt.head, "deps/blog")));
+  check_str("three levels of grafts", "base@1.1.0", label(st, slot(st, d.app_wt.head, "deps/blog/deps/markdown/deps/base")));
+  /* upgrading to 1.2.0, which pins base 1.1.0 upstream, drops the patch */
+  let c120 = Option.get(Registry.lookup(d.reg, ~pkg="comments", ~version="1.2.0"));
+  ignore(Remote.fetch(~into=d.app, ~from=[d.reg.party], ~limits=Remote.full, c120));
+  let (up, r) = Change.upgrade(d.app, d.app_wt, ["deps", "comments"], ~onto=c120);
+  check_int("the patch drops out", 1, List.length(r.dropped));
+  check_hash("the slot is the release", c120, slot(st, up.head, "deps/comments"));
+  /* the teammate's page size conflicts with the app's */
+  ignore(Remote.fetch(~into=d.app, ~from=[d.mate], ~limits=Remote.full, d.mate_wt.head));
+  let (_, m) = Change.merge_into(d.app, d.app_wt, d.mate_wt.head);
+  check_strs("merging the teammate", ["config/postsPerPage"], m.conflicts);
+};
+
 /* (g) shallow checkout */
 let test_shallow = () => {
   let w = Fixtures.world();
@@ -1191,6 +1224,7 @@ let () =
           Alcotest.test_case("(g) shallow checkout", `Quick, test_shallow),
         ],
       ),
+      ("demo", [Alcotest.test_case("the demo world", `Quick, test_demo_world)]),
       (
         "properties",
         [

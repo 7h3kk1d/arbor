@@ -27,22 +27,37 @@ let create = () => {
   };
 };
 
-let publish = (reg: t, ~pkg, ~version, draft: Working.draft): Hash.t => {
+/* A commit on a package's own history that is not (yet) a release: one
+   change, closed. Returns the commit. */
+let develop = (reg: t, ~pkg, ~msg, f: Working.draft => Working.draft): Hash.t => {
   let p = reg.party;
   let wt =
     switch (Hashtbl.find_opt(reg.pkgs, pkg)) {
     | Some(wt) => wt
     | None => Working.create(p.st, ~id=pkg, ~name=pkg)
     };
-  let wt = Change.edit(p, {...wt, msg: version}, _ => draft);
-  let c = wt.head;
+  let wt = Change.edit(p, {...wt, msg}, f);
   Hashtbl.replace(reg.pkgs, pkg, Change.new_change(p, wt));
+  wt.head;
+};
+
+/* Release a package's newest commit as `version`: tag it in the index
+   (`pkg/version`, and `pkg/latest`). */
+let release = (reg: t, ~pkg, ~version): Hash.t => {
+  let p = reg.party;
+  let c = Hashtbl.find(reg.pkgs, pkg).head;
   let idx =
     Change.edit(p, {...reg.index, msg: "publish " ++ pkg ++ "@" ++ version}, d =>
       Working.graft(Working.graft(d, [pkg, version], c), [pkg, "latest"], c)
     );
   reg.index = Change.new_change(p, idx);
   c;
+};
+
+/* one commit, released: the version is the message */
+let publish = (reg: t, ~pkg, ~version, draft: Working.draft): Hash.t => {
+  ignore(develop(reg, ~pkg, ~msg=version, _ => draft));
+  release(reg, ~pkg, ~version);
 };
 
 let lookup = (reg: t, ~pkg, ~version): option(Hash.t) =>

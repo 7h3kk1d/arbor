@@ -4,6 +4,10 @@ Running list. Resolved entries are struck through in place with a date.
 
 ## Dependencies
 
+- **Fetching updates without upgrading.** ⇡ upgrade does fetch and replay in one step, and only
+  onto the registry's `latest`. A separate "fetch updates" (see which versions exist and what
+  each changed, then choose one) and upgrading to a version other than latest are not built.
+  Nor is replaying patches onto a teammate's patched fork of the same package.
 - **Removal that must take effect.** Unlisting can't break dependents, and so can't stop a
   leaked secret or malware from being used (finding 7). Is the answer an advisory (a signed
   "do not use #h" that tools surface), a yank that refuses to *serve* #h, or a forced

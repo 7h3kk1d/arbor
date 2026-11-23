@@ -10,7 +10,7 @@
   const { core, addTarget, focusTo } = CwmElement
 
   // payloads are addresses: a term is (tree, path), a view is its name
-  const term = (tree, path) => core.makeLeaf(path.at(-1), 'p29/term', { tree, path })
+  const term = (tree, path) => core.makeLeaf(path.join('/'), 'p29/term', { tree, path })
   const view = (name) => core.makeLeaf(name, 'p29/view', { view: name })
 
   // A settings panel is one line, docked above what it sets.
@@ -26,14 +26,14 @@
     core.addChild(doc, root.id, view('context'), { meta: { dock: PANEL } })
     const strip = core.makeContainer('Parties', 'scroll')
     core.addChild(doc, root.id, strip, { meta: { dock: { side: 'main', collapsed: false } } })
-    for (const [name, tree, first] of [['App', 'app', 'viaBlog'], ['Teammate', 'mate', 'pad']]) {
+    for (const [name, tree, first] of [['App', 'app', ['pages', 'post']], ['Teammate', 'mate', ['config', 'postsPerPage']]]) {
       const col = core.makeContainer(name, 'dock')
       col.data = { tree }
       core.addChild(doc, strip.id, col, { meta: { scroll: { width: 0.42 } } })
       core.addChild(doc, col.id, view('explorer'), { meta: { dock: { side: 'left', collapsed: false } } })
       const tabs = core.makeContainer(name + ' terms', 'tabs')
       core.addChild(doc, col.id, tabs, { meta: { dock: { side: 'main', collapsed: false } } })
-      core.addChild(doc, tabs.id, term(tree, [first]))
+      core.addChild(doc, tabs.id, term(tree, first))
       core.addChild(doc, tabs.id, view('timeline'))
     }
     const reg = core.makeContainer('Registry', 'tabs')

@@ -73,6 +73,17 @@ p26's nested shape, in which every directory has its own causal, with these addi
 
 p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), adapted for p29.
 
+- **The demo world** (`src/demo.re`). The UI opens on "inkwell", a blogging app, not the test
+  fixture.
+  - *Registry*: seven packages with commit-level histories, and releases tagged on some of those
+    commits. base goes 1.0.0 → 1.1.0 (fixes) → 2.0.0.
+  - *Grafts*: blog → markdown → base is three levels deep.
+  - *App*: thirteen changes, including a merged search branch, a local patch to comments that
+    1.2.0 makes redundant, and upgrades.
+  - *Teammate*: cloned at the merge, with two changes and one in progress, one of which conflicts
+    with the app on `config/postsPerPage`.
+  - A test checks all of this.
+  - With this history, a keystroke costs about 55–95 ms, against 16–41 ms on the fixture.
 - **A guided tour** (`public/tour.js`, driver.js, as in the window-management demo) runs on the
   first visit. It has twelve stops: parties, levels, grafts, changes, the editor, the timeline,
   merge and rebase, conflicts, the teammate's clone, and the registry. Replay it with the **?** in
@@ -93,7 +104,8 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
     note reports patches carried, dropped or in conflict.
   - The timeline names graft cells by version at any level.
   - The registry view lists packages, versions and what each pins, with *graft into* and
-    *unlist*.
+    *unlist*. *Graft into* also installs the version's code, without history, as
+    `npm install <pkg>` does; the substrate's `graft` fetches nothing.
 - **Between parties.** *Merge from…*, *rebase onto…* and *install* (fetch what this tree
   lacks from the other parties).
 - **Conflicts.**
