@@ -819,3 +819,6 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 
 /* the registry's view switch (packages ⇄ tree) */
 .swapline { padding: 4px 8px; font-size: 11px; border-bottom: 1px solid var(--line); }
+
+/* the commit copied to pin a dependency to */
+.copied { padding: 2px 8px; font-size: 11px; }

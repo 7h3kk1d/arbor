@@ -131,7 +131,7 @@ let rec view ~inject (m : Model.t) ?(style = Hash) ?label ?label_node ?(n = 30) 
       ~attrs:[ cls "ref open" ]
       [ div
           "rhead"
-          [ toggle
+          ([ toggle
           ; span ("rkind " ^ Model.level_class h) (kind_of h)
           ; span "rid" ("#" ^ short h)
           ; Vdom.Node.span
@@ -144,6 +144,19 @@ let rec view ~inject (m : Model.t) ?(style = Hash) ?label ?label_node ?(n = 30) 
                 ]
               [ text "inspect" ]
           ]
+          @ (match Model.get h with
+             | Some (Store.Causal (Store.L_text, Causal.Commit _)) ->
+               [ Vdom.Node.span
+                   ~attrs:
+                     [ cls "rinspect"
+                     ; Vdom.Attr.title "copy this commit: a dependency can then be pinned to it exactly (⇣ on its row), or added"
+                     ; Vdom.Attr.on_click (fun ev ->
+                         stop ev;
+                         inject (Model.Copy (h, Model.commit_name h)))
+                     ]
+                   [ text "⧉ copy" ]
+               ]
+             | _ -> []))
       ; body ~inject m ~at:key h
       ]
 

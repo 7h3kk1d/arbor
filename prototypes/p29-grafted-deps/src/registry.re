@@ -180,9 +180,33 @@ let label = (~level=Store.L_text, reg: t, ~st: Store.t, h: Hash.t): option(strin
         },
       ever_listed(reg),
     );
-  Option.map(
-    ((pkg, v, _, n)) =>
-      pkg ++ "@" ++ v ++ (n == 0 ? "" : Printf.sprintf(" + %d patch%s", n, n == 1 ? "" : "es")),
-    release_in(tags, ~st, h),
-  );
+  let patches = n => n == 0 ? "" : Printf.sprintf(" + %d patch%s", n, n == 1 ? "" : "es");
+  switch (release_in(tags, ~st, h)) {
+  | Some((pkg, v, _, n)) => Some(pkg ++ "@" ++ v ++ patches(n))
+  | None when level == Store.L_text =>
+    /* not on a release: a commit on a package's line, named by its hash */
+    let rst = reg.party.st;
+    let lines =
+      switch (Option.bind(Translate.descend(rst, reg.root.head, ["packages"]), Translate.view(rst))) {
+      | Some(ns) => Namespace.children(ns)
+      | None => []
+      };
+    let up = upstream(reg);
+    let rec point = (h, n) =>
+      if (up(h)) {
+        Some((h, n));
+      } else {
+        switch (Store.get_causal(st, h)) {
+        | Some(Causal.Commit({parents: [p], _})) => point(p, n + 1)
+        | _ => None
+        };
+      };
+    Option.bind(point(h, 0), ((c, n)) =>
+      List.find_map(
+        ((pkg, line)) => List.mem(c, Dag.ancestors(rst, line)) ? Some(pkg ++ "#" ++ Hash.short(c) ++ patches(n)) : None,
+        lines,
+      )
+    );
+  | None => None
+  };
 };

@@ -184,6 +184,8 @@ type t =
   ; lens_open : (string * field) option (* a window's setting whose menu is open *)
   ; next_id : int
   ; note : string
+  ; copied : (string * string) option
+      (* a commit copied to pin a dependency to: its hash and how it was named *)
   ; markers : (string * string) list
       (* tree:path -> the marker text being typed for a conflict term; the
          stored conflict is parsed from it on every keystroke *)
@@ -210,6 +212,11 @@ type action =
        (newer or older), replaying its local patches *)
   | Take_version of string list * string option (* resolve a version conflict: a side, or the removal *)
   | Set_window_view of string * string (* window node, view name: show another view in that window *)
+  | Copy of string * string (* a commit and how it was named: to pin a dependency to it *)
+  | Uncopy
+  | Pin_dep of string list * string
+    (* path, commit: add the dependency at that exact commit, or move it there,
+       replaying its local patches *)
   | Install (* fetch what the current tree lacks from every other party *)
   | Merge_from of string (* another tree's head, merged into the current one *)
   | Rebase_onto of string (* move the current tree's line onto another tree's head *)
@@ -371,6 +378,7 @@ let initial =
   ; lens_open = None
   ; next_id = 1
   ; note = ""
+  ; copied = None
   ; markers = []
   }
 ;;
@@ -856,7 +864,11 @@ let rec apply_action m a =
   | Set_version (path, pkg, version) ->
     (match Registry.lookup registry ~pkg ~version with
      | None -> { m with note = pkg ^ "@" ^ version ^ " is not listed" }
-     | Some onto ->
+     | Some onto -> apply_action m (Pin_dep (path, onto)))
+  | Copy (h, name) -> { m with copied = Some (h, name); note = "copied " ^ name ^ ": pin a dependency to it from its row (⇣), or add it" }
+  | Uncopy -> { m with copied = None }
+  | Pin_dep (path, onto) ->
+    (
        let w = current m in
        let p = current_p m in
        let others = List.filter parties ~f:(fun q -> not (phys_equal q p)) in
@@ -1317,4 +1329,27 @@ let conflicts_below h =
     | Some (Store.Conflict _) -> true
     | _ -> false)
   |> List.map ~f:(fun (p, _) -> path_key p)
+;;
+
+(* How to name a copied commit: its version label, else its message *)
+let commit_name h =
+  match version_label h with
+  | Some l -> l
+  | None ->
+    (match get h with
+     | Some (Store.Causal (_, Causal.Commit { msg; _ })) -> "#" ^ String.prefix h 6 ^ " · " ^ msg
+     | _ -> "#" ^ String.prefix h 6)
+;;
+
+(* Which package a commit belongs to: its release's, else the registry line
+   that contains it. Where "add dependency" puts a copied commit. *)
+let package_of h =
+  match Registry.release_of registry ~st:(st ()) h with
+  | Some (pkg, _, _, _) -> Some pkg
+  | None ->
+    let rst = registry.party.st in
+    Option.bind (Translate.descend rst registry.root.head [ "packages" ]) ~f:(Translate.view rst)
+    |> Option.bind ~f:(fun ns ->
+      List.find_map (Namespace.children ns) ~f:(fun (pkg, line) ->
+        if List.mem (Dag.ancestors rst line) h ~equal:String.equal then Some pkg else None))
 ;;

@@ -1166,6 +1166,18 @@ let test_versions = () => {
   check_int("one patch replayed", 1, List.length(r.rewritten));
   check_bool("same change id", true, Store.change_of(st, at(down)) == Store.change_of(st, cur));
   check_strs("the app still evaluates", [], failing(st, down.head));
+  /* pin to an exact commit on the line, between releases: the patch is
+     replayed there too, and the label names the commit */
+  let unreleased =
+    switch (Store.get_causal(st, c100)) {
+    | Some(Causal.Commit({parents: [p0], _})) => p0
+    | _ => failwith("1.0.0 has a parent")
+    };
+  let (pinned, _) = set(d.app_wt, unreleased);
+  let l = label(at(pinned));
+  check_bool("named by package and commit, with its patch: " ++ l, true,
+    String.length(l) > 9 && String.sub(l, 0, 9) == "comments#" && Filename.check_suffix(l, " + 1 patch"));
+  check_strs("and it still evaluates", [], failing(st, pinned.head));
   /* replaying from the common base instead replays upstream's own commits */
   let (wrong, _) = Change.upgrade(p, d.app_wt, path, ~onto=c100);
   check_bool("the common-base rule gets a downgrade wrong", true, label(at(wrong)) != "comments@1.0.0 + 1 patch");

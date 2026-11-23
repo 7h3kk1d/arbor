@@ -102,7 +102,11 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
   - A pinned graft row shows its version (`⇢ comments@v1 + 1 patch`) and a count of conflicts
     inside it.
   - ◳ edit unfolds it for changing (using it needs no step); *version…* moves it to any listed
-    version, newer or older, replaying its local patches (`Change.set_version`); the
+    version, newer or older, replaying its local patches (`Change.set_version`). Any opened
+    commit (a timeline cell, a registry version, a commit's parents, walked in place) can be
+    *⧉ copied*; ⇣ on a dependency row pins it to that exact commit, released or not, with its
+    patches replayed, and *add dependency…* offers it too (labels then read `comments#248ba5 + 1
+    patch`); the
     note reports patches carried, dropped or in conflict.
   - The timeline names graft cells by version at any level.
   - The Registry column looks at the registry's tree and switches between two views (⇄): a

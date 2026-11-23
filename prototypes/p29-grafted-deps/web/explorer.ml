@@ -57,12 +57,18 @@ let switcher ~inject (m : Model.t) =
         [ cls "othersel"
         ; Vdom.Attr.title "graft a registry version at deps/<package> in this tree, and install its code (no history)"
         ; Vdom.Attr.on_change (fun _ v ->
-            match String.lsplit2 v ~on:'@' with
-            | Some (pkg, ver) -> inject (Model.Graft_pkg (pkg, ver))
-            | None -> Effect.Ignore)
+            match String.split v ~on:'@' with
+            | [ "copied"; c; pkg ] -> inject (Model.Pin_dep ([ "deps"; pkg ], c))
+            | [ pkg; ver ] -> inject (Model.Graft_pkg (pkg, ver))
+            | _ -> Effect.Ignore)
         ]
-      (Vdom.Node.option ~attrs:[ Vdom.Attr.value ""; Vdom.Attr.selected ] [ text "add dependency…" ]
-       :: List.map pkgs ~f:(fun pkg ->
+      ((Vdom.Node.option ~attrs:[ Vdom.Attr.value ""; Vdom.Attr.selected ] [ text "add dependency…" ]
+        :: (match m.copied with
+            | Some (c, name) ->
+              let pkg = Option.value (Model.package_of c) ~default:"copied" in
+              [ Vdom.Node.option ~attrs:[ Vdom.Attr.value ("copied@" ^ c ^ "@" ^ pkg) ] [ text (sprintf "the copied commit (%s) at deps/%s" name pkg) ] ]
+            | None -> []))
+       @ List.map pkgs ~f:(fun pkg ->
          Vdom.Node.create
            "optgroup"
            ~attrs:[ Vdom.Attr.create "label" pkg ]
@@ -108,6 +114,17 @@ let switcher ~inject (m : Model.t) =
         ; text " head "
         ; Xref.view ~inject m ~at:"head" w.head
         ]
+    ; (match m.copied with
+       | None -> text ""
+       | Some (_, name) ->
+         div
+           "copied"
+           [ span "dim" "⧉ copied: "
+           ; span "rmsg" name
+           ; Vdom.Node.span
+               ~attrs:[ cls "act"; Vdom.Attr.title "forget the copied commit"; Vdom.Attr.on_click (fun _ -> inject Model.Uncopy) ]
+               [ text " ✕" ]
+           ])
     ; div
         "syncrow"
         [ dep_picker
@@ -243,7 +260,7 @@ let version_picker ~inject p g =
     ]
 ;;
 
-let graft_actions ~inject p g =
+let graft_actions ~inject (m : Model.t) p g =
   let act sym title a =
     Vdom.Node.span
       ~attrs:
@@ -258,6 +275,11 @@ let graft_actions ~inject p g =
   [ act "◳" "edit: unfold it here so you can change it; nothing changes until you edit, and your edits become a patch on the pinned version (its own dependencies stay pinned). Using it needs no edit step." (Model.Open_graft p)
   ]
   @ version_picker ~inject p g
+  @ [ act "⧉" "copy the commit this pins (to pin another dependency to it)" (Model.Copy (g, Model.commit_name g)) ]
+  @ (match m.copied with
+     | Some (c, name) when not (String.equal c g) ->
+       [ act "⇣" (sprintf "pin to the copied commit, %s, replaying this dependency's local patches onto it" name) (Model.Pin_dep (p, c)) ]
+     | _ -> [])
   @ [ act "⊻" "squash its newest patch into the one below (a patch that ends up changing nothing drops out)" (Model.Squash_graft p)
   ]
 ;;
@@ -346,7 +368,7 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
           ; span "fold" "⇢"
           ; span "xname dname" (name ^ "/")
           ; span "ver" (graft_label m g)
-          ; row_actions p (graft_actions ~inject p g)
+          ; row_actions p (graft_actions ~inject m p g)
           ]
       ]
     | Sealed (Namespace.Term h) ->
@@ -398,7 +420,7 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
          @ [ row_actions
             p
             ((match graft, Translate.descend (Model.st ()) (Model.current m).head p with
-              | true, Some g -> graft_actions ~inject p g
+              | true, Some g -> graft_actions ~inject m p g
               | _ -> [])
              @ [ Vdom.Node.span
                 ~attrs:
