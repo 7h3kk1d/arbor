@@ -213,3 +213,24 @@ upstream already contains drops out, and a surviving one keeps its change id (us
 **Consequence.** A patched dependency is a fork: its slot no longer equals the registry's hash,
 and the label says so ("comments@1.1.0 + 1 patch"). The alternative, an overlay kept in the
 app's own history that leaves the dependency byte-identical to the registry, is not built.
+
+---
+
+### 2026-11-23 — One action sets a dependency's version; merges decide dependencies by version first
+
+**Decision.** Adding a dependency and moving it (newer or older) are one action,
+`Change.set_version`: it replays the commits after the release the slot sits on onto the
+chosen version (git's `rebase --onto`). Choosing a package you already have moves it rather
+than overwriting it; dropping your patches is remove, then add. Merging a dependency slot both
+sides changed compares releases first: one side moved → that version with the other side's
+patches replayed; both moved differently, or one removed it → a version conflict. Same release
+→ the dependency's histories are merged.
+
+**Why.** Overwriting a patched dependency lost the patches silently, and fast-forwarding let one
+side's upgrade undo the other's downgrade silently (user, 2026-11-23). Deciding by version and
+not by ancestry is symmetric, so merges stay convergent.
+
+**Consequence.** A version conflict is a conflict object whose sides are dependency commits,
+held in the slot as a `Graft`; it is resolved by taking a side. The merge needs to know releases,
+so `Merge.merge` takes `~release` (the registry's view); without it, dependencies merge by
+history as before.

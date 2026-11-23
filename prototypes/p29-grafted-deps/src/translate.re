@@ -249,7 +249,12 @@ let rec resolve_term = (st: Store.t, env, dir, nh: Hash.t): Hash.t =>
       Pipeline.fail(
         st,
         Store.L_resolved,
-        "unavailable: " ++ x ++ " (" ++ Hash.short(h) ++ " not fetched)",
+        switch (Store.get(st, h)) {
+        /* a dependency slot holding a version conflict: present, undecided */
+        | Some(Store.Conflict(_)) =>
+          "unavailable: " ++ x ++ " (a version conflict at " ++ Hash.short(h) ++ ": take a side)"
+        | _ => "unavailable: " ++ x ++ " (" ++ Hash.short(h) ++ " not fetched)"
+        },
       )
     | None =>
       Store.put(st, Store.Resolved(Named.rename_free(x => List.assoc(x, names), n)))

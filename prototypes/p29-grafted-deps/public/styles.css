@@ -813,3 +813,6 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .driver-popover.p29-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--panel2); }
 /* a ring around the spotlighted element, so it reads on the dark page */
 .driver-active .driver-active-element:not(.driver-dummy-element) { outline: 2px solid var(--l2); outline-offset: 3px; border-radius: 6px; }
+
+/* a dependency's version picker, among the row's actions */
+.versel { font-size: 11px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 0 2px; margin: 0 2px; }

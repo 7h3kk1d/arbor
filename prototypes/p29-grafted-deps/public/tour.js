@@ -103,7 +103,7 @@
           'A <b>⇢ graft</b> pins another party’s history by hash, inside your tree: <code>deps/blog</code> is blog@1.1.0, which grafts markdown, which grafts base@1.1.0, while the app itself uses base@2.0.0. Several versions coexist, and identical terms are stored once.<br><br>' +
           'A dependency is <b>pinned</b>: one row in your tree, by version. Your code can use it as soon as its code is in this party’s store; <b>add dependency…</b> (below, in any party’s tree) pins a version and installs its code, as <code>npm install &lt;pkg&gt;</code> does. <b>install</b> fetches whatever else the tree is missing.<br><br>' +
           '◳ <b>edit</b> is only for changing it, never for using it: it unfolds the dependency (its own dependencies stay pinned). Unfolding alone changes nothing; your first edit inside makes a <b>patch</b>, a commit on the package’s own history whose parent is the pinned version. ' +
-          '⇡ <b>upgrade</b> fetches the registry’s latest with its history and replays your patches onto it; a patch upstream already contains drops out. ⊻ squashes its patches.',
+          '<b>version…</b> moves it to any version, newer or older, and replays your patches onto it (the commits since the release it sits on); a patch the new version already contains drops out, and one that survives keeps its change id. Choosing a package you already have in <b>add dependency…</b> does the same. To drop your patches, remove it and add it again. ⊻ squashes its patches.',
         before: show(appEx),
         target: () => inWin(appEx(), '.xrow.dir.graft'),
         side: 'right',
@@ -142,6 +142,7 @@
         body:
           '<b>add dependency…</b> grafts a registry version at <code>deps/&lt;pkg&gt;</code> and installs it. <b>install</b> fetches what this tree needs to run from the other parties: the code at every pinned version, dependencies of dependencies included, but no history. ' +
           '<b>merge from…</b> and <b>rebase onto…</b> first fetch the other tree with its full history. Merge joins it: per directory, three-way, fast-forwarding where one side contains the other. Rebase replays this tree’s changes onto it; a change that becomes empty drops out.<br><br>' +
+          'A dependency both sides changed is merged by version first: if one side moved it, that version wins and the other side’s patches are replayed onto it; if both moved it to different versions (or one removed it), it is a <b>version conflict</b>: take a side. Only on the same version are the two sets of patches merged.<br><br>' +
           'Merges are <b>convergent</b>: merging a into b gives the same commit as b into a.',
         before: show(appEx),
         target: () => inWin(appEx(), '.syncrow'),
@@ -176,7 +177,7 @@
       {
         title: 'Your turn',
         body:
-          `Try: <code>deps/comments</code> is 1.1.0 plus a local patch pinning its base to 1.1.0 for a security fix. ⇡ upgrade it to 1.2.0, which ships the same fix, and the patch drops out. Or, in the App column, <b>merge from…</b> the teammate and resolve the page-size conflict.<br><br>` +
+          `Try: <code>deps/comments</code> is 1.1.0 plus a local patch pinning its base to 1.1.0 for a security fix. Pick 1.2.0 from its <b>version…</b> menu: it ships the same fix, so the patch drops out. Go back to 1.0.0 and the patch is replayed there instead. Or, in the App column, <b>merge from…</b> the teammate and resolve the page-size conflict.<br><br>` +
           `${kbd('⌘K')} opens the palette: more views, a settings panel for any container, “Reset layout”. ` +
           'Replay this tour any time with the <b>?</b> button or ⌘K → “Take the tour”.',
         target: () => document.querySelector('.tourbtn'),

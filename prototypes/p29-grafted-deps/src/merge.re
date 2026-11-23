@@ -11,7 +11,12 @@
  *      onto D, is D + B − A). If it simplifies to one term, that is the
  *      result; to absence, the entry is removed; otherwise the entry is a
  *      Conflict object. A removed side is an absent term, not a marker.
- *   3. both changed a slot (child or graft)           → fast-forward if one
+ *   3. both changed a dependency (graft) slot: by release first (`versions`):
+ *      one side moved off the base's release → that version, with the other
+ *      side's patches replayed onto it; both moved to different releases →
+ *      a version conflict. Removed on one side and changed on the other →
+ *      a version conflict. On the same release, as any slot:
+ *   3'. both changed a slot (child or graft)           → fast-forward if one
  *      causal descends from the other (so a re-graft to a newer version is
  *      a fast-forward); otherwise merge the two head namespaces recursively
  *      and make a commit: two parents for a merge, one for a pick
@@ -42,7 +47,34 @@ type acc = {
   mutable conflicts: list(string),
   mutable ffs: list(string),
   mutable notes: list(string),
+  /* the release a dependency commit sits on (Registry.release_commit); a
+     merge without it merges dependency histories directly */
+  release: Hash.t => option(Hash.t),
 };
+
+let no_release = (_: Hash.t) => None;
+
+/* A version conflict: a dependency slot both sides moved to different
+   releases, or one removed and the other changed. The same conflict object
+   as for terms (adds − removes), its sides dependency commits; the slot
+   holds it as a Graft, so nothing below it resolves (visible breakage)
+   until a side is chosen. Sides are sorted, so it is convergent. */
+let version_conflict = (st, acc, ~path, ~base, sides) => {
+  acc.conflicts = [path, ...acc.conflicts];
+  Namespace.Graft(
+    Store.put(
+      st,
+      Store.Conflict(Store.L_text, {adds: List.sort(compare, sides), removes: [base]}),
+    ),
+  );
+};
+
+/* is this graft slot's hash a version conflict? */
+let is_version_conflict = (st, h) =>
+  switch (Store.get(st, h)) {
+  | Some(Store.Conflict(_)) => true
+  | _ => false
+  };
 
 /* An entry's contribution to a sum, with a sign: a term is one term; a
    conflict term is its own adds and removes; an absent entry (or a slot,
@@ -119,8 +151,23 @@ let rec entries =
         acc.conflicts = [path, ...acc.conflicts];
         Some(Namespace.Term(h));
       };
+    let graft_hash =
+      fun
+      | Some(Namespace.Graft(h)) => Some(h)
+      | _ => None;
+    /* decided by release, once (it may replay, so it is not a guard) */
+    let by_release =
+      switch (o, t) {
+      | (Some(Namespace.Graft(x)), Some(Namespace.Graft(y))) => versions(st, acc, ~path, graft_hash(base), x, y)
+      | _ => None
+      };
     switch (o, t) {
     | _ when term(o) && term(t) => merge_terms()
+    | _ when by_release != None => by_release
+    | (Some(Namespace.Graft(_) as s), None)
+    | (None, Some(Namespace.Graft(_) as s)) when graft_hash(base) != None =>
+      /* a dependency removed on one side and moved on the other */
+      Some(version_conflict(st, acc, ~path, ~base=graft_hash(base), [Some(Namespace.hash_of(s)), None]))
     | (Some(x), Some(y)) when Namespace.is_slot(x) && Namespace.is_slot(y) =>
       let base_slot =
         switch (base) {
@@ -186,9 +233,52 @@ and namespaces = (st, acc, ~mode, ~path, base: option(Namespace.t), o, t): Names
   );
 }
 
+/* A dependency slot both sides changed: first by release, then by history.
+   Some(entry) when releases decide it:
+     - each side's release differs and only one side moved off the base's
+       release → that side's version, with the other side's patches (its
+       commits since its release) replayed onto it
+     - both moved to different releases → a version conflict
+   None when both sit on the same release (or a release is unknown): merge
+   the dependency's histories (`slots`), which combines two sets of
+   patches. Symmetric in the two sides, so merges stay convergent. */
+and versions = (st, acc, ~path, base, x, y): option(Namespace.entry) =>
+  switch (acc.release(x), acc.release(y)) {
+  | (Some(rx), Some(ry)) when !Hash.equal(rx, ry) =>
+    let rb = Option.bind(base, acc.release);
+    if (rb == Some(rx)) {
+      Some(Namespace.Graft(replay(st, acc, ~path, ~head=x, ~from=rx, ~onto=y)));
+    } else if (rb == Some(ry)) {
+      Some(Namespace.Graft(replay(st, acc, ~path, ~head=y, ~from=ry, ~onto=x)));
+    } else {
+      Some(version_conflict(st, acc, ~path, ~base, [Some(x), Some(y)]));
+    };
+  | _ => None
+  }
+
+/* the commits after `from` on the way to `head`, picked onto `onto` */
+and replay = (st, acc, ~path, ~head, ~from, ~onto) =>
+  List.fold_left(
+    (onto, c) =>
+      switch (Store.get_causal(st, c)) {
+      | Some(Causal.Commit({msg, change, parents: [parent, ..._], _})) =>
+        slots(st, acc, ~mode=Pick(msg, change), ~path, Some(parent), onto, c)
+      | _ => onto
+      },
+    onto,
+    Dag.first_parent_chain(st, head, ~until=from),
+  )
+
 /* Two causals in one slot, both changed since `base_slot`. */
 and slots = (st, acc, ~mode, ~path, base_slot, o: Hash.t, t: Hash.t): Hash.t =>
-  if (Dag.is_ancestor(st, o, t) == Dag.Yes) {
+  /* Fast-forward to `t` when `o` is behind it. For a pick, only when `o` is
+     exactly the picked change's base: `t` carries its whole history, and
+     picking a patch onto an older version (a downgrade) must not drag the
+     newer version back in with it. */
+  if (switch (mode) {
+      | Merge => Dag.is_ancestor(st, o, t) == Dag.Yes
+      | Pick(_, _) => base_slot == Some(o)
+      }) {
     acc.ffs = [path, ...acc.ffs];
     t;
   } else if (Dag.is_ancestor(st, t, o) == Dag.Yes) {
@@ -246,16 +336,16 @@ let finish = (acc, result) => {
 };
 
 /* Merge two causals (two roots, or two versions of one package). */
-let merge = (st: Store.t, a: Hash.t, b: Hash.t): report => {
-  let acc = {conflicts: [], ffs: [], notes: []};
+let merge = (~release=no_release, st: Store.t, a: Hash.t, b: Hash.t): report => {
+  let acc = {conflicts: [], ffs: [], notes: [], release};
   let r = a == b ? a : slots(st, acc, ~mode=Merge, ~path="", None, a, b);
   finish(acc, r);
 };
 
 /* Re-apply what commit `c` changed (against its first parent) on top of
    `onto`. None when it changes nothing there: `onto` already has it. */
-let pick = (st: Store.t, ~commit as c: Hash.t, ~onto: Hash.t): option(report) => {
-  let acc = {conflicts: [], ffs: [], notes: []};
+let pick = (~release=no_release, st: Store.t, ~commit as c: Hash.t, ~onto: Hash.t): option(report) => {
+  let acc = {conflicts: [], ffs: [], notes: [], release};
   switch (Store.get_causal(st, c)) {
   | Some(Causal.Commit({msg, change, parents: [parent, ..._], _})) =>
     let r =

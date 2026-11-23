@@ -210,7 +210,35 @@ let graft_label (m : Model.t) g =
     | cs -> sprintf "  ⚠ %d conflict%s inside: open it to resolve" (List.length cs) (if List.length cs = 1 then "" else "s")
 ;;
 
-let graft_actions ~inject p =
+(* The version picker on a dependency: every listed version of its package;
+   choosing one moves it there, older or newer, replaying local patches. *)
+let version_picker ~inject p g =
+  let st = Model.st () in
+  match Registry.release_of Model.registry ~st g with
+  | None -> []
+  | Some (pkg, cur, _, patches) ->
+    let versions =
+      List.filter_map (Registry.listed Model.registry) ~f:(fun (p', v, _) ->
+        if String.equal p' pkg && not (String.equal v "latest") then Some v else None)
+    in
+    [ Vdom.Node.select
+        ~attrs:
+          [ cls "versel"
+          ; Vdom.Attr.title
+              (sprintf "move %s to another version (newer or older); %s" pkg
+                 (if patches = 0 then "it has no local patches" else sprintf "its %d local patch(es) are replayed onto it" patches))
+          ; Vdom.Attr.on_click (fun ev -> Dom_html.stopPropagation ev; Effect.Ignore)
+          ; Vdom.Attr.on_change (fun _ v -> if String.is_empty v then Effect.Ignore else inject (Model.Set_version (p, pkg, v)))
+          ]
+        (Vdom.Node.option ~attrs:[ Vdom.Attr.value ""; Vdom.Attr.selected ] [ text "version…" ]
+         :: List.map versions ~f:(fun v ->
+           Vdom.Node.option
+             ~attrs:([ Vdom.Attr.value v ] @ if String.equal v cur then [ Vdom.Attr.disabled ] else [])
+             [ text (if String.equal v cur then v ^ " (current)" else v) ]))
+    ]
+;;
+
+let graft_actions ~inject p g =
   let act sym title a =
     Vdom.Node.span
       ~attrs:
@@ -223,8 +251,9 @@ let graft_actions ~inject p =
       [ text sym ]
   in
   [ act "◳" "edit: unfold it here so you can change it; nothing changes until you edit, and your edits become a patch on the pinned version (its own dependencies stay pinned). Using it needs no edit step." (Model.Open_graft p)
-  ; act "⇡" "upgrade to the registry's latest, carrying any local patches" (Model.Upgrade p)
-  ; act "⊻" "squash its newest patch into the one below (a patch that ends up changing nothing drops out)" (Model.Squash_graft p)
+  ]
+  @ version_picker ~inject p g
+  @ [ act "⊻" "squash its newest patch into the one below (a patch that ends up changing nothing drops out)" (Model.Squash_graft p)
   ]
 ;;
 
@@ -272,6 +301,37 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
           ; row_actions p []
           ]
       ]
+    | Sealed (Namespace.Graft g) when Merge.is_version_conflict (Model.st ()) g ->
+      (* both sides moved this dependency to different versions (or one
+         removed it): nothing below resolves until a side is taken *)
+      let sides, base =
+        match Model.get g with
+        | Some (Store.Conflict (_, c)) -> c.adds, List.hd c.removes |> Option.join
+        | _ -> [], None
+      in
+      let lbl = function
+        | Some h -> Option.value (Model.version_label h) ~default:("#" ^ String.prefix h 6)
+        | None -> "removed"
+      in
+      [ Vdom.Node.div
+          ~key:("r:" ^ Model.path_key p)
+          ~attrs:[ cls "xrow dir graft conflicted"; Vdom.Attr.id (entry_id p); indent ]
+          ([ mark
+           ; span "fold" "⚠"
+           ; span "xname dname" (name ^ "/")
+           ; span "ver" (sprintf "version conflict (was %s):" (lbl base))
+           ]
+           @ List.map sides ~f:(fun side ->
+             Vdom.Node.span
+               ~attrs:
+                 [ cls "act"
+                 ; Vdom.Attr.title "take this side; you can change its version afterwards"
+                 ; Vdom.Attr.on_click (fun ev ->
+                     Dom_html.stopPropagation ev;
+                     inject (Model.Take_version (p, side)))
+                 ]
+               [ text ("take " ^ lbl side) ]))
+      ]
     | Sealed (Namespace.Graft g) ->
       (* a dependency, pinned: one row named by its version, not unfolded *)
       [ Vdom.Node.div
@@ -281,7 +341,7 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
           ; span "fold" "⇢"
           ; span "xname dname" (name ^ "/")
           ; span "ver" (graft_label m g)
-          ; row_actions p (graft_actions ~inject p)
+          ; row_actions p (graft_actions ~inject p g)
           ]
       ]
     | Sealed (Namespace.Term h) ->
@@ -332,7 +392,10 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
             else [])
          @ [ row_actions
             p
-            ((if graft then graft_actions ~inject p else []) @ [ Vdom.Node.span
+            ((match graft, Translate.descend (Model.st ()) (Model.current m).head p with
+              | true, Some g -> graft_actions ~inject p g
+              | _ -> [])
+             @ [ Vdom.Node.span
                 ~attrs:
                   [ cls "ra"
                   ; Vdom.Attr.title "show this directory in the timeline"

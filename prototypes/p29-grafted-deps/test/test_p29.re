@@ -1138,6 +1138,58 @@ let test_demo_world = () => {
   check_strs("merging the teammate", ["config/postsPerPage"], m.conflicts);
 };
 
+/* Setting a dependency's version, either way, and merging two moves. */
+let test_versions = () => {
+  let d = Demo.world();
+  let p = d.app;
+  let st = p.st;
+  let release = Registry.release_commit(d.reg, ~st);
+  let label = h => Option.value(Registry.label(d.reg, ~st, h), ~default="?");
+  let v = ver => {
+    let c = Option.get(Registry.lookup(d.reg, ~pkg="comments", ~version=ver));
+    ignore(Remote.fetch(~into=p, ~from=[d.reg.party], ~limits=Remote.full, c));
+    c;
+  };
+  let (c100, c120) = (v("1.0.0"), v("1.2.0"));
+  let path = ["deps", "comments"];
+  let cur = slot(st, d.app_wt.head, "deps/comments");
+  let set = (wt, onto) =>
+    Change.set_version(~release, ~from=?release(slot(st, wt.Working.head, "deps/comments")), p, wt, path, ~onto);
+  /* downgrade: the patch is replayed onto 1.0.0, keeping its change id */
+  let (down, r) = set(d.app_wt, c100);
+  let now = slot(st, down.head, "deps/comments");
+  check_str("downgraded, patch carried", "comments@1.0.0 + 1 patch", label(now));
+  check_int("one patch replayed", 1, List.length(r.rewritten));
+  check_bool("same change id", true, Store.change_of(st, now) == Store.change_of(st, cur));
+  check_strs("the app still evaluates", [], failing(st, down.head));
+  /* replaying from the common base instead replays upstream's own commits */
+  let (wrong, _) = Change.upgrade(p, d.app_wt, path, ~onto=c100);
+  check_bool("the common-base rule gets a downgrade wrong", true,
+    label(slot(st, wrong.head, "deps/comments")) != "comments@1.0.0 + 1 patch");
+  /* one side downgrades, the other upgrades: a version conflict */
+  let (up, _) = set(d.app_wt, c120);
+  check_str("upgraded, patch dropped", "comments@1.2.0", label(slot(st, up.head, "deps/comments")));
+  let (m, rep) = Change.merge_into(~release, p, down, up.head);
+  check_strs("conflict at the slot", ["deps/comments"], rep.conflicts);
+  check_bool("held as a version conflict", true, Merge.is_version_conflict(st, slot(st, m.head, "deps/comments")));
+  check_bool("code using it no longer evaluates", true, failing(st, m.head) != []);
+  check_hash("convergent",
+    Merge.merge(~release, st, down.head, up.head).result, Merge.merge(~release, st, up.head, down.head).result);
+  /* one side moves the version, the other adds a patch: the patch is
+     replayed onto the new version (the old pin patch, now upstream, drops) */
+  let opened = Result.get_ok(Change.open_(p, d.app_wt, path));
+  let patched = Change.edit(p, {...opened, msg: "comments: a seven"}, dr => Working.set_text(dr, path @ ["seven"], "7"));
+  let (m2, rep2) = Change.merge_into(~release, p, up, patched.head);
+  check_strs("no conflict", [], rep2.conflicts);
+  check_str("new version plus the new patch", "comments@1.2.0 + 1 patch", label(slot(st, m2.head, "deps/comments")));
+  check_hash("convergent too",
+    Merge.merge(~release, st, up.head, patched.head).result, Merge.merge(~release, st, patched.head, up.head).result);
+  /* removed on one side, moved on the other: a version conflict */
+  let removed = Change.edit(p, d.app_wt, dr => Working.remove(dr, path));
+  let (_, rep3) = Change.merge_into(~release, p, removed, up.head);
+  check_strs("removed vs moved conflicts", ["deps/comments"], rep3.conflicts);
+};
+
 /* (g) shallow checkout */
 let test_shallow = () => {
   let w = Fixtures.world();
@@ -1225,6 +1277,7 @@ let () =
         ],
       ),
       ("demo", [Alcotest.test_case("the demo world", `Quick, test_demo_world)]),
+      ("versions", [Alcotest.test_case("set a version either way; merge two moves", `Quick, test_versions)]),
       (
         "properties",
         [

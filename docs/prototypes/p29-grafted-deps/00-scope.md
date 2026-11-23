@@ -100,7 +100,8 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
 - **Dependencies.**
   - A pinned graft row shows its version (`⇢ comments@v1 + 1 patch`) and a count of conflicts
     inside it.
-  - ◳ edit unfolds it for changing (using it needs no step), ⇡ upgrades it to the registry's latest version, carrying local patches; the
+  - ◳ edit unfolds it for changing (using it needs no step); *version…* moves it to any listed
+    version, newer or older, replaying its local patches (`Change.set_version`); the
     note reports patches carried, dropped or in conflict.
   - The timeline names graft cells by version at any level.
   - The registry view lists packages, versions and what each pins, with *unlist*. A
@@ -162,10 +163,24 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
    - Two parties replaying the same patch get the same commit, because no change id is in the
      hash.
 
-4. **A re-graft to a newer version is a fast-forward.** One merge rule covers "upgrade the
-   graft" and "merge two histories". If one side's causal descends from the other's, take the
-   descendant. Otherwise merge per directory. That also holds inside a dependency: both sides
-   editing comments gives a merge commit inside comments' causal, still grafted.
+4. **A re-graft to a newer version is a fast-forward, but a dependency is merged by version
+   first** (revised 2026-11-23). Fast-forwarding alone let a teammate's upgrade (1.2 → 1.3)
+   silently undo my downgrade (1.2 → 1.1), since 1.1 is an ancestor of 1.3. Now a dependency
+   slot both sides changed is decided by release first: one side moved off the base's release →
+   that version, with the other side's patches replayed onto it; both moved to different
+   releases, or one removed it → a version conflict (a conflict object whose sides are
+   dependency commits, held in the slot; nothing below resolves until a side is taken). Only on
+   the same release are the two histories merged, which combines two sets of patches: both
+   sides editing comments gives a merge commit inside comments' causal, still grafted.
+
+15. **Moving a dependency backwards needs `rebase --onto`, and a pick must not fast-forward.**
+    A patch's own history contains the version it was made on. Replaying "what the slot has
+    since its common base with the target" works forward but, for a downgrade, the common base
+    is the target itself, so upstream's own commits are replayed too. `Change.set_version`
+    replays only the commits after the release the slot sits on (`Registry.release_of`). And a
+    pick onto an older version used to fast-forward to the patch, because the older version is
+    its ancestor, dragging the newer version back in; a pick now fast-forwards only onto the
+    patch's own parent.
 
 5. **Shallow stores create a dependency-confusion hazard, which p26's scoping rule would hide.**
    - A dependency's name that does not resolve stays `Free`, and p26 lets the enclosing scope

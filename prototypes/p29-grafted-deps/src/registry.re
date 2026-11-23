@@ -88,6 +88,30 @@ let listed = (reg: t): list((string, string, Hash.t)) =>
     )
   };
 
+/* The release a dependency commit sits on: the nearest published version
+   along first parents, and how many local commits (patches) are on top.
+   None for a merge of two versions or a history the index does not know. */
+let release_in = (tags, ~st, h: Hash.t) => {
+  let tag = h => List.find_opt(((_, _, c)) => Hash.equal(c, h), tags);
+  let rec up = (h, n) =>
+    switch (tag(h)) {
+    | Some((pkg, v, c)) => Some((pkg, v, c, n))
+    | None =>
+      switch (Store.get_causal(st, h)) {
+      | Some(Causal.Commit({parents: [p], _})) => up(p, n + 1)
+      | _ => None
+      }
+    };
+  up(h, 0);
+};
+
+/* (package, version, release commit, patches on top) */
+let release_of = (reg: t, ~st, h) =>
+  release_in(List.filter(((_, v, _)) => v != "latest", listed(reg)), ~st, h);
+
+/* just the release commit: what Merge and Change.set_version need */
+let release_commit = (reg: t, ~st, h) => Option.map(((_, _, c, _)) => c, release_of(reg, ~st, h));
+
 /* A human name for a causal, read in `st` (which may be a consumer's
    store, holding patches the registry never saw):
      "comments@v2"             a published version
@@ -112,19 +136,9 @@ let label = (~level=Store.L_text, reg: t, ~st: Store.t, h: Hash.t): option(strin
         },
       listed(reg),
     );
-  let tag = h => List.find_opt(((_, _, c)) => Hash.equal(c, h), tags);
-  let rec up = (h, n) =>
-    switch (tag(h)) {
-    | Some((pkg, v, _)) =>
-      Some(
-        pkg ++ "@" ++ v
-        ++ (n == 0 ? "" : Printf.sprintf(" + %d patch%s", n, n == 1 ? "" : "es")),
-      )
-    | None =>
-      switch (Store.get_causal(st, h)) {
-      | Some(Causal.Commit({parents: [p], _})) => up(p, n + 1)
-      | _ => None
-      }
-    };
-  up(h, 0);
+  Option.map(
+    ((pkg, v, _, n)) =>
+      pkg ++ "@" ++ v ++ (n == 0 ? "" : Printf.sprintf(" + %d patch%s", n, n == 1 ? "" : "es")),
+    release_in(tags, ~st, h),
+  );
 };

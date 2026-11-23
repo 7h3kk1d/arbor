@@ -4,10 +4,16 @@ Running list. Resolved entries are struck through in place with a date.
 
 ## Dependencies
 
-- **Fetching updates without upgrading.** ⇡ upgrade does fetch and replay in one step, and only
-  onto the registry's `latest`. A separate "fetch updates" (see which versions exist and what
-  each changed, then choose one) and upgrading to a version other than latest are not built.
-  Nor is replaying patches onto a teammate's patched fork of the same package.
+- **Fetching updates without upgrading.** ~~Upgrading only onto `latest`~~ (2026-11-23: any
+  listed version, either way, via *version…*). Still open: a "fetch updates" that shows what
+  each newer version changed before choosing, and replaying patches onto a teammate's patched
+  fork of the same package (not a registry release, so it has no release to replay from).
+- **A patch dropped on the way up stays dropped on the way down.** 1.1.0 + pin patch → 1.2.0
+  (dropped, upstream has it) → 1.0.0 gives plain 1.0.0: the patch is no longer one of yours.
+  It is in history under its change id. Should moving back offer to restore it?
+- **Removed on one side, changed on the other, for a plain directory** is still kept with a
+  note; only dependency slots make it a conflict. A directory slot cannot hold a conflict
+  object yet.
 - **Removal that must take effect.** Unlisting can't break dependents, and so can't stop a
   leaked secret or malware from being used (finding 7). Is the answer an advisory (a signed
   "do not use #h" that tools surface), a yank that refuses to *serve* #h, or a forced

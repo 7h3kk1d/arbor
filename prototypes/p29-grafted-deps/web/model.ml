@@ -204,8 +204,11 @@ type action =
   | Squash (* fold the change in progress into the change below *)
   | Squash_graft of string list (* fold a dependency's newest patch into the one below *)
   | Open_graft of string list
-  | Upgrade of string list (* re-graft onto the registry's latest, carrying local patches *)
-  | Graft_pkg of string * string (* package, version: into the current tree at deps/<package> *)
+  | Graft_pkg of string * string (* package, version: add at deps/<package>, or move it there *)
+  | Set_version of string list * string * string
+    (* path, package, version: add the dependency, or move it to that version
+       (newer or older), replaying its local patches *)
+  | Take_version of string list * string option (* resolve a version conflict: a side, or the removal *)
   | Install (* fetch what the current tree lacks from every other party *)
   | Merge_from of string (* another tree's head, merged into the current one *)
   | Rebase_onto of string (* move the current tree's line onto another tree's head *)
@@ -832,50 +835,51 @@ let rec apply_action m a =
     (match Change.open_ p ~from:parties (current m) path with
      | Ok w -> replace m w
      | Error h -> { m with note = "cannot open: #" ^ String.prefix h 6 ^ " is not available from any party" })
-  | Upgrade path ->
-    let w = current m in
-    let p = current_p m in
-    let pkg =
-      Option.bind (Translate.descend (st ()) w.head path) ~f:(fun h -> Registry.label registry ~st:(st ()) h)
-      |> Option.bind ~f:(fun l -> List.hd (String.split l ~on:'@'))
-    in
-    (match Option.bind pkg ~f:(fun pkg -> Registry.lookup registry ~pkg ~version:"latest") with
-     | None -> { m with note = "no listed package to upgrade " ^ path_key path ^ " to" }
-     | Some onto ->
-       (* rebasing needs the history between the two versions *)
-       ignore (Remote.fetch ~into:p ~from:parties ~limits:Remote.full onto);
-       let w', r = Change.upgrade p w path ~onto in
-       let what =
-         match r.rewritten, r.dropped with
-         | [], [] when List.mem r.conflicts "no common base" ~equal:String.equal ->
-           "not upgraded: no common history with the registry's version"
-         | [], [] -> "upgraded"
-         | _ :: _, _ when not (List.is_empty r.conflicts) ->
-           sprintf "upgraded; %d local patch(es) carried over, in conflict at %s" (List.length r.rewritten)
-             (String.concat ~sep:", " r.conflicts)
-         | _ :: _, _ -> sprintf "upgraded; %d local patch(es) carried over" (List.length r.rewritten)
-         | [], _ -> "upgraded; local patch(es) already upstream, dropped"
-       in
-       let w' = if String.is_prefix what ~prefix:"not upgraded" then w else w' in
-       { (replace m w') with note = path_key path ^ ": " ^ what; cursor = None })
-  | Graft_pkg (pkg, version) ->
+  | Graft_pkg (pkg, version) -> apply_action m (Set_version ([ "deps"; pkg ], pkg, version))
+  | Set_version (path, pkg, version) ->
     (match Registry.lookup registry ~pkg ~version with
      | None -> { m with note = pkg ^ "@" ^ version ^ " is not listed" }
-     | Some c ->
-       (* graft, then install what it needs to run (as `npm install <pkg>`): the
-          substrate's graft fetches nothing; the button does both *)
-       let m = edit_draft m (fun d -> Working.graft d [ "deps"; pkg ] c) in
+     | Some onto ->
+       let w = current m in
        let p = current_p m in
+       let others = List.filter parties ~f:(fun q -> not (phys_equal q p)) in
+       let cur = Translate.descend (st ()) w.head path in
+       (* adding needs the version's code; moving also needs its history to
+          replay patches onto it *)
        let f =
-         Remote.fetch ~into:p ~from:(List.filter parties ~f:(fun q -> not (phys_equal q p))) ~limits:Remote.shallow c
+         Remote.fetch ~into:p ~from:others
+           ~limits:(if Option.is_some cur then Remote.full else Remote.shallow) onto
        in
-       { m with
-         note =
-           sprintf "grafted %s@%s at deps/%s and installed it (%d object(s) fetched%s)" pkg version pkg
-             (List.length f.copied)
-             (if List.is_empty f.absent then "" else sprintf "; %d nobody has" (List.length f.absent))
-       ; cursor = None
-       })
+       let release = Registry.release_commit registry ~st:(st ()) in
+       let label h = Option.value (Registry.label registry ~st:(st ()) h) ~default:("#" ^ String.prefix h 6) in
+       (match cur with
+        | Some c when Merge.is_version_conflict (st ()) c ->
+          { m with note = path_key path ^ " is a version conflict: take a side first" }
+        | Some c when Option.is_none (release c) ->
+          { m with note = path_key path ^ " is not on a registry release (a merge of two versions?): cannot tell its patches apart" }
+        | _ ->
+          let w', r = Change.set_version ~release ?from:(Option.bind cur ~f:release) p w path ~onto in
+          let now = Option.value_map (Translate.descend (st ()) w'.head path) ~default:"?" ~f:label in
+          let what =
+            match cur with
+            | None ->
+              sprintf "added %s and installed it (%d object(s) fetched%s)" now (List.length f.copied)
+                (if List.is_empty f.absent then "" else sprintf "; %d nobody has" (List.length f.absent))
+            | Some c ->
+              sprintf "%s → %s%s%s%s" (label c) now
+                (match r.rewritten with [] -> "" | l -> sprintf "; %d patch(es) carried" (List.length l))
+                (match r.dropped with [] -> "" | l -> sprintf "; %d already upstream, dropped" (List.length l))
+                (match r.conflicts with [] -> "" | l -> "; in conflict at " ^ String.concat ~sep:", " l)
+          in
+          { (replace m w') with note = path_key path ^ ": " ^ what; cursor = None }))
+  | Take_version (path, side) ->
+    let m =
+      edit_draft m (fun d ->
+        match side with
+        | Some h -> Working.graft d path h
+        | None -> Working.remove d path)
+    in
+    { m with note = path_key path ^ ": " ^ (match side with Some _ -> "took that version" | None -> "took the removal"); cursor = None }
   | Install ->
     let p = current_p m in
     let f = Remote.fetch ~into:p ~from:(List.filter parties ~f:(fun q -> not (phys_equal q p))) ~limits:Remote.shallow (current m).head in
@@ -890,7 +894,7 @@ let rec apply_action m a =
      | Some o ->
        let p = current_p m in
        ignore (Remote.fetch ~into:p ~from:parties ~limits:Remote.full o.head);
-       let w', r = Change.merge_into p (current m) o.head in
+       let w', r = Change.merge_into ~release:(Registry.release_commit registry ~st:(st ())) p (current m) o.head in
        { (replace m w') with
          note =
            (if List.is_empty r.conflicts then "merged " ^ o.name
@@ -903,7 +907,7 @@ let rec apply_action m a =
      | Some o ->
        let p = current_p m in
        ignore (Remote.fetch ~into:p ~from:parties ~limits:Remote.full o.head);
-       let w', r = Change.rebase_onto p (current m) ~onto:o.head in
+       let w', r = Change.rebase_onto ~release:(Registry.release_commit registry ~st:(st ())) p (current m) ~onto:o.head in
        { (replace m w') with
          note = sprintf "rebased onto %s: %d replayed, %d dropped" o.name (List.length r.rewritten) (List.length r.dropped)
        ; cursor = None
@@ -1279,8 +1283,11 @@ let commit_label m id =
 
 (* A grafted causal's registry version, at whatever level the hash is *)
 let version_label h =
-  let level = Option.value (level_of_hash h) ~default:Store.L_text in
-  Registry.label ~level registry ~st:(st ()) h
+  match get h with
+  | Some (Store.Conflict _) -> Some "⚠ version conflict"
+  | _ ->
+    let level = Option.value (level_of_hash h) ~default:Store.L_text in
+    Registry.label ~level registry ~st:(st ()) h
 ;;
 
 (* conflict terms below a causal or namespace (through grafts), by path *)
