@@ -298,11 +298,14 @@ let world = (): t => {
   let wt = change(app, wt, "launch: 20 posts per page", [set("config/postsPerPage", "20")]);
   fetch_deps(app, reg, wt.head);
 
-  /* the teammate: the app's history up to the merge, dependencies from the
-     registry; two changes and one in progress */
+  /* the teammate, as a user would get there: clone the app's own code and
+     history at the merge (no dependencies), then install, the UI's
+     gesture: the code each dependency pins at that head, from the other
+     parties, without history. Older commits' dependencies that the head no
+     longer pins are not fetched. Then two changes and one in progress. */
   let mate = Remote.party("mate");
   ignore(Remote.fetch(~into=mate, ~from=[app], ~limits={Remote.history: None, grafts: false}, cloned_at));
-  fetch_deps(mate, reg, cloned_at);
+  ignore(Remote.fetch(~into=mate, ~from=[reg.party, app], ~limits=Remote.shallow, cloned_at));
   let mt = Change.on(mate, ~id="mate", ~name="teammate", cloned_at);
   let mt = change(mate, mt, "home: 12 posts per page (design review)", [set("config/postsPerPage", "12")]);
   let mt =

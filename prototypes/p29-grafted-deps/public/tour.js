@@ -101,8 +101,8 @@
         title: 'Dependencies are grafts',
         body:
           'A <b>⇢ graft</b> pins another party’s history by hash, inside your tree: <code>deps/blog</code> is blog@1.1.0, which grafts markdown, which grafts base@1.1.0, while the app itself uses base@2.0.0. Several versions coexist, and identical terms are stored once.<br><br>' +
-          'Two separate things. <b>Sealed</b>: the graft is one entry in your tree, not unfolded for editing. <b>Fetched</b>: its objects are in this party’s store, so code that uses it runs. The <b>graft</b> button does both, as <code>npm install &lt;pkg&gt;</code> does: it pins the version and fetches its code at that version (no history). <b>install</b> fetches whatever else the tree is missing.<br><br>' +
-          '◳ <b>open</b> unfolds it for editing (its own dependencies stay sealed). Opening alone changes nothing; your first edit inside makes a <b>patch</b>, a commit on the package’s own history whose parent is the pinned version. ' +
+          'A dependency is <b>pinned</b>: one row in your tree, by version. Your code can use it as soon as its code is in this party’s store; <b>add dependency…</b> (below, in any party’s tree) pins a version and installs its code, as <code>npm install &lt;pkg&gt;</code> does. <b>install</b> fetches whatever else the tree is missing.<br><br>' +
+          '◳ <b>edit</b> is only for changing it, never for using it: it unfolds the dependency (its own dependencies stay pinned). Unfolding alone changes nothing; your first edit inside makes a <b>patch</b>, a commit on the package’s own history whose parent is the pinned version. ' +
           '⇡ <b>upgrade</b> fetches the registry’s latest with its history and replays your patches onto it; a patch upstream already contains drops out. ⊻ squashes its patches.',
         before: show(appEx),
         target: () => inWin(appEx(), '.xrow.dir.graft'),
@@ -138,9 +138,9 @@
         requires: () => !!viewIn('App', 'timeline'),
       },
       {
-        title: 'Merge, rebase, install',
+        title: 'Dependencies, merge, rebase, install',
         body:
-          '<b>install</b> fetches what this tree needs to run from the other parties: the code at every pinned version, dependencies of dependencies included, but no history. ' +
+          '<b>add dependency…</b> grafts a registry version at <code>deps/&lt;pkg&gt;</code> and installs it. <b>install</b> fetches what this tree needs to run from the other parties: the code at every pinned version, dependencies of dependencies included, but no history. ' +
           '<b>merge from…</b> and <b>rebase onto…</b> first fetch the other tree with its full history. Merge joins it: per directory, three-way, fast-forwarding where one side contains the other. Rebase replays this tree’s changes onto it; a change that becomes empty drops out.<br><br>' +
           'Merges are <b>convergent</b>: merging a into b gives the same commit as b into a.',
         before: show(appEx),
@@ -166,7 +166,7 @@
       {
         title: 'The registry',
         body:
-          'One history per package; a version is a commit in it, and the index maps <code>pkg/version</code> to that commit. <b>graft into…</b> pins a version at <code>deps/&lt;pkg&gt;</code>, sealed, and installs its code (no history), so code that uses it runs right away.<br><br>' +
+          'One history per package; a version is a commit in it, and the index maps <code>pkg/version</code> to that commit. Consumers add a version from their own tree (<b>add dependency…</b>); the registry only publishes and unlists.<br><br>' +
           '<b>unlist</b> removes a version from the index only: everything that already pins it still builds, and its objects stay fetchable by hash. (Left-pad would not have broken anyone.)',
         before: show(() => viewIn('Registry', 'registry')),
         target: () => win(viewIn('Registry', 'registry')) ?? frame(col('Registry')),

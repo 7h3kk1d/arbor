@@ -20,8 +20,8 @@ what it uses? What do merge, a rebase equivalent and change ids have to be for t
 p26's nested shape, in which every directory has its own causal, with these additions:
 
 - **`Graft(#causal)`, a third, hashed entry kind.** A graft slot holds another party's causal
-  and is translated, resolved and diffed exactly like `Child`. Checkout leaves it sealed, and a
-  fetch can skip it. Editing inside an opened graft commits back as a `Graft` whose commit has
+  and is translated, resolved and diffed exactly like `Child`. Checkout leaves it pinned (one row,
+  not unfolded; the code is `Working.Sealed`), and a fetch can skip it. Editing inside an unfolded graft commits back as a `Graft` whose commit has
   the pinned version as its parent: a *patched* dependency.
 - **Transitive dependencies are nested grafts**, as in npm. Each library's tree contains its own
   `deps/base`, and resolves its own pinned copy.
@@ -98,14 +98,15 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
   editor is a commit. With the generation-tagged memo (finding 11) a keystroke costs about
   12 ms, so there is no debounce.
 - **Dependencies.**
-  - A sealed graft row shows its version (`⇢ comments@v1 + 1 patch`) and a count of conflicts
+  - A pinned graft row shows its version (`⇢ comments@v1 + 1 patch`) and a count of conflicts
     inside it.
-  - ◳ opens it, ⇡ upgrades it to the registry's latest version, carrying local patches; the
+  - ◳ edit unfolds it for changing (using it needs no step), ⇡ upgrades it to the registry's latest version, carrying local patches; the
     note reports patches carried, dropped or in conflict.
   - The timeline names graft cells by version at any level.
-  - The registry view lists packages, versions and what each pins, with *graft into* and
-    *unlist*. *Graft into* also installs the version's code, without history, as
-    `npm install <pkg>` does; the substrate's `graft` fetches nothing.
+  - The registry view lists packages, versions and what each pins, with *unlist*. A
+    consumer adds a dependency from its own tree (the explorer's *add dependency…*, in any
+    party): it grafts at `deps/<pkg>` and installs the version's code, without history, as
+    `npm install <pkg>` does. The substrate's `graft` fetches nothing.
 - **Between parties.** *Merge from…*, *rebase onto…* and *install* (fetch what this tree
   lacks from the other parties).
 - **Conflicts.**

@@ -293,10 +293,10 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ?(history = tr
        let label = Option.value (Model.version_label g) ~default:("#" ^ String.prefix g 8) in
        div
          "editor"
-         [ div "edhead" [ span "edpath" (Model.path_key p ^ "/"); span "dim" ("  ⇢ " ^ label ^ ", grafted, sealed") ]
+         [ div "edhead" [ span "edpath" (Model.path_key p ^ "/"); span "dim" ("  ⇢ " ^ label ^ ", pinned") ]
          ; Vdom.Node.span
              ~attrs:[ cls "act"; Vdom.Attr.on_click (fun _ -> inject (Model.Open_graft p)) ]
-             [ text "open it (fetches its own code)" ]
+             [ text "◳ edit it (your edits become a patch on this version)" ]
          ]
      | Some (Working.Sealed _) ->
        div "editor missing" [ span "dim" (Model.path_key p ^ "/ is not fetched") ]

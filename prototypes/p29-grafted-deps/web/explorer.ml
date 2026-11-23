@@ -40,6 +40,32 @@ let switcher ~inject (m : Model.t) =
        :: List.map others ~f:(fun (w' : Working.t) ->
          Vdom.Node.option ~attrs:[ Vdom.Attr.value w'.id ] [ text (w'.name ^ " · " ^ Model.(party_of m w'.id).name) ]))
   in
+  (* add a dependency from the registry to this tree: graft it at
+     deps/<pkg> and install its code *)
+  let dep_picker =
+    let listed =
+      List.filter (Registry.listed Model.registry) ~f:(fun (_, v, _) -> not (String.equal v "latest"))
+    in
+    let pkgs = List.dedup_and_sort ~compare:String.compare (List.map listed ~f:(fun (p, _, _) -> p)) in
+    Vdom.Node.select
+      ~attrs:
+        [ cls "othersel"
+        ; Vdom.Attr.title "graft a registry version at deps/<package> in this tree, and install its code (no history)"
+        ; Vdom.Attr.on_change (fun _ v ->
+            match String.lsplit2 v ~on:'@' with
+            | Some (pkg, ver) -> inject (Model.Graft_pkg (pkg, ver))
+            | None -> Effect.Ignore)
+        ]
+      (Vdom.Node.option ~attrs:[ Vdom.Attr.value ""; Vdom.Attr.selected ] [ text "add dependency…" ]
+       :: List.map pkgs ~f:(fun pkg ->
+         Vdom.Node.create
+           "optgroup"
+           ~attrs:[ Vdom.Attr.create "label" pkg ]
+           (List.filter_map listed ~f:(fun (p, v, _) ->
+              if String.equal p pkg
+              then Some (Vdom.Node.option ~attrs:[ Vdom.Attr.value (p ^ "@" ^ v) ] [ text (p ^ "@" ^ v) ])
+              else None))))
+  in
   div
     "switcher"
     [ Vdom.Node.select
@@ -79,7 +105,8 @@ let switcher ~inject (m : Model.t) =
         ]
     ; div
         "syncrow"
-        [ other_picker "merge from…" (fun v -> Model.Merge_from v)
+        [ dep_picker
+        ; other_picker "merge from…" (fun v -> Model.Merge_from v)
         ; other_picker "rebase onto…" (fun v -> Model.Rebase_onto v)
         ; button ~c:"btn small" ~title:"fetch what this tree lacks from the other parties" "install" (fun () ->
             inject Model.Install)
@@ -195,7 +222,7 @@ let graft_actions ~inject p =
         ]
       [ text sym ]
   in
-  [ act "◳" "open: fetch its own code and show it here (its dependencies stay sealed)" (Model.Open_graft p)
+  [ act "◳" "edit: unfold it here so you can change it; nothing changes until you edit, and your edits become a patch on the pinned version (its own dependencies stay pinned). Using it needs no edit step." (Model.Open_graft p)
   ; act "⇡" "upgrade to the registry's latest, carrying any local patches" (Model.Upgrade p)
   ; act "⊻" "squash its newest patch into the one below (a patch that ends up changing nothing drops out)" (Model.Squash_graft p)
   ]
@@ -246,7 +273,7 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
           ]
       ]
     | Sealed (Namespace.Graft g) ->
-      (* a dependency, sealed: named by its version, nothing fetched *)
+      (* a dependency, pinned: one row named by its version, not unfolded *)
       [ Vdom.Node.div
           ~key:("r:" ^ Model.path_key p)
           ~attrs:[ cls "xrow dir graft sealed"; Vdom.Attr.id (entry_id p); indent ]
