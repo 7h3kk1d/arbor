@@ -275,3 +275,18 @@ registry's tree and its history, which any party that fetched the tree can compu
 **Consequence.** A package's line is a directory's history inside a bigger tree: its commits
 come from registry changes, one per change that touched that package. Package commit hashes
 changed (nothing depends on them). Unlisting is removing `index/<pkg>`, an edit like any other.
+
+---
+
+### 2026-11-23 — Each package in the registry is a graft of its line
+
+**Decision.** `packages/<pkg>` is a `Graft` holding the package's line, not a plain directory.
+Developing a package unfolds the graft and edits inside it, so each development commit is a
+commit on that line (the same mechanism as patching a dependency).
+
+**Why.** As plain directories, the whole registry was one package: every term resolved names up
+to the registry's root, so a package could see names outside itself, and each of the
+registry's commits was a different package, so nothing was shared. Linking the registry's tree
+took ~0.9 s natively and froze the UI's tree view (user, 2026-11-23). A graft is a package
+boundary: names resolve within it, as when a consumer grafts it, and its linked form is shared
+by every registry commit. Linking now takes ~0.09 s.

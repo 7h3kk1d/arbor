@@ -40,8 +40,9 @@ p26's nested shape, in which every directory has its own causal, with these addi
   - The levels form a graph, not a line (`Translate.derived_from`): absolute and erased are
     branches, and nothing is built from absolute. The level picker shows the main line, then
     `┊ from resolved: ↳ absolute`.
-- **A registry party** holds one ordinary tree: `packages/<pkg>/`, whose directory history is
-  the package's line, and `index/<pkg>/<version>`, tags that are graft slots onto that line.
+- **A registry party** holds one ordinary tree: `packages/<pkg>`, a graft holding the
+  package's line (its tip; developing it is a commit on that line), and
+  `index/<pkg>/<version>`, tags that are graft slots onto commits on that line.
 - **A store per party, and fetch by hash with limits.**
   - Limits are history depth and whether to enter grafts.
   - Only text-level objects travel, and each is verified against its hash.

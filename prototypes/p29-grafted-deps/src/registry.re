@@ -2,9 +2,11 @@
  *
  * Nothing special: one working tree, in the nested shape like any other.
  *
- *   packages/<pkg>/          each package's code; the directory's own
- *                            causal is the package's line (develop adds a
- *                            commit to it, released or not)
+ *   packages/<pkg>/          a Graft holding the package's line: a package
+ *                            is its own boundary (names resolve within it,
+ *                            as when a consumer grafts it), and developing
+ *                            it is editing inside the graft, a commit on
+ *                            that line, released or not
  *   index/<pkg>/<version>    a tag: a Graft slot holding a commit on that
  *                            line; <pkg>/latest the newest release. The
  *                            directory's causal is the package's publish log
@@ -38,14 +40,17 @@ let head = (reg: t, ~pkg) => Translate.descend(reg.party.st, reg.root.head, ["pa
 
 /* A commit on a package's line that is not (yet) a release. Returns it. */
 let develop = (reg: t, ~pkg, ~msg, f: Working.draft => Working.draft): Hash.t => {
-  change(reg, ~msg, d =>
-    Working.update_at(d, ["packages", pkg], cur =>
+  let path = ["packages", pkg];
+  change(reg, ~msg, d => {
+    /* unfold the package's graft (a new package starts a new line) */
+    let d = Result.value(Working.open_(reg.party.st, d, path), ~default=d);
+    Working.update_at(d, path, cur =>
       switch (cur) {
-      | Some(Working.Dir(dir)) => Some(Working.Dir({...dir, items: f(dir.items)}))
-      | _ => Some(Working.dir(f([])))
+      | Some(Working.Dir(dir)) => Some(Working.Dir({...dir, graft: true, items: f(dir.items)}))
+      | _ => Some(Working.Dir({from: None, graft: true, items: f([])}))
       }
-    )
-  );
+    );
+  });
   Option.get(head(reg, ~pkg));
 };
 
