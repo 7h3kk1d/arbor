@@ -36,7 +36,10 @@
       core.addChild(doc, tabs.id, term(tree, first))
       core.addChild(doc, tabs.id, view('timeline'))
     }
+    // the registry is a tree too: its column looks at it, as packages or as
+    // a tree (each view switches to the other)
     const reg = core.makeContainer('Registry', 'tabs')
+    reg.data = { tree: 'registry' }
     core.addChild(doc, strip.id, reg, { meta: { scroll: { width: 0.3 } } })
     core.addChild(doc, reg.id, view('registry'))
     return doc

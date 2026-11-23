@@ -816,3 +816,6 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 
 /* a dependency's version picker, among the row's actions */
 .versel { font-size: 11px; background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 0 2px; margin: 0 2px; }
+
+/* the registry's view switch (packages ⇄ tree) */
+.swapline { padding: 4px 8px; font-size: 11px; border-bottom: 1px solid var(--line); }

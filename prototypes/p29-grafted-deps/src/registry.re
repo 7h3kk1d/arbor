@@ -1,56 +1,61 @@
 /* Registry — an npm/pypi-style directory of packages, as a party.
  *
- * Each package is its own working tree in the registry's store, so its
- * causal is its version chain (v1 → v2 → v3, one change per version, the
- * version as the message). The index is another working tree whose entries
- * are tags: `base/v2` is a Graft slot holding base's v2 commit, `base/latest`
- * the newest. Tags are hashed and fetchable like anything else, and each
- * package directory's own causal in the index is its publish log.
+ * Nothing special: one working tree, in the nested shape like any other.
  *
- * Unlisting edits the index only. Objects stay servable by hash: a
- * dependent pins a hash, not a name, so unlisting stops new grafts by name
- * and breaks nobody (the left-pad case). Making a removal *take effect* (a
- * leaked secret, malware) is a different mechanism (open-questions.md). */
+ *   packages/<pkg>/          each package's code; the directory's own
+ *                            causal is the package's line (develop adds a
+ *                            commit to it, released or not)
+ *   index/<pkg>/<version>    a tag: a Graft slot holding a commit on that
+ *                            line; <pkg>/latest the newest release. The
+ *                            directory's causal is the package's publish log
+ *
+ * So everything a consumer needs is content: the tags, the lines, and so
+ * what is upstream (`upstream_in`), from whatever it has fetched.
+ *
+ * Unlisting edits index/ only. Objects stay servable by hash: a dependent
+ * pins a hash, not a name, so unlisting stops new grafts by name and breaks
+ * nobody (the left-pad case). Making a removal *take effect* (a leaked
+ * secret, malware) is a different mechanism (open-questions.md). */
 
 type t = {
   party: Remote.party,
-  mutable index: Working.t,
-  pkgs: Hashtbl.t(string, Working.t),
+  mutable root: Working.t,
 };
 
 let create = () => {
   let party = Remote.party("registry");
-  {
-    party,
-    index: Working.create(party.st, ~id="index", ~name="index"),
-    pkgs: Hashtbl.create(8),
-  };
+  {party, root: Working.create(party.st, ~id="registry", ~name="registry")};
 };
 
-/* A commit on a package's own history that is not (yet) a release: one
-   change, closed. Returns the commit. */
-let develop = (reg: t, ~pkg, ~msg, f: Working.draft => Working.draft): Hash.t => {
+/* one change to the registry's tree, closed */
+let change = (reg: t, ~msg, f) => {
   let p = reg.party;
-  let wt =
-    switch (Hashtbl.find_opt(reg.pkgs, pkg)) {
-    | Some(wt) => wt
-    | None => Working.create(p.st, ~id=pkg, ~name=pkg)
-    };
-  let wt = Change.edit(p, {...wt, msg}, f);
-  Hashtbl.replace(reg.pkgs, pkg, Change.new_change(p, wt));
-  wt.head;
+  reg.root = Change.new_change(p, Change.edit(p, {...reg.root, msg}, f));
+};
+
+/* a package's line: the causal at packages/<pkg> */
+let head = (reg: t, ~pkg) => Translate.descend(reg.party.st, reg.root.head, ["packages", pkg]);
+
+/* A commit on a package's line that is not (yet) a release. Returns it. */
+let develop = (reg: t, ~pkg, ~msg, f: Working.draft => Working.draft): Hash.t => {
+  change(reg, ~msg, d =>
+    Working.update_at(d, ["packages", pkg], cur =>
+      switch (cur) {
+      | Some(Working.Dir(dir)) => Some(Working.Dir({...dir, items: f(dir.items)}))
+      | _ => Some(Working.dir(f([])))
+      }
+    )
+  );
+  Option.get(head(reg, ~pkg));
 };
 
 /* Release a package's newest commit as `version`: tag it in the index
-   (`pkg/version`, and `pkg/latest`). */
+   (`index/pkg/version`, and `index/pkg/latest`). */
 let release = (reg: t, ~pkg, ~version): Hash.t => {
-  let p = reg.party;
-  let c = Hashtbl.find(reg.pkgs, pkg).head;
-  let idx =
-    Change.edit(p, {...reg.index, msg: "publish " ++ pkg ++ "@" ++ version}, d =>
-      Working.graft(Working.graft(d, [pkg, version], c), [pkg, "latest"], c)
-    );
-  reg.index = Change.new_change(p, idx);
+  let c = Option.get(head(reg, ~pkg));
+  change(reg, ~msg="publish " ++ pkg ++ "@" ++ version, d =>
+    Working.graft(Working.graft(d, ["index", pkg, version], c), ["index", pkg, "latest"], c)
+  );
   c;
 };
 
@@ -61,56 +66,65 @@ let publish = (reg: t, ~pkg, ~version, draft: Working.draft): Hash.t => {
 };
 
 let lookup = (reg: t, ~pkg, ~version): option(Hash.t) =>
-  Translate.descend(reg.party.st, reg.index.head, [pkg, version]);
+  Translate.descend(reg.party.st, reg.root.head, ["index", pkg, version]);
 
-let unlist = (reg: t, ~pkg): unit => {
-  let p = reg.party;
-  let idx =
-    Change.edit(p, {...reg.index, msg: "unlist " ++ pkg}, d =>
-      Working.remove(d, [pkg])
-    );
-  reg.index = Change.new_change(p, idx);
-};
+let unlist = (reg: t, ~pkg): unit =>
+  change(reg, ~msg="unlist " ++ pkg, d => Working.remove(d, ["index", pkg]));
 
-/* the tags in one version of the index: (pkg, version, commit) */
-let tags_at = (reg: t, index: Hash.t): list((string, string, Hash.t)) =>
-  switch (Translate.view(reg.party.st, index)) {
+/* the tags in one version of the registry's tree: (pkg, version, commit) */
+let tags_in = (st, root: Hash.t): list((string, string, Hash.t)) =>
+  switch (Option.bind(Translate.descend(st, root, ["index"]), Translate.view(st))) {
   | None => []
   | Some(ns) =>
     List.concat_map(
       ((pkg, c)) =>
-        switch (Translate.view(reg.party.st, c)) {
+        switch (Translate.view(st, c)) {
         | None => []
-        | Some(vs) =>
-          List.map(((v, h)) => (pkg, v, h), Namespace.children(vs))
+        | Some(vs) => List.map(((v, h)) => (pkg, v, h), Namespace.children(vs))
         },
       Namespace.children(ns),
     )
   };
 
 /* every listed tag */
-let listed = (reg: t) => tags_at(reg, reg.index.head);
+let listed = (reg: t) => tags_in(reg.party.st, reg.root.head);
 
 /* every tag the index ever held, unlisted ones included: unlisting edits
    the index, not its history, so a version once published stays a version */
 let ever_listed = (reg: t) =>
   List.sort_uniq(
     compare,
-    List.concat_map(((h, _, _)) => tags_at(reg, h), Translate.history(reg.party.st, reg.index.head)),
+    List.concat_map(
+      ((h, _, _)) => tags_in(reg.party.st, h),
+      Translate.history(reg.party.st, reg.root.head),
+    ),
   );
 
-/* Is this commit upstream: on a package's history as the registry
-   published it (released or not, listed or not)? What a merge replays
-   patches against (Merge.merge ~upstream). */
-let upstream = (reg: t): (Hash.t => bool) => {
+/* Is this commit upstream: on a package's line as the registry published
+   it (released or not, listed or not)? Read from a registry tree `root` in
+   `st`, so any party that fetched it can tell. What a merge replays patches
+   against (Merge.merge ~upstream). */
+let upstream_in = (st, root: Hash.t): (Hash.t => bool) => {
   let seen = Hashtbl.create(64);
-  Hashtbl.iter(
-    (_, wt: Working.t) =>
-      List.iter(h => Hashtbl.replace(seen, h, ()), Dag.ancestors(reg.party.st, wt.head)),
-    reg.pkgs,
+  List.iter(
+    ((r, _, _)) =>
+      switch (Option.bind(Translate.descend(st, r, ["packages"]), Translate.view(st))) {
+      | None => ()
+      | Some(ns) =>
+        List.iter(
+          ((_, c)) =>
+            if (!Hashtbl.mem(seen, c)) {
+              List.iter(h => Hashtbl.replace(seen, h, ()), Dag.ancestors(st, c));
+            },
+          Namespace.children(ns),
+        )
+      },
+    Translate.history(st, root),
   );
   h => Hashtbl.mem(seen, h);
 };
+
+let upstream = (reg: t) => upstream_in(reg.party.st, reg.root.head);
 
 /* where a dependency commit, read in `st`, leaves upstream: its patches are
    the commits above it */

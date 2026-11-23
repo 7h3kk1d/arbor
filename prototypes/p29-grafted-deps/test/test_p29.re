@@ -1209,6 +1209,17 @@ let test_versions = () => {
   let after = (Merge.merge(~upstream, st, down.head, up.head).result, Merge.merge(~upstream, st, seven.head, up.head).result);
   check_bool("merges are the same after unlisting", true, before == after);
   check_str("labels survive unlisting", "comments@1.0.0 + 1 patch", label(at(down)));
+  /* the registry is a tree like any other: a party that fetched it tells
+     upstream from content, without asking the registry */
+  let q = Remote.party("q");
+  ignore(Remote.fetch(~into=q, ~from=[d.reg.party], ~limits=Remote.full, d.reg.root.head));
+  let theirs = Registry.upstream_in(q.st, d.reg.root.head);
+  check_bool("releases are upstream", true, theirs(c100) && theirs(c120));
+  check_bool("so is the tip of a package's line", true,
+    theirs(Option.get(Registry.head(d.reg, ~pkg="comments"))));
+  check_bool("a local patch is not", false, theirs(at(seven)));
+  check_bool("the same answer as the registry's own", true,
+    List.for_all(h => theirs(h) == upstream(h), [c100, c120, cur, at(seven), at(down)]));
 };
 
 /* (g) shallow checkout */

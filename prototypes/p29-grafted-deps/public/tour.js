@@ -167,7 +167,7 @@
       {
         title: 'The registry',
         body:
-          'One history per package; a version is a commit in it, and the index maps <code>pkg/version</code> to that commit. Consumers add a version from their own tree (<b>add dependency…</b>); the registry only publishes and unlists.<br><br>' +
+          'The registry is a tree like any other: <code>packages/&lt;pkg&gt;/</code> holds each package, and that directory’s history is the package’s line; <code>index/&lt;pkg&gt;/&lt;version&gt;</code> is a tag, a graft of a commit on that line. <b>⇄ tree view</b> shows it as that tree (and edits it, like any tree); <b>⇄ packages view</b> goes back. Consumers add a version from their own tree (<b>add dependency…</b>).<br><br>' +
           '<b>unlist</b> removes a version from the index only: everything that already pins it still builds, and its objects stay fetchable by hash. (Left-pad would not have broken anyone.)',
         before: show(() => viewIn('Registry', 'registry')),
         target: () => win(viewIn('Registry', 'registry')) ?? frame(col('Registry')),

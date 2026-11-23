@@ -40,8 +40,8 @@ p26's nested shape, in which every directory has its own causal, with these addi
   - The levels form a graph, not a line (`Translate.derived_from`): absolute and erased are
     branches, and nothing is built from absolute. The level picker shows the main line, then
     `┊ from resolved: ↳ absolute`.
-- **A registry party** holds one causal per package: the version chain, with one change per
-  version. Its index is a tree of tags: `base/v2` is a graft slot.
+- **A registry party** holds one ordinary tree: `packages/<pkg>/`, whose directory history is
+  the package's line, and `index/<pkg>/<version>`, tags that are graft slots onto that line.
 - **A store per party, and fetch by hash with limits.**
   - Limits are history depth and whether to enter grafts.
   - Only text-level objects travel, and each is verified against its hash.
@@ -104,7 +104,11 @@ p28's web layer (the `<cwm-workspace>` window manager and per-window contexts), 
     version, newer or older, replaying its local patches (`Change.set_version`); the
     note reports patches carried, dropped or in conflict.
   - The timeline names graft cells by version at any level.
-  - The registry view lists packages, versions and what each pins, with *unlist*. A
+  - The Registry column looks at the registry's tree and switches between two views (⇄): a
+    packages view (packages, versions, what each pins, *unlist*) and the ordinary explorer, in
+    which the tree can be read and edited like any other (removing `index/comments` unlists it).
+    The registry tree is left out of the other trees' *merge from* and *rebase onto*.
+  - The packages view lists packages, versions and what each pins, with *unlist*. A
     consumer adds a dependency from its own tree (the explorer's *add dependency…*, in any
     party): it grafts at `deps/<pkg>` and installs the version's code, without history, as
     `npm install <pkg>` does. The substrate's `graft` fetches nothing.

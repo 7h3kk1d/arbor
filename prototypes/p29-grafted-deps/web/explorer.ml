@@ -29,7 +29,12 @@ let focus_later id =
 let switcher ~inject (m : Model.t) =
   let w = Model.current m in
   let party = (Model.current_p m).name in
-  let others = List.filter m.wts ~f:(fun (w' : Working.t) -> not (String.equal w'.id m.current)) in
+  (* trees to merge from or rebase onto: not this one, and not the
+     registry's (a directory of packages, not a line of this work) *)
+  let others =
+    List.filter m.wts ~f:(fun (w' : Working.t) ->
+      not (String.equal w'.id m.current || String.equal w'.id Model.registry.root.id))
+  in
   let other_picker label act =
     Vdom.Node.select
       ~attrs:

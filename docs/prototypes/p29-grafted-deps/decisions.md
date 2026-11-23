@@ -257,3 +257,21 @@ a into b and b into a give the same content but different dependency commits. Th
 deliberate exception to "merges are convergent", for dependency slots only; the merge commit
 still records both parents, and if the two orders meet later the duplicates pick to nothing and
 drop out. No merge commits inside dependencies.
+
+---
+
+### 2026-11-23 — The registry is one tree: `packages/` and `index/`
+
+**Decision.** The registry party holds one working tree in the nested shape: `packages/<pkg>/`,
+whose directory causal is the package's line (develop adds a commit to it), and
+`index/<pkg>/<version>`, graft tags onto that line. The table of package tips that lived
+outside the store is gone.
+
+**Why.** Upstream ("everything the registry ever published") was read from an OCaml table of
+tips, so other parties got it through a shortcut, not through content they had fetched (user,
+2026-11-23: the registry should be nothing special). Now it is `upstream_in(st, root)` over the
+registry's tree and its history, which any party that fetched the tree can compute.
+
+**Consequence.** A package's line is a directory's history inside a bigger tree: its commits
+come from registry changes, one per change that touched that package. Package commit hashes
+changed (nothing depends on them). Unlisting is removing `index/<pkg>`, an edit like any other.

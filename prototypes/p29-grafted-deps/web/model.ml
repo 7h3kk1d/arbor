@@ -209,6 +209,7 @@ type action =
     (* path, package, version: add the dependency, or move it to that version
        (newer or older), replaying its local patches *)
   | Take_version of string list * string option (* resolve a version conflict: a side, or the removal *)
+  | Set_window_view of string * string (* window node, view name: show another view in that window *)
   | Install (* fetch what the current tree lacks from every other party *)
   | Merge_from of string (* another tree's head, merged into the current one *)
   | Rebase_onto of string (* move the current tree's line onto another tree's head *)
@@ -329,10 +330,12 @@ let initial =
   (* drafts read back from their heads, so their order is the namespace's *)
   let app_wt = { world.app_wt with name = "app" } in
   let mate_wt = world.mate_wt in
-  let wts = [ app_wt; mate_wt ] in
+  (* the registry is a tree like the others (packages/, index/), in its own
+     party: it can be read and edited as one *)
+  let wts = [ app_wt; mate_wt; registry.root ] in
   let ids = List.map wts ~f:(fun (w : Working.t) -> w.id) in
   { wts
-  ; owner = [ "app", "app"; "mate", "mate" ]
+  ; owner = [ "app", "app"; "mate", "mate"; registry.root.id, registry.party.name ]
   ; current = List.hd_exn ids
   ; path = []
   ; level = value_index
@@ -704,6 +707,20 @@ let conflict_labels root path (c : Store.conflict) =
      | None -> List.map c.adds ~f:(fun _ -> ""), List.map c.removes ~f:(fun _ -> ""))
 ;;
 
+(* The registry's tree is both a row of m.wts and Registry.root: whichever
+   moved, the other follows. *)
+let sync_registry ~before after =
+  match find after registry.root.id with
+  | None -> after
+  | Some w ->
+    let was = Option.value_map (find before registry.root.id) ~default:"" ~f:(fun (w : Working.t) -> w.head) in
+    if not (String.equal w.head was)
+    then (registry.root <- w; after)
+    else if not (String.equal w.head registry.root.head)
+    then replace after registry.root
+    else after
+;;
+
 let rec apply_action m a =
   match a with
   | Switch id -> switch_tree m id
@@ -915,7 +932,8 @@ let rec apply_action m a =
        })
   | Unlist pkg ->
     Registry.unlist registry ~pkg;
-    { m with note = "unlisted " ^ pkg ^ " (its objects stay servable by hash)" }
+    { (replace m registry.root) with note = "unlisted " ^ pkg ^ " (its objects stay servable by hash)" }
+  | Set_window_view (node, view) -> send m (Wm_patch (node, [ "view", V_str view ]))
   | Edit_markers path ->
     let w = current m in
     (match item_at w.draft path with

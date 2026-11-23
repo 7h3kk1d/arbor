@@ -275,6 +275,21 @@ let peek ~inject (m : Model.t) (p : Model.placement) tid path =
 
 (* ---- windows ------------------------------------------------------------- *)
 
+(* a line that switches this window to another view (the registry's two
+   faces: packages, or its tree) *)
+let swap ~inject (p : Model.placement) ~to_ label title =
+  div
+    "swapline"
+    [ Vdom.Node.span
+        ~attrs:
+          [ cls "act"
+          ; Vdom.Attr.title title
+          ; Vdom.Attr.on_click (fun _ -> inject (Model.Set_window_view (p.node, to_)))
+          ]
+        [ text label ]
+    ]
+;;
+
 let body ~inject (m : Model.t) (p : Model.placement) =
   let si = scoped ~inject p.id in
   let local = Model.localize_placement m p in
@@ -302,7 +317,11 @@ let body ~inject (m : Model.t) (p : Model.placement) =
   | Model.Diff (a, b, path, inline) ->
     (* each side names its own commit *)
     [ lens_line ~commit:false ~inject m p []; diff_view ~inject m p a b path inline ]
-  | Model.View Model.Explorer -> [ Explorer.view ~inject:si local ]
+  | Model.View Model.Explorer ->
+    (if String.equal local.current Model.registry.root.id
+     then [ swap ~inject p ~to_:"registry" "⇄ packages view" "show the registry as packages and versions" ]
+     else [])
+    @ [ Explorer.view ~inject:si local ]
   | Model.View Model.Inspector -> [ Detail.view ~inject m ]
   | Model.View Model.Context -> [ context_panel ~inject:si ~raw:inject p local ]
   | Model.View v ->
@@ -312,7 +331,12 @@ let body ~inject (m : Model.t) (p : Model.placement) =
       | Model.Tree -> Treeview.view ~inject:si local
       | Model.Graph -> Graph.view ~inject:si local
       | Model.Compare -> Compare.view ~inject:si local
-      | Model.Registry -> Registry_view.view ~inject:si local
+      | Model.Registry ->
+        div
+          ""
+          [ swap ~inject p ~to_:"explorer" "⇄ tree view" "show the registry as the tree it is (packages/, index/)"
+          ; Registry_view.view ~inject:si local
+          ]
       | Model.Explorer | Model.Inspector | Model.Context -> text ""
     in
     let diff =
@@ -358,6 +382,6 @@ let children ~inject (m : Model.t) =
 let view ~inject (m : Model.t) =
   Vdom.Node.create
     "cwm-workspace"
-    ~attrs:[ Vdom.Attr.create "storage-key" "p29-layout-v2"; cls "wm" ]
+    ~attrs:[ Vdom.Attr.create "storage-key" "p29-layout-v3"; cls "wm" ]
     (children ~inject m)
 ;;
