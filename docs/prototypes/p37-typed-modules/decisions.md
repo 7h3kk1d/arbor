@@ -95,3 +95,26 @@ refers to it.
 **Why.** Sig matching counts a witness's parameters, and a bare path has none, so `IntMap`
 failed to match a `Map` sig declaring `type map v`. Found by trying phase 9's workload shape
 before a run.
+
+---
+
+### 2026-11-25 — During phase 10: three fixes — made alone (mid-run, as bugs)
+
+The binary was built in a separate directory and moved in with an atomic rename, as in phase 9.
+
+- **Module members merge by name.** A struct's or sig's members, and a record's fields, are
+  unordered. Two proposals adding different members anywhere is now a union: ours in ours'
+  order, then theirs'. A member one side removed and the other left alone is dropped. Two
+  different members under one name, or a removed member the other side changed, is a
+  conflict. The positional sequence merge also appended a second member with the same name,
+  which was a bug. COL01 (`remove`, inserted mid-struct) against COL02 (`min`/`max`)
+  conflicted, and then crashed.
+- **The crash.** A conflicted `Map` alias is not a sig, so `\M: Map.` took the not-a-sig path.
+  Its written `M.key` annotations still mentioned the parameter, and lowering the open index
+  made `HOpen(-1)`. Such mentions now become unknown, and `whnf` treats a negative open as
+  unknown.
+- **`map_metas` and `strip_inferred` skipped `Ap`/`Fun`/`Pi`.** A let-bound `map ?0` was never
+  resolved to `map Text`, so it was generalized, and `let ki = map/toList IntMap m in …`
+  failed.
+- **Docs:** `let M = MakeMap K in …` names M's values but not its types. The reference now
+  says `open MakeMap K as M in …`, which works inside a functor too.

@@ -165,6 +165,7 @@ let rec whnf = (ctx, ~extra=0, t: Ty.t): Ty.t =>
       }
     | _ => Ty.Unknown
     }
+  | Ty.Path(Ty.HOpen(j), _) when j < 0 => Ty.Unknown
   | Ty.Path(Ty.HOpen(j), l) =>
     switch (List.nth_opt(ctx.opens, j)) {
     | Some(o) =>
@@ -245,6 +246,7 @@ let unfold_decl = (h: Hash.t, (n, ctors): decl, args: list(Ty.t)): option(Ty.t) 
       | Ty.Variant(fs) => Ty.Variant(List.map(((l, a)) => (l, self(a)), fs))
       | Ty.Forall(b) => Ty.Forall(self(b))
       | Ty.Inferred(a) => Ty.Inferred(self(a))
+      | Ty.Ap(hd, a) => Ty.Ap(self(hd), List.map(self, a))
       | t => t
       };
     let params = (t: Ty.t): Ty.t =>
@@ -684,7 +686,12 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
        mentions, and must not run before inference has solved the body's
        metavariables in an ordinary lambda */
     let bt = is_sig ? deep(inner, bt) : bt;
-    let ft = is_sig && Ty.mentions_head(Ty.HOpen(0), bt) ? Ty.Pi(a, bt) : Ty.Arrow(a, Ty.shift_opens(-1, bt));
+    /* a result that is not a Pi drops the parameter: where it still
+       mentions the parameter's types (written `M.t` when M's annotation
+       turned out not to be a sig, e.g. a conflicted alias), they are unknown */
+    let ft =
+      is_sig && Ty.mentions_head(Ty.HOpen(0), bt)
+        ? Ty.Pi(a, bt) : Ty.Arrow(a, Ty.subst_paths0(bt, _ => Some(Ty.Unknown)));
     annotated([a], (Lam(Some(a), b'), ft));
   | Lam(a, b) =>
     let a' = Option.value(a, ~default=Ty.Unknown);

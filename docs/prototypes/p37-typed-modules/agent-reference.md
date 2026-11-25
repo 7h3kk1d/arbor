@@ -160,7 +160,9 @@ MakeMap IntOrd                                                  -- core/IntMap.p
   never an `Int`.
 - **Name what a functor makes.** `core/IntMap.map` is a type because `IntMap` is a term. Two terms
   with the same text are the same term, so `MakeMap IntOrd` written twice gives one map type.
-  `(MakeMap IntOrd).insert` in place is marked; write `let M = MakeMap IntOrd in …` instead.
+  `(MakeMap IntOrd).insert` in place is marked; write `open MakeMap IntOrd as M in …` instead
+  (`let M = …` names its values but not its types). Inside a functor:
+  `\K: Ord. open MakeMap K as M in struct { type set = M.map {}, … } :> sig { … }`.
 - **`==` does not work on a hidden type.** Export your own (`equal: map Int -> map Int -> Bool`,
   or `toList` and compare those).
 - `p37 status core/IntMap` shows a module's sig; a functor shows as

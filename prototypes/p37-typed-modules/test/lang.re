@@ -890,6 +890,8 @@ let test_map_interface = () => {
       ("size", Working.Text("\\M: Map. /\\v. \\m: M.map v. M.fold (\\n: Int. \\k: M.key. \\x: v. n + 1) 0 m")),
       ("two", Working.Text("size IntMap (IntMap.insert 1 \"a\" (IntMap.insert 2 \"b\" IntMap.empty))")),
       ("plain", Working.Text("type Color = Red | Green")),
+      ("letBound", Working.Text("let m = IntMap.insert 1 \"a\" IntMap.empty in let k = size IntMap m in k")),
+      ("MakeSet", Working.Text("\\K: Ord. open MakeMap K as M in struct { type set = M.map {}, empty = (M.empty : M.map {}), insert = \\x: K.t. \\s: set. M.insert x {} s } :> sig { type set, empty: set, insert: K.t -> set -> set }")),
       ("named", Working.Text("\\c: Color. case c of { Red -> 1 | Green -> 2 }")),
     ]);
   check_strs("a helper over the Map interface", [], snd(typed(st, r, "size")));
@@ -899,6 +901,11 @@ let test_map_interface = () => {
   check_strs("IntMap matches Map (map keeps its parameter)", [], snd(typed(st, r, "two")));
   check_str("…and runs", "2", value(st, r, "two"));
   check_strs("a parameter of a named type that is not a sig is unchanged", [], snd(typed(st, r, "named")));
+  /* phase 10: a let-bound map's type argument was never resolved (map_metas
+     skipped Ap), so it was generalized and its uses failed */
+  check_strs("a let-bound map, then a helper over it", [], snd(typed(st, r, "letBound")));
+  check_str("…its type", "Int", fst(typed(st, r, "letBound")));
+  check_strs("open a functor's result inside a functor", [], snd(typed(st, r, "MakeSet")));
   check_str("…its type", "Color -> Int", fst(typed(st, r, "named")));
 };
 

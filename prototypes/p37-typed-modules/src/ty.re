@@ -691,6 +691,9 @@ let rec strip_inferred = (t: t): t =>
       switch (t) {
       | Inferred(a) => go(a)
       | Data(h, args) => Data(h, List.map(go, args))
+      | Ap(h, args) => ap(go(h), List.map(go, args))
+      | Fun(n, b) => Fun(n, go(b))
+      | Pi(a, b) => Pi(go(a), go(b))
       | Arrow(a, b) => Arrow(go(a), go(b))
       | List(a) => List(go(a))
       | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
@@ -726,6 +729,11 @@ let rec map_metas = (f: int => t, t: t): t => {
   | Meta(m) => f(m)
   | Inferred(a) => Inferred(go(a))
   | Data(h, args) => Data(h, List.map(go, args))
+  /* p37 (phase 10: a let-bound `map ?0` was never resolved, so it was
+     generalized) */
+  | Ap(h, args) => ap(go(h), List.map(go, args))
+  | Fun(n, b) => Fun(n, go(b))
+  | Pi(a, b) => Pi(go(a), go(b))
   | Arrow(a, b) => Arrow(go(a), go(b))
   | List(a) => List(go(a))
   | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))

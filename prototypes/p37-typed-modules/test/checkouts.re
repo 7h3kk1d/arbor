@@ -335,6 +335,20 @@ let test_wired_sig = () => {
     Option.fold(~none="-", ~some=(x: Testing.test) => Testres.outcome_name(x.result.outcome), Testing.at_path(p.st, wt.head, ["check"])));
 };
 
+/* p37, phase 10: two proposals add different members to one module, one in
+   the middle; struct and sig members are unordered, so it is a union */
+let test_member_merge = () => {
+  let b = "struct { a = 1, b = 2 } :> sig { a: Int, b: Int }";
+  let o = "struct { a = 1, b = 2, c = 3 } :> sig { a: Int, b: Int, c: Int }";
+  let x = "struct { a = 1, r = 9, b = 2 } :> sig { a: Int, r: Int, b: Int }";
+  switch (Treemerge.texts(~base=b, ~one=o, ~other=x)) {
+  | Some(m) => check_str("both members, ours' order then theirs'", "struct { a = 1, b = 2, c = 3, r = 9 } :> sig { a: Int, b: Int, c: Int, r: Int }", m)
+  | None => Alcotest.fail("conflict")
+  };
+  let x2 = "struct { a = 1, b = 2, c = 4 } :> sig { a: Int, b: Int, c: Int }";
+  check_bool("one name added twice, differently: a conflict", true, Treemerge.texts(~base=b, ~one=o, ~other=x2) == None);
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -352,6 +366,7 @@ let suites = [
       Alcotest.test_case("a record field rewritten everywhere", `Quick, test_rewrite),
       Alcotest.test_case("floats, the same on every platform", `Quick, test_floats),
       Alcotest.test_case("p37: a functor's sig named from a directory above", `Quick, test_wired_sig),
+      Alcotest.test_case("p37: module members merge by name", `Quick, test_member_merge),
     ],
   ),
 ];

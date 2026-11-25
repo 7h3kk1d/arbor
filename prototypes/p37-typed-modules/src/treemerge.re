@@ -79,6 +79,28 @@ let index_of = (x, l) => {
   go(0, l);
 };
 
+/* p37, phase 10: kinds whose members are unordered (a struct's, a sig's,
+   a record's fields), so two sides adding members anywhere is a union */
+let unordered = ["struct", "tsig", "record", "trecord"];
+
+let kind_of = (Node(k, _)) => k;
+
+/* a member's name: `type t` for a type member, else its label */
+let member_name = (Node(k, items)): option(string) => {
+  let texts =
+    List.filter_map(
+      fun
+      | C(t) => Some(t.text)
+      | _ => None,
+      items,
+    );
+  switch (k, texts) {
+  | ("mtype" | "smanifest" | "sopaque", [x, ..._]) => Some("type " ++ x)
+  | (("field" | "mval" | "sval" | "tfield"), [x, ..._]) => Some(x)
+  | _ => None
+  };
+};
+
 let rec merge = (b: t, o: t, x: t): option(t) => {
   let (kb, ko, kx) = (full(b), full(o), full(x));
   if (ko == kx) {
@@ -140,7 +162,10 @@ and sequence = (b: t, o: t, x: t): option(t) => {
            },
          List.mapi((i, e) => (i, e), es),
        );
-  if (!aligned(eo) || !aligned(ex)) {
+  let named = n => List.for_all(e => member_name(e) != None, elements(n));
+  if (List.mem(kind_of(b), unordered) && named(b) && named(o) && named(x)) {
+    members(b, o, x);
+  } else if (!aligned(eo) || !aligned(ex)) {
     None;
   } else {
     let merged =
@@ -198,7 +223,78 @@ and sequence = (b: t, o: t, x: t): option(t) => {
       };
     };
   };
-};
+}
+
+/* unordered members, merged by name: a member both kept is merged; one a
+   side removed while the other left it alone is dropped; members either
+   side added are kept (ours in ours' order, then theirs'). Two different
+   members added under one name, or a removed member the other side
+   changed, is a conflict. Laid out as ours: its opening and closing tokens
+   and separator, each member with its own leading layout. */
+and members = (b: t, o: t, x: t): option(t) => {
+  let named = n => List.map(e => (member_name(e), e), elements(n));
+  let (nb, no, nx) = (named(b), named(o), named(x));
+  if (List.exists(((k, _)) => k == None, nb @ no @ nx)) {
+    None;
+  } else {
+    let get = (k, l) => List.assoc_opt(k, l);
+    let base_keys = List.map(fst, nb);
+    let merged_base = k => {
+      let eb = Option.get(get(k, nb));
+      switch (get(k, no), get(k, nx)) {
+      | (Some(eo), Some(ex)) => Option.map(m => Some(m), merge(eb, eo, ex))
+      | (None, Some(ex)) => full(ex) == full(eb) ? Some(None) : None
+      | (Some(eo), None) => full(eo) == full(eb) ? Some(None) : None
+      | (None, None) => Some(None)
+      };
+    };
+    let ours =
+      List.map(
+        ((k, eo)) => List.mem(k, base_keys) ? merged_base(k) : Some(Some(eo)),
+        no,
+      );
+    let theirs_new = List.filter(((k, _)) => !List.mem(k, base_keys) && get(k, no) == None, nx);
+    let clash =
+      List.exists(
+        ((k, ex)) =>
+          !List.mem(k, base_keys)
+          && (
+            switch (get(k, no)) {
+            | Some(eo) => key(eo) != key(ex)
+            | None => false
+            }
+          ),
+        nx,
+      );
+    if (clash || List.mem(None, ours)) {
+      None;
+    } else {
+      let result = List.filter_map(Option.get, ours) @ List.map(snd, theirs_new);
+      let Node(kind, io) = o;
+      let Node(_, ixs) = x;
+      let sep = items =>
+        List.find_map(
+          fun
+          | P(t) when t.text == "," => Some(t)
+          | _ => None,
+          items,
+        );
+      let s = Option.value(sep(io), ~default=Option.value(sep(ixs), ~default={lead: [], text: ","}));
+      /* ours' tokens before its first member, and its closing token */
+      let rec prefix = items =>
+        switch (items) {
+        | [N(_), ..._]
+        | [] => []
+        | [it, ...rest] => [it, ...prefix(rest)]
+        };
+      let len = List.length(io);
+      let pre = List.filteri((i, _) => i < len - 1, prefix(io));
+      let close = List.nth(io, len - 1);
+      let body = List.concat(List.mapi((i, e) => i > 0 ? [P(s), N(e)] : [N(e)], result));
+      Some(Node(kind, pre @ body @ [close]));
+    };
+  };
+}
 
 /* on texts: the merged text, if the three merge below the term */
 let texts = (~base: string, ~one: string, ~other: string): option(string) =>
