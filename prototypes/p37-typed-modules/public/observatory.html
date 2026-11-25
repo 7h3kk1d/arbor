@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>p37 — observatory</title>
+<style>
+/* p37: the observatory. One run's record (run.json, gathered by scripts/swarm.py),
+   read through one cursor over its events. Dark only: it sits beside the workbench. */
+:root, .viz-root {
+  color-scheme: dark;
+  --surface-1: #101219; --surface-2: #161922; --surface-3: #1b1f2a; --line: #262b39;
+  --text-primary: #e6e9f0; --text-secondary: #a9b1c2; --text-muted: #6f788a;
+  /* agents: categorical slots in fixed order (validated on this surface) */
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+  /* a sixth agent takes slot 7 (violet): dark slot 6 is the status green, which the merge and
+     propagation views use for a state (the six validated together on this surface) */
+  --series-6: #9085e9;
+  /* contributors, and any agent past the sixth maintainer: one neutral, named on every mark */
+  --other: #b8bec9;
+  /* test outcomes are states: the reserved status steps, always with a glyph and a word */
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-1); color: var(--text-primary);
+       font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.viz-root { padding: 14px 18px 40px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 15px; margin: 0; } h2 { font-size: 12px; margin: 0 0 8px; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.muted { color: var(--text-muted); } .sec { color: var(--text-secondary); }
+.tiles { display: flex; gap: 10px; flex-wrap: wrap; }
+.tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; min-width: 120px; }
+.tile .v { font-size: 20px; font-weight: 700; } .tile .k { color: var(--text-muted); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.cursor { display: flex; gap: 10px; align-items: center; position: sticky; top: 0; z-index: 5;
+  background: var(--surface-1); padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cursor input[type=range] { flex: 1; }
+.cursor button { font: inherit; background: var(--surface-3); color: var(--text-primary); border: 1px solid var(--line);
+  border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+.grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
+.panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+svg text { fill: var(--text-secondary); font: 10px ui-monospace, Menlo, monospace; }
+.kanban { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.col { background: var(--surface-1); border-radius: 6px; padding: 6px; min-height: 60px; }
+.card { background: var(--surface-3); border-radius: 5px; padding: 5px 7px; margin-top: 6px; border-left: 3px solid var(--line); }
+.feed { max-height: 320px; overflow: auto; }
+.row { padding: 3px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 96px 70px 90px 1fr; gap: 8px; }
+.row.later { opacity: .3; }
+.status { display: inline-flex; gap: 4px; align-items: center; }
+.calls { max-height: 360px; overflow: auto; white-space: pre-wrap; }
+.call { padding: 2px 0; border-bottom: 1px dashed var(--line); }
+pre { white-space: pre-wrap; margin: 0; }
+#tip { position: fixed; pointer-events: none; background: #0b0d13; border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 8px; max-width: 420px; display: none; z-index: 20; color: var(--text-primary); }
+.hit { cursor: pointer; }
+table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--text-muted); font-weight: 400; }
+.badge { font-size: 10px; } .detail { margin-top: 8px; }
+.check { color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root" id="root"><div class="muted">loading the run… (pass ?run=path/to/run.json)</div></div>
+<div id="tip"></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+const tip = $('#tip');
+const showTip = (ev, html) => { tip.innerHTML = html; tip.style.display = 'block';
+  tip.style.left = Math.min(ev.clientX + 14, innerWidth - 440) + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; };
+const hideTip = () => tip.style.display = 'none';
+const OUTCOMES = [['pass', 'good', '✓'], ['fail', 'critical', '✗'], ['indeterminate', 'warning', '?'], ['broken', 'serious', '⚠']];
+const time = t => new Date(t * 1000).toLocaleTimeString();
+
+// what survives a live refresh: the cursor (or following the end), the open merge and transcript
+const view = {follow: true, cursor: null, mergeK: null, n: null};
+
+function render(run) {
+  const agents = run.config.agents.map(a => a.name);
+  // maintainers (agents with a package) take the categorical slots in order; past the six
+  // validated ones, and for contributors, agents fold into one neutral, always labelled by name
+  const maintainers = run.config.agents.filter(a => a.package).map(a => a.name);
+  const color = name => { const i = maintainers.indexOf(name); return i < 0 || i > 5 ? 'var(--other)' : `var(--series-${i + 1})`; };
+  // one timeline: arbor events and orchestrator events, in time order
+  const events = run.events.map(e => ({...e, kind: 'arbor'}))
+    .concat(run.orchestrator.map(e => ({...e, kind: 'orch'}))).sort((a, b) => a.t - b.t);
+  const t0 = events[0]?.t || 0, t1 = events.at(-1)?.t || 1;
+  let cursor = view.follow || view.cursor == null ? events.length - 1 : Math.min(view.cursor, events.length - 1);
+
+  const root = $('#root');
+  root.innerHTML = `
+    <div><h1>${esc(run.config.name || 'run')} <span class="muted">· ${agents.length} agents · ${run.board.length} tasks · ${events.length} events</span>
+      ${window.LIVE ? `<span id="live" class="sec"></span>` : ''}</h1></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="legend">${maintainers.filter((_, i) => i < 6).map(a => `<span><span class="sw" style="background:${color(a)}"></span>${esc(a)}</span>`).join('')}${agents.some(a => color(a) === 'var(--other)') ? `<span><span class="sw" style="background:var(--other)"></span>contributors (${esc(agents.filter(a => color(a) === 'var(--other)').join(', '))})</span>` : ''}
+      <span class="muted">· test outcomes:</span>${OUTCOMES.map(([k, c, g]) => `<span class="status"><span class="sw" style="background:var(--${c})"></span>${g} ${k}</span>`).join('')}</div>
+    <div class="cursor"><button id="first">⏮</button><button id="prev">‹</button>
+      <input type="range" id="slider" min="0" max="${events.length - 1}" value="${cursor}">
+      <button id="next">›</button><button id="last">⏭ follow end</button><span id="when" class="sec"></span></div>
+    <div class="grid">
+      <div class="panel wide"><h2>Swarm — each worker's commands over time; bars are task attempts (click one for its transcript)</h2><div id="lanes"></div></div>
+      <div class="panel wide"><h2>Merges — each package's line, its contributors' clones beside it; clones, proposals, merges, releases</h2>
+        <div class="legend" id="mergelegend"></div><div id="mergeview"></div><div id="mergedetail" class="detail muted">click a merge (an arrow into a package's line) for what each side did</div></div>
+      <div class="panel wide"><h2>Propagation — which release each package depends on, at the cursor</h2>
+        <div class="legend" id="proplegend"></div><div id="prop"></div><div id="proptable" class="detail"></div></div>
+      <div class="panel"><h2>Board at the cursor</h2><div id="board"></div></div>
+      <div class="panel"><h2>Tests per party at each of its commands</h2><div id="tests"></div></div>
+      <div class="panel"><h2>Incrementality — tests rerun vs reused against the commit before</h2><div id="reuse"></div></div>
+      <div class="panel"><h2>Merges, releases, grafts</h2><div id="merges" class="feed"></div></div>
+      <div class="panel wide"><h2>Every command (a table view of the run)</h2><div id="feed" class="feed"></div></div>
+      <div class="panel"><h2>Friction reports</h2><div id="friction" class="feed"></div></div>
+      <div class="panel"><h2>Meta-analyzer notes</h2><div id="notes" class="feed"><pre></pre></div></div>
+      <div class="panel wide"><h2>Transcript</h2><div id="calls" class="calls muted">click a task bar in the lanes</div></div>
+    </div>`;
+
+  const W = () => $('#lanes').clientWidth || 900;
+  const x = (t, w) => 110 + (t - t0) / Math.max(1, t1 - t0) * (w - 130);
+
+  function lanes() {
+    const w = W(), rowH = 46, h = agents.length * rowH + 24;
+    const tc = events[cursor]?.t ?? t1;
+    let s = `<svg width="${w}" height="${h}">`;
+    // time axis, recessive
+    for (let k = 0; k <= 4; k++) { const t = t0 + (t1 - t0) * k / 4, X = x(t, w);
+      s += `<line x1="${X}" x2="${X}" y1="0" y2="${h - 16}" stroke="var(--line)"/><text x="${X}" y="${h - 4}" text-anchor="middle">${time(t)}</text>`; }
+    agents.forEach((a, i) => {
+      const y = i * rowH + 6;
+      s += `<text x="0" y="${y + 18}" style="fill:var(--text-primary)">${esc(a)}</text>`;
+      // task attempts: start..end from the orchestrator
+      const starts = run.orchestrator.filter(e => e.event === 'start' && e.agent === a);
+      starts.forEach(st => {
+        const end = run.orchestrator.find(e => e.event === 'end' && e.n === st.n) || {t: t1};
+        const X1 = x(st.t, w), X2 = Math.max(X1 + 4, x(end.t, w));
+        s += `<rect class="hit bar" data-n="${st.n}" x="${X1}" y="${y + 24}" width="${X2 - X1}" height="8" rx="3"
+               fill="${color(a)}" opacity="${st.t <= tc ? .55 : .15}"><title>${esc(st.task)}</title></rect>
+              <text x="${X1}" y="${y + 42}">${esc(st.task)}${end.cost ? ' · $' + end.cost.toFixed(2) : ''}</text>`;
+      });
+      events.forEach((e, k) => {
+        if (e.kind !== 'arbor' || e.party !== a) return;
+        const X = x(e.t, w), later = k > cursor;
+        const big = e.snapshot || e.merged || e.released || e.done;
+        s += `<circle class="hit ev" data-k="${k}" cx="${X}" cy="${y + 12}" r="${big ? 5 : 3.5}" fill="${color(a)}"
+               stroke="var(--surface-2)" stroke-width="2" opacity="${later ? .2 : 1}"/>`;
+      });
+    });
+    const XC = x(tc, w);
+    s += `<line x1="${XC}" x2="${XC}" y1="0" y2="${h - 16}" stroke="var(--text-secondary)" stroke-dasharray="3 3"/></svg>`;
+    $('#lanes').innerHTML = s;
+    $('#lanes').querySelectorAll('.ev').forEach(c => {
+      const e = events[+c.dataset.k];
+      c.onmousemove = ev => showTip(ev, `<b>${esc(e.party)}</b> · p37 ${esc(e.cmd)} ${esc((e.args || []).join(' ').slice(0, 120))}
+        <br><span class="muted">${time(e.t)}</span>${e.snapshot ? '<br>edited: ' + esc((e.changed || []).join(', ')) : ''}
+        <br>tests ${OUTCOMES.map(([k, , g]) => g + (e.tests?.[k] ?? 0)).join(' ')}`);
+      c.onmouseleave = hideTip;
+      c.onclick = () => setCursor(+c.dataset.k);
+    });
+    $('#lanes').querySelectorAll('.bar').forEach(b => b.onclick = () => transcript(+b.dataset.n));
+  }
+
+  function board() {
+    const upto = events.slice(0, cursor + 1);
+    const injected = new Set(upto.filter(e => e.event === 'disruption').map(e => e.task));
+    const state = id => {
+      const ev = upto.filter(e => e.kind === 'arbor');
+      if (ev.some(e => e.done === id)) return 'done';
+      if (ev.some(e => e.proposed === id)) return 'proposed';
+      if (ev.some(e => e.claimed === id)) return 'claimed';
+      return 'open';
+    };
+    const fromDisruption = new Set((run.config.disruptions || []).map(d => d.task.id));
+    const cols = ['open', 'claimed', 'proposed', 'done'];
+    const tasks = run.board.filter(t => !fromDisruption.has(t.id) || injected.has(t.id));
+    $('#board').innerHTML = `<div class="kanban">${cols.map(c => `<div class="col"><div class="muted">${c}</div>${
+      tasks.filter(t => state(t.id) === c).map(t => `<div class="card" style="border-left-color:${color(t.claimed_by)}">
+        <b>${esc(t.id)}</b> ${esc(t.title)}<div class="muted">${esc(t.role)}${t.claimed_by ? ' · ' + esc(t.claimed_by) : ''}${fromDisruption.has(t.id) ? ' · disruption' : ''}</div></div>`).join('')}</div>`).join('')}</div>`;
+  }
+
+  // small multiples: one per party; stacked bars of outcomes at each of its commands
+  function tests() {
+    const w = $('#tests').clientWidth || 500;
+    let html = '';
+    agents.forEach(a => {
+      const ev = events.map((e, k) => ({e, k})).filter(({e}) => e.kind === 'arbor' && e.party === a && e.tests);
+      const max = Math.max(1, ...ev.map(({e}) => OUTCOMES.reduce((s, [k]) => s + (e.tests[k] || 0), 0)));
+      const h = 70, bw = Math.max(3, Math.min(14, (w - 40) / Math.max(1, ev.length) - 2));
+      let s = `<svg width="${w}" height="${h + 14}"><text x="0" y="10" style="fill:var(--text-primary)">${esc(a)}</text>
+               <line x1="30" x2="${w}" y1="${h}" y2="${h}" stroke="var(--line)"/>`;
+      ev.forEach(({e, k}, i) => {
+        let y = h; const X = 30 + i * (bw + 2);
+        OUTCOMES.forEach(([key, c]) => {
+          const n = e.tests[key] || 0; if (!n) return;
+          const bh = n / max * (h - 16); y -= bh;
+          s += `<rect class="hit tb" data-k="${k}" x="${X}" y="${y}" width="${bw}" height="${Math.max(1, bh - 2)}" rx="2"
+                 fill="var(--${c})" opacity="${k > cursor ? .2 : 1}"/>`;
+        });
+      });
+      s += `</svg>`; html += s;
+    });
+    $('#tests').innerHTML = html || '<span class="muted">no tests yet</span>';
+    $('#tests').querySelectorAll('.tb').forEach(r => {
+      const e = events[+r.dataset.k];
+      r.onmousemove = ev => showTip(ev, `<b>${esc(e.party)}</b> after p37 ${esc(e.cmd)}<br>${OUTCOMES.map(([k, , g]) => `${g} ${k} ${e.tests[k] || 0}`).join('<br>')}`);
+      r.onmouseleave = hideTip; r.onclick = () => setCursor(+r.dataset.k);
+    });
+  }
+
+  function reuse() {
+    const ev = events.map((e, k) => ({e, k})).filter(({e}) => e.kind === 'arbor' && e.reuse && e.snapshot);
+    const w = $('#reuse').clientWidth || 500, h = 90;
+    const parts = [['rerun', 'var(--series-2)'], ['reused', 'var(--series-1)'], ['new', 'var(--series-3)']];
+    const max = Math.max(1, ...ev.map(({e}) => e.reuse.rerun + e.reuse.reused + e.reuse.new));
+    const bw = Math.max(4, Math.min(16, (w - 20) / Math.max(1, ev.length) - 2));
+    let s = `<div class="legend">${parts.map(([k, c]) => `<span><span class="sw" style="background:${c}"></span>${k}</span>`).join('')}
+             <span class="muted">· one bar per edit</span></div><svg width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 2}" y2="${h - 2}" stroke="var(--line)"/>`;
+    ev.forEach(({e, k}, i) => {
+      let y = h - 2; const X = i * (bw + 2);
+      parts.forEach(([key, c]) => { const n = e.reuse[key]; if (!n) return; const bh = n / max * (h - 12); y -= bh;
+        s += `<rect class="hit rb" data-k="${k}" x="${X}" y="${y}" width="${bw}" height="${Math.max(1, bh - 2)}" rx="2" fill="${c}" opacity="${k > cursor ? .2 : 1}"/>`; });
+    });
+    $('#reuse').innerHTML = s + '</svg>' + (ev.length ? '' : '<span class="muted">no edits yet</span>');
+    $('#reuse').querySelectorAll('.rb').forEach(r => { const e = events[+r.dataset.k];
+      r.onmousemove = ev => showTip(ev, `<b>${esc(e.party)}</b> edited ${esc((e.changed || []).join(', '))}<br>rerun ${e.reuse.rerun} · reused ${e.reuse.reused} · new ${e.reuse.new}`);
+      r.onmouseleave = hideTip; });
+  }
+
+  function lists() {
+    const row = (e, k, what) => `<div class="row${k > cursor ? ' later' : ''}"><span class="muted">${time(e.t)}</span>
+      <span style="color:${color(e.party || e.agent)}">${esc(e.party || e.agent || 'orch')}</span><span>${esc(e.cmd || e.event)}</span><span>${what}</span></div>`;
+    $('#merges').innerHTML = events.map((e, k) => e.kind === 'arbor' && ['merge', 'release', 'graft', 'rebase'].includes(e.cmd)
+      ? row(e, k, esc((e.args || []).join(' ').replace(/.*\/parties\//, 'parties/')) + (e.conflicts ? ` · <b>${e.conflicts.length} conflict(s)</b>` : '')) : '').join('') || '<span class="muted">none</span>';
+    $('#feed').innerHTML = events.map((e, k) => e.kind === 'arbor'
+      ? row(e, k, esc((e.args || []).join(' ').slice(0, 140)) + (e.snapshot ? ` <span class="muted">· edited ${esc((e.changed || []).join(', '))}</span>` : ''))
+      : row(e, k, `<span class="muted">${esc([e.agent, e.task, e.state, e.seconds && e.seconds + 's'].filter(Boolean).join(' · '))}</span>`)).join('');
+    $('#friction').innerHTML = run.friction.map(f => `<div class="card" style="border-left-color:${color(f.party)}"><b>${esc(f.party)}</b> ${esc(f.text)}</div>`).join('') || '<span class="muted">none</span>';
+    $('#notes pre').textContent = run.notes || '(none yet)';
+  }
+
+  function tiles() {
+    const ends = run.orchestrator.filter(e => e.event === 'end');
+    const cost = ends.reduce((s, e) => s + (e.cost || 0), 0);
+    const done = run.board.filter(t => t.state === 'done').length;
+    const last = {}; run.events.forEach(e => last[e.party] = e);
+    const fail = Object.values(last).reduce((s, e) => s + (e.tests?.fail || 0) + (e.tests?.broken || 0), 0);
+    const tile = (v, k) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+    $('#tiles').innerHTML = tile(`${done}/${run.board.length}`, 'tasks done') + tile(ends.length, 'worker runs')
+      + tile('$' + cost.toFixed(2), 'API-equivalent cost') + tile(run.friction.length, 'friction reports')
+      + tile(fail, 'tests failing or broken at the end');
+  }
+
+  function transcript(n) {
+    const l = run.lanes.find(l => l.n === n); if (!l) return;
+    view.n = n;
+    $('#calls').classList.remove('muted');
+    $('#calls').innerHTML = `<b style="color:${color(l.agent)}">${esc(l.agent)}</b> · ${esc(l.task)}<br>` +
+      l.calls.map(c => `<div class="call"><span class="muted">${esc(c.tool)}</span> ${esc(c.arg)}</div>`).join('');
+  }
+
+
+  // ---- p37: merges and propagation ---------------------------------------------
+  const P = run.parties || {};
+  // a contributor's clone: agent-on-pkg, or agent-on-pkg.TASK (one clone per task, after phase 5)
+  const clone = name => { const m = /^(.+)-on-([^.]+)(?:\.(.+))?$/.exec(name || ''); return m ? {agent: m[1], pkg: m[2], task: m[3]} : null; };
+  const rowOf = p => { const c = clone(p); return c ? `${c.agent}-on-${c.pkg}` : p; };
+  const agentOf = party => clone(party)?.agent || party;
+  const pcolor = party => color(agentOf(party));
+  const partyOfPath = p => (p || '').replace(/\/+$/, '').split('/').pop();
+  const arborEv = events.map((e, k) => ({e, k})).filter(({e}) => e.kind === 'arbor');
+  const hasEvents = party => arborEv.some(({e}) => e.party === party);
+  // packages: checkouts that are not clones, in the config's order, that did something or were depended on
+  const pkgOrder = [...run.config.agents.map(a => a.package).filter(Boolean), ...Object.keys(P)];
+  const packages = [...new Set(pkgOrder)].filter(p => P[p] && !clone(p) && (hasEvents(p) || Object.keys(P[p].releases).length));
+  // a package's line in the merge view only if it did something there: committed, released, or was cloned
+  const active = p => arborEv.some(({e}) => (e.party === p && (e.before !== e.after || e.released)) || clone(e.party)?.pkg === p);
+  const releasedAt = {};  // "pkg/version" -> time it was released in this run
+  arborEv.forEach(({e}) => { if (e.released) releasedAt[e.party + '/' + e.released] = e.t; });
+  const isV = v => /^v\d+$/.test(v);
+  const vnum = v => +v.slice(1);
+  // after the user (2026-11-25): copies need not agree, so a pin is behind only when its terms differ
+  // from the latest release at the typed level, not when a bigger version number exists
+  const STATUS = {current: ['good', '✓', 'current'], same: ['good', '✓', 'same terms as the latest'], behind: ['warning', '◐', 'terms differ'], orphan: ['serious', '⚠', 'not a release, terms differ']};
+  const statusTag = k => { const [c, g, w] = STATUS[k]; return `<span class="status" style="color:var(--${c})">${g} ${w}</span>`; };
+
+  // a commit's package and version: a release of some package, or an old commit by its change id
+  function resolve(hash, change, tc) {
+    for (const pkg of Object.keys(P)) {
+      const vs = Object.entries(P[pkg].releases).filter(([v, h]) => h === hash && (releasedAt[pkg + '/' + v] ?? -Infinity) <= tc).map(([v]) => v);
+      if (vs.length) return {pkg, version: vs.sort((a, b) => isV(b) - isV(a))[0], release: true};
+    }
+    const m = /^(.+)-\d+$/.exec(change || '');
+    const pkg = m && P[m[1]] ? m[1] : null;
+    return {pkg, version: '#' + hash.slice(0, 8), release: false};
+  }
+  function latest(pkg, tc) {
+    const vs = Object.keys(P[pkg]?.releases || {}).filter(v => isV(v) && (releasedAt[pkg + '/' + v] ?? -Infinity) <= tc);
+    return vs.sort((a, b) => vnum(b) - vnum(a))[0] || null;
+  }
+  // a party's head at the cursor: its last command's result, else where it started
+  function headAt(party) {
+    let h = null;
+    for (const {e, k} of arborEv) { if (e.party !== party) continue; if (k <= cursor) h = e.after; else { h = h || e.before; break; } }
+    return h || P[party]?.head;
+  }
+  function pins(party, tc) {
+    const d = P[party]?.deps?.[headAt(party)];
+    return (d?.grafts || []).map(g => {
+      const r = resolve(g.hash, g.change, tc);
+      const l = r.pkg ? latest(r.pkg, tc) : null;
+      const dist = r.pkg && l ? P[r.pkg]?.distance?.[g.hash]?.[l] : undefined;
+      const older = !r.release || (l && isV(r.version) && vnum(r.version) < vnum(l));
+      const status = !older ? 'current' : dist === 0 ? 'same' : r.release ? 'behind' : 'orphan';
+      return {...g, ...r, latest: l, status, dist};
+    }).filter(g => g.pkg);
+  }
+
+  function mergeView() {
+    const w = W(), rowH = 34, tc = events[cursor]?.t ?? t1;
+    const rows = [];
+    packages.filter(active).forEach(pkg => { rows.push({party: pkg, pkg});
+      [...new Set(Object.keys(P).filter(c => clone(c)?.pkg === pkg && hasEvents(c)).map(rowOf))].forEach(c => rows.push({party: c, pkg, clone: true})); });
+    const y = party => rows.findIndex(r => r.party === rowOf(party)) * rowH + 20;
+    const h = rows.length * rowH + 22;
+    const op = k => k > cursor ? .2 : 1;
+    let s = `<svg width="${w}" height="${h}">`;
+    for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4, X = x(t, w);
+      s += `<line x1="${X}" x2="${X}" y1="0" y2="${h - 16}" stroke="var(--line)"/><text x="${X}" y="${h - 4}" text-anchor="middle">${time(t)}</text>`; }
+    rows.forEach(r => {
+      const Y = y(r.party), ev = arborEv.filter(({e}) => rowOf(e.party) === r.party);
+      s += `<text x="${r.clone ? 10 : 0}" y="${Y + 4}" style="fill:${r.clone ? 'var(--text-secondary)' : 'var(--text-primary)'}">${esc(r.clone ? '└ ' + agentOf(r.party) : r.party)}</text>`;
+      if (ev.length) s += `<line x1="${x(ev[0].e.t, w)}" x2="${x(ev.at(-1).e.t, w)}" y1="${Y}" y2="${Y}" stroke="${pcolor(r.party)}" stroke-opacity=".35" stroke-width="2"/>`;
+    });
+    // clones and rebases: from the package's line to the clone's
+    arborEv.forEach(({e, k}) => {
+      const c = clone(e.party); if (!c || y(c.pkg) < 0) return;
+      if (e.cmd === 'clone' || e.cmd === 'rebase') { const X = x(e.t, w);
+        s += `<path d="M${X},${y(c.pkg)} L${X},${y(e.party)}" stroke="var(--text-muted)" stroke-dasharray="2 3" fill="none" opacity="${op(k)}"/>
+              <text x="${X + 3}" y="${y(e.party) - 6}" opacity="${op(k)}">${e.cmd}</text>`; }
+    });
+    // commits (heads that moved), proposals, releases
+    arborEv.forEach(({e, k}) => {
+      if (y(e.party) < 0) return;
+      const X = x(e.t, w), Y = y(e.party);
+      if (e.before !== e.after && e.cmd !== 'merge' && e.cmd !== 'clone')
+        s += `<circle class="hit mc" data-k="${k}" cx="${X}" cy="${Y}" r="3.5" fill="${pcolor(e.party)}" stroke="var(--surface-2)" stroke-width="2" opacity="${op(k)}"/>`;
+      if (e.proposed) s += `<path class="hit mc" data-k="${k}" d="M${X},${Y - 6} l6,6 l-6,6 l-6,-6 z" fill="${pcolor(e.party)}" stroke="var(--surface-2)" stroke-width="2" opacity="${op(k)}"/>
+                            <text x="${X + 8}" y="${Y + 4}" opacity="${op(k)}">proposed ${esc(e.proposed)}</text>`;
+      if (e.released) s += `<line x1="${X}" x2="${X}" y1="${Y - 10}" y2="${Y}" stroke="var(--text-secondary)" opacity="${op(k)}"/>
+                            <text x="${X}" y="${Y - 12}" text-anchor="middle" style="fill:var(--text-primary)" opacity="${op(k)}">${esc(e.released)}</text>`;
+    });
+    // merges: an arrow from the merged clone's line into the package's
+    arborEv.forEach(({e, k}) => {
+      if (e.cmd !== 'merge' || y(e.party) < 0) return;
+      const src = partyOfPath(e.merged), X = x(e.t, w), Y = y(e.party), Ys = y(src);
+      const n = (e.conflicts || []).length, unseen = (e.unseen_there || []).length;
+      const [c, g, word] = n ? ['critical', '⚠', `${n} conflict${n > 1 ? 's' : ''}`] : unseen ? ['warning', '◐', 'clean; unseen terms'] : ['good', '✓', 'clean'];
+      if (Ys >= 0) s += `<path d="M${X - 18},${Ys} C${X - 4},${Ys} ${X - 4},${Y} ${X},${Y}" stroke="${pcolor(src)}" stroke-width="2" fill="none" opacity="${op(k)}"/>`;
+      s += `<circle class="hit mm" data-k="${k}" cx="${X}" cy="${Y}" r="6" fill="var(--surface-2)" stroke="var(--${c})" stroke-width="2" opacity="${op(k)}"/>
+            <text class="badge" x="${X}" y="${Y + 3.5}" text-anchor="middle" style="fill:var(--${c})" opacity="${op(k)}">${g}</text>`;
+      if (n) s += `<text x="${X + 9}" y="${Y + 14}" style="fill:var(--text-primary)" opacity="${op(k)}">${word}</text>`;
+    });
+    const XC = x(tc, w);
+    s += `<line x1="${XC}" x2="${XC}" y1="0" y2="${h - 16}" stroke="var(--text-secondary)" stroke-dasharray="3 3"/></svg>`;
+    $('#mergeview').innerHTML = rows.length ? s : '<span class="muted">no packages in this run</span>';
+    $('#mergelegend').innerHTML = `<span class="muted">● a commit · ◆ a proposal · vN a release · ┆ a clone or rebase · merges:</span>`
+      + [['good', '✓', 'clean'], ['warning', '◐', 'clean, but one side never saw terms the other added'], ['critical', '⚠', 'conflicts']]
+        .map(([c, g, w]) => `<span class="status"><span style="color:var(--${c})">${g}</span> ${w}</span>`).join('');
+    $('#mergeview').querySelectorAll('.mc').forEach(el => { const e = events[+el.dataset.k];
+      el.onmousemove = ev => showTip(ev, `<b>${esc(e.party)}</b> · p37 ${esc(e.cmd)}${e.proposed ? ' ' + esc(e.proposed) : ''}<br><span class="muted">${time(e.t)}</span>`
+        + ((e.changed || []).length ? '<br>changed: ' + esc(e.changed.join(', ')) : ''));
+      el.onmouseleave = hideTip; el.onclick = () => setCursor(+el.dataset.k); });
+    $('#mergeview').querySelectorAll('.mm').forEach(el => { const k = +el.dataset.k, e = events[k];
+      el.onmousemove = ev => showTip(ev, `<b>${esc(e.party)}</b> merged ${esc(partyOfPath(e.merged))}<br>${(e.conflicts || []).length} conflict(s) · ${(e.changed || []).length} path(s) changed`);
+      el.onmouseleave = hideTip; el.onclick = () => { setCursor(k); mergeDetail(k); }; });
+  }
+
+  function mergeDetail(k) {
+    view.mergeK = k;
+    const e = events[k], src = partyOfPath(e.merged);
+    const prop = arborEv.filter(({e: p, k: j}) => j < k && p.party === src && p.proposed).at(-1)?.e.proposed;
+    const list = xs => xs && xs.length ? esc(xs.join('  ')) : '<span class="muted">nothing</span>';
+    const n = (e.conflicts || []).length;
+    $('#mergedetail').classList.remove('muted');
+    $('#mergedetail').innerHTML = `<b style="color:${pcolor(e.party)}">${esc(e.party)}</b> merged <b style="color:${pcolor(src)}">${esc(src)}</b>${prop ? ' (proposal ' + esc(prop) + ')' : ''} at ${time(e.t)}
+      — ${n ? `<span style="color:var(--critical)">⚠ ${n} conflict(s): ${esc(e.conflicts.join(', '))}</span>` : '<span style="color:var(--good)">✓ no conflicts</span>'}
+      <table><tr><th>this merge changed</th><td>${list(e.changed)}</td></tr>`
+      + (e.here ? `<tr><th>since parting, ${esc(e.party)} did</th><td>${list(e.here)}</td></tr><tr><th>since parting, ${esc(src)} did</th><td>${list(e.there)}</td></tr>`
+          + ((e.unseen_there || []).length ? `<tr><th style="color:var(--warning)">◐ ${esc(src)}'s work never saw</th><td>${list(e.unseen_there)}</td></tr>` : '')
+        : `<tr><th></th><td class="muted">(this run's events predate recording each side's changes)</td></tr>`) + '</table>';
+  }
+
+  function propagation() {
+    const tc = events[cursor]?.t ?? t1;
+    const nodes = packages.filter(p => pins(p, tc).length || packages.some(q => pins(q, tc).some(g => g.pkg === p)));
+    const all = Object.fromEntries(nodes.map(p => [p, pins(p, tc)]));
+    const direct = p => (all[p] || []).filter(g => !g.via && g.pkg !== p && nodes.includes(g.pkg));
+    // columns by depth: foundations on the left, each package one column right of its deepest dependency
+    const depth = {}; const dget = (p, seen = []) => depth[p] ??= seen.includes(p) ? 0
+      : 1 + Math.max(-1, ...direct(p).map(g => dget(g.pkg, [...seen, p])));
+    nodes.forEach(p => dget(p));
+    const cols = Math.max(0, ...Object.values(depth)) + 1, w = W(), nw = 190, nh = 46, top = 34;
+    const byCol = [...Array(cols)].map((_, c) => nodes.filter(p => depth[p] === c));
+    const rowsN = Math.max(1, ...byCol.map(c => c.length));
+    const gapX = cols > 1 ? (w - nw - 30) / (cols - 1) : 0, gapY = 86, h = top + rowsN * gapY + 6;
+    const pos = {}; byCol.forEach((c, ci) => c.forEach((p, ri) => pos[p] = {x: 10 + ci * gapX, y: top + ri * gapY + (rowsN - c.length) * gapY / 2}));
+    let s = `<svg width="${w}" height="${h}"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--text-muted)"/></marker></defs>`;
+    let skip = 0;
+    nodes.forEach(p => {
+      const ds = direct(p);
+      ds.forEach((g, i) => {
+        const a = pos[p], b = pos[g.pkg], [c, gl] = STATUS[g.status];
+        const ya = a.y + nh / 2 + (i - (ds.length - 1) / 2) * 13, yb = b.y + nh / 2;
+        const x1 = a.x, x2 = b.x + nw + 6;
+        let d;
+        if (depth[p] - depth[g.pkg] > 1) {
+          // over the columns between, in the gutter above the nodes
+          const yw = 8 + (skip++ % 3) * 7, xa = x1 - 30, xb = x2 + 30;
+          d = `M${x1},${ya} C${xa},${ya} ${xa},${yw} ${xa - 30},${yw} L${xb + 30},${yw} C${xb},${yw} ${xb},${yb} ${x2},${yb}`;
+        } else {
+          const mx = (x1 + x2) / 2;
+          d = `M${x1},${ya} C${mx},${ya} ${mx},${yb} ${x2},${yb}`;
+        }
+        s += `<path d="${d}" stroke="var(--${c})" stroke-width="2.5" fill="none" marker-end="url(#ah)"/>
+              <text x="${x1 - 6}" y="${ya - 3}" text-anchor="end" style="fill:var(--${c})">${gl} ${esc(g.pkg)} ${esc(g.version)}</text>`;
+      });
+    });
+    nodes.forEach(p => { const {x: X, y: Y} = pos[p], l = latest(p, tc);
+      const indirect = (all[p] || []).filter(g => g.via && g.status !== 'current');
+      s += `<rect x="${X}" y="${Y}" width="${nw}" height="${nh}" rx="6" fill="var(--surface-3)" stroke="${pcolor(p)}" stroke-width="2"/>
+            <text x="${X + 10}" y="${Y + 15}" style="fill:var(--text-primary);font-weight:700">${esc(p)}</text>
+            <text x="${X + 10}" y="${Y + 28}">${l ? 'latest ' + esc(l) : 'no release yet'}</text>`
+        + (indirect.length ? `<text x="${X + 10}" y="${Y + 40}" style="fill:var(--${STATUS[indirect.some(g => g.status === 'orphan') ? 'orphan' : 'behind'][0]})">${indirect.some(g => g.status === 'orphan') ? '⚠' : '◐'} ${indirect.length} pin${indirect.length > 1 ? 's' : ''} through a dependency</text>` : ''); });
+    $('#prop').innerHTML = nodes.length ? s + '</svg>' : '<span class="muted">no dependencies at the cursor</span>';
+    $('#proplegend').innerHTML = `<span class="muted">an arrow from a package to what it grafts, labelled with the version it pins · pins through another dependency are in the table ·</span>`
+      + Object.keys(STATUS).map(statusTag).join('');
+    const rows = nodes.flatMap(p => (all[p] || []).filter(g => g.pkg !== p).map(g => ({party: p, ...g})));
+    rows.sort((a, b) => a.party.localeCompare(b.party) || a.path.localeCompare(b.path));
+    $('#proptable').innerHTML = rows.length ? `<table><tr><th>package</th><th>at</th><th>depends on</th><th>pinned</th><th>latest</th><th>against the latest</th></tr>${rows.map(r =>
+      `<tr><td style="color:${pcolor(r.party)}">${esc(r.party)}</td><td>${esc(r.path)}${r.via ? ' <span class="muted">(through ' + esc(r.via) + ')</span>' : ''}</td><td>${esc(r.pkg)}</td><td>${esc(r.version)}</td><td>${esc(r.latest || '—')}</td><td>${statusTag(r.status)}${r.dist ? ` <span class="muted">(${r.dist} term${r.dist > 1 ? 's' : ''})</span>` : ''}</td></tr>`).join('')}</table>` : '';
+  }
+
+
+  function setCursor(k) { cursor = Math.max(0, Math.min(events.length - 1, k)); $('#slider').value = cursor;
+    view.cursor = cursor; view.follow = cursor === events.length - 1; draw(); }
+  function draw() { $('#when').textContent = events[cursor] ? `${cursor + 1}/${events.length} · ${time(events[cursor].t)}` : '';
+    lanes(); mergeView(); propagation(); board(); tests(); reuse(); lists(); }
+  $('#slider').oninput = e => setCursor(+e.target.value);
+  $('#prev').onclick = () => setCursor(cursor - 1); $('#next').onclick = () => setCursor(cursor + 1);
+  $('#first').onclick = () => setCursor(0); $('#last').onclick = () => setCursor(events.length - 1);
+  // assigned, not added: a live refresh renders again and must not stack handlers
+  window.onkeydown = e => { if (e.key === 'ArrowLeft') setCursor(cursor - 1); if (e.key === 'ArrowRight') setCursor(cursor + 1); };
+  window.onresize = draw;
+  tiles(); draw();
+  if (view.mergeK != null && events[view.mergeK]?.cmd === 'merge') mergeDetail(view.mergeK);
+  if (view.n != null) transcript(view.n);
+}
+// A finished run's page carries its run inline (window.RUN). A live page (window.LIVE, written by
+// swarm.py --live) loads run.js beside it and loads it again every few seconds: a script tag works
+// from disk where fetch does not, so no server is needed. Otherwise ?run=path/to/run.json is fetched.
+const load = src => new Promise((ok, no) => { const el = document.createElement('script');
+  el.src = src + '?t=' + Date.now(); el.onload = () => { el.remove(); ok(); }; el.onerror = () => { el.remove(); no(src); };
+  document.head.appendChild(el); });
+const signature = r => [r.events.length, r.orchestrator.length, r.friction.length, (r.notes || '').length,
+  r.lanes.reduce((n, l) => n + l.calls.length, 0), r.board.map(t => t.state).join()].join('/');
+async function main() {
+  if (window.LIVE) {
+    await load(window.LIVE);
+    let last = signature(window.RUN), updated = Date.now();
+    render(window.RUN);
+    const stamp = () => { const el = $('#live'); if (el) el.textContent = window.RUN.finished
+      ? '· finished' : `· live, updated ${Math.round((Date.now() - updated) / 1000)} s ago`; };
+    stamp();
+    const tick = setInterval(async () => {
+      try { await load(window.LIVE); } catch { return; }
+      updated = Date.now();
+      const sig = signature(window.RUN);
+      if (sig !== last) { last = sig; const y = scrollY; render(window.RUN); scrollTo(0, y); }
+      stamp();
+      if (window.RUN.finished) clearInterval(tick);
+    }, 4000);
+    setInterval(stamp, 1000);
+  } else {
+    const url = new URLSearchParams(location.search).get('run') || 'run.json';
+    render(window.RUN || await (await fetch(url)).json());
+  }
+}
+main().catch(e => $('#root').innerHTML = `<div style="color:var(--critical)">could not load the run: ${esc(e)}</div>`);
+</script>
+</body>
+</html>
