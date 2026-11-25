@@ -1,0 +1,1733 @@
+{
+ "name": "phase 9: a standard library and its applications",
+ "from": "../../docs/prototypes/p36-swarm/runs/phase8",
+ "keep": [
+  "core",
+  "ui",
+  "launcher",
+  "registry"
+ ],
+ "minutes": 300,
+ "minutes_per_task": 30,
+ "attempts": 2,
+ "meta_model": "opus",
+ "meta_every": 40,
+ "max_parallel": 8,
+ "agents": [
+  {
+   "name": "collections",
+   "roles": [
+    "collections"
+   ],
+   "package": "collections",
+   "model": "opus"
+  },
+  {
+   "name": "text",
+   "roles": [
+    "text"
+   ],
+   "package": "text",
+   "model": "sonnet"
+  },
+  {
+   "name": "parse",
+   "roles": [
+    "parse"
+   ],
+   "package": "parse",
+   "model": "opus"
+  },
+  {
+   "name": "json",
+   "roles": [
+    "json"
+   ],
+   "package": "json",
+   "model": "opus"
+  },
+  {
+   "name": "csv",
+   "roles": [
+    "csv"
+   ],
+   "package": "csv",
+   "model": "sonnet"
+  },
+  {
+   "name": "convert",
+   "roles": [
+    "convert"
+   ],
+   "package": "convert",
+   "model": "sonnet"
+  },
+  {
+   "name": "ui",
+   "roles": [
+    "ui"
+   ],
+   "package": "ui",
+   "model": "opus"
+  },
+  {
+   "name": "jsonedit",
+   "roles": [
+    "jsonedit"
+   ],
+   "package": "jsonedit",
+   "model": "sonnet"
+  },
+  {
+   "name": "csvedit",
+   "roles": [
+    "csvedit"
+   ],
+   "package": "csvedit",
+   "model": "sonnet"
+  },
+  {
+   "name": "launcher",
+   "roles": [
+    "launcher"
+   ],
+   "package": "launcher",
+   "model": "sonnet"
+  },
+  {
+   "name": "ana",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "ben",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "cy",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "dee",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "eve",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "fay",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "COL0",
+   "role": "collections",
+   "package": "collections",
+   "title": "collections: the Map",
+   "body": "collections is the standard library's data structures. Fix the shape everyone builds on: in collections/map/, a balanced (AVL) tree, `type Tree k v = Leaf | Node (Tree k v) k v (Tree k v) Int` (left, key, value, right, height), and `type alias Map k v = {cmp: k -> k -> Int, root: Tree k v}` where cmp returns a negative, zero or positive Int. Write collections/compare/int and collections/compare/text (comparators), and collections/map/empty, insert, get (returning a Maybe: declare `type Maybe a = Nothing | Just a` in collections/Maybe), keeping the tree balanced. Tests, including one that inserts 200 keys in order and checks the height stays small. Release."
+  },
+  {
+   "id": "COL01",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: remove",
+   "body": "In collections (your clone of it): write collections/map/remove (keeps the tree balanced). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL02",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: member",
+   "body": "In collections (your clone of it): write collections/map/member. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL03",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: size",
+   "body": "In collections (your clone of it): write collections/map/size. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL04",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: fromList",
+   "body": "In collections (your clone of it): write collections/map/fromList (a comparator and a list of {key, value}). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL05",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: toList",
+   "body": "In collections (your clone of it): write collections/map/toList (in key order, as {key, value} records). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL06",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: keys",
+   "body": "In collections (your clone of it): write collections/map/keys and collections/map/values (in key order). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL07",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: fold",
+   "body": "In collections (your clone of it): write collections/map/fold (in key order). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL08",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: mapValues",
+   "body": "In collections (your clone of it): write collections/map/mapValues (a function on each value). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL09",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: filter",
+   "body": "In collections (your clone of it): write collections/map/filter (a predicate on key and value). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL10",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: union",
+   "body": "In collections (your clone of it): write collections/map/union (the left map's value wins). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL11",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: update",
+   "body": "In collections (your clone of it): write collections/map/update (a function from Maybe v to Maybe v: insert, change or remove). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL12",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: minmax",
+   "body": "In collections (your clone of it): write collections/map/min and collections/map/max (the smallest and largest entry, as a Maybe). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL13",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: balanced",
+   "body": "In collections (your clone of it): write collections/map/isBalanced (checks the AVL invariant and stored heights) and a property test that random inserts and removes keep it. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL14",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: setCore",
+   "body": "In collections (your clone of it): write collections/set/: `type alias Set a = Map a {}`, with empty, insert, member, remove, size, toList. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL15",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: setOps",
+   "body": "In collections (your clone of it): write collections/set/union, intersect and difference. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL16",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: setFromList",
+   "body": "In collections (your clone of it): write collections/set/fromList. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL17",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: heap",
+   "body": "In collections (your clone of it): write collections/heap/: a leftist min-heap with a comparator: empty, insert, peek (a Maybe), pop (a Maybe of {value, rest}). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL18",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: heapSort",
+   "body": "In collections (your clone of it): write collections/heap/sort (heap sort of a list with a comparator). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL19",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: queue",
+   "body": "In collections (your clone of it): write collections/queue/: a two-list FIFO queue: empty, push, pop (a Maybe of {value, rest}), size. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL20",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: sortBy",
+   "body": "In collections (your clone of it): write collections/list/sortBy (a stable merge sort with a comparator). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL21",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: groupBy",
+   "body": "In collections (your clone of it): write collections/list/groupBy (a key function: a Map from key to the items with it, in order). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL22",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: uniq",
+   "body": "In collections (your clone of it): write collections/list/uniq (keeps the first of equal items, with a comparator). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL23",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: range",
+   "body": "In collections (your clone of it): write collections/list/range (from, to: the Ints in [from, to)). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL24",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: zip",
+   "body": "In collections (your clone of it): write collections/list/zip and collections/list/unzip. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL25",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: takeDrop",
+   "body": "In collections (your clone of it): write collections/list/take, drop and splitAt. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL26",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: partition",
+   "body": "In collections (your clone of it): write collections/list/partition and collections/list/find (a Maybe). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "COL27",
+   "role": "contributor",
+   "package": "collections",
+   "after": [
+    "COL0"
+   ],
+   "title": "collections: indexOf",
+   "body": "In collections (your clone of it): write collections/list/indexOf (a Maybe Int, with an equality function) and collections/list/nth (a Maybe). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT0",
+   "role": "text",
+   "package": "text",
+   "title": "text: the basics",
+   "body": "text is the standard library's strings (bytes, as the built-ins: #length, #slice, #code, #fromCode). Write text/isDigit, text/isAlpha, text/isSpace (each on a byte code, an Int), text/chars (a text as its one-byte texts), text/join (a separator and a list) and text/concat. Tests. Release."
+  },
+  {
+   "id": "TXT01",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: split",
+   "body": "In text (your clone of it): write text/split sep s (the pieces between separators; an empty separator gives the bytes; keeps empty pieces). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT02",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: trim",
+   "body": "In text (your clone of it): write text/trim, text/trimStart and text/trimEnd (spaces, tabs, newlines). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT03",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: startsWith",
+   "body": "In text (your clone of it): write text/startsWith and text/endsWith (a prefix or suffix and a text). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT04",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: contains",
+   "body": "In text (your clone of it): write text/contains (a needle and a text). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT05",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: indexOf",
+   "body": "In text (your clone of it): write text/indexOf (a needle and a text: a Maybe Int; declare nothing new, use collections' Maybe: p36 graft deps/collections {parties}/collections@vN). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT06",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: replace",
+   "body": "In text (your clone of it): write text/replace (every occurrence: from, to, text). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT07",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: pad",
+   "body": "In text (your clone of it): write text/padLeft and text/padRight (a width, a fill text, a text). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT08",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: repeat",
+   "body": "In text (your clone of it): write text/repeat (n copies). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT09",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: case",
+   "body": "In text (your clone of it): write text/toUpper and text/toLower (ASCII). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT10",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: parseInt",
+   "body": "In text (your clone of it): write text/parseInt (an optional sign and digits: a record {ok: Bool, value: Int}). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT11",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: showFixed",
+   "body": "In text (your clone of it): write text/showFixed (a Float shown with n decimals, rounded half to even). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT12",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: lines",
+   "body": "In text (your clone of it): write text/lines (splits on \\n, dropping a \\r before it) and text/words (on runs of spaces). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT13",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: reverse",
+   "body": "In text (your clone of it): write text/reverse. Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT14",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: escape",
+   "body": "In text (your clone of it): write text/escape and text/unescape (\\\" \\\\ \\n \\t \\r as JSON writes them). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT15",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: compare",
+   "body": "In text (your clone of it): write text/compareIgnoreCase and text/equalsIgnoreCase. Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT16",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: count",
+   "body": "In text (your clone of it): write text/count (occurrences of a needle). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT17",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: between",
+   "body": "In text (your clone of it): write text/between (the text between two markers, as a Maybe; use collections' Maybe: p36 graft deps/collections {parties}/collections@vN). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT18",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: truncate",
+   "body": "In text (your clone of it): write text/truncate (to n bytes, ending with … when cut). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT19",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: isBlank",
+   "body": "In text (your clone of it): write text/isBlank and text/isNumeric. Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "TXT20",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "TXT0"
+   ],
+   "title": "text: wrap",
+   "body": "In text (your clone of it): write text/wrap (word-wrap to a width: a list of lines). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR0",
+   "role": "parse",
+   "package": "parse",
+   "title": "parse: Result and Parser",
+   "body": "parse is the standard library's parser combinators. Fix the shape: in parse/, `type Result a = Ok a Int | Err Text Int` (a value and the next position, or a message and where it failed) and `type alias Parser a = Text -> Int -> Result a`. Write parse/run (a parser and a text: the Result of parsing it all from 0, an Err if input is left over), parse/succeed, parse/fail, parse/map, parse/andThen, parse/satisfy (a predicate on a byte code). Tests. Release."
+  },
+  {
+   "id": "PAR01",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: char",
+   "body": "In parse (your clone of it): write parse/char (one given byte) and parse/anyChar. Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR02",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: string",
+   "body": "In parse (your clone of it): write parse/string (a given text). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR03",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: oneOf",
+   "body": "In parse (your clone of it): write parse/oneOf (a list of parsers: the first that succeeds; the furthest error otherwise). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR04",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: many",
+   "body": "In parse (your clone of it): write parse/many and parse/many1. Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR05",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: sepBy",
+   "body": "In parse (your clone of it): write parse/sepBy and parse/sepBy1 (items and a separator parser). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR06",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: between",
+   "body": "In parse (your clone of it): write parse/between (open, close, inner). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR07",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: optional",
+   "body": "In parse (your clone of it): write parse/optional (a parser: a Maybe; use collections' Maybe: p36 graft deps/collections {parties}/collections@vN). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR08",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: spaces",
+   "body": "In parse (your clone of it): write parse/spaces (zero or more spaces, tabs, newlines) and parse/token (a parser then spaces). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR09",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: int",
+   "body": "In parse (your clone of it): write parse/int (an optional minus sign and digits, as an Int). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR10",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: float",
+   "body": "In parse (your clone of it): write parse/float (JSON's number syntax, as a Float: #parseFloat reads the text). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR11",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: quoted",
+   "body": "In parse (your clone of it): write parse/quoted (a double-quoted text with JSON's escapes \\\" \\\\ \\/ \\n \\t \\r \\b \\f, and \\uXXXX for codes below 128). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR12",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: end",
+   "body": "In parse (your clone of it): write parse/end (succeeds only at the end of the text). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR13",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: lazy",
+   "body": "In parse (your clone of it): write parse/lazy (a function from {} to a parser, so a grammar can refer to itself) and an example of a recursive grammar in its test. Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR14",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: lineCol",
+   "body": "In parse (your clone of it): write parse/lineCol (a text and a position: {line, col}, both from 1) and parse/explain (a Result shown as \"line L, col C: message\"). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "PAR15",
+   "role": "contributor",
+   "package": "parse",
+   "after": [
+    "PAR0"
+   ],
+   "title": "parse: label",
+   "body": "In parse (your clone of it): write parse/label (replaces a parser's error message: \"expected NAME\"). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN0",
+   "role": "json",
+   "package": "json",
+   "after": [
+    "PAR0",
+    "TXT0"
+   ],
+   "title": "json: the type and a printer",
+   "body": "json is JSON. Graft its libraries: p36 graft deps/parse {parties}/parse@vN and p36 graft deps/text {parties}/text@vN (the latest releases). Fix the shape: `type Json = JNull | JBool Bool | JNum Float | JStr Text | JArr [Json] | JObj [{key: Text, value: Json}]` in json/Json (an object keeps its keys in order). Write json/print (compact; strings escaped; numbers with #showFloat, but whole numbers without .0). Tests. Release."
+  },
+  {
+   "id": "JSN01",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: literals",
+   "body": "In json (your clone of it): write json/parse for null, true and false (json/parse: a Text to a parse Result of Json; build on parse's combinators). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN02",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: numbers",
+   "body": "In json (your clone of it): write numbers in json/parse. Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN03",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: strings",
+   "body": "In json (your clone of it): write strings in json/parse (with escapes). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN04",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: arrays",
+   "body": "In json (your clone of it): write arrays in json/parse (nested values: a grammar that refers to itself, with parse/lazy or let rec … and …). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN05",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: objects",
+   "body": "In json (your clone of it): write objects in json/parse. Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN06",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: whitespace",
+   "body": "In json (your clone of it): write whitespace anywhere JSON allows it in json/parse. Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN07",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: errors",
+   "body": "In json (your clone of it): write error messages in json/parse that say what was expected and where (line and column). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN08",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: roundTrip",
+   "body": "In json (your clone of it): write a property test: printing then parsing gives the same Json, on generated values. Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN09",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: pretty",
+   "body": "In json (your clone of it): write json/pretty (an indent width: one key or item per line). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN10",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: get",
+   "body": "In json (your clone of it): write json/get (a path, a list of `type Step = Key Text | Index Int`, declared in json/Step, and a Json: a Maybe Json). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN11",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: set",
+   "body": "In json (your clone of it): write json/set (a path and a value: the Json with it set, creating objects along the way). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN12",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: delete",
+   "body": "In json (your clone of it): write json/delete (a path). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN13",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: merge",
+   "body": "In json (your clone of it): write json/merge (two objects, deeply; the right wins). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN14",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: equal",
+   "body": "In json (your clone of it): write json/equal (objects compare without key order). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN15",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: keys",
+   "body": "In json (your clone of it): write json/keys and json/paths (every path to a scalar). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN16",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: stats",
+   "body": "In json (your clone of it): write json/stats (counts of each kind of value, and the depth). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JSN17",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "JSN0"
+   ],
+   "title": "json: query",
+   "body": "In json (your clone of it): write json/findAll (every value under a given key, anywhere). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV0",
+   "role": "csv",
+   "package": "csv",
+   "after": [
+    "PAR0",
+    "TXT0"
+   ],
+   "title": "csv: the Table and a printer",
+   "body": "csv is CSV. Graft its libraries: p36 graft deps/parse {parties}/parse@vN and p36 graft deps/text {parties}/text@vN. Fix the shape: `type alias Table = {header: [Text], rows: [[Text]]}` in csv/Table. Write csv/print (commas, \\n line endings, quoting fields that hold a comma, a quote or a newline, with quotes doubled). Tests. Release."
+  },
+  {
+   "id": "CSV01",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: parseSimple",
+   "body": "In csv (your clone of it): write csv/parse for unquoted fields (a Text to a parse Result of Table; the first line is the header). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV02",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: quoted",
+   "body": "In csv (your clone of it): write quoted fields in csv/parse (commas and newlines inside quotes, doubled quotes). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV03",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: crlf",
+   "body": "In csv (your clone of it): write \\r\\n line endings and a final newline in csv/parse. Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV04",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: noHeader",
+   "body": "In csv (your clone of it): write csv/parseRows (no header: every line a row). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV05",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: column",
+   "body": "In csv (your clone of it): write csv/column (a header name: the column's values, as a Maybe). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV06",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: sortBy",
+   "body": "In csv (your clone of it): write csv/sortBy (a header name and whether numeric: rows sorted, stable). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV07",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: filter",
+   "body": "In csv (your clone of it): write csv/filter (a header name and a predicate on the field). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV08",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: addColumn",
+   "body": "In csv (your clone of it): write csv/addColumn and csv/removeColumn. Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV09",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: numbers",
+   "body": "In csv (your clone of it): write csv/numbers (a header name: the column as Floats, or which rows are not numbers). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV10",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: stats",
+   "body": "In csv (your clone of it): write csv/stats (a numeric column's count, sum, mean, min, max). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV11",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: roundTrip",
+   "body": "In csv (your clone of it): write a property test: printing then parsing gives the same Table. Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CSV12",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "CSV0"
+   ],
+   "title": "csv: ragged",
+   "body": "In csv (your clone of it): write csv/check (rows with a different number of fields than the header, with their line numbers). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CNV0",
+   "role": "convert",
+   "package": "convert",
+   "after": [
+    "JSN0",
+    "CSV0"
+   ],
+   "title": "convert: csv to json",
+   "body": "convert turns tables into JSON and back. Graft p36 graft deps/json {parties}/json@vN and p36 graft deps/csv {parties}/csv@vN. Write convert/toJson (a Table to an array of objects, one per row, keys from the header, every value a string). Tests. Release."
+  },
+  {
+   "id": "CNV01",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "CNV0"
+   ],
+   "title": "convert: infer",
+   "body": "In convert (your clone of it): write convert/toJsonTyped (numbers, true, false and empty fields become JNum, JBool and JNull). Read convert/ first and follow what is there. Add its own test term at convert/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CNV02",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "CNV0"
+   ],
+   "title": "convert: fromJson",
+   "body": "In convert (your clone of it): write convert/fromJson (an array of flat objects to a Table: the header is every key, in first-seen order; a Maybe). Read convert/ first and follow what is there. Add its own test term at convert/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CNV03",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "CNV0"
+   ],
+   "title": "convert: flatten",
+   "body": "In convert (your clone of it): write convert/flatten (nested objects to dotted keys, a.b.c) and convert/unflatten. Read convert/ first and follow what is there. Add its own test term at convert/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CNV04",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "CNV0"
+   ],
+   "title": "convert: roundTrip",
+   "body": "In convert (your clone of it): write a property test: a Table to JSON and back is the same Table. Read convert/ first and follow what is there. Add its own test term at convert/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "UI1",
+   "role": "contributor",
+   "package": "ui",
+   "title": "ui: a table widget",
+   "body": "In ui (your clone of it): ui/table ({tip: Text, header: [Text], rows: [[Text]], onCell: Int -> Int -> msg}): a grid whose cells send their row and column when clicked. Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it."
+  },
+  {
+   "id": "UI2",
+   "role": "contributor",
+   "package": "ui",
+   "title": "ui: a tree view",
+   "body": "In ui (your clone of it): ui/treeView: a generic tree, `type TreeNode = TreeNode Text [TreeNode]` in ui/TreeNode, shown indented, each node sending its path (a list of Int) when clicked. Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it."
+  },
+  {
+   "id": "UI3",
+   "role": "contributor",
+   "package": "ui",
+   "title": "ui: a text area",
+   "body": "In ui (your clone of it): ui/textArea (a tooltip, rows, the text, a message taking the new text). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it."
+  },
+  {
+   "id": "UI4",
+   "role": "contributor",
+   "package": "ui",
+   "title": "ui: a toolbar",
+   "body": "In ui (your clone of it): ui/toolbar (a list of {label: Text, msg: msg}). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it."
+  },
+  {
+   "id": "UI5",
+   "role": "contributor",
+   "package": "ui",
+   "title": "ui: a status bar",
+   "body": "In ui (your clone of it): ui/statusBar (a list of texts, shown in one line). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it."
+  },
+  {
+   "id": "UI6",
+   "role": "contributor",
+   "package": "ui",
+   "title": "ui: a split pane",
+   "body": "In ui (your clone of it): ui/split (two Node msg side by side, with a width ratio in percent). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it."
+  },
+  {
+   "id": "JED0",
+   "role": "jsonedit",
+   "package": "jsonedit",
+   "after": [
+    "JSN05",
+    "UI2",
+    "UI3"
+   ],
+   "title": "jsonedit: the app",
+   "body": "jsonedit is a JSON editor. Graft p36 graft deps/json {parties}/json@vN, p36 graft deps/ui {parties}/ui@vN and the host: p36 graft deps/host {parties}/registry@vN. Build jsonedit/app (init, update, view, subs): a raw text pane (ui/textArea) whose text is parsed on every change, showing the parse error with its line and column, and a tree (ui/treeView) of the parsed document. A scripted-run test that types a document and checks the tree. Release."
+  },
+  {
+   "id": "JED01",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: select",
+   "body": "In jsonedit (your clone of it): add selecting a node in the tree shows its path and value, with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED02",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: editScalar",
+   "body": "In jsonedit (your clone of it): add editing the selected scalar value (a text field: parsed as JSON, so 3, \"a\", true all work), with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED03",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: addKey",
+   "body": "In jsonedit (your clone of it): add adding a key to the selected object, with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED04",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: addItem",
+   "body": "In jsonedit (your clone of it): add appending an item to the selected array, with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED05",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: delete",
+   "body": "In jsonedit (your clone of it): add deleting the selected node, with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED06",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: pretty",
+   "body": "In jsonedit (your clone of it): add a toolbar with Pretty (rewrites the raw text with json/pretty) and Compact, with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED07",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: undo",
+   "body": "In jsonedit (your clone of it): add undo and redo of edits (a history of documents), with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED08",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: search",
+   "body": "In jsonedit (your clone of it): add searching keys: the paths whose key contains a text, with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED09",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: stats",
+   "body": "In jsonedit (your clone of it): add a status bar with the document's stats (json/stats), with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "JED10",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "JED0"
+   ],
+   "title": "jsonedit: events",
+   "body": "In jsonedit (your clone of it): add events in the model for achievements (\"parsed\", \"edited\", \"pretty\"), with a scripted-run test. Read jsonedit/ first and follow what is there. Add its own test term at jsonedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED0",
+   "role": "csvedit",
+   "package": "csvedit",
+   "after": [
+    "CSV02",
+    "UI1",
+    "UI3"
+   ],
+   "title": "csvedit: the app",
+   "body": "csvedit is a CSV editor. Graft p36 graft deps/csv {parties}/csv@vN, p36 graft deps/ui {parties}/ui@vN and the host: p36 graft deps/host {parties}/registry@vN. Build csvedit/app (init, update, view, subs): a raw text pane (ui/textArea) parsed on every change, showing errors, and a grid (ui/table) of the table. A scripted-run test that types a table and checks the grid. Release."
+  },
+  {
+   "id": "CED01",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: editCell",
+   "body": "In csvedit (your clone of it): add editing a cell (click it, type, the raw text follows), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED02",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: addRow",
+   "body": "In csvedit (your clone of it): add adding a row and deleting the selected row, with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED03",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: addColumn",
+   "body": "In csvedit (your clone of it): add adding and removing a column, with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED04",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: sort",
+   "body": "In csvedit (your clone of it): add sorting by a column when its header is clicked (numeric when the column is), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED05",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: filter",
+   "body": "In csvedit (your clone of it): add a filter box: rows whose field in the chosen column contains a text, with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED06",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: stats",
+   "body": "In csvedit (your clone of it): add a status bar with the stats of the selected numeric column (csv/stats), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED07",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: export",
+   "body": "In csvedit (your clone of it): add exporting the table as JSON text (graft convert: p36 graft deps/convert {parties}/convert@vN), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED08",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: undo",
+   "body": "In csvedit (your clone of it): add undo and redo, with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED09",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: check",
+   "body": "In csvedit (your clone of it): add highlighting ragged rows (csv/check), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "CED10",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "CED0"
+   ],
+   "title": "csvedit: events",
+   "body": "In csvedit (your clone of it): add events in the model for achievements (\"parsed\", \"edited\", \"sorted\"), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it."
+  },
+  {
+   "id": "LCH1",
+   "role": "launcher",
+   "package": "launcher",
+   "after": [
+    "JED0",
+    "CED0"
+   ],
+   "title": "launcher: the editors",
+   "body": "Add jsonedit and csvedit to the launcher's menu, each shown with deps/host/mapNode like the games: p36 graft deps/jsonedit {parties}/jsonedit@vN and p36 graft deps/csvedit {parties}/csvedit@vN. Achievements for their events. Scripted-run tests that open each editor and edit something. No marks. Release."
+  },
+  {
+   "id": "T1",
+   "role": "collections",
+   "package": "collections",
+   "after": [
+    "COL0",
+    "COL01",
+    "COL02",
+    "COL03",
+    "COL04",
+    "COL05",
+    "COL06",
+    "COL07",
+    "COL08",
+    "COL09",
+    "COL10",
+    "COL11",
+    "COL12",
+    "COL13",
+    "COL14",
+    "COL15",
+    "COL16",
+    "COL17",
+    "COL18",
+    "COL19",
+    "COL20",
+    "COL21",
+    "COL22",
+    "COL23",
+    "COL24",
+    "COL25",
+    "COL26",
+    "COL27"
+   ],
+   "title": "collections: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T1 --no-change 'WHY')."
+  },
+  {
+   "id": "T2",
+   "role": "text",
+   "package": "text",
+   "after": [
+    "T1",
+    "TXT0",
+    "TXT01",
+    "TXT02",
+    "TXT03",
+    "TXT04",
+    "TXT05",
+    "TXT06",
+    "TXT07",
+    "TXT08",
+    "TXT09",
+    "TXT10",
+    "TXT11",
+    "TXT12",
+    "TXT13",
+    "TXT14",
+    "TXT15",
+    "TXT16",
+    "TXT17",
+    "TXT18",
+    "TXT19",
+    "TXT20"
+   ],
+   "title": "text: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T2 --no-change 'WHY')."
+  },
+  {
+   "id": "T3",
+   "role": "parse",
+   "package": "parse",
+   "after": [
+    "T1",
+    "T2",
+    "PAR0",
+    "PAR01",
+    "PAR02",
+    "PAR03",
+    "PAR04",
+    "PAR05",
+    "PAR06",
+    "PAR07",
+    "PAR08",
+    "PAR09",
+    "PAR10",
+    "PAR11",
+    "PAR12",
+    "PAR13",
+    "PAR14",
+    "PAR15"
+   ],
+   "title": "parse: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T3 --no-change 'WHY')."
+  },
+  {
+   "id": "T4",
+   "role": "json",
+   "package": "json",
+   "after": [
+    "T3",
+    "JSN0",
+    "JSN01",
+    "JSN02",
+    "JSN03",
+    "JSN04",
+    "JSN05",
+    "JSN06",
+    "JSN07",
+    "JSN08",
+    "JSN09",
+    "JSN10",
+    "JSN11",
+    "JSN12",
+    "JSN13",
+    "JSN14",
+    "JSN15",
+    "JSN16",
+    "JSN17"
+   ],
+   "title": "json: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T4 --no-change 'WHY')."
+  },
+  {
+   "id": "T5",
+   "role": "csv",
+   "package": "csv",
+   "after": [
+    "T3",
+    "CSV0",
+    "CSV01",
+    "CSV02",
+    "CSV03",
+    "CSV04",
+    "CSV05",
+    "CSV06",
+    "CSV07",
+    "CSV08",
+    "CSV09",
+    "CSV10",
+    "CSV11",
+    "CSV12"
+   ],
+   "title": "csv: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T5 --no-change 'WHY')."
+  },
+  {
+   "id": "T6",
+   "role": "convert",
+   "package": "convert",
+   "after": [
+    "T4",
+    "T5",
+    "CNV0",
+    "CNV01",
+    "CNV02",
+    "CNV03",
+    "CNV04"
+   ],
+   "title": "convert: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T6 --no-change 'WHY')."
+  },
+  {
+   "id": "T7",
+   "role": "ui",
+   "package": "ui",
+   "after": [
+    "T1",
+    "UI1",
+    "UI2",
+    "UI3",
+    "UI4",
+    "UI5",
+    "UI6"
+   ],
+   "title": "ui: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T7 --no-change 'WHY')."
+  },
+  {
+   "id": "T8",
+   "role": "jsonedit",
+   "package": "jsonedit",
+   "after": [
+    "T4",
+    "T7",
+    "JED0",
+    "JED01",
+    "JED02",
+    "JED03",
+    "JED04",
+    "JED05",
+    "JED06",
+    "JED07",
+    "JED08",
+    "JED09",
+    "JED10"
+   ],
+   "title": "jsonedit: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T8 --no-change 'WHY')."
+  },
+  {
+   "id": "T9",
+   "role": "csvedit",
+   "package": "csvedit",
+   "after": [
+    "T5",
+    "T6",
+    "T7",
+    "CED0",
+    "CED01",
+    "CED02",
+    "CED03",
+    "CED04",
+    "CED05",
+    "CED06",
+    "CED07",
+    "CED08",
+    "CED09",
+    "CED10"
+   ],
+   "title": "csvedit: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T9 --no-change 'WHY')."
+  },
+  {
+   "id": "T10",
+   "role": "launcher",
+   "package": "launcher",
+   "after": [
+    "T8",
+    "T9",
+    "LCH1",
+    "LCH1"
+   ],
+   "title": "launcher: release train",
+   "body": "Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T10 --no-change 'WHY')."
+  }
+ ],
+ "disruptions": [
+  {
+   "id": "map-redblack",
+   "when_done": "COL15",
+   "task": {
+    "id": "D1",
+    "role": "collections",
+    "package": "collections",
+    "title": "collections: Map becomes a red-black tree",
+    "body": "Change collections' Map to a red-black tree behind the same functions (Tree's shape changes: colours instead of heights). Run p36 dependents collections/map first and say in board done who uses Tree directly. Keep every test passing (isBalanced checks the red-black rules now). Release."
+   }
+  },
+  {
+   "id": "parse-errors",
+   "when_done": "JSN05",
+   "task": {
+    "id": "D2",
+    "role": "parse",
+    "package": "parse",
+    "title": "parse: errors become records",
+    "body": "Breaking change: Err carries `{message: Text, expected: [Text]}` instead of a Text, so a parser can say everything it expected at a position. Change parse/ and its tests. Run p36 dependents parse first and say in board done who will have to change. Release."
+   }
+  },
+  {
+   "id": "split-empty",
+   "when_done": "TXT10",
+   "task": {
+    "id": "D3",
+    "role": "text",
+    "package": "text",
+    "title": "text: split drops empty pieces",
+    "body": "text/split now drops empty pieces (\"a,,b\" gives [\"a\", \"b\"]); add text/splitKeep for the old behaviour. Run p36 dependents text/split first and say who uses it. Release."
+   }
+  },
+  {
+   "id": "csv-quotes",
+   "when_done": "CSV06",
+   "task": {
+    "id": "D4",
+    "role": "csv",
+    "package": "csv",
+    "title": "csv: a quoting bug",
+    "body": "csv/print must also quote fields that start or end with a space (spreadsheets trim them otherwise). Fix it; tests elsewhere may change. Release."
+   }
+  },
+  {
+   "id": "table-record",
+   "when_done": "UI1",
+   "task": {
+    "id": "D5",
+    "role": "ui",
+    "package": "ui",
+    "title": "ui: table takes a selected cell",
+    "body": "ui/table's record gains `selected: {row: Int, col: Int}` (shown highlighted). Run p36 dependents ui/table first. Update ui's own uses. Release."
+   }
+  },
+  {
+   "id": "json-objects",
+   "when_done": "JED03",
+   "task": {
+    "id": "D6",
+    "role": "json",
+    "package": "json",
+    "title": "json: duplicate keys",
+    "body": "JSON objects must not hold a key twice: json/parse reports a duplicate key as an error, and json/set replaces rather than appends. Run p36 dependents json first. Release."
+   }
+  }
+ ],
+ "phases": [
+  {
+   "name": "phase 9",
+   "tasks": null
+  }
+ ]
+}

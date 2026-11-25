@@ -152,7 +152,10 @@ class Run:
         # a later phase starts from an earlier run's parties and board
         if self.cfg.get("from") and not (self.root / "parties").exists():
             src = (HERE / self.cfg["from"]).resolve() if not os.path.isabs(self.cfg["from"]) else pathlib.Path(self.cfg["from"])
-            shutil.copytree(src / "parties", self.root / "parties", symlinks=True)
+            # "keep": only these parties come along (phase 9: phase 8 left dozens of per-task clones)
+            keep = self.cfg.get("keep")
+            shutil.copytree(src / "parties", self.root / "parties", symlinks=True,
+                            ignore=(lambda d, names: [n for n in names if pathlib.Path(d) == src / "parties" and n not in keep]) if keep else None)
             shutil.copytree(src / "board", self.board)
             self.log(event="seeded", source=str(src))
         (self.root / "streams").mkdir(exist_ok=True)
@@ -270,10 +273,20 @@ class Run:
         # work only (one clone per contributor turned each proposal into
         # everything that clone ever did); a retry reuses its task's clone
         d = self.root / "parties" / f"{agent['name']}-on-{pkg}.{tid}"
-        if not (d / ".arbor").exists():
-            self.p36(self.root, "clone", str(src), str(d))
-        else:
+        # phase 9's dry run: a clone failed and the README copy then killed the
+        # thread; retry once, and say why
+        if (d / ".arbor").exists():
             self.p36(d, "rebase", str(src))
+        else:
+            for attempt in (1, 2):
+                r = self.p36(self.root, "clone", str(src), str(d))
+                if (d / ".arbor").exists():
+                    break
+                self.log(event="clone-failed", agent=agent["name"], task=tid, attempt=attempt,
+                         why=(r.stdout + r.stderr)[-300:])
+                time.sleep(2)
+        if not (d / ".arbor").exists():
+            raise RuntimeError(f"could not clone {src} for {tid}")
         shutil.copy(REF, d / "README.md")
         return d
 
@@ -360,6 +373,13 @@ class Run:
 
     # ---- workers ----------------------------------------------------------------
     def work(self, agent, tid):
+        # a worker thread that fails says so, and leaves its task for another try
+        try:
+            self.work_(agent, tid)
+        except Exception as e:
+            self.log(event="worker-error", agent=agent["name"], task=tid, why=repr(e)[-300:])
+
+    def work_(self, agent, tid):
         self.invocations += 1
         n = self.invocations
         d = self.checkout_for(agent, tid)
