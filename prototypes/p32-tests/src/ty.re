@@ -1,0 +1,557 @@
+/* Types — the linked form, as the checker reads them.
+ *
+ * De Bruijn throughout, so α-equivalent types hash the same. Two binders:
+ *
+ *   Forall(body)      binds Var(0) in body.
+ *   Sig(comps)        binds its k opaque components at once: inside every
+ *                     payload, Var(i) for i < k is the opaque of *rank* i,
+ *                     ranks taken in label order (p17's rank rule). Vars of
+ *                     enclosing binders are shifted by k. Components are kept
+ *                     sorted by label, so a sig's hash ignores the order it
+ *                     was written in, as a record's does.
+ *
+ * Manifest components bind nothing: a name that refers to one is inlined at
+ * link time; the component stays in the sig because it is part of what the
+ * sig promises.
+ *
+ * A *path* `M.t` is an abstract type named by where it comes from:
+ *
+ *   HRef(h)    the module stored at hash h (p31: no mint — terms are pure, so
+ *              "the t of the module at h" is one well-defined type)
+ *   HOpen(j)   the j-th enclosing `open e as M in …`, innermost 0
+ *   HFree(x)   a module name not yet wired (an open name)
+ *   HSelf      transient: the module being matched against a sig
+ *
+ * `Bad(why)` is a type expression that did not resolve (an unknown type
+ * name); the checker marks it and reads it as `Unknown`. */
+
+type head =
+  | HFree(string)
+  | HRef(Hash.t)
+  | HOpen(int)
+  | HSelf;
+
+type t =
+  | Nat /* the integers, written `Int` (p31; the name is from when they were naturals) */
+  | Bool
+  | Text
+  | Unknown
+  | Arrow(t, t)
+  | List(t)
+  | Record(list((string, t))) /* sorted by label */
+  | Variant(list((string, t))) /* sorted by tag */
+  | Var(int)
+  | Forall(t)
+  | Sig(list((string, comp))) /* sorted by label */
+  | Path(head, string)
+  | Bad(string)
+  /* p31 inference: a metavariable, only while a term is being checked
+     (never stored), and an annotation the checker filled in itself, which
+     erases back to what was written (nothing) */
+  | Meta(int)
+  | Inferred(t)
+and comp =
+  | Opaque
+  | Manifest(t)
+  | Val(t);
+
+let sort_fields = fs => List.stable_sort(((a, _), (b, _)) => String.compare(a, b), fs);
+
+/* labels of the opaque components, in rank order */
+let opaques = (comps: list((string, comp))): list(string) =>
+  List.filter_map(
+    ((l, c)) =>
+      switch (c) {
+      | Opaque => Some(l)
+      | _ => None
+      },
+    comps,
+  );
+
+let rank = (comps, l): option(int) => {
+  let rec go = (i, ls) =>
+    switch (ls) {
+    | [] => None
+    | [x, ..._] when x == l => Some(i)
+    | [_, ...rest] => go(i + 1, rest)
+    };
+  go(0, opaques(comps));
+};
+
+/* ---- traversal ---------------------------------------------------------- */
+
+/* map over Var leaves, with the number of binders crossed */
+let rec map_vars = (f: (int, int) => t, depth: int, t: t): t => {
+  let go = map_vars(f, depth);
+  switch (t) {
+  | Var(i) => f(depth, i)
+  | Nat
+  | Bool
+  | Text
+  | Unknown
+  | Path(_)
+  | Meta(_)
+  | Bad(_) => t
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(map_vars(f, depth + 1, b))
+  | Sig(cs) =>
+    let k = List.length(opaques(cs));
+    Sig(List.map(((l, c)) => (l, map_comp(f, depth + k, c)), cs));
+  };
+}
+and map_comp = (f, depth, c) =>
+  switch (c) {
+  | Opaque => Opaque
+  | Manifest(t) => Manifest(map_vars(f, depth, t))
+  | Val(t) => Val(map_vars(f, depth, t))
+  };
+
+let rec map_heads = (f: head => t, t: t): t => {
+  let go = map_heads(f);
+  switch (t) {
+  | Path(h, l) =>
+    switch (f(h)) {
+    | Path(h', _) => Path(h', l)
+    | other => other
+    }
+  | Nat
+  | Bool
+  | Text
+  | Unknown
+  | Var(_)
+  | Meta(_)
+  | Bad(_) => t
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(go(b))
+  | Sig(cs) =>
+    Sig(
+      List.map(
+        ((l, c)) =>
+          (
+            l,
+            switch (c) {
+            | Opaque => Opaque
+            | Manifest(t) => Manifest(go(t))
+            | Val(t) => Val(go(t))
+            },
+          ),
+        cs,
+      ),
+    )
+  };
+};
+
+let rec fold = (f: ('a, t) => 'a, acc: 'a, t: t): 'a => {
+  let acc = f(acc, t);
+  switch (t) {
+  | Arrow(a, b) => fold(f, fold(f, acc, a), b)
+  | List(a)
+  | Inferred(a)
+  | Forall(a) => fold(f, acc, a)
+  | Record(fs)
+  | Variant(fs) => List.fold_left((acc, (_, a)) => fold(f, acc, a), acc, fs)
+  | Sig(cs) =>
+    List.fold_left(
+      (acc, (_, c)) =>
+        switch (c) {
+        | Opaque => acc
+        | Manifest(a)
+        | Val(a) => fold(f, acc, a)
+        },
+      acc,
+      cs,
+    )
+  | _ => acc
+  };
+};
+
+let heads = (t: t): list(head) =>
+  List.rev(
+    fold(
+      (acc, t) =>
+        switch (t) {
+        | Path(h, _) when !List.mem(h, acc) => [h, ...acc]
+        | _ => acc
+        },
+      [],
+      t,
+    ),
+  );
+
+let bads = (t: t): list(string) =>
+  List.rev(
+    fold(
+      (acc, t) =>
+        switch (t) {
+        | Bad(x) => [x, ...acc]
+        | _ => acc
+        },
+      [],
+      t,
+    ),
+  );
+
+/* ---- de Bruijn ------------------------------------------------------------ */
+
+/* shift free vars (index >= cutoff) by d */
+let shift = (~cutoff=0, d: int, t: t): t =>
+  d == 0
+    ? t : map_vars((depth, i) => i >= depth + cutoff ? Var(i + d) : Var(i), 0, t);
+
+/* substitute s for Var(0), lowering the others: instantiating a Forall */
+let subst0 = (body: t, s: t): t =>
+  map_vars(
+    (depth, i) =>
+      if (i == depth) {
+        shift(depth, s);
+      } else if (i > depth) {
+        Var(i - 1);
+      } else {
+        Var(i);
+      },
+    0,
+    body,
+  );
+
+/* substitute the k vars a sig binds (Var(i), i < k, by `by[i]`), lowering
+   the vars above them: reading a payload once its opaques are known */
+let subst_ranks = (t: t, by: list(t)): t => {
+  let k = List.length(by);
+  k == 0
+    ? t
+    : map_vars(
+        (depth, i) =>
+          if (i < depth) {
+            Var(i);
+          } else if (i - depth < k) {
+            shift(depth, List.nth(by, i - depth));
+          } else {
+            Var(i - k);
+          },
+        0,
+        t,
+      );
+};
+
+/* does a free var below `k` (relative to the top) occur? */
+let mentions_vars_below = (k: int, t: t): bool => {
+  let found = ref(false);
+  ignore(
+    map_vars(
+      (depth, i) => {
+        if (i >= depth && i - depth < k) {
+          found := true;
+        };
+        Var(i);
+      },
+      0,
+      t,
+    ),
+  );
+  found^;
+};
+
+let shift_opens = (~cutoff=0, d: int, t: t): t =>
+  d == 0
+    ? t
+    : map_heads(
+        fun
+        | HOpen(j) when j >= cutoff => Path(HOpen(j + d), "")
+        | h => Path(h, ""),
+        t,
+      );
+
+let mentions_head = (h: head, t: t): bool => List.mem(h, heads(t));
+
+/* ---- hashing ------------------------------------------------------------ */
+
+let put_head = (p: Hash.token => unit, h: head) =>
+  switch (h) {
+  | HFree(x) =>
+    p(Tag(0));
+    p(Text(x));
+  | HRef(r) =>
+    p(Tag(1));
+    p(Hashed(r));
+  | HOpen(j) =>
+    p(Tag(2));
+    p(Nat(j));
+  | HSelf => p(Tag(3))
+  };
+
+let rec put = (p: Hash.token => unit, t: t): unit => {
+  let fields = fs => {
+    p(Nat(List.length(fs)));
+    List.iter(
+      ((l, a)) => {
+        p(Text(l));
+        put(p, a);
+      },
+      fs,
+    );
+  };
+  switch (t) {
+  | Nat => p(Tag(0))
+  | Bool => p(Tag(1))
+  | Text => p(Tag(2))
+  | Unknown => p(Tag(3))
+  | Arrow(a, b) =>
+    p(Tag(4));
+    put(p, a);
+    put(p, b);
+  | List(a) =>
+    p(Tag(5));
+    put(p, a);
+  | Record(fs) =>
+    p(Tag(6));
+    fields(fs);
+  | Variant(fs) =>
+    p(Tag(7));
+    fields(fs);
+  | Var(i) =>
+    p(Tag(8));
+    p(Nat(i));
+  | Forall(b) =>
+    p(Tag(9));
+    put(p, b);
+  | Sig(cs) =>
+    p(Tag(10));
+    p(Nat(List.length(cs)));
+    List.iter(
+      ((l, c)) => {
+        p(Text(l));
+        switch (c) {
+        | Opaque => p(Tag(0))
+        | Manifest(a) =>
+          p(Tag(1));
+          put(p, a);
+        | Val(a) =>
+          p(Tag(2));
+          put(p, a);
+        };
+      },
+      cs,
+    );
+  | Path(h, l) =>
+    p(Tag(11));
+    put_head(p, h);
+    p(Text(l));
+  | Bad(x) =>
+    p(Tag(12));
+    p(Text(x));
+  | Meta(m) =>
+    p(Tag(13));
+    p(Nat(m));
+  | Inferred(a) =>
+    p(Tag(14));
+    put(p, a);
+  };
+};
+
+/* ---- printing ----------------------------------------------------------- */
+
+let var_name = i =>
+  if (i < 26) {
+    String.make(1, Char.chr(Char.code('a') + i));
+  } else {
+    "t" ++ string_of_int(i);
+  };
+
+/* p31: while printing for someone (the editor, an agent's query), a module
+   reached by hash is shown by the name it has there; `with_names` sets that
+   for the duration of a printing function */
+let namer: ref(Hash.t => option(string)) = ref(_ => None);
+let with_names = (f: Hash.t => option(string), k: unit => 'a): 'a => {
+  let before = namer^;
+  namer := f;
+  switch (k()) {
+  | r =>
+    namer := before;
+    r;
+  | exception e =>
+    namer := before;
+    raise(e);
+  };
+};
+
+let show_head =
+  fun
+  | HFree(x) => x
+  | HRef(h) =>
+    switch (namer^(h)) {
+    | Some(n) => n
+    | None => "@" ++ String.sub(h, 0, min(6, String.length(h)))
+    }
+  | HOpen(j) => "%open" ++ string_of_int(j)
+  | HSelf => "%self";
+
+/* names: the binder names in scope, innermost first (for printing only) */
+let rec show_in = (names: list(string), t: t): string =>
+  switch (t) {
+  | Arrow(a, b) => show_atom(names, a) ++ " -> " ++ show_in(names, b)
+  | Forall(b) =>
+    let n = var_name(List.length(names));
+    "forall " ++ n ++ ". " ++ show_in([n, ...names], b);
+  | _ => show_atom(names, t)
+  }
+and show_atom = (names, t) =>
+  switch (t) {
+  | Nat => "Int"
+  | Bool => "Bool"
+  | Text => "Text"
+  | Unknown => "?"
+  | Var(i) =>
+    switch (List.nth_opt(names, i)) {
+    | Some(n) => n
+    | None => "'" ++ string_of_int(i)
+    }
+  | List(a) => "[" ++ show_in(names, a) ++ "]"
+  | Record([]) => "{}"
+  | Record(fs) =>
+    "{" ++ String.concat(", ", List.map(((l, a)) => l ++ ": " ++ show_in(names, a), fs)) ++ "}"
+  | Variant(fs) =>
+    "<" ++ String.concat(" | ", List.map(((l, a)) => l ++ ": " ++ show_in(names, a), fs)) ++ ">"
+  | Sig(cs) =>
+    /* opaques bind by rank: name them by their labels */
+    let names' = opaques(cs) @ names;
+    "sig { "
+    ++ String.concat(
+         ", ",
+         List.map(
+           ((l, c)) =>
+             switch (c) {
+             | Opaque => "type " ++ l
+             | Manifest(a) => "type " ++ l ++ " = " ++ show_in(names', a)
+             | Val(a) => l ++ ": " ++ show_in(names', a)
+             },
+           cs,
+         ),
+       )
+    ++ " }";
+  | Path(h, l) => show_head(h) ++ "." ++ l
+  | Bad(x) => "!" ++ x
+  | Meta(m) => "?" ++ string_of_int(m)
+  | Inferred(a) => show_atom(names, a)
+  | Arrow(_)
+  | Forall(_) => "(" ++ show_in(names, t) ++ ")"
+  };
+
+let show = t => show_in([], t);
+
+/* ---- p31 inference -------------------------------------------------------- */
+
+/* the type as written: inferred annotations dropped to what they stand in
+   for (used on result types, which should not carry the wrapper) */
+let rec strip_inferred = (t: t): t =>
+  switch (t) {
+  | Inferred(a) => strip_inferred(a)
+  | _ =>
+    let rec go = t =>
+      switch (t) {
+      | Inferred(a) => go(a)
+      | Arrow(a, b) => Arrow(go(a), go(b))
+      | List(a) => List(go(a))
+      | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+      | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+      | Forall(b) => Forall(go(b))
+      | Sig(cs) =>
+        Sig(
+          List.map(
+            ((l, c)) =>
+              (
+                l,
+                switch (c) {
+                | Opaque => Opaque
+                | Manifest(a) => Manifest(go(a))
+                | Val(a) => Val(go(a))
+                },
+              ),
+            cs,
+          ),
+        )
+      | t => t
+      };
+    go(t);
+  };
+
+let metas = (t: t): list(int) =>
+  List.sort_uniq(compare, fold((acc, t) => switch (t) { | Meta(m) => [m, ...acc] | _ => acc }, [], t));
+
+/* replace metavariables */
+let rec map_metas = (f: int => t, t: t): t => {
+  let go = map_metas(f);
+  switch (t) {
+  | Meta(m) => f(m)
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(go(b))
+  | Sig(cs) =>
+    Sig(
+      List.map(
+        ((l, c)) =>
+          (
+            l,
+            switch (c) {
+            | Opaque => Opaque
+            | Manifest(a) => Manifest(go(a))
+            | Val(a) => Val(go(a))
+            },
+          ),
+        cs,
+      ),
+    )
+  | t => t
+  };
+};
+
+/* replace variables and metavariables, knowing how many binders (Forall,
+   sig opaques) each occurrence is under */
+let rec map_vm = (fv: (int, int) => t, fm: (int, int) => t, depth: int, t: t): t => {
+  let go = map_vm(fv, fm, depth);
+  switch (t) {
+  | Var(i) => fv(depth, i)
+  | Meta(m) => fm(depth, m)
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(map_vm(fv, fm, depth + 1, b))
+  | Sig(cs) =>
+    let k = List.length(opaques(cs));
+    let inner = map_vm(fv, fm, depth + k);
+    Sig(
+      List.map(
+        ((l, c)) =>
+          (
+            l,
+            switch (c) {
+            | Opaque => Opaque
+            | Manifest(a) => Manifest(inner(a))
+            | Val(a) => Val(inner(a))
+            },
+          ),
+        cs,
+      ),
+    );
+  | Nat
+  | Bool
+  | Text
+  | Unknown
+  | Path(_)
+  | Bad(_) => t
+  };
+};
+
+let rec foralls = (k, t) => k <= 0 ? t : Forall(foralls(k - 1, t));

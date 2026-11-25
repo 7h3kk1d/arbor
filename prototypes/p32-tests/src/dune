@@ -1,0 +1,4 @@
+(library
+ (name p32_substrate)
+ (public_name p32_tests.substrate)
+ (libraries digestif.ocaml))
