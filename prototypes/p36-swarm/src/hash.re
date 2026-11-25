@@ -16,9 +16,24 @@ type token =
 
 let hashing_version: token = Tag(30);
 
+/* After phase 5: the same bytes on every platform. Natively an int has 63
+   bits and the loop below is the definition. Under js_of_ocaml an int has 32
+   bits, so shifting by 32..56 wrapped and every hash with a number or a
+   length in it differed from the native one (the play page refused every
+   object a checkout exported). There, the four high bytes are written as a
+   63-bit int would have them: zero for n >= 0; for n < 0 the sign bits,
+   ff ff ff, and 7f at the top, the 63rd bit being the highest a native int
+   has. Native hashes are unchanged. */
 let put_u64_be = (buf: Buffer.t, n: int): unit =>
-  for (i in 7 downto 0) {
-    Buffer.add_char(buf, Char.chr(n lsr (i * 8) land 0xff));
+  if (Sys.int_size > 32) {
+    for (i in 7 downto 0) {
+      Buffer.add_char(buf, Char.chr(n lsr (i * 8) land 0xff));
+    };
+  } else {
+    List.iter(b => Buffer.add_char(buf, Char.chr(b)), n < 0 ? [0x7f, 0xff, 0xff, 0xff] : [0, 0, 0, 0]);
+    for (i in 3 downto 0) {
+      Buffer.add_char(buf, Char.chr(n lsr (i * 8) land 0xff));
+    };
   };
 
 let put_token = (buf: Buffer.t, tok: token): unit =>

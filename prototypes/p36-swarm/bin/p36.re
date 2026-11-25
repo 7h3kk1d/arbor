@@ -835,6 +835,49 @@ let () = {
     print_endline("cloned " ++ src ++ " into " ++ dest ++ " at " ++ Hash.short(head));
   /* p36: for the observatory, read only (no snapshot, no event): the
      grafts each commit holds, and grafts of grafts, with their change ids */
+  /* p36, after phase 5: read only. The apps at the head (what play.html
+     offers), with their model types */
+  | ["apps", ..._] =>
+    let c = open_co(root);
+    let t0 = Sys.time();
+    let all = Translate.flatten(c.p.st, Translate.at(c.p.st, Store.L_typed, c.wt.head));
+    let apps = List.filter(((_, th)) => Host.is_app(c.p.st, th), all);
+    List.iter(((p, _)) => print_endline(String.concat("/", p)), apps);
+    Printf.printf("%d app(s) among %d terms (%.1fs)\n", List.length(apps), List.length(all), Sys.time() -. t0);
+  /* p36, after phase 5: read only. This checkout's stored objects as a
+     script, `window.PARTY = {name, head, objects}`, for the play page
+     (public/play.html), which runs its apps in a browser from disk */
+  | ["export", file, ..._] =>
+    let c = open_co(root);
+    /* only what the head reaches (its tree and its grafts' trees, not the
+       history behind them): the page verifies and builds each object */
+    let seen = Hashtbl.create(1024);
+    let rec reach = h =>
+      if (!Hashtbl.mem(seen, h)) {
+        Hashtbl.add(seen, h, ());
+        List.iter(((label, k)) => label == "parent" ? () : reach(k), Store.children(c.p.st, h));
+      };
+    reach(c.wt.head);
+    let objs =
+      Hashtbl.fold(
+        (h, (), acc) =>
+          switch (Store.get(c.p.st, h)) {
+          | Some(o) when Store.is_text_level(o) =>
+            switch (Disk.encode(o)) {
+            | Some(e) => [js(h) ++ ": " ++ js(e), ...acc]
+            | None => acc
+            }
+          | _ => acc
+          },
+        seen,
+        [],
+      );
+    Disk.write_file(
+      file,
+      "window.PARTY = {\"name\": " ++ js(c.wt.name) ++ ", \"head\": " ++ js(c.wt.head) ++ ", \"objects\": {"
+      ++ String.concat(",\n", objs) ++ "}};\n",
+    );
+    print_endline("exported " ++ string_of_int(List.length(objs)) ++ " objects of " ++ c.wt.name ++ " to " ++ file);
   /* p36, after phase 5: read only. Would merging SRC (at HASH, or its head)
      change anything here? Exit 0 "contained" when the merge would leave every
      entry as it is (list additions already here count, via Listmerge); exit 1

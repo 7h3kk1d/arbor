@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>p36 — play</title>
+<style>
+/* after phase 5: play a party's apps (party.js from `p36 export`; play.js built from webplay/) */
+:root { color-scheme: dark; --surface-1: #101219; --surface-2: #161922; --surface-3: #1b1f2a; --line: #262b39;
+  --text-primary: #e6e9f0; --text-secondary: #a9b1c2; --text-muted: #6f788a; --accent: #3987e5; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-1); color: var(--text-primary); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface-1); }
+header h1 { font-size: 14px; margin: 0; }
+select, button { font: inherit; background: var(--surface-3); color: var(--text-primary); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
+#party { color: var(--text-muted); }
+main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; padding: 16px; }
+#stage { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 300px; overflow: auto; }
+#model { white-space: pre-wrap; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 80vh; overflow: auto; }
+/* what an app's own elements look like: plain and legible; apps add classes and styles of their own */
+#stage button { margin: 2px; cursor: pointer; }
+#stage button:hover { border-color: var(--accent); }
+#stage input { font: inherit; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+#stage div { margin: 2px 0; }
+/* inline pieces an app puts side by side (a row of stats, a card's cost and title) */
+#stage span, #stage b, #stage strong, #stage em { margin-right: .6em; }
+/* anything that takes a click and is not a button: a card, a tile */
+#stage .clickable:not(button) { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+#stage .clickable:not(button):hover { border-color: var(--accent); background: var(--surface-3); }
+#stage .canvas { background: #000; border-radius: 4px; display: block; margin: 6px 0; }
+#stage .canvas text { font: 12px ui-monospace, Menlo, monospace; }
+.hint { color: var(--text-muted); padding: 0 16px 16px; }
+</style>
+</head>
+<body>
+<header><h1>p36 · play</h1><span id="party"></span>
+  <select id="apps"></select><button id="reset">reset</button></header>
+<main><div id="stage">loading the party and building its apps…</div><pre id="model"></pre></main>
+<div class="hint">clicks, typing and keys go to the app; ticks run on their own. The model is the page's: reset starts again from the app's init.</div>
+<script src="party.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

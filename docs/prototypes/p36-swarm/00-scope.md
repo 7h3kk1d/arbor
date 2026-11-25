@@ -319,6 +319,16 @@ conflict even when one contains the other, and long-lived clones turn a proposal
    `Node msg` might contain a function, and `==` is marked. Tests of views have to match on
    them or render them. This is p31's equality restriction, met at its most inconvenient spot.
 
+## Playing what the swarm built
+
+```sh
+scripts/play.sh ../../docs/prototypes/p36-swarm/runs/phase5/parties/launcher play/phase5-launcher
+open play/phase5-launcher/play.html          # or ?app=deps/orchard/orchard/app
+```
+
+Every app at the party's head is listed (`p36 apps` lists them natively). The launcher's
+menu holds lanterns, prisms and orchard, each running inside it through `mapNode`.
+
 ## Watching a run live
 
 ```sh

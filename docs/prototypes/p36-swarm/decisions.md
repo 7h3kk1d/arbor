@@ -268,3 +268,27 @@ server. It watches a run started by another process, so it attached to phase 5 m
 - **`release`** refuses unknown options, does not tag an already released head again, and sorts
   versions by number. `status` and `log` say which release the head is.
 
+---
+
+### 2026-11-25 — A play page; hashes the same on every platform — agreed (the user: "you can do whatever once it's done", after asking how to try a game); details made alone
+
+- **The play page.** `scripts/play.sh PARTY OUT` writes three files. `party.js` is the party's
+  objects that its head reaches (from `p36 export`, read only). `play.js` is a small
+  js_of_ocaml player (webplay/, not the Bonsai workbench). `play.html` holds them.
+  - The page rebuilds the store, checking each object against its hash, and lists the apps at
+    the head (`p36 apps` lists them natively).
+  - It runs the chosen app on the host's own functions: Host.load, step, view_value, node and
+    subs, the same ones the scripted-run tests use.
+  - Views become DOM, a canvas becomes SVG, and clicks, typing, keys and ticks become messages.
+  - The session is the page's state, as p34 decided. No server is needed.
+- **Hashes were not portable: a substrate bug.** `Hash.put_u64_be` writes each number as 8
+  bytes by shifting 0..56 bits. Under js_of_ocaml an int has 32 bits, so those shifts wrapped,
+  and every hash with a number or a length in it differed from the native one. The browser
+  refused every object a checkout exported.
+  - The workbench never noticed, because it only ever hashed in the browser, consistently with
+    itself. So any exchange between a native party and a browser one was broken until now.
+  - Fixed so that native hashes are unchanged: in a 32-bit build, the four high bytes are
+    written as a 63-bit int has them.
+- **Exporting only what the head reaches** (320 objects instead of 2122 for the launcher) took
+  the page from about 30 s to under a second.
+
