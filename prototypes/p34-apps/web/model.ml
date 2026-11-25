@@ -44,6 +44,7 @@ type view =
   | Context (* the settings of the container it sits in: tree, commit, level *)
   | Registry (* packages and versions: graft one, unlist one *)
   | Tests (* p32: every test, its result and report *)
+  | Play (* p34: run an app *)
 [@@deriving sexp, equal]
 
 (* ---- contexts --------------------------------------------------------------
@@ -190,6 +191,7 @@ type t =
   ; note : string
   ; copied : (string * string) option
       (* a commit copied to pin a dependency to: its hash and how it was named *)
+  ; play_tick : int (* p34: bumped when a running app's session changes *)
   ; markers : (string * string) list
       (* tree:path -> the marker text being typed for a conflict term; the
          stored conflict is parsed from it on every keystroke *)
@@ -278,6 +280,7 @@ type action =
   | Step of int (* move the cursor: -1 older, +1 newer *)
   | Focus of string list option
   | Pick_test of string list (* p32: show a test's report, without opening its term *)
+  | Play_refresh (* p34: a running app's session changed (host state): redraw *)
   | Pick of string list * string (* focus a name and select an object *)
   | Select of string option
   | Hover of string option
@@ -395,6 +398,7 @@ let initial =
   ; next_id = 1
   ; note = ""
   ; copied = None
+  ; play_tick = 0
   ; markers = []
   }
 ;;
@@ -1274,6 +1278,7 @@ let rec apply_action m a =
   | Step d -> { m with cursor = step m d }
   | Focus (Some p) -> open_term m p
   | Pick_test p -> { m with focus = Some p }
+  | Play_refresh -> { m with play_tick = m.play_tick + 1 }
   | Focus None -> m
   | Pick (p, h) -> { (open_term m p) with selected = Some h }
   | Select h -> { m with selected = h }

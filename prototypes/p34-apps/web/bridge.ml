@@ -35,6 +35,7 @@ let view_name : Model.view -> string = function
   | Context -> "context"
   | Registry -> "registry"
   | Tests -> "tests"
+  | Play -> "play"
 ;;
 
 let view_of_name : string -> Model.view option = function
@@ -47,6 +48,7 @@ let view_of_name : string -> Model.view option = function
   | "context" -> Some Context
   | "registry" -> Some Registry
   | "tests" -> Some Tests
+  | "play" -> Some Play
   | _ -> None
 ;;
 

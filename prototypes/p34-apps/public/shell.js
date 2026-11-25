@@ -35,6 +35,7 @@
       core.addChild(doc, col.id, tabs, { meta: { dock: { side: 'main', collapsed: false } } })
       core.addChild(doc, tabs.id, term(tree, first))
       core.addChild(doc, tabs.id, view('tests'))
+      if (tree === 'app') core.addChild(doc, tabs.id, view('play'))
       core.addChild(doc, tabs.id, view('timeline'))
     }
     // the registry is a tree too: its column looks at it, as packages or as
@@ -103,7 +104,7 @@
     },
   }
 
-  const VIEWS = ['explorer', 'timeline', 'tests', 'tree', 'graph', 'compare', 'registry', 'inspector']
+  const VIEWS = ['explorer', 'timeline', 'tests', 'play', 'tree', 'graph', 'compare', 'registry', 'inspector']
 
   document.addEventListener('cwm-connect', (e) => {
     const ws = e.detail

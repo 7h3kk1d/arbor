@@ -938,3 +938,19 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 /* in the explorer and the scrubber */
 .trollup { font-size: 10px; margin-left: 6px; opacity: .85; }
 .ptests { font-size: 10px; font-weight: 700; margin-left: 2px; }
+
+/* ---- p34: playing an app ------------------------------------------------------ */
+.playview { padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.playapps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.playpick { padding: 0 6px; border: 1px solid var(--line); border-radius: 9px; }
+.playpick.on { border-color: var(--l3); color: var(--fg); }
+.playstage { padding: 10px; border: 1px dashed var(--line); border-radius: 6px; background: #0c0e14; outline: none; }
+.playstage:focus { border-color: var(--l3); }
+.playstage button { font: inherit; margin: 0 4px; padding: 2px 10px; background: var(--panel2); color: var(--fg);
+                    border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.playstage .counter span { display: inline-block; min-width: 3ch; text-align: center; font-size: 16px; }
+.playcanvas { display: block; border-radius: 4px; }
+.playpanel { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line); padding-top: 6px; }
+.playrow { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.playrow code { color: var(--l3); white-space: pre-wrap; word-break: break-word; }
+.playnote { color: var(--warn); }

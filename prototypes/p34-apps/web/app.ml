@@ -90,7 +90,7 @@ let component : Vdom.Node.t Bonsai.Computation.t =
     Bonsai.Edge.lifecycle
       ~on_activate:
         (let%map _, inject = state_and_inject in
-         Effect.of_sync_fun (fun () -> Bridge.install ~inject) ())
+         Effect.of_sync_fun (fun () -> Bridge.install ~inject; Play.install ~inject) ())
       ()
   in
   let%arr m, inject = state_and_inject in
