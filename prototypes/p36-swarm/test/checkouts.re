@@ -265,6 +265,9 @@ let test_rename_occurrences = () => {
   let typed = (wt: Working.t, p) => Translate.term_at(st, Translate.at(st, Store.L_typed, wt.head), [p]);
   check_bool("the user's typed object is unchanged", true, typed(wt, "add") == typed(wt', "add") && typed(wt, "add") != None);
   check_bool("the declaration's too (its name is a binder)", true, typed(wt, "Vec") == typed(wt', "Point"));
+  /* p36: counted in terms at the typed level, the rename is one move */
+  let (_, ch) = Moves.changes(st, wt.head, st, wt'.head);
+  check_str("at the typed level a rename is one move", "Vec→Point", String.concat(" ", List.map(Moves.show, ch)));
 };
 
 let suites = [

@@ -15,6 +15,8 @@
   /* a sixth agent takes slot 7 (violet): dark slot 6 is the status green, which the merge and
      propagation views use for a state (the six validated together on this surface) */
   --series-6: #9085e9;
+  /* contributors, and any agent past the sixth maintainer: one neutral, named on every mark */
+  --other: #b8bec9;
   /* test outcomes are states: the reserved status steps, always with a glyph and a word */
   --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
 }
@@ -77,7 +79,10 @@ async function main() {
   const url = new URLSearchParams(location.search).get('run') || 'run.json';
   const run = window.RUN || await (await fetch(url)).json();
   const agents = run.config.agents.map(a => a.name);
-  const color = name => { const i = agents.indexOf(name); return i < 0 ? 'var(--text-muted)' : `var(--series-${i + 1})`; };
+  // maintainers (agents with a package) take the categorical slots in order; past the six
+  // validated ones, and for contributors, agents fold into one neutral, always labelled by name
+  const maintainers = run.config.agents.filter(a => a.package).map(a => a.name);
+  const color = name => { const i = maintainers.indexOf(name); return i < 0 || i > 5 ? 'var(--other)' : `var(--series-${i + 1})`; };
   // one timeline: arbor events and orchestrator events, in time order
   const events = run.events.map(e => ({...e, kind: 'arbor'}))
     .concat(run.orchestrator.map(e => ({...e, kind: 'orch'}))).sort((a, b) => a.t - b.t);
@@ -88,7 +93,7 @@ async function main() {
   root.innerHTML = `
     <div><h1>${esc(run.config.name || 'run')} <span class="muted">· ${agents.length} agents · ${run.board.length} tasks · ${events.length} events</span></h1></div>
     <div class="tiles" id="tiles"></div>
-    <div class="legend">${agents.map(a => `<span><span class="sw" style="background:${color(a)}"></span>${esc(a)}</span>`).join('')}
+    <div class="legend">${maintainers.filter((_, i) => i < 6).map(a => `<span><span class="sw" style="background:${color(a)}"></span>${esc(a)}</span>`).join('')}${agents.some(a => color(a) === 'var(--other)') ? `<span><span class="sw" style="background:var(--other)"></span>contributors (${esc(agents.filter(a => color(a) === 'var(--other)').join(', '))})</span>` : ''}
       <span class="muted">· test outcomes:</span>${OUTCOMES.map(([k, c, g]) => `<span class="status"><span class="sw" style="background:var(--${c})"></span>${g} ${k}</span>`).join('')}</div>
     <div class="cursor"><button id="first">⏮</button><button id="prev">‹</button>
       <input type="range" id="slider" min="0" max="${events.length - 1}" value="${cursor}">
@@ -268,7 +273,9 @@ async function main() {
   arborEv.forEach(({e}) => { if (e.released) releasedAt[e.party + '/' + e.released] = e.t; });
   const isV = v => /^v\d+$/.test(v);
   const vnum = v => +v.slice(1);
-  const STATUS = {current: ['good', '✓', 'current'], behind: ['warning', '◐', 'behind'], orphan: ['serious', '⚠', 'not a release']};
+  // after the user (2026-11-25): copies need not agree, so a pin is behind only when its terms differ
+  // from the latest release at the typed level, not when a bigger version number exists
+  const STATUS = {current: ['good', '✓', 'current'], same: ['good', '✓', 'same terms as the latest'], behind: ['warning', '◐', 'terms differ'], orphan: ['serious', '⚠', 'not a release, terms differ']};
   const statusTag = k => { const [c, g, w] = STATUS[k]; return `<span class="status" style="color:var(--${c})">${g} ${w}</span>`; };
 
   // a commit's package and version: a release of some package, or an old commit by its change id
@@ -296,8 +303,10 @@ async function main() {
     return (d?.grafts || []).map(g => {
       const r = resolve(g.hash, g.change, tc);
       const l = r.pkg ? latest(r.pkg, tc) : null;
-      const status = !r.release ? 'orphan' : (l && isV(r.version) && vnum(r.version) < vnum(l) ? 'behind' : 'current');
-      return {...g, ...r, latest: l, status};
+      const dist = r.pkg && l ? P[r.pkg]?.distance?.[g.hash]?.[l] : undefined;
+      const older = !r.release || (l && isV(r.version) && vnum(r.version) < vnum(l));
+      const status = !older ? 'current' : dist === 0 ? 'same' : r.release ? 'behind' : 'orphan';
+      return {...g, ...r, latest: l, status, dist};
     }).filter(g => g.pkg);
   }
 
@@ -420,8 +429,8 @@ async function main() {
       + Object.keys(STATUS).map(statusTag).join('');
     const rows = nodes.flatMap(p => (all[p] || []).filter(g => g.pkg !== p).map(g => ({party: p, ...g})));
     rows.sort((a, b) => a.party.localeCompare(b.party) || a.path.localeCompare(b.path));
-    $('#proptable').innerHTML = rows.length ? `<table><tr><th>package</th><th>at</th><th>depends on</th><th>pinned</th><th>latest</th><th>state</th></tr>${rows.map(r =>
-      `<tr><td style="color:${pcolor(r.party)}">${esc(r.party)}</td><td>${esc(r.path)}${r.via ? ' <span class="muted">(through ' + esc(r.via) + ')</span>' : ''}</td><td>${esc(r.pkg)}</td><td>${esc(r.version)}</td><td>${esc(r.latest || '—')}</td><td>${statusTag(r.status)}</td></tr>`).join('')}</table>` : '';
+    $('#proptable').innerHTML = rows.length ? `<table><tr><th>package</th><th>at</th><th>depends on</th><th>pinned</th><th>latest</th><th>against the latest</th></tr>${rows.map(r =>
+      `<tr><td style="color:${pcolor(r.party)}">${esc(r.party)}</td><td>${esc(r.path)}${r.via ? ' <span class="muted">(through ' + esc(r.via) + ')</span>' : ''}</td><td>${esc(r.pkg)}</td><td>${esc(r.version)}</td><td>${esc(r.latest || '—')}</td><td>${statusTag(r.status)}${r.dist ? ` <span class="muted">(${r.dist} term${r.dist > 1 ? 's' : ''})</span>` : ''}</td></tr>`).join('')}</table>` : '';
   }
 
 

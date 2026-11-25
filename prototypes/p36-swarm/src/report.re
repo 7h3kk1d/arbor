@@ -243,9 +243,27 @@ let term = (~coverage=?, st: Store.t, d: Working.draft, wh: Hash.t, path: list(s
         if (String.length(x) == 1 && x.[0] >= 'a' && x.[0] <= 'z') {
           x ++ " (a type variable? bind it first: /\\" ++ x ++ ". …)";
         } else {
-          switch (Refactor.suggest(d, dir, x)) {
-          | Some(c) => x ++ " (did you mean " ++ c ++ "?)"
-          | None => x
+          /* p36: a name a dependency's new version moved or removed (phase
+             4: four packages met `append` as an open name after core renamed
+             it to `concat`, and found that by hand) */
+          let segs = String.split_on_char('/', x);
+          let moved =
+            List.find_map(
+              full =>
+                switch (Moves.renamed(st, wh, full)) {
+                | Some(Moves.To(q)) =>
+                  let n = List.length(full) - List.length(segs);
+                  let rel = Refactor.drop(n, q);
+                  Some(x ++ " (renamed in the dependency's new version: now " ++ String.concat("/", rel == [] ? q : rel) ++ ")")
+                | Some(Moves.Removed) => Some(x ++ " (removed in the dependency's new version)")
+                | None => None
+                },
+              List.sort_uniq(compare, [dir @ segs, segs]),
+            );
+          switch (moved, Refactor.suggest(d, dir, x)) {
+          | (Some(m), _) => m
+          | (None, Some(c)) => x ++ " (did you mean " ++ c ++ "?)"
+          | (None, None) => x
           };
         };
       {...base, status: Open, open_names: List.map(say, frees)};

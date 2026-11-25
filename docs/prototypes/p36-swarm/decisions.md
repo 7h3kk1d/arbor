@@ -205,3 +205,25 @@ mismatch.
 **Consequence.** "Behind" counted in versions overstates the problem. The measure that
 matters is how many of the copy's terms differ by hash from the latest.
 
+---
+
+### 2026-11-25 — Distance in terms; renames across a graft; checkpoints — agreed (the user: "let's do everything except a control group"); details made alone
+
+- **Distance in terms.** A pin is behind when its terms differ at the typed level from the
+  latest release, not when a bigger version number exists. `status` says "behind: v6 is out;
+  1 of 32 entries differ (core/geom/Vec→core/geom/V2)", or "same terms: nothing to move". The
+  propagation view's states are current, same terms, terms differ, and not a release. Counting
+  is `Moves.changes` (src/moves.re):
+  - a package's terms at the typed level, with its own grafts as one entry each;
+  - a vanished path whose object reappears at exactly one new path is a move;
+  - a rename that only rewrote annotations is no change.
+- **Renames across a graft.** An open name that an earlier commit of this checkout had under a
+  graft gets a hint: "renamed in the dependency's new version: now …", or "removed …". The hint
+  compares the old graft (still in the store) with the new one, using the same move detection.
+  No rename log is kept: the move is read from content.
+- **The meta-analyzer writes checkpoints** every `meta_every` finished worker runs, while the
+  phase runs. `max_parallel` caps concurrent workers.
+- **More agents than colours.** Maintainers take the categorical slots. Contributors, and any
+  agent past the sixth maintainer, fold into one neutral (#b8bec9), always labelled. All seven
+  colours were validated together.
+

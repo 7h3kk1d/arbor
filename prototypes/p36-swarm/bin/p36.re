@@ -250,6 +250,12 @@ let rec graft_slots = (~at=[], d: Working.draft) =>
     d,
   );
 
+/* what differs between two commits of a package, at the typed level */
+let content_diff = (sa, a, sb, b): (int, list(string)) => {
+  let (n, ch) = Moves.changes(sa, a, sb, b);
+  (n, List.map(Moves.show, ch));
+};
+
 /* p36: which package and version a graft is, from the checkouts beside
    this one: (package, version or None, the package's latest version). A
    commit that is not a release is named by its change id's package
@@ -286,17 +292,42 @@ let pinned = (c: co, h: Hash.t): option((string, string, option(string), option(
   };
 };
 
-/* a graft, said in a line: "core v4 (the latest is v5: …)" */
-let pin_line = (c: co, at: string, h: Hash.t): string =>
+/* how far a pinned commit is from a release of its package, in terms */
+let distance = (c: co, h: Hash.t, d: string, release: string): option((int, list(string))) => {
+  let f = Filename.concat(Filename.concat(Disk.arbor(d), "releases"), release);
+  if (!Sys.file_exists(f)) {
+    None;
+  } else {
+    let (st, _) = Disk.load_store(d);
+    Some(content_diff(c.p.st, h, st, String.trim(Disk.read_file(f))));
+  };
+};
+
+let show_diff = ds => {
+  let n = List.length(ds);
+  String.concat(" ", List.filteri((i, _) => i < 6, ds)) ++ (n > 6 ? " …" : "");
+};
+
+/* a graft, said in a line: "core v4, behind: v6 is out; 2 of 41 terms
+   differ (…)". Behind means terms differ, not that a bigger number exists */
+let pin_line = (c: co, at: string, h: Hash.t): string => {
+  let behind = (d, l, what) =>
+    switch (distance(c, h, d, l)) {
+    | Some((_, [])) => what ++ " (" ++ l ++ " is out, with the same terms: nothing to move)"
+    | Some((m, ds)) =>
+      what ++ ", behind: " ++ l ++ " is out; " ++ string_of_int(List.length(ds)) ++ " of " ++ string_of_int(m)
+      ++ " entries differ (" ++ show_diff(ds) ++ ") (p36 graft " ++ at ++ " " ++ d ++ "@" ++ l ++ ")"
+    | None => what ++ ", behind: " ++ l ++ " is out (p36 graft " ++ at ++ " " ++ d ++ "@" ++ l ++ ")"
+    };
   switch (pinned(c, h)) {
   | Some((n, _, Some(v), Some(l))) when v == l => n ++ " " ++ v ++ " (the latest)"
-  | Some((n, d, Some(v), Some(l))) => n ++ " " ++ v ++ ", behind: " ++ l ++ " is out (p36 graft " ++ at ++ " " ++ d ++ "@" ++ l ++ ")"
-  | Some((n, d, None, l)) =>
-    n ++ " at " ++ Hash.short(h) ++ ", not a release"
-    ++ Option.fold(~none="", ~some=l => " (the latest is " ++ l ++ ": p36 graft " ++ at ++ " " ++ d ++ "@" ++ l ++ ")", l)
+  | Some((n, d, Some(v), Some(l))) => behind(d, l, n ++ " " ++ v)
+  | Some((n, d, None, Some(l))) => behind(d, l, n ++ " at " ++ Hash.short(h) ++ ", not a release")
+  | Some((n, _, None, None)) => n ++ " at " ++ Hash.short(h) ++ ", not a release"
   | Some((n, _, Some(v), None)) => n ++ " " ++ v
   | None => Hash.short(h)
   };
+};
 
 /* p36: a term in a line: its full path, its type, a declared type's
    constructors (what `status` on a dependency or a directory lists) */
@@ -714,6 +745,24 @@ let () = {
     print_endline("cloned " ++ src ++ " into " ++ dest ++ " at " ++ Hash.short(head));
   /* p36: for the observatory, read only (no snapshot, no event): the
      grafts each commit holds, and grafts of grafts, with their change ids */
+  /* p36: for the observatory, read only: how many entries each given
+     commit differs by from each of this checkout's releases */
+  | ["distance", ...hs] =>
+    let c = open_co(root);
+    let rels = List.map(r => (r, String.trim(Disk.read_file(Filename.concat(Filename.concat(Disk.arbor(root), "releases"), r)))), releases(root));
+    let hs = List.sort_uniq(compare, List.filter(h => h != "--json" && Store.get(c.p.st, h) != None, hs));
+    print_endline(
+      Report.json_obj(
+        List.map(
+          h =>
+            (
+              h,
+              Report.json_obj(List.map(((r, rh)) => (r, string_of_int(List.length(snd(content_diff(c.p.st, h, c.p.st, rh))))), rels)),
+            ),
+          hs,
+        ),
+      ),
+    );
   | ["deps", ...hs] =>
     let c = open_co(root);
     let hs = List.filter(h => h != "--json", hs);

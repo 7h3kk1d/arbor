@@ -373,8 +373,11 @@ class Run:
                 self.add_task(dz["task"])
                 self.log(event="disruption", id=dz["id"], task=dz["task"]["id"])
 
-    def meta(self, phase):
-        cmd = ["claude", "-p", f"The phase '{phase}' just ended. Write its entry.", "--model",
+    def meta(self, phase, checkpoint=False):
+        ask = (f"The phase '{phase}' is still running. Write a checkpoint entry about what has happened "
+               f"since the last entry in notes.md (or since the start), so problems are caught while they are cheap."
+               if checkpoint else f"The phase '{phase}' just ended. Write its entry.")
+        cmd = ["claude", "-p", ask, "--model",
                self.cfg.get("meta_model", "opus"), "--restricted", "--tools", "Read,Glob,Grep",
                "--allowedTools", "Read", "Glob", "Grep", "--permission-prompts", "none",
                "--strict-mcp-config", "--append-system-prompt", META, "--output-format", "json"]
@@ -384,14 +387,23 @@ class Run:
             entry = json.loads(r.stdout).get("result", "")
         except Exception:
             entry = r.stdout[-2000:]
-        with open(self.root / "notes.md", "a") as f:
-            f.write(f"\n## {phase} ({time.strftime('%Y-%m-%d %H:%M')})\n\n{entry}\n")
-        self.log(event="meta-end", phase=phase)
+        with self.lock:
+            with open(self.root / "notes.md", "a") as f:
+                title = f"{phase}, checkpoint" if checkpoint else phase
+                f.write(f"\n## {title} ({time.strftime('%Y-%m-%d %H:%M')})\n\n{entry}\n")
+        self.log(event="meta-end", phase=phase, checkpoint=checkpoint)
 
     def go(self):
         self.setup()
         fired = set()
         threads = {}
+        started = []  # every worker thread, for counting finished runs
+        # after phase 4: the meta-analyzer also writes a checkpoint every
+        # meta_every finished worker runs, while the phase runs; and at most
+        # max_parallel workers run at once (bigger runs share one allowance)
+        every = self.cfg.get("meta_every")
+        cap = self.cfg.get("max_parallel", len(self.cfg["agents"]))
+        last_meta, meta_th = 0, None
         deadline = time.time() + self.cfg.get("minutes", 60) * 60
         for phase in self.cfg.get("phases", [{"name": "all", "tasks": None}]):
             self.log(event="phase", name=phase["name"])
@@ -408,12 +420,20 @@ class Run:
                     if self.paused_until.get(name, 0) > time.time():
                         continue
                     self.busy.pop(name, None)
+                    if sum(t.is_alive() for t in threads.values()) >= cap:
+                        break
                     tid = self.next_task(a)
                     if tid and (want is None or tid in want or tid.startswith(("D", "M-"))):
                         self.busy[name] = tid
                         th = threading.Thread(target=self.work, args=(a, tid), daemon=True)
                         threads[name] = th
+                        started.append(th)
                         th.start()
+                ended = sum(not t.is_alive() for t in started)
+                if every and ended - last_meta >= every and not (meta_th and meta_th.is_alive()):
+                    last_meta = ended
+                    meta_th = threading.Thread(target=self.meta, args=(phase["name"], True), daemon=True)
+                    meta_th.start()
                 if not pending and not any(t.is_alive() for t in threads.values()):
                     break
                 stuck = pending and not any(t.is_alive() for t in threads.values()) \
@@ -424,6 +444,8 @@ class Run:
                 time.sleep(2)
             for th in threads.values():
                 th.join()
+            if meta_th:
+                meta_th.join()
             if self.cfg.get("meta", True):
                 self.meta(phase["name"])
         self.gather()
@@ -490,6 +512,17 @@ class Run:
             head = json.loads(subprocess.run([str(P36), "-C", str(d), "deps", "--json"], capture_output=True,
                                              text=True).stdout or "[{}]")[0].get("commit")
             parties[d.name] = {"releases": rels, "deps": deps, "head": head}
+        # how far each pinned commit is from each release of its package, in
+        # terms at the typed level (copies need not agree; distance counts
+        # what actually differs)
+        pinned = sorted({g["hash"] for p in parties.values() for c in p["deps"].values() for g in c["grafts"]})
+        for name, p in parties.items():
+            if p["releases"] and pinned:
+                out = subprocess.run([str(P36), "-C", str(pdir / name), "distance", *pinned], capture_output=True, text=True)
+                try:
+                    p["distance"] = json.loads(out.stdout)
+                except Exception:
+                    p["distance"] = {}
         run = {"config": self.cfg, "events": events, "orchestrator": lines("orchestrator.jsonl"),
                "friction": lines("friction.jsonl"), "board": board, "lanes": lanes, "parties": parties,
                "notes": (self.root / "notes.md").read_text() if (self.root / "notes.md").exists() else ""}
