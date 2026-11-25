@@ -63,6 +63,50 @@ Two Sonnet workers (`core`, `ui`), an Opus meta-analyzer. The tasks:
 
 Open `docs/prototypes/p36-swarm/runs/<run>/observatory.html` to see either.
 
+### Phase 1 (`runs/phase1`, 2026-11-25)
+
+Four agents: Opus for `core` and `ui`, Sonnet for `engine` and `lanterns`. Eight tasks: core's
+library, Dict and Random; ui's Html helpers and two widgets with an app; a grid engine and a
+game-loop adapter; a minimal lanterns.
+
+**Outcome:** all eight tasks marked done in about 5 minutes of wall time, $2.17 over 11 worker
+runs. Every party ends complete with every test passing (19 tests).
+
+**What went wrong:**
+
+- **E1 lost three sessions to my config.** Its text said "graft the host" with no path. I fixed
+  the text on the live board and reopened the task by hand (recorded in `orchestrator.jsonl` as
+  `manual`).
+- **A worker that stopped before claiming was restarted without limit.** The orchestrator now
+  counts those attempts too, and marks the task blocked at the limit.
+- **Release names stopped meaning anything.**
+  - engine ran `p36 release engine` twice, moving that release, and never made a v1 or v2.
+  - core released `core`, then `v1` again, which moved v1 under consumers that had already
+    grafted it.
+- **G1 was marked done without the engine.** `engine@v2` never existed, so lanterns built its
+  game on the host and core alone. A task's stated dependency was quietly dropped, and nothing
+  on the board caught it.
+- **A test file that did not parse vanished** from `p36 test`, which still said every test
+  passed. This is p32's finding 7, met for real.
+
+The meta-analyzer's diagnosis was "the main failures were about naming and identity, not the
+language". Fixed the same hour:
+
+- `release` takes a version (numbered when omitted), never moves one without `--force`, and
+  says how to graft it;
+- `graft` with no arguments lists the checkouts beside yours and their releases, and its errors
+  list them too;
+- `p36 test` reports test files that do not build;
+- failed commands are logged with their error;
+- the orchestrator warns about a task that says graft without a path.
+
+**Not yet fixed**, all in its notes:
+
+- negative literals (`-3`) do not parse as an argument;
+- no type aliases;
+- `describe` silently replaces an unclosed change's description;
+- `board done` does not check that a task's stated dependencies are grafted.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**
