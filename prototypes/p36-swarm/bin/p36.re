@@ -1,0 +1,447 @@
+/* p35 on the command line: a checkout of a party, for agents (and people).
+ *
+ * A checkout is a directory of files (see Checkout) over a party kept in
+ * .arbor/ (see Disk). Every command first takes the files in: if they
+ * differ from the head's draft, that is an edit, snapshotted as a commit on
+ * the current change (jj's working copy, taken whenever it is looked at),
+ * and open names are wired the way the editor wires them. Then it does its
+ * work, saves, rewrites the files if the head moved, and appends an event.
+ *
+ *   p35 init [NAME]               make this directory a checkout (adopts *.p36 files)
+ *   p35 clone SRC DEST            a checkout of another checkout's head
+ *   p35 status [--json] [PATH…]   each term's status; exit 0: all complete, all tests pass
+ *   p35 test [--json] [PATH…]     each test and its checks; exit 0: all pass
+ *   p35 run APP [SCRIPT] [--views]  an app's models on a script, and its view as text
+ *   p35 log                       changes, newest first, with their tests
+ *   p35 diff                      what the current change did, by path
+ *   p35 describe MSG              say what the current change is for
+ *   p35 new                       close the change; the next edit starts another
+ *   p35 undo                      the current change's previous version
+ *   p35 fetch SRC                 copy SRC's head (and all it reaches) into this store
+ *   p35 merge SRC                 fetch, then merge SRC's head in
+ *   p35 rebase SRC                fetch, then move this line onto SRC's head
+ *   p35 graft PATH SRC [COMMIT]   depend on SRC's head (or COMMIT) at PATH
+ *   p35 open PATH                 unfold a dependency, to patch it
+ *   p35 rename FROM TO            rename, rewriting callers
+ *   p35 head                      the head commit's hash
+ *
+ * -C DIR runs in another checkout. */
+
+open P36_substrate;
+
+type co = {
+  root: string,
+  p: Remote.party,
+  mutable wt: Working.t,
+};
+
+let fail = m => {
+  prerr_endline(m);
+  exit(2);
+};
+
+let open_co = (root): co => {
+  switch (Disk.load_state(root)) {
+  | None => fail(root ++ " is not a checkout (p35 init makes one)")
+  | Some(s) =>
+    let (st, refused) = Disk.load_store(root);
+    if (refused > 0) {
+      prerr_endline(Printf.sprintf("warning: %d object file(s) did not match their hash and were ignored", refused));
+    };
+    let p: Remote.party = {name: s.name, st, log: Disk.load_oplog(root, s.name)};
+    let wt0: Working.t = {
+      id: s.name,
+      name: s.name,
+      base: s.base,
+      head: s.head,
+      change: s.change,
+      msg: s.msg,
+      draft: [],
+      opened: s.opened,
+    };
+    let wt = {...wt0, draft: Change.redraft(p, wt0, ~base=s.base, ~head=s.head)};
+    {root, p, wt};
+  };
+};
+
+let save = (c: co) => {
+  ignore(Disk.save_objects(c.root, c.p.st));
+  Disk.save_state(
+    c.root,
+    {name: c.wt.name, base: c.wt.base, head: c.wt.head, change: c.wt.change, msg: c.wt.msg, opened: c.wt.opened},
+  );
+  Disk.save_oplog(c.root, c.p.log);
+};
+
+let head_draft = (c: co) => Change.redraft(c.p, c.wt, ~base=c.wt.base, ~head=c.wt.head);
+
+/* take the files in: an edit if they differ, then wire what is open */
+let snapshot = (c: co): bool => {
+  let hd = head_draft(c);
+  let fd = Checkout.read(c.root, ~head=hd);
+  let before = c.wt.head;
+  if (fd != hd) {
+    c.wt = Change.edit(c.p, {...c.wt, draft: hd}, _ => fd);
+  };
+  c.wt = Change.autowire(c.p, c.wt);
+  c.wt.head != before;
+};
+
+let write_files = (c: co) => Checkout.write(c.root, head_draft(c));
+
+/* ---- events -------------------------------------------------------------------- */
+
+let js = Report.json_string;
+
+let event = (c: co, ~cmd, ~args, ~before, ~snapshotted) => {
+  let changed =
+    before == c.wt.head ? [] : List.map(Translate.change_path, Translate.diff_between(c.p.st, Store.L_text, before, c.wt.head));
+  let tests = Testing.results(c.p.st, c.wt.head);
+  let k = Testing.rollup(tests, []);
+  let reuse =
+    switch (Testcount.parent(c.p.st, c.wt.head)) {
+    | Some(base) =>
+      let r = x => List.length(List.filter((t: Testing.test) => Testing.reuse(c.p.st, ~base, c.wt.head, t.path) == x, tests));
+      Printf.sprintf("{\"rerun\": %d, \"reused\": %d, \"new\": %d}", r(Testing.Rerun), r(Testing.Reused), r(Testing.New));
+    | None => "null"
+    };
+  Disk.log_event(
+    c.root,
+    Report.json_obj([
+      ("t", Printf.sprintf("%.3f", Unix.gettimeofday())),
+      ("party", js(c.wt.name)),
+      ("cmd", js(cmd)),
+      ("args", Report.json_list(js, args)),
+      ("before", js(before)),
+      ("after", js(c.wt.head)),
+      ("change", Report.json_opt(c.wt.change)),
+      ("snapshot", snapshotted ? "true" : "false"),
+      ("changed", Report.json_list(js, changed)),
+      (
+        "tests",
+        Printf.sprintf("{\"pass\": %d, \"fail\": %d, \"indeterminate\": %d, \"broken\": %d}", k.pass, k.fail, k.indeterminate, k.broken),
+      ),
+      ("reuse", reuse),
+    ]),
+  );
+};
+
+/* ---- the other party ------------------------------------------------------------------ */
+
+let other = (src: string): (Remote.party, Hash.t) =>
+  switch (Disk.load_state(src)) {
+  | None => fail(src ++ " is not a checkout")
+  | Some(s) =>
+    let (st, _) = Disk.load_store(src);
+    ({name: s.name, st, log: Oplog.create(s.name)}, s.head);
+  };
+
+let fetch = (c: co, src) => {
+  let (o, head) = other(src);
+  let f = Remote.fetch(~into=c.p, ~from=[o], ~limits=Remote.full, head);
+  (head, f);
+};
+
+/* ---- printing --------------------------------------------------------------------------- */
+
+let rec flag = (name, args) =>
+  switch (args) {
+  | [f, v, ..._] when f == name => Some(v)
+  | [_, ...rest] => flag(name, rest)
+  | [] => None
+  };
+
+let rec drop_flags = args =>
+  switch (args) {
+  | ["--fuel", _, ...rest] => drop_flags(rest)
+  | [a, ...rest] when String.length(a) > 1 && String.sub(a, 0, 2) == "--" => drop_flags(rest)
+  | [a, ...rest] => [a, ...drop_flags(rest)]
+  | [] => []
+  };
+
+let path = s => String.split_on_char('/', s);
+
+let status = (c: co, rest) => {
+  let json = List.mem("--json", rest);
+  let only = drop_flags(rest);
+  /* a path that is not a term: say what it is (found by the solo baseline:
+     `p35 status deps/host` said "failed: not built") */
+  let (only, others) =
+    List.partition(
+      p =>
+        switch (Working.item_at(c.wt.draft, path(p))) {
+        | Some(Working.Text(_)) => true
+        | _ => false
+        },
+      only,
+    );
+  List.iter(
+    p =>
+      print_endline(
+        p
+        ++ "  "
+        ++ (
+          switch (Working.item_at(c.wt.draft, path(p))) {
+          | Some(Working.Sealed(Namespace.Graft(h))) =>
+            "a dependency, kept sealed (" ++ Hash.short(h) ++ "): its terms are not checked out; `p35 open " ++ p ++ "` unfolds it"
+          | Some(Working.Sealed(_)) => "an entry kept by hash (a conflict, or not held here)"
+          | Some(Working.Dir(_)) => "a directory: `p35 status` lists its terms"
+          | _ => "no such term"
+          }
+        ),
+      ),
+    others,
+  );
+  let reports =
+    only == [] && others == []
+      ? Report.tree(c.p.st, c.wt.draft, c.wt.head)
+      : List.map(p => Report.term(c.p.st, c.wt.draft, c.wt.head, path(p)), only);
+  let tests = Testing.results(c.p.st, c.wt.head);
+  if (json) {
+    print_endline("[" ++ String.concat(",\n ", List.map(Report.to_json, reports)) ++ "]");
+  } else {
+    List.iter(r => print_endline(Report.to_line(r)), reports);
+    print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+  };
+  let incomplete = List.length(List.filter((r: Report.t) => r.status != Report.Complete, reports));
+  let ok = incomplete == 0 && Testing.gate(tests);
+  /* the result in words too: a worker may not be able to read the exit code */
+  if (!json) {
+    print_endline(
+      ok
+        ? "result: done: every term complete, every test passing (exit 0)"
+        : Printf.sprintf(
+            "result: not yet: %d term(s) not complete, %d test(s) not passing (exit 1)",
+            incomplete,
+            Testing.total(Testing.rollup(tests, [])) - Testing.rollup(tests, []).pass,
+          ),
+    );
+  };
+  ok ? 0 : 1;
+};
+
+let test = (c: co, rest) => {
+  let json = List.mem("--json", rest);
+  let only = List.map(path, drop_flags(rest));
+  let tests =
+    List.filter(
+      (t: Testing.test) => only == [] || List.exists(p => Testing.is_prefix(p, t.path), only),
+      Testing.results(c.p.st, c.wt.head),
+    );
+  if (json) {
+    print_endline("[" ++ String.concat(",\n ", List.map(Report.test_json, tests)) ++ "]");
+  } else {
+    List.iter(t => print_endline(Report.test_line(t)), tests);
+    print_endline(string_of_int(List.length(tests)) ++ " tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+    print_endline(Testing.gate(tests) ? "result: every test passes (exit 0)" : "result: not every test passes (exit 1)");
+  };
+  Testing.gate(tests) ? 0 : 1;
+};
+
+let run_app = (c: co, rest) => {
+  let views = List.mem("--views", rest);
+  switch (drop_flags(rest)) {
+  | [] => fail("usage: p35 run APP [SCRIPT] [--views]")
+  | [app, ...script] =>
+    let st = c.p.st;
+    let at = (level, p) => Translate.term_at(st, Translate.at(st, level, c.wt.head), path(p));
+    switch (Option.map(Host.load(st), at(Store.L_typed, app))) {
+    | None => fail("no term " ++ app)
+    | Some(Error(why)) => fail(app ++ ": " ++ why)
+    | Some(Ok(a)) =>
+      let msgs =
+        switch (script) {
+        | [] => []
+        | [sp, ..._] =>
+          switch (Option.bind(at(Store.L_value, sp), Store.get(st))) {
+          | Some(Store.Value(Value.List(ms))) => ms
+          | _ => fail(sp ++ " is not a list of messages")
+          }
+        };
+      let show = m => Host.render_text(~indent="    ", Host.node(Host.view_value(st, a, m)));
+      let trace = Host.run(st, a, msgs);
+      List.iteri(
+        (i, (msg, model)) => {
+          print_endline(Printf.sprintf("%d. %s  →  %s", i, Option.fold(~none="init", ~some=Value.show, msg), Value.show(model)));
+          if (views) {
+            print_endline(show(model));
+          };
+        },
+        trace,
+      );
+      if (!views) {
+        print_endline("view:\n" ++ show(snd(List.nth(trace, List.length(trace) - 1))));
+      };
+      0;
+    };
+  };
+};
+
+let log = (c: co) => {
+  List.iteri(
+    (i, (h, msg, change)) => {
+      let k = Testing.rollup(Testing.results(c.p.st, h), []);
+      print_endline(
+        Printf.sprintf(
+          "%s%s %s  %s  [%s]",
+          i == 0 ? "@ " : "  ",
+          Hash.short(h),
+          Option.value(change, ~default="-"),
+          msg == "" ? "(no description)" : msg,
+          Testing.show_counts(k),
+        ),
+      );
+    },
+    Change.log_view(c.p, c.wt),
+  );
+  0;
+};
+
+let diff = (c: co) => {
+  let changes = Translate.diff_between(c.p.st, Store.L_text, c.wt.base, c.wt.head);
+  List.iter(
+    ch =>
+      print_endline(
+        switch (ch) {
+        | Translate.Added(p, _) => "+ " ++ p
+        | Translate.Removed(p, _) => "- " ++ p
+        | Translate.Changed(p, _, _) => "~ " ++ p
+        | Translate.History_only(p, _, _) => "⟲ " ++ p
+        | Translate.Regrafted(p, _, _) => "⇢ " ++ p
+        },
+      ),
+    changes,
+  );
+  if (changes == []) {
+    print_endline("nothing in this change");
+  };
+  0;
+};
+
+/* ---- main ----------------------------------------------------------------------------------- */
+
+let () = {
+  let argv = Array.to_list(Sys.argv) |> List.tl;
+  let (root, argv) =
+    switch (argv) {
+    | ["-C", dir, ...rest] => (dir, rest)
+    | rest => (Sys.getcwd(), rest)
+    };
+  Option.iter(n => Pipeline.fuel_limit := int_of_string(n), flag("--fuel", argv));
+  switch (argv) {
+  | ["init", ...rest] =>
+    if (Disk.load_state(root) != None) {
+      fail("already a checkout");
+    };
+    let name =
+      switch (rest) {
+      | [n, ..._] => n
+      | [] => Filename.basename(root)
+      };
+    let p = Remote.party(name);
+    let wt = Working.create(p.st, ~id=name, ~name);
+    let c = {root, p, wt};
+    save(c);
+    let snapped = snapshot(c);
+    save(c);
+    write_files(c);
+    event(c, ~cmd="init", ~args=rest, ~before=wt.head, ~snapshotted=snapped);
+    print_endline("checkout " ++ name ++ " at " ++ Hash.short(c.wt.head));
+  | ["clone", src, dest, ..._] =>
+    let (o, head) = other(src);
+    let name = Filename.basename(dest);
+    Disk.mkdirs(dest);
+    let p = Remote.party(name);
+    ignore(Remote.fetch(~into=p, ~from=[o], ~limits=Remote.full, head));
+    let wt = Change.on(p, ~id=name, ~name, head);
+    let c = {root: dest, p, wt};
+    save(c);
+    write_files(c);
+    event(c, ~cmd="clone", ~args=[src], ~before=head, ~snapshotted=false);
+    print_endline("cloned " ++ src ++ " into " ++ dest ++ " at " ++ Hash.short(head));
+  | [cmd, ...rest] =>
+    let c = open_co(root);
+    let before = c.wt.head;
+    let snapped = snapshot(c);
+    let code =
+      switch (cmd, drop_flags(rest)) {
+      | ("status", _) => status(c, rest)
+      | ("test", _) => test(c, rest)
+      | ("run", _) => run_app(c, rest)
+      | ("log", _) => log(c)
+      | ("diff", _) => diff(c)
+      | ("head", _) =>
+        print_endline(c.wt.head);
+        0;
+      | ("describe", words) =>
+        c.wt = Change.describe(c.p, c.wt, String.concat(" ", words));
+        print_endline("described " ++ Option.value(c.wt.change, ~default="(no change yet: describe after an edit)"));
+        0;
+      | ("new", _) =>
+        c.wt = Change.new_change(c.p, c.wt);
+        print_endline("new change on " ++ Hash.short(c.wt.base));
+        0;
+      | ("undo", _) =>
+        c.wt = Change.undo(c.p, c.wt);
+        print_endline("head " ++ Hash.short(c.wt.head));
+        0;
+      | ("fetch", [src, ..._]) =>
+        let (head, f) = fetch(c, src);
+        print_endline(Printf.sprintf("fetched %d object(s); %s's head is %s", List.length(f.copied), src, Hash.short(head)));
+        0;
+      | ("merge", [src, ..._]) =>
+        let (head, _) = fetch(c, src);
+        let (wt, m) = Change.merge_into(c.p, c.wt, head);
+        c.wt = Change.autowire(c.p, wt);
+        List.iter(x => print_endline("conflict: " ++ x), m.conflicts);
+        print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
+        m.conflicts == [] ? 0 : 1;
+      | ("rebase", [src, ..._]) =>
+        let (head, _) = fetch(c, src);
+        let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);
+        c.wt = wt;
+        List.iter(x => print_endline("conflict: " ++ x), r.conflicts);
+        print_endline(Printf.sprintf("rebased onto %s: head %s", src, Hash.short(c.wt.head)));
+        r.conflicts == [] ? 0 : 1;
+      | ("graft", [at, src, ...commit]) =>
+        let (head, _) = fetch(c, src);
+        let target =
+          switch (commit) {
+          | [h, ..._] => h
+          | [] => head
+          };
+        c.wt = Change.edit(c.p, c.wt, d => Working.graft(d, path(at), target));
+        c.wt = Change.autowire(c.p, c.wt);
+        print_endline("grafted " ++ Hash.short(target) ++ " at " ++ at);
+        0;
+      | ("open", [at, ..._]) =>
+        switch (Change.open_(c.p, c.wt, path(at))) {
+        | Ok(wt) =>
+          c.wt = wt;
+          print_endline("opened " ++ at);
+          0;
+        | Error(h) => fail("cannot open " ++ at ++ " (" ++ Hash.short(h) ++ " is not here: fetch it)")
+        }
+      | ("rename", [from, to_]) =>
+        let (d', notes) = Refactor.rename(~mode=Refactor.Rewrite, c.wt.draft, path(from), to_);
+        if (d' == c.wt.draft) {
+          List.iter(prerr_endline, notes);
+          1;
+        } else {
+          c.wt = Change.edit(c.p, c.wt, _ => d');
+          List.iter(print_endline, ["renamed " ++ from ++ " to " ++ to_, ...notes]);
+          0;
+        };
+      | _ =>
+        prerr_endline("p35: unknown command or arguments: " ++ String.concat(" ", argv) ++ " (see the comment at the top of bin/p35.re)");
+        2;
+      };
+    save(c);
+    write_files(c);
+    event(c, ~cmd, ~args=rest, ~before, ~snapshotted=snapped);
+    exit(code);
+  | [] =>
+    prerr_endline("usage: p35 [-C DIR] init|clone|status|test|run|log|diff|describe|new|undo|fetch|merge|rebase|graft|open|rename|head …");
+    exit(2);
+  };
+};

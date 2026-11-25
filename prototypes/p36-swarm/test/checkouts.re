@@ -1,0 +1,159 @@
+/* p35: a directory of files as a view of a party; a party on disk */
+
+open P36_substrate;
+
+let check_str = (msg, a, b) => Alcotest.(check(string))(msg, a, b);
+let check_bool = (msg, a, b) => Alcotest.(check(bool))(msg, a, b);
+let check_int = (msg, a, b) => Alcotest.(check(int))(msg, a, b);
+
+let counter = ref(0);
+let tmp = name => {
+  incr(counter);
+  let d =
+    Filename.concat(
+      Filename.get_temp_dir_name(),
+      Printf.sprintf("p35-%s-%d-%d", name, Random.int(1_000_000), counter^),
+    );
+  Disk.mkdirs(d);
+  d;
+};
+
+let rec files_under = (root, rel) => {
+  let dir = rel == "" ? root : Filename.concat(root, rel);
+  List.concat_map(
+    f => {
+      let r = rel == "" ? f : rel ++ "/" ++ f;
+      if (f == ".arbor") {
+        [];
+      } else if (Sys.is_directory(Filename.concat(root, r))) {
+        files_under(root, r);
+      } else {
+        [r];
+      };
+    },
+    List.sort(compare, Array.to_list(Sys.readdir(dir))),
+  );
+};
+
+/* the demo's app tree: files out, files in, the same draft and the same head */
+let test_round_trip = () => {
+  let w = Demo.world();
+  let p = w.app;
+  let wt = w.app_wt;
+  let root = tmp("round");
+  let draft = Change.redraft(p, wt, ~base=wt.base, ~head=wt.head);
+  Checkout.write(root, draft);
+  let fs = files_under(root, "");
+  check_bool("wiring is written as ~wires files", true, List.exists(f => Filename.basename(f) == "~wires", fs));
+  check_bool("unopened dependencies as .sealed files", true, List.exists(f => Filename.check_suffix(f, ".sealed"), fs));
+  check_bool("an opened dependency as a directory", true, List.exists(f => String.starts_with(~prefix="deps/comments/", f), fs));
+  let back = Checkout.read(root, ~head=draft);
+  check_bool("read back: the same draft", true, back == draft);
+  let wt' = Change.edit(p, {...wt, draft}, _ => back);
+  check_str("built: the same head (nothing was edited)", wt.head, wt'.head);
+};
+
+/* every text-level object of the demo's stores survives the disk encoding */
+let test_encoding = () => {
+  let w = Demo.world();
+  let n = ref(0);
+  List.iter(
+    (st: Store.t) =>
+      Hashtbl.iter(
+        (h, o) =>
+          if (Store.is_text_level(o)) {
+            incr(n);
+            switch (Option.bind(Disk.encode(o), Disk.decode)) {
+            | Some(o') when Store.hash_obj(o') == h => ()
+            | _ => Alcotest.failf("object %s does not survive: %s", Hash.short(h), Store.show_obj(o))
+            };
+          },
+        st.objects,
+      ),
+    [w.app.st, w.mate.st, w.reg.party.st],
+  );
+  check_bool("hundreds of objects", true, n^ > 300);
+};
+
+/* a party saved and loaded; a file edited by hand is refused */
+let test_disk = () => {
+  let w = Demo.world();
+  let root = tmp("disk");
+  ignore(Disk.save_objects(root, w.app.st));
+  Disk.save_state(root, {name: "app", base: w.app_wt.base, head: w.app_wt.head, change: None, msg: "", opened: w.app_wt.opened});
+  Disk.save_oplog(root, w.app.log);
+  let (st, refused) = Disk.load_store(root);
+  check_int("nothing refused", 0, refused);
+  check_bool("the head is there", true, Store.mem(st, w.app_wt.head));
+  let s = Option.get(Disk.load_state(root));
+  check_str("the state", w.app_wt.head, s.head);
+  check_int("the oplog", List.length(w.app.log.ops), List.length(Disk.load_oplog(root, "app").ops));
+  /* the same values from the reloaded store: only text travels, the rest is derived again */
+  let v = (st, h) => Option.map(Store.show_obj, Option.bind(Translate.term_at(st, Translate.at(st, Store.L_value, h), ["pages", "home"]), Store.get(st)));
+  check_bool("derived again, the same value", true, v(st, w.app_wt.head) == v(w.app.st, w.app_wt.head));
+  /* tamper */
+  let dir = Disk.objects_dir(root);
+  let victim = Array.to_list(Sys.readdir(dir)) |> List.find(f => String.starts_with(~prefix="text", Disk.read_file(Filename.concat(dir, f))));
+  Disk.write_file(Filename.concat(dir, victim), "text\nsomething else");
+  let (_, refused) = Disk.load_store(root);
+  check_int("an edited object is refused", 1, refused);
+};
+
+/* edits to files are snapshots of the current change */
+let test_snapshots = () => {
+  let p = Remote.party("t");
+  let wt = Working.create(p.st, ~id="t", ~name="t");
+  let root = tmp("snap");
+  Disk.mkdirs(Filename.concat(root, "lib"));
+  let write = (f, s) => Disk.write_file(Filename.concat(root, f), s);
+  write("lib/double.p36", "\\x: Int. x * 2");
+  let take = (wt: Working.t) => {
+    let hd = Change.redraft(p, wt, ~base=wt.base, ~head=wt.head);
+    let fd = Checkout.read(root, ~head=hd);
+    fd == hd ? wt : Change.autowire(p, Change.edit(p, {...wt, draft: hd}, _ => fd));
+  };
+  let wt1 = take(wt);
+  write("lib/double.p36", "\\x: Int. x + x");
+  let wt2 = take(wt1);
+  check_bool("a second edit is another commit", true, wt1.head != wt2.head);
+  check_bool("…of the same change", true, wt1.change == wt2.change && wt1.change != None);
+  check_str("…amending it: one commit on the line", "1", string_of_int(List.length(Translate.history(p.st, wt2.head))));
+  /* a term in a directory using a sibling directory's term is wired, and the wire is a file */
+  write("app/main.p36", "lib/double 21");
+  let wt3 = take(wt2);
+  Checkout.write(root, Change.redraft(p, wt3, ~base=wt3.base, ~head=wt3.head));
+  check_bool("autowired, and written as ~wires", true, String.length(Disk.read_file(Filename.concat(root, "~wires"))) > 0);
+  check_bool("unchanged when read again", true, take(wt3).head == wt3.head);
+};
+
+/* found by the solo baseline: a bare polymorphic constructor in one branch */
+let test_branches = () => {
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let wt =
+    Working.commit(st, {...w, draft: [
+      ("Maybe", Working.Text("type Maybe a = Nothing | Just a")),
+      ("map", Working.Text("/\\a b. \\(f: a -> b) (m: Maybe a). case m of { Nothing -> Maybe.Nothing | Just x -> Maybe.Just (f x) }")),
+      ("pick", Working.Text("\\c: Bool. if c then Maybe.Nothing else Maybe.Just 1")),
+    ]}, "");
+  let marks = p =>
+    switch (Option.bind(Translate.term_at(st, Translate.at(st, Store.L_typed, wt.head), [p]), Store.get(st))) {
+    | Some(Store.Typed(m, _)) => List.length(Linked.marks(m))
+    | _ => -1
+    };
+  check_int("a case whose first arm is a bare Nothing", 0, marks("map"));
+  check_int("an if whose first branch is a bare Nothing", 0, marks("pick"));
+};
+
+let suites = [
+  (
+    "p35 checkouts",
+    [
+      Alcotest.test_case("files out and in: the same draft, the same head", `Quick, test_round_trip),
+      Alcotest.test_case("every text-level object survives the disk", `Quick, test_encoding),
+      Alcotest.test_case("a party on disk; tampering refused", `Quick, test_disk),
+      Alcotest.test_case("edits to files snapshot the current change", `Quick, test_snapshots),
+      Alcotest.test_case("polymorphic branches are instantiated before joining", `Quick, test_branches),
+    ],
+  ),
+];

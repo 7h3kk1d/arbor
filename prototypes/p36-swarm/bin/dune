@@ -1,0 +1,3 @@
+(executable
+ (name p36)
+ (libraries p36_substrate unix))
