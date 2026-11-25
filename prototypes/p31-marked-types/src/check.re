@@ -43,14 +43,46 @@ type opened = {
   ood: int /* opens in scope outside it */
 };
 
+/* p31 inference (Zhao et al. §4): while a term is checked, an unannotated
+   parameter or `let rec`, or a type argument the checker inserts, is a
+   metavariable. It acts as `?` (so marking is unchanged) while the checker
+   records the constraints it meets; they are solved afterwards. */
+type origin =
+  | OBinder(string) /* what to call it in a mark */
+  | OInternal(int); /* made while matching another meta: blame goes there */
+
+type inf = {
+  mutable next: int,
+  mutable depth: list((int, int)), /* meta -> type binders in scope when made */
+  mutable origin: list((int, origin)),
+  mutable cons: list((Ty.t, Ty.t, int)) /* newest first; with the depth they met at */
+};
+
 type ctx = {
   env,
   vars: list(var),
   td: int,
   opens: list(opened),
+  inf: option(inf),
 };
 
-let empty = env => {env, vars: [], td: 0, opens: []};
+let empty = env => {env, vars: [], td: 0, opens: [], inf: None};
+
+let fresh = (ctx, o): Ty.t =>
+  switch (ctx.inf) {
+  | None => Ty.Unknown
+  | Some(s) =>
+    let m = s.next;
+    s.next = m + 1;
+    s.depth = [(m, ctx.td), ...s.depth];
+    s.origin = [(m, o), ...s.origin];
+    Ty.Meta(m);
+  };
+
+let is_meta =
+  fun
+  | Ty.Meta(_) => true
+  | _ => false;
 let od = ctx => List.length(ctx.opens);
 let push = (ctx, ty) => {...ctx, vars: [{ty, td: ctx.td, od: od(ctx)}, ...ctx.vars]};
 
@@ -131,18 +163,20 @@ let rec whnf = (ctx, ~extra=0, t: Ty.t): Ty.t =>
     }
   | Ty.Path(Ty.HFree(_), _) => Ty.Unknown
   | Ty.Bad(_) => Ty.Unknown
+  | Ty.Meta(_) => Ty.Unknown
+  | Ty.Inferred(a) => whnf(ctx, ~extra, a)
   | _ => t
   };
 
 /* normalise everywhere, not only at the head */
-let rec deep = (ctx, ~extra=0, t: Ty.t): Ty.t => {
-  let go = deep(ctx, ~extra);
-  switch (whnf(ctx, ~extra, t)) {
+let rec deep = (ctx, ~metas=false, ~extra=0, t: Ty.t): Ty.t => {
+  let go = deep(ctx, ~metas, ~extra);
+  switch (metas ? (is_meta(t) ? t : whnf(ctx, ~extra, t)) : whnf(ctx, ~extra, t)) {
   | Ty.Arrow(a, b) => Ty.Arrow(go(a), go(b))
   | Ty.List(a) => Ty.List(go(a))
   | Ty.Record(fs) => Ty.Record(List.map(((l, a)) => (l, go(a)), fs))
   | Ty.Variant(fs) => Ty.Variant(List.map(((l, a)) => (l, go(a)), fs))
-  | Ty.Forall(b) => Ty.Forall(deep(ctx, ~extra=extra + 1, b))
+  | Ty.Forall(b) => Ty.Forall(deep(ctx, ~metas, ~extra=extra + 1, b))
   | Ty.Sig(cs) =>
     let k = List.length(Ty.opaques(cs));
     Ty.Sig(
@@ -152,8 +186,8 @@ let rec deep = (ctx, ~extra=0, t: Ty.t): Ty.t => {
             l,
             switch (c) {
             | Ty.Opaque => Ty.Opaque
-            | Ty.Manifest(a) => Ty.Manifest(deep(ctx, ~extra=extra + k, a))
-            | Ty.Val(a) => Ty.Val(deep(ctx, ~extra=extra + k, a))
+            | Ty.Manifest(a) => Ty.Manifest(deep(ctx, ~metas, ~extra=extra + k, a))
+            | Ty.Val(a) => Ty.Val(deep(ctx, ~metas, ~extra=extra + k, a))
             },
           ),
         cs,
@@ -163,9 +197,20 @@ let rec deep = (ctx, ~extra=0, t: Ty.t): Ty.t => {
   };
 };
 
+/* record that two types met where one of them involves a meta */
+let constrain = (ctx, ~extra=0, a, b) =>
+  switch (ctx.inf) {
+  | Some(s) => s.cons = [(deep(ctx, ~metas=true, ~extra, a), deep(ctx, ~metas=true, ~extra, b), ctx.td + extra), ...s.cons]
+  | None => ()
+  };
+
 /* ---- consistency and subsumption ------------------------------------------ */
 
-let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool => {
+let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool =>
+  if (is_meta(g) || is_meta(e)) {
+    constrain(ctx, ~extra, g, e);
+    true;
+  } else {
   let s = sub(ctx, ~extra);
   switch (whnf(ctx, ~extra, g), whnf(ctx, ~extra, e)) {
   | (Ty.Unknown, _)
@@ -199,7 +244,7 @@ let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool => {
   | (Ty.Sig(gc), Ty.Sig(ec)) => sig_match(ctx, ~extra, gc, ec) == None
   | _ => false
   };
-}
+  }
 and consistent = (ctx, ~extra=0, a, b) => sub(ctx, ~extra, a, b) && sub(ctx, ~extra, b, a)
 
 /* Does a module with sig `gc` match `ec`? None, or why not. The module's
@@ -247,6 +292,10 @@ and sig_match = (ctx, ~extra=0, gc, ec): option(string) => {
 
 /* a type both agree with, or None */
 let rec join = (ctx, a, b): option(Ty.t) =>
+  if (is_meta(a) || is_meta(b)) {
+    constrain(ctx, a, b);
+    Some(is_meta(a) ? b : a);
+  } else
   switch (whnf(ctx, a), whnf(ctx, b)) {
   | (Ty.Unknown, _) => Some(b)
   | (_, Ty.Unknown) => Some(a)
@@ -323,16 +372,29 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     | None => (Mark(MSides(tys), t'), Ty.Unknown)
     };
   | Hole(_) => (t, Ty.Unknown)
+  | Lam(None, b) when ctx.inf != None =>
+    let m = fresh(ctx, OBinder("this parameter's type"));
+    let (b', rt) = syn(push(ctx, m), b);
+    (Lam(Some(m), b'), Ty.Arrow(m, rt));
   | Lam(a, b) =>
     let a' = Option.value(a, ~default=Ty.Unknown);
     let (b', rt) = syn(push(ctx, a'), b);
     annotated(Option.to_list(a), (Lam(a, b'), Ty.Arrow(a', rt)));
   | App(f, x) =>
     let (f', ft) = syn(ctx, f);
+    let (f', ft) = instantiate(ctx, f', ft);
+    switch (ft) {
+    | Ty.Meta(m) =>
+      let a = fresh(ctx, OInternal(m));
+      let r = fresh(ctx, OInternal(m));
+      constrain(ctx, ft, Ty.Arrow(a, r));
+      (App(f', ana(ctx, x, a)), r);
+    | _ =>
     switch (whnf(ctx, ft)) {
     | Ty.Arrow(a, r) => (App(f', ana(ctx, x, a)), r)
     | Ty.Unknown => (App(f', ana(ctx, x, Ty.Unknown)), Ty.Unknown)
     | _ => (App(Mark(MNotFunction(ft), f'), ana(ctx, x, Ty.Unknown)), Ty.Unknown)
+    };
     };
   | TLam(b) =>
     let (b', bt) = syn({...ctx, td: ctx.td + 1}, b);
@@ -373,6 +435,7 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     let (b', bt) = syn(push(ctx, et), b);
     (Let(e', b'), bt);
   | LetRec(a, e, b) =>
+    let a = a == Ty.Unknown && ctx.inf != None ? fresh(ctx, OBinder("this recursive definition's type")) : a;
     let ctx' = push(ctx, a);
     let e' = ana(ctx', e, a);
     let (b', bt) = syn(ctx', b);
@@ -420,7 +483,21 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
       };
     seal(ctx, e', et, s);
   | Open(e, b) => open_(ctx, e, b, None)
+  /* inference's own mark survives the re-check after filling */
+  | Mark(MUnfillable(_) as m, e) =>
+    let (e', ty) = syn(ctx, e);
+    (Mark(m, e'), ty);
   | Mark(_, e) => syn(ctx, e)
+  }
+
+/* inference: a polymorphic value used as a function or against a
+   non-polymorphic type is applied to metas for its type arguments */
+and instantiate = (ctx, e', et) =>
+  switch (ctx.inf, is_meta(et) ? Ty.Unknown : whnf(ctx, et)) {
+  | (Some(_), Ty.Forall(body)) =>
+    let m = fresh(ctx, OBinder("a type argument"));
+    instantiate(ctx, TApp(e', m), Ty.subst0(body, m));
+  | _ => (e', et)
   }
 
 and struct_ = (ctx, ms, want, t) => {
@@ -542,10 +619,17 @@ and case = (ctx, s, arms, want) => {
 and list_case = (ctx, s, n, c, want) => {
   let (s', st) = syn(ctx, s);
   let (s', elt) =
+    switch (st) {
+    | Ty.Meta(m) =>
+      let e = fresh(ctx, OInternal(m));
+      constrain(ctx, st, Ty.List(e));
+      (s', e);
+    | _ =>
     switch (whnf(ctx, st)) {
     | Ty.List(a) => (s', a)
     | Ty.Unknown => (s', Ty.Unknown)
     | _ => (Mark(MNotList(st), s'), Ty.Unknown)
+    };
     };
   let ctx' = push(push(ctx, elt), Ty.List(elt));
   switch (want) {
@@ -608,7 +692,20 @@ and shift_open_comp = c =>
 /* ---- analysis -------------------------------------------------------------- */
 
 and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
-  switch (t, whnf(ctx, want)) {
+  switch (t, is_meta(want) ? want : whnf(ctx, want)) {
+  | (Lam(None, b), Ty.Meta(m)) =>
+    let a = fresh(ctx, OInternal(m));
+    let r = fresh(ctx, OInternal(m));
+    constrain(ctx, want, Ty.Arrow(a, r));
+    Lam(Some(a), ana(push(ctx, a), b, r));
+  | (Lam(None, b), Ty.Unknown) when ctx.inf != None =>
+    let m = fresh(ctx, OBinder("this parameter's type"));
+    Lam(Some(m), ana(push(ctx, m), b, Ty.Unknown));
+  | (LetRec(Ty.Unknown, e, b), _) when ctx.inf != None =>
+    let a = fresh(ctx, OBinder("this recursive definition's type"));
+    let ctx' = push(ctx, a);
+    LetRec(a, ana(ctx', e, a), ana(ctx', b, want));
+  | (Mark(MUnfillable(_) as m, e), _) => Mark(m, ana(ctx, e, want))
   | (Lam(None, b), Ty.Arrow(a, r)) => Lam(None, ana(push(ctx, a), b, r))
   | (Lam(None, b), Ty.Unknown) => Lam(None, ana(push(ctx, Ty.Unknown), b, Ty.Unknown))
   | (Lam(Some(a'), b), Ty.Arrow(a, r)) =>
@@ -651,10 +748,189 @@ and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
   | (ListCase(s, n, c), _) => fst(list_case(ctx, s, n, c, Some(want)))
   | (Open(e, b), _) => fst(open_(ctx, e, b, Some(want)))
   | (Hole(_), _) => fst(syn(ctx, t))
-  | _ =>
+  | (_, w) =>
     let (t', got) = syn(ctx, t);
+    let (t', got) =
+      switch (w) {
+      | Ty.Forall(_)
+      | Ty.Unknown => (t', got)
+      | _ => instantiate(ctx, t', got)
+      };
     sub(ctx, got, want) ? t' : Mark(MInconsistent(want, got), t');
   };
 
+/* ---- inference: solve, fill, check again -------------------------------- */
+
+/* Standard first-order unification over the recorded constraints, carrying
+   on past failures. A meta's solution is kept at the depth (type binders in
+   scope) it was made at. A meta asked to be two inconsistent things is
+   *unfillable*: it keeps every type it was asked to be, and is not filled. */
+let solve = (s: inf) => {
+  let sol: Hashtbl.t(int, Ty.t) = Hashtbl.create(8);
+  let bad: Hashtbl.t(int, list(Ty.t)) = Hashtbl.create(4);
+  let dep = m => Option.value(List.assoc_opt(m, s.depth), ~default=0);
+  let read = (m, d) => Option.map(t => Ty.shift(d - dep(m), t), Hashtbl.find_opt(sol, m));
+  let rec resolve = (t, d) =>
+    Ty.map_metas(
+      n =>
+        switch (read(n, d)) {
+        | Some(u) => resolve(u, d)
+        | None => Ty.Meta(n)
+        },
+      t,
+    );
+  let note_bad = (m, d, t) => {
+    let have = Option.to_list(read(m, d)) @ Option.value(Hashtbl.find_opt(bad, m), ~default=[]);
+    let t = resolve(t, d);
+    let add = (acc, u) => List.mem(u, acc) ? acc : acc @ [u];
+    Hashtbl.replace(bad, m, List.fold_left(add, [], have @ [t]));
+  };
+  let rec unify = (a, b, d): bool =>
+    switch (a, b) {
+    | (Ty.Meta(m), Ty.Meta(n)) when m == n => true
+    | (Ty.Meta(m), t)
+    | (t, Ty.Meta(m)) =>
+      switch (read(m, d)) {
+      | Some(u) =>
+        unify(u, t, d)
+        || {
+          note_bad(m, d, t);
+          false;
+        }
+      | None => bind(m, t, d)
+      }
+    | (Ty.Inferred(a), b)
+    | (a, Ty.Inferred(b)) => unify(a, b, d)
+    | (Ty.Unknown | Ty.Bad(_) | Ty.Sig(_), _)
+    | (_, Ty.Unknown | Ty.Bad(_) | Ty.Sig(_)) => true
+    | (Ty.Nat, Ty.Nat)
+    | (Ty.Bool, Ty.Bool)
+    | (Ty.Text, Ty.Text) => true
+    | (Ty.Arrow(a1, b1), Ty.Arrow(a2, b2)) =>
+      let x = unify(a1, a2, d);
+      let y = unify(b1, b2, d);
+      x && y;
+    | (Ty.List(a), Ty.List(b)) => unify(a, b, d)
+    /* width subtyping: only the labels both have are equated */
+    | (Ty.Record(xs), Ty.Record(ys))
+    | (Ty.Variant(xs), Ty.Variant(ys)) =>
+      List.fold_left(
+        (ok, (l, x)) =>
+          switch (List.assoc_opt(l, ys)) {
+          | Some(y) => unify(x, y, d) && ok
+          | None => ok
+          },
+        true,
+        xs,
+      )
+    | (Ty.Forall(a), Ty.Forall(b)) => unify(a, b, d + 1)
+    | (Ty.Var(i), Ty.Var(j)) => i == j
+    | (Ty.Path(h1, l1), Ty.Path(h2, l2)) => h1 == h2 && l1 == l2
+    | _ => false
+    }
+  and bind = (m, t, d) => {
+    let t' = resolve(t, d);
+    let k = d - dep(m);
+    if (t' == Ty.Meta(m)) {
+      true;
+    } else if (List.mem(m, Ty.metas(t')) || k > 0 && Ty.mentions_vars_below(k, t')) {
+      /* infinite, or naming a type variable bound inside m's scope */
+      note_bad(m, d, t');
+      false;
+    } else {
+      Hashtbl.replace(sol, m, Ty.shift(- k, t'));
+      true;
+    };
+  };
+  List.iter(((a, b, d)) => ignore(unify(a, b, d)), List.rev(s.cons));
+  (sol, bad, dep, resolve);
+};
+
+/* Fill the metas of the first pass's output: a solved parameter gets an
+   inferred annotation, an inserted type application its argument; an
+   unfillable one stays `?` and is marked where it was made (a meta made
+   while matching another meta blames that one). The first pass's own marks
+   are dropped: the re-check places them again. */
+let elaborate = (s: inf, t: Linked.t): Linked.t => {
+  let (sol, bad, dep, resolve) = solve(s);
+  let rec root = m =>
+    switch (List.assoc_opt(m, s.origin)) {
+    | Some(OInternal(p)) => root(p)
+    | _ => m
+    };
+  /* each root, with every type its metas were asked to be */
+  let blamed: Hashtbl.t(int, list(Ty.t)) = Hashtbl.create(4);
+  Hashtbl.iter(
+    (m, ts) => {
+      let r = root(m);
+      let have = Option.value(Hashtbl.find_opt(blamed, r), ~default=[]);
+      Hashtbl.replace(blamed, r, have @ List.filter(t => !List.mem(t, have), ts));
+    },
+    bad,
+  );
+  let unfillable = m => Hashtbl.mem(bad, m);
+  let rec fill = (ty, d) =>
+    Ty.map_metas(
+      n =>
+        switch (Hashtbl.find_opt(sol, n)) {
+        | Some(u) when !unfillable(n) => fill(Ty.shift(d - dep(n), u), d)
+        | _ => Ty.Unknown
+        },
+      ty,
+    );
+  let clean = ts => List.map(t => fill(resolve(t, 0), 0), ts);
+  let what = m =>
+    switch (List.assoc_opt(m, s.origin)) {
+    | Some(OBinder(w)) => w
+    | _ => "a type"
+    };
+  /* a meta made here: Some(filled type), or None if not solved; marked if
+     it is blamed */
+  let at = (m, d, node: option(Ty.t) => Linked.t): Linked.t => {
+    let solved =
+      switch (Hashtbl.find_opt(sol, m)) {
+      | Some(u) when !unfillable(m) => Some(fill(Ty.shift(d - dep(m), u), d))
+      | _ => None
+      };
+    switch (Hashtbl.find_opt(blamed, m)) {
+    | Some(ts) when root(m) == m => Mark(MUnfillable(what(m), clean(ts)), node(None))
+    | _ => node(solved)
+    };
+  };
+  let rec go = (d, t: Linked.t): Linked.t =>
+    switch (t) {
+    | Mark(_, e) => go(d, e)
+    | Lam(Some(Ty.Meta(m)), b) =>
+      let b' = go(d, b);
+      at(m, d, a => Lam(Option.map(a => Ty.Inferred(a), a), b'));
+    | LetRec(Ty.Meta(m), e, b) =>
+      let (e', b') = (go(d, e), go(d, b));
+      at(m, d, a => LetRec(Option.fold(~none=Ty.Unknown, ~some=a => Ty.Inferred(a), a), e', b'));
+    | TApp(e, Ty.Meta(m)) =>
+      let e' = go(d, e);
+      at(m, d, a => TApp(e', Ty.Inferred(Option.value(a, ~default=Ty.Unknown))));
+    | TLam(b) => TLam(go(d + 1, b))
+    | _ => Linked.map_kids(go(d), ty => fill(ty, d), t)
+    };
+  go(0, t);
+};
+
 /* A term's typed form and type. Total: every term gets one. */
-let term = (env: env, t: Linked.t): (Linked.t, Ty.t) => syn(empty(env), t);
+/* p31: two passes when anything was left to infer — mark with metas while
+   collecting constraints, solve, fill, and check the filled term again
+   (without inference), so marks are placed bidirectionally as before. A
+   term's inferred types depend only on the term and the types of its refs,
+   so the typed level is still memoised per hash. */
+let term = (~infer=true, env: env, t: Linked.t): (Linked.t, Ty.t) =>
+  if (!infer) {
+    syn(empty(env), t);
+  } else {
+    let s = {next: 0, depth: [], origin: [], cons: []};
+    let (t1, ty1) = syn({...empty(env), inf: Some(s)}, t);
+    if (s.next == 0) {
+      (t1, Ty.strip_inferred(ty1));
+    } else {
+      let (t2, ty2) = syn(empty(env), elaborate(s, t1));
+      (t2, Ty.strip_inferred(ty2));
+    };
+  };

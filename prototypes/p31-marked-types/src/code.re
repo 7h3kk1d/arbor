@@ -106,6 +106,7 @@ type frame = {
 };
 
 let compile = (~global: Hash.t => Hash.t, t: Linked.t): t => {
+  let t = Linked.runnable(t);
   let fns = ref([]); /* reversed */
   let add_fn = body => {
     fns := [body, ...fns^];

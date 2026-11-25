@@ -78,7 +78,8 @@ and mark =
   | MSeal(string) /* a module does not match the sig it is sealed with */
   | MBadType(list(string)) /* an annotation names an unknown type */
   | MNeedsAnnotation(string)
-  | MAnonAbstract(string, list(string)) /* e.l where l's type uses an abstract type of an unnamed module */;
+  | MAnonAbstract(string, list(string)) /* e.l where l's type uses an abstract type of an unnamed module */
+  | MUnfillable(string, list(Ty.t)) /* inference: what (a parameter, a type argument), and the types it was asked to be */;
 
 /* ---- hashing ------------------------------------------------------------ */
 
@@ -159,6 +160,10 @@ let put_mark = (p: Hash.token => unit, m: mark) => {
     p(Tag(18));
     p(Text(l));
     strs(ts);
+  | MUnfillable(what, ts) =>
+    p(Tag(19));
+    p(Text(what));
+    tys(ts);
   };
 };
 
@@ -482,11 +487,23 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
   | Hole(HConflict(sides)) => Hole(HConflict(List.map(Option.map(f), sides)))
   };
 
-/* erase the checker's marks */
+/* erase what the checker added: its marks, and the annotations and type
+   applications it inferred (p31) — giving back the linked input */
 let rec unmark = (t: t): t =>
   switch (t) {
   | Mark(_, e) => unmark(e)
+  | Lam(Some(Ty.Inferred(_)), b) => Lam(None, unmark(b))
+  | LetRec(Ty.Inferred(_), e, b) => LetRec(Ty.Unknown, unmark(e), unmark(b))
+  | TApp(e, Ty.Inferred(_)) => unmark(e)
   | _ => map_kids(unmark, a => a, t)
+  };
+
+/* p31: inference's "cannot infer" marks say a binder stayed `?`, not that
+   the term is wrong: what runs is the term inside them */
+let rec runnable = (t: t): t =>
+  switch (t) {
+  | Mark(MUnfillable(_), e) => runnable(e)
+  | _ => map_kids(runnable, a => a, t)
   };
 
 /* ---- printing ----------------------------------------------------------- */
@@ -511,6 +528,9 @@ let show_mark =
   | MSeal(why) => "does not match the sig: " ++ why
   | MBadType(xs) => "unknown type " ++ String.concat(", ", xs)
   | MNeedsAnnotation(why) => why
+  | MUnfillable(what, ts) =>
+    "cannot infer " ++ what ++ ": it is used as " ++ String.concat(" and as ", List.map(Ty.show, ts))
+    ++ "; annotate it to say which"
   | MAnonAbstract(l, ts) =>
     l ++ "'s type uses abstract type " ++ String.concat(", ", ts)
     ++ " of a module with no name: bind the module to a name, or open it with open … as M in …";

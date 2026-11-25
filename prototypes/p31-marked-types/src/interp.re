@@ -165,7 +165,7 @@ and dedup = fs =>
   );
 
 let run = (~term_of, ~fuel=200_000, t: Linked.t): result(Value.t, string) =>
-  switch (ev({term_of, fuel: ref(fuel)}, [], t)) {
+  switch (ev({term_of: h => Option.map(Linked.runnable, term_of(h)), fuel: ref(fuel)}, [], Linked.runnable(t))) {
   | x => Ok(observe(x))
   | exception Out_of_fuel => Error("out of fuel")
   | exception Stack_overflow => Error("stack overflow")

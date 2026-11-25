@@ -68,3 +68,62 @@ VM. A reference interpreter on typed terms exists for differential tests only.
 objects keep compilation a level like the others (content-addressed, memoised per hash,
 incremental for free); closure conversion and erasure are the parts that change representation
 without needing an optimiser.
+
+---
+
+### 2026-11-24 — Infer the type holes (Zhao et al. §4), per term
+
+**Decision.** Unannotated parameters and `let rec`s, and type arguments the checker inserts where
+a polymorphic value is applied, are metavariables during a first marking pass, in which they act
+as `?`. The constraints met there are unified afterwards (first order, carrying on past
+failures); solutions become `Ty.Inferred` annotations and inserted type applications, and the
+filled term is checked again without inference. A meta asked to be two inconsistent things is
+not filled: its binder gets one mark listing what it was asked to be, and no use is blamed.
+
+**Why.** The user chose inference (2026-11-24) after using p31 showed that a missing annotation
+silently switched checking off (`let double = \n. n * 2 in double true` had no mark). Zhao et
+al. layer constraint solving over the bidirectional core for exactly this, keeping localisation
+local; Chen, Porter and Omar (TFP, 2025 in Zotero) §6.3 propose inserting type applications and
+solving them the same way, incomplete in general but enough for applying library functions.
+
+**Consequence.** The typed term carries what was inferred, and `Linked.unmark` erases it (marks,
+inferred annotations, inserted type applications), so marking and inference only add. Inference
+stays inside a term: a term's type depends on its text and its refs' types, never on its uses,
+so the typed level is still memoised per hash. A "cannot infer" mark runs (it compiles to the
+term inside it). No generalization: `\f x. f (f x)` is `(? -> ?) -> ? -> ?`.
+
+---
+
+### 2026-11-24 — Renaming keeps its uses: wires move by default, text on request
+
+**Decision.** Renaming an entry retargets every wire aimed at it and, for a use that found it by
+looking down, adds a wire in the directory above (a root term, with no container, has its text
+rewritten). On request (⇧↵) the callers' text is rewritten instead, Unison-style, and the wires
+renamed with it. A name can also be wired by hand from the editor.
+
+**Why.** User (2026-11-24): renaming should be configurable — wires by default, with a way to
+change the text and a wiring UI. p30's wiring is what lets a rename leave callers' text alone.
+
+---
+
+### 2026-11-24 — Merge commits keep their parents in order (ours first)
+
+**Decision.** A merge commit's parents are `[ours, theirs]`, no longer sorted by hash.
+
+**Why.** With sorted parents, the history strip and diffs followed whichever parent's hash was
+smaller, so after a merge the app's own line could disappear from its strip. The user chose
+ordered parents knowing the cost below.
+
+**Consequence.** p29/p30's convergence is lost: two parties who merge each other's work get the
+same tree in two different merge commits (tests now assert "same tree, different commits").
+Merging those merges makes two more; convergence then needs a fast-forward.
+
+---
+
+### 2026-11-24 — An indeterminate value is a status of its own
+
+**Decision.** A term that type-checks but whose value reached a hole or a mark (its own or one in
+a term it uses) shows an `indet` status, with the reason, not `ok`.
+
+**Why.** Using p31, a smoke test depending on a broken caller, an unresolved conflict or an
+unparseable term showed green while its value was `?(…)`.

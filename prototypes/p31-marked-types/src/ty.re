@@ -45,6 +45,11 @@ type t =
   | Sig(list((string, comp))) /* sorted by label */
   | Path(head, string)
   | Bad(string)
+  /* p31 inference: a metavariable, only while a term is being checked
+     (never stored), and an annotation the checker filled in itself, which
+     erases back to what was written (nothing) */
+  | Meta(int)
+  | Inferred(t)
 and comp =
   | Opaque
   | Manifest(t)
@@ -85,7 +90,9 @@ let rec map_vars = (f: (int, int) => t, depth: int, t: t): t => {
   | Text
   | Unknown
   | Path(_)
+  | Meta(_)
   | Bad(_) => t
+  | Inferred(a) => Inferred(go(a))
   | Arrow(a, b) => Arrow(go(a), go(b))
   | List(a) => List(go(a))
   | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
@@ -116,7 +123,9 @@ let rec map_heads = (f: head => t, t: t): t => {
   | Text
   | Unknown
   | Var(_)
+  | Meta(_)
   | Bad(_) => t
+  | Inferred(a) => Inferred(go(a))
   | Arrow(a, b) => Arrow(go(a), go(b))
   | List(a) => List(go(a))
   | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
@@ -145,6 +154,7 @@ let rec fold = (f: ('a, t) => 'a, acc: 'a, t: t): 'a => {
   switch (t) {
   | Arrow(a, b) => fold(f, fold(f, acc, a), b)
   | List(a)
+  | Inferred(a)
   | Forall(a) => fold(f, acc, a)
   | Record(fs)
   | Variant(fs) => List.fold_left((acc, (_, a)) => fold(f, acc, a), acc, fs)
@@ -337,6 +347,12 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
   | Bad(x) =>
     p(Tag(12));
     p(Text(x));
+  | Meta(m) =>
+    p(Tag(13));
+    p(Nat(m));
+  | Inferred(a) =>
+    p(Tag(14));
+    put(p, a);
   };
 };
 
@@ -401,8 +417,79 @@ and show_atom = (names, t) =>
     ++ " }";
   | Path(h, l) => show_head(h) ++ "." ++ l
   | Bad(x) => "!" ++ x
+  | Meta(m) => "?" ++ string_of_int(m)
+  | Inferred(a) => show_atom(names, a)
   | Arrow(_)
   | Forall(_) => "(" ++ show_in(names, t) ++ ")"
   };
 
 let show = t => show_in([], t);
+
+/* ---- p31 inference -------------------------------------------------------- */
+
+/* the type as written: inferred annotations dropped to what they stand in
+   for (used on result types, which should not carry the wrapper) */
+let rec strip_inferred = (t: t): t =>
+  switch (t) {
+  | Inferred(a) => strip_inferred(a)
+  | _ =>
+    let rec go = t =>
+      switch (t) {
+      | Inferred(a) => go(a)
+      | Arrow(a, b) => Arrow(go(a), go(b))
+      | List(a) => List(go(a))
+      | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+      | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+      | Forall(b) => Forall(go(b))
+      | Sig(cs) =>
+        Sig(
+          List.map(
+            ((l, c)) =>
+              (
+                l,
+                switch (c) {
+                | Opaque => Opaque
+                | Manifest(a) => Manifest(go(a))
+                | Val(a) => Val(go(a))
+                },
+              ),
+            cs,
+          ),
+        )
+      | t => t
+      };
+    go(t);
+  };
+
+let metas = (t: t): list(int) =>
+  List.sort_uniq(compare, fold((acc, t) => switch (t) { | Meta(m) => [m, ...acc] | _ => acc }, [], t));
+
+/* replace metavariables */
+let rec map_metas = (f: int => t, t: t): t => {
+  let go = map_metas(f);
+  switch (t) {
+  | Meta(m) => f(m)
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(go(b))
+  | Sig(cs) =>
+    Sig(
+      List.map(
+        ((l, c)) =>
+          (
+            l,
+            switch (c) {
+            | Opaque => Opaque
+            | Manifest(a) => Manifest(go(a))
+            | Val(a) => Val(go(a))
+            },
+          ),
+        cs,
+      ),
+    )
+  | t => t
+  };
+};

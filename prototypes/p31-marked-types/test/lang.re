@@ -45,6 +45,7 @@ let run = src => {
 
 let check_str = (msg, a, b) => Alcotest.(check(string))(msg, a, b);
 let check_strs = (msg, a, b) => Alcotest.(check(list(string)))(msg, a, b);
+let check_int = (msg, a, b) => Alcotest.(check(int))(msg, a, b);
 let check_bool = (msg, a, b) => Alcotest.(check(bool))(msg, a, b);
 
 let well_typed = (msg, src, ty, v) => {
@@ -66,7 +67,7 @@ let marked = (msg, src, prefix) => {
 let test_core = () => {
   well_typed("nat", "1 + 2 * 3", "Nat", "7");
   well_typed("annotated lambda", "(\\n: Nat. n + 1) 41", "Nat", "42");
-  well_typed("unannotated lambda synthesizes ?", "\\n. n + 1", "? -> Nat", "<fn>");
+  well_typed("an unannotated parameter is inferred", "\\n. n + 1", "Nat -> Nat", "<fn>");
   well_typed("if", "if 1 < 2 then \"yes\" else \"no\"", "Text", "\"yes\"");
   well_typed("text", "\"ab\" ++ \"cd\"", "Text", "\"abcd\"");
   well_typed("let", "let x = 5 in let f (y: Nat) = x * y in f 3", "Nat", "15");
@@ -186,6 +187,39 @@ let test_usability = () => {
     "(struct { type t = Nat, z = 0 } :> sig { type t, z: t }).z",
     "z's type uses abstract type t of a module with no name",
   );
+};
+
+/* type-hole inference (Zhao et al. POPL 2024 §4): constraints on the
+   unknowns the checker leaves are solved after marking, and filled in */
+let test_inference = () => {
+  well_typed("a let-bound function", "let double = \\n. n * 2 in double 4", "Nat", "8");
+  well_typed("let rec without an annotation", "let rec f = \\n. if n == 0 then 1 else n * f (n - 1) in f 5", "Nat", "120");
+  well_typed("through a list case", "let rec sum = \\xs. case xs of { [] -> 0 | x :: r -> x + sum r } in sum [1, 2, 3]", "Nat", "6");
+  well_typed("type arguments are inferred", "let id = /\\a. \\x: a. x in id 3", "Nat", "3");
+  well_typed(
+    "a polymorphic function's arguments, lambdas included",
+    "let map = /\\a b. \\(f: a -> b) (xs: [a]). let rec go : [a] -> [b] = \\ys. case ys of { [] -> [] | y :: r -> f y :: go r } in go xs in map (\\n. n < 2) [1, 2, 3]",
+    "[Bool]",
+    "[true, false, false]",
+  );
+  well_typed("explicit type application still works", "(/\\a. \\x: a. x) @Nat 3", "Nat", "3");
+  well_typed("unconstrained stays ?", "\\x. 5", "? -> Nat", "<fn>");
+  /* conflicting uses: the parameter is marked, no use is blamed, and it
+     stays gradual (the function still runs) */
+  marked("conflicting uses mark the parameter", "\\x. if x then x + 1 else 0", "cannot infer this parameter's type: it is used as Bool and as Nat");
+  let (_, marks) = ty_of("\\x. if x then x + 1 else 0");
+  check_int("only that mark", 1, List.length(marks));
+  check_str("and it runs where it can", "3", run("(\\x. x + 1) 2 + (\\y. if y then y + 1 else 0) false * 0 + 0"));
+  marked("a conflicting type argument", "let pair = /\\a. \\(x: a) (y: a). x in pair 1 true", "cannot infer a type argument");
+  /* erasing gives the input back */
+  let (st, r) = one("let double = \\n. n * 2 in double 4");
+  let lh = at(st, r, Store.L_wired, "main");
+  switch (Store.get(st, lh), Store.get(st, at(st, r, Store.L_typed, "main"))) {
+  | (Some(Store.Linked(l)), Some(Store.Typed(m, _))) =>
+    check_bool("filled annotations erase", true, Linked.unmark(m) == l);
+    check_bool("and were filled", true, m != l);
+  | _ => Alcotest.fail("no typed level")
+  };
 };
 
 /* ---- renaming and wiring (Refactor) ------------------------------------ */
@@ -575,6 +609,29 @@ let prop_well_typed = t => {
   };
 };
 
+/* inference: a well-typed program with every lambda annotation (and every
+   let rec annotation) deleted still checks with no marks but inference's
+   own, and computes the same value */
+let rec unannotate = (t: Linked.t): Linked.t =>
+  switch (t) {
+  | Lam(_, b) => Lam(None, unannotate(b))
+  | LetRec(_, e, b) => LetRec(Ty.Unknown, unannotate(e), unannotate(b))
+  | _ => Linked.map_kids(unannotate, a => a, t)
+  };
+
+let prop_inferred_runs_the_same = t => {
+  let (m, _) = Check.term(no_refs, t);
+  let (m', _) = Check.term(no_refs, unannotate(t));
+  let others = List.filter(k => switch (k) { | Linked.MUnfillable(_) => false | _ => true }, Linked.marks(m'));
+  if (others != []) {
+    QCheck.Test.fail_reportf("marks: %s", String.concat("; ", List.map(Linked.show_mark, others)));
+  };
+  switch (vm_run(m), vm_run(m')) {
+  | (Some(a), Some(b)) => a == b || QCheck.Test.fail_reportf("annotated %s, inferred %s", Value.show(a), Value.show(b))
+  | _ => true
+  };
+};
+
 let test_generators_are_not_trivial = () => {
   let rand = Random.State.make([|31|]);
   let any = QCheck.Gen.generate(~rand, ~n=300, gen_any);
@@ -591,6 +648,26 @@ let test_generators_are_not_trivial = () => {
       any,
     );
   check_bool("some random terms are marked", true, List.length(marked) > 30);
+  /* inference recovers most deleted annotations exactly */
+  let typed = QCheck.Gen.generate(~rand, ~n=300, gen_typed);
+  let lams = List.filter(t => Linked.fold((n, x) => switch (x) { | Linked.Lam(_) => n + 1 | _ => n }, 0, t) > 0, typed);
+  let recovered =
+    List.filter(t => {
+      let inferred = fst(Check.term(no_refs, unannotate(t)));
+      let ann = ref(0);
+      let known = ref(0);
+      ignore(Linked.fold((n, x) => {
+        switch (x) {
+        | Linked.Lam(None, _) => incr(ann)
+        | Linked.Lam(Some(_), _) => { incr(ann); incr(known) }
+        | _ => ()
+        };
+        n;
+      }, 0, inferred));
+      known^ == ann^;
+    }, lams);
+  Printf.printf("inference: %d of %d programs with lambdas had every parameter inferred\n", List.length(recovered), List.length(lams));
+  check_bool("most deleted annotations are inferred", true, 2 * List.length(recovered) > List.length(lams));
   check_bool("some are unmarked", true, List.length(marked) < 270);
   check_bool("some are big", true, List.length(big) > 30);
   check_bool("some run to a determinate value", true, List.length(determinate) > 30);
@@ -608,6 +685,7 @@ let suites = [
       Alcotest.test_case("modules", `Quick, test_modules),
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
       Alcotest.test_case("usability fixes", `Quick, test_usability),
+      Alcotest.test_case("type-hole inference", `Quick, test_inference),
       Alcotest.test_case("rename moves the wires", `Quick, test_rename_moves_wires),
       Alcotest.test_case("rename can rewrite callers' text", `Quick, test_rename_rewrites_text),
       Alcotest.test_case("wire a name by hand", `Quick, test_wire_by_hand),
@@ -628,6 +706,9 @@ let suites = [
       ),
       QCheck_alcotest.to_alcotest(
         QCheck.Test.make(~count=500, ~name="well-typed: no marks, a determinate value, VM = interpreter", arb_typed, prop_well_typed),
+      ),
+      QCheck_alcotest.to_alcotest(
+        QCheck.Test.make(~count=500, ~name="annotations deleted: inferred, same value", arb_typed, prop_inferred_runs_the_same),
       ),
     ],
   ),

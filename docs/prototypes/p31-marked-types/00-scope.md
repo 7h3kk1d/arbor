@@ -12,12 +12,12 @@ registry, wiring, `pull --rebase` merge, change ids, the workbench UI) carries o
 ## The language
 
 ```
-\x: Nat. x + 1           \(a: Nat) (b: Nat). a * b         \n. n + 1  (unannotated: ? -> Nat)
-/\a. \x: a. x            id @Nat 3                         forall a. a -> a
+\x: Nat. x + 1           \(a: Nat) (b: Nat). a * b         \n. n + 1  (inferred: Nat -> Nat)
+/\a. \x: a. x            id @Nat 3   id 3 (inferred @Nat)   forall a. a -> a
 {title = "inkwell", n = 2}.title                           "a" ++ "b"     true    if … then … else
 `Some 3                  case o of { `Some x -> x | `None u -> 0 }        <Some: Nat | None: {}>
 [1, 2]   x :: xs         case xs of { [] -> 0 | x :: rest -> x + sum rest }
-let rec sum : [Nat] -> Nat = \xs. … in sum
+let rec sum : [Nat] -> Nat = \xs. … in sum       let rec sum = \xs. … in sum  (inferred)
 struct { type t = Nat, empty = 0, incr = \c: t. c + 1 } :> sig { type t, empty: t, incr: t -> t }
 Counter.incr Counter.empty           \c: Counter.t. Counter.get c        open e as M in …
 ?                        (a hole)
@@ -51,6 +51,18 @@ Counter.incr Counter.empty           \c: Counter.t. Counter.get c        open e 
 - **Holes and marks run.** The compiler turns each into an instruction that yields an
   *indeterminate* value (`?(why)`) when, and only when, it is reached. The rest of a term, and
   of the tree, computes normally.
+
+## Inference fills the holes it can (added after using p31)
+
+Zhao et al. §4: unannotated parameters and `let rec`s, and type arguments inserted where a
+polymorphic value is applied (Chen, Porter and Omar §6.3), are metavariables during a first
+marking pass, where they act as `?`. Constraints met there are unified afterwards; solutions are
+filled in (`Ty.Inferred`) and the term is checked again, so marks are placed bidirectionally as
+before. A meta with inconsistent constraints is not filled: its binder is marked with every type
+it was asked to be (`cannot infer this parameter's type: it is used as Bool and as Nat`), no use
+is blamed, and the function still runs. Erasure removes marks, inferred annotations and inserted
+type applications, so the totality property still says "marking only adds". Inference is per
+term: a term's type depends on its text and its refs' types only.
 
 ## Abstract types are hash paths
 
@@ -100,10 +112,25 @@ would escape `b` (p17's avoidance).
    input, and the VM agrees with an independent interpreter; on 500 random well-typed programs
    there are no marks and the value is determinate.
 
+6. **Using it (2026-11-24) found where gradual typing hides breakage.** Driving the UI through
+   ordinary tasks (write a library, change a signature, merge with a teammate, rename) showed
+   that totality moves failures into values: a smoke test depending on a broken caller, a
+   conflict or a parse error type-checked and showed green while its value was `?(…)`; and an
+   unannotated parameter silently switched checking off. Hence a separate `indet` status, and
+   inference. The same session found that renaming broke callers with no way back but editing
+   each one, and that merge history followed whichever parent hashed lower (see decisions).
+7. **Inference recovers most deleted annotations.** Deleting every lambda and `let rec`
+   annotation from random well-typed programs, the result checks with no marks but "cannot
+   infer" and computes the same value (500 cases); 51 of 81 programs with lambdas recover every
+   annotation. The rest are unused parameters and uses that give no constraint, like projecting
+   a field from an unknown.
+
 ## Limits
 
-- **No inference.** An unannotated parameter is `?` (MLC has no unification): `\n. n + 1` is
-  `? -> Nat`, and type application is explicit (`map @Nat @Bool`). The demo is annotated.
+- **Inference is first order and per term.** No generalization (`\f x. f (f x)` is
+  `(? -> ?) -> ? -> ?`), no row constraints (`\r. r.a + 1` is `? -> Nat`), written `?`
+  annotations are not filled, and candidates are listed in the mark, not offered to pick. The
+  demo is still annotated.
 - **No user-defined recursive types** (lists are built in), **no functors** whose result
   mentions the parameter's types (p17's avoidance limit), no higher kinds, no type synonyms
   outside modules (`Shapes.Shape` via a manifest member is the way to name a type).
@@ -122,5 +149,5 @@ would escape `b` (p17's avoidance).
 ## Build
 
 From `prototypes/p31-marked-types`: `eval $(opam env --switch=. --set-switch) && dune build &&
-dune runtest` (70 alcotest/qcheck cases: p30's 58, unchanged but for failures that are now
-indeterminate values, plus 12 in `test/lang.re`); `scripts/build-web.sh`, then serve `public/`.
+dune runtest` (76 alcotest/qcheck cases: p30's 58, changed only where failures are now
+indeterminate values and where merges keep ordered parents, plus 18 in `test/lang.re`); `scripts/build-web.sh`, then serve `public/`.

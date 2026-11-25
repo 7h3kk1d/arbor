@@ -4,10 +4,21 @@ Running list. Resolved entries are struck through in place with a date.
 
 ## Typing
 
-- **Type-hole inference.** Without unification, `\n. n + 1` is `? -> Nat`, and every
-  polymorphic use needs `@T`. Inferring the unknowns by constraints would remove most
-  annotations; would it fit the per-hash memoisation (a term's type would then depend on its
-  uses)? Check `docs/related-work/` for Hazel's work on this before citing it.
+- ~~**Type-hole inference.**~~ Resolved 2026-11-24: Zhao et al. §4, per term (see decisions).
+  Its open edges:
+  - **Generalization.** Unconstrained metas stay `?`; `\f x. f (f x)` could be
+    `forall a. (a -> a) -> a -> a`. Zhao et al. §4.4 discusses generalization with holes. It
+    would insert type abstractions, which erasure must then also remove.
+  - **Written `?` annotations** are not inferred (only missing ones), so erasure is exact. Should
+    `\x: ?. …` be a hole to fill too, as in Hazel?
+  - **Records and variants.** Projecting from an unknown (`\r. r.a`) gives no constraint;
+    row variables would. 51 of 81 random programs with lambdas recover every deleted
+    annotation (`test/lang.re`); the rest are unused parameters or such uses.
+  - **Suggestions.** Hazel shows the candidates and lets the user pick one to fill the hole;
+    here the mark lists them, and nothing fills them on request.
+  - **Inference across terms.** Kept out on purpose: a term's type depends on its text and its
+    refs' types. A term-level hole whose type is fixed by its uses elsewhere would break
+    per-hash memoisation.
 - **Where should a type mark point?** Marks live in the typed term, but nothing maps them back
   to text positions: the CST is lossless, so positions are recoverable there, but strip,
   desugar and de Bruijn linking drop them. Carry a span table through the arrows, or mark the
@@ -32,7 +43,25 @@ Running list. Resolved entries are struck through in place with a date.
 - **Paths in the UI.** Types show refs as `@406db2.t`. The name that wired them is known at
   `resolved`; should the typed level keep it for display?
 
+## Editing
+
+- **Renaming through grafts.** `Refactor` does not look into sealed grafts, so a rename never
+  rewrites or rewires a dependency's own uses (right for a dependency; wrong for a graft the
+  user opened and patches?).
+- **A rename's wires are inherited by everything below.** Wiring child `c`'s open name `y` (to
+  keep a renamed entry's users working) also wires deeper terms in `c` that said `y` and were
+  open. Rare, but the rename's note does not say so.
+- **Wiring by hand takes paths from the root.** A wire is placed where the name is wired now, or
+  at the root. Should the panel offer the nearest directory that can see the target instead?
+- **Resetting a wire re-autowires it.** Clearing the box removes the wire, and autowiring puts
+  back `y -> y` if that path exists above, so "unwired" is not reachable from the UI.
+
 ## Conflicts
+
+- **Merge convergence vs. history order.** Ordered parents (ours first) make cross merges
+  diverge (two commits for one tree). Keeping the hash symmetric and recording "ours" outside it
+  (the working tree knows its previous head) would keep both; is the parent order part of what a
+  merge *is*?
 
 - **A conflict that agrees on its type.** Its users are unmarked, so only evaluation reports the
   conflict (finding 2 in the scope). Should the editor mark uses of a conflicted term anyway?
