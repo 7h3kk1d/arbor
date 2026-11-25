@@ -201,6 +201,52 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
       ),
     ],
   );
+  /* p33: a declared recursive type, and property tests written as plain
+     library code: a seeded generator, and a check run over its output */
+  dev(
+    "kit",
+    "tree: a binary search tree, with property tests",
+    [
+      set("tree/Tree", "type Tree a = Leaf | Node (Tree a) a (Tree a)"),
+      set(
+        "tree/insert",
+        "let rec insert : Int -> Tree Int -> Tree Int = \\x t.\n  case t of {\n    Leaf -> Tree.Node Tree.Leaf x Tree.Leaf\n  | Node l y r -> if x < y then Tree.Node (insert x l) y r\n                  else if y < x then Tree.Node l y (insert x r)\n                  else t\n  }\nin insert",
+      ),
+      set(
+        "tree/member",
+        "let rec member : Int -> Tree Int -> Bool = \\x t.\n  case t of { Leaf -> false | Node l y r -> if x < y then member x l else if y < x then member x r else true }\nin member",
+      ),
+      set(
+        "tree/toList",
+        "let rec go : Tree Int -> [Int] -> [Int] = \\t acc.\n  case t of { Leaf -> acc | Node l x r -> go l (x :: go r acc) }\nin \\t: Tree Int. go t []",
+      ),
+      set(
+        "tree/fromList",
+        "let rec go : [Int] -> Tree Int -> Tree Int = \\xs t. case xs of { [] -> t | x :: rest -> go rest (insert x t) }\nin \\xs: [Int]. go xs Tree.Leaf",
+      ),
+      /* a linear congruential generator; Int wraps at 32 bits */
+      set("random/next", "\\seed: Int. seed * 1103515245 + 12345"),
+      set(
+        "random/ints",
+        "-- n numbers in [0, bound), from a seed\nlet rec go : Int -> Int -> Int -> [Int] = \\seed n bound.\n  if n < 1 then [] else (next seed / 65536) % bound :: go (next seed) (n - 1) bound\nin go",
+      ),
+      set(
+        "sorted",
+        "let rec sorted : [Int] -> Bool = \\xs.\n  case xs of { [] -> true | x :: rest -> case rest of { [] -> true | y :: more -> if x < y then sorted rest else false } }\nin sorted",
+      ),
+      set(
+        "treeProps",
+        "-- properties, over 40 seeded random lists\nlet lists = list/map @Int @[Int] (\\s: Int. random/ints s 12 50) (random/ints 7 40 1000) in\nlist/map @[Int] @Test (\\xs: [Int]. expect sorted (tree/toList (tree/fromList xs))) lists",
+      ),
+      /* the generator's output, pinned: passes only if Int wraps the same
+         way wherever it runs (natively and in the browser) */
+      set("randomIsFixed", "expect random/ints 7 12 50 == [46, 6, 18, 24, 31, 47, 34, 40, 35, 45, 13, 45]"),
+      set(
+        "memberProps",
+        "list/map @Int @Test (\\x: Int. expect tree/member x (tree/insert x (tree/fromList (random/ints x 20 100)))) (random/ints 3 25 100)",
+      ),
+    ],
+  );
   rel("kit", "1.0.0");
   /* kit 2.0.0 (p31): two renames, to exercise upgrade advice. withDefault
      becomes orElse (the old name is gone); sum becomes total and a new,

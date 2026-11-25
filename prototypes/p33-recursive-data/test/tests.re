@@ -241,6 +241,14 @@ let test_demo = () => {
   check_str("views reaches a mark", "indeterminate", find("test/views"));
   check_str("site has a type error", "broken", find("test/site"));
   check_str("kit's own tests run in the app", "pass", find("deps/kit/listTests"));
+  /* p33: property tests are library code: a seeded generator and a map */
+  check_str("kit's property tests: a search tree's list is sorted", "pass", find("deps/kit/treeProps"));
+  check_str("…and holds what was inserted", "pass", find("deps/kit/memberProps"));
+  check_bool("forty generated cases", true,
+    switch (Testing.at_path(st, root, ["deps", "kit", "treeProps"])) {
+    | Some(x) => List.length(x.checks) == 40
+    | None => false
+    });
   let h = Testing.history(st, root, ["test", "slug"]);
   check_str("slug broke at the base upgrade", "base 2.0.0: excerpts on the home page",
     Option.fold(~none="-", ~some=(m: Testing.moment) => m.msg, Testing.broke_at(h)));
