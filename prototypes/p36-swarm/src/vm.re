@@ -56,6 +56,12 @@ let prim = (o: Prim.t, a: Value.t, b: Value.t): Value.t =>
     | Error(w) => Indet(w)
     }
   | (Prim.Concat, Text(x), Text(y)) => Text(x ++ y)
+  /* after phase 8: IEEE's exactly rounded operations (Flt) */
+  | (Prim.FAdd, Float(x), Float(y)) => Float(x +. y)
+  | (Prim.FSub, Float(x), Float(y)) => Float(x -. y)
+  | (Prim.FMul, Float(x), Float(y)) => Float(x *. y)
+  | (Prim.FDiv, Float(x), Float(y)) => Float(x /. y)
+  | (Prim.FLt, Float(x), Float(y)) => Bool(x < y)
   | _ =>
     Indet("(" ++ Prim.symbol(o) ++ ") applied to " ++ Value.show(a) ++ " and " ++ Value.show(b))
   };

@@ -307,6 +307,16 @@ let test_rewrite = () => {
   check_str("other fields untouched; none found", "(none)", r("cost", "{base = _}", "{price = 3}"));
 };
 
+/* after phase 8: floats, the same on every platform */
+let test_floats = () => {
+  check_str("shows its kind", "3.0", Flt.show(3.0));
+  check_str("reads back exactly", "0.30000000000000004", Flt.show(0.1 +. 0.2));
+  check_bool("decimal syntax only", true, Flt.parse("1_000") == None && Flt.parse("0x10") == None && Flt.parse("-2.5e3") == Some(-2500.0));
+  check_bool("round half to even", true, Flt.round_even(2.5) == 2.0 && Flt.round_even(3.5) == 4.0 && Flt.round_even(-2.5) == -2.0);
+  check_bool("outside Int is no Int", true, Flt.to_int(Float.trunc, 3.0e9) == None && Flt.to_int(Float.trunc, -1.5) == Some(-1));
+  check_bool("one NaN", true, Flt.bytes(Float.nan) == Flt.bytes(0.0 /. 0.0) && Flt.same(Float.nan, -. Float.nan));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -322,6 +332,7 @@ let suites = [
       Alcotest.test_case("rename by occurrence; nothing below the text changes", `Quick, test_rename_occurrences),
       Alcotest.test_case("a merge below the term", `Quick, test_listmerge),
       Alcotest.test_case("a record field rewritten everywhere", `Quick, test_rewrite),
+      Alcotest.test_case("floats, the same on every platform", `Quick, test_floats),
     ],
   ),
 ];

@@ -329,6 +329,7 @@ let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool =>
   | (_, Ty.Data(_)) => s(g, expose(ctx, e))
   | (Ty.Kind(m), Ty.Kind(n)) => m == n
   | (Ty.Nat, Ty.Nat)
+  | (Ty.Float, Ty.Float)
   | (Ty.Bool, Ty.Bool)
   | (Ty.Text, Ty.Text)
   | (Ty.Test, Ty.Test) => true
@@ -489,6 +490,7 @@ let solve = (s: inf) => {
     | (Ty.Unknown | Ty.Bad(_) | Ty.Sig(_), _)
     | (_, Ty.Unknown | Ty.Bad(_) | Ty.Sig(_)) => true
     | (Ty.Nat, Ty.Nat)
+    | (Ty.Float, Ty.Float)
     | (Ty.Bool, Ty.Bool)
     | (Ty.Text, Ty.Text)
     | (Ty.Test, Ty.Test) => true

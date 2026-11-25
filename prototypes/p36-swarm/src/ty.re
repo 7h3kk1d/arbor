@@ -34,6 +34,7 @@ type head =
 
 type t =
   | Nat /* the integers, written `Int` (p31; the name is from when they were naturals) */
+  | Float /* after phase 8: IEEE doubles, the same on every platform (Flt) */
   | Bool
   | Text
   | Test /* p32: what `expect` makes; a test is a closed term of type Test or [Test] */
@@ -94,6 +95,7 @@ let rec map_vars = (f: (int, int) => t, depth: int, t: t): t => {
   switch (t) {
   | Var(i) => f(depth, i)
   | Nat
+  | Float
   | Bool
   | Text
   | Test
@@ -138,6 +140,7 @@ let rec map_heads = (f: head => t, t: t): t => {
     }
   | Kind(_) => t
   | Nat
+  | Float
   | Bool
   | Text
   | Test
@@ -323,6 +326,7 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
   };
   switch (t) {
   | Nat => p(Tag(0))
+  | Float => p(Tag(21))
   | Bool => p(Tag(1))
   | Text => p(Tag(2))
   | Test => p(Tag(20))
@@ -439,6 +443,7 @@ let rec show_in = (names: list(string), t: t): string =>
 and show_atom = (names, t) =>
   switch (t) {
   | Nat => "Int"
+  | Float => "Float"
   | Bool => "Bool"
   | Text => "Text"
   | Test => "Test"
@@ -589,6 +594,7 @@ let rec map_vm = (fv: (int, int) => t, fm: (int, int) => t, depth: int, t: t): t
       ),
     );
   | Nat
+  | Float
   | Bool
   | Text
   | Test

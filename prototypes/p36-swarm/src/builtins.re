@@ -18,6 +18,22 @@ let table: list((string, (Ty.t, int))) = [
   /* p36: any value as text, so a test can compare what `==` cannot (a view:
      the host's Node may hold a function, so == is marked on it) */
   ("show", (Ty.Forall(Ty.Arrow(Ty.Var(0), Ty.Text)), 1)),
+  /* after phase 8: bytes as numbers. #code i s is the byte at i (0..255);
+     #fromCode n the one-byte text */
+  ("code", (Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Text, Ty.Nat)), 2)),
+  ("fromCode", (Ty.Arrow(Ty.Nat, Ty.Text), 1)),
+  /* after phase 8: floats (Flt), the same on every platform. A literal
+     1.5 is #floatLit "1.5" */
+  ("floatLit", (Ty.Arrow(Ty.Text, Ty.Float), 1)),
+  ("toFloat", (Ty.Arrow(Ty.Nat, Ty.Float), 1)),
+  ("truncate", (Ty.Arrow(Ty.Float, Ty.Nat), 1)),
+  ("floor", (Ty.Arrow(Ty.Float, Ty.Nat), 1)),
+  /* half to even */
+  ("round", (Ty.Arrow(Ty.Float, Ty.Nat), 1)),
+  ("sqrt", (Ty.Arrow(Ty.Float, Ty.Float), 1)),
+  ("showFloat", (Ty.Arrow(Ty.Float, Ty.Text), 1)),
+  /* {ok, value}: ok is false (and value 0.0) unless the text is a decimal */
+  ("parseFloat", (Ty.Arrow(Ty.Text, Ty.Record([("ok", Ty.Bool), ("value", Ty.Float)])), 1)),
 ];
 
 let signature = (b: string): option(Ty.t) => Option.map(fst, List.assoc_opt(b, table));
@@ -41,6 +57,27 @@ let eval = (b: string, args: list(Value.t)): Value.t =>
       Value.Text(String.sub(s, a, z - a));
     | ("showInt", [Value.Nat(i)]) => Value.Text(string_of_int(i))
     | ("compareText", [Value.Text(x), Value.Text(y)]) => Value.Nat(compare(String.compare(x, y), 0))
+    | ("code", [Value.Nat(i), Value.Text(s)]) when i >= 0 && i < String.length(s) => Value.Nat(Char.code(s.[i]))
+    | ("code", [Value.Nat(i), Value.Text(_)]) => Value.Indet("#code: no byte at " ++ string_of_int(i))
+    | ("fromCode", [Value.Nat(n)]) when n >= 0 && n < 256 => Value.Text(String.make(1, Char.chr(n)))
+    | ("floatLit", [Value.Text(s)]) =>
+      switch (Flt.parse(s)) {
+      | Some(x) => Value.Float(x)
+      | None => Value.Indet("not a float literal: " ++ s)
+      }
+    | ("toFloat", [Value.Nat(n)]) => Value.Float(float_of_int(n))
+    | (("truncate" | "floor" | "round") as f, [Value.Float(x)]) =>
+      switch (Flt.to_int(f == "truncate" ? Float.trunc : f == "floor" ? Float.floor : Flt.round_even, x)) {
+      | Some(n) => Value.Nat(n)
+      | None => Value.Indet("#" ++ f ++ " " ++ Flt.show(x) ++ ": outside Int")
+      }
+    | ("sqrt", [Value.Float(x)]) => Value.Float(Float.sqrt(x))
+    | ("showFloat", [Value.Float(x)]) => Value.Text(Flt.show(x))
+    | ("parseFloat", [Value.Text(s)]) =>
+      switch (Flt.parse(String.trim(s))) {
+      | Some(x) => Value.Record([("ok", Value.Bool(true)), ("value", Value.Float(x))])
+      | None => Value.Record([("ok", Value.Bool(false)), ("value", Value.Float(0.0))])
+      }
     | _ =>
       Value.Indet(
         "#" ++ b ++ " applied to " ++ String.concat(", ", List.map(Value.show, args)),

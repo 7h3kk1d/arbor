@@ -180,6 +180,9 @@ let rec of_stree = (t: Stree.t): t =>
   switch (t) {
   | Stree.Node("var", [x]) => Var(atom(x))
   | Stree.Node("nat", [n]) => Nat(int_of_string(atom(n)))
+  /* after phase 8: a float literal is the built-in that reads it, so no
+     level below the text needs a float node */
+  | Stree.Node("float", [f]) => App(Builtin("floatLit"), Text(atom(f)))
   | Stree.Node("text", [s]) => Text(unquote(atom(s)))
   | Stree.Node("bool", [b]) => Bool(atom(b) == "true")
   | Stree.Node("hole", []) => Hole
@@ -191,7 +194,7 @@ let rec of_stree = (t: Stree.t): t =>
       switch (
         List.find_opt(
           p => Prim.symbol(p) == sym,
-          [Prim.Add, Prim.Sub, Prim.Mul, Prim.Div, Prim.Mod, Prim.Eq, Prim.Lt, Prim.Concat],
+          [Prim.Add, Prim.Sub, Prim.Mul, Prim.Div, Prim.Mod, Prim.Eq, Prim.Lt, Prim.Concat, Prim.FAdd, Prim.FSub, Prim.FMul, Prim.FDiv, Prim.FLt],
         )
       ) {
       | Some(p) => Prim(p)
@@ -219,7 +222,7 @@ let rec of_stree = (t: Stree.t): t =>
     let p =
       List.find(
         p => Prim.symbol(p) == sym,
-        [Prim.Add, Prim.Sub, Prim.Mul, Prim.Div, Prim.Mod, Prim.Eq, Prim.Lt, Prim.Concat, Prim.Cons],
+        [Prim.Add, Prim.Sub, Prim.Mul, Prim.Div, Prim.Mod, Prim.Eq, Prim.Lt, Prim.Concat, Prim.Cons, Prim.FAdd, Prim.FSub, Prim.FMul, Prim.FDiv, Prim.FLt],
       );
     binop(p, of_stree(a), of_stree(b));
   | Stree.Node(("let" | "letrec") as kind, [f, Stree.Node("params", ps), ann, e, b]) =>
@@ -388,7 +391,7 @@ let of_stree = t => of_stree(number_expects(t));
    type's name (`Tree` in `Tree Int`), unless it is a type variable, a
    type member in scope, a declaration's own name or parameter, or built in.
    `tb` is the type names in scope. */
-let builtin_types = ["Int", "Bool", "Text", "Test"];
+let builtin_types = ["Int", "Float", "Bool", "Text", "Test"];
 
 let sig_type_names = cs =>
   List.filter_map(

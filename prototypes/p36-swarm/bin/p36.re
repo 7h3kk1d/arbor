@@ -530,6 +530,9 @@ let open_proposals = (c: co): list(string) =>
         switch (t.proposal, t.done_) {
         | (Some(pr), None) =>
           switch (Disk.words(pr)) {
+          /* a proposal already merged here is not open (phase 8: merged
+             proposals stayed listed until their batch closed) */
+          | [_, h, ..._] when Hash.equal(h, c.wt.head) || Dag.is_ancestor(c.p.st, h, c.wt.head) == Dag.Yes => None
           | [co, h, ..._] when co != c.root && package_of_name(Filename.basename(co)) == pkg =>
             switch (Disk.load_state(co)) {
             | Some(_) =>

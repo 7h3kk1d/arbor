@@ -43,6 +43,7 @@ type pos = {
 type tok =
   | IDENT(string)
   | NAT(int)
+  | FLOAT(string) /* after phase 8: as written, read by #floatLit */
   | STR(string)
   | TAG(string)
   | LAMBDA
@@ -91,6 +92,7 @@ let describe =
   fun
   | IDENT(x) => "'" ++ x ++ "'"
   | NAT(n) => string_of_int(n)
+  | FLOAT(f) => f
   | STR(s) => s
   | TAG(t) => "`" ++ t
   | LAMBDA => "'\\'"
@@ -203,6 +205,7 @@ let lex = (s: string): array(lexeme) => {
     fun
     | IDENT(_)
     | NAT(_)
+    | FLOAT(_)
     | STR(_)
     | TAG(_)
     | BUILTIN(_)
@@ -251,9 +254,35 @@ let lex = (s: string): array(lexeme) => {
       while (i^ < n && is_digit(s.[i^])) {
         incr(i);
       };
-      switch (int_of_string_opt(String.sub(s, start, i^ - start))) {
-      | Some(v) => emit(NAT(v), p, start)
-      | None => raise(Error(p, "number literal too large"))
+      /* after phase 8: a float, 1.5 or 2.5e3 (a digit must follow the dot,
+         so a projection is never read as one) */
+      let fraction = i^ + 1 < n && s.[i^] == '.' && is_digit(s.[i^ + 1]);
+      if (fraction) {
+        incr(i);
+        while (i^ < n && is_digit(s.[i^])) {
+          incr(i);
+        };
+      };
+      let exponent =
+        i^ < n
+        && (s.[i^] == 'e' || s.[i^] == 'E')
+        && (
+          i^ + 1 < n && is_digit(s.[i^ + 1])
+          || i^ + 2 < n && (s.[i^ + 1] == '-' || s.[i^ + 1] == '+') && is_digit(s.[i^ + 2])
+        );
+      if (exponent) {
+        i := i^ + 2;
+        while (i^ < n && is_digit(s.[i^])) {
+          incr(i);
+        };
+      };
+      if (fraction || exponent) {
+        emit(FLOAT(String.sub(s, start, i^ - start)), p, start);
+      } else {
+        switch (int_of_string_opt(String.sub(s, start, i^ - start))) {
+        | Some(v) => emit(NAT(v), p, start)
+        | None => raise(Error(p, "number literal too large"))
+        };
       };
     } else if (c == '"') {
       incr(i);
@@ -316,6 +345,12 @@ let lex = (s: string): array(lexeme) => {
     } else {
       let twos = [
         ("==", OP(Prim.Eq)),
+        /* after phase 8: the float operators */
+        ("+.", OP(Prim.FAdd)),
+        ("-.", OP(Prim.FSub)),
+        ("*.", OP(Prim.FMul)),
+        ("/.", OP(Prim.FDiv)),
+        ("<.", OP(Prim.FLt)),
         ("::", OP(Prim.Cons)),
         ("++", OP(Prim.Concat)),
         (":>", SEAL),
@@ -366,6 +401,7 @@ let starts_atom =
   fun
   | IDENT(_)
   | NAT(_)
+  | FLOAT(_)
   | STR(_)
   | TAG(_)
   | BUILTIN(_)
@@ -781,6 +817,7 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
     switch (peek()) {
     | IDENT(_) => Node("var", [C(take())])
     | NAT(_) => Node("nat", [C(take())])
+    | FLOAT(_) => Node("float", [C(take())])
     | STR(_) => Node("text", [C(take())])
     | TRUE
     | FALSE => Node("bool", [C(take())])

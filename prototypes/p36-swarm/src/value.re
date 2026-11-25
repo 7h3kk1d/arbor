@@ -12,6 +12,7 @@
 
 type t =
   | Nat(int)
+  | Float(float) /* after phase 8 */
   | Bool(bool)
   | Text(string)
   | List(list(t))
@@ -45,6 +46,10 @@ let rec put = (p: Hash.token => unit, v: t): unit =>
   | Nat(n) =>
     p(Tag(0));
     p(Nat(n));
+  /* by its bit pattern, one canonical NaN: the same hash everywhere */
+  | Float(x) =>
+    p(Tag(10));
+    List.iter(b => p(Tag(b)), Flt.bytes(x));
   | Bool(b) =>
     p(Tag(1));
     p(Tag(b ? 1 : 0));
@@ -98,6 +103,7 @@ let rec put = (p: Hash.token => unit, v: t): unit =>
 let rec show = (v: t): string =>
   switch (v) {
   | Nat(n) => string_of_int(n)
+  | Float(x) => Flt.show(x)
   | Bool(b) => b ? "true" : "false"
   | Text(s) => "\"" ++ String.escaped(s) ++ "\""
   | List(vs) => "[" ++ String.concat(", ", List.map(show, vs)) ++ "]"
@@ -162,6 +168,8 @@ let rec equal = (a: t, b: t): result(bool, string) =>
         | (other, _, _) => other
         }
   | (Nat(x), Nat(y)) => Ok(x == y)
+  /* equal when the bits are (one NaN): what hashes alike is equal */
+  | (Float(x), Float(y)) => Ok(Flt.same(x, y))
   | (Bool(x), Bool(y)) => Ok(x == y)
   | (Text(x), Text(y)) => Ok(x == y)
   | (Inj(l, x), Inj(m, y)) => l == m ? equal(x, y) : Ok(false)

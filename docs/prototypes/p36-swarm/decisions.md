@@ -369,3 +369,30 @@ worker thread. Rebuilds during a run should build elsewhere and swap the binary 
   Terms that only rely on what is broken, and tests that only became indeterminate through it,
   are counted. Phase 7: a conflict's dependents filled about 60 lines.
 
+---
+
+### 2026-11-25 — Floats the same on every platform; bytes as numbers — agreed (the user: "add those built ins, also add floats … make sure they're the same in all platforms we run"); details made alone
+
+- **`Float` is an IEEE double** (src/flt.re), with only the operations IEEE rounds exactly
+  everywhere: `+. -. *. /.` (new primitives), `<.`, `#sqrt`, `#toFloat`, and `#truncate` /
+  `#floor` / `#round` into Int's 32 bits. `#round` is half to even; a value outside Int is
+  indeterminate rather than wrapped, since `int_of_float` wraps differently natively and under
+  js_of_ocaml. Sine, exp and log are left out, because libm and JavaScript's Math disagree in
+  the last bits.
+- **Hashed by bit pattern** through Int64 (exact under js_of_ocaml), with one canonical NaN.
+  `==` on floats is bit equality, so what hashes alike is equal. `0.0` and `-0.0` are
+  different values.
+- **Printed as the first of 15, 16 or 17 significant digits that reads back to the same bits.**
+  It always shows as a float (`3.0`).
+- **Parsed in decimal syntax only**, checked before `float_of_string`, whose hex and underscore
+  syntaxes the platforms may not share.
+- **A literal is the built-in that reads its text** (`1.5` is `#floatLit "1.5"`), so no level
+  below the text needed a float node.
+- **Checked:** `webcheck/` is the same program built natively and with js_of_ocaml (run under
+  node). It prints every term's typed hash, value hash and value. It was identical on a sample
+  of about 1,200 floats from 5e-324 to 1.8e308, including infinity, -0.0 and NaN.
+- **`#code i t` and `#fromCode n`:** a byte and back, so parsers classify characters with
+  arithmetic, not one-byte slices.
+- **Found while testing:** the language has no `&&`, `||`, `>`, `<=` or `!=`, only `==` and `<`.
+  Left as a question for the user.
+

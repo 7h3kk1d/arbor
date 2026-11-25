@@ -64,6 +64,14 @@ path: `core/Maybe.Just 3`. Match with the constructors' bare names:
 \n: Node msg. case n of { Txt s -> s | _ -> "" }     _ takes every constructor no arm names
 ```
 
+**Floats**: `Float`, written `1.5`, `2.5e3`, `-0.25`, with their own operators `+.` `-.` `*.`
+`/.` `<.` (`+` and `<` are for `Int`), and `==`. Built-ins: `#toFloat n`, `#truncate x`, `#floor x`,
+`#round x` (half to even; each gives an `Int`), `#sqrt x`, `#showFloat x`, `#parseFloat t` (a record
+`{ok: Bool, value: Float}`). They compute the same bits on every platform.
+
+**Bytes**: `#code i t` is the byte at position `i` of `t` (0 to 255), `#fromCode n` the one-byte text.
+`#length`, `#slice start len t`, `#showInt`, `#compareText` work on bytes too.
+
 A **type alias** names a type without making a new one: `core/Dict.p36` holding
 `type alias Dict v = [{key: Int, value: v}]` lets you write `\d: core/Dict Int.`; a `Dict Int`
 *is* that list type. An alias cannot refer to itself (declare a type for that).
