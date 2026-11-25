@@ -861,3 +861,80 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .advice .adviceacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .aliasrow { display: flex; align-items: baseline; gap: 6px; font-size: 11px; margin: 4px 0; }
 .status .aliasline { color: var(--ltyped); white-space: pre-wrap; }
+
+/* ---- p32: tests -------------------------------------------------------------
+   One colour per outcome, used wherever a test shows up: the tests view, the
+   editor's status, the explorer and the scrubber. */
+:root {
+  --t-pass: var(--ok);
+  --t-fail: var(--bad);
+  --t-indet: var(--warn);
+  --t-broken: #d49cf2;
+}
+.t-pass { color: var(--t-pass); }
+.t-fail { color: var(--t-fail); }
+.t-indeterminate { color: var(--t-indet); }
+.t-broken { color: var(--t-broken); }
+.t-none { color: var(--dimmer); }
+.lv-test { color: var(--t-pass); }
+
+.tglyph { font-size: 11px; flex: none; margin-right: 4px; font-weight: 700; }
+
+.testsview { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.tshead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.tstitle { color: var(--fg); font-weight: 700; letter-spacing: .04em; }
+.tcounts { display: inline-flex; gap: 6px; }
+.tc { font-weight: 700; }
+.tgate { margin-left: auto; padding: 1px 8px; border-radius: 9px; border: 1px solid var(--line); }
+.tgate.open { color: var(--t-pass); border-color: #2f5a45; }
+.tgate.shut { color: var(--t-fail); border-color: #6a3237; }
+.tempty, .tpick { padding: 8px 0; }
+
+.tgroup { display: flex; flex-direction: column; }
+.tdir { display: flex; align-items: center; gap: 10px; color: var(--dim); padding: 4px 0 2px; }
+.tdirname { color: var(--fg); }
+.trow { display: grid; grid-template-columns: 16px minmax(70px, 1fr) 36px 52px; align-items: center; column-gap: 6px;
+        padding: 2px 6px 2px 14px; border-radius: 4px; cursor: pointer; }
+.trow:hover { background: var(--panel2); }
+.trow.on { background: #1d2b2f; box-shadow: inset 2px 0 0 var(--focus, #6fb3c9); }
+.tpath { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcount { color: var(--dim); text-align: right; }
+.treuse { font-size: 10px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--line); text-align: center; }
+.treuse.rerun { color: var(--warn); border-color: #5c4d2c; }
+.treuse.reused { color: var(--dimmer); }
+.treuse.new { color: var(--l2); border-color: #2d4466; }
+.thist { grid-column: 2 / -1; display: flex; gap: 1px; flex-wrap: wrap; min-width: 0; }
+.tdot { flex: none; font-size: 10px; width: 11px; text-align: center; border-radius: 3px; cursor: pointer; opacity: .75; }
+.tdot:hover { opacity: 1; background: var(--panel2); }
+.tdot.here { opacity: 1; box-shadow: inset 0 -2px 0 currentColor; }
+
+.treport { margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+           display: flex; flex-direction: column; gap: 6px; }
+.treporthead { display: flex; align-items: center; gap: 6px; }
+.treporthead .tpath { font-weight: 700; }
+.tcheck { padding: 4px 6px; border-radius: 4px; background: var(--panel2); }
+.tcheckhead { display: flex; align-items: baseline; gap: 6px; }
+.tlabel { color: var(--fg); white-space: pre-wrap; }
+.tcheck.t-pass .tlabel { color: var(--dim); }
+.tsides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.tside { border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; min-width: 0; }
+.tside pre { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; color: var(--fg); }
+.tside:first-child pre { color: var(--t-fail); }
+.tside:last-child pre { color: var(--t-pass); }
+.tsidehead { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.tnote { color: var(--t-indet); margin-top: 2px; }
+.tbroke { color: var(--dim); }
+.tbroke .act { color: var(--t-fail); }
+.tuses { color: var(--dim); line-height: 1.8; }
+.tuse { color: var(--l2); }
+
+/* in the editor's status */
+.tests { margin-top: 4px; display: flex; flex-direction: column; gap: 1px; }
+.testline { font-weight: 700; }
+.testcheck { white-space: pre-wrap; padding-left: 14px; }
+.testedby { color: var(--dim); }
+.tby { margin-right: 2px; }
+
+/* in the explorer and the scrubber */
+.trollup { font-size: 10px; margin-left: 6px; opacity: .85; }
+.ptests { font-size: 10px; font-weight: 700; margin-left: 2px; }

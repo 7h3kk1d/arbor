@@ -177,6 +177,8 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
         "let rec map : forall a b. (a -> b) -> [a] -> [b] =\n  /\\a b. \\f xs. case xs of { [] -> [] | x :: rest -> f x :: map @a @b f rest }\nin map",
       ),
       set("list/sum", "let rec sum : [Int] -> Int = \\xs. case xs of { [] -> 0 | x :: rest -> x + sum rest } in sum"),
+      /* p32: a package ships its tests; grafted, they run in the app */
+      set("listTests", "[expect list/map @Int @Int (\\n: Int. n + 1) [1, 2] == [2, 3],\n expect list/sum [1, 2, 3] == 6]"),
     ],
   );
   dev(
@@ -249,6 +251,8 @@ let world = (): t => {
         set("config/postsPerPage", "10"),
         set("pages/home", "\\page: Int. page * config/postsPerPage"),
         set("smoke/home", "pages/home 2"),
+        /* p32: tests from the start */
+        set("test/homePage", "[expect pages/home 1 == 10,\n expect pages/home 2 == 20]"),
       ],
     );
   let wt =
@@ -256,7 +260,11 @@ let world = (): t => {
       app,
       wt,
       "slugs for post urls (base 1.0.0)",
-      [graft("deps/base", v("base", "1.0.0")), set("lib/slug", "\\n: Int. deps/base/text/slugify n")],
+      [
+        graft("deps/base", v("base", "1.0.0")),
+        set("lib/slug", "\\n: Int. deps/base/text/slugify n"),
+        set("test/slug", "expect lib/slug 1 == 2"),
+      ],
     );
   let wt =
     change(
@@ -316,6 +324,14 @@ let world = (): t => {
   let wt = change(app, wt, "home: link each post by slug", [set("pages/home", "\\page: Int. page * config/postsPerPage + lib/slug page")]);
   let (wt, _) = Change.merge_into(app, wt, branch.head);
   let cloned_at = wt.head;
+  /* p32: the home page test failed since links got slugs; catch it up */
+  let wt =
+    change(
+      app,
+      wt,
+      "tests: the home page includes the slug",
+      [set("test/homePage", "-- page * postsPerPage, plus the page's slug\n[expect pages/home 1 == 12,\n expect pages/home 2 == 23]")],
+    );
 
   /* backport the escapeHtml fix into comments by pinning its base to 1.1.0 */
   let wt = Result.get_ok(Change.open_(app, ~from=[reg.party], wt, path("deps/comments")));
@@ -348,6 +364,7 @@ let world = (): t => {
         set("config/excerptLength", "140"),
         set("pages/excerpt", "\\n: Int. deps/base/text/truncate config/excerptLength n"),
         set("smoke/excerpt", "pages/excerpt 500"),
+        set("test/excerpt", "[expect pages/excerpt 500 == 140, expect pages/excerpt 20 == 20]"),
       ],
     );
   let wt = change(app, wt, "launch: 20 posts per page", [set("config/postsPerPage", "20")]);
@@ -365,6 +382,11 @@ let world = (): t => {
         set("smoke/title", "config/site.title ++ \" / \" ++ (if config/site.perPage < 15 then \"short\" else \"long\")"),
         /* a type error, kept and marked: the rest of the tree still runs */
         set("lib/peek", "-- Counter.t is abstract: this is marked, not rejected\ndeps/kit/Counter.incr 3"),
+        /* p32: one test passes, one is undecided (it reaches lib/peek's
+           mark), one has a type error of its own (broken) */
+        set("test/tags", "[expect pages/tagCount [1, 2, 3] == 12,\n expect deps/kit/option/withDefault @Int 0 (`None {}) == 0]"),
+        set("test/views", "[expect lib/views == 2, expect deps/kit/Counter.get lib/peek == 4]"),
+        set("test/site", "expect config/site.title == 3"),
       ],
     );
   fetch_deps(app, reg, wt.head);

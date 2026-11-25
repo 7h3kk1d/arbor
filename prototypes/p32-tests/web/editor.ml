@@ -196,6 +196,44 @@ let status_view ~inject (m : Model.t) st p =
   | st -> div ("status " ^ status_class st) (List.map (String.split_lines (status_text st)) ~f:(fun l -> div "" [ text l ]))
 ;;
 
+(* p32: if the term is a test, its result and failing checks; and the tests
+   that use it (each opens on click) *)
+let test_lines ~inject (c : ctx) p =
+  let own =
+    match Testcache.test_at c.wh p with
+    | None -> []
+    | Some t ->
+      div
+        ("testline " ^ Testcache.outcome_cls t.result.outcome)
+        [ Testcache.glyph_span t.result.outcome; text (" test: " ^ Testres.show t.result) ]
+      :: List.filter_map t.checks ~f:(fun (k : Testing.check) ->
+        match k.ok, k.expected with
+        | Some true, _ -> None
+        | Some false, Some e ->
+          Some (div "testcheck t-fail" [ text (sprintf "✗ %s — got %s, expected %s" k.label k.actual e) ])
+        | Some false, None -> Some (div "testcheck t-fail" [ text ("✗ " ^ k.label ^ " — was false") ])
+        | None, _ ->
+          Some
+            (div "testcheck t-indeterminate" [ text ("? " ^ k.label ^ " — " ^ Option.value k.why ~default:"undecided") ]))
+  in
+  let by =
+    match Testcache.tested_by c.wh p with
+    | [] -> []
+    | ts ->
+      [ div
+          "testedby"
+          (span "dim" "⊙ tested by "
+           :: List.concat_map ts ~f:(fun (tp, o) ->
+             [ Vdom.Node.span
+                 ~attrs:[ cls ("act tby " ^ Testcache.outcome_cls o); Vdom.Attr.on_click (fun _ -> inject (Model.Focus (Some tp))) ]
+                 [ text (Model.path_key tp ^ " " ^ Testres.glyph o) ]
+             ; text " "
+             ]))
+      ]
+  in
+  if List.is_empty own && List.is_empty by then Vdom.Node.none else div "tests" (own @ by)
+;;
+
 (* p31: the names a term needs from outside its directory, each with what it
    reaches and where it is wired, and a box to wire it (a path from the root;
    empty unwires). A name found by looking down is not listed. *)
@@ -352,7 +390,8 @@ let conflict_view ~inject (m : Model.t) ~(c : ctx) ~editable ~wname p (cf : Stor
      ; levels
      ]
      @ body
-     @ [ status_view ~inject m (status_of c p) p ])
+     @ [ status_view ~inject m (status_of c p) p
+         ; test_lines ~inject c p ])
 ;;
 
 (* [at]: the working draft is edited; the head or a commit is history,
@@ -399,6 +438,7 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ?(history = tr
              ]
          ; Vdom.Node.pre ~attrs:[ cls "buffer readonly printed" ] [ text printed ]
          ; status_view ~inject m (status_of c p) p
+         ; test_lines ~inject c p
          ; card
          ]
      | Some (Working.Text s) ->
@@ -430,6 +470,7 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ?(history = tr
                ])
              []
          ; status_view ~inject m (status_of c p) p
+         ; test_lines ~inject c p
          ; (if current then wiring_view ~inject c p else Vdom.Node.none)
          ; (if history
             then Detail.name_card ~inject m p

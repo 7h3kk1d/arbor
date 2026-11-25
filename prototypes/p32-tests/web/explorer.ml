@@ -386,6 +386,13 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
                    | "indet" -> "○"
                    | _ -> "●")
               ]
+          ; (* p32: a test shows its result *)
+            (match Testcache.test_at c.wh p with
+             | Some t ->
+               Vdom.Node.span
+                 ~attrs:[ cls ("tglyph " ^ Testcache.outcome_cls t.result.outcome); Vdom.Attr.title ("test: " ^ Testres.show t.result) ]
+                 [ text (Testres.glyph t.result.outcome) ]
+             | None -> text "")
           ; name_view ~inject m p name "xname" ~on_click:(inject (Model.Focus (Some p)))
           ; row_actions p []
           ]
@@ -469,6 +476,14 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
         ([ mark
          ; span "fold" (if folded then "▸" else "▾")
          ; name_view ~inject m p (name ^ "/") "xname dname" ~on_click:(inject (Model.Fold_draft p))
+         ; (* p32: the tests below, rolled up *)
+           (let k = Testing.rollup (Testcache.results c.wh) p in
+            if Testing.total k = 0
+            then text ""
+            else
+              Vdom.Node.span
+                ~attrs:[ cls ("trollup" ^ if Testing.all_pass k then " t-pass" else " t-fail"); Vdom.Attr.title "the tests below" ]
+                [ text (Testing.show_counts k) ])
          ]
          @ (if graft
             then

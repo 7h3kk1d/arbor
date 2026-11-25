@@ -329,6 +329,7 @@ let body ~inject (m : Model.t) (p : Model.placement) =
       match v with
       | Model.Timeline -> Timeline.view ~inject:si local
       | Model.Tree -> Treeview.view ~inject:si local
+      | Model.Tests -> Tests_view.view ~inject:si local
       | Model.Graph -> Graph.view ~inject:si local
       | Model.Compare -> Compare.view ~inject:si local
       | Model.Registry ->

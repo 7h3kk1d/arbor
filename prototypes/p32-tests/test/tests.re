@@ -225,6 +225,29 @@ let test_rollup = () => {
   check_bool("…unless one is needed", false, Testing.gate(~need_one=true, []));
 };
 
+/* ---- the demo world's tests (what the UI opens on) ----------------------------------- */
+
+let test_demo = () => {
+  let w = Demo.world();
+  let st = w.app.st;
+  let root = w.app_wt.head;
+  let got = List.map((x: Testing.test) => (String.concat("/", x.path), Testres.outcome_name(x.result.outcome)), Testing.results(st, root));
+  let find = p => Option.value(List.assoc_opt(p, got), ~default="missing");
+  List.iter(((p, o)) => Printf.printf("  %s %s\n", p, o), got);
+  check_str("home page: broken again by the base upgrade and the launch", "fail", find("test/homePage"));
+  check_str("slug: broken by base 2.0.0", "fail", find("test/slug"));
+  check_str("excerpt", "pass", find("test/excerpt"));
+  check_str("tags", "pass", find("test/tags"));
+  check_str("views reaches a mark", "indeterminate", find("test/views"));
+  check_str("site has a type error", "broken", find("test/site"));
+  check_str("kit's own tests run in the app", "pass", find("deps/kit/listTests"));
+  let h = Testing.history(st, root, ["test", "slug"]);
+  check_str("slug broke at the base upgrade", "base 2.0.0: excerpts on the home page",
+    Option.fold(~none="-", ~some=(m: Testing.moment) => m.msg, Testing.broke_at(h)));
+  let h = Testing.history(st, root, ["test", "homePage"]);
+  List.iter((m: Testing.moment) => Printf.printf("  %s: %s\n", m.msg, Option.fold(~none="-", ~some=Testres.outcome_name, m.outcome)), h);
+};
+
 let suites = [
   (
     "p32 tests",
@@ -237,6 +260,7 @@ let suites = [
       Alcotest.test_case("results belong to the wired term", `Quick, test_wired),
       Alcotest.test_case("history and where it broke", `Quick, test_history),
       Alcotest.test_case("roll-ups and the gate", `Quick, test_rollup),
+      Alcotest.test_case("the demo world's tests", `Quick, test_demo),
     ],
   ),
 ];

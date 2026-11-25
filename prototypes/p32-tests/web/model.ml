@@ -43,6 +43,7 @@ type view =
   | Inspector
   | Context (* the settings of the container it sits in: tree, commit, level *)
   | Registry (* packages and versions: graft one, unlist one *)
+  | Tests (* p32: every test, its result and report *)
 [@@deriving sexp, equal]
 
 (* ---- contexts --------------------------------------------------------------
@@ -276,6 +277,7 @@ type action =
   | Against of string option (* compare the cursor with this commit; None = its parent *)
   | Step of int (* move the cursor: -1 older, +1 newer *)
   | Focus of string list option
+  | Pick_test of string list (* p32: show a test's report, without opening its term *)
   | Pick of string list * string (* focus a name and select an object *)
   | Select of string option
   | Hover of string option
@@ -309,6 +311,7 @@ let level_names = List.map levels ~f:(function
   | Store.L_typed -> "typed"
   | Store.L_code -> "code"
   | Store.L_value -> "value"
+  | Store.L_test -> "test"
   | l -> Store.level_name l)
 ;;
 
@@ -338,6 +341,7 @@ let level_cls_of_level = function
   | Store.L_typed -> "lv-typed"
   | Store.L_code -> "lv-code"
   | Store.L_value -> "lv-value"
+  | Store.L_test -> "lv-test"
   | _ -> "lv-other"
 ;;
 
@@ -1269,6 +1273,7 @@ let rec apply_action m a =
   | Against a -> { m with against = a; show_diff = true }
   | Step d -> { m with cursor = step m d }
   | Focus (Some p) -> open_term m p
+  | Pick_test p -> { m with focus = Some p }
   | Focus None -> m
   | Pick (p, h) -> { (open_term m p) with selected = Some h }
   | Select h -> { m with selected = h }

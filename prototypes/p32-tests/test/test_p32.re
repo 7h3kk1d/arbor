@@ -1169,7 +1169,8 @@ let test_demo_world = () => {
   check_strs("every teammate term evaluates", [], failing(d.mate.st, d.mate_wt.head));
   check_strs("so does every app commit", [],
     List.concat_map(((h, _, _)) => failing(st, h), commits(st, d.app_wt.head)));
-  check_int("fourteen changes on the first-parent line (one a merge)", 14, List.length(commits(st, d.app_wt.head)));
+  /* p32: one more, the change that catches the home page test up */
+  check_int("fifteen changes on the first-parent line (one a merge)", 15, List.length(commits(st, d.app_wt.head)));
   check_int("base: three releases (and latest)", 3,
     List.length(List.filter(((p, _, _)) => p == "base", Registry.listed(d.reg))) - 1);
   let label = (st, h) => Option.value(Registry.label(d.reg, ~st, h), ~default="?");
@@ -1206,7 +1207,9 @@ let test_upgrade_advice = () => {
   check_bool("upgraded as is, the app's use of list/sum is now wrong", true,
     String.starts_with(~prefix="error", num(st, up.head, "smoke/tags")));
   let advice = Refactor.upgrade_advice(st, up.draft, dep, k1, k2);
-  check_strs("only renames the app uses", ["list/sum -> list/total (reused)"], List.map(((r, _)) => show(r), advice));
+  /* p32: the app's test/tags uses option/withDefault too */
+  check_strs("only renames the app uses", ["list/sum -> list/total (reused)", "option/withDefault -> option/orElse"],
+    List.sort(compare, List.map(((r, _)) => show(r), advice)));
   let text = (wt: Working.t, path) =>
     switch (Working.item_at(wt.draft, split(path))) {
     | Some(Working.Text(s)) => s

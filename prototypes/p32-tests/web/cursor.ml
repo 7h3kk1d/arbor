@@ -39,7 +39,7 @@ let scrubber ~inject (m : Model.t) =
     | None -> (not working) && Option.equal String.equal (Option.map (List.last roots) ~f:fst) (Some id)
   in
   let level = Model.level_of_index m.level in
-  let pill ?(base = false) ?(on_shift = fun () -> Effect.Ignore) ~on ~label ~title ~changes act =
+  let pill ?(base = false) ?(on_shift = fun () -> Effect.Ignore) ?(tests = []) ~on ~label ~title ~changes act =
     Vdom.Node.span
       ~attrs:
         [ cls ("pill" ^ (if on then " on" else "") ^ if base then " base" else "")
@@ -47,8 +47,22 @@ let scrubber ~inject (m : Model.t) =
         ; Vdom.Attr.on_click (fun ev ->
             if Js_of_ocaml.Js.to_bool ev##.shiftKey then on_shift () else act)
         ]
-      (text label :: (if List.is_empty changes then [] else [ span "psum" " " ] @ summary changes))
+      ((text label :: (if List.is_empty changes then [] else [ span "psum" " " ] @ summary changes)) @ tests)
   in
+  (* p32: each commit's tests, rolled up: ✓ if every one passes *)
+  let tests_of id =
+    let k = Testcache.counts id in
+    if Testing.total k = 0
+    then []
+    else if Testing.all_pass k
+    then [ Vdom.Node.span ~attrs:[ cls "ptests t-pass"; Vdom.Attr.title ("tests: " ^ Testing.show_counts k) ] [ text " ✓" ] ]
+    else
+      [ Vdom.Node.span
+          ~attrs:[ cls "ptests t-fail"; Vdom.Attr.title ("tests: " ^ Testing.show_counts k) ]
+          [ text (sprintf " ✗%d" (k.fail + k.indeterminate + k.broken)) ]
+      ]
+  in
+
   let working_pill =
     if working
     then
@@ -80,6 +94,7 @@ let scrubber ~inject (m : Model.t) =
               ^ (if i = n - 1 && not working then "\nno changes: this is the working draft" else "")
               ^ "\n⇧-click: open a diff of this commit against the cursor")
            ~changes:(changes_of m level id)
+           ~tests:(tests_of id)
            (move_cursor ~inject (Model.Cursor (if i = n - 1 && not working then None else Some id)))))
   in
   div
