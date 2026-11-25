@@ -144,7 +144,7 @@ would escape `b` (p17's avoidance).
 - **Marks have no source spans.** The editor shows a term's type and its marks as text under the
   buffer; nothing underlines the subterm. Parse errors still fail the term (no recovery into
   holes).
-- The VM recurses on the OCaml stack (no tail calls), with a 200k-application fuel limit.
+- The VM makes tail calls in a loop (2026-11-25), but other calls still recurse on the OCaml stack; running out of fuel (10 million applications) raises rather than yielding an indeterminate value.
 - Browser: driven in headless Chrome over CDP — the level picker shows `typed` and `code`,
   a term's status shows its type and marks (`lib/peek`), editing a buffer into a type error
   marks it and back clears it, and both new levels render in the views. The merge-conflict hole
