@@ -131,7 +131,9 @@ let view = Translate.view;
    merging the same pair (in either order) make the same commit. */
 let merge_change = (st, o, t) => {
   let id = h => Option.value(Store.change_of(st, h), ~default=Hash.short(h));
-  "merge(" ++ String.concat(",", List.sort(String.compare, [id(o), id(t)])) ++ ")";
+  /* ours first, like the parents (p31): two parties merging each other's
+     work make two commits, and they must not share one change id */
+  "merge(" ++ id(o) ++ "," ++ id(t) ++ ")";
 };
 
 let rec entries =

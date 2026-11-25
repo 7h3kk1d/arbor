@@ -61,7 +61,9 @@ Running list. Resolved entries are struck through in place with a date.
 - **Merge convergence vs. history order.** Ordered parents (ours first) make cross merges
   diverge (two commits for one tree). Keeping the hash symmetric and recording "ours" outside it
   (the working tree knows its previous head) would keep both; is the parent order part of what a
-  merge *is*?
+  merge *is*? The change id follows the parents (decisions, 2026-11-24), so
+  the two commits are two changes, not one divergent change. Revisit when agents sync
+  pairwise: does history then grow with how often they talk rather than with the work?
 
 - **A conflict that agrees on its type.** Its users are unmarked, so only evaluation reports the
   conflict (finding 2 in the scope). Should the editor mark uses of a conflicted term anyway?

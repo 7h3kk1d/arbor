@@ -127,3 +127,18 @@ a term it uses) shows an `indet` status, with the reason, not `ok`.
 
 **Why.** Using p31, a smoke test depending on a broken caller, an unresolved conflict or an
 unparseable term showed green while its value was `?(…)`.
+
+---
+
+### 2026-11-24 — A merge's change id is ordered too (ours first)
+
+**Decision.** A merge commit's change id is `merge(ours,theirs)`, in parent order, no longer
+sorted.
+
+**Why.** With ordered parents, two parties who merge each other's work make two commits. A
+sorted id gave both the same change id: a divergent change in jj's terms, and `Change` finds a
+change's commit by id, so it could pick either. Ordering the id matches the parents.
+
+**Revisit if** many agents syncing pairwise multiply merge commits (see open-questions, "Merge
+convergence vs. history order"). The alternative then is a symmetric hash with "ours" recorded
+outside it, which keeps both convergence and readable history.

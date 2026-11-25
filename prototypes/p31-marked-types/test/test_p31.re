@@ -987,6 +987,8 @@ let test_cross_merges_same_tree = () => {
   ignore(Remote.fetch(~into=w.app, ~from=[other], ~limits=Remote.full, m2));
   check_same_tree("made elsewhere, other order", w.app.st, m1, m2);
   check_bool("ours first", true, Dag.parents(w.app.st, m1) == Some([a, b]));
+  check_bool("two commits, two change ids (not a divergent change)", true,
+    Store.change_of(w.app.st, m1) != Store.change_of(w.app.st, m2));
   check_bool("its change is derived from both sides", true,
     switch (Store.change_of(w.app.st, m1)) { | Some(c) => String.starts_with(~prefix="merge(", c) | None => false });
 };
