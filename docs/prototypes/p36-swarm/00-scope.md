@@ -237,6 +237,24 @@ The same six agents, testing phase 3's fixes:
   core change reaches them when the middle package moves, and the error names only the deep
   path. lanterns grafted core directly. The launcher declined to, calling it "a second copy".
 
+### Phase 5, ready (`runs/phase5.json`)
+
+Ten times the earlier phases, built for contention:
+- **orchard**, an original deckbuilder about tending an orchard through the seasons. Its
+  maintainer builds the rules and an app.
+- **30 cards** by four contributors in clones. Every card also joins one shared list,
+  `orchard/cards/all`, so concurrent proposals conflict when merged.
+- **Two balance passes** injected at once that set the same cards' costs differently (conflicts
+  that agree on type).
+- **A card's cost becomes a record** while proposals are in flight (conflicts that disagree on
+  type).
+- **ui and engine** get widgets and key bindings from a contributor.
+- **The launcher** embeds orchard, and a release train runs to the launcher.
+
+The size: 10 agents (6 maintainers, 4 contributors), 49 tasks plus 3 disruptions, about 100
+worker runs. At most 6 run at once, and the meta-analyzer writes a checkpoint every 25. A
+dry run with the scripted fake worker passed through every step it can take.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**
