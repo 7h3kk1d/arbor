@@ -236,7 +236,8 @@ let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool =>
   | (_, Ty.Unknown) => true
   | (Ty.Nat, Ty.Nat)
   | (Ty.Bool, Ty.Bool)
-  | (Ty.Text, Ty.Text) => true
+  | (Ty.Text, Ty.Text)
+  | (Ty.Test, Ty.Test) => true
   | (Ty.Arrow(a1, b1), Ty.Arrow(a2, b2)) => s(a2, a1) && s(b1, b2)
   | (Ty.List(a), Ty.List(b)) => s(a, b)
   | (Ty.Record(gf), Ty.Record(ef)) =>
@@ -392,7 +393,8 @@ let solve = (s: inf) => {
     | (_, Ty.Unknown | Ty.Bad(_) | Ty.Sig(_)) => true
     | (Ty.Nat, Ty.Nat)
     | (Ty.Bool, Ty.Bool)
-    | (Ty.Text, Ty.Text) => true
+    | (Ty.Text, Ty.Text)
+    | (Ty.Test, Ty.Test) => true
     | (Ty.Arrow(a1, b1), Ty.Arrow(a2, b2)) =>
       let x = unify(a1, a2, d);
       let y = unify(b1, b2, d);
@@ -638,6 +640,8 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     let (e', ty) = syn(ctx, e);
     (Mark(m, e'), ty);
   | Mark(_, e) => syn(ctx, e)
+  /* p32: a check wants a Bool (an `a == b` is one) and makes a Test */
+  | Expect(k, e) => (Expect(k, ana(ctx, e, Ty.Bool)), Ty.Test)
   }
 
 /* `let rec f = e in b` with no annotation: f is a meta inside e; if what

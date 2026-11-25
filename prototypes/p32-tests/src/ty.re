@@ -35,6 +35,7 @@ type t =
   | Nat /* the integers, written `Int` (p31; the name is from when they were naturals) */
   | Bool
   | Text
+  | Test /* p32: what `expect` makes; a test is a closed term of type Test or [Test] */
   | Unknown
   | Arrow(t, t)
   | List(t)
@@ -88,6 +89,7 @@ let rec map_vars = (f: (int, int) => t, depth: int, t: t): t => {
   | Nat
   | Bool
   | Text
+  | Test
   | Unknown
   | Path(_)
   | Meta(_)
@@ -121,6 +123,7 @@ let rec map_heads = (f: head => t, t: t): t => {
   | Nat
   | Bool
   | Text
+  | Test
   | Unknown
   | Var(_)
   | Meta(_)
@@ -302,6 +305,7 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
   | Nat => p(Tag(0))
   | Bool => p(Tag(1))
   | Text => p(Tag(2))
+  | Test => p(Tag(20))
   | Unknown => p(Tag(3))
   | Arrow(a, b) =>
     p(Tag(4));
@@ -407,6 +411,7 @@ and show_atom = (names, t) =>
   | Nat => "Int"
   | Bool => "Bool"
   | Text => "Text"
+  | Test => "Test"
   | Unknown => "?"
   | Var(i) =>
     switch (List.nth_opt(names, i)) {
@@ -548,6 +553,7 @@ let rec map_vm = (fv: (int, int) => t, fm: (int, int) => t, depth: int, t: t): t
   | Nat
   | Bool
   | Text
+  | Test
   | Unknown
   | Path(_)
   | Bad(_) => t

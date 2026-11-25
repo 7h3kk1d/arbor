@@ -15,6 +15,7 @@
  *           | if expr then expr else expr
  *           | case expr of { [|] arm (| arm)* }
  *           | open expr as M in expr
+ *           | expect expr                          p32: a check (expect a == b, or a Bool)
  *           | infix [:> ty]                          sealing
  *   arm   ::= `Tag x -> expr  |  [] -> expr  |  x :: xs -> expr
  *   infix ::= app (op app)*          precedence-climbing; :: ++ right-assoc
@@ -75,6 +76,7 @@ type tok =
   | TYPE
   | OPEN
   | AS
+  | EXPECT /* p32 */
   | FORALL
   | TRUE
   | FALSE
@@ -119,6 +121,7 @@ let describe =
   | SIG => "'sig'"
   | TYPE => "'type'"
   | OPEN => "'open'"
+  | EXPECT => "'expect'"
   | AS => "'as'"
   | FORALL => "'forall'"
   | TRUE => "'true'"
@@ -144,6 +147,7 @@ let keyword =
   | "sig" => Some(SIG)
   | "type" => Some(TYPE)
   | "open" => Some(OPEN)
+  | "expect" => Some(EXPECT)
   | "as" => Some(AS)
   | "forall" => Some(FORALL)
   | "true" => Some(TRUE)
@@ -571,6 +575,11 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
       let arms = sep_by(arm, BAR, RBRACE);
       let r = expect(RBRACE, "'|' or '}'");
       Node("case", [kw, N(s), kof, l] @ lead @ arms @ [r]);
+    /* p32: a check. `expect a == b` compares (and reports both sides);
+       `expect e` wants e to be true */
+    | EXPECT =>
+      let kw = P(take());
+      Node("expect", [kw, N(expr())]);
     | OPEN =>
       let kw = P(take());
       let e = expr();

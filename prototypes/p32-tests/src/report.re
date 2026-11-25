@@ -59,6 +59,8 @@ type t = {
   relies_on: list(string),
   open_names: list(string),
   names: list(name),
+  test: option(string), /* p32: if this term is a test, its result */
+  tested_by: list((string, string)) /* p32: the tests that use it: path, outcome */
 };
 
 /* ---- marks, located -------------------------------------------------------- */
@@ -78,7 +80,8 @@ let named_kids = (n: Named.t): list(Named.t) =>
   | Asc(b, _)
   | Seal(b, _)
   | Proj(b, _)
-  | Inj(_, b) => [b]
+  | Inj(_, b)
+  | Expect(_, b) => [b]
   | App(a, b)
   | Cons(a, b)
   | Let(_, a, b)
@@ -165,7 +168,14 @@ let names_of = (d: Working.draft, path: list(string), text: string): list(name) 
 
 /* the term at `path` of the working tree whose snapshot is `wh`, with its
    draft `d` (for names and wiring) */
-let term = (st: Store.t, d: Working.draft, wh: Hash.t, path: list(string)): t => {
+let term = (~coverage=?, st: Store.t, d: Working.draft, wh: Hash.t, path: list(string)): t => {
+  let coverage = switch (coverage) { | Some(c) => c | None => Testing.tested_by(st, wh) };
+  let tested_by =
+    List.map(
+      ((p, o)) => (Refactor.path_str(p), Testres.outcome_name(o)),
+      Option.value(List.assoc_opt(path, coverage), ~default=[]),
+    );
+  let test = Option.map((t: Testing.test) => Testres.show(t.result), Testing.at_path(st, wh, path));
   let at = level => Translate.term_at(st, Translate.at(st, level, wh), path);
   let failure_at = level =>
     switch (Option.bind(at(level), Store.get(st))) {
@@ -198,6 +208,8 @@ let term = (st: Store.t, d: Working.draft, wh: Hash.t, path: list(string)): t =>
     relies_on: [],
     open_names: [],
     names,
+    test,
+    tested_by,
   };
   let first_failure =
     List.fold_left(
@@ -274,8 +286,10 @@ let term = (st: Store.t, d: Working.draft, wh: Hash.t, path: list(string)): t =>
 };
 
 /* every authored term of the working tree */
-let tree = (st, d, wh): list(t) =>
-  List.map(((dir, k, _)) => term(st, d, wh, dir @ [k]), Refactor.terms(d));
+let tree = (st, d, wh): list(t) => {
+  let coverage = Testing.tested_by(st, wh);
+  List.map(((dir, k, _)) => term(~coverage, st, d, wh, dir @ [k]), Refactor.terms(d));
+};
 
 /* ---- JSON ---------------------------------------------------------------------- */
 
@@ -328,8 +342,20 @@ let to_json = (r: t): string =>
         r.names,
       ),
     ),
+    ("test", json_opt(r.test)),
+    (
+      "tested_by",
+      json_list(((p, o)) => json_obj([("test", json_string(p)), ("outcome", json_string(o))]), r.tested_by),
+    ),
     ("text", json_string(r.text)),
   ]);
+
+let glyph_of_name =
+  fun
+  | "pass" => "✓"
+  | "fail" => "✗"
+  | "indeterminate" => "?"
+  | _ => "⚠";
 
 /* one line per term, for people */
 let to_line = (r: t): string =>
@@ -358,4 +384,54 @@ let to_line = (r: t): string =>
          r.names,
        ),
      )
-  ++ (r.status == Failed ? Option.fold(~none="", ~some=f => "\n    ✗ " ++ f, r.failure) : "");
+  ++ (r.status == Failed ? Option.fold(~none="", ~some=f => "\n    ✗ " ++ f, r.failure) : "")
+  ++ Option.fold(~none="", ~some=t => "\n    ⊙ test: " ++ t, r.test)
+  ++ (
+    r.tested_by == []
+      ? ""
+      : "\n    ⊙ tested by "
+        ++ String.concat(", ", List.map(((p, o)) => p ++ " " ++ glyph_of_name(o), r.tested_by))
+  );
+
+/* ---- p32: test reports ------------------------------------------------------------ */
+
+let check_json = (c: Testing.check) =>
+  json_obj([
+    ("check", json_string(c.label)),
+    ("ok", switch (c.ok) { | Some(true) => "true" | Some(false) => "false" | None => "null" }),
+    ("actual", json_string(c.actual)),
+    ("expected", json_opt(c.expected)),
+    ("why", json_opt(c.why)),
+    ("in", json_opt(c.in_)),
+  ]);
+
+let test_json = (t: Testing.test) =>
+  json_obj([
+    ("path", json_string(Testing.path_str(t.path))),
+    ("outcome", json_string(Testres.outcome_name(t.result.outcome))),
+    ("note", json_opt(t.result.note)),
+    ("checks", json_list(check_json, t.checks)),
+  ]);
+
+let check_line = (c: Testing.check) =>
+  "    "
+  ++ (switch (c.ok) { | Some(true) => "✓" | Some(false) => "✗" | None => "?" })
+  ++ " "
+  ++ c.label
+  ++ Option.fold(~none="", ~some=p => "   (in " ++ p ++ ")", c.in_)
+  ++ (
+    switch (c.ok, c.expected) {
+    | (Some(false), Some(e)) => "\n        got " ++ c.actual ++ ", expected " ++ e
+    | (Some(false), None) => "\n        was false"
+    | (None, _) => "\n        undecided: " ++ Option.value(c.why, ~default="?")
+    | _ => ""
+    }
+  );
+
+let test_line = (t: Testing.test) =>
+  Testres.glyph(t.result.outcome)
+  ++ " "
+  ++ Testing.path_str(t.path)
+  ++ "  "
+  ++ Testres.show(t.result)
+  ++ String.concat("", List.map(c => "\n" ++ check_line(c), t.checks));

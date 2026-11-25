@@ -1341,7 +1341,7 @@ let test_shallow = () => {
 
 let () =
   Alcotest.run(
-    "p31",
+    "p32",
     [
       (
         "p26, nested",
@@ -1435,5 +1435,6 @@ let () =
         ],
       ),
     ]
-    @ Lang.suites,
+    @ Lang.suites
+    @ Tests.suites,
   );

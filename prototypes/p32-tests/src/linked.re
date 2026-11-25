@@ -54,6 +54,7 @@ type t =
   | Open(t, t) /* body binds the module (a term var) and one open level */
   | Hole(hole)
   | Mark(mark, t)
+  | Expect(int, t) /* p32: the k-th check of its term; the body is a Bool */
 and member =
   | MType(string, Ty.t)
   | MVal(string, t) /* binds the value for the members after it */
@@ -329,6 +330,10 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
     tag(26);
     put_mark(p, m);
     put(p, e);
+  | Expect(k, e) =>
+    tag(27);
+    p(Nat(k));
+    put(p, e);
   };
 };
 
@@ -354,6 +359,7 @@ let kids = (t: t): list(t) =>
   | Seal(b, _)
   | Proj(b, _)
   | Inj(_, b)
+  | Expect(_, b)
   | Mark(_, b) => [b]
   | App(a, b)
   | Cons(a, b)
@@ -479,6 +485,7 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
   | Proj(b, l) => Proj(f(b), l)
   | Inj(l, b) => Inj(l, f(b))
   | Mark(m, b) => Mark(m, f(b))
+  | Expect(k, b) => Expect(k, f(b))
   | App(a, b) => App(f(a), f(b))
   | Cons(a, b) => Cons(f(a), f(b))
   | Let(a, b) => Let(f(a), f(b))
@@ -600,6 +607,7 @@ let rec show = (t: t): string =>
     ++ " }"
   | ListCase(s, n, c) => "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | :: -> " ++ show(c) ++ " }"
   | Open(e, b) => "open " ++ show(e) ++ " in " ++ show(b)
+  | Expect(_, e) => "expect " ++ show(e)
   | Seal(e, a) => show_app(e) ++ " :> " ++ Ty.show(a)
   | App(_)
   | TApp(_)

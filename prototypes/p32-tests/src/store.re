@@ -20,6 +20,7 @@ type level =
   | L_typed /* p31: the marked checker's output, a type for every term */
   | L_code /* p31: closure-converted code for the VM */
   | L_value
+  | L_test /* p32: each test's result (a namespace of tests only) */
   | L_context;
 
 let level_tag =
@@ -31,6 +32,7 @@ let level_tag =
   | L_typed => 15
   | L_code => 16
   | L_value => 6
+  | L_test => 17
   | L_context => 7
   | L_stree => 9
   | L_resolved => 13
@@ -48,6 +50,7 @@ let level_name =
   | L_code => "code"
   | L_linked => "linked"
   | L_value => "value"
+  | L_test => "test"
   | L_context => "context";
 
 /* A conflict in jj's form: an alternating sum, adds − removes, with one
@@ -109,6 +112,7 @@ type obj =
   | Typed(Linked.t, Ty.t) /* the term with its marks, and its type */
   | Code(Code.t)
   | Value(Value.t)
+  | Result(Testres.t) /* p32: a test's result */
   | Context(Context.t)
   | Ns(level, Namespace.t) /* a namespace whose terms live at `level` */
   | Causal(level, Causal.t) /* a history of such namespaces */
@@ -130,6 +134,7 @@ let level_of =
   | Typed(_) => L_typed
   | Code(_) => L_code
   | Value(_) => L_value
+  | Result(_) => L_test
   | Context(_) => L_context
   | Ns(l, _)
   | Causal(l, _) => l
@@ -181,6 +186,9 @@ let hash_obj = (o: obj): Hash.t =>
     | Value(v) =>
       p(Tag(6));
       Value.put(p, v);
+    | Result(r) =>
+      p(Tag(17));
+      Testres.put(p, r);
     | Context(c) =>
       p(Tag(7));
       Context.put(p, c);
@@ -224,6 +232,7 @@ let show_obj =
   | Typed(l, ty) => Linked.show(l) ++ " : " ++ Ty.show(ty)
   | Code(c) => Code.show(c)
   | Value(v) => Value.show(v)
+  | Result(r) => Testres.show(r)
   | Context(c) => Context.show(c)
   | Ns(_, ns) => Namespace.show(ns)
   | Causal(_, c) => Causal.show(c)

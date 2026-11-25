@@ -276,6 +276,7 @@ let link_ty = (st, ctx, env: list(tbind), tenv: list(tyname), a: Named.ty): Ty.t
       | (None, "Int") => Ty.Nat
       | (None, "Bool") => Ty.Bool
       | (None, "Text") => Ty.Text
+      | (None, "Test") => Ty.Test /* p32 */
       | (None, _) => Ty.Bad(x)
       };
     | Named.TPath(m, l) =>
@@ -403,6 +404,7 @@ let link_named = (st, ctx, n: Named.t): Linked.t => {
     | Named.Seal(e, a) => Linked.Seal(go'(e), ty(a))
     | Named.Open(e, m, b) => Linked.Open(go'(e), go([BOpen(m), ...env], tenv, b))
     | Named.Hole => Linked.Hole(Linked.HEmpty)
+    | Named.Expect(k, e) => Linked.Expect(k, go'(e))
     };
   };
   go([], [], n);
@@ -525,6 +527,39 @@ let rec exec = (st: Store.t, ch: Hash.t): step =>
       };
     | Some(Store.Failure(_)) => ch
     | _ => fail(st, Store.L_value, "run: input is not code")
+    }
+  );
+
+/* p32: is a term of this type a test? `Test` or `[Test]`. */
+let is_test_type = (ty: Ty.t): bool =>
+  switch (Ty.strip_inferred(ty)) {
+  | Ty.Test
+  | Ty.List(Ty.Test) => true
+  | _ => false
+  };
+
+/* p32: typed -> test result. A function of the typed hash alone (its type,
+   its marks, and the value of its code), so memoised like every arrow: a
+   test reruns only when it or something it uses changed. */
+let test = (st: Store.t, th: Hash.t): step =>
+  run(st, ~proc="test/" ++ string_of_int(fuel_limit^), ~input=th, () =>
+    switch (Store.get(st, th)) {
+    | Some(Store.Typed(m, _)) =>
+      let marked =
+        switch (Linked.marks(m)) {
+        | [k, ..._] => Some(Linked.show_mark(k))
+        | [] => None
+        };
+      let v = exec(st, compile(st, th).output).output;
+      let value =
+        switch (Store.get(st, v)) {
+        | Some(Store.Value(v)) => Ok(v)
+        | Some(Store.Failure(_, m)) => Error(m)
+        | _ => Error("no value")
+        };
+      Store.put(st, Store.Result(Testres.make(~marked, value)));
+    | Some(Store.Failure(_)) => th
+    | _ => fail(st, Store.L_test, "test: input is not a typed term")
     }
   );
 

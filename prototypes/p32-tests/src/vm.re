@@ -44,6 +44,26 @@ let prim = (o: Prim.t, a: Value.t, b: Value.t): Value.t =>
     Indet("(" ++ Prim.symbol(o) ++ ") applied to " ++ Value.show(a) ++ " and " ++ Value.show(b))
   };
 
+/* p32: the two checks */
+let expect_eq = (code, site, a, b): Value.t => {
+  let (ok, why) =
+    switch (Value.equal(a, b)) {
+    | Ok(x) => (Some(x), None)
+    | Error(w) => (None, Some(w))
+    };
+  Value.Check({code, site, ok, actual: a, expected: Some(b), why});
+};
+
+let expect_bool = (code, site, v): Value.t => {
+  let (ok, why) =
+    switch (v) {
+    | Value.Bool(b) => (Some(b), None)
+    | Value.Indet(w) => (None, Some(w))
+    | v => (None, Some("expected a Bool, got " ++ Value.show(v)))
+    };
+  Value.Check({code, site, ok, actual: v, expected: None, why});
+};
+
 /* p31: tail calls. A block runs to its result stack (`Done`), or, when it
    ends in a call in tail position (nothing after it but dropping locals),
    hands that call back (`Call`) so `apply` makes it in a loop instead of
@@ -154,6 +174,8 @@ let rec exec = (cx: ctx, fr: frame, ~tail=false, locals: list(Value.t), stack: l
       | v => continue_(locals, [Value.Indet("case on " ++ Value.show(v)), ...stack])
       }
     | (Code.Hole(why), _) => continue_(locals, [Value.Indet(why), ...stack])
+    | (Code.ExpectEq(k), [b, a, ...stack]) => continue_(locals, [expect_eq(fr.code, k, a, b), ...stack])
+    | (Code.ExpectBool(k), [v, ...stack]) => continue_(locals, [expect_bool(fr.code, k, v), ...stack])
     | (i, _) => failwith("vm: stack underflow at " ++ Code.show_instr(i))
     };
   }

@@ -145,6 +145,12 @@ let rec ev = (cx: ctx, env: list(w), t: Linked.t): w =>
     WRecord(dedup(fields));
   | Linked.Hole(h) => indet(Linked.show_hole(h))
   | Linked.Mark(m, _) => indet(Linked.show_mark(m))
+  /* p32: checks, as the VM makes them (no code object here: code is "") */
+  | Linked.Expect(k, Linked.App(Linked.App(eq, a), b)) when Code.erased_head(eq) == Linked.Prim(Prim.Eq) =>
+    let av = observe(ev(cx, env, a));
+    let bv = observe(ev(cx, env, b));
+    W(Vm.expect_eq("", k, av, bv))
+  | Linked.Expect(k, e) => W(Vm.expect_bool("", k, observe(ev(cx, env, e))))
   }
 
 and apply = (cx, f, x) =>

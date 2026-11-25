@@ -19,11 +19,24 @@ type t =
   | Inj(string, t)
   | Closure(closure)
   | Indet(string)
+  | Check(check) /* p32: what `expect` made */
 and closure = {
   code: Hash.t,
   fn: int,
   env: array(t),
   self: bool,
+}
+/* p32: one check. `code` is the code object of the term the `expect` is
+   written in and `site` its number there, so a report can quote it; `ok`
+   is None when the check could not be decided (a side is indeterminate, or
+   a Bool check got something else), with `why`. */
+and check = {
+  code: Hash.t,
+  site: int,
+  ok: option(bool),
+  actual: t,
+  expected: option(t),
+  why: option(string),
 };
 
 let rec put = (p: Hash.token => unit, v: t): unit =>
@@ -65,6 +78,19 @@ let rec put = (p: Hash.token => unit, v: t): unit =>
   | Indet(why) =>
     p(Tag(7));
     p(Text(why));
+  | Check({code, site, ok, actual, expected, why}) =>
+    p(Tag(8));
+    p(Hashed(code));
+    p(Nat(site));
+    p(Tag(switch (ok) { | None => 0 | Some(false) => 1 | Some(true) => 2 }));
+    put(p, actual);
+    switch (expected) {
+    | None => p(Tag(0))
+    | Some(e) =>
+      p(Tag(1));
+      put(p, e);
+    };
+    p(Text(Option.value(why, ~default="")));
   };
 
 let rec show = (v: t): string =>
@@ -78,6 +104,14 @@ let rec show = (v: t): string =>
   | Inj(l, v) => "`" ++ l ++ " " ++ show_atom(v)
   | Closure(_) => "<fn>"
   | Indet(why) => "?(" ++ why ++ ")"
+  | Check(c) => show_check(c)
+  }
+and show_check = c =>
+  switch (c.ok, c.expected) {
+  | (Some(true), _) => "✓"
+  | (Some(false), Some(e)) => "✗ " ++ show(c.actual) ++ " ≠ " ++ show(e)
+  | (Some(false), None) => "✗ false"
+  | (None, _) => "?(" ++ Option.value(c.why, ~default="undecided") ++ ")"
   }
 and show_atom = v =>
   switch (v) {
@@ -110,6 +144,15 @@ let rec equal = (a: t, b: t): result(bool, string) =>
   | (_, Indet(w)) => Error(w)
   | (Closure(_), _)
   | (_, Closure(_)) => Error("(==) on functions")
+  | (Check(x), Check(y)) =>
+    x.site != y.site || x.ok != y.ok
+      ? Ok(false)
+      : switch (equal(x.actual, y.actual), x.expected, y.expected) {
+        | (Ok(true), None, None) => Ok(true)
+        | (Ok(true), Some(a), Some(b)) => equal(a, b)
+        | (Ok(true), _, _) => Ok(false)
+        | (other, _, _) => other
+        }
   | (Nat(x), Nat(y)) => Ok(x == y)
   | (Bool(x), Bool(y)) => Ok(x == y)
   | (Text(x), Text(y)) => Ok(x == y)

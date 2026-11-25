@@ -103,6 +103,26 @@ let typed = {name: "type", out: Store.L_typed, terms: pointwise(step(Pipeline.ty
 let code = {name: "compile", out: Store.L_code, terms: pointwise(step(Pipeline.compile))};
 let value = {name: "run", out: Store.L_value, terms: pointwise(step(Pipeline.exec))};
 
+/* p32: the test level keeps only the tests (terms whose type is Test or
+   [Test]), each mapped to its result; directories stay, so the test tree
+   has the shape of the code tree. A term that failed before typing is not
+   a test here: whether it was meant as one is not known (the status of
+   every term still reports it). */
+let is_test = (st, th) =>
+  switch (Store.get(st, th)) {
+  | Some(Store.Typed(_, ty)) => Pipeline.is_test_type(ty)
+  | _ => false
+  };
+let test = {
+  name: "test",
+  out: Store.L_test,
+  terms: (st, ns, _kids) =>
+    List.filter_map(
+      ((n, h)) => is_test(st, h) ? Some((n, Pipeline.test(st, h).output)) : None,
+      Namespace.terms(ns),
+    ),
+};
+
 /* The namespace a child slot stands for: a tree is itself; a causal is its
    head, or nothing yet. */
 let view = (st: Store.t, h: Hash.t): option(Namespace.t) =>
@@ -540,6 +560,7 @@ let rec at = (st: Store.t, level: level, h: Hash.t): Hash.t =>
   | Store.L_typed => obj_map(st, typed, at(st, Store.L_wired, h))
   | Store.L_code => obj_map(st, code, at(st, Store.L_typed, h))
   | Store.L_value => obj_map(st, value, at(st, Store.L_code, h))
+  | Store.L_test => obj_map(st, test, at(st, Store.L_typed, h))
   | _ => h
   };
 
@@ -555,6 +576,7 @@ let levels = [
   Store.L_typed,
   Store.L_code,
   Store.L_value,
+  Store.L_test,
 ];
 
 /* the level each level is translated from */
@@ -569,6 +591,7 @@ let derived_from =
   | Store.L_typed => Some(Store.L_wired)
   | Store.L_code => Some(Store.L_typed)
   | Store.L_value => Some(Store.L_code)
+  | Store.L_test => Some(Store.L_value) /* computed from typed: it needs the marks too */
   | _ => None;
 
 /* no level is off the main line any more (p29's absolute was) */

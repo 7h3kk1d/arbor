@@ -137,8 +137,30 @@ let () =
     } else {
       List.iter(r => print_endline(Report.to_line(r)), reports);
     };
-    exit(List.for_all((r: Report.t) => r.status == Report.Complete, reports) ? 0 : 1);
+    /* p32: the gate is every term complete and every test passing */
+    let tests = Testing.results(st, root);
+    if (!json) {
+      print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+    };
+    exit(List.for_all((r: Report.t) => r.status == Report.Complete, reports) && Testing.gate(tests) ? 0 : 1);
+  /* p32: every test with its checks; exit 0 when they all pass */
+  | ["test", dir, ...rest] =>
+    let json = List.mem("--json", rest);
+    Option.iter(n => Pipeline.fuel_limit := int_of_string(n), flag("--fuel", rest));
+    let only = List.map(String.split_on_char('/'), drop_flags(rest));
+    let (st, _, root) = build(read_dir(dir));
+    let tests =
+      List.filter((t: Testing.test) => only == [] || List.exists(p => Testing.is_prefix(p, t.path), only), Testing.results(st, root));
+    if (json) {
+      print_endline("[" ++ String.concat(",\n ", List.map(Report.test_json, tests)) ++ "]");
+    } else {
+      List.iter(t => print_endline(Report.test_line(t)), tests);
+      print_endline(string_of_int(List.length(tests)) ++ " tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+    };
+    exit(Testing.gate(tests) ? 0 : 1);
   | _ =>
-    prerr_endline("usage: p32 status DIR [--json] [--fuel N] [PATH ...]\n       p32 rename DIR FROM TO");
+    prerr_endline(
+      "usage: p32 status DIR [--json] [--fuel N] [PATH ...]\n       p32 test DIR [--json] [--fuel N] [PATH ...]\n       p32 rename DIR FROM TO",
+    );
     exit(2);
   };

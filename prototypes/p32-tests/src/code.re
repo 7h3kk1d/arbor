@@ -46,7 +46,11 @@ type instr =
   | Field(string)
   | Inj(string)
   | Case(list((string, list(instr)))) /* each block has the payload as local 0 */
-  | Hole(string);
+  | Hole(string)
+  /* p32: a check, numbered as in its term: pop two values and compare them,
+     or pop one Bool */
+  | ExpectEq(int)
+  | ExpectBool(int);
 
 type t = {
   fns: list(list(instr)),
@@ -164,6 +168,10 @@ let compile = (~global: Hash.t => Hash.t, t: Linked.t): t => {
         ),
       )
     | Linked.App(Linked.App(Linked.Prim(o), a), b) => go(f, a) @ go(f, b) @ [Prim(o)]
+    /* p32: `expect a == b` keeps both sides for the report */
+    | Linked.Expect(k, Linked.App(Linked.App(eq, a), b)) when erased_head(eq) == Linked.Prim(Prim.Eq) =>
+      go(f, a) @ go(f, b) @ [ExpectEq(k)]
+    | Linked.Expect(k, e) => go(f, e) @ [ExpectBool(k)]
     | Linked.App(g, a) => go(f, g) @ go(f, a) @ [Apply]
     | Linked.Lam(_, b) =>
       let (fn, caps) = closure(f, b);
@@ -323,6 +331,12 @@ and put_instr = (p, i) => {
   | Hole(why) =>
     tag(20);
     p(Text(why));
+  | ExpectEq(k) =>
+    tag(21);
+    p(Nat(k));
+  | ExpectBool(k) =>
+    tag(22);
+    p(Nat(k));
   };
 };
 
@@ -378,6 +392,8 @@ and show_instr =
   | Field(l) => "field " ++ l
   | Inj(l) => "inj `" ++ l
   | Hole(why) => "hole (" ++ why ++ ")"
+  | ExpectEq(k) => "expect== #" ++ string_of_int(k)
+  | ExpectBool(k) => "expect #" ++ string_of_int(k)
   | If(_)
   | ListCase(_)
   | Case(_) => "…";

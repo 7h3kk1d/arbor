@@ -60,6 +60,9 @@ type t =
   | Seal(t, ty)
   | Open(t, string, t)
   | Hole
+  /* p32: a check. `expect a == b` is Expect(k, (==) a b), `expect e` is
+     Expect(k, e); k numbers the term's checks in source order */
+  | Expect(int, t)
 and member =
   | MType(string, ty)
   | MVal(string, t);
@@ -270,8 +273,35 @@ let rec of_stree = (t: Stree.t): t =>
     )
   | Stree.Node("seal", [e, a]) => Seal(of_stree(e), ty_of(a))
   | Stree.Node("open", [e, m, b]) => Open(of_stree(e), atom(m), of_stree(b))
+  | Stree.Node("expect", [k, e]) => Expect(int_of_string(atom(k)), of_stree(e))
   | _ => raise(Desugar("cannot desugar " ++ Stree.show(t)))
   };
+
+/* p32: number the checks in source order, on the syntax tree (whose
+   preorder is the CST's, so a check's number finds its `expect` in the
+   text). Desugaring may reorder (a list case's arms), so this runs first. */
+let number_expects = (t: Stree.t): Stree.t => {
+  let n = ref(0);
+  let rec go = (t: Stree.t): Stree.t =>
+    switch (t) {
+    | Stree.Atom(_) => t
+    | Stree.Node("expect", [e]) =>
+      let k = n^;
+      incr(n);
+      Stree.Node("expect", [Stree.Atom(string_of_int(k)), go(e)]);
+    | Stree.Node(kind, kids) => Stree.Node(kind, seq(kids))
+    }
+  and seq = l =>
+    switch (l) {
+    | [] => []
+    | [x, ...r] =>
+      let x = go(x);
+      [x, ...seq(r)];
+    };
+  go(t);
+};
+
+let of_stree = t => of_stree(number_expects(t));
 
 /* ---- free names --------------------------------------------------------- */
 
@@ -341,7 +371,8 @@ let fold_free = (f: (string, 'a) => 'a, init: 'a, t: t): 'a => {
       go([x, ...bound], b);
     | Record(fs) => List.iter(((_, e)) => go(bound, e), fs)
     | Proj(e, _)
-    | Inj(_, e) => go(bound, e)
+    | Inj(_, e)
+    | Expect(_, e) => go(bound, e)
     | Case(s, arms) =>
       go(bound, s);
       List.iter(((_, x, b)) => go([x, ...bound], b), arms);
@@ -426,6 +457,7 @@ let rename_free = (f: string => string, t: t): t => {
     | Record(fs) => Record(List.map(((l, e)) => (l, go(bound, e)), fs))
     | Proj(e, l) => Proj(go(bound, e), l)
     | Inj(l, e) => Inj(l, go(bound, e))
+    | Expect(k, e) => Expect(k, go(bound, e))
     | Case(s, arms) =>
       Case(go(bound, s), List.map(((l, x, b)) => (l, x, go([x, ...bound], b)), arms))
     | ListCase(s, n, (x, xs, c)) =>
@@ -637,6 +669,10 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
     txt(m);
     put(p, b);
   | Hole => tag(23)
+  | Expect(k, e) =>
+    tag(24);
+    p(Nat(k));
+    put(p, e);
   };
 };
 
@@ -698,6 +734,7 @@ let rec show = (t: t): string =>
   | ListCase(s, n, (x, xs, c)) =>
     "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | " ++ x ++ " :: " ++ xs ++ " -> " ++ show(c) ++ " }"
   | Open(e, m, b) => "open " ++ show(e) ++ " as " ++ m ++ " in " ++ show(b)
+  | Expect(_, e) => "expect " ++ show(e)
   | Seal(e, a) => show_app(e) ++ " :> " ++ show_ty(a)
   | App(_)
   | TApp(_)
