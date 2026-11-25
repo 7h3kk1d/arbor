@@ -245,13 +245,30 @@ let rec of_stree = (t: Stree.t): t =>
   | Stree.Node("proj", [e, l]) => Proj(of_stree(e), atom(l))
   | Stree.Node("case", [s, ...arms]) =>
     let s = of_stree(s);
+    let tagged =
+      List.exists(
+        fun
+        | Stree.Node("arm_tag" | "arm_ctor", _) => true
+        | _ => false,
+        arms,
+      )
+      || arms != []
+      && List.for_all(
+           fun
+           | Stree.Node("arm_any", _) => true
+           | _ => false,
+           arms,
+         );
     switch (arms) {
-    | [Stree.Node("arm_tag" | "arm_ctor", _), ..._] =>
+    | _ when tagged =>
       Case(
         s,
         List.map(
           fun
           | Stree.Node("arm_tag", [t, x, body]) => (tag(t), atom(x), of_stree(body))
+          /* p36: the default arm, label "_", binds the whole scrutinee under
+             a name that cannot be written */
+          | Stree.Node("arm_any", [body]) => ("_", "%_", of_stree(body))
           /* p33: `Node l x r -> b` is the tag arm `Node p -> let l = p._0
              in …`; the payload's name cannot be written, so nothing
              captures it. A qualifier (`Tree.Node`) is dropped: the

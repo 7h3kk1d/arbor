@@ -397,9 +397,24 @@ let finish = (acc, result) => {
 };
 
 /* Merge two causals (two roots, or two versions of one package). */
-let merge = (~upstream=?, st: Store.t, a: Hash.t, b: Hash.t): report => {
+let merge = (~upstream=?, ~msg=?, st: Store.t, a: Hash.t, b: Hash.t): report => {
   let acc = {conflicts: [], ffs: [], notes: [], upstream};
   let r = a == b ? a : slots(st, acc, ~mode=Merge, ~path="", None, a, b);
+  /* p36: a merge with a message is always a merge commit carrying it, even
+     where it would fast-forward (git's --no-ff -m), so the reason for taking
+     the other side is in the history (phase 2: a maintainer could not say
+     why it merged a proposal that fast-forwarded) */
+  let r =
+    switch (msg, Store.get_causal(st, r)) {
+    | (Some(m), Some(Causal.Commit({value, parents, _})))
+        when !Hash.equal(r, a) && (Hash.equal(r, b) || parents == [a, b]) =>
+      acc.ffs = List.filter(p => p != "", acc.ffs);
+      Store.put(
+        st,
+        Store.Causal(Store.L_text, Causal.Commit({value, msg: m, change: merge_change(st, a, b), parents: [a, b]})),
+      );
+    | _ => r
+    };
   finish(acc, r);
 };
 

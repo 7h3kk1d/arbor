@@ -202,6 +202,41 @@ let test_phase1_language = () => {
     Option.fold(~none="-", ~some=(x: Testing.test) => Testres.outcome_name(x.result.outcome), Testing.at_path(st, wt.head, ["check"])));
 };
 
+/* p36, before phase 3: a catch-all arm; a merge with a message */
+let test_phase2_fixes = () => {
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let t = s => Working.Text(s);
+  let wt =
+    Working.commit(st, {...w, draft: [
+      ("Shape", t("type Shape = Circle Int | Square Int | Dot")),
+      ("area", t("\\s: Shape. case s of { Circle r -> 3 * r * r | _ -> 0 }")),
+      ("same", t("\\s: Shape. case s of { Square n -> Shape.Square (n + 1) | _ -> s }")),
+      ("check", t("[expect area (Shape.Circle 2) == 12,\n expect area Shape.Dot == 0,\n expect same Shape.Dot == Shape.Dot,\n expect same (Shape.Square 1) == Shape.Square 2]")),
+    ]}, "");
+  let marks = p =>
+    switch (Option.bind(Translate.term_at(st, Translate.at(st, Store.L_typed, wt.head), [p]), Store.get(st))) {
+    | Some(Store.Typed(m, _)) => List.length(Linked.marks(m))
+    | _ => -1
+    };
+  check_int("a case with _ is exhaustive", 0, marks("area"));
+  check_int("_ binds the whole value, at the scrutinee's type", 0, marks("same"));
+  check_str("_ takes every tag no arm names", "pass",
+    Option.fold(~none="-", ~some=(x: Testing.test) => Testres.outcome_name(x.result.outcome), Testing.at_path(st, wt.head, ["check"])));
+  let a = wt.head;
+  let b = Working.commit(st, {...wt, base: a, draft: wt.draft @ [("more", t("1"))]}, "more").head;
+  check_str("without a message, a merge fast-forwards", b, Merge.merge(st, a, b).result);
+  let r = Merge.merge(~msg="take more", st, a, b).result;
+  check_bool(
+    "with one, it is a merge commit carrying it",
+    true,
+    switch (Store.get_causal(st, r)) {
+    | Some(Causal.Commit({msg, parents, _})) => msg == "take more" && parents == [a, b]
+    | _ => false
+    },
+  );
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -213,6 +248,7 @@ let suites = [
       Alcotest.test_case("polymorphic branches are instantiated before joining", `Quick, test_branches),
       Alcotest.test_case("aliases, negative literals, #show", `Quick, test_phase1_language),
       Alcotest.test_case("a conflict as a file with its sides; text resolves it", `Quick, test_conflict_files),
+      Alcotest.test_case("a catch-all arm; a merge with a message", `Quick, test_phase2_fixes),
     ],
   ),
 ];

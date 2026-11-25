@@ -118,3 +118,30 @@ the board, merges and conflicts), and the brief and reference spell out the shel
 `p36` command per call; no `&&`, pipes, loops, `cd`, heredocs or redirects), which cost every
 phase 1 session a turn.
 
+---
+
+### 2026-11-25 — After phase 2 — agreed (the user: "do all your suggestions"); details made alone
+
+- **A catch-all arm**, `_ -> e`, in a variant `case`. It is a tag arm labelled `_` that binds
+  the whole scrutinee, at the scrutinee's type, under a name that cannot be written, and makes
+  the case exhaustive. It has no rows: `_` against a tag literal's one-tag type still marks the
+  other arms' tags. It is not allowed in a list case.
+- **Free text from a file.** `describe`, `board comment`, `board done` and `friction` take
+  `-F FILE`. The brief and reference say to single-quote free text.
+- **`board done ID --no-change WHY`** closes a task that needed nothing. Closing a proposal or
+  its `M-` task reminds you of the other.
+- **A merge with a message is always a merge commit** carrying it, even where it would
+  fast-forward (git's `--no-ff -m`). Without one, the merge fast-forwards as before, and says how
+  to record a reason.
+- **`merge` and `rebase` first print what each side did since they parted**, and name the terms
+  one side added that the other side's work never saw. This is a hint about the proposal's
+  intent ("every widget"), not a check.
+- **`p36 dependents [PATH]`** lists the checkouts beside this one that graft it, at which
+  release, and which of their terms use PATH. It follows grafts of grafts. A commit is this
+  party's if it is a release, in its history, or carries one of its change ids (an amended or
+  moved release). `release` lists the dependents.
+
+**Why.** The phase 2 meta-analyzer's suggestions, and the friction behind them: three sessions
+lost to unquoted text, D3's comment route, a fast-forward that could not be described, a clean
+merge that missed a widget, and D1 with no way to ask who uses the dict.
+

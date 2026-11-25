@@ -113,16 +113,19 @@ let rec ev = (cx: ctx, env: list(w), t: Linked.t): w =>
     }
   | Linked.Inj(l, e) => WInj(l, ev(cx, env, e))
   | Linked.Case(s, arms) =>
-    switch (ev(cx, env, s)) {
+    let sv = ev(cx, env, s);
+    switch (sv) {
     | WInj(l, x) =>
-      switch (List.assoc_opt(l, arms)) {
-      | Some(b) => ev(cx, [x, ...env], b)
-      | None => indet("no arm for `" ++ l)
+      switch (List.assoc_opt(l, arms), List.assoc_opt("_", arms)) {
+      | (Some(b), _) => ev(cx, [x, ...env], b)
+      | (None, Some(b)) => ev(cx, [sv, ...env], b)
+      | (None, None) => indet("no arm for `" ++ l)
       }
     | W(Value.Inj(l, v)) =>
-      switch (List.assoc_opt(l, arms)) {
-      | Some(b) => ev(cx, [W(v), ...env], b)
-      | None => indet("no arm for `" ++ l)
+      switch (List.assoc_opt(l, arms), List.assoc_opt("_", arms)) {
+      | (Some(b), _) => ev(cx, [W(v), ...env], b)
+      | (None, Some(b)) => ev(cx, [sv, ...env], b)
+      | (None, None) => indet("no arm for `" ++ l)
       }
     | W(Value.Indet(w)) => indet(w)
     | v => indet("case on " ++ Value.show(observe(v)))

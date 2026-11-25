@@ -171,9 +171,9 @@ let rebase_onto = (~upstream=?, p: Remote.party, wt: Working.t, ~onto: Hash.t): 
 
 /* Close the change, then merge `other` in. The merge commit is a change of
    its own (unless it is a fast-forward); the next edit starts on it. */
-let merge_into = (~upstream=?, p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Merge.report) => {
+let merge_into = (~upstream=?, ~msg=?, p: Remote.party, wt: Working.t, other: Hash.t): (Working.t, Merge.report) => {
   let wt = Hash.equal(wt.head, wt.base) ? wt : new_change(p, wt);
-  let m = Merge.merge(~upstream?, p.st, wt.head, other);
+  let m = Merge.merge(~upstream?, ~msg?, p.st, wt.head, other);
   if (!Hash.equal(m.result, wt.head) && !Hash.equal(m.result, other)) {
     Option.iter(
       change => Oplog.append(p.log, Oplog.New({change, head: m.result, commits: []})),

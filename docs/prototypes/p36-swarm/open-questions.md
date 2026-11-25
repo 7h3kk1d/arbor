@@ -24,3 +24,15 @@ Running list. Resolved entries are struck through in place with a date.
   cannot hold two terms whose names differ only in case (found writing a test: the second
   overwrote the first, and the term then referred to itself). Encode case in file names, or
   refuse such names?
+- **Stale pins nobody sees.** `p36 dependents` on phase 2's parties: ui, both ui clones and
+  lanterns (through the engine) are on core's phase 1 `v1`. That commit is no longer in core's
+  history, because v1 was moved and the change amended. Nothing told them. Should a release
+  notify its dependents (the orchestrator could add a task), or should `status` say a
+  dependency has newer releases?
+- **Intent, not only conflicts.** Phase 2's "every widget gets a tooltip" merged cleanly and
+  missed the slider added meanwhile. `merge` now names such terms. A proposal could state its
+  scope ("every term of type `… -> Node msg` under ui/"), and the merge could check it.
+- **Opaque types for data structures.** core's Dict is a transparent alias, so nothing keeps
+  users from building an unsorted one (D1's friction). p17's sealing and modules exist on
+  another line; does the swarm need them?
+

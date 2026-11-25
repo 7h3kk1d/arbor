@@ -23,7 +23,10 @@ phased runs are ready to start (see "Running a phase").
   - `rename` accepts a destination path;
   - every event carries the command's exit code;
   - a conflicted term is written as `name.conflict` with its sides, and writing `name.p36`
-    resolves it (before phase 2).
+    resolves it (before phase 2);
+  - after phase 2: `_ ->` arms; `-F FILE` for free text; `board done --no-change`; a merge
+    with a message is always a merge commit; `merge`/`rebase` print what each side did and
+    the terms one side's work never saw; `p36 dependents [PATH]`, also listed by `release`.
 - **The orchestrator** (`scripts/swarm.py CONFIG RUN_DIR`):
   - **Setup:** a registry party holding the host's declarations, a checkout per agent, and the
     board.
@@ -139,6 +142,10 @@ contributor checks every use of button (D3).
 - **D1 reached nobody.** The engine is still on core v2, and nothing can say who depends on
   the dict.
 
+All of these were fixed after the run, except Vec (a config choice: E4 did not wait for C4).
+Asked afterwards, `p36 dependents` also found that ui and lanterns (through the engine) are on
+core's phase 1 `v1`, a commit that is no longer in core's history.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**
@@ -203,5 +210,5 @@ open ../../docs/prototypes/p36-swarm/runs/phase1/observatory.html
 ## Build
 
 From `prototypes/p36-swarm`: `eval $(opam env --switch=. --set-switch) && dune build && dune
-runtest` (108 alcotest/qcheck cases); the orchestrator needs `claude` on the path and
+runtest` (109 alcotest/qcheck cases); the orchestrator needs `claude` on the path and
 Python 3.

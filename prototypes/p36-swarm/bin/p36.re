@@ -226,6 +226,17 @@ let rec drop_flags = args =>
 
 let path = s => String.split_on_char('/', s);
 
+/* p36: free text (a description, evidence, a comment): the words, or a file
+   with -F (phase 2: unquoted evidence with ; or ( was refused by the shell
+   check, three times) */
+let text_of = (root, words) =>
+  switch (words) {
+  | ["-F", f, ..._] =>
+    let f = Filename.is_relative(f) ? Filename.concat(root, f) : f;
+    Sys.file_exists(f) ? String.trim(Disk.read_file(f)) : fail("no file " ++ f ++ " (-F reads the text from a file you wrote)");
+  | ws => String.concat(" ", ws)
+  };
+
 let status = (c: co, rest) => {
   let json = List.mem("--json", rest);
   let only = drop_flags(rest);
@@ -445,20 +456,145 @@ let diff = (c: co) => {
   0;
 };
 
+/* p36: what each side did since they parted, printed by merge and rebase
+   (phase 2: a clean merge of "every widget gets a tooltip" missed a widget
+   the other side added meanwhile; only reading the result found it) */
+let sides = (c: co, ~ours, ~theirs, ~src) =>
+  switch (Dag.merge_base(c.p.st, ours, theirs)) {
+  | None => ()
+  | Some(base) =>
+    let did = h =>
+      List.filter_map(
+        fun
+        | Translate.Added(p, _) => Some(("+", p))
+        | Translate.Removed(p, _) => Some(("-", p))
+        | Translate.Changed(p, _, _) => Some(("~", p))
+        | Translate.Regrafted(p, _, _) => Some(("⇢", p))
+        | Translate.History_only(_) => None,
+        Translate.diff_between(c.p.st, Store.L_text, base, h),
+      );
+    let (here, there) = (did(ours), did(theirs));
+    let show = xs => xs == [] ? "nothing" : String.concat("  ", List.map(((k, p)) => k ++ p, xs));
+    print_endline("since the two sides parted (" ++ Hash.short(base) ++ "):");
+    print_endline("  here:     " ++ show(here));
+    print_endline("  " ++ src ++ ": " ++ show(there));
+    let unseen = (xs, ys) => List.filter_map(((k, p)) => k == "+" && !List.exists(((_, q)) => q == p, ys) ? Some(p) : None, xs);
+    switch (unseen(here, there), there) {
+    | ([], _) | (_, []) => ()
+    | (ps, _) =>
+      print_endline(
+        "  " ++ src ++ "'s work never saw " ++ String.concat(", ", ps)
+        ++ " (added here meanwhile): if its change was meant for every term of a kind, check these too",
+      )
+    };
+    switch (unseen(there, here), here) {
+    | ([], _) | (_, []) => ()
+    | (ps, _) =>
+      print_endline(
+        "  your work never saw " ++ String.concat(", ", ps) ++ " (added in " ++ src
+        ++ "): if your change was meant for every term of a kind, check these too",
+      )
+    };
+  };
+
+/* p36: who depends on this checkout. Every checkout beside it that grafts
+   one of its commits, at which release, and which of its terms use `sub`
+   (phase 2: core changed its Dict and had no way to ask who uses it) */
+let dependents = (c: co, sub: list(string)): list(string) => {
+  let rels = List.map(r => (String.trim(Disk.read_file(Filename.concat(Filename.concat(Disk.arbor(c.root), "releases"), r))), r), releases(c.root));
+  let version = h =>
+    /* every name this commit was released under, versions first */
+    switch (List.filter_map(((h', r)) => h' == h ? Some(r) : None, rels)) {
+    | [_, ..._] as rs =>
+      let (vs, others) = List.partition(r => String.length(r) > 1 && r.[0] == 'v', rs);
+      Some(String.concat(" = ", vs @ others));
+    | [] =>
+      if (Store.get(c.p.st, h) != None && (Hash.equal(h, c.wt.head) || Dag.is_ancestor(c.p.st, h, c.wt.head) == Dag.Yes)) {
+        Some(Hash.short(h) ++ " (not a release)");
+      } else {
+        /* a commit this party made that is no longer in its history (an
+           amended change, a moved release) */
+        switch (Store.change_of(c.p.st, h)) {
+        | Some(ch) when String.starts_with(~prefix=c.wt.name ++ "-", ch) =>
+          Some(Hash.short(h) ++ " (an old version of change " ++ ch ++ ", no longer in " ++ c.wt.name ++ "'s history)")
+        | _ => None
+        };
+      }
+    };
+  let rec grafts = (~at=[], d: Working.draft) =>
+    List.concat_map(
+      ((n, it)) =>
+        switch (it) {
+        | Working.Sealed(Namespace.Graft(h)) => [(at @ [n], h, false)]
+        | Working.Dir({graft: true, from: Some(h), _}) => [(at @ [n], h, true)]
+        | Working.Dir(sub) => grafts(~at=at @ [n], sub.items)
+        | _ => []
+        },
+      d,
+    );
+  let parent = Filename.dirname(c.root);
+  List.concat_map(
+    f => {
+      let dir = Filename.concat(parent, f);
+      switch (Sys.is_directory(dir) && dir != c.root ? Disk.load_state(dir) : None) {
+      | None => []
+      | Some(s) =>
+        let (st, _) = Disk.load_store(dir);
+        let d = Working.draft_of(~base=Some(s.head), st, s.head);
+        /* grafts of grafts too: a dependency's own dependencies, which the
+           checkout can use through it (deps/engine/deps/core/…) */
+        let rec all_grafts = (~depth, ~at, d) =>
+          List.concat_map(
+            ((p, h, opened)) =>
+              [
+                (at @ p, h, opened),
+                ...version(h) == None && depth < 4
+                     ? all_grafts(~depth=depth + 1, ~at=at @ p, Working.draft_of(~base=Some(h), st, h)) : [],
+              ],
+            grafts(d),
+          );
+        List.concat_map(
+          ((at, h, opened)) =>
+            switch (version(h)) {
+            | None => []
+            | Some(v) =>
+              let mount = String.concat("/", at);
+              let uses = List.sort_uniq(compare, List.map(((dt, k, y, _, _)) => String.concat("/", dt @ [k]) ++ " (" ++ y ++ ")", Refactor.uses(d, at @ sub)));
+              [
+                s.name ++ ": " ++ mount ++ " at " ++ v ++ (opened ? ", opened (it may patch it)" : "")
+                ++ (
+                  sub == [] ? "" :
+                  uses == []
+                    ? "\n    uses nothing under " ++ String.concat("/", sub)
+                    : "\n    uses " ++ String.concat("/", sub) ++ " in: " ++ String.concat(", ", uses)
+                ),
+              ];
+            },
+          all_grafts(~depth=0, ~at=[], d),
+        );
+      };
+    },
+    List.sort(compare, Array.to_list(Sys.readdir(parent))),
+  );
+};
+
 let usage = {|usage: p36 [-C DIR] COMMAND
   status [--json] [PATH…]      each term's status and the tests; a result line
   test [--json] [PATH…]        each test and its checks
   run APP [SCRIPT] [--views]   an app's models on a script, and its view
   log | diff | head            changes so far; what this change did; the head's hash
-  describe MESSAGE | new | undo
+  describe MESSAGE | new | undo   (MESSAGE: quoted, or -F FILE, here and for the board)
   rm PATH                      remove a term or a directory (files cannot be deleted otherwise)
   rename FROM TO               rename a term or directory, rewriting its callers
-  fetch SRC | merge SRC | rebase SRC
+  fetch SRC | rebase SRC
+  merge SRC [MESSAGE]          merge another checkout's head in (with a message: always a merge commit)
   graft PATH SRC[@RELEASE]     depend on another checkout (at a release)
   open PATH                    unfold a dependency, to patch it
   release [VERSION | --next]   tag the head as v1, v2, … for others to graft (never overwritten)
   graft                        list the checkouts beside this one, and their releases
+  dependents [PATH]            the checkouts that graft this one, at which release, and which of their terms use PATH
   board [show|claim|comment|propose|done] …   the task board
+  board done ID [--no-change] EVIDENCE        finish a task (--no-change: nothing needed doing)
   friction TEXT                report something arbor made harder|};
 
 /* ---- main ----------------------------------------------------------------------------------- */
@@ -519,15 +655,16 @@ let () = {
         print_endline(c.wt.head);
         0;
       | ("describe", words) =>
+        let msg = text_of(c.root, words);
         /* p36: say so when a description is replaced (phase 1: a session that
            never ran p36 new had its change's description overwritten) */
-        if (c.wt.msg != "" && c.wt.msg != String.concat(" ", words)) {
+        if (c.wt.msg != "" && c.wt.msg != msg) {
           print_endline(
             "note: this replaces the current change's description (\"" ++ c.wt.msg
             ++ "\"). If this is different work, run p36 new first, then describe it.",
           );
         };
-        c.wt = Change.describe(c.p, c.wt, String.concat(" ", words));
+        c.wt = Change.describe(c.p, c.wt, msg);
         print_endline("described " ++ Option.value(c.wt.change, ~default="(no change yet: describe after an edit)"));
         0;
       | ("new", _) =>
@@ -542,16 +679,25 @@ let () = {
         let (head, f) = fetch(c, src);
         print_endline(Printf.sprintf("fetched %d object(s); %s's head is %s", List.length(f.copied), src, Hash.short(head)));
         0;
-      | ("merge", [src, ..._]) =>
+      | ("merge", [src, ...words]) =>
         let (head, _) = fetch(c, src);
-        let (wt, m) = Change.merge_into(c.p, c.wt, head);
+        let msg = words == [] ? None : Some(text_of(c.root, words));
+        sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
+        let had = c.wt.head;
+        let (wt, m) = Change.merge_into(~msg?, c.p, c.wt, head);
         c.wt = Change.autowire(c.p, wt);
         List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
         extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts))];
         print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
+        if (Hash.equal(had, head) || Dag.is_ancestor(c.p.st, head, had) == Dag.Yes) {
+          print_endline("(nothing to merge: this checkout already has " ++ src ++ "'s head)");
+        } else if (msg == None && Hash.equal(c.wt.head, head)) {
+          print_endline("(a fast-forward: to record why, merge with a message, p36 merge " ++ src ++ " 'MESSAGE')");
+        };
         m.conflicts == [] ? 0 : 1;
       | ("rebase", [src, ..._]) =>
         let (head, _) = fetch(c, src);
+        sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
         let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);
         c.wt = wt;
         List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), r.conflicts);
@@ -610,7 +756,8 @@ let () = {
           1;
         }
       | ("board", ["comment", id, ...words]) =>
-        Board.comment(board(), ~party=c.wt.name, id, String.concat(" ", words));
+        Board.comment(board(), ~party=c.wt.name, id, text_of(c.root, words));
+        print_endline("commented on " ++ id);
         0;
       | ("board", ["propose", id]) =>
         Board.propose(board(), id, ~checkout=c.root, ~head=c.wt.head);
@@ -643,12 +790,27 @@ let () = {
             ++ id ++ " …) and leave it unfinished.",
           );
         };
-        Board.finish(board(), id, String.concat(" ", words));
-        extra := [("done", js(id))];
-        print_endline("done " ++ id);
+        /* p36: --no-change closes a task that needed nothing (phase 2: D3's
+           "comment that nothing changed" had no way to finish, and its retry
+           proposed an empty change) */
+        let no_change = List.mem("--no-change", rest);
+        let evidence = text_of(c.root, words);
+        Board.finish(board(), id, no_change ? "no change needed: " ++ evidence : evidence);
+        extra := [("done", js(id)), ...no_change ? [("no_change", "true")] : []];
+        print_endline("done " ++ id ++ (no_change ? " (no change needed)" : ""));
+        /* a proposal and the task to merge it are closed together (phase 2:
+           two merge tasks were left open after their proposals were done) */
+        let pair =
+          String.length(id) > 2 && String.sub(id, 0, 2) == "M-"
+            ? String.sub(id, 2, String.length(id) - 2) : "M-" ++ id;
+        switch (Board.load(board(), pair)) {
+        | Some(t) when Board.state(t) != "done" && (Board.mine(t, c.wt.name) || Board.state(t) == "proposed") =>
+          print_endline("note: " ++ pair ++ " is still open; close it too: p36 board done " ++ pair ++ " …")
+        | _ => ()
+        };
         0;
       | ("friction", words) =>
-        Board.friction(board(), ~party=c.wt.name, String.concat(" ", words));
+        Board.friction(board(), ~party=c.wt.name, text_of(c.root, words));
         print_endline("thanks: recorded");
         0;
       /* p36: a release is a version, never overwritten (phase 1: names like
@@ -678,8 +840,26 @@ let () = {
             ++ (is_v(version) ? "" : "  (note: versions are usually v1, v2, …; this is not the package's name)")
             ++ "\nothers graft it with: p36 graft deps/" ++ c.wt.name ++ " " ++ c.root ++ "@" ++ version,
           );
+          /* p36: who this release is news for */
+          switch (dependents(c, [])) {
+          | [] => print_endline("no checkout beside this one depends on " ++ c.wt.name ++ " yet")
+          | ds =>
+            print_endline("depending on " ++ c.wt.name ++ " now (p36 dependents PATH: which of their terms use PATH):");
+            List.iter(d => print_endline("  " ++ d), ds);
+          };
           0;
         };
+      | ("dependents", args) =>
+        let sub =
+          switch (args) {
+          | [p, ..._] => List.filter(x => x != "", path(p))
+          | [] => []
+          };
+        switch (dependents(c, sub)) {
+        | [] => print_endline("no checkout beside this one grafts " ++ c.wt.name)
+        | ds => List.iter(print_endline, ds)
+        };
+        0;
       | ("graft", []) =>
         print_endline("checkouts beside this one:\n  " ++ String.concat("\n  ", siblings(c.root)));
         0;

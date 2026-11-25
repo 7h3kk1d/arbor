@@ -1040,6 +1040,7 @@ and case = (ctx, s, arms, want) => {
   let arm = ((l, b)) => {
     let (payload, known) =
       switch (tags) {
+      | _ when l == "_" => (st, true)
       | Some(tags) =>
         switch (List.assoc_opt(l, tags)) {
         | Some(a) => (a, true)
@@ -1065,6 +1066,7 @@ and case = (ctx, s, arms, want) => {
     | (None, None) => (Mark(MBranches(tys), t'), Ty.Unknown)
     };
   switch (tags) {
+  | Some(_) when List.mem_assoc("_", arms) => (t', ty)
   | Some(tags) =>
     switch (List.filter(((l, _)) => !List.mem_assoc(l, arms), tags)) {
     | [] => (t', ty)

@@ -17,7 +17,7 @@
  *           | open expr as M in expr
  *           | expect expr                          p32: a check (expect a == b, or a Bool)
  *           | infix [:> ty]                          sealing
- *   arm   ::= `Tag x -> expr  |  [] -> expr  |  x :: xs -> expr
+ *   arm   ::= `Tag x -> expr  |  [] -> expr  |  x :: xs -> expr  |  _ -> expr
  *   infix ::= app (op app)*          precedence-climbing; :: ++ right-assoc
  *   app   ::= post (post | @tyatom)*
  *   post  ::= atom (.l)*             projection: no space on either side of '.'
@@ -626,6 +626,11 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
       let arm = () => {
         let pat =
           switch (peek(), peek_at(1)) {
+          /* p36: `_ -> e`, every tag no other arm names (phase 2: a test
+             wanting one attribute wrote an arm for each of nine) */
+          | (IDENT("_"), _) =>
+            let u = P(take());
+            ("arm_any", [u]);
           | (TAG(_), _) =>
             let t = C(take());
             let x = ident("a name for the payload");

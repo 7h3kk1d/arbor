@@ -40,7 +40,8 @@ code substrate. Your checkout is the current directory; README.md explains its f
 language and the p36 command: read it first. Use only the files in this directory and the
 p36 command. The shell runs only p36, one command per call: no &&, ;, pipes, loops, cd,
 heredocs or redirects (they are refused and cost you a turn). Create and edit files with
-your file tools.
+your file tools. Put free text (descriptions, evidence, comments) in single quotes, or
+write it to a file and pass -F FILE: an unquoted ; or ( is refused.
 
 How this differs from git: nothing you do can overwrite anyone else's work, and nobody can
 overwrite yours. Every edit is part of your current change (p36 status takes it in); use
@@ -50,8 +51,11 @@ Dependencies are other agents' checkouts, grafted at a release: p36 graft deps/N
 Do not copy another package's code into yours: depend on it.
 
 The board: p36 board shows your tasks and open ones; p36 board show ID, claim ID, comment ID
-TEXT, done ID EVIDENCE. Work only on a task you have claimed. If your task changes a package
-you do not maintain, finish with p36 board propose ID instead of done. You maintain: {pkg}.
+TEXT, done ID EVIDENCE (done ID --no-change WHY when nothing needed doing). Work only on a
+task you have claimed. If your task changes a package you do not maintain, finish with
+p36 board propose ID instead of done. You maintain: {pkg}. Merging a proposal: p36 merge
+PATH 'WHY', read what it says each side did, then close both the proposal and its M- task.
+Before changing what others use, p36 dependents PATH says who uses it.
 When you finish a release-worthy state of your package, run p36 release (it numbers v1, v2, …;
 a release is never moved). p36 graft with no arguments lists the checkouts beside yours.
 A merge or rebase may leave NAME.conflict files: resolve each by writing NAME.p36 (README.md,
@@ -234,9 +238,10 @@ class Run:
             by = (self.board / tid / "claim" / "by").read_text().strip() if (self.board / tid / "claim" / "by").exists() else "someone"
             self.add_task({"id": mid, "role": owner["name"], "title": f"merge {tid} into {pkg}",
                            "body": (f"{by} proposed {tid} ({title}) from their clone of {pkg}: {checkout} (head {head[:8]}). "
-                                    f"Merge it: p36 merge {checkout}. Make p36 status report done (fix what the merge "
-                                    f"breaks; if you reject it, say why with p36 board comment {tid} …). Release "
-                                    f"(p36 release), then p36 board done {tid} merged as vN, and p36 board done {mid}.")})
+                                    f"Merge it: p36 merge {checkout} '{tid}: WHY'. Read what the merge says each side did, "
+                                    f"and check the proposal still does what {tid} asks. Make p36 status report done (fix what "
+                                    f"the merge breaks; if you reject it, say why with p36 board comment {tid} '…'). Release "
+                                    f"(p36 release), then p36 board done {tid} 'merged as vN', and p36 board done {mid} '…'.")})
             self.log(event="merge-task", task=mid, proposed=tid, package=pkg)
 
     # ---- workers ----------------------------------------------------------------

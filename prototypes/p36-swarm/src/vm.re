@@ -325,9 +325,10 @@ let machine = (cx: ctx, fr: frame, locals: list(Value.t), is: list(Code.instr)):
         stack := s;
         switch (sv) {
         | Value.Inj(l, v) =>
-          switch (List.assoc_opt(l, arms)) {
-          | Some(b) => block([v], b, rest)
-          | None =>
+          switch (List.assoc_opt(l, arms), List.assoc_opt("_", arms)) {
+          | (Some(b), _) => block([v], b, rest)
+          | (None, Some(b)) => block([sv], b, rest)
+          | (None, None) =>
             push(Value.Indet("no arm for `" ++ l));
             next();
           }

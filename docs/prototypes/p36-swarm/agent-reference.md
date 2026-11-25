@@ -16,6 +16,9 @@ and you cannot overwrite theirs.
 - Create and edit files with your file tools (they make directories as needed). The shell runs
   only `p36`, one command per call: no `&&`, `;`, pipes, loops, `cd`, heredocs or redirects
   (they are refused, and the turn is lost).
+- **Quote free text** (a description, evidence, a comment) in single quotes:
+  `p36 board done C4 'merged (clean); v3'`. Unquoted `;` or `(` is refused as shell syntax.
+  Or write the text to a file and pass `-F FILE`.
 
 ## Names
 
@@ -58,6 +61,7 @@ path: `core/Maybe.Just 3`. Match with the constructors' bare names:
 
 ```
 \m: Maybe Int. case m of { Nothing -> 0 | Just x -> x }
+\n: Node msg. case n of { Txt s -> s | _ -> "" }     _ takes every constructor no arm names
 ```
 
 A **type alias** names a type without making a new one: `core/Dict.p36` holding
@@ -162,16 +166,26 @@ Use a dependency's terms by path, `deps/core/core/maybe/orElse`. When a new rele
 removes something you use, your term shows the old name as *open*; `p36 status deps/core` shows
 what is there now.
 
-**The board.** `p36 board` lists tasks; `p36 board show ID`, `claim ID`, `comment ID TEXT`,
-`done ID EVIDENCE`. If you work in a clone of a package you do not maintain, finish with
-`p36 board propose ID`: the maintainer gets a task to merge your clone.
+Before changing something others use, ask who: `p36 dependents core/dict` lists the checkouts
+that graft yours, at which release, and which of their terms use `core/dict`. `p36 release` lists
+them too.
+
+**The board.** `p36 board` lists tasks; `p36 board show ID`, `claim ID`, `comment ID 'TEXT'`,
+`done ID 'EVIDENCE'`. If nothing needed doing, `p36 board done ID --no-change 'WHY'`. If you work
+in a clone of a package you do not maintain, finish with `p36 board propose ID`: the maintainer
+gets a task to merge your clone (`M-ID`); close both when merged.
 
 **Merges and conflicts.**
 
 ```
-p36 merge PATH      merge another checkout's head into yours (a maintainer merging a proposal)
-p36 rebase PATH     move your work onto another checkout's head (a contributor catching up)
+p36 merge PATH 'WHY'   merge another checkout's head into yours (a maintainer merging a proposal)
+p36 rebase PATH        move your work onto another checkout's head (a contributor catching up)
 ```
+
+- Give a merge its reason: with a message it is always a merge commit carrying it.
+- Both first print what each side did since they parted. **Read it**: a change meant for every
+  term of a kind ("every widget …") does not reach a term the other side added meanwhile, and
+  the merge says which terms those are. A clean merge is not the same as the change being done.
 
 - Both say `conflict: NAME` for each term the two sides changed differently, and exit 1.
 - A conflicted term becomes `NAME.conflict`: each side's text, and what it was before.
