@@ -1,0 +1,6 @@
+name ui
+base 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+head a9d9a898f737a5b4555b64bb2b4392109438765ba0067081cc61f748dc4d6afe9f9120110c494aaaa448caad7090278071ed294b78e4b2b8fbfb3789951e0b9e
+change ui-1
+opened deps/host
+msg U2: ui/list (items rendered with a function, as ul/li) and ui/tabs (labels, selected index, pick message); play/app tabbed list using both, with scripted-run test and widget rendering tests

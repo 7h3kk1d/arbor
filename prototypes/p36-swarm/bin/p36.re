@@ -41,9 +41,35 @@ type co = {
   mutable wt: Working.t,
 };
 
-let fail = m => {
-  prerr_endline(m);
-  exit(2);
+/* p36: inside a command, a failure is raised so its event is still logged
+   (phase 1: failed grafts left no trace in events.jsonl) */
+exception Failed(string);
+let in_command = ref(false);
+let fail = m =>
+  if (in_command^) {
+    raise(Failed(m));
+  } else {
+    prerr_endline(m);
+    exit(2);
+  };
+
+/* the releases a checkout has made */
+let releases = dir => {
+  let d = Filename.concat(Disk.arbor(dir), "releases");
+  Sys.file_exists(d) ? List.sort(compare, Array.to_list(Sys.readdir(d))) : [];
+};
+
+/* the checkouts beside this one, with their releases */
+let siblings = root => {
+  let parent = Filename.dirname(root);
+  List.filter_map(
+    f => {
+      let d = Filename.concat(parent, f);
+      Sys.is_directory(d) && Disk.load_state(d) != None
+        ? Some(d ++ "  releases: " ++ (releases(d) == [] ? "none" : String.concat(" ", releases(d)))) : None;
+    },
+    List.sort(compare, Array.to_list(Sys.readdir(parent))),
+  );
 };
 
 let open_co = (root): co => {
@@ -147,7 +173,8 @@ let other = (src: string): (Remote.party, Hash.t) => {
     | None => (src, None)
     };
   switch (Disk.load_state(dir)) {
-  | None => fail(dir ++ " is not a checkout")
+  | None =>
+    fail(dir ++ " is not a checkout. Checkouts beside this one:\n  " ++ String.concat("\n  ", siblings(Sys.getcwd())))
   | Some(s) =>
     let (st, _) = Disk.load_store(dir);
     let head =
@@ -155,7 +182,9 @@ let other = (src: string): (Remote.party, Hash.t) => {
       | None => s.head
       | Some(r) =>
         let f = Filename.concat(Filename.concat(Disk.arbor(dir), "releases"), r);
-        Sys.file_exists(f) ? String.trim(Disk.read_file(f)) : fail(dir ++ " has no release " ++ r);
+        Sys.file_exists(f)
+          ? String.trim(Disk.read_file(f))
+          : fail(dir ++ " has no release " ++ r ++ "; its releases: " ++ (releases(dir) == [] ? "none yet" : String.concat(" ", releases(dir))));
       };
     ({name: s.name, st, log: Oplog.create(s.name)}, head);
   };
@@ -292,9 +321,29 @@ let test = (c: co, rest) => {
   } else {
     List.iter(t => print_endline(Report.test_line(t)), tests);
     print_endline(string_of_int(List.length(tests)) ++ " tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
-    print_endline(Testing.gate(tests) ? "result: every test passes (exit 0)" : "result: not every test passes (exit 1)");
   };
-  Testing.gate(tests) ? 0 : 1;
+  /* p36: a term in a test/ directory that does not build is not a test at
+     all (no type), so it would vanish: report it (phase 1) */
+  let unbuilt =
+    List.filter_map(
+      ((dir, k, _)) => {
+        let p = dir @ [k];
+        if (List.mem("test", dir) && !List.exists((t: Testing.test) => t.path == p, tests)) {
+          let r = Report.term(c.p.st, c.wt.draft, c.wt.head, p);
+          r.status == Report.Failed ? Some((String.concat("/", p), Option.value(r.failure, ~default="?"))) : None;
+        } else {
+          None;
+        };
+      },
+      Refactor.terms(c.wt.draft),
+    );
+  if (!json) {
+    List.iter(((p, why)) => print_endline("⚠ " ++ p ++ "  does not build, so it is not a test: " ++ why), unbuilt);
+    print_endline(
+      Testing.gate(tests) && unbuilt == [] ? "result: every test passes (exit 0)" : "result: not every test passes (exit 1)",
+    );
+  };
+  Testing.gate(tests) && unbuilt == [] ? 0 : 1;
 };
 
 let run_app = (c: co, rest) => {
@@ -388,7 +437,8 @@ let usage = {|usage: p36 [-C DIR] COMMAND
   fetch SRC | merge SRC | rebase SRC
   graft PATH SRC[@RELEASE]     depend on another checkout (at a release)
   open PATH                    unfold a dependency, to patch it
-  release NAME                 tag the head for others to graft
+  release [VERSION | --next]   tag the head as v1, v2, … for others to graft (never overwritten)
+  graft                        list the checkouts beside this one, and their releases
   board [show|claim|comment|propose|done] …   the task board
   friction TEXT                report something arbor made harder|};
 
@@ -437,7 +487,9 @@ let () = {
     let c = open_co(root);
     let before = c.wt.head;
     let snapped = snapshot(c);
+    in_command := true;
     let code =
+      try(
       switch (cmd, drop_flags(rest)) {
       | ("status", _) => status(c, rest)
       | ("test", _) => test(c, rest)
@@ -547,10 +599,37 @@ let () = {
         Board.friction(board(), ~party=c.wt.name, String.concat(" ", words));
         print_endline("thanks: recorded");
         0;
-      | ("release", [name]) =>
-        Disk.write_file(Filename.concat(Filename.concat(Disk.arbor(c.root), "releases"), name), c.wt.head);
-        extra := [("released", js(name))];
-        print_endline("released " ++ name ++ " = " ++ Hash.short(c.wt.head));
+      /* p36: a release is a version, never overwritten (phase 1: names like
+         "engine" were used and silently moved) */
+      | ("release", args) =>
+        let force = List.mem("--force", rest);
+        let mine = releases(c.root);
+        let is_v = n => String.length(n) > 1 && n.[0] == 'v' && String.for_all(ch => ch >= '0' && ch <= '9', String.sub(n, 1, String.length(n) - 1));
+        let next = () => {
+          let k = List.fold_left((m, n) => is_v(n) ? max(m, int_of_string(String.sub(n, 1, String.length(n) - 1))) : m, 0, mine);
+          "v" ++ string_of_int(k + 1);
+        };
+        let version =
+          switch (args, List.mem("--next", rest)) {
+          | (_, true)
+          | ([], _) => next()
+          | ([v, ..._], _) => v
+          };
+        if (List.mem(version, mine) && !force) {
+          print_endline("release " ++ version ++ " exists (releases: " ++ String.concat(" ", mine) ++ "); the next is " ++ next() ++ " (p36 release " ++ next() ++ "), or --force to move it");
+          1;
+        } else {
+          Disk.write_file(Filename.concat(Filename.concat(Disk.arbor(c.root), "releases"), version), c.wt.head);
+          extra := [("released", js(version))];
+          print_endline(
+            "released " ++ c.wt.name ++ " " ++ version ++ " = " ++ Hash.short(c.wt.head)
+            ++ (is_v(version) ? "" : "  (note: versions are usually v1, v2, …; this is not the package's name)")
+            ++ "\nothers graft it with: p36 graft deps/" ++ c.wt.name ++ " " ++ c.root ++ "@" ++ version,
+          );
+          0;
+        };
+      | ("graft", []) =>
+        print_endline("checkouts beside this one:\n  " ++ String.concat("\n  ", siblings(c.root)));
         0;
       | ("rename", [from, to_]) =>
         /* p36: a full destination path in the same directory is its last part
@@ -582,6 +661,12 @@ let () = {
         }
       | _ =>
         prerr_endline("p36: not a command, or the wrong arguments: " ++ String.concat(" ", argv) ++ "\n" ++ usage);
+        2;
+      }
+      ) {
+      | Failed(m) =>
+        prerr_endline(m);
+        extra := [("error", js(m))];
         2;
       };
     save(c);

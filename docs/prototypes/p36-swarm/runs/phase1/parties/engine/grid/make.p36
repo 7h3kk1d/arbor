@@ -1,0 +1,5 @@
+-- make w h v: a w-by-h grid filled with v
+\w: Int. \h: Int. \v: Int.
+  let rec row : Int -> [Int] = \n. if n < 1 then ([] : [Int]) else v :: row (n - 1) in
+  let rec rows : Int -> [[Int]] = \n. if n < 1 then ([] : [[Int]]) else row w :: rows (n - 1) in
+  {w = w, h = h, cells = rows h}

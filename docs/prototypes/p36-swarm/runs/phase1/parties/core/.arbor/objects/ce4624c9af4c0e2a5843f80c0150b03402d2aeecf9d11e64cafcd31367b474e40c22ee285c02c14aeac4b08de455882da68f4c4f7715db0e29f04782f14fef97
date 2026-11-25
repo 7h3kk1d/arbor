@@ -1,0 +1,18 @@
+text
+-- pinned outputs; next values checked by hand: 12345*1103515245+12345 mod 2^32, signed
+let ints = core/random/ints in
+[expect core/random/next 0 == 12345,
+ expect core/random/next 12345 == (-740551042),
+ expect core/random/next 1 == 1103527590,
+ expect ints 0 0 10 == ([] : [Int]),
+ expect ints 0 (-3) 10 == ([] : [Int]),
+ expect ints 0 3 1 == [0, 0, 0],
+ expect ints 0 2 0 == [0, 0],
+ expect ints 42 5 100 == ints 42 5 100,
+ expect core/list/length (ints 7 20 6) == 20,
+ expect core/list/filter (\x: Int. if x < 0 then true else 6 < x + 1) (ints 7 50 6) == ([] : [Int]),
+ expect core/list/filter (\x: Int. if x < 0 then true else 1000 < x + 1) (ints (-99) 50 1000) == ([] : [Int]),
+ expect ints 0 2 1000 == [12345 / 65536 % 1000, (-740551042) / 65536 % 1000],
+ expect ints 0 2 1000 == [0, 700],
+ expect ints 1 4 10 == ?,
+ expect ints 2026 6 6 == ?]

@@ -1,0 +1,9 @@
+text
+-- every lantern lies on the light's path
+\cells: [Int].
+  let lit = path cells in
+  let rec chk : Int -> Bool = \i: Int.
+    if 15 < i then true
+    else if nth cells i == 4 then (if mem i lit then chk (i + 1) else false)
+    else chk (i + 1)
+  in chk 0

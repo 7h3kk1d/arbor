@@ -1,0 +1,28 @@
+text
+\m: Msg. \model: {cells: [Int], cur: Int}.
+  case m of {
+    Move dx dy ->
+      let x = model.cur % 4 + dx in
+      let y = model.cur / 4 + dy in
+      if x < 0 then model else if 3 < x then model else if y < 0 then model else if 3 < y then model
+      else {model with cur = y * 4 + x}
+  | Rotate ->
+      let c = nth model.cells model.cur in
+      if c == 1 then {model with cells = setAt model.cells model.cur 2}
+      else if c == 2 then {model with cells = setAt model.cells model.cur 1}
+      else model
+  | Key k ->
+      case keyMsg k of {
+        Move dx dy ->
+          let x = model.cur % 4 + dx in
+          let y = model.cur / 4 + dy in
+          if x < 0 then model else if 3 < x then model else if y < 0 then model else if 3 < y then model
+          else {model with cur = y * 4 + x}
+      | Rotate ->
+          let c = nth model.cells model.cur in
+          if c == 1 then {model with cells = setAt model.cells model.cur 2}
+          else if c == 2 then {model with cells = setAt model.cells model.cur 1}
+          else model
+      | Key j -> model
+      }
+  }

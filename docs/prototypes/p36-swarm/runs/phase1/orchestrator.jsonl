@@ -1,0 +1,29 @@
+{"event": "setup", "agents": ["core", "ui", "engine", "lanterns"], "tasks": 8, "t": 1795608070.352}
+{"event": "phase", "name": "phase 1", "t": 1795608070.352}
+{"event": "start", "agent": "core", "task": "C1", "n": 1, "t": 1795608070.353}
+{"event": "start", "agent": "ui", "task": "U1", "n": 2, "t": 1795608114.614}
+{"event": "start", "agent": "engine", "task": "E1", "n": 3, "t": 1795608114.618}
+{"event": "end", "agent": "core", "task": "C1", "n": 1, "seconds": 52.1, "state": "done", "cost": 0.2737528000000001, "turns": 25, "t": 1795608122.491}
+{"event": "start", "agent": "core", "task": "C2", "n": 4, "t": 1795608122.659}
+{"event": "reopened", "task": "E1", "attempts": 1, "t": 1795608154.685}
+{"event": "end", "agent": "engine", "task": "E1", "n": 3, "seconds": 40.1, "state": "open", "cost": 0.12551420000000002, "turns": 24, "t": 1795608154.686}
+{"event": "start", "agent": "engine", "task": "E1", "n": 5, "t": 1795608154.825}
+{"event": "end", "agent": "core", "task": "C2", "n": 4, "seconds": 32.7, "state": "done", "cost": 0.192997, "turns": 15, "t": 1795608155.38}
+{"event": "start", "agent": "core", "task": "C3", "n": 6, "t": 1795608156.838}
+{"event": "end", "agent": "ui", "task": "U1", "n": 2, "seconds": 48.4, "state": "done", "cost": 0.2686412, "turns": 24, "t": 1795608163.05}
+{"event": "start", "agent": "ui", "task": "U2", "n": 7, "t": 1795608164.884}
+{"event": "end", "agent": "engine", "task": "E1", "n": 5, "seconds": 23.9, "state": "open", "cost": 0.05592180000000001, "turns": 11, "t": 1795608178.746}
+{"event": "start", "agent": "engine", "task": "E1", "n": 8, "t": 1795608178.954}
+{"event": "end", "agent": "engine", "task": "E1", "n": 8, "seconds": 18.5, "state": "claimed", "cost": 0.0362165, "turns": 7, "t": 1795608197.503}
+{"event": "manual", "note": "E1 reopened by hand after fixing its task text (the host's path was missing from the config)", "t": 1795608213}
+{"event": "start", "agent": "engine", "task": "E1", "n": 9, "t": 1795608215.16}
+{"event": "end", "agent": "ui", "task": "U2", "n": 7, "seconds": 51.8, "state": "done", "cost": 0.3408458, "turns": 27, "t": 1795608216.704}
+{"event": "end", "agent": "engine", "task": "E1", "n": 9, "seconds": 25.6, "state": "done", "cost": 0.0714324, "turns": 11, "t": 1795608240.73}
+{"event": "start", "agent": "engine", "task": "E2", "n": 10, "t": 1795608241.321}
+{"event": "end", "agent": "core", "task": "C3", "n": 6, "seconds": 100.1, "state": "done", "cost": 0.4730122, "turns": 41, "t": 1795608256.98}
+{"event": "start", "agent": "lanterns", "task": "G1", "n": 11, "t": 1795608269.476}
+{"event": "end", "agent": "engine", "task": "E2", "n": 10, "seconds": 35.4, "state": "done", "cost": 0.1173319, "turns": 23, "t": 1795608276.703}
+{"event": "end", "agent": "lanterns", "task": "G1", "n": 11, "seconds": 82.7, "state": "done", "cost": 0.21432460000000003, "turns": 36, "t": 1795608352.136}
+{"event": "meta-start", "phase": "phase 1", "t": 1795608353.893}
+{"event": "meta-end", "phase": "phase 1", "t": 1795608412.437}
+{"event": "finished", "t": 1795608412.458}

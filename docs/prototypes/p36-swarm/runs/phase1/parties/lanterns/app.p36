@@ -1,0 +1,4 @@
+{ init = {cells = level, cur = 0},
+  update = update,
+  view = view,
+  subs = \model: {cells: [Int], cur: Int}. [deps/host/Sub.Keys Msg.Key] }

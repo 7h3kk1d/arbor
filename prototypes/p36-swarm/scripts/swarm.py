@@ -50,7 +50,8 @@ Do not copy another package's code into yours: depend on it.
 The board: p36 board shows your tasks and open ones; p36 board show ID, claim ID, comment ID
 TEXT, done ID EVIDENCE. Work only on a task you have claimed. If your task changes a package
 you do not maintain, finish with p36 board propose ID instead of done. You maintain: {pkg}.
-When you finish a release-worthy state of your package, run p36 release NAME (v1, v2, …).
+When you finish a release-worthy state of your package, run p36 release (it numbers v1, v2, …;
+a release is never moved). p36 graft with no arguments lists the checkouts beside yours.
 
 Friction is a deliverable: whenever arbor made something harder than git would have, or you
 worked around it, run p36 friction TEXT (what you tried, what happened, what you expected).
@@ -126,6 +127,10 @@ class Run:
                 d.mkdir(parents=True)
                 self.p36(d, "init", a["name"])
             shutil.copy(REF, d / "README.md")
+        for t in self.cfg["tasks"] + [d["task"] for d in self.cfg.get("disruptions", [])]:
+            # phase 1: a task that says graft but names no path cost three sessions
+            if "graft" in t["body"].lower() and "{parties}" not in t["body"] and "/" not in t["body"]:
+                self.log(event="config-warning", task=t["id"], why="mentions graft but gives no path ({parties}/NAME@vN)")
         for t in self.cfg["tasks"]:
             self.add_task(t)
         self.log(event="setup", agents=[a["name"] for a in self.cfg["agents"]], tasks=len(self.cfg["tasks"]))
@@ -164,7 +169,8 @@ class Run:
         roles = set(agent.get("roles", [])) | {agent["name"]}
         for tid in self.tasks():
             role = (self.board / tid / "role").read_text().strip()
-            if self.state(tid) == "open" and (role == "any" or role in roles) and self.ready(tid) \
+            if self.state(tid) == "open" and not (self.board / tid / "blocked").exists() \
+               and (role == "any" or role in roles) and self.ready(tid) \
                and tid not in self.busy.values():
                 return tid
         return None
@@ -219,12 +225,17 @@ class Run:
             self.log(event="rate-limited", agent=agent["name"], task=tid)
         # an attempt that ends with the task still only claimed gives it back:
         # it is reopened for another attempt (at most `attempts` in all)
-        if self.state(tid) == "claimed":
+        # (an attempt that never claimed it counts too: phase 1 restarted one
+        # without limit, a worker that kept stopping before claiming)
+        if self.state(tid) in ("claimed", "open"):
             self.attempts[tid] = self.attempts.get(tid, 0) + 1
             self.last_words[tid] = text
             if self.attempts[tid] < self.cfg.get("attempts", 2):
                 shutil.rmtree(self.board / tid / "claim", ignore_errors=True)
                 self.log(event="reopened", task=tid, attempts=self.attempts[tid])
+            else:
+                (self.board / tid / "blocked").write_text(text[-1500:])
+                self.log(event="blocked", task=tid, attempts=self.attempts[tid])
         self.log(event="end", agent=agent["name"], task=tid, n=n, seconds=round(time.time() - t0, 1),
                  state=self.state(tid), cost=(result or {}).get("total_cost_usd"),
                  turns=(result or {}).get("num_turns"))

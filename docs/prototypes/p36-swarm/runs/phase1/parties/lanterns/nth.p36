@@ -1,0 +1,2 @@
+let rec nth : [Int] -> Int -> Int = \xs: [Int]. \i: Int.
+  case xs of { [] -> 0 | x :: r -> if i == 0 then x else nth r (i - 1) } in nth

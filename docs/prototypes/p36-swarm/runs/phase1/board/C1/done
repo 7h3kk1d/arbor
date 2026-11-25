@@ -1,0 +1,1 @@
+core v1 (#a1acc297) released: core/Maybe, core/Result (Err e | Ok a), core/maybe/{withDefault,map}, core/result/{withDefault,map}, core/list/{map,filter,foldl,length,reverse,append,find}, all generic; p36 status exit 0, test/listWorks 16/16 and test/maybeResultWork 8/8 pass

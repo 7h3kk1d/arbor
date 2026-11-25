@@ -1,0 +1,118 @@
+{
+  "name": "phase 1: independent stories",
+  "minutes": 120,
+  "minutes_per_task": 20,
+  "attempts": 2,
+  "meta_model": "opus",
+  "agents": [
+    {
+      "name": "core",
+      "roles": [
+        "core"
+      ],
+      "maintains": "core (this checkout)",
+      "model": "opus"
+    },
+    {
+      "name": "ui",
+      "roles": [
+        "ui"
+      ],
+      "maintains": "ui (this checkout)",
+      "model": "opus"
+    },
+    {
+      "name": "engine",
+      "roles": [
+        "engine"
+      ],
+      "maintains": "engine (this checkout)",
+      "model": "sonnet"
+    },
+    {
+      "name": "lanterns",
+      "roles": [
+        "lanterns"
+      ],
+      "maintains": "lanterns, a game (this checkout)",
+      "model": "sonnet"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "C1",
+      "role": "core",
+      "title": "core: List, Maybe, Result",
+      "body": "core/Maybe, core/Result (Ok a | Err e) and list helpers (map, filter, foldl, length, reverse, append, find) under core/, generic, with tests. Release v1 when p36 status reports done."
+    },
+    {
+      "id": "C2",
+      "role": "core",
+      "after": [
+        "C1"
+      ],
+      "title": "core: Dict as an association list",
+      "body": "core/dict: empty, insert, get (a Maybe), remove, keys, for Int keys (generic values). Tests. Release v2."
+    },
+    {
+      "id": "C3",
+      "role": "core",
+      "after": [
+        "C1"
+      ],
+      "title": "core: Random",
+      "body": "core/random: a seeded generator (next : Int -> Int; ints : Int -> Int -> Int -> [Int] giving n numbers in [0, bound)). Tests that pin outputs. Release."
+    },
+    {
+      "id": "U1",
+      "role": "ui",
+      "after": [
+        "C1"
+      ],
+      "title": "ui: Html helpers over the host's Node",
+      "body": "Graft the host (p36 graft deps/host {parties}/registry@v1) and core@v1. ui/div, ui/text, ui/button (label, msg), ui/row and ui/column (children laid out with a style). Tests by matching on the Node produced. Release v1."
+    },
+    {
+      "id": "U2",
+      "role": "ui",
+      "after": [
+        "U1"
+      ],
+      "title": "ui: a list widget and a tabs widget",
+      "body": "ui/list (items rendered with a function) and ui/tabs (labels, the selected index, a message for picking one). A small app in play/ that uses both, with a scripted-run test. Release v2."
+    },
+    {
+      "id": "E1",
+      "role": "engine",
+      "after": [
+        "C1"
+      ],
+      "title": "engine: a grid world",
+      "body": "Graft core@v1 and the host. engine/Grid (width, height, cells as a list of rows of Int), get/set, neighbours. engine/draw: a Grid to a Canvas of Rects. Tests. Release v1."
+    },
+    {
+      "id": "E2",
+      "role": "engine",
+      "after": [
+        "E1"
+      ],
+      "title": "engine: a game loop adapter",
+      "body": "engine/game: turn {init, step : Input -> state -> state, draw : state -> [Shape]} into an app (Every ticks, Keys). Input is a declared type (Tick | Key Text). A tiny demo game with a scripted-run test. Release v2."
+    },
+    {
+      "id": "G1",
+      "role": "lanterns",
+      "after": [
+        "E2"
+      ],
+      "title": "lanterns: the minimum playable game",
+      "body": "An original grid puzzle: rotate mirror tiles (keys move a cursor, space rotates) so light from a lamp reaches every lantern. Graft engine@v2. One level, written as data; a scripted-run test that solves it. p36 run shows it."
+    }
+  ],
+  "phases": [
+    {
+      "name": "phase 1",
+      "tasks": null
+    }
+  ]
+}

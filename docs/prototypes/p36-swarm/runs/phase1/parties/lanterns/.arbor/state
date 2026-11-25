@@ -1,0 +1,5 @@
+name lanterns
+base 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+head 269333782e6f4618b5e8d633b1616724a80c45eba6283417050da4a9b9bdca0a57b9da2dd4e7095e37f2bad7feb4037a2ff1d1aa81fd76aff65b9c07c8f3cc8e
+change lanterns-1
+msg lanterns: 4x4 mirror puzzle, one level as data, scripted solution test
