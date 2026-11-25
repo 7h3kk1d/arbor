@@ -190,6 +190,311 @@ let test_code = () => {
   well_typed("prim section", "(\\f: Nat -> Nat -> Nat. f 2 3) (*)", "Nat", "6");
 };
 
+/* ---- conflicts and clashes are typed holes -------------------------------- */
+
+let merged = (base, side_a, side_b) => {
+  let st = Store.create();
+  let w0 = Working.commit(st, {...Working.create(st, ~id="t", ~name="t"), draft: base}, "base");
+  let a = Working.commit(st, {...w0, draft: side_a(w0.draft)}, "a").head;
+  let b = Working.commit(st, {...w0, draft: side_b(w0.draft)}, "b").head;
+  (st, Merge.merge(st, a, b).result);
+};
+
+let test_conflict_hole = () => {
+  let base = [
+    ("x", Working.Text("1")),
+    ("use", Working.Text("x + 1")),
+    ("guarded", Working.Text("if true then 5 else x + 1")),
+  ];
+  /* both sides keep x a Nat: the hole has their type, no mark */
+  let (st, r) =
+    merged(base, d => Working.set_text(d, ["x"], "2"), d => Working.set_text(d, ["x"], "3"));
+  check_strs("agreeing sides: no marks", [], snd(typed(st, r, "x")));
+  check_str("agreeing sides: the hole is a Nat", "Nat", fst(typed(st, r, "x")));
+  check_strs("its user: no marks", [], snd(typed(st, r, "use")));
+  check_str("its user is indeterminate", "?(conflict: 2 sides differ)", value(st, r, "use"));
+  check_str("code that does not reach it runs", "5", value(st, r, "guarded"));
+  /* the sides disagree on the type: the hole is marked, its users are not */
+  let (st, r) =
+    merged(base, d => Working.set_text(d, ["x"], "2"), d => Working.set_text(d, ["x"], "\"two\""));
+  check_strs("disagreeing sides", ["conflict sides disagree: Nat vs Text"], snd(typed(st, r, "x")));
+  check_strs("its user: no marks (the hole is ?)", [], snd(typed(st, r, "use")));
+  check_str("still runs around it", "5", value(st, r, "guarded"));
+};
+
+/* ---- hash paths --------------------------------------------------------------- */
+
+let test_hash_paths = () => {
+  /* two names for one module hash share its abstract type */
+  let (st, r) =
+    tree([
+      ("A", Working.Text(counter)),
+      ("B", Working.Text(counter)),
+      ("mix", Working.Text("B.get (A.incr B.empty)")),
+    ]);
+  check_strs("same hash, same t", [], snd(typed(st, r, "mix")));
+  check_str("and it runs", "1", value(st, r, "mix"));
+  /* different modules with the same sig do not */
+  let other = "struct { type t = Nat, empty = 5, incr = \\c: t. c, get = \\c: t. c } :> sig { type t, empty: t, incr: t -> t, get: t -> Nat }";
+  let (st, r) =
+    tree([
+      ("A", Working.Text(counter)),
+      ("B", Working.Text(other)),
+      ("mix", Working.Text("B.get (A.incr B.empty)")),
+    ]);
+  check_bool("different hash, different t", true, snd(typed(st, r, "mix")) != []);
+  /* one open module, wired two ways: two hashes, two types */
+  let lib = [("Box", Working.Text("struct { type t = Nat, make = \\n: Nat. n + base, get = \\b: t. b } :> sig { type t, make: Nat -> t, get: t -> Nat }"))];
+  let app = [
+    ("base", Working.Text("1")),
+    ("one", Working.dir(lib)),
+    ("two", Working.dir(lib)),
+    ("same", Working.Text("one/Box.get (one/Box.make 3)")),
+    ("crossed", Working.Text("two/Box.get (one/Box.make 3)")),
+  ];
+  let w = Working.wire(app, ~dir=[], ~child="one", ~name="base", ~target="base");
+  let w = Working.wire(w, ~dir=[], ~child="two", ~name="base", ~target="ten");
+  let w = [("ten", Working.Text("10")), ...w];
+  let (st, r) = tree(w);
+  check_strs("one module, one wiring: fine", [], snd(typed(st, r, "same")));
+  check_str("value", "4", value(st, r, "same"));
+  check_bool("two wirings, two abstract types", true, snd(typed(st, r, "crossed")) != []);
+};
+
+/* ---- properties ------------------------------------------------------------ */
+
+let ops = [|Prim.Add, Prim.Sub, Prim.Mul, Prim.Eq, Prim.Lt, Prim.Concat|];
+
+/* any closed linked term, typed or not */
+let gen_any: QCheck.Gen.t(Linked.t) = {
+  open QCheck.Gen;
+  let base_ty = oneof_list([Ty.Nat, Ty.Bool, Ty.Text, Ty.Unknown]);
+  let ty =
+    oneof([
+      base_ty,
+      map2((a, b) => Ty.Arrow(a, b), base_ty, base_ty),
+      map(a => Ty.List(a), base_ty),
+      map2((a, b) => Ty.Record([("a", a), ("b", b)]), base_ty, base_ty),
+      map2((a, b) => Ty.Variant([("A", a), ("B", b)]), base_ty, base_ty),
+      return(Ty.Sig([("t", Ty.Opaque), ("x", Ty.Val(Ty.Var(0)))])),
+      return(Ty.Forall(Ty.Arrow(Ty.Var(0), Ty.Var(0)))),
+    ]);
+  let rec go = (n, d) => {
+    let leaf =
+      oneof(
+        [
+          map(k => Linked.Nat(k), nat_small),
+          map(b => Linked.Bool(b), bool),
+          return(Linked.Text("s")),
+          return(Linked.Nil),
+          return(Linked.Hole(Linked.HEmpty)),
+          return(Linked.Free("x")),
+          map(i => Linked.Prim(ops[i]), int_bound(Array.length(ops) - 1)),
+        ]
+        @ (n > 0 ? [map(i => Linked.Bound(i), int_bound(n - 1))] : []),
+      );
+    if (d <= 0) {
+      leaf;
+    } else {
+      let g = go(n, d - 1);
+      let g1 = go(n + 1, d - 1);
+      oneof_weighted([
+        (3, leaf),
+        (2, map2((a, b) => Linked.Lam(a, b), option(ty), g1)),
+        (3, map2((f, a) => Linked.App(f, a), g, g)),
+        (1, map3((c, a, b) => Linked.If(c, a, b), g, g, g)),
+        (1, map2((e, b) => Linked.Let(e, b), g, g1)),
+        (1, map3((a, e, b) => Linked.LetRec(a, e, b), ty, g1, g1)),
+        (1, map2((e, a) => Linked.Asc(e, a), g, ty)),
+        (1, map2((a, b) => Linked.Record([("a", a), ("b", b)]), g, g)),
+        (1, map2((e, l) => Linked.Proj(e, l), g, oneof_list(["a", "b", "x"]))),
+        (1, map2((l, e) => Linked.Inj(l, e), oneof_list(["A", "B"]), g)),
+        (1, map3((s, a, b) => Linked.Case(s, [("A", a), ("B", b)]), g, g1, g1)),
+        (1, map3((s, a, b) => Linked.ListCase(s, a, b), g, g, go(n + 2, d - 1))),
+        (1, map2((a, b) => Linked.Cons(a, b), g, g)),
+        (1, map(b => Linked.TLam(b), g)),
+        (1, map2((e, a) => Linked.TApp(e, a), g, ty)),
+        (1, map3((a, x, y) => Linked.Struct([Linked.MType("t", a), Linked.MVal("x", x), Linked.MVal("y", y)]), base_ty, g, g1)),
+        (1, map2((e, a) => Linked.Seal(e, a), g, ty)),
+        (1, map2((e, b) => Linked.Open(e, b), g, g1)),
+        (1, map2((a, b) => Linked.Hole(Linked.HConflict([Some(a), Some(b)])), g, g)),
+      ]);
+    };
+  };
+  sized_size(int_range(2, 6), d => go(0, d));
+};
+
+/* a well-typed closed term of the given type (a small fixed type universe) */
+let t_rec = Ty.Record([("a", Ty.Nat), ("b", Ty.Bool)]);
+let t_var = Ty.Variant([("A", Ty.Nat), ("B", Ty.Bool)]);
+let t_fn = Ty.Arrow(Ty.Nat, Ty.Nat);
+
+let gen_typed: QCheck.Gen.t(Linked.t) = {
+  open QCheck.Gen;
+  let rec go = (env: list(Ty.t), want: Ty.t, d: int): QCheck.Gen.t(Linked.t) => {
+    let vars =
+      List.concat(List.mapi((i, a) => a == want ? [return(Linked.Bound(i))] : [], env));
+    let g = (a, env) => go(env, a, d - 1);
+    let bin = (o, a, b) => Linked.App(Linked.App(Linked.Prim(o), a), b);
+    let leaves =
+      switch (want) {
+      | Ty.Nat => [map(k => Linked.Nat(k), nat_small)]
+      | Ty.Bool => [map(b => Linked.Bool(b), bool)]
+      | Ty.List(_) => [return(Linked.Nil)]
+      | _ => []
+      };
+    let nodes =
+      d <= 0 && vars @ leaves != []
+        ? []
+        : (
+          switch (want) {
+          | Ty.Nat => [
+              map2(bin(Prim.Add), g(Ty.Nat, env), g(Ty.Nat, env)),
+              map2(bin(Prim.Mul), g(Ty.Nat, env), g(Ty.Nat, env)),
+              map3((c, a, b) => Linked.If(c, a, b), g(Ty.Bool, env), g(Ty.Nat, env), g(Ty.Nat, env)),
+              map(r => Linked.Proj(r, "a"), g(t_rec, env)),
+              map2((f, a) => Linked.App(f, a), g(t_fn, env), g(Ty.Nat, env)),
+              map2((e, b) => Linked.Let(e, b), g(Ty.Bool, env), g(Ty.Nat, [Ty.Bool, ...env])),
+              map3(
+                (s, a, b) => Linked.Case(s, [("A", a), ("B", b)]),
+                g(t_var, env),
+                g(Ty.Nat, [Ty.Nat, ...env]),
+                g(Ty.Nat, [Ty.Bool, ...env]),
+              ),
+              map3(
+                (s, n, c) => Linked.ListCase(s, n, c),
+                g(Ty.List(Ty.Nat), env),
+                g(Ty.Nat, env),
+                g(Ty.Nat, [Ty.List(Ty.Nat), Ty.Nat, ...env]),
+              ),
+            ]
+          | Ty.Bool => [
+              map2(bin(Prim.Lt), g(Ty.Nat, env), g(Ty.Nat, env)),
+              map2(bin(Prim.Eq), g(Ty.Nat, env), g(Ty.Nat, env)),
+              map(r => Linked.Proj(r, "b"), g(t_rec, env)),
+            ]
+          | Ty.List(a) => [map2((x, xs) => Linked.Cons(x, xs), g(a, env), g(want, env))]
+          | Ty.Record(_) => [
+              map2((a, b) => Linked.Record([("b", b), ("a", a)]), g(Ty.Nat, env), g(Ty.Bool, env)),
+            ]
+          | Ty.Variant(_) => [
+              map(n => Linked.Asc(Linked.Inj("A", n), t_var), g(Ty.Nat, env)),
+              map(b => Linked.Asc(Linked.Inj("B", b), t_var), g(Ty.Bool, env)),
+            ]
+          | Ty.Arrow(Ty.Nat, Ty.Nat) => [
+              map(b => Linked.Lam(Some(Ty.Nat), b), g(Ty.Nat, [Ty.Nat, ...env])),
+              map(a => Linked.App(Linked.Prim(Prim.Add), a), g(Ty.Nat, env)),
+              /* the polymorphic identity, instantiated */
+              return(Linked.TApp(Linked.TLam(Linked.Lam(Some(Ty.Var(0)), Linked.Bound(0))), Ty.Nat))
+              |> map(id => Linked.App(Linked.TApp(Linked.TLam(Linked.Lam(Some(Ty.Var(0)), Linked.Bound(0))), t_fn), Linked.Lam(Some(Ty.Nat), Linked.App(id, Linked.Bound(0))))),
+              /* through a sealed module */
+              map(
+                b =>
+                  Linked.Proj(
+                    Linked.Seal(
+                      Linked.Struct([Linked.MType("t", Ty.Nat), Linked.MVal("f", Linked.Lam(Some(Ty.Nat), b))]),
+                      Ty.Sig([("f", Ty.Val(Ty.Arrow(Ty.Nat, Ty.Nat))), ("t", Ty.Opaque)]),
+                    ),
+                    "f",
+                  ),
+                g(Ty.Nat, [Ty.Nat, ...env]),
+              ),
+            ]
+          | _ => []
+          }
+        );
+    oneof(vars @ leaves @ nodes);
+  };
+  sized_size(int_range(1, 4), d => go([], Ty.Nat, d));
+};
+
+let no_refs: Check.env = {type_of: _ => Ty.Unknown};
+
+/* compile and run a closed term outside the store */
+let vm_run = (t: Linked.t): option(Value.t) => {
+  let c = Code.compile(~global=_ => "", t);
+  let cx: Vm.ctx = {
+    code_of: h => h == "self" ? Some(c) : None,
+    global: _ => Value.Indet("no globals"),
+    fuel: ref(5_000),
+  };
+  switch (Vm.run(cx, "self", c)) {
+  | v => Some(v)
+  | exception Vm.Out_of_fuel => None
+  | exception Stack_overflow => None
+  };
+};
+
+let interp_run = (t: Linked.t): option(Value.t) =>
+  switch (Interp.run(~term_of=_ => None, ~fuel=5_000, t)) {
+  | Ok(v) => Some(v)
+  | Error(_) => None
+  };
+
+let rec blur = (v: Value.t): Value.t =>
+  switch (v) {
+  | Value.Indet(_) => Value.Indet("")
+  | Value.List(vs) => Value.List(List.map(blur, vs))
+  | Value.Record(fs) => Value.Record(List.map(((l, v)) => (l, blur(v)), fs))
+  | Value.Inj(l, v) => Value.Inj(l, blur(v))
+  | Value.Closure(_) => Value.Closure({code: "", fn: 0, env: [||], self: false})
+  | v => v
+  };
+
+let arb_any = QCheck.make(~print=Linked.show, gen_any);
+let arb_typed = QCheck.make(~print=Linked.show, gen_typed);
+
+let prop_total = t => {
+  let (m, _) = Check.term(no_refs, t);
+  Linked.unmark(m) == t;
+};
+
+let prop_vm_agrees = t => {
+  let (m, _) = Check.term(no_refs, t);
+  switch (vm_run(m), interp_run(m)) {
+  | (Some(a), Some(b)) => blur(a) == blur(b)
+  | _ => true /* one ran out of fuel */
+  };
+};
+
+let prop_well_typed = t => {
+  let (m, ty) = Check.term(no_refs, t);
+  if (Linked.marks(m) != []) {
+    QCheck.Test.fail_reportf("marks: %s", String.concat("; ", List.map(Linked.show_mark, Linked.marks(m))));
+  };
+  if (ty != Ty.Nat) {
+    QCheck.Test.fail_reportf("type %s", Ty.show(ty));
+  };
+  switch (vm_run(m), interp_run(m)) {
+  | (Some(Value.Nat(a)), Some(Value.Nat(b))) => a == b || QCheck.Test.fail_reportf("vm %d, interp %d", a, b)
+  | (Some(a), Some(b)) => QCheck.Test.fail_reportf("vm %s, interp %s", Value.show(a), Value.show(b))
+  | _ => true
+  };
+};
+
+let test_generators_are_not_trivial = () => {
+  let rand = Random.State.make([|31|]);
+  let any = QCheck.Gen.generate(~rand, ~n=300, gen_any);
+  let size = t => Linked.fold((n, _) => n + 1, 0, t);
+  let marked = List.filter(t => Linked.marks(fst(Check.term(no_refs, t))) != [], any);
+  let big = List.filter(t => size(t) >= 15, any);
+  let determinate =
+    List.filter(
+      t =>
+        switch (vm_run(fst(Check.term(no_refs, t)))) {
+        | Some(v) => Value.indet(v) == None
+        | None => false
+        },
+      any,
+    );
+  check_bool("some random terms are marked", true, List.length(marked) > 30);
+  check_bool("some are unmarked", true, List.length(marked) < 270);
+  check_bool("some are big", true, List.length(big) > 30);
+  check_bool("some run to a determinate value", true, List.length(determinate) > 30);
+  let typed = QCheck.Gen.generate(~rand, ~n=100, gen_typed);
+  check_bool("well-typed terms are not all tiny", true, List.length(List.filter(t => size(t) >= 15, typed)) > 10);
+};
+
 let suites = [
   (
     "p31 language",
@@ -200,6 +505,23 @@ let suites = [
       Alcotest.test_case("modules", `Quick, test_modules),
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
       Alcotest.test_case("code", `Quick, test_code),
+      Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
+      Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),
+    ],
+  ),
+  (
+    "p31 properties",
+    [
+      Alcotest.test_case("the generators are not trivial", `Quick, test_generators_are_not_trivial),
+      QCheck_alcotest.to_alcotest(
+        QCheck.Test.make(~count=1000, ~name="marking is total and erases to its input", arb_any, prop_total),
+      ),
+      QCheck_alcotest.to_alcotest(
+        QCheck.Test.make(~count=1000, ~name="the VM agrees with the interpreter", arb_any, prop_vm_agrees),
+      ),
+      QCheck_alcotest.to_alcotest(
+        QCheck.Test.make(~count=500, ~name="well-typed: no marks, a determinate value, VM = interpreter", arb_typed, prop_well_typed),
+      ),
     ],
   ),
 ];
