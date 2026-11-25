@@ -157,6 +157,16 @@ class Run:
             shutil.copytree(src / "parties", self.root / "parties", symlinks=True,
                             ignore=(lambda d, names: [n for n in names if pathlib.Path(d) == src / "parties" and n not in keep]) if keep else None)
             shutil.copytree(src / "board", self.board)
+            # phase 9: the earlier run's finished tasks collided with this run's ids
+            # (D1-D6, T1-T10), and add_task skips an id already on the board, so
+            # disruptions and the release train were lost. Move them aside.
+            ids = [t["id"] for t in self.cfg["tasks"]] + [d["task"]["id"] for d in self.cfg.get("disruptions", [])]
+            aside = self.root / f"board-{src.name}-collisions"
+            for tid in ids:
+                if (self.board / tid).exists():
+                    aside.mkdir(exist_ok=True)
+                    shutil.move(str(self.board / tid), str(aside / tid))
+                    self.log(event="config-warning", task=tid, why=f"an earlier run's task had this id; moved to {aside.name}/")
             self.log(event="seeded", source=str(src))
         (self.root / "streams").mkdir(exist_ok=True)
         self.board.mkdir(exist_ok=True)
