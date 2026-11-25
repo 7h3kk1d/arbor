@@ -44,6 +44,10 @@ type tok =
   | IDENT(string)
   | NAT(int)
   | FLOAT(string) /* after phase 8: as written, read by #floatLit */
+  /* after phase 8: && || >= <= != >. >=. <=. (and GT as > in an expression),
+     sugar over if, < and == */
+  | SUGAR(string)
+  | AND
   | STR(string)
   | TAG(string)
   | LAMBDA
@@ -93,6 +97,8 @@ let describe =
   | IDENT(x) => "'" ++ x ++ "'"
   | NAT(n) => string_of_int(n)
   | FLOAT(f) => f
+  | SUGAR(o) => "'" ++ o ++ "'"
+  | AND => "'and'"
   | STR(s) => s
   | TAG(t) => "`" ++ t
   | LAMBDA => "'\\'"
@@ -139,11 +145,19 @@ let is_digit = c => c >= '0' && c <= '9';
 let is_id_start = c => c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_';
 let is_id_char = c => is_id_start(c) || is_digit(c) || c == '\'';
 
+/* after phase 8: || below && below the comparisons */
+let sugar_prec =
+  fun
+  | "||" => 2
+  | "&&" => 3
+  | _ => 4;
+
 let keyword =
   fun
   | "let" => Some(LET)
   | "rec" => Some(REC)
   | "in" => Some(IN)
+  | "and" => Some(AND)
   | "if" => Some(IF)
   | "then" => Some(THEN)
   | "else" => Some(ELSE)
@@ -343,7 +357,15 @@ let lex = (s: string): array(lexeme) => {
         start,
       );
     } else {
+      let three = i^ + 2 < n ? String.sub(s, i^, 3) : "";
+      let threes = [(">=.", SUGAR(">=.")), ("<=.", SUGAR("<=."))];
       let twos = [
+        ("&&", SUGAR("&&")),
+        ("||", SUGAR("||")),
+        (">=", SUGAR(">=")),
+        ("<=", SUGAR("<=")),
+        ("!=", SUGAR("!=")),
+        (">.", SUGAR(">.")),
         ("==", OP(Prim.Eq)),
         /* after phase 8: the float operators */
         ("+.", OP(Prim.FAdd)),
@@ -357,11 +379,14 @@ let lex = (s: string): array(lexeme) => {
         ("->", ARROW),
         ("/\\", TLAMBDA),
       ];
-      switch (List.assoc_opt(two, twos)) {
-      | Some(t) =>
+      switch (List.assoc_opt(three, threes), List.assoc_opt(two, twos)) {
+      | (Some(t), _) =>
+        i := i^ + 3;
+        emit(t, p, start);
+      | (None, Some(t)) =>
         i := i^ + 2;
         emit(t, p, start);
-      | None =>
+      | (None, None) =>
         let t =
           switch (c) {
           | '\\' => LAMBDA
@@ -641,11 +666,40 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
         };
       let eq = expect(EQUALS, "'='");
       let e = expr();
-      let kin = expect(IN, "'in'");
-      Node(
-        kind,
-        [kw] @ rk @ [f, N(Node("params", List.map(b => N(b), params))), N(ann), eq, N(e), kin, N(expr())],
-      );
+      /* after phase 8: let rec f = … and g = … in, mutual recursion */
+      if (peek() == AND) {
+        if (kind != "letrec") {
+          fail("'and' joins the bindings of a 'let rec'");
+        };
+        let first = Node("binding", [f, N(Node("params", List.map(b => N(b), params))), N(ann), eq, N(e)]);
+        let rec more = acc =>
+          if (peek() == AND) {
+            let ka = P(take());
+            let g = ident("a name after 'and'");
+            let ps = binders([]);
+            let an =
+              if (peek() == COLON) {
+                let c = P(take());
+                Node("ann", [c, N(ty())]);
+              } else {
+                Node("noann", []);
+              };
+            let q = expect(EQUALS, "'='");
+            let b = expr();
+            more([N(Node("binding", [g, N(Node("params", List.map(b => N(b), ps))), N(an), q, N(b)])), ka, ...acc]);
+          } else {
+            List.rev(acc);
+          };
+        let rest = more([]);
+        let kin = expect(IN, "'in'");
+        Node("letrecs", [kw] @ rk @ [N(first)] @ rest @ [kin, N(expr())]);
+      } else {
+        let kin = expect(IN, "'in'");
+        Node(
+          kind,
+          [kw] @ rk @ [f, N(Node("params", List.map(b => N(b), params))), N(ann), eq, N(e), kin, N(expr())],
+        );
+      };
     | IF =>
       let ki = P(take());
       let c = expr();
@@ -783,6 +837,16 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
         let ot = C(take());
         let next = Prim.right_assoc(o) ? Prim.prec(o) : Prim.prec(o) + 1;
         let rhs = infix(next);
+        lhs := Node("infix", [N(lhs^), ot, N(rhs)]);
+      /* after phase 8: the sugar operators; > is the GT token here */
+      | SUGAR(o) when sugar_prec(o) >= min =>
+        let ot = C(take());
+        let right = o == "&&" || o == "||";
+        let rhs = infix(right ? sugar_prec(o) : sugar_prec(o) + 1);
+        lhs := Node("infix", [N(lhs^), ot, N(rhs)]);
+      | GT when 4 >= min =>
+        let ot = C(take());
+        let rhs = infix(5);
         lhs := Node("infix", [N(lhs^), ot, N(rhs)]);
       | _ => go := false
       };

@@ -396,3 +396,22 @@ worker thread. Rebuilds during a run should build elsewhere and swap the binary 
 - **Found while testing:** the language has no `&&`, `||`, `>`, `<=` or `!=`, only `==` and `<`.
   Left as a question for the user.
 
+---
+
+### 2026-11-25 — `&& || > >= <= !=`; `let rec … and …` — agreed (the user: "yes"); details made alone
+
+- **Sugar, desugared at the syntax tree.** `a && b` is `if a then b else false`; `a || b` is
+  `if a then true else b`; `a > b` is `b < a`; `a >= b` is `if a < b then false else true`;
+  `a <= b` and `a != b` likewise. Float versions are `>.`, `>=.` and `<=.`. Precedence: `||`
+  below `&&` below the comparisons, `&&` and `||` to the right. `>` in an expression is the GT
+  token the variant-type syntax also uses. There is no prefix `!`.
+- **`let rec f1 = e1 and … and fn = en in body`**, with no recursive group below the syntax
+  tree. It uses the textbook encoding:
+  - for i from n down to 2, a hidden `%and_fi = \f1 … f(i-1). let rec fi = ei in fi`;
+  - then `let rec f1 = e1`;
+  - each binding, and the body, sees every later `fj` as `%and_fj` applied to the ones before
+    it, rebound under the binding's lambdas, so it is built per call.
+
+  Each function is monomorphic inside the group, as in ML. `and` is now a reserved word.
+  Mutual recursion across terms is still a cycle; that is left for the typed-language work.
+

@@ -217,6 +217,93 @@ let rec of_stree = (t: Stree.t): t =>
   | Stree.Node("app", [Stree.Node("inj", [t]), a]) => Inj(tag(t), of_stree(a))
   | Stree.Node("app", [f, a]) => App(of_stree(f), of_stree(a))
   | Stree.Node("tapp", [f, a]) => TApp(of_stree(f), ty_of(a))
+  /* after phase 8: sugar over if, < and == */
+  | Stree.Node("infix", [a, o, b]) when List.mem(atom(o), ["&&", "||", ">", ">=", "<=", "!=", ">.", ">=.", "<=."]) =>
+    let (a, b) = (of_stree(a), of_stree(b));
+    let lt = (p, x, y) => App(App(Prim(p), x), y);
+    let not_ = c => If(c, Bool(false), Bool(true));
+    switch (atom(o)) {
+    | "&&" => If(a, b, Bool(false))
+    | "||" => If(a, Bool(true), b)
+    | ">" => lt(Prim.Lt, b, a)
+    | ">=" => not_(lt(Prim.Lt, a, b))
+    | "<=" => not_(lt(Prim.Lt, b, a))
+    | "!=" => not_(lt(Prim.Eq, a, b))
+    | ">." => lt(Prim.FLt, b, a)
+    | ">=." => not_(lt(Prim.FLt, a, b))
+    | _ => not_(lt(Prim.FLt, b, a)) /* <=. */
+    };
+  /* after phase 8: let rec f1 = e1 and … fn = en in body. With no rec group
+     below the syntax tree, the textbook encoding: for i from n down to 2,
+     %and_fi = \f1 … f(i-1). let rec fi = ei in fi, where ei sees each later
+     fj as %and_fj applied to the ones before it; then let rec f1 = e1, and
+     the body, see f2 … fn the same way. Each fi stays monomorphic inside the
+     group, as in ML. */
+  | Stree.Node("letrecs", kids) =>
+    let rec split = (acc, l) =>
+      switch (l) {
+      | [body] => (List.rev(acc), body)
+      | [b, ...rest] => split([b, ...acc], rest)
+      | [] => raise(Desugar("an empty let rec"))
+      };
+    let (bindings, body) = split([], kids);
+    let bs =
+      List.map(
+        fun
+        | Stree.Node("binding", [f, Stree.Node("params", ps), ann, e]) => {
+            let ty =
+              switch (ann) {
+              | Stree.Node("ann", [a]) => ty_of(a)
+              | _ => TUnknown
+              };
+            (atom(f), ty, lams(List.map(binder, ps), of_stree(e)));
+          }
+        | x => raise(Desugar("bad binding " ++ Stree.show(x))),
+        bindings,
+      );
+    let names = List.map(((f, _, _)) => f, bs);
+    let hidden = f => "%and_" ++ f;
+    let n = List.length(bs);
+    /* inside binding i (1-based) or the body (i = 1, after f1): bind each
+       later fj, j > i, to %and_fj f1 … f(j-1) */
+    let later = (i, e) =>
+      List.fold_right(
+        ((j, f), acc) =>
+          j > i
+            ? Let(f, List.fold_left((g, k) => App(g, Var(k)), Var(hidden(f)), List.filteri((k, _) => k < j - 1, names)), acc)
+            : acc,
+        List.mapi((k, f) => (k + 1, f), names),
+        e,
+      );
+    /* under the lambdas of a binding, so the later functions are built per call */
+    let rec under = (e, k) =>
+      switch (e) {
+      | Lam(x, t, b) => Lam(x, t, under(b, k))
+      | TLam(a, b) => TLam(a, under(b, k))
+      | e => k(e)
+      };
+    let (f1, t1, e1) = List.hd(bs);
+    let core = LetRec(f1, t1, under(e1, later(1)), later(1, of_stree(body)));
+    List.fold_left(
+      (acc, (i, (f, t, e))) =>
+        i < 2
+          ? acc
+          : Let(
+              hidden(f),
+              List.fold_right(
+                (k, b) => Lam(k, None, b),
+                List.filteri((k, _) => k < i - 1, names),
+                LetRec(f, t, under(e, later(i)), Var(f)),
+              ),
+              acc,
+            ),
+      core,
+      List.mapi((k, b) => (k + 1, b), bs),
+    )
+    |> (x => {
+          ignore(n);
+          x;
+        });
   | Stree.Node("infix", [a, o, b]) =>
     let sym = atom(o);
     let p =

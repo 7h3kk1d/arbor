@@ -64,6 +64,12 @@ path: `core/Maybe.Just 3`. Match with the constructors' bare names:
 \n: Node msg. case n of { Txt s -> s | _ -> "" }     _ takes every constructor no arm names
 ```
 
+**Operators**: `+ - * / %` and `== <` on `Int`, `++` on text, `::` on lists, and `&& || > >= <= !=`
+(on `Int`; `>. >=. <=.` on floats). There is no prefix `!`: write `b == false`.
+
+**Mutual recursion** within one term: `let rec f = … and g = … in body`. Two terms cannot
+refer to each other (that is a cycle): put such functions in one term.
+
 **Floats**: `Float`, written `1.5`, `2.5e3`, `-0.25`, with their own operators `+.` `-.` `*.`
 `/.` `<.` (`+` and `<` are for `Int`), and `==`. Built-ins: `#toFloat n`, `#truncate x`, `#floor x`,
 `#round x` (half to even; each gives an `Int`), `#sqrt x`, `#showFloat x`, `#parseFloat t` (a record
