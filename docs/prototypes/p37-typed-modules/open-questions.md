@@ -23,3 +23,11 @@ Running list. Resolved entries are struck through in place with a date.
   also stand in a struct's `:>` (`M :> Ord`)?~~ Resolved 2026-11-25: yes, and it seals `t`, so
   `MakeSet TextOrd` then takes only `TextOrd.t`, never a `Text`. An argument module keeps its
   type visible (`:> sig { type t = Text, … }`, or no seal). The workers' reference says so.
+- **A term and a directory under one name (phase 10, data loss).** Merging JSN02, which added
+  `json/parse/number` (a directory `parse`), into a side where `json/parse` was a term reported
+  a clean merge and dropped the directory. Rule 4 in `merge.re` keeps the term's sum with the
+  directory side absent; that sum simplifies to the term, so there is no conflict, only a note.
+  It should at least be a conflict. Options: a conflict object whose sides are the term and
+  "a directory here", or git's approach of keeping the directory and moving the term aside
+  under another name. Whichever is chosen must keep the merge symmetric and convergent.
+  Deferred to after the run.
