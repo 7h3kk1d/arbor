@@ -30,7 +30,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p23-canvas-contexts` — every pipeline level content-addressed, arrows as cached translations; free variables linked against per-canvas contexts (live / pinned / rename). Branch `p23-canvas-contexts`.
 - `p25-e-summaries` — p23's substrate with Maziarz et al.'s e-summary (structure + VarMap of position trees) as the open-term representation, drawn as the paper's Fig. 1. Branch `p25-e-summaries`, off p23. (p24 is on its own branch.)
 - `p26-causal-namespaces` — arbor's own namespace and causal: a namespace parameterized by what a child slot holds (tree or causal), a linear causal, and p23's pipeline lifted over both, so the AST or the values can be walked over time. Branch `p26-causal-namespaces`, off p25.
-- `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids embedded in commits (every edit is a commit). Branch `p29-grafted-deps`, off p26. **Current prototype.** (p27/p28 are on their own branches.)
+- `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids embedded in commits (every edit is a commit). Branch `p29-grafted-deps`, off p26. (p27/p28 are on their own branches.)
+- `p30-wired-scopes` — p29 with name resolution replaced: names look down only; open names pass up until a container wires them (`open ↦ target`, hashed in the container); the editor autowires. A subtree means the same wherever it is mounted, grafted or not. New `wired` level; `absolute` removed. Branch `p30-wired-scopes`, off p29. **Current prototype.**
 
 ## Layout
 
@@ -97,7 +98,21 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p29-grafted-deps)
+## Current prototype (p30-wired-scopes)
+
+p29 with name resolution replaced, so every subtree has one meaning wherever it is mounted (user, 2026-11-23). Everything else (grafts, registry, `pull --rebase` merge, change ids, UI) is p29's.
+
+- Lookup is down only: a term at D sees D's terms and paths below D. Anything else is an *open name*, passing up until a container wires it.
+- `Namespace.t` has `wires`: per child, `open name ↦ To(target) | Clash({base, sides})`, hashed. A target is read in the container (a path down, or the container's own open name: a rename). A container never searches. Grafts have no scope role.
+- Levels: `text → cst → syntax tree → named → resolved (./path or open) → linked (each namespace on its own; open names left open) → wired (as the root sees it, filled through every container's wiring) → value`.
+- `Change.autowire` is the editor's behaviour: wire each open name at the lowest directory holding a term by that name; grafted packages are not wired into. The UI autowires on every edit; demo and fixtures are built with it. Draft wiring lives under the reserved draft name `~wires` (`Working.Wires`), `Working.wire` sets it.
+- Merge merges wiring three-way per name; a clash is kept as a `Clash` and the name fails naming the choices.
+- Property: a subtree's resolved and linked forms are identical however it is mounted (plain, nested, grafted), with the app autowired around it.
+- 58 alcotest/qcheck cases.
+
+See `docs/prototypes/p30-wired-scopes/00-scope.md`.
+
+## Earlier: grafted dependencies (p29-grafted-deps)
 
 An app pulls libraries from a registry into its own tree, like a monorepo, while each library pins its own dependencies. Built on p26's nested shape; the interface is p28's web layer (`<cwm-workspace>`, per-window contexts) with one column per party (app, teammate, registry). Build: `npm run build:element` in compositional-window-management, then `scripts/build-web.sh`.
 

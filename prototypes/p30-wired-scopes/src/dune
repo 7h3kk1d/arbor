@@ -1,0 +1,4 @@
+(library
+ (name p30_substrate)
+ (public_name p30_wired_scopes.substrate)
+ (libraries digestif.ocaml))
