@@ -1,100 +1,148 @@
-/* p31 on the command line, for agents.
+/* p35 on the command line: a checkout of a party, for agents (and people).
  *
- *   p35 status DIR [--json] [--fuel N] [PATH ...]
- *   p35 rename DIR FROM TO
+ * A checkout is a directory of files (see Checkout) over a party kept in
+ * .arbor/ (see Disk). Every command first takes the files in: if they
+ * differ from the head's draft, that is an edit, snapshotted as a commit on
+ * the current change (jj's working copy, taken whenever it is looked at),
+ * and open names are wired the way the editor wires them. Then it does its
+ * work, saves, rewrites the files if the head moved, and appends an event.
  *
- * Every `*.p35` file under DIR is a term, named by its path without the
- * extension (`lib/clamp.p35` is `lib/clamp`). The whole directory is one
- * snapshot (a batch of edits is checked together), names are wired the way
- * the editor wires them, and each term's status is printed: one line each,
- * or a JSON array with --json (see `Report`). With PATHs, only those terms.
- * Exit code 0 when every reported term is complete, 1 otherwise.
+ *   p35 init [NAME]               make this directory a checkout (adopts *.p35 files)
+ *   p35 clone SRC DEST            a checkout of another checkout's head
+ *   p35 status [--json] [PATH…]   each term's status; exit 0: all complete, all tests pass
+ *   p35 test [--json] [PATH…]     each test and its checks; exit 0: all pass
+ *   p35 run APP [SCRIPT] [--views]  an app's models on a script, and its view as text
+ *   p35 log                       changes, newest first, with their tests
+ *   p35 diff                      what the current change did, by path
+ *   p35 describe MSG              say what the current change is for
+ *   p35 new                       close the change; the next edit starts another
+ *   p35 undo                      the current change's previous version
+ *   p35 fetch SRC                 copy SRC's head (and all it reaches) into this store
+ *   p35 merge SRC                 fetch, then merge SRC's head in
+ *   p35 rebase SRC                fetch, then move this line onto SRC's head
+ *   p35 graft PATH SRC [COMMIT]   depend on SRC's head (or COMMIT) at PATH
+ *   p35 open PATH                 unfold a dependency, to patch it
+ *   p35 rename FROM TO            rename, rewriting callers
+ *   p35 head                      the head commit's hash
  *
- * `rename` renames the term or directory FROM (a path) to TO (a name) and
- * rewrites every caller's text to say the new name (files hold no wiring,
- * so the rename cannot be kept as a wire), then prints what changed. */
+ * -C DIR runs in another checkout. */
 
 open P35_substrate;
 
-let rec read_dir = (dir: string): Working.draft =>
-  Sys.readdir(dir)
-  |> Array.to_list
-  |> List.sort(compare)
-  |> List.filter_map(f => {
-       let p = Filename.concat(dir, f);
-       if (Sys.is_directory(p)) {
-         Some((f, Working.dir(read_dir(p))));
-       } else if (Filename.check_suffix(f, ".p35")) {
-         let ic = open_in_bin(p);
-         let s = really_input_string(ic, in_channel_length(ic));
-         close_in(ic);
-         Some((Filename.chop_suffix(f, ".p35"), Working.Text(String.trim(s))));
-       } else {
-         None;
-       };
-     });
-
-/* snapshot, wire what is open where a directory above holds it, again until
-   nothing changes */
-let build = (d: Working.draft) => {
-  let st = Store.create();
-  let w = Working.create(st, ~id="cli", ~name="cli");
-  let rec go = (d, n) => {
-    let root = Working.commit(st, {...w, draft: d}, "").head;
-    switch (Change.autowire_plan(st, root)) {
-    | [] => (d, root)
-    | _ when n == 0 => (d, root)
-    | plan =>
-      go(
-        List.fold_left((d, (dir, child, name, target)) => Working.wire(d, ~dir, ~child, ~name, ~target), d, plan),
-        n - 1,
-      )
-    };
-  };
-  let (d, root) = go(d, 8);
-  (st, d, root);
+type co = {
+  root: string,
+  p: Remote.party,
+  mutable wt: Working.t,
 };
 
-let rec mkdirs = d =>
-  if (!Sys.file_exists(d)) {
-    mkdirs(Filename.dirname(d));
-    Sys.mkdir(d, 0o755);
+let fail = m => {
+  prerr_endline(m);
+  exit(2);
+};
+
+let open_co = (root): co => {
+  switch (Disk.load_state(root)) {
+  | None => fail(root ++ " is not a checkout (p35 init makes one)")
+  | Some(s) =>
+    let (st, refused) = Disk.load_store(root);
+    if (refused > 0) {
+      prerr_endline(Printf.sprintf("warning: %d object file(s) did not match their hash and were ignored", refused));
+    };
+    let p: Remote.party = {name: s.name, st, log: Disk.load_oplog(root, s.name)};
+    let wt0: Working.t = {
+      id: s.name,
+      name: s.name,
+      base: s.base,
+      head: s.head,
+      change: s.change,
+      msg: s.msg,
+      draft: [],
+      opened: s.opened,
+    };
+    let wt = {...wt0, draft: Change.redraft(p, wt0, ~base=s.base, ~head=s.head)};
+    {root, p, wt};
+  };
+};
+
+let save = (c: co) => {
+  ignore(Disk.save_objects(c.root, c.p.st));
+  Disk.save_state(
+    c.root,
+    {name: c.wt.name, base: c.wt.base, head: c.wt.head, change: c.wt.change, msg: c.wt.msg, opened: c.wt.opened},
+  );
+  Disk.save_oplog(c.root, c.p.log);
+};
+
+let head_draft = (c: co) => Change.redraft(c.p, c.wt, ~base=c.wt.base, ~head=c.wt.head);
+
+/* take the files in: an edit if they differ, then wire what is open */
+let snapshot = (c: co): bool => {
+  let hd = head_draft(c);
+  let fd = Checkout.read(c.root, ~head=hd);
+  let before = c.wt.head;
+  if (fd != hd) {
+    c.wt = Change.edit(c.p, {...c.wt, draft: hd}, _ => fd);
+  };
+  c.wt = Change.autowire(c.p, c.wt);
+  c.wt.head != before;
+};
+
+let write_files = (c: co) => Checkout.write(c.root, head_draft(c));
+
+/* ---- events -------------------------------------------------------------------- */
+
+let js = Report.json_string;
+
+let event = (c: co, ~cmd, ~args, ~before, ~snapshotted) => {
+  let changed =
+    before == c.wt.head ? [] : List.map(Translate.change_path, Translate.diff_between(c.p.st, Store.L_text, before, c.wt.head));
+  let tests = Testing.results(c.p.st, c.wt.head);
+  let k = Testing.rollup(tests, []);
+  let reuse =
+    switch (Testcount.parent(c.p.st, c.wt.head)) {
+    | Some(base) =>
+      let r = x => List.length(List.filter((t: Testing.test) => Testing.reuse(c.p.st, ~base, c.wt.head, t.path) == x, tests));
+      Printf.sprintf("{\"rerun\": %d, \"reused\": %d, \"new\": %d}", r(Testing.Rerun), r(Testing.Reused), r(Testing.New));
+    | None => "null"
+    };
+  Disk.log_event(
+    c.root,
+    Report.json_obj([
+      ("t", Printf.sprintf("%.3f", Unix.gettimeofday())),
+      ("party", js(c.wt.name)),
+      ("cmd", js(cmd)),
+      ("args", Report.json_list(js, args)),
+      ("before", js(before)),
+      ("after", js(c.wt.head)),
+      ("change", Report.json_opt(c.wt.change)),
+      ("snapshot", snapshotted ? "true" : "false"),
+      ("changed", Report.json_list(js, changed)),
+      (
+        "tests",
+        Printf.sprintf("{\"pass\": %d, \"fail\": %d, \"indeterminate\": %d, \"broken\": %d}", k.pass, k.fail, k.indeterminate, k.broken),
+      ),
+      ("reuse", reuse),
+    ]),
+  );
+};
+
+/* ---- the other party ------------------------------------------------------------------ */
+
+let other = (src: string): (Remote.party, Hash.t) =>
+  switch (Disk.load_state(src)) {
+  | None => fail(src ++ " is not a checkout")
+  | Some(s) =>
+    let (st, _) = Disk.load_store(src);
+    ({name: s.name, st, log: Oplog.create(s.name)}, s.head);
   };
 
-let file_of = (dir, path) => Filename.concat(dir, String.concat("/", path) ++ ".p35");
-
-/* write the terms that changed, remove the ones that went */
-let write_back = (dir, before: Working.draft, after: Working.draft) => {
-  let all = d => List.map(((dt, k, s)) => (dt @ [k], s), Refactor.terms(d));
-  let (b, a) = (all(before), all(after));
-  List.iter(
-    ((p, _)) =>
-      if (!List.mem_assoc(p, a)) {
-        Sys.remove(file_of(dir, p));
-      },
-    b,
-  );
-  List.iter(
-    ((p, s)) =>
-      if (List.assoc_opt(p, b) != Some(s)) {
-        let f = file_of(dir, p);
-        mkdirs(Filename.dirname(f));
-        let oc = open_out_bin(f);
-        output_string(oc, s ++ "\n");
-        close_out(oc);
-      },
-    a,
-  );
-  /* directories left empty by the move */
-  let rec prune = d =>
-    if (Sys.is_directory(d)) {
-      Array.iter(f => prune(Filename.concat(d, f)), Sys.readdir(d));
-      if (Sys.readdir(d) == [||] && d != dir) {
-        Sys.rmdir(d);
-      };
-    };
-  prune(dir);
+let fetch = (c: co, src) => {
+  let (o, head) = other(src);
+  let f = Remote.fetch(~into=c.p, ~from=[o], ~limits=Remote.full, head);
+  (head, f);
 };
+
+/* ---- printing --------------------------------------------------------------------------- */
 
 let rec flag = (name, args) =>
   switch (args) {
@@ -106,99 +154,251 @@ let rec flag = (name, args) =>
 let rec drop_flags = args =>
   switch (args) {
   | ["--fuel", _, ...rest] => drop_flags(rest)
-  | ["--json", ...rest] => drop_flags(rest)
+  | [a, ...rest] when String.length(a) > 1 && String.sub(a, 0, 2) == "--" => drop_flags(rest)
   | [a, ...rest] => [a, ...drop_flags(rest)]
   | [] => []
   };
 
-let () =
-  switch (Array.to_list(Sys.argv) |> List.tl) {
-  | ["rename", dir, from, to_] =>
-    /* wired as `status` wires it, so the uses across directories are found */
-    let (_, d, _) = build(read_dir(dir));
-    let (d', notes) = Refactor.rename(~mode=Refactor.Rewrite, d, String.split_on_char('/', from), to_);
-    if (d' == d) {
-      List.iter(prerr_endline, notes);
-      exit(1);
-    };
-    write_back(dir, d, d');
-    List.iter(print_endline, ["renamed " ++ from ++ " to " ++ to_, ...notes]);
-  | ["status", dir, ...rest] =>
-    let json = List.mem("--json", rest);
-    Option.iter(n => Pipeline.fuel_limit := int_of_string(n), flag("--fuel", rest));
-    let only = drop_flags(rest);
-    let (st, d, root) = build(read_dir(dir));
-    let reports =
-      only == []
-        ? Report.tree(st, d, root)
-        : List.map(p => Report.term(st, d, root, String.split_on_char('/', p)), only);
-    if (json) {
-      print_endline("[" ++ String.concat(",\n ", List.map(Report.to_json, reports)) ++ "]");
-    } else {
-      List.iter(r => print_endline(Report.to_line(r)), reports);
-    };
-    /* p32: the gate is every term complete and every test passing */
-    let tests = Testing.results(st, root);
-    if (!json) {
-      print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
-    };
-    exit(List.for_all((r: Report.t) => r.status == Report.Complete, reports) && Testing.gate(tests) ? 0 : 1);
-  /* p34: run an app on a script (a term holding a list of its messages):
-     each model on the way, and the last view as text */
-  | ["run", dir, app, ...rest] =>
-    let views = List.mem("--views", rest);
-    let script = List.filter(a => a != "--views", rest);
-    let (st, _, root) = build(read_dir(dir));
-    let typed = p => Translate.term_at(st, Translate.at(st, Store.L_typed, root), String.split_on_char('/', p));
-    switch (Option.map(Host.load(st), typed(app))) {
-    | None => prerr_endline("no term " ++ app); exit(2);
-    | Some(Error(why)) => prerr_endline(app ++ ": " ++ why); exit(1);
+let path = s => String.split_on_char('/', s);
+
+let status = (c: co, rest) => {
+  let json = List.mem("--json", rest);
+  let only = drop_flags(rest);
+  let reports =
+    only == []
+      ? Report.tree(c.p.st, c.wt.draft, c.wt.head)
+      : List.map(p => Report.term(c.p.st, c.wt.draft, c.wt.head, path(p)), only);
+  let tests = Testing.results(c.p.st, c.wt.head);
+  if (json) {
+    print_endline("[" ++ String.concat(",\n ", List.map(Report.to_json, reports)) ++ "]");
+  } else {
+    List.iter(r => print_endline(Report.to_line(r)), reports);
+    print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+  };
+  List.for_all((r: Report.t) => r.status == Report.Complete, reports) && Testing.gate(tests) ? 0 : 1;
+};
+
+let test = (c: co, rest) => {
+  let json = List.mem("--json", rest);
+  let only = List.map(path, drop_flags(rest));
+  let tests =
+    List.filter(
+      (t: Testing.test) => only == [] || List.exists(p => Testing.is_prefix(p, t.path), only),
+      Testing.results(c.p.st, c.wt.head),
+    );
+  if (json) {
+    print_endline("[" ++ String.concat(",\n ", List.map(Report.test_json, tests)) ++ "]");
+  } else {
+    List.iter(t => print_endline(Report.test_line(t)), tests);
+    print_endline(string_of_int(List.length(tests)) ++ " tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+  };
+  Testing.gate(tests) ? 0 : 1;
+};
+
+let run_app = (c: co, rest) => {
+  let views = List.mem("--views", rest);
+  switch (drop_flags(rest)) {
+  | [] => fail("usage: p35 run APP [SCRIPT] [--views]")
+  | [app, ...script] =>
+    let st = c.p.st;
+    let at = (level, p) => Translate.term_at(st, Translate.at(st, level, c.wt.head), path(p));
+    switch (Option.map(Host.load(st), at(Store.L_typed, app))) {
+    | None => fail("no term " ++ app)
+    | Some(Error(why)) => fail(app ++ ": " ++ why)
     | Some(Ok(a)) =>
       let msgs =
         switch (script) {
         | [] => []
         | [sp, ..._] =>
-          switch (Option.bind(Translate.term_at(st, Translate.at(st, Store.L_value, root), String.split_on_char('/', sp)), Store.get(st))) {
+          switch (Option.bind(at(Store.L_value, sp), Store.get(st))) {
           | Some(Store.Value(Value.List(ms))) => ms
-          | Some(Store.Value(v)) => prerr_endline(sp ++ " is not a list of messages: " ++ Value.show(v)); exit(2);
-          | _ => prerr_endline("no value for " ++ sp); exit(2);
+          | _ => fail(sp ++ " is not a list of messages")
           }
         };
-      let show_view = m => Host.render_text(~indent="    ", Host.node(Host.view_value(st, a, m)));
+      let show = m => Host.render_text(~indent="    ", Host.node(Host.view_value(st, a, m)));
+      let trace = Host.run(st, a, msgs);
       List.iteri(
         (i, (msg, model)) => {
-          print_endline(
-            Printf.sprintf("%d. %s  →  %s", i, Option.fold(~none="init", ~some=Value.show, msg), Value.show(model)),
-          );
+          print_endline(Printf.sprintf("%d. %s  →  %s", i, Option.fold(~none="init", ~some=Value.show, msg), Value.show(model)));
           if (views) {
-            print_endline(show_view(model));
+            print_endline(show(model));
           };
         },
-        Host.run(st, a, msgs),
+        trace,
       );
       if (!views) {
-        let (_, last) = List.nth(Host.run(st, a, msgs), List.length(msgs));
-        print_endline("view:\n" ++ show_view(last));
+        print_endline("view:\n" ++ show(snd(List.nth(trace, List.length(trace) - 1))));
       };
+      0;
     };
-  /* p32: every test with its checks; exit 0 when they all pass */
-  | ["test", dir, ...rest] =>
-    let json = List.mem("--json", rest);
-    Option.iter(n => Pipeline.fuel_limit := int_of_string(n), flag("--fuel", rest));
-    let only = List.map(String.split_on_char('/'), drop_flags(rest));
-    let (st, _, root) = build(read_dir(dir));
-    let tests =
-      List.filter((t: Testing.test) => only == [] || List.exists(p => Testing.is_prefix(p, t.path), only), Testing.results(st, root));
-    if (json) {
-      print_endline("[" ++ String.concat(",\n ", List.map(Report.test_json, tests)) ++ "]");
-    } else {
-      List.iter(t => print_endline(Report.test_line(t)), tests);
-      print_endline(string_of_int(List.length(tests)) ++ " tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+  };
+};
+
+let log = (c: co) => {
+  List.iteri(
+    (i, (h, msg, change)) => {
+      let k = Testing.rollup(Testing.results(c.p.st, h), []);
+      print_endline(
+        Printf.sprintf(
+          "%s%s %s  %s  [%s]",
+          i == 0 ? "@ " : "  ",
+          Hash.short(h),
+          Option.value(change, ~default="-"),
+          msg == "" ? "(no description)" : msg,
+          Testing.show_counts(k),
+        ),
+      );
+    },
+    Change.log_view(c.p, c.wt),
+  );
+  0;
+};
+
+let diff = (c: co) => {
+  let changes = Translate.diff_between(c.p.st, Store.L_text, c.wt.base, c.wt.head);
+  List.iter(
+    ch =>
+      print_endline(
+        switch (ch) {
+        | Translate.Added(p, _) => "+ " ++ p
+        | Translate.Removed(p, _) => "- " ++ p
+        | Translate.Changed(p, _, _) => "~ " ++ p
+        | Translate.History_only(p, _, _) => "⟲ " ++ p
+        | Translate.Regrafted(p, _, _) => "⇢ " ++ p
+        },
+      ),
+    changes,
+  );
+  if (changes == []) {
+    print_endline("nothing in this change");
+  };
+  0;
+};
+
+/* ---- main ----------------------------------------------------------------------------------- */
+
+let () = {
+  let argv = Array.to_list(Sys.argv) |> List.tl;
+  let (root, argv) =
+    switch (argv) {
+    | ["-C", dir, ...rest] => (dir, rest)
+    | rest => (Sys.getcwd(), rest)
     };
-    exit(Testing.gate(tests) ? 0 : 1);
-  | _ =>
-    prerr_endline(
-      "usage: p35 status DIR [--json] [--fuel N] [PATH ...]\n       p35 test DIR [--json] [--fuel N] [PATH ...]\n       p35 run DIR APP [SCRIPT] [--views]\n       p35 rename DIR FROM TO",
-    );
+  Option.iter(n => Pipeline.fuel_limit := int_of_string(n), flag("--fuel", argv));
+  switch (argv) {
+  | ["init", ...rest] =>
+    if (Disk.load_state(root) != None) {
+      fail("already a checkout");
+    };
+    let name =
+      switch (rest) {
+      | [n, ..._] => n
+      | [] => Filename.basename(root)
+      };
+    let p = Remote.party(name);
+    let wt = Working.create(p.st, ~id=name, ~name);
+    let c = {root, p, wt};
+    save(c);
+    let snapped = snapshot(c);
+    save(c);
+    write_files(c);
+    event(c, ~cmd="init", ~args=rest, ~before=wt.head, ~snapshotted=snapped);
+    print_endline("checkout " ++ name ++ " at " ++ Hash.short(c.wt.head));
+  | ["clone", src, dest, ..._] =>
+    let (o, head) = other(src);
+    let name = Filename.basename(dest);
+    Disk.mkdirs(dest);
+    let p = Remote.party(name);
+    ignore(Remote.fetch(~into=p, ~from=[o], ~limits=Remote.full, head));
+    let wt = Change.on(p, ~id=name, ~name, head);
+    let c = {root: dest, p, wt};
+    save(c);
+    write_files(c);
+    event(c, ~cmd="clone", ~args=[src], ~before=head, ~snapshotted=false);
+    print_endline("cloned " ++ src ++ " into " ++ dest ++ " at " ++ Hash.short(head));
+  | [cmd, ...rest] =>
+    let c = open_co(root);
+    let before = c.wt.head;
+    let snapped = snapshot(c);
+    let code =
+      switch (cmd, drop_flags(rest)) {
+      | ("status", _) => status(c, rest)
+      | ("test", _) => test(c, rest)
+      | ("run", _) => run_app(c, rest)
+      | ("log", _) => log(c)
+      | ("diff", _) => diff(c)
+      | ("head", _) =>
+        print_endline(c.wt.head);
+        0;
+      | ("describe", words) =>
+        c.wt = Change.describe(c.p, c.wt, String.concat(" ", words));
+        print_endline("described " ++ Option.value(c.wt.change, ~default="(no change yet: describe after an edit)"));
+        0;
+      | ("new", _) =>
+        c.wt = Change.new_change(c.p, c.wt);
+        print_endline("new change on " ++ Hash.short(c.wt.base));
+        0;
+      | ("undo", _) =>
+        c.wt = Change.undo(c.p, c.wt);
+        print_endline("head " ++ Hash.short(c.wt.head));
+        0;
+      | ("fetch", [src, ..._]) =>
+        let (head, f) = fetch(c, src);
+        print_endline(Printf.sprintf("fetched %d object(s); %s's head is %s", List.length(f.copied), src, Hash.short(head)));
+        0;
+      | ("merge", [src, ..._]) =>
+        let (head, _) = fetch(c, src);
+        let (wt, m) = Change.merge_into(c.p, c.wt, head);
+        c.wt = Change.autowire(c.p, wt);
+        List.iter(x => print_endline("conflict: " ++ x), m.conflicts);
+        print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
+        m.conflicts == [] ? 0 : 1;
+      | ("rebase", [src, ..._]) =>
+        let (head, _) = fetch(c, src);
+        let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);
+        c.wt = wt;
+        List.iter(x => print_endline("conflict: " ++ x), r.conflicts);
+        print_endline(Printf.sprintf("rebased onto %s: head %s", src, Hash.short(c.wt.head)));
+        r.conflicts == [] ? 0 : 1;
+      | ("graft", [at, src, ...commit]) =>
+        let (head, _) = fetch(c, src);
+        let target =
+          switch (commit) {
+          | [h, ..._] => h
+          | [] => head
+          };
+        c.wt = Change.edit(c.p, c.wt, d => Working.graft(d, path(at), target));
+        c.wt = Change.autowire(c.p, c.wt);
+        print_endline("grafted " ++ Hash.short(target) ++ " at " ++ at);
+        0;
+      | ("open", [at, ..._]) =>
+        switch (Change.open_(c.p, c.wt, path(at))) {
+        | Ok(wt) =>
+          c.wt = wt;
+          print_endline("opened " ++ at);
+          0;
+        | Error(h) => fail("cannot open " ++ at ++ " (" ++ Hash.short(h) ++ " is not here: fetch it)")
+        }
+      | ("rename", [from, to_]) =>
+        let (d', notes) = Refactor.rename(~mode=Refactor.Rewrite, c.wt.draft, path(from), to_);
+        if (d' == c.wt.draft) {
+          List.iter(prerr_endline, notes);
+          1;
+        } else {
+          c.wt = Change.edit(c.p, c.wt, _ => d');
+          List.iter(print_endline, ["renamed " ++ from ++ " to " ++ to_, ...notes]);
+          0;
+        };
+      | _ =>
+        prerr_endline("p35: unknown command or arguments: " ++ String.concat(" ", argv) ++ " (see the comment at the top of bin/p35.re)");
+        2;
+      };
+    save(c);
+    write_files(c);
+    event(c, ~cmd, ~args=rest, ~before, ~snapshotted=snapped);
+    exit(code);
+  | [] =>
+    prerr_endline("usage: p35 [-C DIR] init|clone|status|test|run|log|diff|describe|new|undo|fetch|merge|rebase|graft|open|rename|head …");
     exit(2);
   };
+};

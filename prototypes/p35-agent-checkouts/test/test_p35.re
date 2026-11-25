@@ -1442,5 +1442,6 @@ let () =
     @ Lang.suites
     @ Tests.suites
     @ Data.suites
-    @ Apps.suites,
+    @ Apps.suites
+    @ Checkouts.suites,
   );
