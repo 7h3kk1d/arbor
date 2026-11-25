@@ -1,0 +1,25 @@
+# p37 — Open questions
+
+Running list. Resolved entries are struck through in place with a date.
+
+- **Will workers seal?** The docs now show sealing, parametric sigs and functors. Does a
+  standard-library run use them unprompted, or only where the task says so? Does the
+  red-black-tree disruption then stay inside its package?
+- **Applicative by text.** `MakeMap IntOrd` in two packages is one term, so one type. That is
+  usually what a user wants (a map from one package passes to the other). It is wrong when the
+  functor's result holds a different invariant per use. Generative application would need a
+  mint (p10/p11). Should a functor say which it is?
+- ~~**Spelling and identity.** Which hash names a functor's result: that of the linked term
+  (name-free), or one that sees how its argument was spelled?~~ Resolved 2026-11-25: the linked
+  term's. `MakeMap IntOrd` in `core/`, `core/MakeMap core/IntOrd` in `app/` and a respaced copy
+  are one type. Printing then picks one of the names (`app/IntMap2.map Int` for a value built
+  with `core/IntMap`), which may confuse a reader.
+- **Equality on abstract types.** `==` is refused at `map Int`: a module must export `equal`.
+  Should a sig be able to say a type compares (an `eqtype`), so a sealed type of plain data
+  keeps `==`?
+- **Variance.** Abstract constructors are invariant. With no subtyping between data types this
+  costs little now. Records with width subtyping would make it matter.
+- ~~**Named sigs as types elsewhere.** An alias of a sig works as a functor parameter. Can it
+  also stand in a struct's `:>` (`M :> Ord`)?~~ Resolved 2026-11-25: yes, and it seals `t`, so
+  `MakeSet TextOrd` then takes only `TextOrd.t`, never a `Text`. An argument module keeps its
+  type visible (`:> sig { type t = Text, … }`, or no seal). The workers' reference says so.

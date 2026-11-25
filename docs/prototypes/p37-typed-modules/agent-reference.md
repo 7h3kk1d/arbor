@@ -109,6 +109,53 @@ full paths.
  expect core/maybe/withDefault 0 core/Maybe.Nothing == 0]
 ```
 
+## Modules: hiding a representation
+
+A **module** is a record that may also hold types. **Sealing** it with a sig (`:>`) hides what
+its types are: users see the names, never the representation. A term holding a sealed module
+can change its representation without breaking any user, and nobody can build a bad value
+(an unsorted map, an unbalanced tree) by hand.
+
+```
+struct { type set = [Int], empty = ([] : [Int]), insert = \x: Int. \s: set. …, toList = \s: set. s }
+  :> sig { type set, empty: set, insert: Int -> set -> set, toList: set -> [Int] }
+```
+
+In `core/IntSet.p37`, users write `core/IntSet.insert 3 core/IntSet.empty` and annotate with
+`\s: core/IntSet.set.`. Treating a `set` as a list (`(core/IntSet.empty : [Int])`) is marked.
+Inside the struct, its own types are written bare (`set`); a sig's members are separated by
+commas, `type NAME` for a hidden type, `type NAME = T` for a visible one.
+
+**Types with parameters**: `type map v` in a sig, `type map v = [{key: Int, value: v}]` in the
+struct, used as `map v`, `core/IntMap.map Text`. Values that work for every `v` say so:
+`empty: forall v. map v` in the sig, `empty = /\v. ([] : [{key: Int, value: v}])` in the struct.
+
+**Functors** are functions from a module to a module: annotate the parameter with a sig, and
+its types are paths through it (`O.t`):
+
+```
+type alias Ord = sig { type t, compare: t -> t -> Int }        -- core/Ord.p37
+
+\K: Ord.                                                         -- core/MakeMap.p37
+  struct { type map v = [{key: K.t, value: v}], … }
+  :> sig { type map v, empty: forall v. map v, insert: forall v. K.t -> v -> map v -> map v, … }
+
+struct { type t = Int, compare = \a: Int. \b: Int. … } :> sig { type t = Int, compare: t -> t -> Int }
+                                                                -- core/IntOrd.p37
+MakeMap IntOrd                                                  -- core/IntMap.p37
+```
+
+- **Keep an argument's type visible.** Seal `IntOrd` with `type t = Int` (or do not seal it).
+  Sealed with `:> Ord`, its `t` is hidden, and `IntMap` would then take only `IntOrd.t` keys,
+  never an `Int`.
+- **Name what a functor makes.** `core/IntMap.map` is a type because `IntMap` is a term. Two terms
+  with the same text are the same term, so `MakeMap IntOrd` written twice gives one map type.
+  `(MakeMap IntOrd).insert` in place is marked; write `let M = MakeMap IntOrd in …` instead.
+- **`==` does not work on a hidden type.** Export your own (`equal: map Int -> map Int -> Bool`,
+  or `toList` and compare those).
+- `p37 status core/IntMap` shows a module's sig; a functor shows as
+  `(%param: sig { … }) -> sig { … %param.t … }`.
+
 ## Apps
 
 An app is a term whose value is a record
