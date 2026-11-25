@@ -365,7 +365,6 @@ let lex = (s: string): array(lexeme) => {
         (">=", SUGAR(">=")),
         ("<=", SUGAR("<=")),
         ("!=", SUGAR("!=")),
-        (">.", SUGAR(">.")),
         ("==", OP(Prim.Eq)),
         /* after phase 8: the float operators */
         ("+.", OP(Prim.FAdd)),
@@ -843,6 +842,15 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
         let ot = C(take());
         let right = o == "&&" || o == "||";
         let rhs = infix(right ? sugar_prec(o) : sugar_prec(o) + 1);
+        lhs := Node("infix", [N(lhs^), ot, N(rhs)]);
+      /* `>.` is a > directly followed by a dot, recognised here, not by the
+         lexer: in a type, `\v: <A: Int>. body` closes the variant then the
+         lambda's dot */
+      | GT when 4 >= min && peek_at(1) == DOT && flush_at(1) =>
+        let g = take();
+        let d = take();
+        let ot = C({...g, text: g.text ++ d.text});
+        let rhs = infix(5);
         lhs := Node("infix", [N(lhs^), ot, N(rhs)]);
       | GT when 4 >= min =>
         let ot = C(take());
