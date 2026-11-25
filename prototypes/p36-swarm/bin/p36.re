@@ -25,6 +25,12 @@
  *   p35 rename FROM TO            rename, rewriting callers
  *   p35 head                      the head commit's hash
  *
+ * p36, the swarm's board (in $ARBOR_BOARD; roles in $ARBOR_ROLES):
+ *   p36 board                     tasks you may take, and yours
+ *   p36 board show ID | claim ID | comment ID TEXT | propose ID | done ID EVIDENCE
+ *   p36 friction TEXT             report something arbor made harder than it should be
+ *   p36 release NAME              tag the head (others graft SRC@NAME)
+ *
  * -C DIR runs in another checkout. */
 
 open P36_substrate;
@@ -93,6 +99,9 @@ let write_files = (c: co) => Checkout.write(c.root, head_draft(c));
 
 let js = Report.json_string;
 
+/* p36: what a command adds to its event (a merge's conflicts, a claim) */
+let extra: ref(list((string, string))) = ref([]);
+
 let event = (c: co, ~cmd, ~args, ~before, ~snapshotted) => {
   let changed =
     before == c.wt.head ? [] : List.map(Translate.change_path, Translate.diff_between(c.p.st, Store.L_text, before, c.wt.head));
@@ -122,18 +131,44 @@ let event = (c: co, ~cmd, ~args, ~before, ~snapshotted) => {
         Printf.sprintf("{\"pass\": %d, \"fail\": %d, \"indeterminate\": %d, \"broken\": %d}", k.pass, k.fail, k.indeterminate, k.broken),
       ),
       ("reuse", reuse),
+      ...extra^,
     ]),
   );
 };
 
 /* ---- the other party ------------------------------------------------------------------ */
 
-let other = (src: string): (Remote.party, Hash.t) =>
-  switch (Disk.load_state(src)) {
-  | None => fail(src ++ " is not a checkout")
+/* SRC, or SRC@RELEASE (a tag the other party made with `p36 release`) */
+let other = (src: string): (Remote.party, Hash.t) => {
+  let (dir, release) =
+    switch (String.rindex_opt(src, '@')) {
+    | Some(i) => (String.sub(src, 0, i), Some(String.sub(src, i + 1, String.length(src) - i - 1)))
+    | None => (src, None)
+    };
+  switch (Disk.load_state(dir)) {
+  | None => fail(dir ++ " is not a checkout")
   | Some(s) =>
-    let (st, _) = Disk.load_store(src);
-    ({name: s.name, st, log: Oplog.create(s.name)}, s.head);
+    let (st, _) = Disk.load_store(dir);
+    let head =
+      switch (release) {
+      | None => s.head
+      | Some(r) =>
+        let f = Filename.concat(Filename.concat(Disk.arbor(dir), "releases"), r);
+        Sys.file_exists(f) ? String.trim(Disk.read_file(f)) : fail(dir ++ " has no release " ++ r);
+      };
+    ({name: s.name, st, log: Oplog.create(s.name)}, head);
+  };
+};
+
+let board = () =>
+  switch (Sys.getenv_opt("ARBOR_BOARD")) {
+  | Some(b) when b != "" => b
+  | _ => fail("no board: ARBOR_BOARD is not set")
+  };
+let roles = () =>
+  switch (Sys.getenv_opt("ARBOR_ROLES")) {
+  | Some(r) => List.filter(x => x != "", String.split_on_char(',', r))
+  | None => []
   };
 
 let fetch = (c: co, src) => {
@@ -394,6 +429,7 @@ let () = {
         let (wt, m) = Change.merge_into(c.p, c.wt, head);
         c.wt = Change.autowire(c.p, wt);
         List.iter(x => print_endline("conflict: " ++ x), m.conflicts);
+        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts))];
         print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
         m.conflicts == [] ? 0 : 1;
       | ("rebase", [src, ..._]) =>
@@ -422,6 +458,61 @@ let () = {
           0;
         | Error(h) => fail("cannot open " ++ at ++ " (" ++ Hash.short(h) ++ " is not here: fetch it)")
         }
+      /* p36: the board */
+      | ("board", []) | ("board", ["ls"]) =>
+        let b = board();
+        let party = c.wt.name;
+        let ts = Board.all(b);
+        let mine = List.filter(t => Board.mine(t, party) && Board.state(t) != "done", ts);
+        let open_ =
+          List.filter((t: Board.task) => Board.state(t) == "open" && (t.role == "any" || List.mem(t.role, [party, ...roles()])), ts);
+        print_endline("yours:");
+        List.iter(t => print_endline("  " ++ Board.show(t)), mine);
+        print_endline("open, that you may take:");
+        List.iter(t => print_endline("  " ++ Board.show(t)), open_);
+        0;
+      | ("board", ["show", id]) =>
+        switch (Board.load(board(), id)) {
+        | Some(t) =>
+          print_endline(Board.show(t) ++ "\n\n" ++ t.body);
+          List.iter(l => print_endline("  " ++ l), t.comments);
+          Option.iter(p => print_endline("proposal: " ++ p), t.proposal);
+          Option.iter(e => print_endline("done: " ++ e), t.done_);
+          0;
+        | None => fail("no task " ++ id)
+        }
+      | ("board", ["claim", id]) =>
+        switch (Board.claim(board(), ~party=c.wt.name, ~roles=roles(), id)) {
+        | Ok () =>
+          extra := [("claimed", js(id))];
+          print_endline("claimed " ++ id);
+          0;
+        | Error(why) =>
+          print_endline(why);
+          1;
+        }
+      | ("board", ["comment", id, ...words]) =>
+        Board.comment(board(), ~party=c.wt.name, id, String.concat(" ", words));
+        0;
+      | ("board", ["propose", id]) =>
+        Board.propose(board(), id, ~checkout=c.root, ~head=c.wt.head);
+        extra := [("proposed", js(id))];
+        print_endline("proposed " ++ id ++ ": " ++ Hash.short(c.wt.head) ++ " in " ++ c.root ++ " (its maintainer merges it)");
+        0;
+      | ("board", ["done", id, ...words]) =>
+        Board.finish(board(), id, String.concat(" ", words));
+        extra := [("done", js(id))];
+        print_endline("done " ++ id);
+        0;
+      | ("friction", words) =>
+        Board.friction(board(), ~party=c.wt.name, String.concat(" ", words));
+        print_endline("thanks: recorded");
+        0;
+      | ("release", [name]) =>
+        Disk.write_file(Filename.concat(Filename.concat(Disk.arbor(c.root), "releases"), name), c.wt.head);
+        extra := [("released", js(name))];
+        print_endline("released " ++ name ++ " = " ++ Hash.short(c.wt.head));
+        0;
       | ("rename", [from, to_]) =>
         let (d', notes) = Refactor.rename(~mode=Refactor.Rewrite, c.wt.draft, path(from), to_);
         if (d' == c.wt.draft) {
