@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""p36: the orchestrator. Runs a swarm of headless workers on a run's board.
+
+    scripts/swarm.py RUN_CONFIG.json RUN_DIR
+
+A run directory holds everything a run is and leaves:
+
+    RUN_DIR/config.json        the config, copied
+    RUN_DIR/board/             the task board (p36 board …)
+    RUN_DIR/parties/<name>/    one checkout per agent, plus the registry
+    RUN_DIR/events.jsonl       every p36 command by anyone (ARBOR_EVENTS)
+    RUN_DIR/friction.jsonl     friction reports
+    RUN_DIR/streams/           each worker invocation's stream-json
+    RUN_DIR/orchestrator.jsonl what the orchestrator did and when
+    RUN_DIR/notes.md           the meta-analyzer's entries
+    RUN_DIR/run.json           everything above, gathered for the observatory
+
+The orchestrator is a script, not an agent. It assigns a worker the next
+open task its roles allow (whose prerequisites are done), runs it to the
+end, and repeats; it injects scheduled disruptions as ordinary tasks when
+their trigger task is done; it treats a rate limit as a pause, not a
+failure; and after each phase it runs the meta-analyzer, who reads the run
+directory and never talks to the workers.
+"""
+import json, os, subprocess, sys, threading, time, shutil, pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent.parent
+P36 = HERE / "_build/default/bin/p36.exe"
+REF = HERE.parent.parent / "docs/prototypes/p36-swarm/agent-reference.md"
+
+HOST = {
+    "Node": "type Node msg = Txt Text | El Text [Attr msg] [Node msg] | Canvas Int Int [Shape]",
+    "Attr": "type Attr msg = Class Text | Style Text Text | OnClick msg | OnInput (Text -> msg) | Value Text | Title Text",
+    "Shape": "type Shape = Rect Int Int Int Int Text | Circle Int Int Int Text | Label Int Int Text Text",
+    "Sub": "type Sub msg = Every Int msg | Keys (Text -> msg)",
+}
+
+BRIEF = """You are one of several agents building software together in arbor, a content-addressed
+code substrate. Your checkout is the current directory; README.md explains its files, the
+language and the p36 command: read it first. Use only the files in this directory and the
+p36 command, one command at a time.
+
+How this differs from git: nothing you do can overwrite anyone else's work, and nobody can
+overwrite yours. Every edit is part of your current change (p36 status takes it in); use
+p36 describe to say why. Breakage is visible, not blocking: a term may have marks or holes.
+Names look down only; anything else is an open name, wired automatically from above.
+Dependencies are other agents' checkouts, grafted at a release: p36 graft deps/NAME PATH@RELEASE.
+Do not copy another package's code into yours: depend on it.
+
+The board: p36 board shows your tasks and open ones; p36 board show ID, claim ID, comment ID
+TEXT, done ID EVIDENCE. Work only on a task you have claimed. If your task changes a package
+you do not maintain, finish with p36 board propose ID instead of done. You maintain: {pkg}.
+When you finish a release-worthy state of your package, run p36 release NAME (v1, v2, …).
+
+Friction is a deliverable: whenever arbor made something harder than git would have, or you
+worked around it, run p36 friction TEXT (what you tried, what happened, what you expected).
+End your final message with a short FRICTION section too."""
+
+META = """You are the meta-analyzer of a run of several agents building software in arbor. You
+observe only: read the files in this directory (events.jsonl: every command anyone ran;
+friction.jsonl; board/; orchestrator.jsonl; streams/ hold each worker's transcript as
+stream-json; notes.md: earlier entries). Do not modify anything.
+
+Write one entry for the phase that just ended, in markdown, with exactly these headings:
+### Worked
+### Didn't
+### Evidence
+(event lines, task ids, party names, quotes from friction or transcripts)
+### Hypothesis
+### Suggested change
+(to the substrate, the command line, or the harness)
+Be concrete and brief. Reply with the entry only."""
+
+
+def now():
+    return round(time.time(), 3)
+
+
+class Run:
+    def __init__(self, cfg, root):
+        self.cfg, self.root = cfg, pathlib.Path(root).resolve()
+        self.board = self.root / "board"
+        self.lock = threading.Lock()
+        self.busy = {}  # agent -> task id
+        self.paused_until = {}
+        self.invocations = 0
+
+    # ---- logging ----------------------------------------------------------
+    def log(self, **kw):
+        kw["t"] = now()
+        with self.lock:
+            with open(self.root / "orchestrator.jsonl", "a") as f:
+                f.write(json.dumps(kw) + "\n")
+        print(f"[{time.strftime('%H:%M:%S')}] " + " ".join(f"{k}={v}" for k, v in kw.items() if k != "t"), flush=True)
+
+    def p36(self, cwd, *args, env=None):
+        e = dict(os.environ, ARBOR_EVENTS=str(self.root / "events.jsonl"), ARBOR_BOARD=str(self.board))
+        if env:
+            e.update(env)
+        return subprocess.run([str(P36), *args], cwd=cwd, env=e, capture_output=True, text=True)
+
+    # ---- setup ----------------------------------------------------------------
+    def setup(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        (self.root / "streams").mkdir(exist_ok=True)
+        self.board.mkdir(exist_ok=True)
+        json.dump(self.cfg, open(self.root / "config.json", "w"), indent=2)
+        bindir = self.root / ".bin"
+        bindir.mkdir(exist_ok=True)
+        if not (bindir / "p36").exists():
+            os.symlink(P36, bindir / "p36")
+        # the registry: the host's declarations, released as v1
+        reg = self.root / "parties" / "registry"
+        if not (reg / ".arbor").exists():
+            reg.mkdir(parents=True)
+            for n, s in HOST.items():
+                (reg / f"{n}.p36").write_text(s)
+            self.p36(reg, "init", "registry")
+            self.p36(reg, "describe", "the host types")
+            self.p36(reg, "release", "v1")
+        for a in self.cfg["agents"]:
+            d = self.root / "parties" / a["name"]
+            if not (d / ".arbor").exists():
+                d.mkdir(parents=True)
+                self.p36(d, "init", a["name"])
+            shutil.copy(REF, d / "README.md")
+        for t in self.cfg["tasks"]:
+            self.add_task(t)
+        self.log(event="setup", agents=[a["name"] for a in self.cfg["agents"]], tasks=len(self.cfg["tasks"]))
+
+    def add_task(self, t):
+        d = self.board / t["id"]
+        if d.exists():
+            return
+        d.mkdir(parents=True)
+        body = t["body"].replace("{run}", str(self.root)).replace("{parties}", str(self.root / "parties"))
+        (d / "task").write_text(t["title"] + "\n" + body)
+        (d / "role").write_text(t.get("role", "any"))
+        if t.get("after"):
+            (d / "after").write_text(" ".join(t["after"]))
+
+    # ---- the board, as the orchestrator reads it -------------------------------------
+    def state(self, tid):
+        d = self.board / tid
+        if (d / "done").exists():
+            return "done"
+        if (d / "proposal").exists():
+            return "proposed"
+        if (d / "claim").exists():
+            return "claimed"
+        return "open"
+
+    def tasks(self):
+        return sorted(p.name for p in self.board.iterdir() if p.is_dir())
+
+    def ready(self, tid):
+        after = (self.board / tid / "after")
+        deps = after.read_text().split() if after.exists() else []
+        return all(self.state(d) in ("done", "proposed") for d in deps)
+
+    def next_task(self, agent):
+        roles = set(agent.get("roles", [])) | {agent["name"]}
+        for tid in self.tasks():
+            role = (self.board / tid / "role").read_text().strip()
+            if self.state(tid) == "open" and (role == "any" or role in roles) and self.ready(tid) \
+               and tid not in self.busy.values():
+                return tid
+        return None
+
+    # ---- workers ----------------------------------------------------------------
+    def work(self, agent, tid):
+        self.invocations += 1
+        n = self.invocations
+        d = self.root / "parties" / agent["name"]
+        out = self.root / "streams" / f"{n:03d}-{agent['name']}-{tid}.jsonl"
+        brief = BRIEF.replace("{pkg}", agent.get("maintains", "nothing"))
+        prompt = (f"Your task is {tid} on the board. Read it (p36 board show {tid}), claim it "
+                  f"(p36 board claim {tid}), do it, and finish it with p36 board done {tid} EVIDENCE "
+                  f"(or p36 board propose {tid} if it changes a package you do not maintain).")
+        env = dict(os.environ,
+                   PATH=f"{self.root / '.bin'}:{os.environ['PATH']}",
+                   ARBOR_EVENTS=str(self.root / "events.jsonl"),
+                   ARBOR_BOARD=str(self.board),
+                   ARBOR_ROLES=",".join(agent.get("roles", [])))
+        cmd = ["claude", "-p", prompt, "--model", agent.get("model", "sonnet"), "--restricted",
+               "--tools", "Read,Edit,Write,Glob,Grep,Bash",
+               "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(p36 *)", "Bash(p36)",
+               "--permission-prompts", "none", "--strict-mcp-config",
+               "--append-system-prompt", brief, "--output-format", "stream-json", "--verbose"]
+        self.log(event="start", agent=agent["name"], task=tid, n=n)
+        t0 = time.time()
+        with open(out, "w") as f:
+            try:
+                subprocess.run(cmd, cwd=d, env=env, stdout=f, stderr=subprocess.STDOUT,
+                               timeout=self.cfg.get("minutes_per_task", 15) * 60)
+            except subprocess.TimeoutExpired:
+                self.log(event="timeout", agent=agent["name"], task=tid)
+        result, tools = None, None
+        for line in open(out):
+            try:
+                e = json.loads(line)
+            except Exception:
+                continue
+            if e.get("type") == "system" and e.get("subtype") == "init":
+                tools = e.get("tools")
+            if e.get("type") == "result":
+                result = e
+        allowed = {"Read", "Edit", "Write", "Glob", "Grep", "Bash"}
+        if tools is not None and (set(tools) - allowed):
+            self.log(event="launch-check-failed", agent=agent["name"], tools=tools)
+        text = (result or {}).get("result", "") or ""
+        if result and result.get("is_error") and "limit" in text.lower():
+            self.paused_until[agent["name"]] = time.time() + 600
+            self.log(event="rate-limited", agent=agent["name"], task=tid)
+        self.log(event="end", agent=agent["name"], task=tid, n=n, seconds=round(time.time() - t0, 1),
+                 state=self.state(tid), cost=(result or {}).get("total_cost_usd"),
+                 turns=(result or {}).get("num_turns"))
+        return text
+
+    def disruptions(self, fired):
+        for dz in self.cfg.get("disruptions", []):
+            if dz["id"] in fired:
+                continue
+            if self.state(dz["when_done"]) in ("done", "proposed"):
+                fired.add(dz["id"])
+                self.add_task(dz["task"])
+                self.log(event="disruption", id=dz["id"], task=dz["task"]["id"])
+
+    def meta(self, phase):
+        cmd = ["claude", "-p", f"The phase '{phase}' just ended. Write its entry.", "--model",
+               self.cfg.get("meta_model", "opus"), "--restricted", "--tools", "Read,Glob,Grep",
+               "--allowedTools", "Read", "Glob", "Grep", "--permission-prompts", "none",
+               "--strict-mcp-config", "--append-system-prompt", META, "--output-format", "json"]
+        self.log(event="meta-start", phase=phase)
+        r = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, timeout=900)
+        try:
+            entry = json.loads(r.stdout).get("result", "")
+        except Exception:
+            entry = r.stdout[-2000:]
+        with open(self.root / "notes.md", "a") as f:
+            f.write(f"\n## {phase} ({time.strftime('%Y-%m-%d %H:%M')})\n\n{entry}\n")
+        self.log(event="meta-end", phase=phase)
+
+    def go(self):
+        self.setup()
+        fired = set()
+        threads = {}
+        deadline = time.time() + self.cfg.get("minutes", 60) * 60
+        for phase in self.cfg.get("phases", [{"name": "all", "tasks": None}]):
+            self.log(event="phase", name=phase["name"])
+            want = set(phase["tasks"]) if phase.get("tasks") else None
+            while time.time() < deadline:
+                self.disruptions(fired)
+                pending = [t for t in self.tasks() if (want is None or t in want or t.startswith("D"))
+                           and self.state(t) not in ("done", "proposed")]
+                for a in self.cfg["agents"]:
+                    name = a["name"]
+                    if name in threads and threads[name].is_alive():
+                        continue
+                    if self.paused_until.get(name, 0) > time.time():
+                        continue
+                    self.busy.pop(name, None)
+                    tid = self.next_task(a)
+                    if tid and (want is None or tid in want or tid.startswith("D")):
+                        self.busy[name] = tid
+                        th = threading.Thread(target=self.work, args=(a, tid), daemon=True)
+                        threads[name] = th
+                        th.start()
+                if not pending and not any(t.is_alive() for t in threads.values()):
+                    break
+                stuck = pending and not any(t.is_alive() for t in threads.values()) \
+                    and all(self.next_task(a) is None for a in self.cfg["agents"])
+                if stuck:
+                    self.log(event="stuck", pending=pending)
+                    break
+                time.sleep(2)
+            for th in threads.values():
+                th.join()
+            if self.cfg.get("meta", True):
+                self.meta(phase["name"])
+        self.gather()
+        self.log(event="finished")
+
+    # ---- for the observatory ---------------------------------------------------------
+    def gather(self):
+        def lines(p):
+            p = self.root / p
+            return [json.loads(l) for l in open(p) if l.strip()] if p.exists() else []
+        board = []
+        for tid in self.tasks():
+            d = self.board / tid
+            rd = lambda f: (d / f).read_text().strip() if (d / f).exists() else None
+            task = rd("task") or ""
+            board.append({"id": tid, "title": task.split("\n")[0], "body": "\n".join(task.split("\n")[1:]),
+                          "role": rd("role"), "claimed_by": rd("claim/by"), "proposal": rd("proposal"),
+                          "done": rd("done"), "after": (rd("after") or "").split(), "state": self.state(tid),
+                          "comments": (rd("comments") or "").split("\n") if rd("comments") else []})
+        lanes = []
+        for s in sorted((self.root / "streams").glob("*.jsonl")):
+            calls = []
+            for line in open(s):
+                try:
+                    e = json.loads(line)
+                except Exception:
+                    continue
+                if e.get("type") == "assistant":
+                    for c in e["message"].get("content", []):
+                        if c.get("type") == "tool_use":
+                            i = c.get("input", {})
+                            calls.append({"tool": c["name"], "arg": (i.get("command") or i.get("file_path") or "")[:160]})
+                if e.get("type") == "result":
+                    calls.append({"tool": "result", "arg": (e.get("result") or "")[-1200:]})
+            n, agent, tid = s.stem.split("-", 2)
+            lanes.append({"n": int(n), "agent": agent, "task": tid, "calls": calls})
+        run = {"config": self.cfg, "events": lines("events.jsonl"), "orchestrator": lines("orchestrator.jsonl"),
+               "friction": lines("friction.jsonl"), "board": board, "lanes": lanes,
+               "notes": (self.root / "notes.md").read_text() if (self.root / "notes.md").exists() else ""}
+        json.dump(run, open(self.root / "run.json", "w"), indent=1)
+
+
+if __name__ == "__main__":
+    cfg = json.load(open(sys.argv[1]))
+    r = Run(cfg, sys.argv[2])
+    if len(sys.argv) > 3 and sys.argv[3] == "--gather":
+        r.gather()
+    else:
+        r.go()

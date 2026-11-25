@@ -1,0 +1,24 @@
+{
+  "name": "tiny",
+  "minutes": 40,
+  "minutes_per_task": 12,
+  "meta_model": "opus",
+  "agents": [
+    {"name": "core", "roles": ["core"], "maintains": "core (this checkout)", "model": "sonnet"},
+    {"name": "ui", "roles": ["ui"], "maintains": "ui (this checkout)", "model": "sonnet"}
+  ],
+  "tasks": [
+    {"id": "T1", "role": "core", "title": "core: Maybe, with withDefault and map",
+     "body": "In your checkout: a declared type core/Maybe (Nothing | Just a), core/maybe/withDefault (a default and a Maybe; the value or the default) and core/maybe/map. Tests under test/. When p36 status reports done, run p36 release v1, then p36 board done T1 with your evidence."},
+    {"id": "T2", "role": "ui", "after": ["T1"], "title": "ui: a button and a label with a fallback",
+     "body": "Your package is ui. Depend on the host: p36 graft deps/host {parties}/registry@v1, and on core: p36 graft deps/core {parties}/core@v1. Write ui/button : Text -> msg -> Node msg (an El \"button\" with Class \"btn\", OnClick msg, and the label as text) and ui/labelOr : Text -> Maybe Text -> Node msg (an El \"span\" showing the text, or the fallback when Nothing; use core's withDefault). Tests under test/. Release v1 when p36 status reports done, then mark T2 done."},
+    {"id": "T3", "role": "ui", "after": ["D1"], "title": "ui: upgrade to core v2",
+     "body": "core has released v2. Upgrade: p36 graft deps/core {parties}/core@v2, fix whatever breaks, make p36 status report done, release v2, and mark T3 done with what you had to change."}
+  ],
+  "disruptions": [
+    {"id": "rename", "when_done": "T2",
+     "task": {"id": "D1", "role": "core", "title": "core: rename withDefault to orElse",
+              "body": "Rename core/maybe/withDefault to core/maybe/orElse (same behaviour; p36 rename may help). Update your tests, make p36 status report done, release v2, and mark D1 done."}}
+  ],
+  "phases": [{"name": "tiny run", "tasks": null}]
+}
