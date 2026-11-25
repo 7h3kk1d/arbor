@@ -832,4 +832,8 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .status.marked { color: var(--l3); }
 .status .markline { color: var(--warn); white-space: pre-wrap; }
 .dot.marked { background: var(--warn); }
+/* typechecks, but its value reached a hole or a mark (here or in what it uses) */
+.dot.indet { background: transparent; box-shadow: inset 0 0 0 1.5px var(--warn); }
+.status.indet { color: var(--l3); }
+.status .indetline { color: var(--warn); opacity: .85; white-space: pre-wrap; }
 .cfl.hole { color: var(--warn); }

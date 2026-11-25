@@ -246,9 +246,30 @@ and sig_match = (ctx, ~extra=0, gc, ec): option(string) => {
 };
 
 /* a type both agree with, or None */
-let join = (ctx, a, b): option(Ty.t) =>
-  switch (whnf(ctx, a)) {
-  | Ty.Unknown => Some(b)
+let rec join = (ctx, a, b): option(Ty.t) =>
+  switch (whnf(ctx, a), whnf(ctx, b)) {
+  | (Ty.Unknown, _) => Some(b)
+  | (_, Ty.Unknown) => Some(a)
+  /* arms building different tags join into one variant with all of them */
+  | (Ty.Variant(xs), Ty.Variant(ys)) =>
+    let shared =
+      List.map(
+        ((l, x)) =>
+          switch (List.assoc_opt(l, ys)) {
+          | Some(y) => Option.map(j => (l, j), join(ctx, x, y))
+          | None => Some((l, x))
+          },
+        xs,
+      );
+    List.for_all(Option.is_some, shared)
+      ? Some(
+          Ty.Variant(
+            Ty.sort_fields(
+              List.filter_map(Fun.id, shared) @ List.filter(((l, _)) => !List.mem_assoc(l, xs), ys),
+            ),
+          ),
+        )
+      : None;
   | _ => consistent(ctx, a, b) ? Some(a) : None
   };
 
@@ -373,14 +394,47 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     (Inj(l, e'), Ty.Variant([(l, et)]));
   | Case(s, arms) => case(ctx, s, arms, None)
   | ListCase(s, n, c) => list_case(ctx, s, n, c, None)
-  | Struct(ms) =>
+  | Struct(ms) => struct_(ctx, ms, _ => None, t)
+  | Seal(e, s) =>
+    let (e', et) =
+      switch (e, whnf(ctx, s)) {
+      | (Struct(ms), Ty.Sig(ec)) =>
+        /* check each value member against what the sig says, reading the
+           sig's abstract types as the struct's own definitions of them */
+        let by =
+          List.map(
+            o =>
+              switch (List.find_opt(m => switch (m) { | Linked.MType(x, _) => x == o | _ => false }, ms)) {
+              | Some(MType(_, a)) => a
+              | _ => Ty.Unknown
+              },
+            Ty.opaques(ec),
+          );
+        let want = x =>
+          switch (List.assoc_opt(x, ec)) {
+          | Some(Ty.Val(a)) => Some(Ty.subst_ranks(a, by))
+          | _ => None
+          };
+        struct_(ctx, ms, want, e);
+      | _ => syn(ctx, e)
+      };
+    seal(ctx, e', et, s);
+  | Open(e, b) => open_(ctx, e, b, None)
+  | Mark(_, e) => syn(ctx, e)
+  }
+
+and struct_ = (ctx, ms, want, t) => {
     let (_, ms', comps) =
       List.fold_left(
         ((ctx, ms, comps), m) =>
           switch (m) {
           | MType(x, a) => (ctx, [MType(x, a), ...ms], [(x, Ty.Manifest(a)), ...comps])
           | MVal(x, e) =>
-            let (e', et) = syn(ctx, e);
+            let (e', et) =
+              switch (want(x)) {
+              | Some(w) => (ana(ctx, e, w), w)
+              | None => syn(ctx, e)
+              };
             (push(ctx, et), [MVal(x, e'), ...ms], [(x, Ty.Val(et)), ...comps]);
           },
         (ctx, [], []),
@@ -393,8 +447,9 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     | Some(l) => (Mark(MDuplicate(l), fst(res)), snd(res))
     | None => res
     };
-  | Seal(e, s) =>
-    let (e', et) = syn(ctx, e);
+}
+
+and seal = (ctx, e', et, s) =>
     annotated(
       [s],
       switch (whnf(ctx, s), whnf(ctx, et)) {
@@ -407,10 +462,7 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
       | (Ty.Sig(_), _) => (Seal(Mark(MNotSig(et), e'), s), s)
       | _ => (Mark(MNotSig(s), Seal(e', s)), Ty.Unknown)
       },
-    );
-  | Open(e, b) => open_(ctx, e, b, None)
-  | Mark(_, e) => syn(ctx, e)
-  }
+    )
 
 /* `e.l`: a record's field, or a module's value component */
 and project = (ctx, e', et, l) =>
@@ -425,9 +477,16 @@ and project = (ctx, e', et, l) =>
     switch (List.assoc_opt(l, cs)) {
     | Some(Ty.Val(a)) when !Ty.mentions_vars_below(k, a) =>
       (Proj(e', l), Ty.subst_ranks(a, List.init(k, _ => Ty.Unknown)))
-    | Some(Ty.Val(_)) =>
+    | Some(Ty.Val(a)) =>
       /* its type mentions an abstract type of a module with no name */
-      (Mark(MEscapes(l), Proj(e', l)), Ty.Unknown)
+      let os = Ty.opaques(cs);
+      let k = List.length(os);
+      let used =
+        List.filteri(
+          (i, _) => Ty.bads(Ty.subst_ranks(a, List.init(k, j => j == i ? Ty.Bad("") : Ty.Unknown))) != [],
+          os,
+        );
+      (Mark(MAnonAbstract(l, used == [] ? os : used), Proj(e', l)), Ty.Unknown);
     | _ => (Mark(MNoField(l), Proj(e', l)), Ty.Unknown)
     };
   | Ty.Unknown => (Proj(e', l), Ty.Unknown)

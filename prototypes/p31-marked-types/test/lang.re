@@ -163,6 +163,31 @@ let test_modules = () => {
   well_typed("width subtyping", "(struct { x = 1, y = 2 } :> sig { x: Nat }).x", "Nat", "1");
 };
 
+/* from using p31 (2026-11-24): arms building different tags, a sealed struct
+   checked against its sig, and the message for an unnamed module's type */
+let test_usability = () => {
+  well_typed(
+    "arms with different tags join into one variant",
+    "\\s: [Nat]. case s of { [] -> `None {} | x :: rest -> `Some x }",
+    "[Nat] -> <None: {} | Some: Nat>",
+    "<fn>",
+  );
+  marked("shared tags must still agree", "if true then `A 1 else `A \"one\"", "branches disagree");
+  well_typed(
+    "a sealed struct's members are checked against the sig",
+    "open struct { type t = [Nat], e = [], top = \\s: t. case s of { [] -> `None {} | x :: r -> `Some x } }"
+    ++ " :> sig { type t, e: t, top: t -> <Some: Nat | None: {}> } as S in "
+    ++ "case S.top S.e of { `Some x -> x | `None u -> 7 }",
+    "Nat",
+    "7",
+  );
+  marked(
+    "projecting an abstract component of an unnamed module",
+    "(struct { type t = Nat, z = 0 } :> sig { type t, z: t }).z",
+    "z's type uses abstract type t of a module with no name",
+  );
+};
+
 let test_holes_from_the_substrate = () => {
   /* a name bound to a term that does not parse: a hole at the use site */
   let (st, r) = tree([("bad", Working.Text("1 +")), ("ok", Working.Text("bad + 1")), ("fine", Working.Text("2"))]);
@@ -504,6 +529,7 @@ let suites = [
       Alcotest.test_case("System F", `Quick, test_system_f),
       Alcotest.test_case("modules", `Quick, test_modules),
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
+      Alcotest.test_case("usability fixes", `Quick, test_usability),
       Alcotest.test_case("code", `Quick, test_code),
       Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
       Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),

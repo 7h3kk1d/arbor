@@ -24,6 +24,8 @@ let ctx_of (w : Working.t) =
 type typing =
   { ty : string
   ; marks : string list
+  ; indet : string option
+    (* the value hit a hole or a mark somewhere (perhaps in a term it uses) *)
   }
 
 type status =
@@ -34,12 +36,12 @@ type status =
   | Unknown
 
 let typing_of = function
-  | None -> { ty = "?"; marks = [] }
+  | None -> { ty = "?"; marks = []; indet = None }
   | Some h ->
     (match Model.get h with
      | Some (Store.Typed (m, ty)) ->
-       { ty = Ty.show ty; marks = List.map (Linked.marks m) ~f:Linked.show_mark }
-     | _ -> { ty = "?"; marks = [] })
+       { ty = Ty.show ty; marks = List.map (Linked.marks m) ~f:Linked.show_mark; indet = None }
+     | _ -> { ty = "?"; marks = []; indet = None })
 ;;
 
 let status_of (c : ctx) p =
@@ -67,7 +69,9 @@ let status_of (c : ctx) p =
               | Some v ->
                 (match Model.failure_msg v with
                  | Some msg -> Bad msg
-                 | None -> Ok (v, own_open, typing_of (at Store.L_typed)))
+                 | None ->
+                   let t = typing_of (at Store.L_typed) in
+                   Ok (v, own_open, { t with indet = Store.undetermined (Model.st ()) v }))
               | None -> Unknown)
            | frees ->
              let why = List.map frees ~f:(Model.explain_free c.draft dir) in
@@ -77,6 +81,7 @@ let status_of (c : ctx) p =
 
 let status_class = function
   | Ok (_, _, { marks = _ :: _; _ }) -> "marked"
+  | Ok (_, _, { indet = Some _; _ }) -> "indet"
   | Ok _ -> "ok"
   | Bad _ | Open (true, _) -> "bad"
   | Open (false, _) -> "open"
@@ -90,6 +95,9 @@ let status_text = function
        | [] -> ""
        | own -> "\nopen on its own (" ^ String.concat ~sep:", " own ^ "): wired by its container")
     ^ String.concat (List.map t.marks ~f:(fun m -> "\n⚠ " ^ m))
+    ^ (match t.marks, t.indet with
+       | [], Some why -> "\n◌ indeterminate: " ^ why
+       | _ -> "")
   | Bad s -> "⚠ " ^ s
   | Open (typo, why) -> String.concat ~sep:"\n" (List.map why ~f:(fun s -> (if typo then "⚠ " else "◌ open: ") ^ s))
   | Unknown -> ""
@@ -105,7 +113,10 @@ let status_view ~inject (m : Model.t) st p =
            [ span "tcolon" ": "; span "tytext" t.ty ]
        ; div "" [ text "= "; Xref.view ~inject m ~style:Xref.Summary ~n:80 ~at:("status:" ^ Model.path_key p) v ]
        ]
-       @ List.map t.marks ~f:(fun mk -> div "markline" [ text ("⚠ " ^ mk) ]))
+       @ List.map t.marks ~f:(fun mk -> div "markline" [ text ("⚠ " ^ mk) ])
+       @ (match t.marks, t.indet with
+          | [], Some why -> [ div "indetline" [ text ("◌ indeterminate: " ^ why) ] ]
+          | _ -> []))
   | Unknown -> div "status" []
   | st -> div ("status " ^ status_class st) (List.map (String.split_lines (status_text st)) ~f:(fun l -> div "" [ text l ]))
 ;;

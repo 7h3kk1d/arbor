@@ -77,7 +77,8 @@ and mark =
   | MEscapes(string) /* an abstract type would leave its scope */
   | MSeal(string) /* a module does not match the sig it is sealed with */
   | MBadType(list(string)) /* an annotation names an unknown type */
-  | MNeedsAnnotation(string);
+  | MNeedsAnnotation(string)
+  | MAnonAbstract(string, list(string)) /* e.l where l's type uses an abstract type of an unnamed module */;
 
 /* ---- hashing ------------------------------------------------------------ */
 
@@ -154,6 +155,10 @@ let put_mark = (p: Hash.token => unit, m: mark) => {
   | MNeedsAnnotation(why) =>
     p(Tag(17));
     p(Text(why));
+  | MAnonAbstract(l, ts) =>
+    p(Tag(18));
+    p(Text(l));
+    strs(ts);
   };
 };
 
@@ -505,7 +510,10 @@ let show_mark =
   | MEscapes(l) => "abstract type " ++ l ++ " would escape its scope"
   | MSeal(why) => "does not match the sig: " ++ why
   | MBadType(xs) => "unknown type " ++ String.concat(", ", xs)
-  | MNeedsAnnotation(why) => why;
+  | MNeedsAnnotation(why) => why
+  | MAnonAbstract(l, ts) =>
+    l ++ "'s type uses abstract type " ++ String.concat(", ", ts)
+    ++ " of a module with no name: bind the module to a name, or open it with open … as M in …";
 
 let show_hole =
   fun

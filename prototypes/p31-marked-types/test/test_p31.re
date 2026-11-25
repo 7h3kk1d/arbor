@@ -34,6 +34,13 @@ let nth_value = (st, h, i) => {
 };
 
 let check_hash = (msg, a, b) => Alcotest.(check(string))(msg, a, b);
+/* p31: merge commits keep their parents in order (ours first), so merging
+   either way round gives the same tree in a different commit */
+let check_same_tree = (msg, st, a, b) => {
+  let tree = h => Working.draft_of(~froms=false, ~base=None, st, h);
+  Alcotest.(check(bool))(msg ++ ": same tree", true, tree(a) == tree(b));
+  Alcotest.(check(bool))(msg ++ ": different commits", true, a != b);
+};
 let differ = (msg, a, b) =>
   if (a == b) {
     Alcotest.failf("%s: both %s", msg, Hash.short(a));
@@ -277,7 +284,7 @@ let test_wiring_clash = () => {
   check_bool("the name fails, naming the choices: " ++ v, true,
     Str.string_match(Str.regexp(".*wiring conflict for k: ⚠ j | k"), v, 0));
   check_str("wiring it again resolves it", "10", value(p.st, wire("j", m).head, "sub/a"));
-  check_hash("the same either way round", Merge.merge(p.st, a.head, b.head).result, Merge.merge(p.st, b.head, a.head).result);
+  check_same_tree("either way round", p.st, Merge.merge(p.st, a.head, b.head).result, Merge.merge(p.st, b.head, a.head).result);
 };
 
 /* the editor's wiring: what upward lookup found, recorded */
@@ -626,7 +633,7 @@ let test_merge_disjoint_and_convergent = () => {
   check_str("slug from a", "4", num(st, m.result, "slug"));
   check_str("pad from b", "1006", num(st, m.result, "pad"));
   check_int("two parents", 2, List.length(Option.get(Dag.parents(st, m.result))));
-  check_hash("merge(a,b) = merge(b,a)", m.result, Merge.merge(st, b, a).result);
+  check_same_tree("merge(a,b) ~ merge(b,a)", st, m.result, Merge.merge(st, b, a).result);
 };
 
 let test_merge_conflict_term = () => {
@@ -641,7 +648,7 @@ let test_merge_conflict_term = () => {
   check_bool("a conflict term is committed", true, Store.is_conflict(st, term(st, m.result, "direct")));
   contains("direct fails", "conflict", num(st, m.result, "direct"));
   check_str("the rest works", "30", num(st, m.result, "viaBlog"));
-  check_hash("convergent", m.result, Merge.merge(st, b, a).result);
+  check_same_tree("either way round", st, m.result, Merge.merge(st, b, a).result);
 };
 
 let test_layout_conflict_resolves_at_syntax_tree = () => {
@@ -687,7 +694,7 @@ let test_delete_vs_modify = () => {
   check_bool("the edit is a side", true, List.mem(Some(Pipeline.text(st, "deps/base/wordCount 2")), c.adds));
   check_bool("no marker objects", true, List.for_all(h => !Store.is_failure(st, h), Store.conflict_terms(c)));
   contains("direct fails", "conflict", num(st, m.result, "direct"));
-  check_hash("convergent", m.result, Merge.merge(st, b, a).result);
+  check_same_tree("either way round", st, m.result, Merge.merge(st, b, a).result);
 };
 
 /* a deletion is decided at text: against a reformat it stays a conflict
@@ -963,7 +970,10 @@ let test_change_travels_with_the_commit = () => {
   check_bool("and it has no log of it", true, mate.log.ops == []);
 };
 
-let test_merges_converge_across_parties = () => {
+/* p31: parents are ordered (ours first), so two parties who merge each
+   other's work get the same tree in two different merge commits, not one
+   shared commit as in p29/p30 */
+let test_cross_merges_same_tree = () => {
   let w = Fixtures.world();
   let (a, b) =
     two_sides(w,
@@ -974,7 +984,9 @@ let test_merges_converge_across_parties = () => {
   ignore(Remote.fetch(~into=other, ~from=[w.app, w.reg.party], ~limits=Remote.full, a));
   ignore(Remote.fetch(~into=other, ~from=[w.app, w.reg.party], ~limits=Remote.full, b));
   let m2 = Merge.merge(other.st, b, a).result;
-  check_hash("same merge commit, made elsewhere, other order", m1, m2);
+  ignore(Remote.fetch(~into=w.app, ~from=[other], ~limits=Remote.full, m2));
+  check_same_tree("made elsewhere, other order", w.app.st, m1, m2);
+  check_bool("ours first", true, Dag.parents(w.app.st, m1) == Some([a, b]));
   check_bool("its change is derived from both sides", true,
     switch (Store.change_of(w.app.st, m1)) { | Some(c) => String.starts_with(~prefix="merge(", c) | None => false });
 };
@@ -1224,7 +1236,7 @@ let test_versions = () => {
   check_strs("downgrade vs upgrade conflicts", ["deps/comments"], rep.conflicts);
   check_bool("held as a version conflict", true, Merge.is_version_conflict(st, at(m)));
   check_bool("code using it no longer evaluates", true, failing(st, m.head) != []);
-  check_hash("the same conflict either way",
+  check_same_tree("the same conflict either way", st,
     Merge.merge(~upstream, st, down.head, up.head).result, Merge.merge(~upstream, st, up.head, down.head).result);
   /* they upgraded, I added a patch: my patch goes on their version (the old
      pin patch is upstream in 1.2.0 and drops out), whichever way round */
@@ -1379,7 +1391,7 @@ let () =
           Alcotest.test_case("squash drops a resolved patch", `Quick, test_squash_resolved_patch_drops_out),
           Alcotest.test_case("the change id is hashed", `Quick, test_change_id_hashed),
           Alcotest.test_case("the change travels with the commit", `Quick, test_change_travels_with_the_commit),
-          Alcotest.test_case("merges converge across parties", `Quick, test_merges_converge_across_parties),
+          Alcotest.test_case("cross merges: same tree, ours first", `Quick, test_cross_merges_same_tree),
           Alcotest.test_case("a rebased change still amends inside a graft", `Quick, test_rebased_change_still_amends_inside_a_graft),
           Alcotest.test_case("labels for a merge", `Quick, test_labels_for_a_merge),
           Alcotest.test_case("labels for a rebased patch", `Quick, test_labels_for_a_rebased_patch),

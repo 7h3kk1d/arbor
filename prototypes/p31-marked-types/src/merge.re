@@ -364,7 +364,7 @@ and slots = (st, acc, ~mode, ~path, base_slot, o: Hash.t, t: Hash.t): Hash.t =>
               value,
               msg: "merge",
               change: merge_change(st, o, t),
-              parents: List.sort(Hash.compare, [o, t]),
+              parents: [o, t] /* ours first: history and diffs read from our side */,
             }),
           ),
         )
