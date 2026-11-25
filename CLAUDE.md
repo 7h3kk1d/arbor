@@ -35,7 +35,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p31-marked-types` — p30's substrate with a typed language: records, variants, lists, `let rec`, explicit System F and p17's first-class modules, checked totally in the style of the marked lambda calculus (errors are marks, never rejections); merge conflicts, wiring clashes and broken references are typed holes; new `typed` and `code` levels (closure-converted stack code per term, run by a VM). Abstract types are hash paths (`@h.t`), not mints. Branch `p31-marked-types`, off p30.
 - `p32-tests` — tests as a first-class part of a tree: `expect a == b` / `expect e`, a `Test` type, and a `test` level holding each test's result (pass / fail / indeterminate / broken), memoised per typed hash; checks quoted from the text, coverage derived from refs, history and "broke at", rerun vs reused; a tests view and test status in the editor, explorer and scrubber; `p32 test`. First of p32–p36 (tests → recursive data → apps → agent checkouts → swarm). Branch `p32-tests`, off p31.
 - `p33-recursive-data` — declared recursive ML-style variants (`type Tree a = Leaf | Node (Tree a) a (Tree a)`, an entry whose written name is a recursive binder, so identical declarations are one hash and one type); constructors `Tree.Node` (curried), patterns bare, desugared to p31's variants; `Ty.Data(head, args)` unfolds one level where structure matters; type names are free names. Also record update, 32-bit wrapping `Int` with `/` `%`, `#length`/`#slice`/`#showInt`/`#compareText`; property tests as library code. Branch `p33-recursive-data`, off p32.
-- `p34-apps` — an app is a value (a record `{init, update, view : model -> Node msg, subs?}` over the host's `Node`, recognised by hash); running it is the host's (sessions are host state). Explicit-stack VM (continuations as data: deep recursion in the browser, tail calls in constant space); `Host` (load/step/view/subs, text rendering, scripted runs, `same_model` for keeping a model across an edit); `p34 run`; a play view (DOM + SVG canvas, clicks, keys, ticks, rewind); demo `host` package, a counter and a seed catcher with scripted-run tests. Branch `p34-apps`, off p33. **Current prototype.**
+- `p34-apps` — an app is a value (a record `{init, update, view : model -> Node msg, subs?}` over the host's `Node`, recognised by hash); running it is the host's (sessions are host state). Explicit-stack VM (continuations as data: deep recursion in the browser, tail calls in constant space); `Host` (load/step/view/subs, text rendering, scripted runs, `same_model` for keeping a model across an edit); `p34 run`; a play view (DOM + SVG canvas, clicks, keys, ticks, rewind); demo `host` package, a counter and a seed catcher with scripted-run tests. Branch `p34-apps`, off p33.
+- `p35-agent-checkouts` — a party on disk (text-level objects by hash, verified; state; oplog; events.jsonl) and a directory of files as its view (`*.p35` terms, `~wires`, `*.sealed`, read over the head's draft); a `p35` command for agents (every command snapshots the files as an edit of the current change and autowires; init/clone/status/test/run/log/diff/describe/new/undo/fetch/merge/rebase/graft/open/rename); `scripts/agent.sh` runs a restricted `claude -p` worker; two smoke runs of the solo baseline found and fixed a checker gap. Branch `p35-agent-checkouts`, off p34. **Current prototype.**
 
 ## Layout
 
@@ -49,7 +50,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p34-apps`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p35-agent-checkouts`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -102,7 +103,20 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p34-apps)
+## Current prototype (p35-agent-checkouts)
+
+p34 with a party on disk and files as its view, for agents. Fourth of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p35-agent-checkouts/decisions.md`.
+
+- `Disk`: text-level objects as files named by hash (encoded line-based, verified on load, written atomically); `state` (base, head, change, message, opened); `oplog`; `events.jsonl` (+ `$ARBOR_EVENTS`).
+- `Checkout`: a draft as files (`name.p35` terms byte for byte, directories, `name.sealed` for entries kept by hash, `~wires` per directory) and back, read over the head's draft so files carry only what an author writes. Round trip: the demo's app tree gives the same head.
+- `bin/p35.re`: every command first snapshots the files (an edit amending the current change, then autowire), then init/clone/status/test/run/log/diff/describe/new/undo/fetch/merge/rebase/graft/open/rename/head; saves; rewrites files; logs an event (head before/after, changed paths, test counts, rerun/reused). `status`/`test` end with a `result:` line.
+- `scripts/agent.sh`: a restricted headless worker (`--restricted`, tools confined to the checkout, Bash only for `p35`, `--strict-mcp-config`), the agent reference copied in as README.md (`docs/prototypes/p35-agent-checkouts/agent-reference.md`), a launch check on the first stream event.
+- Smoke runs (Sonnet): a Maybe library (28 s) and a grafted host + tally app (32 s), both done. Their friction found a checker gap (polymorphic branches are now instantiated before joining), invisible exit codes (result line), a misleading status on a dependency; a bare `[]` nothing fixes stays partial (write `([] : [T])`).
+- 106 alcotest/qcheck cases (p34's 101 + `test/checkouts.re`).
+
+See `docs/prototypes/p35-agent-checkouts/00-scope.md`.
+
+## Earlier: apps (p34-apps)
 
 p33 with apps: an app is a value in the substrate; running it is the host's (user, 2026-11-25: "it's the app but not it running the app"). Third of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p34-apps/decisions.md`.
 
