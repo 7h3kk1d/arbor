@@ -837,3 +837,11 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .status.indet { color: var(--l3); }
 .status .indetline { color: var(--warn); opacity: .85; white-space: pre-wrap; }
 .cfl.hole { color: var(--warn); }
+
+/* p31: a term's wiring under its status */
+.wiring { margin: 4px 0 6px; padding: 4px 6px; border-left: 2px solid var(--line); font-size: 11px; }
+.wiring .wiringhead { display: block; color: var(--dimmer); margin-bottom: 2px; }
+.wirerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; margin: 2px 0; }
+.wirerow .wname { color: var(--ltyped); }
+.wirerow .wreach.open { color: var(--warn); }
+.wirerow .wirebox { flex: 1 1 140px; min-width: 120px; font: inherit; background: transparent; color: inherit; border: 1px solid var(--line); padding: 1px 4px; }

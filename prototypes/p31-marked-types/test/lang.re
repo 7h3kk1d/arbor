@@ -188,6 +188,84 @@ let test_usability = () => {
   );
 };
 
+/* ---- renaming and wiring (Refactor) ------------------------------------ */
+
+let wired_commit = (d: Working.draft) => {
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let root = Working.commit(st, {...w, draft: d}, "").head;
+  let d =
+    List.fold_left(
+      (d, (dir, child, name, target)) => Working.wire(d, ~dir, ~child, ~name, ~target),
+      d,
+      Change.autowire_plan(st, root),
+    );
+  (st, d, Working.commit(st, {...w, draft: d}, "").head);
+};
+
+let callers: Working.draft = [
+  ("lib", Working.dir([("clamp", Working.Text("\\n: Nat. n + 1")), ("use", Working.Text("clamp 1"))])),
+  ("pages", Working.dir([("home", Working.Text("lib/clamp 2"))])),
+  ("main", Working.Text("lib/clamp 3")),
+];
+
+let text_at = (d, p) =>
+  switch (Working.item_at(d, split(p))) {
+  | Some(Working.Text(s)) => s
+  | _ => "<none>"
+  };
+
+let values = (st, root) => List.map(value(st, root), ["lib/use", "pages/home", "main"]);
+
+let test_rename_moves_wires = () => {
+  let (_, d, _) = wired_commit(callers);
+  let (d', notes) = Refactor.rename(~mode=Refactor.Wire, d, ["lib", "clamp"], "bound");
+  let (st, _, root) = wired_commit(d');
+  check_strs("callers still run", ["2", "3", "4"], values(st, root));
+  check_str("a caller below keeps its text", "clamp 1", text_at(d', "lib/use"));
+  check_str("a wired caller keeps its text", "lib/clamp 2", text_at(d', "pages/home"));
+  check_str("a root term has no container: its text is rewritten", "lib/bound 3", text_at(d', "main"));
+  check_bool("notes say what happened: " ++ String.concat("; ", notes), true, List.length(notes) == 2);
+};
+
+let test_rename_rewrites_text = () => {
+  let (_, d, _) = wired_commit(callers);
+  let (d', _) = Refactor.rename(~mode=Refactor.Rewrite, d, ["lib", "clamp"], "bound");
+  let (st, d'', root) = wired_commit(d');
+  check_strs("callers still run", ["2", "3", "4"], values(st, root));
+  check_str("sibling rewritten", "bound 1", text_at(d', "lib/use"));
+  check_str("wired caller rewritten", "lib/bound 2", text_at(d', "pages/home"));
+  check_bool("the old wire is gone", true,
+    List.assoc_opt("lib/clamp", Option.value(List.assoc_opt("pages", Working.wires_in(d'')), ~default=[])) == None);
+  /* after a wire-mode rename the wires are not identities; rewriting still
+     makes every caller's text say the new name */
+  let (d1, _) = Refactor.rename(~mode=Refactor.Wire, d, ["lib", "clamp"], "bound");
+  let (d2, _) = Refactor.rename(~mode=Refactor.Rewrite, d1, ["lib", "bound"], "limit");
+  let (st2, _, root2) = wired_commit(d2);
+  check_strs("callers still run", ["2", "3", "4"], values(st2, root2));
+  check_strs("every caller says limit", ["limit 1", "lib/limit 2", "lib/limit 3"],
+    List.map(text_at(d2), ["lib/use", "pages/home", "main"]));
+  check_str("a binder named like the old name is not captured",
+    "\\clamp. clamp",
+    Option.value(Refactor.rename_in_text("\\clamp. clamp", ~from="clamp", ~to_="bound"), ~default="\\clamp. clamp"));
+};
+
+let test_wire_by_hand = () => {
+  let (_, d, _) = wired_commit(callers);
+  /* a plain rename: callers are left open */
+  let d' = Working.rename_at(d, ["lib", "clamp"], "bound");
+  let (st, _, root) = wired_commit(d');
+  check_bool("left open", true, Option.is_some(Store.undetermined(st, at(st, root, Store.L_value, "pages/home"))));
+  switch (Refactor.wire_name(d', ["pages", "home"], "lib/clamp", "lib/bound")) {
+  | Ok(d'') =>
+    let (st, _, root) = wired_commit(d'');
+    check_str("wired by hand", "3", value(st, root, "pages/home"));
+  | Error(e) => Alcotest.fail(e)
+  };
+  check_bool("a root term cannot be wired", true, Result.is_error(Refactor.wire_name(d', ["main"], "lib/clamp", "lib/bound")));
+  check_bool("nor to something missing", true, Result.is_error(Refactor.wire_name(d', ["pages", "home"], "lib/clamp", "lib/nope")));
+};
+
 let test_holes_from_the_substrate = () => {
   /* a name bound to a term that does not parse: a hole at the use site */
   let (st, r) = tree([("bad", Working.Text("1 +")), ("ok", Working.Text("bad + 1")), ("fine", Working.Text("2"))]);
@@ -530,6 +608,9 @@ let suites = [
       Alcotest.test_case("modules", `Quick, test_modules),
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
       Alcotest.test_case("usability fixes", `Quick, test_usability),
+      Alcotest.test_case("rename moves the wires", `Quick, test_rename_moves_wires),
+      Alcotest.test_case("rename can rewrite callers' text", `Quick, test_rename_rewrites_text),
+      Alcotest.test_case("wire a name by hand", `Quick, test_wire_by_hand),
       Alcotest.test_case("code", `Quick, test_code),
       Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
       Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),

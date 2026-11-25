@@ -202,11 +202,13 @@ let name_view ~inject (m : Model.t) p label cname ~on_click =
         ; Vdom.Attr.id "rename-input"
         ; Vdom.Attr.value_prop s
         ; Vdom.Attr.on_input (fun _ v -> inject (Model.Rename_text v))
-        ; on_enter (fun () -> inject Model.Rename_done)
+        ; Vdom.Attr.title
+            "↵ rename; its uses keep working through wires · ⇧↵ rename and rewrite the callers' text · esc cancel"
         ; Vdom.Attr.on_keydown (fun ev ->
-            if String.equal (Js.to_string (Js.Optdef.get ev##.key (fun () -> Js.string ""))) "Escape"
-            then inject Model.Rename_cancel
-            else Effect.Ignore)
+            match Js.to_string (Js.Optdef.get ev##.key (fun () -> Js.string "")) with
+            | "Escape" -> inject Model.Rename_cancel
+            | "Enter" -> inject (Model.Rename_done_as (Js.to_bool ev##.shiftKey))
+            | _ -> Effect.Ignore)
         ; Vdom.Attr.on_blur (fun _ -> inject Model.Rename_done)
         ]
       ()

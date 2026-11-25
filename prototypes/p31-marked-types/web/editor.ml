@@ -121,6 +121,48 @@ let status_view ~inject (m : Model.t) st p =
   | st -> div ("status " ^ status_class st) (List.map (String.split_lines (status_text st)) ~f:(fun l -> div "" [ text l ]))
 ;;
 
+(* p31: the names a term needs from outside its directory, each with what it
+   reaches and where it is wired, and a box to wire it (a path from the root;
+   empty unwires). A name found by looking down is not listed. *)
+let wiring_view ~inject (c : ctx) p =
+  match Model.item_at c.draft p with
+  | Some (Working.Text s) ->
+    let dt = List.drop_last_exn p in
+    let names =
+      List.filter (Refactor.free_names s) ~f:(fun y ->
+        not (Refactor.exists c.draft (dt @ String.split y ~on:'/')))
+    in
+    if List.is_empty names || List.is_empty dt
+    then Vdom.Node.none
+    else
+      div
+        "wiring"
+        (span "wiringhead" "wiring"
+         :: List.map names ~f:(fun y ->
+           let reach, where =
+             match Refactor.means c.draft dt y, Refactor.first_wire c.draft dt y with
+             | Some (full, _), Some h -> Refactor.path_str full, " (wired in " ^ (if List.is_empty h.a then "/" else Refactor.path_str h.a ^ "/") ^ ")"
+             | None, Some h when String.is_empty h.z -> "a clash", " (in " ^ (if List.is_empty h.a then "/" else Refactor.path_str h.a ^ "/") ^ ")"
+             | _, Some h -> "open", " (wired in " ^ (if List.is_empty h.a then "/" else Refactor.path_str h.a ^ "/") ^ ")"
+             | _, None -> "open", ""
+           in
+           div
+             "wirerow"
+             [ span "wname" y
+             ; span "dim" " → "
+             ; span (if String.equal reach "open" || String.equal reach "a clash" then "wreach open" else "wreach") reach
+             ; span "dim" where
+             ; Vdom.Node.input
+                 ~attrs:
+                   [ cls "wirebox"
+                   ; Vdom.Attr.placeholder "wire to… (a path from the root; empty resets)"
+                   ; Vdom.Attr.on_change (fun _ v -> inject (Model.Wire_name (p, y, v)))
+                   ]
+                 ()
+             ]))
+  | _ -> Vdom.Node.none
+;;
+
 (* change against the head: +, ~ or nothing *)
 let mark (c : ctx) p (it : Working.item) =
   match Model.item_at c.head_draft p, it with
@@ -313,6 +355,7 @@ let view ~inject (m : Model.t) ?(at = Model.Working) ?(level = 0) ?(history = tr
                ])
              []
          ; status_view ~inject m (status_of c p) p
+         ; (if current then wiring_view ~inject c p else Vdom.Node.none)
          ; (if history
             then Detail.name_card ~inject m p
             else

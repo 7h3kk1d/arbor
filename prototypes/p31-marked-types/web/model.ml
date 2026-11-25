@@ -236,7 +236,9 @@ type action =
   | Rename_start of string list
   | Rename_text of string
   | Rename_done
+  | Rename_done_as of bool (* p31: true rewrites the callers' text; false (as Rename_done) moves wires *)
   | Rename_cancel
+  | Wire_name of string list * string * string (* p31: a term, one of its names, a target from the root ("" unwires) *)
   | Msg of string
   | Commit
   | Checkout of string list * string (* path, text namespace or causal *)
@@ -785,7 +787,26 @@ let rec apply_action m a =
      | Some (p, _) -> { m with renaming = Some (p, s) }
      | None -> m)
   | Rename_cancel -> { m with renaming = None }
-  | Rename_done ->
+  | Rename_done -> apply_action m (Rename_done_as false)
+  | Wire_name (p, y, target) ->
+    let target = String.strip target in
+    let err = ref None in
+    let m =
+      edit_draft m (fun d ->
+        match Refactor.wire_name d p y target with
+        | Ok d -> d
+        | Error e ->
+          err := Some e;
+          d)
+    in
+    (match !err with
+     | Some e -> { m with note = e }
+     | None ->
+       { m with
+         note = (if String.is_empty target then sprintf "%s: wire reset (wired again only if the same path is above)" y else sprintf "%s wired to %s" y target)
+       ; cursor = None
+       })
+  | Rename_done_as rewrite ->
     (match m.renaming with
      | None -> m
      | Some (p, s) ->
@@ -804,14 +825,27 @@ let rec apply_action m a =
        else if taken
        then { m with note = sprintf "%s already exists here" s }
        else (
-         let m = edit_draft m (fun d -> Working.rename_at d p s) in
+         (* p31: the uses follow: wires move (or, asked, the callers' text changes) *)
+         let notes = ref [] in
+         let mode = if rewrite then Refactor.Rewrite else Refactor.Wire in
+         let m =
+           edit_draft m (fun d ->
+             let d, n = Refactor.rename ~mode d p s in
+             notes := n;
+             d)
+         in
          let m = rename_tabs m m.current p (dir @ [ s ]) in
          let follow f = if prefix_of p f then dir @ [ s ] @ List.drop f (List.length p) else f in
          let focus = Option.map m.focus ~f:follow in
          let focus_by =
            List.map m.focus_by ~f:(fun (t, f) -> t, if String.equal t m.current then follow f else f)
          in
-         { m with renaming = None; note = ""; cursor = None; focus; focus_by }))
+         let note =
+           match !notes with
+           | [] -> ""
+           | n -> "renamed; " ^ String.concat ~sep:" · " n
+         in
+         { m with renaming = None; note; cursor = None; focus; focus_by }))
   | Msg s ->
     (* the message is the change's description: describing is an edit too *)
     { (with_wt m (fun p w -> Change.describe p w s)) with msg = s }
