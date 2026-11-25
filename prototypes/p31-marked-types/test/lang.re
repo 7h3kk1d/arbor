@@ -222,6 +222,29 @@ let test_inference = () => {
   };
 };
 
+/* complete = no own gaps, and none in anything used (Health) */
+let test_health = () => {
+  let (st, r) =
+    tree([
+      ("good", Working.Text("1 + 2")),
+      ("hole", Working.Text("\\x: Nat. if x < 1 then ? else x")),
+      ("usesHole", Working.Text("hole 3")),
+      ("usesUses", Working.Text("usesHole + 1")),
+      ("vague", Working.Text("\\x. 5")),
+      ("usesGood", Working.Text("good * 2")),
+    ]);
+  let h = p => Health.of_wired(st, at(st, r, Store.L_wired, p));
+  let name = d => List.find(p => at(st, r, Store.L_wired, p) == d, ["good", "hole", "usesHole", "usesUses", "vague", "usesGood"]);
+  check_bool("good is complete", true, Health.complete(h("good")));
+  check_bool("and so is what uses only it", true, Health.complete(h("usesGood")));
+  check_int("a hole is an own gap", 1, List.length(h("hole").own.holes));
+  check_bool("a user of it has no own gaps", false, Health.has_gaps(h("usesHole").own));
+  check_strs("but relies on it", ["hole"], List.map(name, h("usesHole").via));
+  check_strs("through others, the source is named", ["hole"], List.map(name, h("usesUses").via));
+  check_str("and its value is still fine", "4", value(st, r, "usesUses"));
+  check_int("an unknown type is an own gap", 2, List.length(h("vague").own.unknowns));
+};
+
 /* ---- renaming and wiring (Refactor) ------------------------------------ */
 
 let wired_commit = (d: Working.draft) => {
@@ -686,6 +709,7 @@ let suites = [
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
       Alcotest.test_case("usability fixes", `Quick, test_usability),
       Alcotest.test_case("type-hole inference", `Quick, test_inference),
+      Alcotest.test_case("complete: a term and what it uses", `Quick, test_health),
       Alcotest.test_case("rename moves the wires", `Quick, test_rename_moves_wires),
       Alcotest.test_case("rename can rewrite callers' text", `Quick, test_rename_rewrites_text),
       Alcotest.test_case("wire a name by hand", `Quick, test_wire_by_hand),

@@ -326,7 +326,13 @@ let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string lis
           [ mark
           ; Vdom.Node.span
               ~attrs:[ cls ("dot " ^ Editor.status_class st); Vdom.Attr.title (Editor.status_text st) ]
-              [ text "●" ]
+              [ text
+                  (match Editor.status_class st with
+                   | "ok partial" -> "◐"
+                   | "ok relies" -> "◍"
+                   | "indet" -> "○"
+                   | _ -> "●")
+              ]
           ; name_view ~inject m p name "xname" ~on_click:(inject (Model.Focus (Some p)))
           ; row_actions p []
           ]

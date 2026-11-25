@@ -43,6 +43,14 @@ Running list. Resolved entries are struck through in place with a date.
 - **Paths in the UI.** Types show refs as `@406db2.t`. The name that wired them is known at
   `resolved`; should the typed level keep it for display?
 
+## Status
+
+- **Complete per directory?** `Health` is per term; a directory (or a package, or a commit)
+  could say "complete" when every term in it is, and name what is not. Is that a level, an
+  aspect, or a query?
+- **Is a `?` in a type a gap?** A function that ignores its argument (`\x. 5 : ? -> Nat`) is
+  partial although nothing is wrong with it. Generalization would make it `forall a. a -> Nat`.
+
 ## Editing
 
 - **Renaming through grafts.** `Refactor` does not look into sealed grafts, so a rename never

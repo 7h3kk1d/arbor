@@ -142,3 +142,21 @@ change's commit by id, so it could pick either. Ordering the id matches the pare
 **Revisit if** many agents syncing pairwise multiply merge commits (see open-questions, "Merge
 convergence vs. history order"). The alternative then is a symmetric hash with "ours" recorded
 outside it, which keeps both convergence and readable history.
+
+---
+
+### 2026-11-24 — "Complete" is a status: a term and everything it uses
+
+**Decision.** `Health.of_wired` gives a term's *own* gaps (marks, holes — empty, conflict,
+clash, broken — and types the checker could not know: a `?` in its type, or binders left `?`
+after inference) and the terms it uses, directly or through others, that have gaps of their own
+(named as sources, not as the chain). The UI shows, in order: marked, indeterminate value,
+*partial* (own gaps, ◐), *relies* (gaps only in what it uses, a dimmed dot), *complete* (✓, a
+solid dot). Partial and relies are not error colours.
+
+**Why.** User (2026-11-24): "we need to know when something and its dependencies work … maybe
+it's distinct whether this term has holes directly vs indirectly". Totality made "it ran"
+mean less: a function holding an unreached hole, or a term using one, showed ok.
+
+**Consequence.** A lambda checked against a known type now records that type as an inferred
+annotation (erased by `unmark`), so an analysed parameter is not mistaken for an unknown one.

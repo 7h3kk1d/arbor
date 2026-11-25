@@ -706,7 +706,9 @@ and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
     let ctx' = push(ctx, a);
     LetRec(a, ana(ctx', e, a), ana(ctx', b, want));
   | (Mark(MUnfillable(_) as m, e), _) => Mark(m, ana(ctx, e, want))
-  | (Lam(None, b), Ty.Arrow(a, r)) => Lam(None, ana(push(ctx, a), b, r))
+  /* the parameter's type comes from the expected type: recorded as
+     inferred (erasure drops it), so the typed term says what it is */
+  | (Lam(None, b), Ty.Arrow(a, r)) => Lam(Some(Ty.Inferred(a)), ana(push(ctx, a), b, r))
   | (Lam(None, b), Ty.Unknown) => Lam(None, ana(push(ctx, Ty.Unknown), b, Ty.Unknown))
   | (Lam(Some(a'), b), Ty.Arrow(a, r)) =>
     let b' = ana(push(ctx, a'), b, r);

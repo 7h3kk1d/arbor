@@ -26,6 +26,8 @@ type typing =
   ; marks : string list
   ; indet : string option
     (* the value hit a hole or a mark somewhere (perhaps in a term it uses) *)
+  ; own_gaps : string list (* holes and unknown types in this term (Health) *)
+  ; via : string list (* terms it uses, directly or not, that have gaps of their own *)
   }
 
 type status =
@@ -36,12 +38,30 @@ type status =
   | Unknown
 
 let typing_of = function
-  | None -> { ty = "?"; marks = []; indet = None }
+  | None -> { ty = "?"; marks = []; indet = None; own_gaps = []; via = [] }
   | Some h ->
     (match Model.get h with
      | Some (Store.Typed (m, ty)) ->
-       { ty = Ty.show ty; marks = List.map (Linked.marks m) ~f:Linked.show_mark; indet = None }
-     | _ -> { ty = "?"; marks = []; indet = None })
+       { ty = Ty.show ty
+       ; marks = List.map (Linked.marks m) ~f:Linked.show_mark
+       ; indet = None
+       ; own_gaps = []
+       ; via = []
+       }
+     | _ -> { ty = "?"; marks = []; indet = None; own_gaps = []; via = [] })
+;;
+
+(* the tree's terms at wired, by hash, to name what a term relies on *)
+let wired_names : (string, (string * string list) list) Hashtbl.t = Hashtbl.create (module String)
+
+let name_of_wired wh d =
+  let names =
+    Hashtbl.find_or_add wired_names wh ~default:(fun () ->
+      List.map (Translate.flatten (Model.st ()) (Translate.at (Model.st ()) Store.L_wired wh)) ~f:(fun (p, h) -> h, p))
+  in
+  match List.Assoc.find names d ~equal:String.equal with
+  | Some p -> Model.path_key p
+  | None -> "#" ^ String.prefix d 6
 ;;
 
 let status_of (c : ctx) p =
@@ -71,7 +91,15 @@ let status_of (c : ctx) p =
                  | Some msg -> Bad msg
                  | None ->
                    let t = typing_of (at Store.L_typed) in
-                   Ok (v, own_open, { t with indet = Store.undetermined (Model.st ()) v }))
+                   let health = Health.of_wired (Model.st ()) l in
+                   Ok
+                     ( v
+                     , own_open
+                     , { t with
+                         indet = Store.undetermined (Model.st ()) v
+                       ; own_gaps = health.own.holes @ health.own.unknowns
+                       ; via = List.map health.via ~f:(name_of_wired c.wh)
+                       } ))
               | None -> Unknown)
            | frees ->
              let why = List.map frees ~f:(Model.explain_free c.draft dir) in
@@ -82,10 +110,24 @@ let status_of (c : ctx) p =
 let status_class = function
   | Ok (_, _, { marks = _ :: _; _ }) -> "marked"
   | Ok (_, _, { indet = Some _; _ }) -> "indet"
-  | Ok _ -> "ok"
+  | Ok (_, _, { own_gaps = _ :: _; _ }) -> "ok partial"
+  | Ok (_, _, { via = _ :: _; _ }) -> "ok relies"
+  | Ok _ -> "ok complete"
   | Bad _ | Open (true, _) -> "bad"
   | Open (false, _) -> "open"
   | Unknown -> ""
+;;
+
+(* complete, or what is missing here and in what it uses *)
+let health_lines t =
+  (if List.is_empty t.marks && List.is_empty t.own_gaps && List.is_empty t.via
+   then [ "✓ complete: it and everything it uses" ]
+   else [])
+  @ List.map t.own_gaps ~f:(fun g -> "◐ " ^ g)
+  @
+  match t.via with
+  | [] -> []
+  | vs -> [ "◌ uses incomplete " ^ String.concat ~sep:", " vs ]
 ;;
 
 let status_text = function
@@ -98,6 +140,7 @@ let status_text = function
     ^ (match t.marks, t.indet with
        | [], Some why -> "\n◌ indeterminate: " ^ why
        | _ -> "")
+    ^ String.concat (List.map (health_lines t) ~f:(fun l -> "\n" ^ l))
   | Bad s -> "⚠ " ^ s
   | Open (typo, why) -> String.concat ~sep:"\n" (List.map why ~f:(fun s -> (if typo then "⚠ " else "◌ open: ") ^ s))
   | Unknown -> ""
@@ -116,7 +159,8 @@ let status_view ~inject (m : Model.t) st p =
        @ List.map t.marks ~f:(fun mk -> div "markline" [ text ("⚠ " ^ mk) ])
        @ (match t.marks, t.indet with
           | [], Some why -> [ div "indetline" [ text ("◌ indeterminate: " ^ why) ] ]
-          | _ -> []))
+          | _ -> [])
+       @ List.map (health_lines t) ~f:(fun l -> div "healthline" [ text l ]))
   | Unknown -> div "status" []
   | st -> div ("status " ^ status_class st) (List.map (String.split_lines (status_text st)) ~f:(fun l -> div "" [ text l ]))
 ;;

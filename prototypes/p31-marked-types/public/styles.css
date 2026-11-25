@@ -845,3 +845,11 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .wirerow .wname { color: var(--ltyped); }
 .wirerow .wreach.open { color: var(--warn); }
 .wirerow .wirebox { flex: 1 1 140px; min-width: 120px; font: inherit; background: transparent; color: inherit; border: 1px solid var(--line); padding: 1px 4px; }
+
+/* p31: complete (it and everything it uses), partial (gaps of its own),
+   relies (gaps only in what it uses) — not errors, so no warning colours */
+.dot.complete { color: var(--ok); }
+.dot.relies { color: var(--ok); opacity: .55; }
+.dot.partial { color: var(--ltyped); }
+.dot.indet { box-shadow: none; color: var(--warn); }
+.status .healthline { color: var(--dimmer); white-space: pre-wrap; }
