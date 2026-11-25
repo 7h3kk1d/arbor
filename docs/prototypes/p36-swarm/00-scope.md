@@ -1,0 +1,131 @@
+# p36 — swarm
+
+**Question.** What happens when several agents build software in arbor together: what works,
+what breaks, and where does the friction come from? And can a harness show it well enough to
+learn from?
+
+p36 is p35 with a task board, releases, an orchestrator, a meta-analyzer and an observatory.
+Last of p32–p36 (Notion: "Arbor: swarm stress-test plan"). Two tiny runs were made; the plan's
+phased runs are ready to start (see "Running a phase").
+
+## What was built
+
+- **The board** (`$ARBOR_BOARD`, a directory per task).
+  - `task`, `role`, `after` (prerequisites), `claim/by`, `proposal`, `done`, `comments`.
+  - A claim is an atomic `mkdir`, so a task is claimed once.
+  - `p36 board`, `show`, `claim`, `comment`, `propose`, `done`; `p36 friction TEXT`.
+- **Releases.** `p36 release NAME` tags the head; `p36 graft PATH SRC@NAME` pins it.
+- **New command-line pieces**, all found by runs:
+  - `p36 rm`;
+  - a real usage message;
+  - `status` on a sealed dependency lists what it offers, by path and with named types;
+  - a one-letter open name gets a type-variable hint;
+  - `rename` accepts a destination path;
+  - every event carries the command's exit code.
+- **The orchestrator** (`scripts/swarm.py CONFIG RUN_DIR`):
+  - **Setup:** a registry party holding the host's declarations, a checkout per agent, and the
+    board.
+  - **Scheduling:** each idle worker gets the next open task its roles allow whose
+    prerequisites are done.
+  - **Disruptions** are ordinary tasks, injected when their trigger task is done.
+  - **Retries:** an attempt that ends with its task only claimed reopens it, once, telling the
+    next attempt how the last one ended.
+  - **Rate limits:** a rate limit pauses the agent.
+  - **Launch check:** each worker's tools are checked when it starts.
+  - **Meta-analyzer:** after each phase it runs read-only on the run directory and writes an
+    entry under Worked / Didn't / Evidence / Hypothesis / Suggested change.
+  - **Gather:** `run.json`, plus the run's own `observatory.html` with the run inline, so it
+    opens from disk.
+- **The observatory** (`public/observatory.html`): one cursor over the run's events.
+  - Tiles: tasks done, worker runs, cost, friction, tests failing at the end.
+  - Swarm lanes: each worker's commands over time; task attempts as bars that open the
+    transcript.
+  - The board as it was at the cursor; disruptions appear when injected.
+  - Tests per party, as small multiples of outcomes in status colours with glyphs.
+  - Incrementality: rerun / reused / new per edit.
+  - Merges, releases and grafts; a table of every command; friction; the meta-analyzer's
+    notes.
+
+## The runs
+
+Two Sonnet workers (`core`, `ui`), an Opus meta-analyzer. The tasks:
+
+- T1: core writes a `Maybe` library and releases v1.
+- T2: ui grafts the host and core@v1, and builds a button and a label with a fallback.
+- D1, a disruption injected when T2 is done: core renames `withDefault` to `orElse` and
+  releases v2.
+- T3: ui upgrades to core@v2.
+
+| Run | Outcome | Worker time | Cost (API-equivalent) |
+|---|---|---|---|
+| `runs/tiny` | T1, T2 done; D1 stuck (no way to delete a file); T3 never started | ~80 s | $0.27 |
+| `runs/tiny2` (after fixes) | T1, T2, D1, T3 all done; the upgrade found the rename from `status` alone | ~80 s | $0.25 |
+
+Open `docs/prototypes/p36-swarm/runs/<run>/observatory.html` to see either.
+
+## Findings
+
+1. **The substrate held for a rename across two parties.**
+   - core renamed with `p36 rename`, which rewrote its own test.
+   - ui grafted v2. Its `status` showed the dangling `deps/core/core/maybe/withDefault` as
+     open, `p36 status deps/core` listed `orElse` at the same type, and ui fixed one name in
+     13.8 s.
+   - No work was lost and nothing was overwritten: each party only ever changed its own line.
+2. **The first run's failure was the harness's, not the substrate's.** Isolation took away
+   deletion: the file tools cannot delete, and the shell runs only `p36`. Then a stale usage
+   message made `rename` look absent. One missing capability stopped the dependency chain,
+   and the orchestrator had no retry. All three are fixed (`p36 rm`, usage, reopen and retry).
+3. **The meta-analyzer is the most useful part of the harness.** Both entries diagnosed their
+   run correctly and proposed concrete, mostly right changes: rm, usage, status on a
+   dependency, exit codes in events, rename's destination, named types. Most were done the
+   same hour. Its one error was reading "rename does not exist" literally from a worker's
+   friction.
+4. **Friction reports and transcripts find different things.** Workers report what blocked
+   them (no delete, `==` on `Node`, reserved words). The meta-analyzer, reading transcripts,
+   finds what they did not notice: failed commands logged as no-ops, three rename attempts
+   before the right form, one shell denial per session.
+5. **Most remaining friction is at the edges.** Argument conventions, error messages that do
+   not show the expected form, documentation that does not match the scoping rules, and the
+   isolation's shell policy cost turns. The substrate's behaviours (an open name after an
+   upgrade, types from a dependency) showed up but were not yet stressed. The second
+   meta-analyzer: "a run with more hops is needed".
+6. **`==` is unusable on the host's `Node`.** `Attr` has a function field (`OnInput`), so any
+   `Node msg` might contain a function, and `==` is marked. Tests of views have to match on
+   them or render them. This is p31's equality restriction, met at its most inconvenient spot.
+
+## Running a phase
+
+```sh
+cd prototypes/p36-swarm && eval $(opam env --switch=. --set-switch) && dune build
+python3 scripts/swarm.py runs/phase1.json ../../docs/prototypes/p36-swarm/runs/phase1
+open ../../docs/prototypes/p36-swarm/runs/phase1/observatory.html
+```
+
+`runs/phase1.json` is a starter for the plan's first phase:
+
+- **Agents:** core, ui, engine and lanterns (Opus for core and ui, Sonnet for the others).
+- **Tasks:** eight, building core, ui, a grid engine with a game-loop adapter, and a minimal
+  lanterns.
+- **Cost:** it will use a real share of a Max allowance, which is why it was not started
+  here.
+- **Later phases** add the plan's overlapping stories and disruptions to the same config
+  format.
+
+## Limits
+
+- The tiny runs are two agents and four tasks: they test the harness, not the swarm. None of
+  the plan's overlapping work (two agents on one package, proposals merged by a maintainer,
+  conflicts) has run yet; the commands exist (`propose`, `merge`).
+- No permissions beyond roles: any party can graft any other's checkout, and nothing stops a
+  worker from editing outside its task.
+- The observatory is a standalone page, not yet a window in the workbench. Showing it in the
+  workbench (an iframe view) is a small step; serving files for it from this session was
+  refused by the session's safety classifier, so the page reads its run inline instead.
+- Lost-work and copy-detection metrics are not computed yet.
+- The meta-analyzer runs only after a phase, not every N events.
+
+## Build
+
+From `prototypes/p36-swarm`: `eval $(opam env --switch=. --set-switch) && dune build && dune
+runtest` (106 alcotest/qcheck cases, as p35); the orchestrator needs `claude` on the path and
+Python 3.

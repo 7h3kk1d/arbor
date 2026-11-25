@@ -36,7 +36,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p32-tests` — tests as a first-class part of a tree: `expect a == b` / `expect e`, a `Test` type, and a `test` level holding each test's result (pass / fail / indeterminate / broken), memoised per typed hash; checks quoted from the text, coverage derived from refs, history and "broke at", rerun vs reused; a tests view and test status in the editor, explorer and scrubber; `p32 test`. First of p32–p36 (tests → recursive data → apps → agent checkouts → swarm). Branch `p32-tests`, off p31.
 - `p33-recursive-data` — declared recursive ML-style variants (`type Tree a = Leaf | Node (Tree a) a (Tree a)`, an entry whose written name is a recursive binder, so identical declarations are one hash and one type); constructors `Tree.Node` (curried), patterns bare, desugared to p31's variants; `Ty.Data(head, args)` unfolds one level where structure matters; type names are free names. Also record update, 32-bit wrapping `Int` with `/` `%`, `#length`/`#slice`/`#showInt`/`#compareText`; property tests as library code. Branch `p33-recursive-data`, off p32.
 - `p34-apps` — an app is a value (a record `{init, update, view : model -> Node msg, subs?}` over the host's `Node`, recognised by hash); running it is the host's (sessions are host state). Explicit-stack VM (continuations as data: deep recursion in the browser, tail calls in constant space); `Host` (load/step/view/subs, text rendering, scripted runs, `same_model` for keeping a model across an edit); `p34 run`; a play view (DOM + SVG canvas, clicks, keys, ticks, rewind); demo `host` package, a counter and a seed catcher with scripted-run tests. Branch `p34-apps`, off p33.
-- `p35-agent-checkouts` — a party on disk (text-level objects by hash, verified; state; oplog; events.jsonl) and a directory of files as its view (`*.p35` terms, `~wires`, `*.sealed`, read over the head's draft); a `p35` command for agents (every command snapshots the files as an edit of the current change and autowires; init/clone/status/test/run/log/diff/describe/new/undo/fetch/merge/rebase/graft/open/rename); `scripts/agent.sh` runs a restricted `claude -p` worker; two smoke runs of the solo baseline found and fixed a checker gap. Branch `p35-agent-checkouts`, off p34. **Current prototype.**
+- `p35-agent-checkouts` — a party on disk (text-level objects by hash, verified; state; oplog; events.jsonl) and a directory of files as its view (`*.p35` terms, `~wires`, `*.sealed`, read over the head's draft); a `p35` command for agents (every command snapshots the files as an edit of the current change and autowires; init/clone/status/test/run/log/diff/describe/new/undo/fetch/merge/rebase/graft/open/rename); `scripts/agent.sh` runs a restricted `claude -p` worker; two smoke runs of the solo baseline found and fixed a checker gap. Branch `p35-agent-checkouts`, off p34.
+- `p36-swarm` — a task board (a directory per task; claims by atomic mkdir), releases (`p36 release`, `graft SRC@NAME`), `p36 rm`; an orchestrator (`scripts/swarm.py`: assigns tasks by role and prerequisites, injects disruptions, retries an unfinished task, a read-only meta-analyzer after each phase); an observatory (`public/observatory.html`, also written into each run with the run inline). Two tiny runs (two Sonnet workers + an Opus meta-analyzer): the second did a cross-party rename and upgrade end to end. `runs/phase1.json` starts the plan's first phase. Branch `p36-swarm`, off p35. **Current prototype.**
 
 ## Layout
 
@@ -50,7 +51,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p35-agent-checkouts`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p36-swarm`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -103,7 +104,19 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p35-agent-checkouts)
+## Current prototype (p36-swarm)
+
+p35 with what a swarm needs: a board, releases, an orchestrator, a meta-analyzer and an observatory. Last of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p36-swarm/decisions.md`.
+
+- Board (`bin/board.re`, `$ARBOR_BOARD`): a directory per task (`task`, `role`, `after`, `claim/by`, `proposal`, `done`, `comments`); `p36 board / show / claim / comment / propose / done`, `p36 friction`. Releases: `p36 release NAME`, `p36 graft PATH SRC@NAME`. Also `p36 rm`, a usage message, `status` on a sealed dependency lists what it offers, exit codes in events.
+- Orchestrator (`scripts/swarm.py CONFIG RUN_DIR [--gather]`): registry with the host's types, a checkout per agent, one `claude -p` per task (restricted, launch-checked), disruptions injected when their trigger is done, an unfinished task reopened once with the last attempt's words, a read-only Opus meta-analyzer after each phase (Worked / Didn't / Evidence / Hypothesis / Suggested change), `run.json` and a self-contained `observatory.html` per run.
+- Observatory (`public/observatory.html`): one cursor over the run's events; tiles, swarm lanes (task attempts open transcripts), board at the cursor, tests per party (status colours + glyphs), incrementality, merges/releases/grafts, every command, friction, notes.
+- Runs (`docs/prototypes/p36-swarm/runs/`): `tiny` (the rename got stuck: no way to delete under isolation) and `tiny2` (after fixes, all four tasks incl. a cross-party rename and upgrade). `runs/phase1.json` (4 agents, 8 tasks) is ready, not started (Max allowance).
+- 106 alcotest/qcheck cases (as p35).
+
+See `docs/prototypes/p36-swarm/00-scope.md`.
+
+## Earlier: agent checkouts (p35-agent-checkouts)
 
 p34 with a party on disk and files as its view, for agents. Fourth of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p35-agent-checkouts/decisions.md`.
 
