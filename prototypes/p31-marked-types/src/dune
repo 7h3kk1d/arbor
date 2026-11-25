@@ -1,0 +1,4 @@
+(library
+ (name p31_substrate)
+ (public_name p31_marked_types.substrate)
+ (libraries digestif.ocaml))
