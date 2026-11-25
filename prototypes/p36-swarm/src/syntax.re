@@ -199,6 +199,29 @@ let lex = (s: string): array(lexeme) => {
     out := [{kind, token, at: p}, ...out^];
   };
   let is_ws = c => c == ' ' || c == '\t' || c == '\r' || c == '\n';
+  let ends_operand =
+    fun
+    | IDENT(_)
+    | NAT(_)
+    | STR(_)
+    | TAG(_)
+    | BUILTIN(_)
+    | RPAREN
+    | RBRACK
+    | RBRACE
+    | TRUE
+    | FALSE
+    | QUESTION => true
+    | _ => false;
+  let negative_here = () =>
+    i^ + 1 < n
+    && is_digit(s.[i^ + 1])
+    && (
+      switch (out^) {
+      | [] => true
+      | [last, ..._] => !ends_operand(last.kind) || i^ > 0 && is_ws(s.[i^ - 1])
+      }
+    );
   while (i^ < n) {
     let c = s.[i^];
     let p = here();
@@ -218,7 +241,13 @@ let lex = (s: string): array(lexeme) => {
         incr(i);
       };
       trivia := [Cst.Comment(String.sub(s, start, i^ - start)), ...trivia^];
-    } else if (is_digit(c)) {
+    } else if (is_digit(c) || c == '-' && negative_here()) {
+      /* p36: `-3` is a literal where an operand starts: after whitespace, an
+         opening bracket or an operator, and directly before a digit. So
+         `f 0 -3` passes -3, while `a - 3` and `a-3` subtract (phase 1) */
+      if (c == '-') {
+        incr(i);
+      };
       while (i^ < n && is_digit(s.[i^])) {
         incr(i);
       };

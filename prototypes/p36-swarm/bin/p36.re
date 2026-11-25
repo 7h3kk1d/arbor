@@ -267,6 +267,25 @@ let status = (c: co, rest) => {
                        | Some(Store.Typed(_, t)) => "  : " ++ Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show(t))
                        | _ => ""
                        };
+                     /* a declared type: its constructors too (phase 1) */
+                     let ctors =
+                       switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head), full), Store.get(c.p.st))) {
+                       | Some(Store.Linked(Linked.Decl(_, cs))) =>
+                         " = "
+                         ++ String.concat(
+                              " | ",
+                              List.map(
+                                ((k, fs)) =>
+                                  String.concat(
+                                    " ",
+                                    [k, ...List.map(f => Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show_atom(["a", "b", "c"], f)), fs)],
+                                  ),
+                                cs,
+                              ),
+                            )
+                       | _ => ""
+                       };
+                     let ty = ty ++ ctors;
                      "\n    " ++ String.concat("/", full) ++ ty;
                    },
                    terms,
@@ -500,6 +519,14 @@ let () = {
         print_endline(c.wt.head);
         0;
       | ("describe", words) =>
+        /* p36: say so when a description is replaced (phase 1: a session that
+           never ran p36 new had its change's description overwritten) */
+        if (c.wt.msg != "" && c.wt.msg != String.concat(" ", words)) {
+          print_endline(
+            "note: this replaces the current change's description (\"" ++ c.wt.msg
+            ++ "\"). If this is different work, run p36 new first, then describe it.",
+          );
+        };
         c.wt = Change.describe(c.p, c.wt, String.concat(" ", words));
         print_endline("described " ++ Option.value(c.wt.change, ~default="(no change yet: describe after an edit)"));
         0;
@@ -591,6 +618,31 @@ let () = {
         print_endline("proposed " ++ id ++ ": " ++ Hash.short(c.wt.head) ++ " in " ++ c.root ++ " (its maintainer merges it)");
         0;
       | ("board", ["done", id, ...words]) =>
+        /* p36: a task's required dependencies must be grafted here (phase 1:
+           lanterns finished G1 without the engine its task named) */
+        let req = Filename.concat(Filename.concat(board(), id), "requires");
+        let missing =
+          Sys.file_exists(req)
+            ? List.filter(
+                r =>
+                  r != ""
+                  && (
+                    switch (Working.item_at(c.wt.draft, path(r))) {
+                    | Some(Working.Sealed(Namespace.Graft(_)))
+                    | Some(Working.Dir({graft: true, _})) => false
+                    | _ => true
+                    }
+                  ),
+                String.split_on_char('\n', Disk.read_file(req)),
+              )
+            : [];
+        if (missing != []) {
+          fail(
+            id ++ " requires " ++ String.concat(", ", missing)
+            ++ ", not grafted here. Graft what the task names (p36 graft lists the checkouts beside this one), or comment on the task (p36 board comment "
+            ++ id ++ " …) and leave it unfinished.",
+          );
+        };
         Board.finish(board(), id, String.concat(" ", words));
         extra := [("done", js(id))];
         print_endline("done " ++ id);

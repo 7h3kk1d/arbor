@@ -65,12 +65,12 @@ everything else is usually inferred. Generic functions: `/\a. \x: a. x`, applied
 **Reserved words** (not usable as names): `let rec in if then else case of struct sig type open
 as forall true false expect with`.
 
-**Text:** `#length s`, `#slice start len s`, `#showInt n`, `#compareText a b` (-1, 0 or 1).
+**Text:** `#length s`, `#slice start len s`, `#showInt n`, `#compareText a b` (-1, 0 or 1),
+`#show v` (any value as text: compare views with it, `expect #show (ui/button "Go" 1) == "…"`).
 
 **Equality** `==` works on any value without functions in it, but not at a type variable:
 generic code takes a comparison function as an argument. It does not work on the host's `Node`
-(an `Attr` can hold a function): test a view through what it shows (`p36 run … --views`) or
-by matching on it.
+(an `Attr` can hold a function): compare `#show view` instead, or match on it.
 
 **A dependency's terms:** `p36 status deps/NAME` lists what a sealed dependency offers, with
 full paths.

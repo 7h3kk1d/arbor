@@ -22,7 +22,7 @@ their trigger task is done; it treats a rate limit as a pause, not a
 failure; and after each phase it runs the meta-analyzer, who reads the run
 directory and never talks to the workers.
 """
-import json, os, subprocess, sys, threading, time, shutil, pathlib
+import json, os, re, subprocess, sys, threading, time, shutil, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 P36 = HERE / "_build/default/bin/p36.exe"
@@ -105,6 +105,12 @@ class Run:
     # ---- setup ----------------------------------------------------------------
     def setup(self):
         self.root.mkdir(parents=True, exist_ok=True)
+        # a later phase starts from an earlier run's parties and board
+        if self.cfg.get("from") and not (self.root / "parties").exists():
+            src = (HERE / self.cfg["from"]).resolve() if not os.path.isabs(self.cfg["from"]) else pathlib.Path(self.cfg["from"])
+            shutil.copytree(src / "parties", self.root / "parties", symlinks=True)
+            shutil.copytree(src / "board", self.board)
+            self.log(event="seeded", source=str(src))
         (self.root / "streams").mkdir(exist_ok=True)
         self.board.mkdir(exist_ok=True)
         json.dump(self.cfg, open(self.root / "config.json", "w"), indent=2)
@@ -143,6 +149,13 @@ class Run:
         body = t["body"].replace("{run}", str(self.root)).replace("{parties}", str(self.root / "parties"))
         (d / "task").write_text(t["title"] + "\n" + body)
         (d / "role").write_text(t.get("role", "any"))
+        if t.get("package"):
+            (d / "package").write_text(t["package"])
+        # the dependencies the task names (p36 graft deps/X …): board done
+        # refuses until they are grafted (phase 1: G1 finished without one)
+        req = sorted(set(re.findall(r"p36 graft (deps/\S+)", body)) | set(t.get("requires", [])))
+        if req:
+            (d / "requires").write_text("\n".join(req) + "\n")
         if t.get("after"):
             (d / "after").write_text(" ".join(t["after"]))
 
@@ -163,7 +176,8 @@ class Run:
     def ready(self, tid):
         after = (self.board / tid / "after")
         deps = after.read_text().split() if after.exists() else []
-        return all(self.state(d) in ("done", "proposed") for d in deps)
+        # done, not merely proposed: a proposal is not in its package until merged
+        return all(self.state(d) == "done" for d in deps)
 
     def next_task(self, agent):
         roles = set(agent.get("roles", [])) | {agent["name"]}
@@ -175,13 +189,65 @@ class Run:
                 return tid
         return None
 
+    # ---- packages, contributors and maintainers ------------------------------------
+    def package_of(self, tid):
+        f = self.board / tid / "package"
+        return f.read_text().strip() if f.exists() else None
+
+    def maintainer(self, pkg):
+        return next((a for a in self.cfg["agents"] if a.get("package") == pkg), None)
+
+    def checkout_for(self, agent, tid):
+        """An agent's own checkout, or (for a task on a package it does not
+        maintain) its own clone of that package, brought up to date first."""
+        pkg = self.package_of(tid)
+        if not pkg or pkg == agent.get("package"):
+            return self.root / "parties" / agent["name"]
+        owner = self.maintainer(pkg)
+        src = self.root / "parties" / (owner["name"] if owner else pkg)
+        d = self.root / "parties" / f"{agent['name']}-on-{pkg}"
+        if not (d / ".arbor").exists():
+            self.p36(self.root, "clone", str(src), str(d))
+        else:
+            self.p36(d, "rebase", str(src))
+        shutil.copy(REF, d / "README.md")
+        return d
+
+    def merge_tasks(self):
+        """A proposed task gets a merge task for its package's maintainer."""
+        for tid in self.tasks():
+            if tid.startswith("M-") or self.state(tid) != "proposed":
+                continue
+            mid = "M-" + tid
+            if (self.board / mid).exists():
+                continue
+            pkg = self.package_of(tid)
+            owner = self.maintainer(pkg) if pkg else None
+            if not owner:
+                continue
+            checkout, head = (self.board / tid / "proposal").read_text().split()
+            title = (self.board / tid / "task").read_text().split("\n")[0]
+            by = (self.board / tid / "claim" / "by").read_text().strip() if (self.board / tid / "claim" / "by").exists() else "someone"
+            self.add_task({"id": mid, "role": owner["name"], "title": f"merge {tid} into {pkg}",
+                           "body": (f"{by} proposed {tid} ({title}) from their clone of {pkg}: {checkout} (head {head[:8]}). "
+                                    f"Merge it: p36 merge {checkout}. Make p36 status report done (fix what the merge "
+                                    f"breaks; if you reject it, say why with p36 board comment {tid} …). Release "
+                                    f"(p36 release), then p36 board done {tid} merged as vN, and p36 board done {mid}.")})
+            self.log(event="merge-task", task=mid, proposed=tid, package=pkg)
+
     # ---- workers ----------------------------------------------------------------
     def work(self, agent, tid):
         self.invocations += 1
         n = self.invocations
-        d = self.root / "parties" / agent["name"]
+        d = self.checkout_for(agent, tid)
         out = self.root / "streams" / f"{n:03d}-{agent['name']}-{tid}.jsonl"
-        brief = BRIEF.replace("{pkg}", agent.get("maintains", "nothing"))
+        pkg = self.package_of(tid)
+        mine = agent.get("package")
+        maintains = (f"{mine} (your own checkout, parties/{agent['name']})" if mine else "nothing")
+        if pkg and pkg != mine:
+            maintains += (f". This task changes {pkg}, which you do not maintain: this checkout is your "
+                          f"own clone of it; finish with p36 board propose {tid}, and {pkg}'s maintainer merges it")
+        brief = BRIEF.replace("{pkg}", maintains)
         prompt = (f"Your task is {tid} on the board. Read it (p36 board show {tid}), claim it "
                   f"(p36 board claim {tid}), do it, and finish it with p36 board done {tid} EVIDENCE "
                   f"(or p36 board propose {tid} if it changes a package you do not maintain).")
@@ -236,6 +302,9 @@ class Run:
             else:
                 (self.board / tid / "blocked").write_text(text[-1500:])
                 self.log(event="blocked", task=tid, attempts=self.attempts[tid])
+        # close the worker's change, so its next task starts another (phase 1:
+        # a later session's describe replaced an earlier one's)
+        self.p36(d, "new")
         self.log(event="end", agent=agent["name"], task=tid, n=n, seconds=round(time.time() - t0, 1),
                  state=self.state(tid), cost=(result or {}).get("total_cost_usd"),
                  turns=(result or {}).get("num_turns"))
@@ -275,7 +344,8 @@ class Run:
             want = set(phase["tasks"]) if phase.get("tasks") else None
             while time.time() < deadline:
                 self.disruptions(fired)
-                pending = [t for t in self.tasks() if (want is None or t in want or t.startswith("D"))
+                self.merge_tasks()
+                pending = [t for t in self.tasks() if (want is None or t in want or t.startswith(("D", "M-")))
                            and self.state(t) not in ("done", "proposed")]
                 for a in self.cfg["agents"]:
                     name = a["name"]
@@ -285,7 +355,7 @@ class Run:
                         continue
                     self.busy.pop(name, None)
                     tid = self.next_task(a)
-                    if tid and (want is None or tid in want or tid.startswith("D")):
+                    if tid and (want is None or tid in want or tid.startswith(("D", "M-"))):
                         self.busy[name] = tid
                         th = threading.Thread(target=self.work, args=(a, tid), daemon=True)
                         threads[name] = th

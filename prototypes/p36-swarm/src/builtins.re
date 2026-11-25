@@ -15,6 +15,9 @@ let table: list((string, (Ty.t, int))) = [
   ("showInt", (Ty.Arrow(Ty.Nat, Ty.Text), 1)),
   /* -1, 0 or 1 */
   ("compareText", (Ty.Arrow(Ty.Text, Ty.Arrow(Ty.Text, Ty.Nat)), 2)),
+  /* p36: any value as text, so a test can compare what `==` cannot (a view:
+     the host's Node may hold a function, so == is marked on it) */
+  ("show", (Ty.Forall(Ty.Arrow(Ty.Var(0), Ty.Text)), 1)),
 ];
 
 let signature = (b: string): option(Ty.t) => Option.map(fst, List.assoc_opt(b, table));
@@ -23,6 +26,9 @@ let names = List.map(fst, table);
 
 /* apply a built-in to all its arguments, in order */
 let eval = (b: string, args: list(Value.t)): Value.t =>
+  switch (b, args) {
+  | ("show", [v]) => Value.Text(Value.show(v))
+  | _ =>
   switch (List.find_opt(Value.is_indet, args)) {
   | Some(v) => v
   | None =>
@@ -40,4 +46,5 @@ let eval = (b: string, args: list(Value.t)): Value.t =>
         "#" ++ b ++ " applied to " ++ String.concat(", ", List.map(Value.show, args)),
       )
     }
+  };
   };
