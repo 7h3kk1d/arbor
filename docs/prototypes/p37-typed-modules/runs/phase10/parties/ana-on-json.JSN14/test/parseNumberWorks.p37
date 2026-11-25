@@ -1,0 +1,22 @@
+let ok = \t: Text. \x: Float.
+  case deps/parse/parse/run json/lex/number t of { Ok v j -> v == x | Err m j -> false } in
+let bad = \t: Text.
+  case deps/parse/parse/run json/lex/number t of { Ok v j -> false | Err m j -> true } in
+[ expect ok "0" 0.0
+, expect ok "-12" -12.0
+, expect ok "3.25" 3.25
+, expect ok "1e3" 1000.0
+, expect ok "-2.5E-1" -0.25
+, expect ok "10" 10.0
+, expect bad ""
+, expect bad "-"
+, expect bad "01"
+, expect bad "1."
+, expect bad "1e"
+, expect bad "1e+"
+, expect bad ".5"
+, expect bad "12x"
+, expect (case json/lex/number "12,5" 0 of { Ok v j -> j == 2 | Err m j -> false })
+, expect (case json/lex/number "7" 3 of { Ok v j -> false | Err m j -> true })
+, expect json/number (case deps/parse/parse/run json/lex/number "1.50" of { Ok v j -> v | Err m j -> 0.0 }) == "1.5"
+]

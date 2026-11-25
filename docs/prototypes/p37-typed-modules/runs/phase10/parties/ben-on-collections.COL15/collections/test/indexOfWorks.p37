@@ -1,0 +1,13 @@
+-- indexOf finds the first match: its position is the length of what precedes it
+let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | y :: r -> 1 + len r } in
+let rec app : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | y :: r -> y :: app r b } in
+let eq = \a: Int. \b: Int. a == b in
+let pre = [10, 20, 30] in
+let rest = [40, 50] in
+let x = 99 in
+[ expect list/indexOf eq x (app pre (x :: rest)) == Maybe.Just (len pre),
+  expect list/indexOf eq x (x :: rest) == Maybe.Just 0,
+  expect list/indexOf eq x (app pre [x, x]) == Maybe.Just (len pre),
+  expect list/indexOf eq x (app pre rest) == Maybe.Nothing,
+  expect list/indexOf eq x ([] : [Int]) == Maybe.Nothing,
+  expect list/indexOf (\a: Text. \b: Text. a == b) "b" ["a", "b"] == Maybe.Just (len [1]) ]

@@ -1,0 +1,1 @@
+merged COL01 (remove in MakeMap and Map, test/removeWorks) as v9. The proposal targeted the old AVL tree, so remove is rewritten as red-black deletion. 46/46 tests pass, removeWorks 20/20 including isBalanced after many removals.

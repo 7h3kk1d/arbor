@@ -1,0 +1,2 @@
+-- the colour of a red-black tree's node
+type Color = Red | Black

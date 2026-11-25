@@ -1,0 +1,9 @@
+text
+-- size grows by one for a new key, stays for a repeated key; same for both map modules
+let base = IntMap.insert 5 "five" (IntMap.insert 2 "two" (IntMap.insert 8 "eight" IntMap.empty)) in
+let tbase = TextMap.insert "b" 2 (TextMap.insert "a" 1 TextMap.empty) in
+[ expect map/size IntMap (IntMap.insert 1 "one" base) == map/size IntMap base + 1,
+  expect map/size IntMap (IntMap.insert 5 "again" base) == map/size IntMap base,
+  expect map/size IntMap (IntMap.insert 1 "x" IntMap.empty) == map/size IntMap (IntMap.empty : IntMap.map Text) + 1,
+  expect map/size TextMap (TextMap.insert "zz" 9 tbase) == map/size TextMap tbase + 1,
+  expect map/size TextMap (TextMap.insert "a" 9 tbase) == map/size TextMap tbase ]

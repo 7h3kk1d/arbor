@@ -1,0 +1,2 @@
+-- compare a b: negative when a comes first, zero when equal, positive when b comes first
+type alias Ord = sig { type t, compare: t -> t -> Int }

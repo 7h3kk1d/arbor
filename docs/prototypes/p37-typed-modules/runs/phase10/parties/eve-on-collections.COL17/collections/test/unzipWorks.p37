@@ -1,0 +1,7 @@
+-- unzip splits pairs into firsts and seconds, keeping order
+let ps = [{fst = 1, snd = "x"}, {fst = 2, snd = "y"}, {fst = 3, snd = "z"}] in
+let u = list/unzip ps in
+[ expect list/zip u.fst u.snd == ps,
+  expect u.fst == [1, 2, 3],
+  expect u.snd == ["x", "y", "z"],
+  expect list/unzip ([] : [{fst: Int, snd: Text}]) == {fst = ([] : [Int]), snd = ([] : [Text])} ]

@@ -1,0 +1,69 @@
+ns causal
+e IntHeap T 636f390a7bfe0bc0c01042c98ef102b493c3198e2b7b54a273128bc0779af45d87bc955b4dff3afe0ac58d64470a79b6c23b79a2157ee5edecded0ffdd0f6d63
+e IntMap T acf54f89b1f18aaecdf839fba14dcee0a33adae752b7cb350d220cc1ab2b07a21e6a952238eb24eb954c8c414c349d182e56bd34e87f99c5c3f3ed7d20d75291
+e IntOrd T 95ceb924a28b610d79f2b53ff07a55042098cb70ed15b5d8192a39d1bfb81a0e0499caae4688c6ff8427120a5c288e271945c60625ecec9a309eacadefd721eb
+e IntSet T 483a7823c2a8a208570322e39d5c86bbde3f5b1eb7e748acb7aba7eaa0c8661a3715c5663dfc40838244983f91f11e6b3e38e8e4d783cef82af3a75b7be9bb1a
+e MakeHeap T 6597a60a712234917be4c5261849e504b40663d3ab35df2e9006e67e0989fbae2c3360aa76dc838ca5517a3981ad7194dcd1be9f43554c65537f373be17b0e39
+e MakeMap T 452d4b08bbad34019524b225f42328cdca2ffc954443c8359926858f37e56a941fe0ca97de5703cd2786fc2ca1f1c6ec7c4e90e17fe6c306ec34b40eba67475c
+e MakeSet T 78a92f7920a1863bbe4cd24a899627282eab61dcdfec1c947caf08c38638d54903695a18bf946f311e482a4dfb1a7954d8835cffc699b2392ea921f0df6eeba1
+e Map T 038251c9b24ddadb9517414198fddd530c4ca22ae630606dabee8cee9f128ff83cbd291346a5bb2f9cb9a36531160d2042ffc66223bbec898d7c10f2cb6dd07b
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e Ord T 7c0d45029ce2bf29d8e4b6e77aa55737f11e7778365fb046db7cc790fa57ace2291af072a583c7b3f70d1f0b30ec08367756b2b2b7577eaf72817ecefa0c589e
+e Queue T 1e512802ac185789489eab85c70af9ba0340af36b1e76cce12647b1596c35564d6df1a12ae01f0dd85b3b47943116986b5d27ba724b50a25e6c3b1b2beeab67d
+e Set T ae468f6cdf4dd309043ce17d1c6f3fecbee273792b00c338eaa57963b6ef3d03443b13c4ac673db2d677448a1a6234d7cc6246a258f4c86daf51e51681710d4c
+e TextMap T 1201e13f4e66ac9ecf2b696b98968bfd06a28573eace74f576b7c93af497f8704c220505baa8b8345153524729860e1ad54b065607c8569bd9fa7201a5e4907a
+e TextOrd T c5c3b90f8f1223b1b0ff8b883266882f26b4190d8dd391849d6bf8a733b954b839e2e0aab9171a7195e54778fedc1413bbbd5480a7e74b0c39167660fcbd7576
+e TextSet T a7f84f004e1bf17b1fb1749c08248016ea5c5b79c73f04c862d41e01647174abf5a5bc123114091c1f0fe6d1d6d60b95d728468f94287024e255d9692ef91cba
+e heap C 9652e41841a9b39a74322876df21e2a8ea8d32bde4730919de80576d6a9acd1631dc474b933909172a70844f5ff402c2f8d7900d900fc7190e4fa83f8b12b518
+e list C 89d7f2cf4705aa4d84da789fcf1810a940d8bb84cc2665026caebbd6f9895a084a8b91097547920341bd4c8228c1c07e6ca4fc2c7d016ecc2439abd073a7cc70
+e map C ede03cab0274684965cde534e706c5fff565f5365b9c9e91d47548af1744f6df34f8104458baf050f47648e32a6b9fa82cbbcd4e8df63968293509c8862667f3
+e set C 81f33b7a87df6f9804933c6ef485460f8e1eb0c3131c8dd5d7a77ff18d5c1828fd009f679e0cb190c1babdc5cf035697c4fe94da28795cd24486d932698d2789
+e test C 8e1a1a1b9966158d766bda1472bc3f9e4d1a2c79095b972bf2bf996997532206abc6f0bbeac0f676007afc9179ce0e49c77c59c708c69be2967adfe4452e06be
+w heap MakeHeap to MakeHeap
+w heap Maybe to Maybe
+w heap Ord to Ord
+w list Map to Map
+w list Maybe to Maybe
+w list list/drop to list/drop
+w list list/take to list/take
+w map Map to Map
+w set Map to Map
+w set Set to Set
+w test IntHeap to IntHeap
+w test IntMap to IntMap
+w test IntOrd to IntOrd
+w test IntSet to IntSet
+w test Map to Map
+w test Maybe to Maybe
+w test Queue to Queue
+w test TextMap to TextMap
+w test TextOrd to TextOrd
+w test TextSet to TextSet
+w test heap/sort to heap/sort
+w test list/drop to list/drop
+w test list/find to list/find
+w test list/groupBy to list/groupBy
+w test list/indexOf to list/indexOf
+w test list/nth to list/nth
+w test list/partition to list/partition
+w test list/range to list/range
+w test list/sortBy to list/sortBy
+w test list/splitAt to list/splitAt
+w test list/take to list/take
+w test list/uniq to list/uniq
+w test list/unzip to list/unzip
+w test list/zip to list/zip
+w test map/filter to map/filter
+w test map/fromList to map/fromList
+w test map/keys to map/keys
+w test map/mapValues to map/mapValues
+w test map/member to map/member
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union
+w test map/values to map/values
+w test set/difference to set/difference
+w test set/fromList to set/fromList
+w test set/intersect to set/intersect
+w test set/toList to set/toList
+w test set/union to set/union

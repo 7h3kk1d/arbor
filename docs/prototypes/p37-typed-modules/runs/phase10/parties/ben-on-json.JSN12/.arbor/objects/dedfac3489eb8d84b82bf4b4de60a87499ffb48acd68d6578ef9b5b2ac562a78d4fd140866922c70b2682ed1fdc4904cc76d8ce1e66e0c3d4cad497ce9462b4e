@@ -1,0 +1,35 @@
+text
+-- delete the value at a path (object keys; array positions written as text, "0", "1", …).
+-- A path that leads nowhere, or the empty path, leaves the value unchanged.
+let rec del : [Text] -> Json -> Json = \path: [Text]. \j: Json.
+  case path of
+    [] -> j
+  | step :: rest ->
+      case j of {
+        JObj fs -> JObj (delFields step rest fs)
+      | JArr xs -> JArr (delItems step rest 0 xs)
+      | _ -> j
+      }
+and delFields : Text -> [Text] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \step: Text. \rest: [Text]. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | f :: more ->
+      if f.key == step then
+        (case rest of
+          [] -> delFields step rest more
+        | _ -> {key = f.key, value = del rest f.value} :: delFields step rest more)
+      else f :: delFields step rest more
+  }
+and delItems : Text -> [Text] -> Int -> [Json] -> [Json] =
+  \step: Text. \rest: [Text]. \i: Int. \xs: [Json].
+  case xs of {
+    [] -> ([] : [Json])
+  | x :: more ->
+      if #showInt i == step then
+        (case rest of
+          [] -> delItems step rest (i + 1) more
+        | _ -> del rest x :: delItems step rest (i + 1) more)
+      else x :: delItems step rest (i + 1) more
+  }
+in del

@@ -1,0 +1,6 @@
+test Msg -> Msg
+test app -> app
+test deps/ui/ui/TreeNode -> deps/ui/ui/TreeNode
+test position -> position
+test root -> root
+test status -> status

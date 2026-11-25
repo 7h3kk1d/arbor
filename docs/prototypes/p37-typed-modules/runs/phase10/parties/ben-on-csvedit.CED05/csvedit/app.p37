@@ -1,0 +1,26 @@
+-- model: the raw text, its parse (header, rows, error text; error is "" when fine), the selected cell
+-- (a row index among the visible rows), and the filter: text to find (ftext) in column fcol
+let parseModel = \raw: Text. \sel: {row: Int, col: Int}. \ftext: Text. \fcol: Int.
+  case deps/csv/csv/parse raw of {
+    Ok t pos -> {raw = raw, header = t.header, rows = t.rows, err = "", sel = sel, ftext = ftext, fcol = fcol}
+  | Err msg pos -> {raw = raw, header = ([] : [Text]), rows = ([] : [[Text]]), err = "error at " ++ #showInt pos ++ ": " ++ msg, sel = sel, ftext = ftext, fcol = fcol}
+  }
+in
+{ init = parseModel "a,b\n1,2\n" {row = -1, col = -1} "" 0
+, update = \m: csvedit/Msg. \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int}.
+    case m of {
+      Edit t -> parseModel t model.sel model.ftext model.fcol
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    | Filter t -> {model with ftext = t, sel = {row = -1, col = -1}}
+    | FilterCol c -> {model with fcol = c, sel = {row = -1, col = -1}}
+    }
+, view = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 model.raw csvedit/Msg.Edit,
+      deps/ui/ui/text "error" model.err,
+      deps/ui/ui/tabs {tip = "filter column", labels = model.header, selected = model.fcol, msg = csvedit/Msg.FilterCol},
+      deps/ui/ui/textInput "filter" model.ftext csvedit/Msg.Filter,
+      deps/ui/ui/table {tip = "grid", header = model.header, rows = csvedit/filterRows model.fcol model.ftext model.rows, selected = model.sel, onCell = csvedit/Msg.Pick}
+    ]
+, subs = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int}. ([] : [deps/host/Sub csvedit/Msg])
+}

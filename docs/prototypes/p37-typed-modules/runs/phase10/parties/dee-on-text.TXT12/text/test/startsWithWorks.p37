@@ -1,0 +1,6 @@
+[ expect text/startsWith "ab" "abc",
+  expect text/startsWith "abc" "abc",
+  expect text/startsWith "" "abc",
+  expect text/startsWith "" "",
+  expect text/startsWith "bc" "abc" == false,
+  expect text/startsWith "abcd" "abc" == false ]

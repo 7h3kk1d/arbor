@@ -1,0 +1,2 @@
+ui: a settings panel
+A settings panel in play/ built from ui's widgets (including the slider), with a scripted-run test. Release.

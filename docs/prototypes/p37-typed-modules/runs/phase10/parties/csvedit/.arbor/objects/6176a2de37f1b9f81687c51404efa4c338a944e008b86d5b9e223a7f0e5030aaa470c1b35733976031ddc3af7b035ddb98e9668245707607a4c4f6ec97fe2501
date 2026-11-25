@@ -1,0 +1,17 @@
+text
+let p = "ab" in
+let a = 2 in
+let b = 3 in
+[ expect text/count p "" == 0,
+  expect text/count "" "abc" == 0,
+  expect text/count "" "" == 0,
+  expect text/count "x" "abc" == 0,
+  expect text/count p p == 1,
+  expect text/count p (text/repeat a p) == a,
+  expect text/count p (text/repeat (a + b) p) == a + b,
+  expect text/count p (text/repeat a p ++ "x" ++ text/repeat b p) == a + b,
+  expect text/count p ("x" ++ p ++ "y") == 1,
+  expect text/count "a" "banana" == text/count "n" "banana" + 1,
+  expect text/count "aa" "aaaa" == 2,
+  expect text/count "aa" "aaa" == 1,
+  expect text/count "abcd" "abc" == 0 ]

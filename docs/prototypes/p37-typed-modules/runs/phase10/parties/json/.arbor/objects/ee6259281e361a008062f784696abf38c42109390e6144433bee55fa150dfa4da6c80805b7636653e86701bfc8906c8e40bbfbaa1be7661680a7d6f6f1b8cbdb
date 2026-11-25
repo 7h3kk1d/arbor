@@ -1,0 +1,2 @@
+text
+[ expect #showFloat 1.0e10 == "?", expect #showFloat 3.0 == "?", expect #showFloat 1.0e300 == "?", expect #showFloat 0.1 == "?" ]

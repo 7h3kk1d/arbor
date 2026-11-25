@@ -1,0 +1,18 @@
+text
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let comma = parse/char 44 in
+let toInt = parse/map (\c: Int. c - 48) digit in
+let ns = parse/sepBy1 toInt comma in
+[ expect parse/run ns "1,2,3" == parse/Result.Ok [1, 2, 3] 5,
+  expect parse/run ns "7" == parse/Result.Ok [7] 1,
+  -- at least one: nothing is an error, at the first item's failure
+  expect parse/run ns "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run ns "x" == parse/Result.Err "unexpected x" 0,
+  -- a trailing separator is left unconsumed
+  expect ns "1,2," 0 == parse/Result.Ok [1, 2] 3,
+  expect ns "4,x" 0 == parse/Result.Ok [4] 1,
+  -- the separator's value is dropped; any parser can separate
+  expect parse/run (parse/sepBy1 toInt (parse/string ", ")) "1, 2" == parse/Result.Ok [1, 2] 4,
+  -- runs from where it is given
+  expect ns "a4,5" 1 == parse/Result.Ok [4, 5] 4
+]

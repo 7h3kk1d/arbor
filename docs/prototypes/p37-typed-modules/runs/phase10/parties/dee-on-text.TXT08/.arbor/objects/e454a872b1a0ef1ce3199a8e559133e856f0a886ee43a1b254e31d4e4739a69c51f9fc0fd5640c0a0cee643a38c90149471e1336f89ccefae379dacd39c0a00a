@@ -1,0 +1,2 @@
+text
+type Maybe a = Nothing | Just a

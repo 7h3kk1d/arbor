@@ -1,0 +1,8 @@
+ns causal
+e convert C cf4823ab8c700389189902f8f0070c1cf84a9d5df39131912482c29cf725b62a8d8669364cbf0c5f0ea83628d5925286b9f89f095ea45f598807d7cfabf3e8c9
+e deps C 9df34a877e791469196032dbc8111585cef175697715e8088cd5c57865c8645c98cdda2224ce00064116796e2d4b30bd74dcb1d675f30d8cb7e4de7710012d22
+e test C 3fb74c1f17b227203db4f70692b0438bfd43f1a130c0beb1161543f6a4e3f06b40f70677f0f6d072effdd6010dbd24402bdf90168ff9c013f09e9e89ef929f62
+w convert deps/csv/csv/Table to deps/csv/csv/Table
+w convert deps/json/json/Json to deps/json/json/Json
+w test convert/toJson to convert/toJson
+w test deps/json/json/print to deps/json/json/print

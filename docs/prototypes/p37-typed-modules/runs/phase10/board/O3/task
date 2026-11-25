@@ -1,0 +1,2 @@
+orchard: show cards with ui
+Show orchard's cards with ui's card widget (graft ui's latest release: p36 graft deps/ui /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ui@vN) and its progress bar for the season. Keep every test passing. Release.

@@ -1,0 +1,2 @@
+-- number of entries in any Map module, through its fold
+\M: Map. /\v. \m: M.map v. M.fold (\n: Int. \k: M.key. \x: v. n + 1) 0 m

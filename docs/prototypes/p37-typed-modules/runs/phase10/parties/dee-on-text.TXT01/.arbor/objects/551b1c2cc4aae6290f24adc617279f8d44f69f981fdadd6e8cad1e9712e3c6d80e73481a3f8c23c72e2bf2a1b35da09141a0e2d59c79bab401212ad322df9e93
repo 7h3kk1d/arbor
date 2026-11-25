@@ -1,0 +1,2 @@
+commit 96d3bf41f172f1744168561fefd33b447d2a91c6a55d79402d0a3bba4b325465a392160aa1ed2101757295eb4cea163de4bdf55349333602231925e507fc4f6f dee-on-text.TXT01-1 1 1261d6f88425ebf59594066cd51e3115e4ca682f96ab83af01b91e7fed084ea5fe25b47b7cdedf1de66c2f6bf3d0e6adeb702e40344dcc3f5c2e2e5aaac2d2d5
+text/split sep s: pieces between separators; empty sep gives bytes; keeps empty pieces

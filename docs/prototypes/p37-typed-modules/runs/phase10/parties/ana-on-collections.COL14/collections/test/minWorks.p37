@@ -1,0 +1,10 @@
+let m = IntMap.insert 5 "five" (IntMap.insert 2 "two" (IntMap.insert 8 "eight" IntMap.empty)) in
+let rec upTo : Int -> IntMap.map Int -> IntMap.map Int = \n: Int. \acc: IntMap.map Int.
+  if n == 0 then acc else upTo (n - 1) (IntMap.insert (201 - n) (201 - n) acc) in
+let big = upTo 200 IntMap.empty in
+[ expect IntMap.min m == Maybe.Just {key = 2, value = "two"},
+  expect IntMap.min (IntMap.insert 1 "one" m) == Maybe.Just {key = 1, value = "one"},
+  expect IntMap.min (IntMap.insert 2 "new" m) == Maybe.Just {key = 2, value = "new"},
+  expect IntMap.min (IntMap.empty : IntMap.map Text) == Maybe.Nothing,
+  expect IntMap.min big == Maybe.Just {key = 1, value = 1},
+  expect TextMap.min (TextMap.insert "b" 1 (TextMap.insert "a" 2 TextMap.empty)) == Maybe.Just {key = "a", value = 2} ]

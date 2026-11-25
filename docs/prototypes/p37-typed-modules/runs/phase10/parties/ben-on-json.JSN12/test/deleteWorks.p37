@@ -1,0 +1,10 @@
+let obj = json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JObj [{key = "c", value = json/Json.JNull}, {key = "d", value = json/Json.JBool true}]}, {key = "e", value = json/Json.JArr [json/Json.JStr "x", json/Json.JStr "y", json/Json.JStr "z"]}] in
+[ expect json/print (json/delete ["a"] obj) == "{\"b\":{\"c\":null,\"d\":true},\"e\":[\"x\",\"y\",\"z\"]}"
+, expect json/print (json/delete ["b", "c"] obj) == "{\"a\":1,\"b\":{\"d\":true},\"e\":[\"x\",\"y\",\"z\"]}"
+, expect json/print (json/delete ["e", "1"] obj) == "{\"a\":1,\"b\":{\"c\":null,\"d\":true},\"e\":[\"x\",\"z\"]}"
+, expect json/print (json/delete ["zz"] obj) == json/print obj
+, expect json/print (json/delete ["a", "q"] obj) == json/print obj
+, expect json/print (json/delete ["e", "9"] obj) == json/print obj
+, expect json/print (json/delete ([] : [Text]) obj) == json/print obj
+, expect json/print (json/delete ["a"] (json/Json.JNum 2.0)) == "2"
+]

@@ -1,0 +1,2 @@
+csv: ragged
+In csv (your clone of it): write csv/check (rows with a different number of fields than the header, with their line numbers). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

@@ -1,0 +1,19 @@
+-- the line shown for a selection: its path (child positions from the root) and the value there, or "nothing selected"
+\(t: Text) (sel: [Int]).
+  let rec nth = \(xs: [deps/json/json/Json]) (i: Int).
+    case xs of { [] -> ([] : [deps/json/json/Json]) | x :: rest -> if i == 0 then [x] else nth rest (i - 1) } in
+  let rec find = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> [j]
+    | i :: rest ->
+        case j of {
+          JArr xs -> case nth xs i of { [] -> ([] : [deps/json/json/Json]) | c :: more -> find c rest }
+        | JObj kvs -> case nth (deps/ui/deps/core/core/list/map (\kv: {key: Text, value: deps/json/json/Json}. kv.value) kvs) i of { [] -> ([] : [deps/json/json/Json]) | c :: more -> find c rest }
+        | _ -> ([] : [deps/json/json/Json])
+        }
+    } in
+  let path = "/" ++ deps/ui/deps/core/core/list/foldl (\(acc: Text) (i: Int). if acc == "" then #showInt i else acc ++ "/" ++ #showInt i) "" sel in
+  case deps/json/json/parse t of {
+    Err msg off -> "nothing selected"
+  | Ok j n -> case find j sel of { [] -> "nothing selected" | v :: more -> path ++ " = " ++ deps/json/json/print v }
+  }

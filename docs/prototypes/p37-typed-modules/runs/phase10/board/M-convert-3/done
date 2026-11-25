@@ -1,0 +1,1 @@
+merged CNV02 (fromJson, conflict resolved: took the Maybe version over the old unwrapped one, updated test/roundTripWorks to expect Maybe.Just) and CNV03 (flatten/unflatten, clean) as v4; status done, 21 tests pass

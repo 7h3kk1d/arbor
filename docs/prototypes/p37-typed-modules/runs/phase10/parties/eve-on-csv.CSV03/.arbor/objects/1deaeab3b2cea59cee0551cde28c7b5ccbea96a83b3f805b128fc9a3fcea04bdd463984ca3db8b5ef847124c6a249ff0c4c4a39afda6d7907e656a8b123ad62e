@@ -1,0 +1,30 @@
+text
+\s: Text.
+  let rec splitBy : Text -> [Text] -> [[Text]] = \sep: Text. \cs: [Text].
+    case cs of {
+      [] -> [([] : [Text])]
+    | c :: rest ->
+        let r = splitBy sep rest in
+        if c == sep then ([] : [Text]) :: r
+        else case r of { [] -> r | h :: t -> (c :: h) :: t } } in
+  -- a final newline ends the last line rather than starting another
+  let rec trim : [[Text]] -> [[Text]] = \xs: [[Text]].
+    case xs of {
+      [] -> ([] : [[Text]])
+    | x :: rest -> case rest of {
+        [] -> if x == ([] : [Text]) then ([] : [[Text]]) else [x]
+      | y :: more -> x :: trim rest } } in
+  let rec fields : [[Text]] -> [Text] = \fs: [[Text]].
+    case fs of { [] -> ([] : [Text]) | f :: rest -> deps/text/text/concat f :: fields rest } in
+  -- \r\n line endings: a line's trailing \r belongs to the ending, not the last field
+  let rec dropCR : [Text] -> [Text] = \cs: [Text].
+    case cs of {
+      [] -> ([] : [Text])
+    | c :: rest -> case rest of {
+        [] -> if c == "\r" then ([] : [Text]) else [c]
+      | d :: more -> c :: dropCR rest } } in
+  let rec rows : [[Text]] -> [[Text]] = \ls: [[Text]].
+    case ls of { [] -> ([] : [[Text]]) | l :: rest -> fields (splitBy "," (dropCR l)) :: rows rest } in
+  case rows (trim (splitBy "\n" (deps/text/text/chars s))) of {
+    [] -> deps/parse/parse/Result.Err "no header line" 0
+  | h :: rest -> deps/parse/parse/Result.Ok {header = h, rows = rest} (#length s) }

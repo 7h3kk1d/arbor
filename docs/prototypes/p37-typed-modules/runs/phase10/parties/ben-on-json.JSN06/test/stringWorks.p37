@@ -1,0 +1,22 @@
+[ expect (json/parse/string "\"hi\"" 0).ok
+, expect (json/parse/string "\"hi\"" 0).value == "hi"
+, expect (json/parse/string "\"hi\"" 0).next == #length "\"hi\""
+, expect (json/parse/string "x\"hi\" tail" 1).value == "hi"
+, expect (json/parse/string "x\"hi\" tail" 1).next == #length "x\"hi\""
+, expect (json/parse/string "\"\"" 0).value == ""
+, expect (json/parse/string "\"a\\\"b\\\\c\\/d\"" 0).value == "a\"b\\c/d"
+, expect (json/parse/string "\"\\n\\t\\r\\b\\f\"" 0).value == "\n\t\r\b\f"
+, expect (json/parse/string "\"\\u0041\\u00e9\"" 0).value == "A\xc3\xa9"
+, expect (json/parse/string "\"\\u20AC\"" 0).value == "\xe2\x82\xac"
+, expect (json/parse/string "\"\\ud83d\\ude00\"" 0).value == "\xf0\x9f\x98\x80"
+, expect (json/parse/string "\"\xc3\xa9\"" 0).value == "\xc3\xa9"
+, expect json/print (json/Json.JStr (json/parse/string (json/escape "a\"b\\c\nd\x01") 0).value) == json/escape "a\"b\\c\nd\x01"
+, expect (json/parse/string "hi" 0).ok == false
+, expect (json/parse/string "\"hi" 0).ok == false
+, expect (json/parse/string "\"a\\qb\"" 0).ok == false
+, expect (json/parse/string "\"\\u12\"" 0).ok == false
+, expect (json/parse/string "\"\\ud83d\"" 0).ok == false
+, expect (json/parse/string "\"\\ude00\"" 0).ok == false
+, expect (json/parse/string "\"a\nb\"" 0).ok == false
+, expect (json/parse/string "" 0).ok == false
+]

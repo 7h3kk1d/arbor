@@ -1,0 +1,1 @@
+added timer/make (Int -> record every/count/fired) and timer/step (count ticks, fire and reset every N), test/timerWorks 6/6 pass; status exit 0; released v7

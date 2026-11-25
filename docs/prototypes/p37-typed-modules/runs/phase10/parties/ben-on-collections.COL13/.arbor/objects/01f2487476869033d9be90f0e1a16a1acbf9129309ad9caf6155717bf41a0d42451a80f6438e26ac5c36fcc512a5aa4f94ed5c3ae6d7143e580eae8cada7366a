@@ -1,0 +1,26 @@
+text
+-- a set over any ordered element, built on MakeMap
+\K: Ord.
+  let M = MakeMap K in
+  struct {
+    type elem = K.t,
+    type set = (MakeMap K).map Bool,
+    empty = (M.empty : (MakeMap K).map Bool),
+    insert = \x: K.t. \s: (MakeMap K).map Bool. M.insert x true s,
+    member = \x: K.t. \s: (MakeMap K).map Bool.
+      case M.get x s of { Just b -> true | Nothing -> false },
+    remove = \x: K.t. \s: (MakeMap K).map Bool.
+      M.fold (\acc: (MakeMap K).map Bool. \k: K.t. \b: Bool.
+        if K.compare k x == 0 then acc else M.insert k true acc) (M.empty : (MakeMap K).map Bool) s,
+    fold = /\a. \f: a -> K.t -> a. \z: a. \s: (MakeMap K).map Bool.
+      M.fold (\acc: a. \k: K.t. \b: Bool. f acc k) z s
+  }
+  :> sig {
+    type elem = K.t,
+    type set,
+    empty: set,
+    insert: elem -> set -> set,
+    member: elem -> set -> Bool,
+    remove: elem -> set -> set,
+    fold: forall a. (a -> elem -> a) -> a -> set -> a
+  }

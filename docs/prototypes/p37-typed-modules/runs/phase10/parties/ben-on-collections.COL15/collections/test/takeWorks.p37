@@ -1,0 +1,12 @@
+-- take keeps a prefix: its length is the smaller of n and the list's, and it is the list's start
+let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | x :: r -> 1 + len r } in
+let xs = [4, 8, 15, 16, 23] in
+let n = 2 in
+[ expect len (list/take n xs) == n,
+  expect list/take n xs == list/take n (list/take (n + 1) xs),
+  expect len (list/take (len xs + 3) xs) == len xs,
+  expect list/take (len xs + 3) xs == xs,
+  expect list/take 0 xs == ([] : [Int]),
+  expect list/take (0 - 2) xs == ([] : [Int]),
+  expect list/take n ([] : [Int]) == ([] : [Int]),
+  expect list/take 1 ["a", "b"] == ["a"] ]

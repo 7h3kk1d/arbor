@@ -1,0 +1,21 @@
+text
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let len = deps/ui/deps/core/core/list/length in
+let doc = "{\"name\":1,\"list\":[{\"nickname\":2},{\"x\":3}],\"other\":{\"name\":4}}" in
+let s = run [Msg.Edit doc] app.init in
+let grown = run [Msg.AddKey "surname"] s in
+let nested = run [Msg.Select [1, 1], Msg.AddKey "name"] s in
+let broken = run [Msg.Edit "{oops"] app.init in
+let reachable = \(t: Text) (needle: Text). deps/ui/deps/core/core/list/filter (\p: [Int]. selected t p == "nothing selected") (search t needle) in
+[ expect len (search s.text "nickname") < len (search s.text "name")
+, expect len (reachable s.text "name") == 0
+, expect len (reachable s.text "") == 0
+, expect len (search s.text "zzz") == 0
+, expect len (search s.text "NAME") == 0
+, expect len (search s.text "x") < len (search s.text "")
+, expect len (search grown.text "name") == len (search s.text "name") + 1
+, expect len (search grown.text "surname") == len (search s.text "surname") + 1
+, expect len (search nested.text "name") == len (search s.text "name") + 1
+, expect len (search nested.text "") == len (search s.text "") + 1
+, expect len (search broken.text "name") == 0
+, expect len (search "[1,2]" "") == 0 ]

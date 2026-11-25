@@ -1,0 +1,8 @@
+-- a Result over the text it parsed, shown as "line L, col C: message" (an Ok as "ok")
+/\a. \t: Text. \r: Result a.
+  case r of {
+    Ok x j -> "ok"
+  | Err m j ->
+      let p = lineCol t j in
+      "line " ++ #showInt p.line ++ ", col " ++ #showInt p.col ++ ": " ++ m
+  }

@@ -1,0 +1,2 @@
+lanterns: catch up
+Bring lanterns up to date. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing, and release. If nothing was behind, p36 board done T3 --no-change 'WHY'.

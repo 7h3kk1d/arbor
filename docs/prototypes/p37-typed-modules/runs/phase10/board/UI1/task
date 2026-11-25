@@ -1,0 +1,2 @@
+ui: a table widget
+In ui (your clone of it): ui/table ({tip: Text, header: [Text], rows: [[Text]], onCell: Int -> Int -> msg}): a grid whose cells send their row and column when clicked. Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it.

@@ -1,0 +1,15 @@
+let rec run = \(ms: [Msg]) (s: {text: Text, sel: [Int], events: [Text]}). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let good = run [Msg.Edit "{\"a\":[1,true],\"b\":null}"] app.init in
+let bad = run [Msg.Edit "{\"a\":1,\"b\":oops}"] app.init in
+let picked = run [Msg.Edit "[1]", Msg.Select [0]] app.init in
+[ expect status good.text == "ok"
+, expect #show (root good.text) == #show (deps/ui/ui/TreeNode.TreeNode "object (2)"
+    [ deps/ui/ui/TreeNode.TreeNode "a: array (2)" [deps/ui/ui/TreeNode.TreeNode "1" ([] : [deps/ui/ui/TreeNode]), deps/ui/ui/TreeNode.TreeNode "true" ([] : [deps/ui/ui/TreeNode])]
+    , deps/ui/ui/TreeNode.TreeNode "b: null" ([] : [deps/ui/ui/TreeNode]) ])
+, expect status bad.text == "error at line 1, column 12: expected a digit"
+, expect root bad.text == deps/ui/ui/TreeNode.TreeNode "(no document)" ([] : [deps/ui/ui/TreeNode])
+, expect position "ab\ncd\nef" 0 == {line = 1, col = 1}
+, expect position "ab\ncd\nef" 4 == {line = 2, col = 2}
+, expect position "ab\ncd\nef" 6 == {line = 3, col = 1}
+, expect picked.sel == [0]
+, expect (app.update (Msg.Edit "[]") picked).sel == ([] : [Int]) ]

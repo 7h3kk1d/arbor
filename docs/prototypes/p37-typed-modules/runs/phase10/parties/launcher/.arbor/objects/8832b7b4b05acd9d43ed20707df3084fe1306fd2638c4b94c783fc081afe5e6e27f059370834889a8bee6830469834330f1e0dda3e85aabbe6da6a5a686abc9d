@@ -1,0 +1,103 @@
+text
+-- parse compact JSON text (no whitespace between tokens) to {ok, value, pos}; pos is where it stopped.
+-- ok is false (value JNull) on malformed input or trailing text. \uXXXX is accepted for code points below 256.
+\t: Text.
+let n = #length t in
+let at = \i: Int. if i < n then #code i t else -1 in
+let hexv = \c: Int.
+  if c < 48 then -1
+  else if c < 58 then c - 48
+  else if c < 65 then -1
+  else if c < 71 then c - 55
+  else if c < 97 then -1
+  else if c < 103 then c - 87
+  else -1 in
+let sbad = {ok = false, text = "", pos = 0} in
+let ibad = {ok = false, items = ([] : [Json]), pos = 0} in
+let fbad = {ok = false, fields = ([] : [{key: Text, value: Json}]), pos = 0} in
+let vbad = {ok = false, value = Json.JNull, pos = 0} in
+let isNumChar = \c: Int. if c < 43 then false else if c < 58 then (if c == 44 then false else if c == 47 then false else true) else if c == 69 then true else c == 101 in
+let rec numEnd : Int -> Int = \i. if isNumChar (at i) then numEnd (i + 1) else i in
+let lit = \i: Int. \w: Text. \v: Json.
+  if #slice i (#length w) t == w then {ok = true, value = v, pos = i + #length w} else vbad in
+let rec str : Int -> Text -> {ok: Bool, text: Text, pos: Int} = \i. \acc.
+  let c = at i in
+  if c < 0 then sbad
+  else if c == 34 then {ok = true, text = acc, pos = i + 1}
+  else if c == 92 then
+    let d = at (i + 1) in
+    if d == 110 then str (i + 2) (acc ++ "\n")
+    else if d == 116 then str (i + 2) (acc ++ "\t")
+    else if d == 114 then str (i + 2) (acc ++ "\r")
+    else if d == 98 then str (i + 2) (acc ++ "\b")
+    else if d == 102 then str (i + 2) (acc ++ "\f")
+    else if d == 34 then str (i + 2) (acc ++ "\"")
+    else if d == 92 then str (i + 2) (acc ++ "\\")
+    else if d == 47 then str (i + 2) (acc ++ "/")
+    else if d == 117 then
+      let a = hexv (at (i + 2)) in
+      let b = hexv (at (i + 3)) in
+      let c2 = hexv (at (i + 4)) in
+      let e = hexv (at (i + 5)) in
+      if a < 0 then sbad else if b < 0 then sbad else if c2 < 0 then sbad else if e < 0 then sbad
+      else if 0 < a then sbad else if 0 < b then sbad
+      else str (i + 6) (acc ++ #fromCode (c2 * 16 + e))
+    else sbad
+  else str (i + 1) (acc ++ #fromCode c)
+in
+let rec val : Int -> {ok: Bool, value: Json, pos: Int} = \i.
+  let c = at i in
+  if c == 110 then lit i "null" Json.JNull
+  else if c == 116 then lit i "true" (Json.JBool true)
+  else if c == 102 then lit i "false" (Json.JBool false)
+  else if c == 34 then
+    let s = str (i + 1) "" in
+    if s.ok then {ok = true, value = Json.JStr s.text, pos = s.pos} else vbad
+  else if c == 91 then
+    if at (i + 1) == 93 then {ok = true, value = Json.JArr ([] : [Json]), pos = i + 2}
+    else
+      let r = items (i + 1) in
+      if r.ok then {ok = true, value = Json.JArr r.items, pos = r.pos} else vbad
+  else if c == 123 then
+    if at (i + 1) == 125 then {ok = true, value = Json.JObj ([] : [{key: Text, value: Json}]), pos = i + 2}
+    else
+      let r = fields (i + 1) in
+      if r.ok then {ok = true, value = Json.JObj r.fields, pos = r.pos} else vbad
+  else
+    let e = numEnd i in
+    if e == i then vbad
+    else
+      let f = #parseFloat (#slice i (e - i) t) in
+      if f.ok then {ok = true, value = Json.JNum f.value, pos = e} else vbad
+-- one or more comma-separated values, then the closing ]
+and items : Int -> {ok: Bool, items: [Json], pos: Int} = \i.
+  let v = val i in
+  if v.ok then
+    let d = at v.pos in
+    if d == 93 then {ok = true, items = [v.value], pos = v.pos + 1}
+    else if d == 44 then
+      let rest = items (v.pos + 1) in
+      if rest.ok then {ok = true, items = v.value :: rest.items, pos = rest.pos} else ibad
+    else ibad
+  else ibad
+-- one or more "key":value pairs separated by commas, then the closing }
+and fields : Int -> {ok: Bool, fields: [{key: Text, value: Json}], pos: Int} = \i.
+  if at i == 34 then
+    let k = str (i + 1) "" in
+    if k.ok then
+      if at k.pos == 58 then
+        let v = val (k.pos + 1) in
+        if v.ok then
+          let d = at v.pos in
+          if d == 125 then {ok = true, fields = [{key = k.text, value = v.value}], pos = v.pos + 1}
+          else if d == 44 then
+            let rest = fields (v.pos + 1) in
+            if rest.ok then {ok = true, fields = {key = k.text, value = v.value} :: rest.fields, pos = rest.pos} else fbad
+          else fbad
+        else fbad
+      else fbad
+    else fbad
+  else fbad
+in
+let r = val 0 in
+if r.ok then (if r.pos == n then r else vbad) else vbad

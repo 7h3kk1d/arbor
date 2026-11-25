@@ -1,0 +1,26 @@
+-- add a key (with value null) to the object at a selection path in a text's document; the new text is printed
+-- unchanged when the text does not parse, the path does not lead to an object, or the key is already there
+\(t: Text) (sel: [Int]) (key: Text).
+  let rec has = \(kvs: [{key: Text, value: deps/json/json/Json}]).
+    case kvs of { [] -> false | kv :: rest -> if kv.key == key then true else has rest } in
+  let rec snoc = \(kvs: [{key: Text, value: deps/json/json/Json}]).
+    case kvs of { [] -> [{key = key, value = deps/json/json/Json.JNull}] | kv :: rest -> kv :: snoc rest } in
+  let rec edit = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> case j of {
+              JObj kvs -> if has kvs then j else deps/json/json/Json.JObj (snoc kvs)
+            | _ -> j }
+    | i :: rest -> case j of {
+        JArr xs -> deps/json/json/Json.JArr (arrAt xs i rest)
+      | JObj kvs -> deps/json/json/Json.JObj (objAt kvs i rest)
+      | _ -> j }
+    }
+  and arrAt = \(xs: [deps/json/json/Json]) (i: Int) (rest: [Int]).
+    case xs of { [] -> xs | x :: more -> if i == 0 then edit x rest :: more else x :: arrAt more (i - 1) rest }
+  and objAt = \(kvs: [{key: Text, value: deps/json/json/Json}]) (i: Int) (rest: [Int]).
+    case kvs of { [] -> kvs | kv :: more -> if i == 0 then {key = kv.key, value = edit kv.value rest} :: more else kv :: objAt more (i - 1) rest }
+  in
+  case deps/json/json/parse t of {
+    Err msg off -> t
+  | Ok j n -> deps/json/json/print (edit j sel)
+  }

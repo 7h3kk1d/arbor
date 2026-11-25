@@ -1,0 +1,17 @@
+text
+-- length is to - from, each item is one more than the last, starts at from, empty when to <= from
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec stepsOk : [Int] -> Bool = \xs: [Int]. case xs of { [] -> true | x :: rest -> case rest of { [] -> true | y :: more -> if y == x + 1 then stepsOk rest else false } } in
+let first : Int -> [Int] -> Int = \d: Int. \xs: [Int]. case xs of { [] -> d | x :: rest -> x } in
+let a = 3 in
+let b = 11 in
+[ expect len (list/range a b) == b - a,
+  expect len (list/range (a - 20) (b + 7)) == (b + 7) - (a - 20),
+  expect stepsOk (list/range a b),
+  expect first (a - 1) (list/range a b) == a,
+  expect first (a - 1) (list/range (a - 50) b) == a - 50,
+  expect len (list/range a a) == 0,
+  expect len (list/range b a) == 0,
+  expect list/range b a == ([] : [Int]),
+  expect len (list/range a (a + 1)) == 1,
+  expect list/range a (a + 1) == [a] ]

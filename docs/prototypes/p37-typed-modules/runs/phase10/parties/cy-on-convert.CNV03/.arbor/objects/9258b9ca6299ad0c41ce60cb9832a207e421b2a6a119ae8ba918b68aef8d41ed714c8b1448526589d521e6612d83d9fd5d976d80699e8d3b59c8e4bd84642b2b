@@ -1,0 +1,2 @@
+text
+deps/json/deps/text/text/split "." "a.b.c"

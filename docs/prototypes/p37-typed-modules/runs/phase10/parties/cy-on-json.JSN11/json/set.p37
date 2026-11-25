@@ -1,0 +1,22 @@
+-- set path value doc: doc with the value at the path (a list of object keys).
+-- An empty path replaces doc. A step through a missing key or a non-object
+-- makes an object there; an existing key keeps its place, a new key goes last.
+let rec set : [Text] -> Json -> Json -> Json = \path: [Text]. \v: Json. \doc: Json.
+  case path of {
+    [] -> v
+  | k :: rest ->
+      case doc of {
+        JObj fs -> Json.JObj (setField k rest v fs)
+      | _ -> Json.JObj (setField k rest v ([] : [{key: Text, value: Json}]))
+      }
+  }
+and setField : Text -> [Text] -> Json -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \k: Text. \rest: [Text]. \v: Json. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> [{key = k, value = set rest v Json.JNull}]
+  | f :: more ->
+      if f.key == k
+      then {key = k, value = set rest v f.value} :: more
+      else f :: setField k rest v more
+  }
+in set

@@ -1,0 +1,29 @@
+-- the launcher: tabs for games, settings and achievements; the chosen game's own subscriptions
+-- (keys, ticks) reach it, through mapSub, while the games tab is open
+{ init =
+    ({ tab = 0, game = 0 - 1
+     , lanterns = deps/lanterns/app.init
+     , prisms = deps/prisms/app.init
+     , orchard = deps/orchard/orchard/app.init
+     , jsonedit = deps/jsonedit/app.init
+     , csvedit = deps/csvedit/csvedit/app.init
+     , settings = deps/ui/play/settings/app.init
+     , logs = {lanterns = ([] : [Text]), prisms = ([] : [Text]), orchard = ([] : [Text]), jsonedit = ([] : [Text]), csvedit = ([] : [Text])} } : Model)
+, update = update
+, view = \model: Model.
+    deps/ui/ui/div "launcher" [deps/host/Attr.Class (if model.settings.theme == 1 then "launcher dark" else "launcher")]
+      [ deps/ui/ui/tabs {tip = "sections", labels = ["Games", "Settings", "Achievements"], selected = model.tab, msg = Msg.Tab}
+      , (if model.tab == 1 then settingsPanel model
+         else if model.tab == 2 then achievementsPanel model
+         else gamesPanel model) ]
+, subs = \model: Model.
+    let map = deps/ui/deps/core/core/list/map in
+    if model.tab == 0 then
+      (if model.game == 0 then map (deps/host/mapSub Msg.Lanterns) (deps/lanterns/app.subs model.lanterns)
+       else if model.game == 1 then map (deps/host/mapSub Msg.Prisms) (deps/prisms/app.subs model.prisms)
+       else if model.game == 2 then map (deps/host/mapSub Msg.Orchard) (deps/orchard/orchard/app.subs model.orchard)
+       else if model.game == 3 then map (deps/host/mapSub Msg.Json) (deps/jsonedit/app.subs model.jsonedit)
+       else if model.game == 4 then map (deps/host/mapSub Msg.Csv) (deps/csvedit/csvedit/app.subs model.csvedit)
+       else ([] : [deps/host/Sub Msg]))
+    else ([] : [deps/host/Sub Msg])
+}

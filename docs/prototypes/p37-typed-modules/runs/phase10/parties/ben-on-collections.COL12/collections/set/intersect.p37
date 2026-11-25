@@ -1,0 +1,4 @@
+-- intersect S a b: the elements in both a and b. Works for any Set module.
+\S: Set. \a: S.set. \b: S.set.
+  S.fold @S.set (\acc: S.set. \x: S.elem.
+    if S.member x b then S.insert x acc else acc) S.empty a

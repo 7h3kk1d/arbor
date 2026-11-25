@@ -1,0 +1,10 @@
+[ expect text/split "," "a,b,c" == ["a", "b", "c"],
+  expect text/split "," "a,,b" == ["a", "", "b"],
+  expect text/split "," ",a," == ["", "a", ""],
+  expect text/split "," "abc" == ["abc"],
+  expect text/split "," "" == [""],
+  expect text/split ", " "a, b, c" == ["a", "b", "c"],
+  expect text/split "aa" "aaa" == ["", "a"],
+  expect text/split "" "abc" == ["a", "b", "c"],
+  expect text/split "" "" == ([] : [Text]),
+  expect text/join "-" (text/split "," "x,y,,z") == "x-y--z" ]

@@ -1,0 +1,3 @@
+text
+-- always fails with the message (expecting nothing in particular), where it stands
+/\a. \msg: Text. (\t: Text. \i: Int. Result.Err {message = msg, expected = ([] : [Text])} i : Parser a)

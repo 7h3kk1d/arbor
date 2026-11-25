@@ -1,0 +1,10 @@
+-- a set: elements in a hidden representation; fold visits them in order
+type alias Set = sig {
+  type elem,
+  type set,
+  empty: set,
+  insert: elem -> set -> set,
+  member: elem -> set -> Bool,
+  remove: elem -> set -> set,
+  fold: forall a. (a -> elem -> a) -> a -> set -> a
+}

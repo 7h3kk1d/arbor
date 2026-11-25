@@ -1,0 +1,16 @@
+-- the JSON editor: a raw text pane (parsed on every change, errors shown with line and column) and a tree of the document
+{ init = {text = "", sel = ([] : [Int])},
+  update = \(m: Msg) (model: {text: Text, sel: [Int]}).
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | Delete -> {text = delete model.text model.sel, sel = ([] : [Int])}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "JSON text" 12 model.text Msg.Edit
+      , deps/ui/ui/text "parse status" (status model.text)
+      , deps/ui/ui/treeView "document" Msg.Select (root model.text)
+      , deps/ui/ui/text "selected" (selected model.text model.sel) ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg])
+}

@@ -1,0 +1,32 @@
+-- the text with the node at a selection path removed (an array item or an object member), reprinted; the text unchanged when it does not parse, the path is empty (the root) or nothing sits there
+\(t: Text) (sel: [Int]).
+  let rec go = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> j
+    | i :: rest ->
+        case j of {
+          JArr xs -> deps/json/json/Json.JArr (editItems xs i rest)
+        | JObj kvs -> deps/json/json/Json.JObj (editMembers kvs i rest)
+        | _ -> j
+        }
+    }
+  and editItems = \(xs: [deps/json/json/Json]) (i: Int) (rest: [Int]).
+    case xs of {
+      [] -> ([] : [deps/json/json/Json])
+    | x :: more ->
+        if i == 0 then
+          case rest of { [] -> more | r :: rs -> go x rest :: more }
+        else x :: editItems more (i - 1) rest
+    }
+  and editMembers = \(kvs: [{key: Text, value: deps/json/json/Json}]) (i: Int) (rest: [Int]).
+    case kvs of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | kv :: more ->
+        if i == 0 then
+          case rest of { [] -> more | r :: rs -> {kv with value = go kv.value rest} :: more }
+        else kv :: editMembers more (i - 1) rest
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> t
+  | Ok j n -> deps/json/json/print (go j sel)
+  }

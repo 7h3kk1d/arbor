@@ -1,0 +1,8 @@
+text
+let m = TextMap.insert "pear" 3 (TextMap.insert "apple" 1 (TextMap.insert "fig" 2 TextMap.empty)) in
+let keys = TextMap.fold (\acc: Text. \k: Text. \x: Int. acc ++ k ++ ",") "" m in
+[ expect TextMap.get "fig" m == Maybe.Just 2,
+  expect TextMap.get "kiwi" m == Maybe.Nothing,
+  expect keys == "apple,fig,pear,",
+  expect TextMap.isBalanced m,
+  expect TextMap.get "apple" (TextMap.insert "apple" 9 m) == Maybe.Just 9 ]

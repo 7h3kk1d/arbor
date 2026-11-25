@@ -1,0 +1,2 @@
+-- always succeeds with x, consuming nothing
+/\a. \x: a. (\t: Text. \i: Int. Result.Ok x i : Parser a)

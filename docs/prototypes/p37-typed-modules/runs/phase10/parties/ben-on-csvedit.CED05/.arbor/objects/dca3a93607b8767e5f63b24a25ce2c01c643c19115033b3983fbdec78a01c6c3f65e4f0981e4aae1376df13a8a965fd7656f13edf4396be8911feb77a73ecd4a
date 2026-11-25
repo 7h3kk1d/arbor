@@ -1,0 +1,23 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "name,kind\nfig,fruit\nfern,plant\nleek,veg\n" in
+let byName = run [data, csvedit/Msg.Filter "fe"] csvedit/app.init in
+let byKind = run [data, csvedit/Msg.FilterCol 1, csvedit/Msg.Filter "e"] csvedit/app.init in
+let picked = run [data, csvedit/Msg.Pick 1 0, csvedit/Msg.Filter "f"] csvedit/app.init in
+let cleared = run [data, csvedit/Msg.Filter "fe", csvedit/Msg.Filter ""] csvedit/app.init in
+[ expect byName.ftext == "fe"
+, expect byName.rows == csvedit/filterRows 1 "" byName.rows
+, expect #show (csvedit/app.view byName)
+    == #show (deps/ui/ui/column "csvedit" [
+         deps/ui/ui/textArea "csv text" 8 byName.raw csvedit/Msg.Edit,
+         deps/ui/ui/text "error" "",
+         deps/ui/ui/tabs {tip = "filter column", labels = byName.header, selected = 0, msg = csvedit/Msg.FilterCol},
+         deps/ui/ui/textInput "filter" "fe" csvedit/Msg.Filter,
+         deps/ui/ui/table {tip = "grid", header = byName.header, rows = [["fern", "plant"]], selected = {row = -1, col = -1}, onCell = csvedit/Msg.Pick}])
+, expect byKind.fcol == 1
+, expect csvedit/filterRows byKind.fcol byKind.ftext byKind.rows == [["fig", "fruit"], ["leek", "veg"]]
+, expect picked.sel == {row = -1, col = -1}
+, expect cleared.ftext == ""
+, expect csvedit/filterRows cleared.fcol cleared.ftext cleared.rows == cleared.rows
+]

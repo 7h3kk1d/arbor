@@ -1,0 +1,5 @@
+[ expect parse/run parse/end "" == parse/Result.Ok 0 0,
+  expect parse/run parse/end "a" == parse/Result.Err "expected end of input" 0,
+  expect parse/end "ab" 2 == parse/Result.Ok 0 2,
+  expect parse/end "ab" 1 == parse/Result.Err "expected end of input" 1
+]

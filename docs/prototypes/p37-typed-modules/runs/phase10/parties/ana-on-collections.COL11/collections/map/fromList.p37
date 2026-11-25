@@ -1,0 +1,6 @@
+-- fromList M xs: a map holding each {key, value} of xs; a later item replaces an earlier one with the same key.
+\M: Map. /\v. \xs: [{key: M.key, value: v}].
+  let rec go : [{key: M.key, value: v}] -> M.map v -> M.map v =
+    \l: [{key: M.key, value: v}]. \m: M.map v.
+      case l of { [] -> m | x :: rest -> go rest (M.insert x.key x.value m) }
+  in go xs M.empty

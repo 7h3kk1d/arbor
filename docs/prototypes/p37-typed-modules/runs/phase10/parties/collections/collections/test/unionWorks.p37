@@ -1,0 +1,19 @@
+-- union keeps every key and prefers the left value; works for IntMap and TextMap
+let a = IntMap.insert 1 "a1" (IntMap.insert 2 "a2" IntMap.empty) in
+let b = IntMap.insert 2 "b2" (IntMap.insert 3 "b3" IntMap.empty) in
+let u = map/union IntMap @Text a b in
+let v = map/union IntMap @Text b a in
+let ta = TextMap.insert "x" 1 TextMap.empty in
+let tb = TextMap.insert "x" 2 (TextMap.insert "y" 3 TextMap.empty) in
+let tu = map/union TextMap @Int ta tb in
+[ expect IntMap.get 1 u == Maybe.Just "a1",
+  expect IntMap.get 2 u == Maybe.Just "a2",
+  expect IntMap.get 3 u == Maybe.Just "b3",
+  expect IntMap.get 4 u == Maybe.Nothing,
+  expect IntMap.get 2 v == Maybe.Just "b2",
+  expect IntMap.isBalanced u,
+  expect IntMap.get 5 (map/union IntMap (IntMap.empty : IntMap.map Text) a) == Maybe.Nothing,
+  expect IntMap.get 1 (map/union IntMap (IntMap.empty : IntMap.map Text) a) == Maybe.Just "a1",
+  expect IntMap.get 1 (map/union IntMap a (IntMap.empty : IntMap.map Text)) == Maybe.Just "a1",
+  expect TextMap.get "x" tu == Maybe.Just 1,
+  expect TextMap.get "y" tu == Maybe.Just 3 ]

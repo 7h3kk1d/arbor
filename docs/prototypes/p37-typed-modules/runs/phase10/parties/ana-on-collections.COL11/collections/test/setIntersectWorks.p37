@@ -1,0 +1,15 @@
+-- set intersect keeps only elements in both sides; works for IntSet and TextSet
+let a = IntSet.insert 1 (IntSet.insert 2 IntSet.empty) in
+let b = IntSet.insert 2 (IntSet.insert 3 IntSet.empty) in
+let i = set/intersect IntSet a b in
+let ta = TextSet.insert "x" (TextSet.insert "y" TextSet.empty) in
+let tb = TextSet.insert "y" TextSet.empty in
+let ti = set/intersect TextSet ta tb in
+[ expect IntSet.member 2 i,
+  expect IntSet.member 1 i == false,
+  expect IntSet.member 3 i == false,
+  expect IntSet.member 2 (set/intersect IntSet b a),
+  expect IntSet.member 2 (set/intersect IntSet a IntSet.empty) == false,
+  expect IntSet.member 2 (set/intersect IntSet IntSet.empty a) == false,
+  expect TextSet.member "y" ti,
+  expect TextSet.member "x" ti == false ]

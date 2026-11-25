@@ -1,0 +1,21 @@
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let a = parse/satisfy (\c: Int. c == 97) in
+let two = parse/andThen (\x: Int. parse/map (\y: Int. y) digit) digit in
+let aThenDigit = parse/andThen (\x: Int. digit) a in
+[ expect parse/run (parse/oneOf [a, digit]) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/oneOf [a, digit]) "5" == parse/Result.Ok 53 1,
+  -- the first that succeeds wins, even if a later one would too
+  expect parse/run (parse/oneOf [parse/succeed 1, parse/succeed 2]) "" == parse/Result.Ok 1 0,
+  -- a failure does not stop the search
+  expect parse/run (parse/oneOf [parse/fail @Int "no", parse/succeed 2]) "" == parse/Result.Ok 2 0,
+  -- no one succeeds: the error that got furthest
+  expect parse/run (parse/oneOf [digit, aThenDigit]) "ax" == parse/Result.Err "unexpected x" 1,
+  expect parse/run (parse/oneOf [aThenDigit, digit]) "ax" == parse/Result.Err "unexpected x" 1,
+  -- a tie: the first one's error
+  expect parse/run (parse/oneOf [parse/fail @Int "one" , parse/fail @Int "two"]) "" == parse/Result.Err "one" 0,
+  expect parse/run (parse/oneOf [a, digit]) "x" == parse/Result.Err "unexpected x" 0,
+  -- nothing to try
+  expect parse/run (parse/oneOf ([] : [parse/Parser Int])) "" == parse/Result.Err "no alternatives" 0,
+  -- runs from where it is given
+  expect parse/oneOf [a, digit] "x5" 1 == parse/Result.Ok 53 2
+]

@@ -1,0 +1,4 @@
+-- union M a b: every key of a or b; where both hold a key, a's value wins. Works for any Map module.
+\M: Map. /\v. \a: M.map v. \b: M.map v.
+  M.fold @v @(M.map v) (\acc: M.map v. \k: M.key. \x: v.
+    case M.get k acc of { Nothing -> M.insert k x acc | Just y -> acc }) a b

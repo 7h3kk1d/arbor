@@ -1,0 +1,2 @@
+core: Random
+core/random: a seeded generator (next : Int -> Int; ints : Int -> Int -> Int -> [Int] giving n numbers in [0, bound)). Tests that pin outputs. Release.

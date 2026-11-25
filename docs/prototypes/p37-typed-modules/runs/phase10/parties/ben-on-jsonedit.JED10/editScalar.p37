@@ -1,0 +1,36 @@
+-- replace the scalar selected by a path with the value parsed from a text field; a text that is not a JSON scalar, a path that is not a scalar, or a document that does not parse leave the model as it was
+\(input: Text) (model: {text: Text, sel: [Int], events: [Text]}).
+  let rec put = \(p: [Int]) (v: deps/json/json/Json) (j: deps/json/json/Json).
+    case p of {
+      [] -> (case j of { JArr xs -> j | JObj kvs -> j | _ -> v })
+    | i :: rest ->
+        (case j of {
+          JArr xs -> deps/json/json/Json.JArr (putAt i rest v xs)
+        | JObj kvs -> deps/json/json/Json.JObj (putKey i rest v kvs)
+        | _ -> j
+        })
+    }
+  and putAt = \(n: Int) (rest: [Int]) (v: deps/json/json/Json) (xs: [deps/json/json/Json]).
+    case xs of {
+      [] -> ([] : [deps/json/json/Json])
+    | x :: r -> (if n == 0 then put rest v x else x) :: putAt (n - 1) rest v r
+    }
+  and putKey = \(n: Int) (rest: [Int]) (v: deps/json/json/Json) (kvs: [{key: Text, value: deps/json/json/Json}]).
+    case kvs of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | kv :: r -> (if n == 0 then {kv with value = put rest v kv.value} else kv) :: putKey (n - 1) rest v r
+    }
+  in
+  case deps/json/json/parse input of {
+    Err msg off -> model
+  | Ok v n ->
+      (case v of {
+        JArr xs -> model
+      | JObj kvs -> model
+      | _ ->
+          (case deps/json/json/parse model.text of {
+            Err msg2 off2 -> model
+          | Ok doc n2 -> {model with text = deps/json/json/print (put model.sel v doc)}
+          })
+      })
+  }

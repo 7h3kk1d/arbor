@@ -1,0 +1,1 @@
+merged PAR05-PAR15 (all 11, 0 conflicts) as v7. Each proposal predated the structured parse/Error {message, expected}; adapted each: tests compare Error records, end/float/quoted build Error records (float expects digit, quoted expects the quote), explain prints e.message, label sets expected = [NAME] so oneOf collects labels. p37 status: every term complete, 65 tests pass.

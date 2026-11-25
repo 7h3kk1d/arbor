@@ -1,0 +1,25 @@
+text
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let comma = parse/char 44 in
+let ds = parse/sepBy digit comma in
+let ds1 = parse/sepBy1 digit comma in
+let toInt = parse/map (\c: Int. c - 48) digit in
+let ns = parse/sepBy toInt comma in
+let len = \xs: [Int]. let rec go : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | y :: r -> 1 + go r } in go xs in
+[ -- items come back in order
+  expect parse/run ns "1,2,3" == parse/Result.Ok [1, 2, 3] 5,
+  expect parse/run ns "7" == parse/Result.Ok [7] 1,
+  -- no items: an empty list, nothing consumed
+  expect parse/run ns "" == parse/Result.Ok ([] : [Int]) 0,
+  expect ns "x" 0 == parse/Result.Ok ([] : [Int]) 0,
+  -- the count follows the input
+  expect len (case parse/run ds "1,2,3,4,5,6" of { Ok xs j -> xs | Err m j -> [] }) == 6,
+  expect len (case parse/run ds "1" of { Ok xs j -> xs | Err m j -> [] }) == 1,
+  -- a trailing separator is left unconsumed
+  expect ns "1,2," 0 == parse/Result.Ok [1, 2] 3,
+  expect ns "1,2,x" 0 == parse/Result.Ok [1, 2] 3,
+  -- so run reports it as left over
+  expect parse/run ns "1,2," == parse/Result.Err "unexpected input left over" 3,
+  -- runs from where it is given
+  expect ns "a4,5" 1 == parse/Result.Ok [4, 5] 4
+]

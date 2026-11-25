@@ -1,0 +1,6 @@
+text
+-- children laid out left to right (a flex row)
+/\msg. \children: [deps/host/Node msg].
+  deps/host/Node.El "div"
+    [deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "row"]
+    children

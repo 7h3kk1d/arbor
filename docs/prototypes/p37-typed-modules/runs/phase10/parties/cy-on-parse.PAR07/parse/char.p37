@@ -1,0 +1,2 @@
+-- exactly the given byte; its value is the code
+\b: Int. satisfy (\c: Int. c == b)

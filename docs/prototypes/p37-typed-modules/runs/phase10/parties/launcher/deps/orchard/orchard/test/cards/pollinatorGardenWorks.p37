@@ -1,0 +1,10 @@
+let c = test/cardNamed "pollinatorGarden" in
+let s = {start with blossoms = 1, coins = 5} in
+[ expect c.name == "pollinatorGarden",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "pollinatorGarden") cards/all) == 1,
+  expect c.cost == {base = 3, perSeason = 0},
+  expect (c.play s).blossoms == 3,
+  expect (c.play s) == {s with blossoms = 3},
+  expect (playCard c s).coins == 2,
+  expect (playCard c s).blossoms == 3,
+  expect playCard c {s with coins = 2} == {s with coins = 2} ]

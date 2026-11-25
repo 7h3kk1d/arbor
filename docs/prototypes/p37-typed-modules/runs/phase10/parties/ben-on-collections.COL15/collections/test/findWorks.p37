@@ -1,0 +1,5 @@
+let xs = [5, 2, 8, 1, 9, 4] in
+[ expect list/find (\n: Int. 6 < n) xs == Maybe.Just 8,
+  expect list/find (\n: Int. n < 3) xs == Maybe.Just 2,
+  expect list/find (\n: Int. 100 < n) xs == Maybe.Nothing,
+  expect list/find (\n: Int. n < 3) ([] : [Int]) == Maybe.Nothing ]

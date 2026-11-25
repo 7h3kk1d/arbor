@@ -1,0 +1,11 @@
+\t: Text.
+  let lit = \w: Text. \v: json/Json. deps/parse/parse/map (\_: Text. v) (deps/parse/parse/string w) in
+  let value = \t2: Text. \i: Int.
+    case lit "null" json/Json.JNull t2 i of
+      { deps/parse/parse/Result.Ok v n -> deps/parse/parse/Result.Ok v n
+      | deps/parse/parse/Result.Err m1 p1 ->
+          case lit "true" (json/Json.JBool true) t2 i of
+            { deps/parse/parse/Result.Ok v n -> deps/parse/parse/Result.Ok v n
+            | deps/parse/parse/Result.Err m2 p2 -> lit "false" (json/Json.JBool false) t2 i } } in
+  let padded = deps/parse/parse/andThen (\_: Int. deps/parse/parse/andThen (\v: json/Json. deps/parse/parse/map (\_: Int. v) json/lex/ws) value) json/lex/ws in
+  deps/parse/parse/run padded t

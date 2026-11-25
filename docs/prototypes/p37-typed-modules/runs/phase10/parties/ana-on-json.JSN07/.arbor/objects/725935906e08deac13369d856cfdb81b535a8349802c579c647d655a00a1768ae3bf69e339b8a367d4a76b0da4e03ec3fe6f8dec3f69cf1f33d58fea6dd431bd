@@ -1,0 +1,11 @@
+text
+let a = "ab\ncd\n\nx" in
+[ expect json/lineCol a 0 == {line = 1, col = 1}
+, expect json/lineCol a 1 == {line = 1, col = 2}
+, expect json/lineCol a 3 == {line = 2, col = 1}
+, expect json/lineCol a 4 == {line = 2, col = 2}
+, expect (json/lineCol a 6).line == 4
+, expect json/lineCol a (#length a) == {line = 4, col = 2}
+, expect json/lineCol a 1000 == json/lineCol a (#length a)
+, expect json/lineCol "" 0 == {line = 1, col = 1}
+]

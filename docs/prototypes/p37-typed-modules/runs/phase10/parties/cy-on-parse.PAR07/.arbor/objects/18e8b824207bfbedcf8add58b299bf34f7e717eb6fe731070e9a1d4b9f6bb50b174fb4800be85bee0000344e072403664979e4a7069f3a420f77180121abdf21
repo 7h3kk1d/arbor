@@ -1,0 +1,19 @@
+ns causal
+e deps C 7ca715fc4e61c7e14c1db791b04100db7e7c464c3522871881b5d401e5875bdc4103bc9b3ee35cd440d6b849b00a059339aae7d6326ed7a55b1c29614ab5d550
+e parse C 9fb66c36d113f0ab3f5de4a9297b8c85a716bebfbf47c8e0fe3143348a5ca21a252e69af91ff244f70d66e49584fdf6388320ad16f1240ce924777c069d34a1d
+e test C acc25c95e9114bf7923b44f53a3e72bbe40cfd5f3a7063e9a07d941f89f65cf3bf6611d5ca544cee6df144f1a2c89473ee68b0ebd8ba21cbd80f446fe0344109
+w parse deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test parse/Parser to parse/Parser
+w test parse/Result to parse/Result
+w test parse/andThen to parse/andThen
+w test parse/anyChar to parse/anyChar
+w test parse/char to parse/char
+w test parse/fail to parse/fail
+w test parse/map to parse/map
+w test parse/oneOf to parse/oneOf
+w test parse/optional to parse/optional
+w test parse/run to parse/run
+w test parse/satisfy to parse/satisfy
+w test parse/string to parse/string
+w test parse/succeed to parse/succeed

@@ -1,0 +1,2 @@
+engine: a grid world
+Graft core and the host: p36 graft deps/core /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase1/parties/core@v1 and p36 graft deps/host /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase1/parties/registry@v1 (the host's types are in the registry checkout). engine/Grid (width, height, cells as a list of rows of Int), get/set, neighbours. engine/draw: a Grid to a Canvas of Rects. Tests. Release v1.

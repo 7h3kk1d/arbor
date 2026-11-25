@@ -1,0 +1,2 @@
+merge D3 into ui
+someone proposed D3 (ui: check every use of button after the change) from their clone of ui: /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ana-on-ui (head 27e07c31). Merge it: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ana-on-ui. Make p36 status report done (fix what the merge breaks; if you reject it, say why with p36 board comment D3 …). Release (p36 release), then p36 board done D3 merged as vN, and p36 board done M-D3.

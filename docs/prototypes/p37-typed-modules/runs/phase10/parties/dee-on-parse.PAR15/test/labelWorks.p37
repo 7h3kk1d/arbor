@@ -1,0 +1,15 @@
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let a = parse/satisfy (\c: Int. c == 97) in
+let aThenDigit = parse/andThen (\x: Int. digit) a in
+[ -- success passes through untouched
+  expect parse/run (parse/label "digit" digit) "5" == parse/Result.Ok 53 1,
+  -- failure gets the label as its message
+  expect parse/run (parse/label "digit" digit) "x" == parse/Result.Err "expected digit" 0,
+  -- the position of the failure is kept
+  expect parse/run (parse/label "digit after a" aThenDigit) "ax" == parse/Result.Err "expected digit after a" 1,
+  expect parse/run (parse/label "digit" (parse/fail @Int "no")) "" == parse/Result.Err "expected digit" 0,
+  -- runs from where it is given
+  expect parse/label "digit" digit "x5" 1 == parse/Result.Ok 53 2,
+  -- inside oneOf the label is what is reported
+  expect parse/run (parse/oneOf [parse/label "a" a, parse/label "digit" digit]) "x" == parse/Result.Err "expected a" 0
+]

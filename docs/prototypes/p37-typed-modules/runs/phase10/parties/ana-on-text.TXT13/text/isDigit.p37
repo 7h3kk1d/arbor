@@ -1,0 +1,1 @@
+\c: Int. if c < 48 then false else c < 58

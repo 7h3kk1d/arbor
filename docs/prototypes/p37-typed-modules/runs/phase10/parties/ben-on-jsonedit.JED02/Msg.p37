@@ -1,0 +1,1 @@
+type Msg = Edit Text | Select [Int] | EditScalar Text

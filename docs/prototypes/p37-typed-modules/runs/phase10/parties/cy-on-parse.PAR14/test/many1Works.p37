@@ -1,0 +1,14 @@
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let a = parse/char 97 in
+[ expect parse/run (parse/many1 a) "a" == parse/Result.Ok [97] 1,
+  expect parse/run (parse/many1 a) "aaa" == parse/Result.Ok [97, 97, 97] 3,
+  expect parse/run (parse/many1 digit) "135" == parse/Result.Ok [49, 51, 53] 3,
+  -- none is an error, the item's own
+  expect parse/run (parse/many1 a) "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run (parse/many1 a) "b" == parse/Result.Err "unexpected b" 0,
+  -- stops at the first failure, from where it is given
+  expect parse/many1 a "baab" 1 == parse/Result.Ok [97, 97] 3,
+  expect parse/run (parse/many1 a) "aab" == parse/Result.Err "unexpected input left over" 2,
+  -- a parser that consumes nothing does not loop
+  expect parse/run (parse/many1 (parse/succeed 1)) "" == parse/Result.Ok [1] 0
+]

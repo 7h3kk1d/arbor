@@ -1,0 +1,9 @@
+-- a status bar: a list of texts shown in one line (a flex row that does not wrap), with a tooltip (title)
+/\msg. \(tip: Text) (items: [Text]).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title tip, deps/host/Attr.Class "status-bar"
+    , deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "row"
+    , deps/host/Attr.Style "flex-wrap" "nowrap", deps/host/Attr.Style "gap" "1em" ]
+    (let rec go = \xs: [Text]. case xs of
+       { [] -> ([] : [deps/host/Node msg])
+       | x :: rest -> (ui/text @msg "" x) :: go rest } in go items)

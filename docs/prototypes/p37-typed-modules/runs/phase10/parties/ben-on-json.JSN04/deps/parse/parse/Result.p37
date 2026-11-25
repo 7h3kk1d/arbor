@@ -1,0 +1,1 @@
+type Result a = Ok a Int | Err Text Int

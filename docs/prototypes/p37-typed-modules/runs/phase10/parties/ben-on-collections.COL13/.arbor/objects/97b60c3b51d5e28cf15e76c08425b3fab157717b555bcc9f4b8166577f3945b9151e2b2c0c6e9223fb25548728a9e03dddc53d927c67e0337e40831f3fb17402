@@ -1,0 +1,21 @@
+text
+-- IntSet and TextSet: insert, member, remove, fold (in order, duplicates once)
+let si = IntSet.insert 3 (IntSet.insert 1 (IntSet.insert 3 (IntSet.insert 2 IntSet.empty))) in
+let st = TextSet.insert "b" (TextSet.insert "a" TextSet.empty) in
+let toL = \s: IntSet.set. IntSet.fold (\acc: [Int]. \x: Int. x :: acc) ([] : [Int]) s in
+let len = \s: IntSet.set. IntSet.fold (\n: Int. \x: Int. n + 1) 0 s in
+[ expect IntSet.member 1 si,
+  expect IntSet.member 3 si,
+  expect IntSet.member 9 si == false,
+  expect IntSet.member 1 IntSet.empty == false,
+  expect toL si == [3, 2, 1],
+  expect len si == len (IntSet.insert 1 si),
+  expect IntSet.member 2 (IntSet.remove 2 si) == false,
+  expect IntSet.member 1 (IntSet.remove 2 si),
+  expect len (IntSet.remove 2 si) + 1 == len si,
+  expect len (IntSet.remove 9 si) == len si,
+  expect IntSet.member 2 si,
+  expect TextSet.member "a" st,
+  expect TextSet.member "c" st == false,
+  expect TextSet.member "a" (TextSet.remove "a" st) == false,
+  expect TextSet.member "b" (TextSet.remove "a" st) ]

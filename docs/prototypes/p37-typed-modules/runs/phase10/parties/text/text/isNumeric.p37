@@ -1,0 +1,4 @@
+\t: Text.
+  let n = #length t in
+  let rec go : Int -> Bool = \i: Int. if i < n then (if text/isDigit (#code i t) then go (i + 1) else false) else true in
+  if n < 1 then false else go 0

@@ -1,0 +1,9 @@
+text
+let si = IntSet.insert 3 (IntSet.insert 1 IntSet.empty) in
+let st = TextSet.insert "a" TextSet.empty in
+[ expect IntSet.member 1 si,
+  expect IntSet.member 3 si,
+  expect IntSet.member 9 si == false,
+  expect IntSet.member 1 IntSet.empty == false,
+  expect TextSet.member "a" st,
+  expect TextSet.member "c" st == false ]

@@ -1,0 +1,10 @@
+text
+-- toList gives entries in key order, for IntMap and TextMap
+let mi = IntMap.insert 5 "five" (IntMap.insert 2 "two" (IntMap.insert 9 "nine" IntMap.empty)) in
+let mt = TextMap.insert "b" 2 (TextMap.insert "c" 3 (TextMap.insert "a" 1 TextMap.empty)) in
+let ki = map/toList IntMap mi in
+let kt = map/toList TextMap mt in
+[ expect ki == [{key = 2, value = "two"}, {key = 5, value = "five"}, {key = 9, value = "nine"}],
+  expect kt == [{key = "a", value = 1}, {key = "b", value = 2}, {key = "c", value = 3}],
+  expect map/toList IntMap (IntMap.insert 5 "x" mi) == [{key = 2, value = "two"}, {key = 5, value = "x"}, {key = 9, value = "nine"}],
+  expect map/toList IntMap (IntMap.empty : IntMap.map Text) == ([] : [{key: Int, value: Text}]) ]

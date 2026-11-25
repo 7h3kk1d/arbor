@@ -1,0 +1,9 @@
+-- member works for IntMap and TextMap
+let mi = IntMap.insert 5 "five" (IntMap.insert 2 "two" IntMap.empty) in
+let mt = TextMap.insert "x" 1 TextMap.empty in
+[ expect map/member IntMap 5 mi,
+  expect map/member IntMap 2 mi,
+  expect map/member IntMap 3 mi == false,
+  expect map/member IntMap 1 (IntMap.empty : IntMap.map Text) == false,
+  expect map/member TextMap "x" mt,
+  expect map/member TextMap "y" mt == false ]

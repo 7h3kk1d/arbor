@@ -1,0 +1,11 @@
+text
+let bar = \(kids: [deps/host/Node Int]).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title "status", deps/host/Attr.Class "status-bar"
+    , deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "row"
+    , deps/host/Attr.Style "flex-wrap" "nowrap", deps/host/Attr.Style "gap" "1em" ]
+    kids in
+let span = \s: Text. (deps/host/Node.El "span" [deps/host/Attr.Title ""] [deps/host/Node.Txt s] : deps/host/Node Int) in
+[ expect #show (ui/statusBar @Int "status" ["Ready", "3 items"]) == #show (bar [span "Ready", span "3 items"])
+, expect #show (ui/statusBar @Int "status" ["only"]) == #show (bar [span "only"])
+, expect #show (ui/statusBar @Int "status" ([] : [Text])) == #show (bar ([] : [deps/host/Node Int])) ]

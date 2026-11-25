@@ -1,0 +1,7 @@
+[ expect text/padRight 5 "." "42" == "42...",
+  expect text/padRight 2 "." "42" == "42",
+  expect text/padRight 1 "." "42" == "42",
+  expect text/padRight 5 "ab" "x" == "xabab",
+  expect text/padRight 3 "" "x" == "x",
+  expect text/padRight 3 " " "" == "   ",
+  expect #length (text/padRight 7 "-" "abc") == 7 ]

@@ -1,0 +1,3 @@
+text
+\p: Text. \s: Text.
+  if #length s < #length p then false else #slice 0 (#length p) s == p

@@ -1,0 +1,7 @@
+-- unzip ps: the lists of firsts and seconds, {fst, snd}, in order.
+/\a. /\b. \ps: [{fst: a, snd: b}].
+  let rec go : [{fst: a, snd: b}] -> {fst: [a], snd: [b]} =
+    \l: [{fst: a, snd: b}].
+      case l of { [] -> {fst = ([] : [a]), snd = ([] : [b])} | p :: rest ->
+        let r = go rest in {fst = p.fst :: r.fst, snd = p.snd :: r.snd} }
+  in go ps

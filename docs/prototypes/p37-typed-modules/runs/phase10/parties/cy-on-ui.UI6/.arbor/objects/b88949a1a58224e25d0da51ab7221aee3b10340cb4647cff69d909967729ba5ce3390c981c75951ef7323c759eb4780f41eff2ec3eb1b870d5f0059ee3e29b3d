@@ -1,0 +1,3 @@
+text
+-- get k d: the value bound to k; stops at the first larger key, since d is sorted
+/\v. \k: Int. let rec go : [{key: Int, value: v}] -> Maybe v = \d. case d of { [] -> Maybe.Nothing | e :: rest -> if e.key == k then Maybe.Just e.value else if k < e.key then Maybe.Nothing else go rest } in go

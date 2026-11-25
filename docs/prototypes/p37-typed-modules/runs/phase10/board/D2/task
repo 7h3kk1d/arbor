@@ -1,0 +1,2 @@
+parse: errors become records
+Breaking change: Err carries `{message: Text, expected: [Text]}` instead of a Text, so a parser can say everything it expected at a position. Change parse/ and its tests. Run p37 dependents parse first and say in board done who will have to change. Release.

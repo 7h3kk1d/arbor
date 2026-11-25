@@ -1,0 +1,19 @@
+-- filter works for IntMap and TextMap, through the Map interface only
+let mi = IntMap.insert 5 "five" (IntMap.insert 2 "two" (IntMap.insert 9 "nine" IntMap.empty)) in
+let mt = TextMap.insert "x" 1 (TextMap.insert "y" 2 TextMap.empty) in
+let keepBig = map/filter IntMap (\k: Int. \x: Text. 3 < k) mi in
+let keepNone = map/filter IntMap (\k: Int. \x: Text. false) mi in
+let keepAll = map/filter IntMap (\k: Int. \x: Text. true) mi in
+let byValue = map/filter IntMap (\k: Int. \x: Text. x == "two") mi in
+let tv = map/filter TextMap (\k: Text. \x: Int. 1 < x) mt in
+[ expect map/member IntMap 5 keepBig,
+  expect map/member IntMap 9 keepBig,
+  expect map/member IntMap 2 keepBig == false,
+  expect IntMap.fold (\n: Int. \k: Int. \x: Text. n + 1) 0 keepNone == 0,
+  expect IntMap.fold (\n: Int. \k: Int. \x: Text. n + 1) 0 keepAll
+    == IntMap.fold (\n: Int. \k: Int. \x: Text. n + 1) 0 mi,
+  expect map/member IntMap 2 byValue,
+  expect map/member IntMap 5 byValue == false,
+  expect IntMap.isBalanced keepBig,
+  expect map/member TextMap "y" tv,
+  expect map/member TextMap "x" tv == false ]

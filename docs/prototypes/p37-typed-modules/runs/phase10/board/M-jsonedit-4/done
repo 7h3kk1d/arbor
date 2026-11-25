@@ -1,0 +1,1 @@
+merged JED06 (pretty) and JED07 (undo) as v5; resolved Msg/app conflicts by combining both sides, routed AddItem/Delete/EditScalar/Pretty/Compact through commit so they are undoable, retyped four tests to Model; 71 tests pass, status done

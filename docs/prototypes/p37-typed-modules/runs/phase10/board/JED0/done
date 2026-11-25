@@ -1,0 +1,1 @@
+jsonedit/app (init, update, view, subs): ui/textArea whose text is parsed on every change, status line "error at line L, column C: msg" (position), ui/treeView of the document (tree, root, status); test/typingWorks scripted run, 9 checks; all 42 tests pass; released v1

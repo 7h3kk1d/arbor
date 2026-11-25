@@ -1,0 +1,1 @@
+ui/table record gains selected: {row: Int, col: Int}; selected cell gets class "selected" before its click. dependents: launcher (v16) uses nothing under ui/table. test/tableWorks 5/5 incl. a new selection check; all 24 tests pass. Released ui v18.

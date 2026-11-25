@@ -1,0 +1,2 @@
+launcher: catch up
+Bring the launcher up to date: it is the last stop of the release train. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing and no marks, and release. If nothing was behind, p36 board done T5 --no-change 'WHY'.

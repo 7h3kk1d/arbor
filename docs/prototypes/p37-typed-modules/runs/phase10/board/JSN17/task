@@ -1,0 +1,2 @@
+json: query
+In json (your clone of it): write json/findAll (every value under a given key, anywhere). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

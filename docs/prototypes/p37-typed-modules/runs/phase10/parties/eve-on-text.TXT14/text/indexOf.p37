@@ -1,0 +1,6 @@
+\p: Text. \s: Text.
+  let rec go : Int -> deps/collections/collections/Maybe Int = \i: Int.
+    if #length s < i + #length p then deps/collections/collections/Maybe.Nothing
+    else if #slice i (#length p) s == p then deps/collections/collections/Maybe.Just i
+    else go (i + 1)
+  in go 0

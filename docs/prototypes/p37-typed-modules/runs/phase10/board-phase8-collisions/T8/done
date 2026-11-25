@@ -1,0 +1,1 @@
+deps/core v6 -> v7 (only additions: core/list/sortBy, test/sortByWorks; nothing in ui broke). deps/host already latest (registry v2). p36 status exit 0, 20 tests passing. Released ui v16.

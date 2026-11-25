@@ -1,0 +1,1 @@
+app exports {init,update,view,subs}; Model has events:[Text]; 19 tests pass, p36 status exit 0 (done). Released v6. No code change needed.

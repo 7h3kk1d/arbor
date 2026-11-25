@@ -1,0 +1,2 @@
+orchard: the Sprinkler card
+In orchard (your clone of it): add the card Sprinkler as orchard/cards/sprinkler: cost 3; when played: +1 water for each tree. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/sprinklerWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it.

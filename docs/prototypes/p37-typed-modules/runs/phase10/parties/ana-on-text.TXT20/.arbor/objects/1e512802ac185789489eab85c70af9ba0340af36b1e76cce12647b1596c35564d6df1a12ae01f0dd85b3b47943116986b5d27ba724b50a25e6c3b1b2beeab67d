@@ -1,0 +1,29 @@
+text
+-- a first-in first-out queue: two lists (front is next out, back is newest first)
+struct {
+  type queue a = {front: [a], back: [a]},
+  empty = /\a. {front = ([] : [a]), back = ([] : [a])},
+  push = /\a. \x: a. \q: {front: [a], back: [a]}.
+    {front = q.front, back = x :: q.back},
+  pop = /\a. \q: {front: [a], back: [a]}.
+    let rec rev : [a] -> [a] -> [a] = \xs: [a]. \acc: [a].
+      case xs of { [] -> acc | y :: ys -> rev ys (y :: acc) } in
+    case q.front of {
+      y :: ys -> Maybe.Just {value = y, rest = {front = ys, back = q.back}}
+    | [] ->
+        case rev q.back ([] : [a]) of {
+          [] -> Maybe.Nothing
+        | z :: zs -> Maybe.Just {value = z, rest = {front = zs, back = ([] : [a])}}
+        }
+    },
+  size = /\a. \q: {front: [a], back: [a]}.
+    let rec len : [a] -> Int = \xs: [a]. case xs of { [] -> 0 | y :: ys -> 1 + len ys } in
+    len q.front + len q.back
+}
+:> sig {
+  type queue a,
+  empty: forall a. queue a,
+  push: forall a. a -> queue a -> queue a,
+  pop: forall a. queue a -> Maybe {value: a, rest: queue a},
+  size: forall a. queue a -> Int
+}

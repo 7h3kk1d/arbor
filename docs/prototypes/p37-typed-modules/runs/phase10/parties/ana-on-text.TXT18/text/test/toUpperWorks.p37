@@ -1,0 +1,5 @@
+[ expect text/toUpper "hello" == "HELLO",
+  expect text/toUpper "Hello, World 42!" == "HELLO, WORLD 42!",
+  expect text/toUpper "ABC" == "ABC",
+  expect text/toUpper "a@[`{z" == "A@[`{Z",
+  expect text/toUpper "" == "" ]

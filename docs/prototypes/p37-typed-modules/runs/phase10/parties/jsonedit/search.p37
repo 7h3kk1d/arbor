@@ -1,0 +1,28 @@
+-- search keys: the selection paths (as in select) of the object members whose key contains a text, in document order
+-- empty when the text does not parse; an empty needle matches every member
+\(t: Text) (needle: Text).
+  let nl = #length needle in
+  let cat = deps/ui/deps/core/core/list/concat in
+  let rec at = \(h: Text) (i: Int).
+    if #length h < i + nl then false
+    else if #slice i nl h == needle then true
+    else at h (i + 1) in
+  let rec walk = \(j: deps/json/json/Json) (rev: [Int]).
+    case j of {
+      JArr xs -> kids xs 0 rev
+    | JObj kvs -> members kvs 0 rev
+    | _ -> ([] : [[Int]])
+    }
+  and kids = \(xs: [deps/json/json/Json]) (i: Int) (rev: [Int]).
+    case xs of { [] -> ([] : [[Int]]) | x :: more -> cat (walk x (i :: rev)) (kids more (i + 1) rev) }
+  and members = \(kvs: [{key: Text, value: deps/json/json/Json}]) (i: Int) (rev: [Int]).
+    case kvs of {
+      [] -> ([] : [[Int]])
+    | kv :: more ->
+        let here = if at kv.key 0 then [deps/ui/deps/core/core/list/reverse (i :: rev)] else ([] : [[Int]]) in
+        cat here (cat (walk kv.value (i :: rev)) (members more (i + 1) rev))
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> ([] : [[Int]])
+  | Ok j n -> walk j ([] : [Int])
+  }

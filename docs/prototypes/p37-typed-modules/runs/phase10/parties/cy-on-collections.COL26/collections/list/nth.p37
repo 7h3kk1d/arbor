@@ -1,0 +1,5 @@
+-- nth i xs: the item at position i (from 0), or Nothing when i is out of range.
+/\a. \i: Int. \xs: [a].
+  let rec go : Int -> [a] -> Maybe a = \n: Int. \l: [a].
+    case l of { [] -> Maybe.Nothing | y :: rest -> if n == 0 then Maybe.Just y else go (n - 1) rest }
+  in if i < 0 then Maybe.Nothing else go i xs

@@ -1,0 +1,23 @@
+text
+let rec run = \(ms: [Msg]) (s: {text: Text, sel: [Int], events: [Text]}). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let rec has = \(e: Text) (es: [Text]). case es of { [] -> false | x :: r -> if x == e then true else has e r } in
+let rec count = \(e: Text) (es: [Text]). case es of { [] -> 0 | x :: r -> (if x == e then 1 else 0) + count e r } in
+let fresh = app.init in
+let compact = run [Msg.Edit "[1]"] app.init in
+let spread = run [Msg.Edit "[\n  1\n]"] app.init in
+let broken = run [Msg.Edit "[1,"] app.init in
+let edited = run [Msg.Edit "[1]", Msg.Select [0], Msg.EditScalar "2"] app.init in
+let twice = run [Msg.Edit "[1]", Msg.Edit "[2]", Msg.Edit "[3]"] app.init in
+let noop = run [Msg.Edit "[1]", Msg.Select [5], Msg.EditScalar "2"] app.init in
+[ expect has "parsed" fresh.events == false
+, expect has "parsed" compact.events
+, expect has "pretty" compact.events == false
+, expect has "edited" compact.events == false
+, expect has "pretty" spread.events
+, expect #show spread.events == ""
+, expect has "parsed" broken.events == false
+, expect has "edited" edited.events
+, expect edited.text == "[2]"
+, expect count "parsed" twice.events == 1
+, expect has "edited" noop.events == false
+, expect (app.update (Msg.Select [0]) compact).events == compact.events ]

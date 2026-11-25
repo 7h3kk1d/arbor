@@ -1,0 +1,5 @@
+-- apply f to what p parses
+/\a. /\b. \f: a -> b. \p: Parser a.
+  (\t: Text. \i: Int.
+     case p t i of { Ok x j -> Result.Ok (f x) j | Err m j -> Result.Err m j }
+   : Parser b)

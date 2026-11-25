@@ -1,0 +1,2 @@
+commit aeabcfe107178471cbf81e5b6d776eb5ba30ae5ac26fadab67d6a4001baabc9817f29cf83a5bfe8df5686a6a1384ce19ffeb2f34ab64472761c7bdc4352afa73 json-5 1 59e0564085f5992a3aa7d4d6cbfb55a51ab25723922d1244e75c8bc16a592a029b145be229aedb0c3ba565e0da5fff4cc1451ae243860fd510b348a707f2ce4b
+merge JSN05 (objects): obj/fields added to the Result-returning parser (its {ok,value,pos} shape not taken: json/parse keeps its interface); its tests adapted

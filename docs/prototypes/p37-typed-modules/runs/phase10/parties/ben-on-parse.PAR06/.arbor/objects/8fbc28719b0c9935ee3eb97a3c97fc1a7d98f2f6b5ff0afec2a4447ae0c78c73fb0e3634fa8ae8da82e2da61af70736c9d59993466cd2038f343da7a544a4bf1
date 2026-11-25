@@ -1,0 +1,4 @@
+text
+-- open, then inner, then close: what inner parsed
+/\a. /\b. /\c. \open: Parser a. \close: Parser b. \inner: Parser c.
+  andThen (\o: a. andThen (\x: c. map (\z: b. x) close) inner) open

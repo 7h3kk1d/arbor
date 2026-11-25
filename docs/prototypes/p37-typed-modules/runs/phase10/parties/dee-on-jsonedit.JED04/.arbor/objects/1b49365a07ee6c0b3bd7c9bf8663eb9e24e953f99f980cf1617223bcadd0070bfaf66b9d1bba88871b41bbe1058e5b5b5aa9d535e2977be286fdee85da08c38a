@@ -1,0 +1,3 @@
+text
+-- a dict is an association list of {key, value} records, at most one entry per key
+/\v. ([] : [{key: Int, value: v}])

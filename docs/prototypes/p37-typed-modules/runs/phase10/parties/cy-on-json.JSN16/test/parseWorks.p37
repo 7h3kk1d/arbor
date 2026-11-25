@@ -1,0 +1,26 @@
+-- scalars (from json), then arrays parsed and printed back (JSN04): no test fixes a count or position
+let isOk = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> true | Err m p -> false } in
+let val = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> v | Err m p -> json/Json.JNull } in
+let rt = \t: Text. case json/parse t of { Ok v j -> json/print v | Err m j -> "ERR " ++ m } in
+let isErr = \t: Text. case json/parse t of { Ok v j -> false | Err m j -> true } in
+[ expect val (json/parse "null") == json/Json.JNull
+, expect val (json/parse "true") == json/Json.JBool true
+, expect val (json/parse "false") == json/Json.JBool false
+, expect isOk (json/parse "true")
+, expect isOk (json/parse "maybe") == false
+, expect isOk (json/parse "") == false
+, expect rt "[]" == "[]"
+, expect rt "[1]" == "[1]"
+, expect rt "[1,null,\"x\"]" == "[1,null,\"x\"]"
+, expect rt "[true,false,-2.5]" == "[true,false,-2.5]"
+, expect rt "[[],[[1]],[2,[3,[4]]]]" == "[[],[[1]],[2,[3,[4]]]]"
+, expect rt "[1,2,3,4,5,6,7,8,9,10,11,12]" == "[1,2,3,4,5,6,7,8,9,10,11,12]"
+, expect (case json/parse "[3,[4]]" of { Ok v j -> v == json/Json.JArr [json/Json.JNum 3.0, json/Json.JArr [json/Json.JNum 4.0]] | Err m j -> false })
+, expect val (json/parse "[\"a\\nb\"]") == json/Json.JArr [json/Json.JStr "a\nb"]
+, expect isErr "["
+, expect isErr "[1,"
+, expect isErr "[1 2]"
+, expect isErr "[1,]"
+, expect isErr "[1]x"
+, expect isErr "[01]"
+]

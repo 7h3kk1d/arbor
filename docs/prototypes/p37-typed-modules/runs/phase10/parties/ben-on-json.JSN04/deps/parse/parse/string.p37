@@ -1,0 +1,13 @@
+-- the given text, byte for byte, at the current position; its value is that text
+\s: Text.
+  (\t: Text. \i: Int.
+     let n = #length s in
+     let rec go : Int -> Result Text = \k: Int.
+       if k < n then
+         (if i + k < #length t then
+            (if #code (i + k) t == #code k s then go (k + 1)
+             else Result.Err ("expected " ++ s) (i + k))
+          else Result.Err "unexpected end of input" (i + k))
+       else Result.Ok s (i + n)
+     in go 0
+   : Parser Text)

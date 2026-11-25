@@ -1,0 +1,18 @@
+let J = json/Json.JNull in
+let num = \x: Float. json/Json.JNum x in
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+[ expect (json/parse "{}").ok
+, expect (json/parse "{}").value == obj ([] : [{key: Text, value: json/Json}])
+, expect (json/parse "{\"a\":1}").value == obj [{key = "a", value = num 1.0}]
+, expect (json/parse "{\"z\":1,\"a\":null,\"m\":true}").value == obj [{key = "z", value = num 1.0}, {key = "a", value = J}, {key = "m", value = json/Json.JBool true}]
+, expect (json/parse "{\"k\":{\"n\":[1,\"x\",{}]}}").value == obj [{key = "k", value = obj [{key = "n", value = json/Json.JArr [num 1.0, json/Json.JStr "x", obj ([] : [{key: Text, value: json/Json}])]}]}]
+, expect (json/parse "{\"a\\\"b\\n\":\"c\\\\d\"}").value == obj [{key = "a\"b\n", value = json/Json.JStr "c\\d"}]
+, expect (json/parse "{\"a\":1,\"a\":2}").value == obj [{key = "a", value = num 1.0}, {key = "a", value = num 2.0}]
+, expect json/print (json/parse "{\"z\":[1.5,-2],\"a\":{\"b\":false}}").value == "{\"z\":[1.5,-2],\"a\":{\"b\":false}}"
+, expect (json/parse "{\"a\":1").ok == false
+, expect (json/parse "{\"a\"1}").ok == false
+, expect (json/parse "{a:1}").ok == false
+, expect (json/parse "{\"a\":1,}").ok == false
+, expect (json/parse "{\"a\":1}x").ok == false
+, expect (json/parse "{\"a\":}").ok == false
+]

@@ -1,0 +1,2 @@
+-- any one byte; its value is the code
+satisfy (\c: Int. true)

@@ -1,0 +1,2 @@
+ui: a progress bar
+ui/progress (a tooltip, a value, a maximum) as Node msg, drawn as a bar, with a test. Release.

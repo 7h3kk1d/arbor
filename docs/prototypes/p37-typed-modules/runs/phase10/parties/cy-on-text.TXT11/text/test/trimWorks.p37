@@ -1,0 +1,5 @@
+[ expect text/trim "  hi  " == "hi",
+  expect text/trim "\t\n a b \r\n" == "a b",
+  expect text/trim "hi" == "hi",
+  expect text/trim "   " == "",
+  expect text/trim "" == "" ]

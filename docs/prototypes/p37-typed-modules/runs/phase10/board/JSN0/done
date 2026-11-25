@@ -1,0 +1,1 @@
+json v1: json/Json (the given shape), json/print (compact; json/escape escapes quote, backslash, \n \r \t \b \f, other control bytes as \u00XX; json/number uses #showFloat and drops a whole number trailing .0, so 3 and 10000000000, NaN/inf print null). test/printWorks 16/16, test/numberWorks 6/6; p37 status exit 0. Grafts parse v2, text v2 (latest).

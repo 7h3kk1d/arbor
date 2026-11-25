@@ -1,0 +1,3 @@
+text
+-- a set over any ordered element, built on MakeMap
+\K: Ord. set/OverMap (MakeMap K)

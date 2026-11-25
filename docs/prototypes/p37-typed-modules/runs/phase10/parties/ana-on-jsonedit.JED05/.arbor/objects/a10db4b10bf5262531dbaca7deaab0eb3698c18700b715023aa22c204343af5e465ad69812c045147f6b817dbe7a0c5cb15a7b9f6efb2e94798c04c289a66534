@@ -1,0 +1,22 @@
+text
+let rec run = \(ms: [Msg]) (s: {text: Text, sel: [Int]}). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let norm = \t: Text. case deps/json/json/parse t of { Err m o -> t | Ok j n -> deps/json/json/print j } in
+let doc = "{\"a\":[1,true,null],\"b\":{\"c\":2,\"d\":3}}" in
+let item = run [Msg.Edit doc, Msg.Select [0, 1], Msg.Delete] app.init in
+let member = run [Msg.Edit doc, Msg.Select [1, 0], Msg.Delete] app.init in
+let top = run [Msg.Edit doc, Msg.Select [0], Msg.Delete] app.init in
+let root = run [Msg.Edit doc, Msg.Select ([] : [Int]), Msg.Delete] app.init in
+let missing = run [Msg.Edit doc, Msg.Select [7], Msg.Delete] app.init in
+let nothing = run [Msg.Edit doc, Msg.Delete] app.init in
+let twice = run [Msg.Edit doc, Msg.Select [0, 0], Msg.Delete, Msg.Select [0, 0], Msg.Delete] app.init in
+let bad = run [Msg.Edit "[1", Msg.Select [0], Msg.Delete] app.init in
+[ expect item.text == norm "{\"a\":[1,null],\"b\":{\"c\":2,\"d\":3}}"
+, expect member.text == norm "{\"a\":[1,true,null],\"b\":{\"d\":3}}"
+, expect top.text == norm "{\"b\":{\"c\":2,\"d\":3}}"
+, expect root.text == norm doc
+, expect missing.text == norm doc
+, expect nothing.text == norm doc
+, expect twice.text == norm "{\"a\":[null],\"b\":{\"c\":2,\"d\":3}}"
+, expect bad.text == "[1"
+, expect item.sel == ([] : [Int])
+, expect selected item.text item.sel == "nothing selected" ]

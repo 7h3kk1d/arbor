@@ -1,0 +1,12 @@
+-- groupBy M f xs: the map from each key to the items of xs with that key, in their order.
+-- Works for any Map module; built from the end so each group keeps the list's order.
+\M: Map. /\v. \f: v -> M.key. \xs: [v].
+  let rec go : [v] -> M.map [v] = \ys: [v].
+    case ys of {
+      [] -> M.empty
+    | y :: rest ->
+        let m = go rest in
+        let k = f y in
+        M.insert k (case M.get k m of { Nothing -> [y] | Just g -> y :: g }) m
+    }
+  in go xs

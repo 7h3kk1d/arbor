@@ -1,0 +1,14 @@
+let isOk = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> true | Err m p -> false } in
+let val = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> v | Err m p -> json/Json.JNull } in
+let end = \t: Text. case json/lex/ws t 0 of { Ok v j -> j | Err m j -> 0 - 1 } in
+[ expect end "" == 0
+, expect end "x" == 0
+, expect end "  \t\n\r x" == #length "  \t\n\r "
+, expect end "\n" == #length "\n"
+, expect val (json/parse "  true") == json/Json.JBool true
+, expect val (json/parse "false \n\t") == json/Json.JBool false
+, expect val (json/parse "\r\n null \r\n") == json/Json.JNull
+, expect isOk (json/parse " \n ") == false
+, expect isOk (json/parse "tr ue") == false
+, expect isOk (json/parse "true false") == false
+]

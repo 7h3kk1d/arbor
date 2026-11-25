@@ -1,0 +1,2 @@
+launcher: the editors
+Add jsonedit and csvedit to the launcher's menu, each shown with deps/host/mapNode like the games: p37 graft deps/jsonedit /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/jsonedit@vN and p37 graft deps/csvedit /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/csvedit@vN. Achievements for their events. Scripted-run tests that open each editor and edit something. No marks. Release.

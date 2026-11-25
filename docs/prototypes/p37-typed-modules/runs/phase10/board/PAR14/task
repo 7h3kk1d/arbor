@@ -1,0 +1,2 @@
+parse: lineCol
+In parse (your clone of it): write parse/lineCol (a text and a position: {line, col}, both from 1) and parse/explain (a Result shown as "line L, col C: message"). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

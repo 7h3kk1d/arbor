@@ -1,0 +1,2 @@
+engine: Vec becomes Pos
+Rename engine's Vec type to Pos, and the vec/ directory to pos/, with p36 rename. Run p36 dependents first and say in board done who uses them. Keep every test passing. Release. In board done, also say what p36 rename reported.

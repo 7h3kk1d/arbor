@@ -1,0 +1,2 @@
+convert: csv to json
+convert turns tables into JSON and back. Graft p37 graft deps/json /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/json@vN and p37 graft deps/csv /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/csv@vN. Write convert/toJson (a Table to an array of objects, one per row, keys from the header, every value a string). Tests. Release.

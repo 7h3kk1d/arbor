@@ -1,0 +1,7 @@
+let t = {header = ["a", "b", "c"], rows = [["1", "2", "3"], ["4", "5", "6"]]} in
+[ expect csv/column "b" t == csv/Maybe.Just ["2", "5"],
+  expect csv/column "a" t == csv/Maybe.Just ["1", "4"],
+  expect csv/column "c" t == csv/Maybe.Just ["3", "6"],
+  expect csv/column "z" t == csv/Maybe.Nothing,
+  expect csv/column "a" {header = ["a"], rows = ([] : [[Text]])} == csv/Maybe.Just ([] : [Text]),
+  expect csv/column "b" {header = ["a", "b"], rows = [["1"]]} == csv/Maybe.Nothing ]

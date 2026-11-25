@@ -1,0 +1,4 @@
+-- keys M m: the keys of m in key order. Works for any Map module.
+\M: Map. /\v. \m: M.map v.
+  M.fold (\acc: [M.key] -> [M.key]. \k: M.key. \x: v. \t: [M.key]. acc (k :: t))
+         (\t: [M.key]. t) m ([] : [M.key])

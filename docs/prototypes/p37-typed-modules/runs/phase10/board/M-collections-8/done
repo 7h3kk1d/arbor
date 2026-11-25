@@ -1,0 +1,1 @@
+merged COL11 (clean, 0 conflicts: +collections/map/update, +collections/test/updateWorks) as v10. update works through the Map sig only (M.get, M.remove, M.insert). updateWorks passes 13/13 on IntMap and TextMap. p37 status: done, 47 tests pass.

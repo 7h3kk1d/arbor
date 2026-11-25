@@ -1,0 +1,34 @@
+text
+-- ui/split, described as Text (Node holds functions, so no ==)
+let rec showAttrs = \attrs: [deps/host/Attr Text].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Text.
+  let rec showAll = \ns: [deps/host/Node Text].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+let a = deps/host/Node.Txt "a" in
+let b = deps/host/Node.El "button" [deps/host/Attr.OnClick "go"] [deps/host/Node.Txt "b"] in
+[ expect show (ui/split "T" 30 a b)
+    == "<div title=T;class=split;display:flex;flex-direction:row;><div class=split-left;width:30%;>'a'</><div class=split-right;width:70%;><button click=go;>'b'</></></></>"
+, expect show (ui/split "T" 50 a a)
+    == "<div title=T;class=split;display:flex;flex-direction:row;><div class=split-left;width:50%;>'a'</><div class=split-right;width:50%;>'a'</></></>"
+, expect show (ui/split "T" -5 a a)
+    == "<div title=T;class=split;display:flex;flex-direction:row;><div class=split-left;width:0%;>'a'</><div class=split-right;width:100%;>'a'</></></>"
+, expect show (ui/split "T" 150 a a)
+    == "<div title=T;class=split;display:flex;flex-direction:row;><div class=split-left;width:100%;>'a'</><div class=split-right;width:0%;>'a'</></></>"
+]

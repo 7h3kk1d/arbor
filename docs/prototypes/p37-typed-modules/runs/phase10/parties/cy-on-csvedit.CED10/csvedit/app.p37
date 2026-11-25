@@ -1,0 +1,58 @@
+-- model: the raw text, its parse (header, rows, error text; error is "" when fine), the selected cell,
+-- and events: the achievements reached so far ("parsed", "edited", "sorted"), each recorded once, in order
+-- the list with an event added at the end unless it is already there
+let rec addEvent = \e: Text. \es: [Text].
+  case es of { [] -> [e] | x :: rest -> if x == e then es else x :: addEvent e rest }
+in
+let parseModel = \raw: Text. \sel: {row: Int, col: Int}. \events: [Text].
+  case deps/csv/csv/parse raw of {
+    Ok t pos -> {raw = raw, header = t.header, rows = t.rows, err = "", sel = sel, events = addEvent "parsed" events}
+  | Err msg pos -> {raw = raw, header = ([] : [Text]), rows = ([] : [[Text]]), err = "error at " ++ #showInt pos ++ ": " ++ msg, sel = sel, events = events}
+  }
+in
+-- the text at position i of a list, "" when there is none
+let rec nth = \i: Int. \xs: [Text].
+  case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest }
+in
+-- the list with position i replaced (unchanged when i is out of range)
+let rec setAt = \i: Int. \v: Text. \xs: [Text].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> if i == 0 then v :: rest else x :: setAt (i - 1) v rest }
+in
+let rec setRow = \i: Int. \f: [Text] -> [Text]. \rs: [[Text]].
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> if i == 0 then f r :: rest else r :: setRow (i - 1) f rest }
+in
+-- the rows ordered by the text in column c (stable)
+let sortRows = \c: Int. \rs: [[Text]].
+  let rec ins = \r: [Text]. \s: [[Text]].
+    case s of { [] -> [r] | x :: rest -> if #compareText (nth c r) (nth c x) < 0 then r :: s else x :: ins r rest } in
+  let rec go = \xs: [[Text]]. case xs of { [] -> ([] : [[Text]]) | x :: rest -> ins x (go rest) } in
+  go rs
+in
+-- the text of the selected cell ("" when nothing is selected)
+let cellText = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, events: [Text]}.
+  let rec row = \i: Int. \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> if i == 0 then r else row (i - 1) rest } in
+  nth model.sel.col (row model.sel.row model.rows)
+in
+{ init = parseModel "a,b\n1,2\n" {row = -1, col = -1} ([] : [Text])
+, update = \m: csvedit/Msg. \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, events: [Text]}.
+    case m of {
+      Edit t -> parseModel t model.sel model.events
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    | SetCell t ->
+        let rows = setRow model.sel.row (setAt model.sel.col t) model.rows in
+        let next = parseModel (deps/csv/csv/print {header = model.header, rows = rows}) model.sel model.events in
+        {next with events = addEvent "edited" next.events}
+    | Sort c ->
+        let next = parseModel (deps/csv/csv/print {header = model.header, rows = sortRows c model.rows}) model.sel model.events in
+        {next with events = addEvent "sorted" next.events}
+    }
+, view = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, events: [Text]}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 model.raw csvedit/Msg.Edit,
+      deps/ui/ui/text "error" model.err,
+      deps/ui/ui/table {tip = "grid", header = model.header, rows = model.rows, selected = model.sel, onCell = csvedit/Msg.Pick},
+      deps/ui/ui/textInput "cell" (cellText model) csvedit/Msg.SetCell
+    ]
+, subs = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, events: [Text]}. ([] : [deps/host/Sub csvedit/Msg])
+}

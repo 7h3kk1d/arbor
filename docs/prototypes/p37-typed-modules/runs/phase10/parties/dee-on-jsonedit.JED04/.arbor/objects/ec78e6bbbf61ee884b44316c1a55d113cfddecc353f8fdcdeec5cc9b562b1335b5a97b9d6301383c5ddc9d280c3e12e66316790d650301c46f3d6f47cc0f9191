@@ -1,0 +1,2 @@
+commit a5e3acf605e88d4fc897cfcf89bd7ca3cd003258320c263700f55144ce03651ef117a1d6e2cb7978a624480a903bbd67e59d9bac625f20fd21fd8c2f41417c4d ana-on-core-1 1 69c3008b884ab33534d50a15be84a2f126a5e65e8a470160d339b29a1c0b8e5f09d38acc8d5edd55a7ddcd646efe3ca16032f00f3fbf5c4301d4e71e052d1d4c
+core/geom: Vec, Rect, add, sub, scale, contains, with tests

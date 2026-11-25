@@ -1,0 +1,4 @@
+-- the Ints in [from, to), ascending; empty when to <= from
+\from: Int. \to: Int.
+  let rec go : Int -> [Int] = \n: Int. if n < to then n :: go (n + 1) else ([] : [Int]) in
+  go from

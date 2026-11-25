@@ -1,0 +1,25 @@
+let m = IntMap.insert 5 "five" (IntMap.insert 2 "two" (IntMap.insert 8 "eight" (IntMap.insert 2 "old" IntMap.empty))) in
+let keys = IntMap.fold (\acc: [Int]. \k: Int. \x: Text. k :: acc) ([] : [Int]) m in
+let rec upTo : Int -> IntMap.map Int -> IntMap.map Int = \n: Int. \acc: IntMap.map Int.
+  if n == 0 then acc else upTo (n - 1) (IntMap.insert (201 - n) (201 - n) acc) in
+let big = upTo 200 IntMap.empty in
+let rec downTo : Int -> IntMap.map Int -> IntMap.map Int = \n: Int. \acc: IntMap.map Int.
+  if n == 0 then acc else downTo (n - 1) (IntMap.insert n n acc) in
+let big2 = downTo 200 IntMap.empty in
+let count = IntMap.fold (\n: Int. \k: Int. \x: Int. n + 1) 0 big in
+let sum = IntMap.fold (\n: Int. \k: Int. \x: Int. n + x) 0 big in
+[ expect IntMap.get 2 m == Maybe.Just "two",
+  expect IntMap.get 8 m == Maybe.Just "eight",
+  expect IntMap.get 3 m == Maybe.Nothing,
+  expect IntMap.get 1 (IntMap.empty : IntMap.map Text) == Maybe.Nothing,
+  -- fold goes in key order, so consing reverses it
+  expect keys == [8, 5, 2],
+  expect IntMap.isBalanced m,
+  expect IntMap.isBalanced big,
+  expect IntMap.depth big < 10,
+  expect IntMap.isBalanced big2,
+  expect IntMap.depth big2 < 10,
+  expect count == 200,
+  expect sum == 20100,
+  expect IntMap.get 137 big == Maybe.Just 137,
+  expect IntMap.get 201 big == Maybe.Nothing ]

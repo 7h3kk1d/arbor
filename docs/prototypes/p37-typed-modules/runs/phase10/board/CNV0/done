@@ -1,0 +1,1 @@
+convert/toJson : Table -> Json (JArr of JObj, header keys, JStr values; short rows truncate to the shorter of header/row). test/toJsonWorks 2/2; status exit 0, 16 tests pass. Grafted json v1, csv v2. Released convert v1.

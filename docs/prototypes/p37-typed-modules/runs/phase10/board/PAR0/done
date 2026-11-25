@@ -1,0 +1,1 @@
+parse v1: parse/Result (Ok a Int | Err Text Int), parse/Parser alias (Text -> Int -> Result a), run (Err on leftover input), succeed, fail, map, andThen, satisfy (value = byte code). All terms complete; test/parseWorks 12/12 checks pass.

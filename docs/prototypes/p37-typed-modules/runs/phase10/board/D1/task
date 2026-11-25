@@ -1,0 +1,2 @@
+collections: Map becomes a red-black tree
+Change collections/MakeMap to a red-black tree behind the same Map interface (the tree type changes: colours instead of heights). Run p37 dependents collections/map/Tree and p37 dependents collections/MakeMap first, and say in board done who uses the tree directly. Keep every test passing (isBalanced checks the red-black rules now). Release.

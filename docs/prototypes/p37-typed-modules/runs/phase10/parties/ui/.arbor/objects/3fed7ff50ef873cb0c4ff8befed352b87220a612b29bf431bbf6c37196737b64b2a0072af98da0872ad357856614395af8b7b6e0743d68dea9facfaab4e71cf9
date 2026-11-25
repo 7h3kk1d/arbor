@@ -1,0 +1,18 @@
+text
+-- feed text to the slider's OnInput handler: values are clamped, junk keeps the current value
+let fire = \(t: Text) (n: deps/host/Node Int).
+  case n of {
+    El tag attrs kids ->
+      let rec find = \xs: [deps/host/Attr Int].
+        case xs of {
+          [] -> -999
+        | a :: rest -> case a of { OnInput f -> f t | _ -> find rest }
+        } in
+      find attrs
+  | _ -> -999
+  } in
+let s = ui/slider 0 10 3 (\n: Int. n) in
+[ expect fire "7" s == 7
+, expect fire "42" s == 10
+, expect fire "-5" s == 0
+, expect fire "abc" s == 3 ]

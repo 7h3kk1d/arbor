@@ -1,0 +1,14 @@
+let rec run : [deps/lanterns/Msg] -> deps/lanterns/Model -> deps/lanterns/Model =
+  \ms: [deps/lanterns/Msg]. \s: deps/lanterns/Model.
+    case ms of { [] -> s | m :: rest -> run rest (update m s) } in
+let start = app.init in
+let solution = [deps/lanterns/Msg.Move 2 0, deps/lanterns/Msg.Rotate] in
+let noPrism = {w = 4, h = 4, cells = [[3, 0, 2, 0], [0, 0, 7, 0], [0, 0, 0, 0], [0, 0, 0, 0]]} in
+[ expect solved levelP == false,
+  expect trace levelP == [7, 4, 0],
+  expect solved (run solution start).cells,
+  expect trace (run solution start).cells == [43, 31, 19, 7, 4, 0],
+  expect solved noPrism == false,
+  expect start.events == ([] : [Text]),
+  expect (run solution start).events == ["lantern-lit", "level-solved"],
+  expect (run [deps/lanterns/Msg.Move 1 0, deps/lanterns/Msg.Rotate] start).events == ([] : [Text]) ]

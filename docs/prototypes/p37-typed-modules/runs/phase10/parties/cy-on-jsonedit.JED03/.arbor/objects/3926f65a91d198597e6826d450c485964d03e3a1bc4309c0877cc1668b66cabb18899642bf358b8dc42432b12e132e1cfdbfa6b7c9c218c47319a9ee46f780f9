@@ -1,0 +1,2 @@
+commit 834b393db409d9ed34dc7d6d85b0346f08a82116b556bc8058342d8249097ac0ebe7d8fdb50880c237c844c94bccc061a9d87f91c7bb9ec24ed8874d51b65877 eve-on-json.JSN05-1 1 6c4757b4becb6ed238bec8f0762e2957ef842a04cd6e6b1101dd0c346dbbbe1a2291706d9587a9c73fa4ee9057657a7e6426aa393484f4aa6b84ecc7ffd56b7b
+json: json/parse reads compact JSON incl. objects (keys keep order, nested, errors on malformed/trailing); test/parseWorks

@@ -1,0 +1,1 @@
+merged COL17 (clean, no conflicts) as v8. heap/sort came in partial (result type [?]: the sig-annotated lambda around MakeHeap O lost the element type); rewrote it with open MakeHeap O as H in, now complete at (O: Ord) -> [O.t] -> [O.t]. heapSortWorks 5/5, status: 45 tests pass, every term complete.

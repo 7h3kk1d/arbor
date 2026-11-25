@@ -1,0 +1,36 @@
+text
+\s: Text.
+  let rec rev : [Text] -> [Text] -> [Text] = \xs: [Text]. \acc: [Text].
+    case xs of { [] -> acc | x :: rest -> rev rest (x :: acc) } in
+  let rec revRows : [[Text]] -> [[Text]] -> [[Text]] = \xs: [[Text]]. \acc: [[Text]].
+    case xs of { [] -> acc | x :: rest -> revRows rest (x :: acc) } in
+  -- walk the characters: inq says we are inside quotes, field is the text so far,
+  -- row the finished fields (reversed), rows the finished rows (reversed)
+  let rec go : [Text] -> Bool -> Text -> [Text] -> [[Text]] -> [[Text]] =
+    \cs: [Text]. \inq: Bool. \field: Text. \row: [Text]. \rows: [[Text]].
+    case cs of {
+      [] ->
+        -- a final newline ends the last line rather than starting another
+        if field == "" then (case row of { [] -> rows | r :: more -> rev (field :: row) ([] : [Text]) :: rows })
+        else rev (field :: row) ([] : [Text]) :: rows
+    | c :: rest ->
+        if inq then
+          (if c == "\"" then
+            (case rest of {
+              [] -> go rest false field row rows
+            | d :: more -> if d == "\"" then go more true (field ++ "\"") row rows
+                           else go rest false field row rows })
+          else go rest true (field ++ c) row rows)
+        else if c == "\"" then go rest true field row rows
+        else if c == "," then go rest false "" (field :: row) rows
+        else if c == "\n" then go rest false "" ([] : [Text]) (rev (field :: row) ([] : [Text]) :: rows)
+        -- \r\n line endings: an unquoted \r before a newline or the end belongs to the ending
+        else if c == "\r" then
+          (case rest of {
+            [] -> go rest false field row rows
+          | d :: more -> if d == "\n" then go rest false field row rows
+                         else go rest false (field ++ c) row rows })
+        else go rest false (field ++ c) row rows } in
+  case revRows (go (deps/text/text/chars s) false "" ([] : [Text]) ([] : [[Text]])) ([] : [[Text]]) of {
+    [] -> deps/parse/parse/Result.Err (deps/parse/parse/Error.Message "no header line") 0
+  | h :: rest -> deps/parse/parse/Result.Ok {header = h, rows = rest} (#length s) }

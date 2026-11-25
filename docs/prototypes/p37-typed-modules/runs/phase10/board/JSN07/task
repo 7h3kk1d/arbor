@@ -1,0 +1,2 @@
+json: errors
+In json (your clone of it): write error messages in json/parse that say what was expected and where (line and column). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

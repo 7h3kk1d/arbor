@@ -1,0 +1,34 @@
+text
+-- deep merge of two values: two objects merge key by key, the right wins anywhere else.
+-- Keys keep the left's order; keys only the right has follow, in the right's order.
+let rec mg : Json -> Json -> Json = \a: Json. \b: Json.
+  case a of {
+    JObj fs -> (case b of { JObj gs -> JObj (app (mapL fs gs) (extra fs gs)) | _ -> b })
+  | _ -> b
+  }
+-- the left's fields, each merged with the right's field of that key if there is one
+and mapL : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \fs: [{key: Text, value: Json}]. \gs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | f :: rest ->
+      (case look f.key gs of { [] -> f | v :: _ -> {key = f.key, value = mg f.value v} }) :: mapL rest gs
+  }
+-- the right's value for a key: [] if absent, else a one-item list
+and look : Text -> [{key: Text, value: Json}] -> [Json] = \k: Text. \gs: [{key: Text, value: Json}].
+  case gs of {
+    [] -> ([] : [Json])
+  | g :: rest -> if g.key == k then [g.value] else look k rest
+  }
+-- the right's fields whose key the left lacks
+and extra : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \fs: [{key: Text, value: Json}]. \gs: [{key: Text, value: Json}].
+  case gs of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | g :: rest ->
+      case look g.key fs of { [] -> g :: extra fs rest | _ :: _ -> extra fs rest }
+  }
+and app : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \xs: [{key: Text, value: Json}]. \ys: [{key: Text, value: Json}].
+  case xs of { [] -> ys | x :: rest -> x :: app rest ys }
+in mg

@@ -1,0 +1,2 @@
+text
+case deps/csv/csv/parse "a,b\n1,2\n3\n4,5\n" of { Ok t pos -> deps/csv/csv/check t | Err m p -> [{line = 0, row = ([] : [Text])}] }

@@ -1,0 +1,22 @@
+-- model: the raw text, its parse (header, rows, error text; error is "" when fine) and the selected cell
+let parseModel = \raw: Text. \sel: {row: Int, col: Int}.
+  case deps/csv/csv/parse raw of {
+    Ok t pos -> {raw = raw, header = t.header, rows = t.rows, err = "", sel = sel}
+  | Err msg pos -> {raw = raw, header = ([] : [Text]), rows = ([] : [[Text]]), err = "error at " ++ #showInt pos ++ ": " ++ msg, sel = sel}
+  }
+in
+{ init = parseModel "a,b\n1,2\n" {row = -1, col = -1}
+, update = \m: csvedit/Msg. \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}}.
+    case m of {
+      Edit t -> parseModel t model.sel
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    }
+, view = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 model.raw csvedit/Msg.Edit,
+      deps/ui/ui/text "error" model.err,
+      deps/ui/ui/table {tip = "grid", header = model.header, rows = model.rows, selected = model.sel, onCell = csvedit/Msg.Pick},
+      deps/ui/ui/text "stats" (csvedit/statusBar model)
+    ]
+, subs = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}}. ([] : [deps/host/Sub csvedit/Msg])
+}

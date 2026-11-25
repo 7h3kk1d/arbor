@@ -1,0 +1,9 @@
+text
+let ok = \r: deps/parse/parse/Result csv/Table. \t: csv/Table.
+  case r of { Ok v _ -> v == t | Err _ _ -> false } in
+[ expect ok (csv/parse "a,b\n\"x,y\",z\n") {header = ["a", "b"], rows = [["x,y", "z"]]},
+  expect ok (csv/parse "a,b\n\"line1\nline2\",z\n") {header = ["a", "b"], rows = [["line1\nline2", "z"]]},
+  expect ok (csv/parse "a\n\"say \"\"hi\"\"\"\n") {header = ["a"], rows = [["say \"hi\""]]},
+  expect ok (csv/parse "a,b\n\"\",\"\"\n") {header = ["a", "b"], rows = [["", ""]]},
+  expect ok (csv/parse "\"h,1\",h2\nx,\"y\"") {header = ["h,1", "h2"], rows = [["x", "y"]]},
+  expect ok (csv/parse (csv/print {header = ["a,b", "c\"d"], rows = [["e\nf", "g"], ["", "\"\""]]})) {header = ["a,b", "c\"d"], rows = [["e\nf", "g"], ["", "\"\""]]} ]

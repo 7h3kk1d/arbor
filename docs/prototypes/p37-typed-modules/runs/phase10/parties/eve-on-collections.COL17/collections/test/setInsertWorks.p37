@@ -1,0 +1,10 @@
+-- inserting twice is inserting once; inserting keeps the others
+let len = \s: IntSet.set. IntSet.fold (\n: Int. \x: Int. n + 1) 0 s in
+let s = IntSet.insert 2 (IntSet.insert 1 IntSet.empty) in
+let t = TextSet.insert "b" (TextSet.insert "a" TextSet.empty) in
+[ expect len (IntSet.insert 1 s) == len s,
+  expect len (IntSet.insert 7 s) == len s + 1,
+  expect IntSet.member 1 (IntSet.insert 7 s),
+  expect IntSet.member 7 (IntSet.insert 7 s),
+  expect TextSet.member "a" (TextSet.insert "z" t),
+  expect TextSet.member "z" (TextSet.insert "z" t) ]

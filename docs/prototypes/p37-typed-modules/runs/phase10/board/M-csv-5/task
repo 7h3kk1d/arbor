@@ -1,0 +1,8 @@
+merge 5 proposal(s) into csv
+Merge these proposals into csv, one after another:
+  CSV08 (csv: addColumn), by cy-on-csv.CSV08: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-csv.CSV08 'CSV08: WHY'
+  CSV11 (csv: roundTrip), by fay-on-csv.CSV11: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/fay-on-csv.CSV11 'CSV11: WHY'
+  CSV12 (csv: ragged), by dee-on-csv.CSV12: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-csv.CSV12 'CSV12: WHY'
+  CSV09 (csv: numbers), by ben-on-csv.CSV09: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-csv.CSV09 'CSV09: WHY'
+  CSV10 (csv: stats), by eve-on-csv.CSV10: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-csv.CSV10 'CSV10: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csv-5 'merged … as vN'. The board closes each proposal that is in csv when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

@@ -1,0 +1,3 @@
+[ expect IntHeap.peek IntHeap.empty == Maybe.Nothing,
+  expect (case IntHeap.pop IntHeap.empty of { Nothing -> true | Just p -> false }),
+  expect IntHeap.peek (IntHeap.insert 4 IntHeap.empty) == Maybe.Just 4 ]

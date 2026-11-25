@@ -1,0 +1,2 @@
+commit e5574ccf11e8f3fde096fda942da7ca958c5c71894a86b4bb0b6b37d8974d5e05c5b2120a0c630123f6f24b291c930bbb61e90552b96c36a9be63b5e0c1d1628 json-2 1 339bf091892f04b9cd70c2d34dd29c4e2788bc992650fbde2eca821c0b6ed122f3e2d5e65ce265b4cb666b6be828a56ccc681efd94d3bc7617ffb325484ddecd
+JSN02 fixup: json/parse/number moved to json/lex/number, since a path cannot be both the json/parse term and a directory; test follows

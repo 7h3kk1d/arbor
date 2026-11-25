@@ -1,0 +1,7 @@
+text
+[ expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "(hi)" == parse/Result.Ok "hi" (#length "(hi)"),
+  expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "(hi" == parse/Result.Err "unexpected end of input" (#length "(hi"),
+  expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "hi)" == parse/Result.Err "unexpected h" 0,
+  expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "(hi))" == parse/Result.Err "unexpected input left over" (#length "(hi)"),
+  expect parse/between (parse/char 91) (parse/char 93) parse/anyChar "x[q]" 1 == parse/Result.Ok 113 4
+]

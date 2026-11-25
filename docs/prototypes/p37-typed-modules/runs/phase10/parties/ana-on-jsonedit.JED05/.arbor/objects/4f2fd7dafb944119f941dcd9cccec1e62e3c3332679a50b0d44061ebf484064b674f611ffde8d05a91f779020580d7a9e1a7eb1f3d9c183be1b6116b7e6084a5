@@ -1,0 +1,2 @@
+commit ff31a6654ea834b2361025db47341e40c88e5d329de1a493bea62cc759956375c309c53d52896c54e370b9fd6dc26511b1018f5399db6412521b5a3114e93cb8 ana-on-jsonedit.JED01-1 1 77aeb1187cc3f6096a5c0bcce8d7fdddffb33f6fd8672973003feb17099e998b899a6941302fc3d466dbb3fe3e41f7865041b7e839cb63c9250a903c3da2f812
+select: show the selected node path and value (selected term, view line, scripted-run test)

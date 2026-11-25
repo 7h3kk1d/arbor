@@ -1,0 +1,2 @@
+text
+type Json = JNull | JBool Bool | JNum Float | JStr Text | JArr [Json] | JObj [{key: Text, value: Json}]

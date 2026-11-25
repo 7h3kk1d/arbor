@@ -1,0 +1,8 @@
+\t: Text.
+  let lit = \w: Text. \v: json/Json. deps/parse/parse/run (deps/parse/parse/map (\_: Text. v) (deps/parse/parse/string w)) t in
+  case lit "null" json/Json.JNull of
+    { deps/parse/parse/Result.Ok v n -> deps/parse/parse/Result.Ok v n
+    | deps/parse/parse/Result.Err m1 p1 ->
+        case lit "true" (json/Json.JBool true) of
+          { deps/parse/parse/Result.Ok v n -> deps/parse/parse/Result.Ok v n
+          | deps/parse/parse/Result.Err m2 p2 -> lit "false" (json/Json.JBool false) } }
