@@ -119,30 +119,120 @@ let means = (d: draft, dt, y): option((list(string), option(hop))) =>
 
 /* ---- text rewriting ------------------------------------------------------ */
 
-/* `from` replaced by `to_` wherever the term uses it as a free name (a
-   variable, or the module of a type path). None if that would capture or
-   miss (a binder named `from`), or the text does not parse. */
+/* p36: occurrences, found through the parser's own scoping.
+
+   Every identifier token is numbered in the CST. A token is in a *use*
+   position when it names something (a variable, a type name, the module of
+   a type path or of a qualified constructor); anything else (a binder, a
+   label) is not. Use `i` of `from` is a free occurrence exactly when, with
+   it and every non-use token spelled `from` renamed to a fresh name, the
+   fresh name is free: if `i` was bound, its binder was renamed with it. So
+   no list of binding forms is kept here; Named's scoping (the same that
+   builds the term) decides. Positions, layout and comments are the CST's,
+   untouched. */
+let fresh = "__rn'";
+
+let tokens = (body: Cst.t): list((int, bool, string)) => {
+  let n = ref(0);
+  let out = ref([]);
+  let rec go = (Cst.Node(kind, items)) =>
+    List.iteri(
+      (j, it) =>
+        switch (it) {
+        | Cst.C(k) =>
+          let use =
+            switch (kind, j) {
+            | ("var", 0)
+            | ("tname", 0)
+            | ("tpath", 0)
+            | ("qctor", 0) => true
+            | _ => false
+            };
+          out := [(n^, use, k.text), ...out^];
+          incr(n);
+        | Cst.N(m) => go(m)
+        | Cst.P(_) => ()
+        },
+      items,
+    );
+  go(body);
+  List.rev(out^);
+};
+
+/* the CST with token `i` spelled `f(i)` where that is Some */
+let respell = (body: Cst.t, f: int => option(string)): Cst.t => {
+  let n = ref(0);
+  let rec go = (Cst.Node(kind, items)) =>
+    Cst.Node(
+      kind,
+      List.map(
+        fun
+        | Cst.C(k) => {
+            let i = n^;
+            incr(n);
+            Cst.C(switch (f(i)) {
+                  | Some(t) => {...k, text: t}
+                  | None => k
+                  });
+          }
+        | Cst.N(m) => Cst.N(go(m))
+        | p => p,
+        items,
+      ),
+    );
+  go(body);
+};
+
+/* the uses of `from` in a parsed term: (free ones, bound ones), by token */
+let occurrences = (r: Cst.root, ~from): (list(int), list(int)) => {
+  let ts = tokens(r.body);
+  let uses = List.filter_map(((i, u, t)) => u && t == from ? Some(i) : None, ts);
+  let others = List.filter_map(((i, u, t)) => !u && t == from ? Some(i) : None, ts);
+  List.partition(
+    i => {
+      let s' = Cst.print({...r, body: respell(r.body, j => j == i || List.mem(j, others) ? Some(fresh) : None)});
+      List.mem(fresh, free_names(s'));
+    },
+    uses,
+  );
+};
+
+/* `from` replaced by `to_` at every free occurrence (in a term, a type, a
+   type path, a qualified constructor). None if that would capture (a
+   binder named `to_` around one), miss one, or the text does not parse. */
 let rename_in_text = (s, ~from, ~to_): option(string) =>
   switch (Syntax.parse(s)) {
   | Error(_) => None
   | Ok(r) =>
-    let tok = (k: Cst.token) => k.text == from ? {...k, text: to_} : k;
-    let rec go = (Cst.Node(kind, items)) =>
-      Cst.Node(
-        kind,
-        switch (kind, items) {
-        | ("var", [Cst.C(k)]) => [Cst.C(tok(k))]
-        | ("tpath", [Cst.C(k), ...rest]) => [Cst.C(tok(k)), ...List.map(item, rest)]
-        | _ => List.map(item, items)
-        },
-      )
-    and item =
-      fun
-      | Cst.N(n) => Cst.N(go(n))
-      | i => i;
-    let s' = Cst.print({...r, body: go(r.body)});
+    let (free, _) = occurrences(r, ~from);
+    let s' = Cst.print({...r, body: respell(r.body, i => List.mem(i, free) ? Some(to_) : None)});
     let want = List.sort_uniq(compare, List.map(x => x == from ? to_ : x, free_names(s)));
     List.sort_uniq(compare, free_names(s')) == want ? Some(s') : None;
+  };
+
+/* A declaration's own name (`type Tree a = … Tree a …`, `type alias Vec =
+   …`) is a recursive binder: renaming the entry renames it, and the uses
+   it binds. Being a binder, it does not change the term's hash. None if
+   the text is not a declaration named `from`. */
+let rename_declared = (s, ~from, ~to_): option(string) =>
+  switch (Syntax.parse(s)) {
+  | Error(_) => None
+  | Ok(r) =>
+    let head =
+      switch (r.body) {
+      | Cst.Node("decl", [_, Cst.C(k), ..._])
+      | Cst.Node("alias", [_, _, Cst.C(k), ..._]) when k.text == from => true
+      | _ => false
+      };
+    if (!head) {
+      None;
+    } else {
+      /* the head is the first content token of a declaration */
+      let (_, bound) = occurrences(r, ~from);
+      let first = List.find_map(((i, _, t)) => t == from ? Some(i) : None, tokens(r.body));
+      let s' = Cst.print({...r, body: respell(r.body, i => List.mem(i, bound) || Some(i) == first ? Some(to_) : None)});
+      List.sort_uniq(compare, free_names(s')) == List.sort_uniq(compare, free_names(s)) ? Some(s') : None;
+    };
   };
 
 /* ---- draft edits --------------------------------------------------------- */
@@ -194,6 +284,17 @@ and rename_ok = (~mode, d: draft, old: list(string), leaf: string): (draft, list
     };
   };
   let d = Working.rename_at(d, old, leaf);
+  /* p36: a declaration says its own name; it follows (phase 3: renaming
+     core/geom/Vec left `type alias Vec`) */
+  let (d, declared) =
+    switch (Option.bind(items_at(d, drop_last(neu)), it => List.assoc_opt(leaf, it))) {
+    | Some(Text(s)) =>
+      switch (rename_declared(s, ~from=last(old), ~to_=leaf)) {
+      | Some(s') => (set_text_at(d, drop_last(neu), leaf, s'), [path_str(neu) ++ ": declared as " ++ leaf])
+      | None => (d, [])
+      }
+    | _ => (d, [])
+    };
   let d =
     parent == []
       ? rekey(d)
@@ -203,7 +304,8 @@ and rename_ok = (~mode, d: draft, old: list(string), leaf: string): (draft, list
           | other => other
           }
         );
-  relink(~mode, d, ~old, ~neu, found);
+  let (d, notes) = relink(~mode, d, ~old, ~neu, found);
+  (d, declared @ notes);
 }
 
 /* every use of `old` (or below it) in the draft's terms: (directory, term,

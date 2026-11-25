@@ -237,6 +237,95 @@ let text_of = (root, words) =>
   | ws => String.concat(" ", ws)
   };
 
+/* p36: the grafts in a draft: (path, commit, opened) */
+let rec graft_slots = (~at=[], d: Working.draft) =>
+  List.concat_map(
+    ((n, it)) =>
+      switch (it) {
+      | Working.Sealed(Namespace.Graft(h)) => [(at @ [n], h, false)]
+      | Working.Dir({graft: true, from: Some(h), _}) => [(at @ [n], h, true)]
+      | Working.Dir(sub) => graft_slots(~at=at @ [n], sub.items)
+      | _ => []
+      },
+    d,
+  );
+
+/* p36: which package and version a graft is, from the checkouts beside
+   this one: (package, version or None, the package's latest version). A
+   commit that is not a release is named by its change id's package
+   (phase 3: lanterns stayed on core v4 after v5, and nothing said so) */
+let pinned = (c: co, h: Hash.t): option((string, string, option(string), option(string))) => {
+  let parent = Filename.dirname(c.root);
+  let sibs = List.filter_map(f => {
+      let d = Filename.concat(parent, f);
+      Sys.is_directory(d) && d != c.root ? Option.map((s: Disk.state) => (s.name, d), Disk.load_state(d)) : None;
+    }, Array.to_list(Sys.readdir(parent)));
+  let rels = d => List.map(r => (r, String.trim(Disk.read_file(Filename.concat(Filename.concat(Disk.arbor(d), "releases"), r)))), releases(d));
+  let is_v = n => String.length(n) > 1 && n.[0] == 'v' && String.for_all(ch => ch >= '0' && ch <= '9', String.sub(n, 1, String.length(n) - 1));
+  let latest = d => List.fold_left((m, (r, _)) => is_v(r) && (m == None || int_of_string(String.sub(r, 1, String.length(r) - 1)) > int_of_string(String.sub(Option.get(m), 1, String.length(Option.get(m)) - 1))) ? Some(r) : m, None, rels(d));
+  switch (List.find_map(((n, d)) => List.find_map(((r, rh)) => rh == h && is_v(r) ? Some((n, d, r)) : None, rels(d)), sibs)) {
+  | Some((n, d, r)) => Some((n, d, Some(r), latest(d)))
+  | None =>
+    switch (Store.change_of(c.p.st, h)) {
+    | Some(ch) =>
+      switch (String.rindex_opt(ch, '-')) {
+      | Some(i) =>
+        let n = String.sub(ch, 0, i);
+        Option.map(((_, d)) => (n, d, None, latest(d)), List.find_opt(((n', _)) => n' == n, sibs));
+      | None => None
+      }
+    | None => None
+    };
+  };
+};
+
+/* a graft, said in a line: "core v4 (the latest is v5: …)" */
+let pin_line = (c: co, at: string, h: Hash.t): string =>
+  switch (pinned(c, h)) {
+  | Some((n, _, Some(v), Some(l))) when v == l => n ++ " " ++ v ++ " (the latest)"
+  | Some((n, d, Some(v), Some(l))) => n ++ " " ++ v ++ ", behind: " ++ l ++ " is out (p36 graft " ++ at ++ " " ++ d ++ "@" ++ l ++ ")"
+  | Some((n, d, None, l)) =>
+    n ++ " at " ++ Hash.short(h) ++ ", not a release"
+    ++ Option.fold(~none="", ~some=l => " (the latest is " ++ l ++ ": p36 graft " ++ at ++ " " ++ d ++ "@" ++ l ++ ")", l)
+  | Some((n, _, Some(v), None)) => n ++ " " ++ v
+  | None => Hash.short(h)
+  };
+
+/* p36: a term in a line: its full path, its type, a declared type's
+   constructors (what `status` on a dependency or a directory lists) */
+let term_line = (c: co, full: list(string)) => {
+  /* a type is named by its shortest path */
+  let names =
+    List.map(((p, h)) => (h, String.concat("/", p)), Translate.flatten(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head)))
+    |> List.stable_sort(((_, a), (_, b)) => compare(String.length(a), String.length(b)));
+  let ty =
+    switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_typed, c.wt.head), full), Store.get(c.p.st))) {
+    | Some(Store.Typed(_, t)) => "  : " ++ Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show(t))
+    | _ => ""
+    };
+  let ctors =
+    switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head), full), Store.get(c.p.st))) {
+    | Some(Store.Linked(Linked.Decl(_, cs))) =>
+      " = "
+      ++ String.concat(
+           " | ",
+           List.map(
+             ((k, fs)) =>
+               String.concat(" ", [k, ...List.map(f => Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show_atom(["a", "b", "c"], f)), fs)]),
+             cs,
+           ),
+         )
+    | _ => ""
+    };
+  "\n    " ++ String.concat("/", full) ++ ty ++ ctors;
+};
+
+/* which of this checkout's terms use what is under `p` */
+let used_by = (c: co, p: string) => {
+  let us = List.sort_uniq(compare, List.map(((dt, k, _, _, _)) => String.concat("/", dt @ [k]), Refactor.uses(c.wt.draft, path(p))));
+  us == [] ? "\n  used by none of your terms" : "\n  used by " ++ string_of_int(List.length(us)) ++ " of your terms: " ++ String.concat(", ", us);
+};
+
 let status = (c: co, rest) => {
   let json = List.mem("--json", rest);
   let only = drop_flags(rest);
@@ -260,50 +349,19 @@ let status = (c: co, rest) => {
           switch (Working.item_at(c.wt.draft, path(p))) {
           | Some(Working.Sealed(Namespace.Graft(h))) =>
             /* p36: what a sealed dependency offers, by full path (found by the
-               tiny run: its terms were undiscoverable without opening it) */
-            let terms = Translate.flatten(c.p.st, h);
-            "a dependency, kept sealed ("
-            ++ Hash.short(h)
-            ++ "); `p36 open "
-            ++ p
-            ++ "` unfolds it. It offers:"
-            ++ String.concat(
-                 "",
-                 List.map(
-                   ((tp, _)) => {
-                     let full = path(p) @ tp;
-                     let names = List.map(((p, h)) => (h, String.concat("/", p)), Translate.flatten(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head)));
-                     let ty =
-                       switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_typed, c.wt.head), full), Store.get(c.p.st))) {
-                       | Some(Store.Typed(_, t)) => "  : " ++ Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show(t))
-                       | _ => ""
-                       };
-                     /* a declared type: its constructors too (phase 1) */
-                     let ctors =
-                       switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head), full), Store.get(c.p.st))) {
-                       | Some(Store.Linked(Linked.Decl(_, cs))) =>
-                         " = "
-                         ++ String.concat(
-                              " | ",
-                              List.map(
-                                ((k, fs)) =>
-                                  String.concat(
-                                    " ",
-                                    [k, ...List.map(f => Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show_atom(["a", "b", "c"], f)), fs)],
-                                  ),
-                                cs,
-                              ),
-                            )
-                       | _ => ""
-                       };
-                     let ty = ty ++ ctors;
-                     "\n    " ++ String.concat("/", full) ++ ty;
-                   },
-                   terms,
-                 ),
-               )
+               tiny run: its terms were undiscoverable without opening it),
+               which version it is, and who uses it (phase 3) */
+            "a dependency: " ++ pin_line(c, p, h) ++ "; kept sealed, `p36 open " ++ p ++ "` unfolds it"
+            ++ used_by(c, p)
+            ++ "\n  it offers:"
+            ++ String.concat("", List.map(((tp, _)) => term_line(c, path(p) @ tp), Translate.flatten(c.p.st, h)))
           | Some(Working.Sealed(_)) => "an entry kept by hash (a conflict, or not held here)"
-          | Some(Working.Dir(_)) => "a directory: `p36 status` lists its terms"
+          /* p36: a directory lists its terms with their types (phase 3:
+             `status deps/ui` on an opened dependency said only that it was
+             a directory) */
+          | Some(Working.Dir(d)) =>
+            (d.graft ? "an opened dependency: " ++ Option.fold(~none="", ~some=h => pin_line(c, p, h), d.from) ++ used_by(c, p) ++ "\n  it offers:" : "a directory; its terms:")
+            ++ String.concat("", List.map(((dt, k, _)) => term_line(c, path(p) @ dt @ [k]), Refactor.terms(d.items)))
           | _ => "no such term"
           }
         ),
@@ -319,6 +377,17 @@ let status = (c: co, rest) => {
     print_endline("[" ++ String.concat(",\n ", List.map(Report.to_json, reports)) ++ "]");
   } else {
     List.iter(r => print_endline(Report.to_line(r)), reports);
+    /* p36: every dependency's version, on every full status, so a stale
+       pin is seen (phase 3) */
+    if (only == [] && others == []) {
+      List.iter(
+        ((at, h, _)) => {
+          let at = String.concat("/", at);
+          print_endline("dependency " ++ at ++ ": " ++ pin_line(c, at, h));
+        },
+        graft_slots(c.wt.draft),
+      );
+    };
     print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
   };
   let incomplete = List.length(List.filter((r: Report.t) => r.status != Report.Complete, reports));
@@ -504,19 +573,6 @@ let sides = (c: co, ~ours, ~theirs, ~src): list((string, string)) =>
       ("unseen_here", Report.json_list(Report.json_string, here == [] ? [] : unseen(there, here))),
     ];
   };
-
-/* p36: the grafts in a draft: (path, commit, opened) */
-let rec graft_slots = (~at=[], d: Working.draft) =>
-  List.concat_map(
-    ((n, it)) =>
-      switch (it) {
-      | Working.Sealed(Namespace.Graft(h)) => [(at @ [n], h, false)]
-      | Working.Dir({graft: true, from: Some(h), _}) => [(at @ [n], h, true)]
-      | Working.Dir(sub) => graft_slots(~at=at @ [n], sub.items)
-      | _ => []
-      },
-    d,
-  );
 
 /* p36: who depends on this checkout. Every checkout beside it that grafts
    one of its commits, at which release, and which of its terms use `sub`
@@ -922,8 +978,34 @@ let () = {
           List.iter(prerr_endline, notes);
           1;
         } else {
+          let was = c.wt.head;
           c.wt = Change.edit(c.p, c.wt, _ => d');
           List.iter(print_endline, ["renamed " ++ from ++ " to " ++ to_, ...notes]);
+          /* p36: what the rename changed at each level. Names are text: from
+             linked on, a term refers by hash, so a rename should change
+             nothing there (and no test reruns) */
+          let changed = l => {
+            let ch = Translate.diff_between(c.p.st, l, was, c.wt.head);
+            let gone = List.filter_map(fun | Translate.Removed(_, h) => Some(h) | _ => None, ch);
+            List.length(
+              List.filter(
+                fun
+                | Translate.Changed(_) => true
+                | Translate.Added(_, h) => !List.mem(h, gone)
+                | _ => false,
+                ch,
+              ),
+            );
+          };
+          let levels = [("text", Store.L_text), ("syntax tree", Store.L_stree), ("named", Store.L_named),
+                        ("linked", Store.L_linked), ("typed", Store.L_typed), ("value", Store.L_value)];
+          let counts = List.map(((n, l)) => (n, changed(l)), levels);
+          print_endline(
+            "terms changed per level: "
+            ++ String.concat(" · ", List.map(((n, k)) => n ++ " " ++ string_of_int(k), counts))
+            ++ " (a term only moved is not counted)",
+          );
+          extra := [("levels", Report.json_obj(List.map(((n, k)) => (n, string_of_int(k)), counts)))];
           0;
         };
       /* p36: removing, which a worker's file tools cannot do (found by the tiny run) */

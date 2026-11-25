@@ -33,6 +33,34 @@ HOST = {
     "Attr": "type Attr msg = Class Text | Style Text Text | OnClick msg | OnInput (Text -> msg) | Value Text | Title Text",
     "Shape": "type Shape = Rect Int Int Int Int Text | Circle Int Int Int Text | Label Int Int Text Text",
     "Sub": "type Sub msg = Every Int msg | Keys (Text -> msg)",
+    # after phase 3: one app shows another's view inside its own by mapping
+    # its messages (the launcher rebuilt prisms' game for want of this)
+    "mapAttr": """-- an attribute whose messages are passed through f
+/\\a. /\\b. \\f: a -> b. \\at: Attr a. case at of {
+  OnClick m -> Attr.OnClick (f m)
+| OnInput g -> Attr.OnInput (\\t: Text. f (g t))
+| Class c -> Attr.Class c
+| Style k v -> Attr.Style k v
+| Value v -> Attr.Value v
+| Title t -> Attr.Title t
+}""",
+    "mapNode": """-- a view whose messages are passed through f: how one app shows another's view inside its own
+/\\a. /\\b. \\f: a -> b.
+  let rec ats = \\xs: [Attr a]. case xs of { [] -> ([] : [Attr b]) | x :: rest -> mapAttr f x :: ats rest } in
+  let rec go = \\n: Node a. case n of {
+    Txt t -> Node.Txt t
+  | El tag xs ks ->
+      let rec gos = \\ys: [Node a]. case ys of { [] -> ([] : [Node b]) | y :: more -> go y :: gos more } in
+      Node.El tag (ats xs) (gos ks)
+  | Canvas w h ss -> Node.Canvas w h ss
+  } in go""",
+    "mapSub": """-- a subscription whose messages are passed through f
+/\\a. /\\b. \\f: a -> b. \\s: Sub a. case s of { Every n m -> Sub.Every n (f m) | Keys g -> Sub.Keys (\\k: Text. f (g k)) }""",
+    "test/mapsWork": """let inner = Node.El "button" [Attr.OnClick 3, Attr.Title "t"] [Node.Txt "go"] in
+let outer = mapNode (\\n: Int. n * 10) inner in
+[ expect (case outer of { El tag ats ks -> case ats of { [] -> 0 | a :: rest -> case a of { OnClick m -> m | _ -> 0 } } | _ -> 0 }) == 30
+, expect (case mapSub (\\n: Int. n + 1) (Sub.Every 5 1) of { Every n m -> m | _ -> 0 }) == 2
+]""",
 }
 
 BRIEF = """You are one of several agents building software together in arbor, a content-addressed
@@ -55,7 +83,8 @@ TEXT, done ID EVIDENCE (done ID --no-change WHY when nothing needed doing). Work
 task you have claimed. If your task changes a package you do not maintain, finish with
 p36 board propose ID instead of done. You maintain: {pkg}. Merging a proposal: p36 merge
 PATH 'WHY', read what it says each side did, then close both the proposal and its M- task.
-Before changing what others use, p36 dependents PATH says who uses it.
+Before changing what others use, p36 dependents PATH says who uses it. p36 status lists each
+dependency's version and says when a newer release is out.
 When you finish a release-worthy state of your package, run p36 release (it numbers v1, v2, …;
 a release is never moved). p36 graft with no arguments lists the checkouts beside yours.
 A merge or rebase may leave NAME.conflict files: resolve each by writing NAME.p36 (README.md,
@@ -128,13 +157,26 @@ class Run:
             os.symlink(P36, bindir / "p36")
         # the registry: the host's declarations, released as v1
         reg = self.root / "parties" / "registry"
+        def write_host(names):
+            for n in names:
+                f = reg / f"{n}.p36"
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(HOST[n])
         if not (reg / ".arbor").exists():
             reg.mkdir(parents=True)
-            for n, s in HOST.items():
-                (reg / f"{n}.p36").write_text(s)
+            write_host(HOST)
             self.p36(reg, "init", "registry")
             self.p36(reg, "describe", "the host types")
             self.p36(reg, "release", "v1")
+        else:
+            # a seeded registry gets what the host has gained since, as a new release
+            missing = [n for n in HOST if not (reg / f"{n}.p36").exists()]
+            if missing:
+                self.p36(reg, "new")
+                write_host(missing)
+                self.p36(reg, "describe", "host: " + ", ".join(missing))
+                r = self.p36(reg, "release")
+                self.log(event="host-updated", added=missing, release=r.stdout.split("\n")[0])
         for a in self.cfg["agents"]:
             d = self.root / "parties" / a["name"]
             if not (d / ".arbor").exists():
@@ -145,6 +187,9 @@ class Run:
             # phase 1: a task that says graft but names no path cost three sessions
             if re.search(r"p36 graft deps/\S+ (?!\{parties\})", t["body"]):
                 self.log(event="config-warning", task=t["id"], why="mentions graft but gives no path ({parties}/NAME@vN)")
+            # phase 3: "Release v1" in a task went stale as parties released
+            if re.search(r"[Rr]elease v\d", t["body"]):
+                self.log(event="config-warning", task=t["id"], why="names a release number; say 'release' (p36 numbers it)")
         for t in self.cfg["tasks"]:
             self.add_task(t)
         self.log(event="setup", agents=[a["name"] for a in self.cfg["agents"]], tasks=len(self.cfg["tasks"]))

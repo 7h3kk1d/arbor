@@ -190,6 +190,17 @@ Six agents: core and ui (Opus), engine and lanterns (Sonnet), and two new packag
   through lanterns and prisms. The observatory's propagation view shows this at a glance; no
   worker noticed it.
 
+Fixed after the run: `rename` works through the CST and the parser's scoping, and covers type
+positions and a declaration's own name. `status` shows each dependency's version and what is
+newer, and lists a directory's terms. The host gained `mapNode`/`mapSub`. A warning flags
+release numbers in task texts.
+
+**What a rename costs, measured.** On a copy of phase 3's core, renaming the type `V2` to
+`Point` rewrote 5 files: changed at text, syntax tree and named, and at no level after. No
+test reran (6 reused). Renaming the function `add` also changed 1 term at linked: the test
+that calls it is an open term (its directory is wired from above), and an open term keeps its
+free names as its interface until wired. From typed on, nothing changed.
+
 **Extending a type it does not own:** prisms avoided the problem. lanterns' tiles are `Int`
 codes, so prisms added new codes and tracked colour in its own terms. It needed no change to
 lanterns and copied no code. The question returns once a game uses a declared variant.
@@ -258,5 +269,5 @@ open ../../docs/prototypes/p36-swarm/runs/phase1/observatory.html
 ## Build
 
 From `prototypes/p36-swarm`: `eval $(opam env --switch=. --set-switch) && dune build && dune
-runtest` (109 alcotest/qcheck cases); the orchestrator needs `claude` on the path and
+runtest` (110 alcotest/qcheck cases); the orchestrator needs `claude` on the path and
 Python 3.

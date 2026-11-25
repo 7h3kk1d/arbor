@@ -164,3 +164,30 @@ merge that missed a widget, and D1 with no way to ask who uses the dict.
 **Why.** Phase 2 was the first run with merges. Its stale pins (ui on an orphaned core) were
 invisible until asked for. These views would have shown them at a glance.
 
+---
+
+### 2026-11-25 — After phase 3: rename by occurrence; status says versions; the host maps — agreed (the user: "do the suggested fixes", and "use the AST and CST to do the renames"); details made alone
+
+- **Rename finds occurrences through the parser's own scoping.**
+  - Every CST identifier token is numbered.
+  - Use positions are a variable, a type name, the module of a type path, and the type of a
+    qualified constructor.
+  - A use of `from` is free exactly when it stays free after it is renamed to a fresh name
+    together with every non-use token spelled `from`. If it was bound, its binder was renamed
+    with it.
+  - So no list of binding forms is kept outside Named, which builds the term. Layout and
+    comments are the CST's.
+  - A declared type's own name is a recursive binder, so it is renamed together with the uses
+    it binds. Its hash does not change.
+  - `rename` reports how many terms changed at each level, and a rename changes none from typed
+    on.
+- **`status` on a directory lists its terms with their types.**
+  - On a dependency, it also gives the version, whether a newer release is out (with the
+    command that moves to it), and which of your terms use it.
+  - A full status gives a line per dependency.
+  - A type is named by its shortest path.
+- **The host gains `mapNode`, `mapAttr` and `mapSub`**, written in the language. They are
+  ordinary library code over the host's types, not a language change. A seeded registry gets
+  them as a new release. The reference tells game packages to export their `app`.
+- **The orchestrator warns about task texts that name a release number.**
+

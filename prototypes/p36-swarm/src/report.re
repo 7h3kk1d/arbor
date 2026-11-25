@@ -197,7 +197,11 @@ let term = (~coverage=?, st: Store.t, d: Working.draft, wh: Hash.t, path: list(s
     };
   let names = names_of(d, path, text);
   let wired_names = {
-    let all = List.map(((p, h)) => (h, Refactor.path_str(p)), Translate.flatten(st, Translate.at(st, Store.L_wired, wh)));
+    /* a type is named by its shortest path (phase 3: the host's Node came
+       out as deps/lanterns/deps/engine/deps/host/Node) */
+    let all =
+      List.map(((p, h)) => (h, Refactor.path_str(p)), Translate.flatten(st, Translate.at(st, Store.L_wired, wh)))
+      |> List.stable_sort(((_, a), (_, b)) => compare(String.length(a), String.length(b)));
     h => List.assoc_opt(h, all);
   };
   let base = {

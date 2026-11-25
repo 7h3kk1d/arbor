@@ -121,6 +121,12 @@ let rec run = \ms: [Msg]. \n: Int. case ms of { [] -> n | m :: rest -> run rest 
 
 `p36 run play/app play/script` prints each model on the way and the view as text.
 
+**One app inside another.** `deps/host/mapNode f view` turns a `Node a` into a `Node b` by passing
+its messages through `f` (`mapSub` does the same for subscriptions). A launcher shows a game's
+view in its own with `mapNode Msg.Game (game.view model.game)`, where `Msg.Game` wraps the game's
+messages, and its `update` passes those to `game.update`. **If you build a game, export its
+`app`**: that is what other packages embed.
+
 ## Commands
 
 Run every command as `p36 …` from this directory. **Each command first takes in your edited
@@ -128,11 +134,13 @@ files**: every edit becomes part of your current change. You never "add" or "com
 
 ```
 p36 status            every term's status, then tests. Exit 0: everything complete, every test passes
-p36 status PATH       one term
+p36 status PATH       one term; a directory: its terms with their types
 p36 test              every test, every check, what it got and what it expected
 p36 diff              what your current change did
 p36 rm PATH           remove a term or directory (your file tools cannot delete)
-p36 rename FROM TO    rename a term or directory, rewriting what uses it (TO: a name, or a path in the same directory)
+p36 rename FROM TO    rename a term or directory: every use is rewritten (in types too), and a
+                      declared type's own name follows. It says what changed at each level: a
+                      rename changes text, never what a term computes, so no test reruns
 p36 describe MESSAGE  say what the current change is for
 p36 new               close the change; your next edit starts another
 p36 log               the changes so far
@@ -158,8 +166,10 @@ Errors do not stop anything: fix them, and `p36 status` again.
 ```
 p36 graft                          list the checkouts beside yours and their releases
 p36 graft deps/core PATH@v2        graft core's release v2 at deps/core (again, to move to another release)
-p36 status deps/core               what a dependency offers: its terms, types and constructors
-p36 release                        tag your head as the next version (v1, v2, …); a release never moves
+p36 status deps/core               a dependency: its version (and whether a newer one is out),
+                                   which of your terms use it, and its terms, types and constructors
+p36 release                        tag your head as the next version (v1, v2, …); a release never moves.
+                                   Give no version: if a task names one, the next free one is what it meant
 ```
 
 Use a dependency's terms by path, `deps/core/core/maybe/orElse`. When a new release renames or

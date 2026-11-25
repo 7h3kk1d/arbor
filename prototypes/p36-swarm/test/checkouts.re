@@ -237,6 +237,36 @@ let test_phase2_fixes = () => {
   );
 };
 
+/* p36, after phase 3: rename by occurrence, through the CST */
+let test_rename_occurrences = () => {
+  let rn = (s, f, t) => Option.value(Refactor.rename_in_text(s, ~from=f, ~to_=t), ~default="(none)");
+  check_str("type annotations, kept layout and comments",
+    "-- adds\n\\a: Point. \\b: Point. {x = a.x + b.x, y = a.y + b.y}",
+    rn("-- adds\n\\a: Vec. \\b: Vec. {x = a.x + b.x, y = a.y + b.y}", "Vec", "Point"));
+  check_str("a bound use is left alone", "\\x: Int. (\\g: Int. g) x", rn("\\x: Int. (\\g: Int. g) x", "g", "h"));
+  check_str("free uses rename, the shadowed one does not",
+    "inc 1 + (\\add: Int. add) 2",
+    rn("add 1 + (\\add: Int. add) 2", "add", "inc"));
+  check_str("capture is refused", "(none)", rn("\\inc: Int. add inc", "add", "inc"));
+  check_str("a type's own name follows, with its recursive uses",
+    "type Tree2 a = Leaf | Node (Tree2 a) a (Tree2 a)",
+    Option.value(Refactor.rename_declared("type Tree a = Leaf | Node (Tree a) a (Tree a)", ~from="Tree", ~to_="Tree2"), ~default="(none)"));
+  /* below the text nothing changes: the renamed declaration and its users
+     type to the same objects */
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let t = s => Working.Text(s);
+  let wt = Working.commit(st, {...w, draft: [
+    ("Vec", t("type alias Vec = {x: Int, y: Int}")),
+    ("add", t("\\a: Vec. \\b: Vec. {x = a.x + b.x, y = a.y + b.y}")),
+  ]}, "");
+  let (d', _) = Refactor.rename(~mode=Refactor.Rewrite, wt.draft, ["Vec"], "Point");
+  let wt' = Working.commit(st, {...wt, base: wt.head, draft: d'}, "rename");
+  let typed = (wt: Working.t, p) => Translate.term_at(st, Translate.at(st, Store.L_typed, wt.head), [p]);
+  check_bool("the user's typed object is unchanged", true, typed(wt, "add") == typed(wt', "add") && typed(wt, "add") != None);
+  check_bool("the declaration's too (its name is a binder)", true, typed(wt, "Vec") == typed(wt', "Point"));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -249,6 +279,7 @@ let suites = [
       Alcotest.test_case("aliases, negative literals, #show", `Quick, test_phase1_language),
       Alcotest.test_case("a conflict as a file with its sides; text resolves it", `Quick, test_conflict_files),
       Alcotest.test_case("a catch-all arm; a merge with a message", `Quick, test_phase2_fixes),
+      Alcotest.test_case("rename by occurrence; nothing below the text changes", `Quick, test_rename_occurrences),
     ],
   ),
 ];
