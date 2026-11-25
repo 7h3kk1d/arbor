@@ -493,3 +493,44 @@ let rec map_metas = (f: int => t, t: t): t => {
   | t => t
   };
 };
+
+/* replace variables and metavariables, knowing how many binders (Forall,
+   sig opaques) each occurrence is under */
+let rec map_vm = (fv: (int, int) => t, fm: (int, int) => t, depth: int, t: t): t => {
+  let go = map_vm(fv, fm, depth);
+  switch (t) {
+  | Var(i) => fv(depth, i)
+  | Meta(m) => fm(depth, m)
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(map_vm(fv, fm, depth + 1, b))
+  | Sig(cs) =>
+    let k = List.length(opaques(cs));
+    let inner = map_vm(fv, fm, depth + k);
+    Sig(
+      List.map(
+        ((l, c)) =>
+          (
+            l,
+            switch (c) {
+            | Opaque => Opaque
+            | Manifest(a) => Manifest(inner(a))
+            | Val(a) => Val(inner(a))
+            },
+          ),
+        cs,
+      ),
+    );
+  | Nat
+  | Bool
+  | Text
+  | Unknown
+  | Path(_)
+  | Bad(_) => t
+  };
+};
+
+let rec foralls = (k, t) => k <= 0 ? t : Forall(foralls(k - 1, t));

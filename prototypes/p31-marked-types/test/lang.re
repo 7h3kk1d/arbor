@@ -203,7 +203,21 @@ let test_inference = () => {
     "[true, false, false]",
   );
   well_typed("explicit type application still works", "(/\\a. \\x: a. x) @Nat 3", "Nat", "3");
-  well_typed("unconstrained stays ?", "\\x. 5", "? -> Nat", "<fn>");
+  /* generalization (let-polymorphism, and at a term's top) */
+  well_typed("unconstrained is generalized", "\\x. 5", "forall a. a -> Nat", "<fn>");
+  well_typed("compose", "\\f g x. f (g x)", "forall a. forall b. forall c. (a -> b) -> (c -> a) -> c -> b", "<fn>");
+  well_typed("let-polymorphism", "let id = \\x. x in {n = id 3, b = id true}", "{b: Bool, n: Nat}", "{b = true, n = 3}");
+  well_typed(
+    "a generalized let rec, used at two types",
+    "let rec len = \\xs. case xs of { [] -> 0 | x :: r -> 1 + len r } in len [true] + len [1, 2]",
+    "Nat",
+    "3",
+  );
+  well_typed("inside a written forall", "/\\a. \\y: a. let k = \\x. y in {p = k 1, q = k true}", "forall a. a -> {p: a, q: a}", "<fn>");
+  /* used in a way no constraint describes: stays ?, never a type variable */
+  well_typed("projected from: not generalized", "\\r. r.a + 1", "? -> Nat", "<fn>");
+  well_typed("cased on: not generalized", "\\o. case o of { `Some x -> x | `None u -> 0 }", "? -> Nat", "<fn>");
+  well_typed("a variable in scope is not generalized", "\\y. let k = \\x. y + x in k 1", "Nat -> Nat", "<fn>");
   /* conflicting uses: the parameter is marked, no use is blamed, and it
      stays gradual (the function still runs) */
   marked("conflicting uses mark the parameter", "\\x. if x then x + 1 else 0", "cannot infer this parameter's type: it is used as Bool and as Nat");
@@ -229,7 +243,17 @@ let test_equality = () => {
   well_typed("records and lists", "{a = [1, 2], b = true} == {b = true, a = [1, 2]}", "Bool", "true");
   well_typed("variants", "`Some 3 == `Some 4", "Bool", "false");
   /* sides that disagree: the inferred type argument is marked, neither side blamed */
-  marked("sides must agree", "1 == \"one\"", "cannot infer a type argument: it is used as Nat and as Text");
+  marked("sides must agree", "1 == \"one\"", "cannot infer the type (==) compares: it is used as Nat and as Text");
+  /* not polymorphically: a type variable or an abstract type might be a function */
+  marked("not at a type variable", "/\\a. \\(x: a) (y: a). x == y", "(==) on a type variable");
+  marked("not at an abstract type", "open struct { type t = Nat, z = 0 } :> sig { type t, z: t } as C in C.z == C.z", "(==) on abstract type");
+  well_typed("an unconstrained comparison is not generalized", "\\x y. x == y", "? -> ? -> Bool", "<fn>");
+  well_typed(
+    "a list function takes the comparison instead",
+    "let rec contains = \\eq x xs. case xs of { [] -> false | y :: r -> if eq x y then true else contains eq x r } in contains (\\a b. a == b) 2 [1, 2, 3]",
+    "Bool",
+    "true",
+  );
   marked("not functions", "(\\n: Nat. n) == (\\n: Nat. n)", "(==) compares values without functions");
 };
 
@@ -241,7 +265,7 @@ let test_health = () => {
       ("hole", Working.Text("\\x: Nat. if x < 1 then ? else x")),
       ("usesHole", Working.Text("hole 3")),
       ("usesUses", Working.Text("usesHole + 1")),
-      ("vague", Working.Text("\\x. 5")),
+      ("vague", Working.Text("\\r. r.a + 1")),
       ("usesGood", Working.Text("good * 2")),
     ]);
   let h = p => Health.of_wired(st, at(st, r, Store.L_wired, p));

@@ -174,3 +174,33 @@ inference then decided `s` was a Nat. One equality is simpler than one per type.
 
 **Open.** Abstract types are comparable, so a client can test two `Counter.t`s for equality and
 learn about the representation (ML restricts `=` to equality types for this reason).
+
+---
+
+### 2026-11-24 — `==` only where the type is known to have no functions (revises the entry above)
+
+**Decision.** `(==)` is marked when the type it compares is a type variable or an abstract type,
+as well as when it has a function in it: either might be a function underneath. A comparison
+whose type is still unknown is never generalized, so it stays gradual (`\x y. x == y` is
+`? -> ? -> Bool`, partial). Generic code takes the comparison as an argument
+(`contains : (a -> b -> Bool) -> a -> [b] -> Bool`).
+
+**Why.** User (2026-11-24): "don't let someone use it polymorphically since we don't know the
+types are not functions. List functions can require a predicate"; implicits only if this turns
+out to be a big issue. It also closes the abstract-type leak recorded above.
+
+---
+
+### 2026-11-24 — Generalization: let-polymorphism, and at a term's top
+
+**Decision.** At each `let`, unannotated `let rec`, and at the top of every term, metas still
+unsolved in the bound type are generalized when they were made there, at that depth, are in no
+variable in scope, and were never compared by `==` or used in a way no constraint describes
+(projected from, cased on, type-applied, opened). The term is wrapped in an inserted
+abstraction (`Linked.Gen(k, e)`, erased by `unmark`) and its type in k foralls; uses instantiate
+it as before. A generalized `let rec f = e in b` becomes `let f = Gen(let rec f = e in f) in b`
+(recursion inside e stays monomorphic, as in ML). An inserted type argument nothing constrains
+is not counted as a gap (parametricity).
+
+**Why.** Agreed with the user (2026-11-24): without it, ordinary helpers (`compose`, a list
+length used on `[]`) showed as partial. Still per term: no term's type depends on its uses.

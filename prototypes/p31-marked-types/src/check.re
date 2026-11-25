@@ -49,13 +49,20 @@ type opened = {
    records the constraints it meets; they are solved afterwards. */
 type origin =
   | OBinder(string) /* what to call it in a mark */
+  | OCompare /* the type (==) compares: never generalized */
   | OInternal(int); /* made while matching another meta: blame goes there */
 
 type inf = {
   mutable next: int,
   mutable depth: list((int, int)), /* meta -> type binders in scope when made */
   mutable origin: list((int, origin)),
-  mutable cons: list((Ty.t, Ty.t, int)) /* newest first; with the depth they met at */
+  mutable cons: list((Ty.t, Ty.t, int)), /* newest first; with the depth they met at */
+  /* generalizations: id -> the metas it binds, outermost first */
+  mutable gens: list((int, list(int))),
+  /* metas used in a way no constraint describes (projected from, cased on,
+     type-applied, opened): never generalized — a type variable could not
+     be used like that */
+  mutable stuck: list(int),
 };
 
 type ctx = {
@@ -79,10 +86,22 @@ let fresh = (ctx, o): Ty.t =>
     Ty.Meta(m);
   };
 
+let next_meta = ctx =>
+  switch (ctx.inf) {
+  | Some(s) => s.next
+  | None => 0
+  };
+
 let is_meta =
   fun
   | Ty.Meta(_) => true
   | _ => false;
+
+let stuck = (ctx, t) =>
+  switch (ctx.inf, t) {
+  | (Some(s), Ty.Meta(m)) => s.stuck = [m, ...s.stuck]
+  | _ => ()
+  };
 let od = ctx => List.length(ctx.opens);
 let push = (ctx, ty) => {...ctx, vars: [{ty, td: ctx.td, od: od(ctx)}, ...ctx.vars]};
 
@@ -329,460 +348,6 @@ let join_all = (ctx, ts): option(Ty.t) =>
     List.fold_left((acc, t) => Option.bind(acc, a => join(ctx, a, t)), Some(t), rest)
   };
 
-/* ---- marking helpers ------------------------------------------------------ */
-
-/* a function (or a polymorphic value) somewhere in a type: (==) cannot
-   compare it */
-let rec has_functions = (ctx, a) =>
-  switch (deep(ctx, a)) {
-  | Ty.Arrow(_)
-  | Ty.Forall(_) => true
-  | Ty.List(b) => has_functions(ctx, b)
-  | Ty.Record(fs)
-  | Ty.Variant(fs) => List.exists(((_, b)) => has_functions(ctx, b), fs)
-  | Ty.Sig(_) => true
-  | _ => false
-  };
-
-/* an annotation naming unknown types marks the node it sits on */
-let annotated = (types: list(Ty.t), (e, ty)) =>
-  switch (List.concat_map(Ty.bads, types)) {
-  | [] => (e, ty)
-  | bad => (Mark(MBadType(bad), e), ty)
-  };
-
-let dups = (labels: list(string)): option(string) => {
-  let rec go = seen =>
-    fun
-    | [] => None
-    | [l, ...rest] => List.mem(l, seen) ? Some(l) : go([l, ...seen], rest);
-  go([], labels);
-};
-
-/* ---- synthesis -------------------------------------------------------------- */
-
-let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
-  switch (t) {
-  | Bound(i) => (t, lookup(ctx, i))
-  | Free(x) => (Mark(MUnbound(x), t), Ty.Unknown)
-  | Ref(h) =>
-    switch (whnf(ctx, ctx.env.type_of(h))) {
-    | Ty.Sig(cs) => (t, strengthen(Ty.HRef(h), cs))
-    | ty => (t, ty)
-    }
-  | Nat(_) => (t, Ty.Nat)
-  | Bool(_) => (t, Ty.Bool)
-  | Text(_) => (t, Ty.Text)
-  /* p31: equality is structural, at any type without functions in it */
-  | Prim(Prim.Eq) => (t, Ty.Forall(Ty.Arrow(Ty.Var(0), Ty.Arrow(Ty.Var(0), Ty.Bool))))
-  | Prim(o) =>
-    let (a, b, r) = Prim.signature(o);
-    (t, Ty.Arrow(a, Ty.Arrow(b, r)));
-  | Hole(HConflict(sides)) =>
-    let typed = List.map(Option.map(syn(ctx)), sides);
-    let t' = Hole(HConflict(List.map(Option.map(fst), typed)));
-    let tys = List.filter_map(Option.map(snd), typed);
-    switch (join_all(ctx, tys)) {
-    | Some(ty) => (t', ty)
-    | None => (Mark(MSides(tys), t'), Ty.Unknown)
-    };
-  | Hole(_) => (t, Ty.Unknown)
-  | Lam(None, b) when ctx.inf != None =>
-    let m = fresh(ctx, OBinder("this parameter's type"));
-    let (b', rt) = syn(push(ctx, m), b);
-    (Lam(Some(m), b'), Ty.Arrow(m, rt));
-  | Lam(a, b) =>
-    let a' = Option.value(a, ~default=Ty.Unknown);
-    let (b', rt) = syn(push(ctx, a'), b);
-    annotated(Option.to_list(a), (Lam(a, b'), Ty.Arrow(a', rt)));
-  | App(f, x) =>
-    let (f', ft) = syn(ctx, f);
-    let (f', ft) = instantiate(ctx, f', ft);
-    let f' =
-      switch (f') {
-      | TApp(Prim(Prim.Eq), a) when has_functions(ctx, a) => Mark(MNotComparable(Ty.strip_inferred(a)), f')
-      | _ => f'
-      };
-    switch (ft) {
-    | Ty.Meta(m) =>
-      let a = fresh(ctx, OInternal(m));
-      let r = fresh(ctx, OInternal(m));
-      constrain(ctx, ft, Ty.Arrow(a, r));
-      (App(f', ana(ctx, x, a)), r);
-    | _ =>
-    switch (whnf(ctx, ft)) {
-    | Ty.Arrow(a, r) => (App(f', ana(ctx, x, a)), r)
-    | Ty.Unknown => (App(f', ana(ctx, x, Ty.Unknown)), Ty.Unknown)
-    | _ => (App(Mark(MNotFunction(ft), f'), ana(ctx, x, Ty.Unknown)), Ty.Unknown)
-    };
-    };
-  | TLam(b) =>
-    let (b', bt) = syn({...ctx, td: ctx.td + 1}, b);
-    (TLam(b'), Ty.Forall(bt));
-  | TApp(e, a) =>
-    let (e', et) = syn(ctx, e);
-    annotated(
-      [a],
-      switch (whnf(ctx, et)) {
-      | Ty.Forall(body) => (TApp(e', a), Ty.subst0(body, a))
-      | Ty.Unknown => (TApp(e', a), Ty.Unknown)
-      | _ => (TApp(Mark(MNotForall(et), e'), a), Ty.Unknown)
-      },
-    );
-  | Nil => (t, Ty.List(Ty.Unknown))
-  | Cons(x, xs) =>
-    let (x', xt) = syn(ctx, x);
-    let (xs', xst) = syn(ctx, xs);
-    switch (whnf(ctx, xst)) {
-    | Ty.List(et) =>
-      switch (join(ctx, et, xt)) {
-      | Some(j) => (Cons(x', xs'), Ty.List(j))
-      | None => (Cons(x', Mark(MInconsistent(Ty.List(xt), xst), xs')), Ty.List(xt))
-      }
-    | Ty.Unknown => (Cons(x', xs'), Ty.List(xt))
-    | _ => (Cons(x', Mark(MNotList(xst), xs')), Ty.List(xt))
-    };
-  | If(c, a, b) =>
-    let c' = ana(ctx, c, Ty.Bool);
-    let (a', at) = syn(ctx, a);
-    let (b', bt) = syn(ctx, b);
-    switch (join(ctx, at, bt)) {
-    | Some(j) => (If(c', a', b'), j)
-    | None => (Mark(MBranches([at, bt]), If(c', a', b')), Ty.Unknown)
-    };
-  | Let(e, b) =>
-    let (e', et) = syn(ctx, e);
-    let (b', bt) = syn(push(ctx, et), b);
-    (Let(e', b'), bt);
-  | LetRec(a, e, b) =>
-    let a = a == Ty.Unknown && ctx.inf != None ? fresh(ctx, OBinder("this recursive definition's type")) : a;
-    let ctx' = push(ctx, a);
-    let e' = ana(ctx', e, a);
-    let (b', bt) = syn(ctx', b);
-    annotated([a], (LetRec(a, e', b'), bt));
-  | Asc(e, a) => annotated([a], (Asc(ana(ctx, e, a), a), a))
-  | Record(fs) =>
-    let typed = List.map(((l, e)) => (l, syn(ctx, e)), fs);
-    let t' = Record(List.map(((l, (e, _))) => (l, e), typed));
-    let ty = Ty.Record(Ty.sort_fields(List.map(((l, (_, a))) => (l, a), typed)));
-    switch (dups(List.map(fst, fs))) {
-    | Some(l) => (Mark(MDuplicate(l), t'), ty)
-    | None => (t', ty)
-    };
-  | Proj(e, l) =>
-    let (e', et) = syn(ctx, e);
-    project(ctx, e', et, l);
-  | Inj(l, e) =>
-    let (e', et) = syn(ctx, e);
-    (Inj(l, e'), Ty.Variant([(l, et)]));
-  | Case(s, arms) => case(ctx, s, arms, None)
-  | ListCase(s, n, c) => list_case(ctx, s, n, c, None)
-  | Struct(ms) => struct_(ctx, ms, _ => None, t)
-  | Seal(e, s) =>
-    let (e', et) =
-      switch (e, whnf(ctx, s)) {
-      | (Struct(ms), Ty.Sig(ec)) =>
-        /* check each value member against what the sig says, reading the
-           sig's abstract types as the struct's own definitions of them */
-        let by =
-          List.map(
-            o =>
-              switch (List.find_opt(m => switch (m) { | Linked.MType(x, _) => x == o | _ => false }, ms)) {
-              | Some(MType(_, a)) => a
-              | _ => Ty.Unknown
-              },
-            Ty.opaques(ec),
-          );
-        let want = x =>
-          switch (List.assoc_opt(x, ec)) {
-          | Some(Ty.Val(a)) => Some(Ty.subst_ranks(a, by))
-          | _ => None
-          };
-        struct_(ctx, ms, want, e);
-      | _ => syn(ctx, e)
-      };
-    seal(ctx, e', et, s);
-  | Open(e, b) => open_(ctx, e, b, None)
-  /* inference's own mark survives the re-check after filling */
-  | Mark(MUnfillable(_) as m, e) =>
-    let (e', ty) = syn(ctx, e);
-    (Mark(m, e'), ty);
-  | Mark(_, e) => syn(ctx, e)
-  }
-
-/* inference: a polymorphic value used as a function or against a
-   non-polymorphic type is applied to metas for its type arguments */
-and instantiate = (ctx, e', et) =>
-  switch (ctx.inf, is_meta(et) ? Ty.Unknown : whnf(ctx, et)) {
-  | (Some(_), Ty.Forall(body)) =>
-    let m = fresh(ctx, OBinder("a type argument"));
-    instantiate(ctx, TApp(e', m), Ty.subst0(body, m));
-  | _ => (e', et)
-  }
-
-and struct_ = (ctx, ms, want, t) => {
-    let (_, ms', comps) =
-      List.fold_left(
-        ((ctx, ms, comps), m) =>
-          switch (m) {
-          | MType(x, a) => (ctx, [MType(x, a), ...ms], [(x, Ty.Manifest(a)), ...comps])
-          | MVal(x, e) =>
-            let (e', et) =
-              switch (want(x)) {
-              | Some(w) => (ana(ctx, e, w), w)
-              | None => syn(ctx, e)
-              };
-            (push(ctx, et), [MVal(x, e'), ...ms], [(x, Ty.Val(et)), ...comps]);
-          },
-        (ctx, [], []),
-        ms,
-      );
-    let t' = Struct(List.rev(ms'));
-    let labels = List.rev_map(fst, comps);
-    let res = annotated(Linked.types_here(t), (t', Ty.Sig(Ty.sort_fields(comps))));
-    switch (dups(labels)) {
-    | Some(l) => (Mark(MDuplicate(l), fst(res)), snd(res))
-    | None => res
-    };
-}
-
-and seal = (ctx, e', et, s) =>
-    annotated(
-      [s],
-      switch (whnf(ctx, s), whnf(ctx, et)) {
-      | (Ty.Sig(ec), Ty.Sig(gc)) =>
-        switch (sig_match(ctx, gc, ec)) {
-        | None => (Seal(e', s), s)
-        | Some(why) => (Mark(MSeal(why), Seal(e', s)), s)
-        }
-      | (Ty.Sig(_), Ty.Unknown) => (Seal(e', s), s)
-      | (Ty.Sig(_), _) => (Seal(Mark(MNotSig(et), e'), s), s)
-      | _ => (Mark(MNotSig(s), Seal(e', s)), Ty.Unknown)
-      },
-    )
-
-/* `e.l`: a record's field, or a module's value component */
-and project = (ctx, e', et, l) =>
-  switch (whnf(ctx, et)) {
-  | Ty.Record(fs) =>
-    switch (List.assoc_opt(l, fs)) {
-    | Some(a) => (Proj(e', l), a)
-    | None => (Mark(MNoField(l), Proj(e', l)), Ty.Unknown)
-    }
-  | Ty.Sig(cs) =>
-    let k = List.length(Ty.opaques(cs));
-    switch (List.assoc_opt(l, cs)) {
-    | Some(Ty.Val(a)) when !Ty.mentions_vars_below(k, a) =>
-      (Proj(e', l), Ty.subst_ranks(a, List.init(k, _ => Ty.Unknown)))
-    | Some(Ty.Val(a)) =>
-      /* its type mentions an abstract type of a module with no name */
-      let os = Ty.opaques(cs);
-      let k = List.length(os);
-      let used =
-        List.filteri(
-          (i, _) => Ty.bads(Ty.subst_ranks(a, List.init(k, j => j == i ? Ty.Bad("") : Ty.Unknown))) != [],
-          os,
-        );
-      (Mark(MAnonAbstract(l, used == [] ? os : used), Proj(e', l)), Ty.Unknown);
-    | _ => (Mark(MNoField(l), Proj(e', l)), Ty.Unknown)
-    };
-  | Ty.Unknown => (Proj(e', l), Ty.Unknown)
-  | _ => (Proj(Mark(MNotRecord(et), e'), l), Ty.Unknown)
-  }
-
-/* `case s of { `l x -> b | … }`, synthesizing (want = None) or checking */
-and case = (ctx, s, arms, want) => {
-  let (s', st) = syn(ctx, s);
-  let (s', tags) =
-    switch (whnf(ctx, st)) {
-    | Ty.Variant(tags) => (s', Some(tags))
-    | Ty.Unknown => (s', None)
-    | _ => (Mark(MNotVariant(st), s'), None)
-    };
-  let arm = ((l, b)) => {
-    let (payload, known) =
-      switch (tags) {
-      | Some(tags) =>
-        switch (List.assoc_opt(l, tags)) {
-        | Some(a) => (a, true)
-        | None => (Ty.Unknown, false)
-        }
-      | None => (Ty.Unknown, true)
-      };
-    let ctx' = push(ctx, payload);
-    let (b', bt) =
-      switch (want) {
-      | Some(w) => (ana(ctx', b, w), w)
-      | None => syn(ctx', b)
-      };
-    ((l, known ? b' : Mark(MNoTag(l), b')), bt);
-  };
-  let typed = List.map(arm, arms);
-  let t' = Case(s', List.map(fst, typed));
-  let tys = List.map(snd, typed);
-  let (t', ty) =
-    switch (want, join_all(ctx, tys)) {
-    | (Some(w), _) => (t', w)
-    | (None, Some(j)) => (t', j)
-    | (None, None) => (Mark(MBranches(tys), t'), Ty.Unknown)
-    };
-  switch (tags) {
-  | Some(tags) =>
-    switch (List.filter(((l, _)) => !List.mem_assoc(l, arms), tags)) {
-    | [] => (t', ty)
-    | missing => (Mark(MMissing(List.map(fst, missing)), t'), ty)
-    }
-  | None => (t', ty)
-  };
-}
-
-and list_case = (ctx, s, n, c, want) => {
-  let (s', st) = syn(ctx, s);
-  let (s', elt) =
-    switch (st) {
-    | Ty.Meta(m) =>
-      let e = fresh(ctx, OInternal(m));
-      constrain(ctx, st, Ty.List(e));
-      (s', e);
-    | _ =>
-    switch (whnf(ctx, st)) {
-    | Ty.List(a) => (s', a)
-    | Ty.Unknown => (s', Ty.Unknown)
-    | _ => (Mark(MNotList(st), s'), Ty.Unknown)
-    };
-    };
-  let ctx' = push(push(ctx, elt), Ty.List(elt));
-  switch (want) {
-  | Some(w) => (ListCase(s', ana(ctx, n, w), ana(ctx', c, w)), w)
-  | None =>
-    let (n', nt) = syn(ctx, n);
-    let (c', ct) = syn(ctx', c);
-    switch (join(ctx, nt, ct)) {
-    | Some(j) => (ListCase(s', n', c'), j)
-    | None => (Mark(MBranches([nt, ct]), ListCase(s', n', c')), Ty.Unknown)
-    };
-  };
-}
-
-/* `open e as M in b`: M's opaque types are the paths %open0.t inside b */
-and open_ = (ctx, e, b, want) => {
-  let (e', et) = syn(ctx, e);
-  let (e', comps) =
-    switch (whnf(ctx, et)) {
-    | Ty.Sig(cs) => (e', cs)
-    | Ty.Unknown => (e', [])
-    | _ => (Mark(MNotSig(et), e'), [])
-    };
-  let inner = {
-    ...ctx,
-    opens: [{comps, otd: ctx.td, ood: od(ctx)}, ...ctx.opens],
-  };
-  let m_ty =
-    switch (whnf(ctx, et)) {
-    | Ty.Unknown => Ty.Unknown
-    | _ => strengthen(Ty.HOpen(0), List.map(((l, c)) => (l, shift_open_comp(c)), comps))
-    };
-  let inner = push(inner, m_ty);
-  switch (want) {
-  | Some(w) => (Open(e', ana(inner, b, Ty.shift_opens(1, w))), w)
-  | None =>
-    let (b', bt) = syn(inner, b);
-    let bt = deep(inner, bt);
-    if (Ty.mentions_head(Ty.HOpen(0), bt)) {
-      let escaping =
-        List.filter_map(
-          fun
-          | Ty.Path(Ty.HOpen(0), l) => Some(l)
-          | _ => None,
-          Ty.fold((acc, t) => [t, ...acc], [], bt),
-        );
-      (Mark(MEscapes(String.concat(", ", List.sort_uniq(compare, escaping))), Open(e', b')), Ty.Unknown);
-    } else {
-      (Open(e', b'), Ty.shift_opens(-1, bt));
-    };
-  };
-}
-and shift_open_comp = c =>
-  switch (c) {
-  | Ty.Opaque => Ty.Opaque
-  | Ty.Manifest(a) => Ty.Manifest(Ty.shift_opens(1, a))
-  | Ty.Val(a) => Ty.Val(Ty.shift_opens(1, a))
-  }
-
-/* ---- analysis -------------------------------------------------------------- */
-
-and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
-  switch (t, is_meta(want) ? want : whnf(ctx, want)) {
-  | (Lam(None, b), Ty.Meta(m)) =>
-    let a = fresh(ctx, OInternal(m));
-    let r = fresh(ctx, OInternal(m));
-    constrain(ctx, want, Ty.Arrow(a, r));
-    Lam(Some(a), ana(push(ctx, a), b, r));
-  | (Lam(None, b), Ty.Unknown) when ctx.inf != None =>
-    let m = fresh(ctx, OBinder("this parameter's type"));
-    Lam(Some(m), ana(push(ctx, m), b, Ty.Unknown));
-  | (LetRec(Ty.Unknown, e, b), _) when ctx.inf != None =>
-    let a = fresh(ctx, OBinder("this recursive definition's type"));
-    let ctx' = push(ctx, a);
-    LetRec(a, ana(ctx', e, a), ana(ctx', b, want));
-  | (Mark(MUnfillable(_) as m, e), _) => Mark(m, ana(ctx, e, want))
-  /* the parameter's type comes from the expected type: recorded as
-     inferred (erasure drops it), so the typed term says what it is */
-  | (Lam(None, b), Ty.Arrow(a, r)) => Lam(Some(Ty.Inferred(a)), ana(push(ctx, a), b, r))
-  | (Lam(None, b), Ty.Unknown) => Lam(None, ana(push(ctx, Ty.Unknown), b, Ty.Unknown))
-  | (Lam(Some(a'), b), Ty.Arrow(a, r)) =>
-    let b' = ana(push(ctx, a'), b, r);
-    let t' = fst(annotated([a'], (Lam(Some(a'), b'), ())));
-    sub(ctx, a, a') ? t' : Mark(MInconsistent(want, Ty.Arrow(a', Ty.Unknown)), t');
-  | (TLam(b), Ty.Forall(body)) => TLam(ana({...ctx, td: ctx.td + 1}, b, body))
-  | (TLam(b), Ty.Unknown) => TLam(ana({...ctx, td: ctx.td + 1}, b, Ty.Unknown))
-  | (Let(e, b), _) =>
-    let (e', et) = syn(ctx, e);
-    Let(e', ana(push(ctx, et), b, want));
-  | (LetRec(a, e, b), _) =>
-    let ctx' = push(ctx, a);
-    fst(annotated([a], (LetRec(a, ana(ctx', e, a), ana(ctx', b, want)), ())));
-  | (If(c, a, b), _) => If(ana(ctx, c, Ty.Bool), ana(ctx, a, want), ana(ctx, b, want))
-  | (Nil, Ty.List(_) | Ty.Unknown) => t
-  | (Cons(x, xs), Ty.List(a)) => Cons(ana(ctx, x, a), ana(ctx, xs, want))
-  | (Inj(l, x), Ty.Variant(tags)) =>
-    switch (List.assoc_opt(l, tags)) {
-    | Some(a) => Inj(l, ana(ctx, x, a))
-    | None => Mark(MNoTag(l), Inj(l, fst(syn(ctx, x))))
-    }
-  | (Inj(l, x), Ty.Unknown) => Inj(l, ana(ctx, x, Ty.Unknown))
-  | (Record(fs), Ty.Record(ts)) =>
-    let fs' =
-      List.map(
-        ((l, e)) =>
-          switch (List.assoc_opt(l, ts)) {
-          | Some(a) => (l, ana(ctx, e, a))
-          | None => (l, fst(syn(ctx, e)))
-          },
-        fs,
-      );
-    switch (List.find_opt(((l, _)) => !List.mem_assoc(l, fs), ts), dups(List.map(fst, fs))) {
-    | (_, Some(l)) => Mark(MDuplicate(l), Record(fs'))
-    | (Some((l, _)), None) => Mark(MNoField(l), Record(fs'))
-    | (None, None) => Record(fs')
-    };
-  | (Case(s, arms), _) => fst(case(ctx, s, arms, Some(want)))
-  | (ListCase(s, n, c), _) => fst(list_case(ctx, s, n, c, Some(want)))
-  | (Open(e, b), _) => fst(open_(ctx, e, b, Some(want)))
-  | (Hole(_), _) => fst(syn(ctx, t))
-  | (_, w) =>
-    let (t', got) = syn(ctx, t);
-    let (t', got) =
-      switch (w) {
-      | Ty.Forall(_)
-      | Ty.Unknown => (t', got)
-      | _ => instantiate(ctx, t', got)
-      };
-    sub(ctx, got, want) ? t' : Mark(MInconsistent(want, got), t');
-  };
-
-/* ---- inference: solve, fill, check again -------------------------------- */
-
 /* Standard first-order unification over the recorded constraints, carrying
    on past failures. A meta's solution is kept at the depth (type binders in
    scope) it was made at. A meta asked to be two inconsistent things is
@@ -868,11 +433,568 @@ let solve = (s: inf) => {
   (sol, bad, dep, resolve);
 };
 
+
+/* metas that must not be generalized: the type (==) compares, and every
+   meta now equal to it */
+let compared = (s: inf, resolve) =>
+  List.concat_map(
+    ((m, o)) => o == OCompare ? Ty.metas(resolve(Ty.Meta(m), 0)) @ [m] : [],
+    s.origin,
+  )
+  @ List.concat_map(m => Ty.metas(resolve(Ty.Meta(m), 0)) @ [m], s.stuck);
+
+/* ---- marking helpers ------------------------------------------------------ */
+
+/* a function (or a polymorphic value) somewhere in a type: (==) cannot
+   compare it */
+let rec has_functions = (ctx, a) =>
+  switch (deep(ctx, a)) {
+  | Ty.Arrow(_)
+  | Ty.Forall(_) => true
+  | Ty.List(b) => has_functions(ctx, b)
+  | Ty.Record(fs)
+  | Ty.Variant(fs) => List.exists(((_, b)) => has_functions(ctx, b), fs)
+  | Ty.Sig(_) => true
+  /* unknown to be function-free: a type variable, an abstract type */
+  | Ty.Var(_)
+  | Ty.Path(_) => true
+  | _ => false
+  };
+
+/* an annotation naming unknown types marks the node it sits on */
+let annotated = (types: list(Ty.t), (e, ty)) =>
+  switch (List.concat_map(Ty.bads, types)) {
+  | [] => (e, ty)
+  | bad => (Mark(MBadType(bad), e), ty)
+  };
+
+let dups = (labels: list(string)): option(string) => {
+  let rec go = seen =>
+    fun
+    | [] => None
+    | [l, ...rest] => List.mem(l, seen) ? Some(l) : go([l, ...seen], rest);
+  go([], labels);
+};
+
+/* ---- synthesis -------------------------------------------------------------- */
+
+let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
+  switch (t) {
+  | Bound(i) => (t, lookup(ctx, i))
+  | Free(x) => (Mark(MUnbound(x), t), Ty.Unknown)
+  | Ref(h) =>
+    switch (whnf(ctx, ctx.env.type_of(h))) {
+    | Ty.Sig(cs) => (t, strengthen(Ty.HRef(h), cs))
+    | ty => (t, ty)
+    }
+  | Nat(_) => (t, Ty.Nat)
+  | Bool(_) => (t, Ty.Bool)
+  | Text(_) => (t, Ty.Text)
+  /* p31: equality is structural, at any type without functions in it */
+  | Prim(Prim.Eq) => (t, Ty.Forall(Ty.Arrow(Ty.Var(0), Ty.Arrow(Ty.Var(0), Ty.Bool))))
+  | Prim(o) =>
+    let (a, b, r) = Prim.signature(o);
+    (t, Ty.Arrow(a, Ty.Arrow(b, r)));
+  | Hole(HConflict(sides)) =>
+    let typed = List.map(Option.map(syn(ctx)), sides);
+    let t' = Hole(HConflict(List.map(Option.map(fst), typed)));
+    let tys = List.filter_map(Option.map(snd), typed);
+    switch (join_all(ctx, tys)) {
+    | Some(ty) => (t', ty)
+    | None => (Mark(MSides(tys), t'), Ty.Unknown)
+    };
+  | Hole(_) => (t, Ty.Unknown)
+  | Lam(None, b) when ctx.inf != None =>
+    let m = fresh(ctx, OBinder("this parameter's type"));
+    let (b', rt) = syn(push(ctx, m), b);
+    (Lam(Some(m), b'), Ty.Arrow(m, rt));
+  | Lam(a, b) =>
+    let a' = Option.value(a, ~default=Ty.Unknown);
+    let (b', rt) = syn(push(ctx, a'), b);
+    annotated(Option.to_list(a), (Lam(a, b'), Ty.Arrow(a', rt)));
+  | App(f, x) =>
+    let (f', ft) = syn(ctx, f);
+    let (f', ft) = instantiate(ctx, f', ft);
+    let f' =
+      switch (f') {
+      | TApp(Prim(Prim.Eq), a) when has_functions(ctx, a) => Mark(MNotComparable(Ty.strip_inferred(a)), f')
+      | _ => f'
+      };
+    switch (ft) {
+    | Ty.Meta(m) =>
+      let a = fresh(ctx, OInternal(m));
+      let r = fresh(ctx, OInternal(m));
+      constrain(ctx, ft, Ty.Arrow(a, r));
+      (App(f', ana(ctx, x, a)), r);
+    | _ =>
+    switch (whnf(ctx, ft)) {
+    | Ty.Arrow(a, r) => (App(f', ana(ctx, x, a)), r)
+    | Ty.Unknown => (App(f', ana(ctx, x, Ty.Unknown)), Ty.Unknown)
+    | _ => (App(Mark(MNotFunction(ft), f'), ana(ctx, x, Ty.Unknown)), Ty.Unknown)
+    };
+    };
+  | TLam(b) =>
+    let (b', bt) = syn({...ctx, td: ctx.td + 1}, b);
+    (TLam(b'), Ty.Forall(bt));
+  | TApp(e, a) =>
+    let (e', et) = syn(ctx, e);
+    stuck(ctx, et);
+    annotated(
+      [a],
+      switch (whnf(ctx, et)) {
+      | Ty.Forall(body) => (TApp(e', a), Ty.subst0(body, a))
+      | Ty.Unknown => (TApp(e', a), Ty.Unknown)
+      | _ => (TApp(Mark(MNotForall(et), e'), a), Ty.Unknown)
+      },
+    );
+  | Nil => (t, Ty.List(Ty.Unknown))
+  | Cons(x, xs) =>
+    let (x', xt) = syn(ctx, x);
+    let (xs', xst) = syn(ctx, xs);
+    switch (whnf(ctx, xst)) {
+    | Ty.List(et) =>
+      switch (join(ctx, et, xt)) {
+      | Some(j) => (Cons(x', xs'), Ty.List(j))
+      | None => (Cons(x', Mark(MInconsistent(Ty.List(xt), xst), xs')), Ty.List(xt))
+      }
+    | Ty.Unknown => (Cons(x', xs'), Ty.List(xt))
+    | _ => (Cons(x', Mark(MNotList(xst), xs')), Ty.List(xt))
+    };
+  | If(c, a, b) =>
+    let c' = ana(ctx, c, Ty.Bool);
+    let (a', at) = syn(ctx, a);
+    let (b', bt) = syn(ctx, b);
+    switch (join(ctx, at, bt)) {
+    | Some(j) => (If(c', a', b'), j)
+    | None => (Mark(MBranches([at, bt]), If(c', a', b')), Ty.Unknown)
+    };
+  | Gen(k, b) =>
+    let (b', bt) = syn({...ctx, td: ctx.td + k}, b);
+    (Gen(k, b'), Ty.foralls(k, bt));
+  | Let(e, b) =>
+    let start = next_meta(ctx);
+    let (e', et) = syn(ctx, e);
+    let (e', et) = generalize(ctx, start, e', et);
+    let (b', bt) = syn(push(ctx, et), b);
+    (Let(e', b'), bt);
+  | LetRec(Ty.Unknown, e, b) when ctx.inf != None =>
+    let (t', bt, _) = let_rec(ctx, e, b, None);
+    (t', bt);
+  | LetRec(a, e, b) =>
+    let a = a == Ty.Unknown && ctx.inf != None ? fresh(ctx, OBinder("this recursive definition's type")) : a;
+    let ctx' = push(ctx, a);
+    let e' = ana(ctx', e, a);
+    let (b', bt) = syn(ctx', b);
+    annotated([a], (LetRec(a, e', b'), bt));
+  | Asc(e, a) => annotated([a], (Asc(ana(ctx, e, a), a), a))
+  | Record(fs) =>
+    let typed = List.map(((l, e)) => (l, syn(ctx, e)), fs);
+    let t' = Record(List.map(((l, (e, _))) => (l, e), typed));
+    let ty = Ty.Record(Ty.sort_fields(List.map(((l, (_, a))) => (l, a), typed)));
+    switch (dups(List.map(fst, fs))) {
+    | Some(l) => (Mark(MDuplicate(l), t'), ty)
+    | None => (t', ty)
+    };
+  | Proj(e, l) =>
+    let (e', et) = syn(ctx, e);
+    project(ctx, e', et, l);
+  | Inj(l, e) =>
+    let (e', et) = syn(ctx, e);
+    (Inj(l, e'), Ty.Variant([(l, et)]));
+  | Case(s, arms) => case(ctx, s, arms, None)
+  | ListCase(s, n, c) => list_case(ctx, s, n, c, None)
+  | Struct(ms) => struct_(ctx, ms, _ => None, t)
+  | Seal(e, s) =>
+    let (e', et) =
+      switch (e, whnf(ctx, s)) {
+      | (Struct(ms), Ty.Sig(ec)) =>
+        /* check each value member against what the sig says, reading the
+           sig's abstract types as the struct's own definitions of them */
+        let by =
+          List.map(
+            o =>
+              switch (List.find_opt(m => switch (m) { | Linked.MType(x, _) => x == o | _ => false }, ms)) {
+              | Some(MType(_, a)) => a
+              | _ => Ty.Unknown
+              },
+            Ty.opaques(ec),
+          );
+        let want = x =>
+          switch (List.assoc_opt(x, ec)) {
+          | Some(Ty.Val(a)) => Some(Ty.subst_ranks(a, by))
+          | _ => None
+          };
+        struct_(ctx, ms, want, e);
+      | _ => syn(ctx, e)
+      };
+    seal(ctx, e', et, s);
+  | Open(e, b) => open_(ctx, e, b, None)
+  /* inference's own mark survives the re-check after filling */
+  | Mark(MUnfillable(_) as m, e) =>
+    let (e', ty) = syn(ctx, e);
+    (Mark(m, e'), ty);
+  | Mark(_, e) => syn(ctx, e)
+  }
+
+/* `let rec f = e in b` with no annotation: f is a meta inside e; if what
+   is left of it after e can be generalized, the result is
+   `let f = /\'..(let rec f = e in f) in b`, so b may use f at many types */
+and let_rec = (ctx, e, b, want) => {
+  let start = next_meta(ctx);
+  let a = fresh(ctx, OBinder("this recursive definition's type"));
+  let ctx' = push(ctx, a);
+  let e' = ana(ctx', e, a);
+  switch (generalize(ctx, start, LetRec(a, e', Bound(0)), a)) {
+  | (Gen(_) as g, pt) =>
+    let ctx'' = push(ctx, pt);
+    switch (want) {
+    | Some(w) => (Let(g, ana(ctx'', b, w)), w, ())
+    | None =>
+      let (b', bt) = syn(ctx'', b);
+      (Let(g, b'), bt, ());
+    };
+  | _ =>
+    switch (want) {
+    | Some(w) => (LetRec(a, e', ana(ctx', b, w)), w, ())
+    | None =>
+      let (b', bt) = syn(ctx', b);
+      (LetRec(a, e', b'), bt, ());
+    }
+  };
+}
+
+/* Let-polymorphism (ML's, with no value restriction: terms are pure). The
+   metas left unsolved in a let-bound type, made while checking it, at this
+   depth, and not in any variable in scope (or compared by ==), become type
+   variables: the term is wrapped in an inserted abstraction (`Gen`), and
+   its type in as many foralls. Its uses then instantiate it afresh. */
+and generalize = (ctx, start, e', et) =>
+  switch (ctx.inf) {
+  | None => (e', et)
+  | Some(s) =>
+    let (_, bad, dep, resolve) = solve(s);
+    let et' = resolve(deep(ctx, ~metas=true, et), ctx.td);
+    let in_scope = List.concat_map(v => Ty.metas(resolve(v.ty, ctx.td)), ctx.vars);
+    let no = compared(s, resolve);
+    let g =
+      List.filter(
+        m => m >= start && !Hashtbl.mem(bad, m) && !List.mem(m, in_scope) && !List.mem(m, no) && dep(m) == ctx.td,
+        Ty.metas(et'),
+      );
+    switch (g) {
+    | [] => (e', et)
+    | _ =>
+      let id = List.length(s.gens);
+      s.gens = [(id, g), ...s.gens];
+      let k = List.length(g);
+      let rec index = (i, l) =>
+        switch (l) {
+        | [] => None
+        | [x, ...r] => x == i ? Some(0) : Option.map(n => n + 1, index(i, r))
+        };
+      let body =
+        Ty.map_vm(
+          (_, i) => Ty.Var(i),
+          (depth, m) =>
+            switch (index(m, g)) {
+            | Some(i) => Ty.Var(depth + k - 1 - i)
+            | None => Ty.Meta(m)
+            },
+          0,
+          Ty.shift(k, et'),
+        );
+      (Gen(id, e'), Ty.foralls(k, body));
+    };
+  }
+
+/* inference: a polymorphic value used as a function or against a
+   non-polymorphic type is applied to metas for its type arguments */
+and instantiate = (ctx, e', et) =>
+  switch (ctx.inf, is_meta(et) ? Ty.Unknown : whnf(ctx, et)) {
+  | (Some(_), Ty.Forall(body)) =>
+    let m = fresh(ctx, e' == Prim(Prim.Eq) ? OCompare : OBinder("a type argument"));
+    instantiate(ctx, TApp(e', m), Ty.subst0(body, m));
+  | _ => (e', et)
+  }
+
+and struct_ = (ctx, ms, want, t) => {
+    let (_, ms', comps) =
+      List.fold_left(
+        ((ctx, ms, comps), m) =>
+          switch (m) {
+          | MType(x, a) => (ctx, [MType(x, a), ...ms], [(x, Ty.Manifest(a)), ...comps])
+          | MVal(x, e) =>
+            let (e', et) =
+              switch (want(x)) {
+              | Some(w) => (ana(ctx, e, w), w)
+              | None => syn(ctx, e)
+              };
+            (push(ctx, et), [MVal(x, e'), ...ms], [(x, Ty.Val(et)), ...comps]);
+          },
+        (ctx, [], []),
+        ms,
+      );
+    let t' = Struct(List.rev(ms'));
+    let labels = List.rev_map(fst, comps);
+    let res = annotated(Linked.types_here(t), (t', Ty.Sig(Ty.sort_fields(comps))));
+    switch (dups(labels)) {
+    | Some(l) => (Mark(MDuplicate(l), fst(res)), snd(res))
+    | None => res
+    };
+}
+
+and seal = (ctx, e', et, s) =>
+    annotated(
+      [s],
+      switch (whnf(ctx, s), whnf(ctx, et)) {
+      | (Ty.Sig(ec), Ty.Sig(gc)) =>
+        switch (sig_match(ctx, gc, ec)) {
+        | None => (Seal(e', s), s)
+        | Some(why) => (Mark(MSeal(why), Seal(e', s)), s)
+        }
+      | (Ty.Sig(_), Ty.Unknown) => (Seal(e', s), s)
+      | (Ty.Sig(_), _) => (Seal(Mark(MNotSig(et), e'), s), s)
+      | _ => (Mark(MNotSig(s), Seal(e', s)), Ty.Unknown)
+      },
+    )
+
+/* `e.l`: a record's field, or a module's value component */
+and project = (ctx, e', et, l) => {
+  stuck(ctx, et);
+  switch (whnf(ctx, et)) {
+  | Ty.Record(fs) =>
+    switch (List.assoc_opt(l, fs)) {
+    | Some(a) => (Proj(e', l), a)
+    | None => (Mark(MNoField(l), Proj(e', l)), Ty.Unknown)
+    }
+  | Ty.Sig(cs) =>
+    let k = List.length(Ty.opaques(cs));
+    switch (List.assoc_opt(l, cs)) {
+    | Some(Ty.Val(a)) when !Ty.mentions_vars_below(k, a) =>
+      (Proj(e', l), Ty.subst_ranks(a, List.init(k, _ => Ty.Unknown)))
+    | Some(Ty.Val(a)) =>
+      /* its type mentions an abstract type of a module with no name */
+      let os = Ty.opaques(cs);
+      let k = List.length(os);
+      let used =
+        List.filteri(
+          (i, _) => Ty.bads(Ty.subst_ranks(a, List.init(k, j => j == i ? Ty.Bad("") : Ty.Unknown))) != [],
+          os,
+        );
+      (Mark(MAnonAbstract(l, used == [] ? os : used), Proj(e', l)), Ty.Unknown);
+    | _ => (Mark(MNoField(l), Proj(e', l)), Ty.Unknown)
+    };
+  | Ty.Unknown => (Proj(e', l), Ty.Unknown)
+  | _ => (Proj(Mark(MNotRecord(et), e'), l), Ty.Unknown)
+  };
+}
+
+/* `case s of { `l x -> b | … }`, synthesizing (want = None) or checking */
+and case = (ctx, s, arms, want) => {
+  let (s', st) = syn(ctx, s);
+  stuck(ctx, st);
+  let (s', tags) =
+    switch (whnf(ctx, st)) {
+    | Ty.Variant(tags) => (s', Some(tags))
+    | Ty.Unknown => (s', None)
+    | _ => (Mark(MNotVariant(st), s'), None)
+    };
+  let arm = ((l, b)) => {
+    let (payload, known) =
+      switch (tags) {
+      | Some(tags) =>
+        switch (List.assoc_opt(l, tags)) {
+        | Some(a) => (a, true)
+        | None => (Ty.Unknown, false)
+        }
+      | None => (Ty.Unknown, true)
+      };
+    let ctx' = push(ctx, payload);
+    let (b', bt) =
+      switch (want) {
+      | Some(w) => (ana(ctx', b, w), w)
+      | None => syn(ctx', b)
+      };
+    ((l, known ? b' : Mark(MNoTag(l), b')), bt);
+  };
+  let typed = List.map(arm, arms);
+  let t' = Case(s', List.map(fst, typed));
+  let tys = List.map(snd, typed);
+  let (t', ty) =
+    switch (want, join_all(ctx, tys)) {
+    | (Some(w), _) => (t', w)
+    | (None, Some(j)) => (t', j)
+    | (None, None) => (Mark(MBranches(tys), t'), Ty.Unknown)
+    };
+  switch (tags) {
+  | Some(tags) =>
+    switch (List.filter(((l, _)) => !List.mem_assoc(l, arms), tags)) {
+    | [] => (t', ty)
+    | missing => (Mark(MMissing(List.map(fst, missing)), t'), ty)
+    }
+  | None => (t', ty)
+  };
+}
+
+and list_case = (ctx, s, n, c, want) => {
+  let (s', st) = syn(ctx, s);
+  let (s', elt) =
+    switch (st) {
+    | Ty.Meta(m) =>
+      let e = fresh(ctx, OInternal(m));
+      constrain(ctx, st, Ty.List(e));
+      (s', e);
+    | _ =>
+    switch (whnf(ctx, st)) {
+    | Ty.List(a) => (s', a)
+    | Ty.Unknown => (s', Ty.Unknown)
+    | _ => (Mark(MNotList(st), s'), Ty.Unknown)
+    };
+    };
+  let ctx' = push(push(ctx, elt), Ty.List(elt));
+  switch (want) {
+  | Some(w) => (ListCase(s', ana(ctx, n, w), ana(ctx', c, w)), w)
+  | None =>
+    let (n', nt) = syn(ctx, n);
+    let (c', ct) = syn(ctx', c);
+    switch (join(ctx, nt, ct)) {
+    | Some(j) => (ListCase(s', n', c'), j)
+    | None => (Mark(MBranches([nt, ct]), ListCase(s', n', c')), Ty.Unknown)
+    };
+  };
+}
+
+/* `open e as M in b`: M's opaque types are the paths %open0.t inside b */
+and open_ = (ctx, e, b, want) => {
+  let (e', et) = syn(ctx, e);
+  stuck(ctx, et);
+  let (e', comps) =
+    switch (whnf(ctx, et)) {
+    | Ty.Sig(cs) => (e', cs)
+    | Ty.Unknown => (e', [])
+    | _ => (Mark(MNotSig(et), e'), [])
+    };
+  let inner = {
+    ...ctx,
+    opens: [{comps, otd: ctx.td, ood: od(ctx)}, ...ctx.opens],
+  };
+  let m_ty =
+    switch (whnf(ctx, et)) {
+    | Ty.Unknown => Ty.Unknown
+    | _ => strengthen(Ty.HOpen(0), List.map(((l, c)) => (l, shift_open_comp(c)), comps))
+    };
+  let inner = push(inner, m_ty);
+  switch (want) {
+  | Some(w) => (Open(e', ana(inner, b, Ty.shift_opens(1, w))), w)
+  | None =>
+    let (b', bt) = syn(inner, b);
+    let bt = deep(inner, bt);
+    if (Ty.mentions_head(Ty.HOpen(0), bt)) {
+      let escaping =
+        List.filter_map(
+          fun
+          | Ty.Path(Ty.HOpen(0), l) => Some(l)
+          | _ => None,
+          Ty.fold((acc, t) => [t, ...acc], [], bt),
+        );
+      (Mark(MEscapes(String.concat(", ", List.sort_uniq(compare, escaping))), Open(e', b')), Ty.Unknown);
+    } else {
+      (Open(e', b'), Ty.shift_opens(-1, bt));
+    };
+  };
+}
+and shift_open_comp = c =>
+  switch (c) {
+  | Ty.Opaque => Ty.Opaque
+  | Ty.Manifest(a) => Ty.Manifest(Ty.shift_opens(1, a))
+  | Ty.Val(a) => Ty.Val(Ty.shift_opens(1, a))
+  }
+
+/* ---- analysis -------------------------------------------------------------- */
+
+and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
+  switch (t, is_meta(want) ? want : whnf(ctx, want)) {
+  | (Lam(None, b), Ty.Meta(m)) =>
+    let a = fresh(ctx, OInternal(m));
+    let r = fresh(ctx, OInternal(m));
+    constrain(ctx, want, Ty.Arrow(a, r));
+    Lam(Some(a), ana(push(ctx, a), b, r));
+  | (Lam(None, b), Ty.Unknown) when ctx.inf != None =>
+    let m = fresh(ctx, OBinder("this parameter's type"));
+    Lam(Some(m), ana(push(ctx, m), b, Ty.Unknown));
+  | (LetRec(Ty.Unknown, e, b), _) when ctx.inf != None =>
+    let (t', _, _) = let_rec(ctx, e, b, Some(want));
+    t';
+  | (Mark(MUnfillable(_) as m, e), _) => Mark(m, ana(ctx, e, want))
+  /* the parameter's type comes from the expected type: recorded as
+     inferred (erasure drops it), so the typed term says what it is */
+  | (Lam(None, b), Ty.Arrow(a, r)) => Lam(Some(Ty.Inferred(a)), ana(push(ctx, a), b, r))
+  | (Lam(None, b), Ty.Unknown) => Lam(None, ana(push(ctx, Ty.Unknown), b, Ty.Unknown))
+  | (Lam(Some(a'), b), Ty.Arrow(a, r)) =>
+    let b' = ana(push(ctx, a'), b, r);
+    let t' = fst(annotated([a'], (Lam(Some(a'), b'), ())));
+    sub(ctx, a, a') ? t' : Mark(MInconsistent(want, Ty.Arrow(a', Ty.Unknown)), t');
+  | (TLam(b), Ty.Forall(body)) => TLam(ana({...ctx, td: ctx.td + 1}, b, body))
+  | (TLam(b), Ty.Unknown) => TLam(ana({...ctx, td: ctx.td + 1}, b, Ty.Unknown))
+  | (Let(e, b), _) =>
+    let start = next_meta(ctx);
+    let (e', et) = syn(ctx, e);
+    let (e', et) = generalize(ctx, start, e', et);
+    Let(e', ana(push(ctx, et), b, want));
+  | (LetRec(a, e, b), _) =>
+    let ctx' = push(ctx, a);
+    fst(annotated([a], (LetRec(a, ana(ctx', e, a), ana(ctx', b, want)), ())));
+  | (If(c, a, b), _) => If(ana(ctx, c, Ty.Bool), ana(ctx, a, want), ana(ctx, b, want))
+  | (Nil, Ty.List(_) | Ty.Unknown) => t
+  | (Cons(x, xs), Ty.List(a)) => Cons(ana(ctx, x, a), ana(ctx, xs, want))
+  | (Inj(l, x), Ty.Variant(tags)) =>
+    switch (List.assoc_opt(l, tags)) {
+    | Some(a) => Inj(l, ana(ctx, x, a))
+    | None => Mark(MNoTag(l), Inj(l, fst(syn(ctx, x))))
+    }
+  | (Inj(l, x), Ty.Unknown) => Inj(l, ana(ctx, x, Ty.Unknown))
+  | (Record(fs), Ty.Record(ts)) =>
+    let fs' =
+      List.map(
+        ((l, e)) =>
+          switch (List.assoc_opt(l, ts)) {
+          | Some(a) => (l, ana(ctx, e, a))
+          | None => (l, fst(syn(ctx, e)))
+          },
+        fs,
+      );
+    switch (List.find_opt(((l, _)) => !List.mem_assoc(l, fs), ts), dups(List.map(fst, fs))) {
+    | (_, Some(l)) => Mark(MDuplicate(l), Record(fs'))
+    | (Some((l, _)), None) => Mark(MNoField(l), Record(fs'))
+    | (None, None) => Record(fs')
+    };
+  | (Case(s, arms), _) => fst(case(ctx, s, arms, Some(want)))
+  | (ListCase(s, n, c), _) => fst(list_case(ctx, s, n, c, Some(want)))
+  | (Open(e, b), _) => fst(open_(ctx, e, b, Some(want)))
+  | (Hole(_), _) => fst(syn(ctx, t))
+  | (_, w) =>
+    let (t', got) = syn(ctx, t);
+    let (t', got) =
+      switch (w) {
+      | Ty.Forall(_)
+      | Ty.Unknown => (t', got)
+      | _ => instantiate(ctx, t', got)
+      };
+    sub(ctx, got, want) ? t' : Mark(MInconsistent(want, got), t');
+  };
+
+/* ---- inference: solve, fill, check again -------------------------------- */
+
 /* Fill the metas of the first pass's output: a solved parameter gets an
    inferred annotation, an inserted type application its argument; an
    unfillable one stays `?` and is marked where it was made (a meta made
-   while matching another meta blames that one). The first pass's own marks
-   are dropped: the re-check places them again. */
+   while matching another meta blames that one). A generalized meta becomes
+   the type variable its `Gen` binds. The first pass's own marks are
+   dropped: the re-check places them again.
+
+   Types in the first pass count only the binders that were written; under
+   an inserted `Gen` every type is re-indexed: `cx` lists the binders in
+   scope, innermost first, written (`None`) or inserted (`Some(meta)`). */
 let elaborate = (s: inf, t: Linked.t): Linked.t => {
   let (sol, bad, dep, resolve) = solve(s);
   let rec root = m =>
@@ -880,7 +1002,6 @@ let elaborate = (s: inf, t: Linked.t): Linked.t => {
     | Some(OInternal(p)) => root(p)
     | _ => m
     };
-  /* each root, with every type its metas were asked to be */
   let blamed: Hashtbl.t(int, list(Ty.t)) = Hashtbl.create(4);
   Hashtbl.iter(
     (m, ts) => {
@@ -890,51 +1011,90 @@ let elaborate = (s: inf, t: Linked.t): Linked.t => {
     },
     bad,
   );
+  let generalized = List.concat_map(snd, s.gens);
   let unfillable = m => Hashtbl.mem(bad, m);
+  /* solved metas replaced (recursively), at `d` written binders; a
+     generalized one kept for `index`; any other one is `?` */
   let rec fill = (ty, d) =>
     Ty.map_metas(
       n =>
         switch (Hashtbl.find_opt(sol, n)) {
         | Some(u) when !unfillable(n) => fill(Ty.shift(d - dep(n), u), d)
-        | _ => Ty.Unknown
+        | _ => List.mem(n, generalized) ? Ty.Meta(n) : Ty.Unknown
         },
       ty,
     );
-  let clean = ts => List.map(t => fill(resolve(t, 0), 0), ts);
+  let written = cx => List.length(List.filter(Option.is_none, cx));
+  /* re-index a first-pass type for the binders in `cx` */
+  let index = (cx, ty) => {
+    let rec nth_written = (j, cx, pos) =>
+      switch (cx) {
+      | [] => None
+      | [None, ...r] => j == 0 ? Some(pos) : nth_written(j - 1, r, pos + 1)
+      | [Some(_), ...r] => nth_written(j, r, pos + 1)
+      };
+    let rec find_meta = (m, cx, pos) =>
+      switch (cx) {
+      | [] => None
+      | [Some(n), ..._] when n == m => Some(pos)
+      | [_, ...r] => find_meta(m, r, pos + 1)
+      };
+    Ty.map_vm(
+      (k, i) =>
+        i < k
+          ? Ty.Var(i)
+          : (
+            switch (nth_written(i - k, cx, 0)) {
+            | Some(p) => Ty.Var(p + k)
+            | None => Ty.Var(i)
+            }
+          ),
+      (k, m) =>
+        switch (find_meta(m, cx, 0)) {
+        | Some(p) => Ty.Var(p + k)
+        | None => Ty.Unknown
+        },
+      0,
+      fill(ty, written(cx)),
+    );
+  };
+  let clean = ts => List.map(t => index([], resolve(t, 0)), ts);
   let what = m =>
     switch (List.assoc_opt(m, s.origin)) {
     | Some(OBinder(w)) => w
+    | Some(OCompare) => "the type (==) compares"
     | _ => "a type"
     };
-  /* a meta made here: Some(filled type), or None if not solved; marked if
-     it is blamed */
-  let at = (m, d, node: option(Ty.t) => Linked.t): Linked.t => {
+  let at = (cx, m, node: option(Ty.t) => Linked.t): Linked.t => {
     let solved =
       switch (Hashtbl.find_opt(sol, m)) {
-      | Some(u) when !unfillable(m) => Some(fill(Ty.shift(d - dep(m), u), d))
-      | _ => None
+      | Some(_) when !unfillable(m) => Some(index(cx, Ty.Meta(m)))
+      | _ => List.mem(m, generalized) ? Some(index(cx, Ty.Meta(m))) : None
       };
     switch (Hashtbl.find_opt(blamed, m)) {
     | Some(ts) when root(m) == m => Mark(MUnfillable(what(m), clean(ts)), node(None))
     | _ => node(solved)
     };
   };
-  let rec go = (d, t: Linked.t): Linked.t =>
+  let rec go = (cx, t: Linked.t): Linked.t =>
     switch (t) {
-    | Mark(_, e) => go(d, e)
+    | Mark(_, e) => go(cx, e)
     | Lam(Some(Ty.Meta(m)), b) =>
-      let b' = go(d, b);
-      at(m, d, a => Lam(Option.map(a => Ty.Inferred(a), a), b'));
+      let b' = go(cx, b);
+      at(cx, m, a => Lam(Option.map(a => Ty.Inferred(a), a), b'));
     | LetRec(Ty.Meta(m), e, b) =>
-      let (e', b') = (go(d, e), go(d, b));
-      at(m, d, a => LetRec(Option.fold(~none=Ty.Unknown, ~some=a => Ty.Inferred(a), a), e', b'));
+      let (e', b') = (go(cx, e), go(cx, b));
+      at(cx, m, a => LetRec(Option.fold(~none=Ty.Unknown, ~some=a => Ty.Inferred(a), a), e', b'));
     | TApp(e, Ty.Meta(m)) =>
-      let e' = go(d, e);
-      at(m, d, a => TApp(e', Ty.Inferred(Option.value(a, ~default=Ty.Unknown))));
-    | TLam(b) => TLam(go(d + 1, b))
-    | _ => Linked.map_kids(go(d), ty => fill(ty, d), t)
+      let e' = go(cx, e);
+      at(cx, m, a => TApp(e', Ty.Inferred(Option.value(a, ~default=Ty.Unknown))));
+    | TLam(b) => TLam(go([None, ...cx], b))
+    | Gen(id, b) =>
+      let g = Option.value(List.assoc_opt(id, s.gens), ~default=[]);
+      Gen(List.length(g), go(List.rev_map(m => Some(m), g) @ cx, b));
+    | _ => Linked.map_kids(go(cx), ty => index(cx, ty), t)
     };
-  go(0, t);
+  go([], t);
 };
 
 /* A term's typed form and type. Total: every term gets one. */
@@ -947,11 +1107,14 @@ let term = (~infer=true, env: env, t: Linked.t): (Linked.t, Ty.t) =>
   if (!infer) {
     syn(empty(env), t);
   } else {
-    let s = {next: 0, depth: [], origin: [], cons: []};
-    let (t1, ty1) = syn({...empty(env), inf: Some(s)}, t);
+    let s = {next: 0, depth: [], origin: [], cons: [], gens: [], stuck: []};
+    let ctx = {...empty(env), inf: Some(s)};
+    let (t1, ty1) = syn(ctx, t);
     if (s.next == 0) {
       (t1, Ty.strip_inferred(ty1));
     } else {
+      /* what is still open in the term's own type is generalized too */
+      let (t1, _) = generalize(ctx, 0, t1, ty1);
       let (t2, ty2) = syn(empty(env), elaborate(s, t1));
       (t2, Ty.strip_inferred(ty2));
     };

@@ -31,6 +31,9 @@ type t =
   | App(t, t)
   | TLam(t)
   | TApp(t, Ty.t)
+  /* p31 generalization: k type abstractions the checker inserted (erased
+     back to nothing); while checking, k is an id into the solver's table */
+  | Gen(int, t)
   | Nat(int)
   | Bool(bool)
   | Text(string)
@@ -206,6 +209,10 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
   | TLam(b) =>
     tag(8);
     put(p, b);
+  | Gen(k, b) =>
+    tag(27);
+    p(Nat(k));
+    put(p, b);
   | TApp(e, a) =>
     tag(9);
     put(p, e);
@@ -341,6 +348,7 @@ let kids = (t: t): list(t) =>
   | Hole(HEmpty | HClash(_) | HBroken(_)) => []
   | Lam(_, b)
   | TLam(b)
+  | Gen(_, b)
   | TApp(b, _)
   | Asc(b, _)
   | Seal(b, _)
@@ -464,6 +472,7 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
   | Hole(HEmpty | HClash(_) | HBroken(_)) => t
   | Lam(a, b) => Lam(Option.map(g, a), f(b))
   | TLam(b) => TLam(f(b))
+  | Gen(k, b) => Gen(k, f(b))
   | TApp(b, a) => TApp(f(b), g(a))
   | Asc(b, a) => Asc(f(b), g(a))
   | Seal(b, a) => Seal(f(b), g(a))
@@ -496,6 +505,9 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
 let rec unmark = (t: t): t =>
   switch (t) {
   | Mark(_, e) => unmark(e)
+  /* `let rec f = e in b`, generalized: `let f = /\'..(let rec f = e in f) in b` */
+  | Let(Gen(_, LetRec(Ty.Inferred(_), e, Bound(0))), b) => LetRec(Ty.Unknown, unmark(e), unmark(b))
+  | Gen(_, b) => unmark(b)
   | Lam(Some(Ty.Inferred(_)), b) => Lam(None, unmark(b))
   | LetRec(Ty.Inferred(_), e, b) => LetRec(Ty.Unknown, unmark(e), unmark(b))
   | TApp(e, Ty.Inferred(_)) => unmark(e)
@@ -532,6 +544,10 @@ let show_mark =
   | MSeal(why) => "does not match the sig: " ++ why
   | MBadType(xs) => "unknown type " ++ String.concat(", ", xs)
   | MNeedsAnnotation(why) => why
+  | MNotComparable(Ty.Var(_)) =>
+    "(==) on a type variable, which might be a function: take the comparison as an argument (a -> a -> Bool)"
+  | MNotComparable(Ty.Path(_) as a) =>
+    "(==) on abstract type " ++ Ty.show(a) ++ ", which might hide a function: compare with an operation the module provides"
   | MNotComparable(a) => "(==) compares values without functions in them, not " ++ Ty.show(a)
   | MUnfillable(what, ts) =>
     "cannot infer " ++ what ++ ": it is used as " ++ String.concat(" and as ", List.map(Ty.show, ts))
@@ -554,6 +570,7 @@ let rec show = (t: t): string =>
   | Lam(None, b) => "\\. " ++ show(b)
   | Lam(Some(a), b) => "\\: " ++ Ty.show(a) ++ ". " ++ show(b)
   | TLam(b) => "/\\. " ++ show(b)
+  | Gen(k, b) => "/\\" ++ String.make(k, '\'') ++ "(inferred). " ++ show(b)
   | If(c, a, b) => "if " ++ show(c) ++ " then " ++ show(a) ++ " else " ++ show(b)
   | Let(e, b) => "let " ++ show(e) ++ " in " ++ show(b)
   | LetRec(a, e, b) => "let rec : " ++ Ty.show(a) ++ " = " ++ show(e) ++ " in " ++ show(b)

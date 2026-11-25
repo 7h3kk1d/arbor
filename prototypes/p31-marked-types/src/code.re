@@ -93,6 +93,7 @@ let why_mark = m => Linked.show_mark(m);
 let rec erased_head = (t: Linked.t): Linked.t =>
   switch (t) {
   | Linked.TLam(b)
+  | Linked.Gen(_, b)
   | Linked.TApp(b, _)
   | Linked.Asc(b, _)
   | Linked.Seal(b, _) => erased_head(b)
@@ -168,6 +169,7 @@ let compile = (~global: Hash.t => Hash.t, t: Linked.t): t => {
       let (fn, caps) = closure(f, b);
       [Closure(fn, caps, false)];
     | Linked.TLam(b)
+  | Linked.Gen(_, b)
     | Linked.TApp(b, _)
     | Linked.Asc(b, _)
     | Linked.Seal(b, _) => go(f, b)

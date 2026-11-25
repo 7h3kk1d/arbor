@@ -55,6 +55,7 @@ let rec ev = (cx: ctx, env: list(w), t: Linked.t): w =>
     let av = ev(cx, env, a);
     apply(cx, fv, av);
   | Linked.TLam(b)
+  | Linked.Gen(_, b)
   | Linked.TApp(b, _)
   | Linked.Asc(b, _)
   | Linked.Seal(b, _) => ev(cx, env, b)

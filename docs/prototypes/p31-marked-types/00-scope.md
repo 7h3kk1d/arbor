@@ -123,14 +123,15 @@ would escape `b` (p17's avoidance).
    annotation from random well-typed programs, the result checks with no marks but "cannot
    infer" and computes the same value (500 cases); 51 of 81 programs with lambdas recover every
    annotation. The rest are unused parameters and uses that give no constraint, like projecting
-   a field from an unknown.
+   a field from an unknown. With generalization (added the same day) all 81 do: unused
+   parameters become type variables.
 
 ## Limits
 
-- **Inference is first order and per term.** No generalization (`\f x. f (f x)` is
-  `(? -> ?) -> ? -> ?`), no row constraints (`\r. r.a + 1` is `? -> Nat`), written `?`
-  annotations are not filled, and candidates are listed in the mark, not offered to pick. The
-  demo is still annotated.
+- **Inference is first order and per term.** Generalization is ML's let-polymorphism (no
+  polymorphic recursion); no row constraints (`\r. r.a + 1` is `? -> Nat`); written `?`
+  annotations are not filled; candidates are listed in the mark, not offered to pick. `==` is
+  structural and only at types known to have no functions. The demo is still annotated.
 - **No user-defined recursive types** (lists are built in), **no functors** whose result
   mentions the parameter's types (p17's avoidance limit), no higher kinds, no type synonyms
   outside modules (`Shapes.Shape` via a manifest member is the way to name a type).

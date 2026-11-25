@@ -6,9 +6,10 @@ Running list. Resolved entries are struck through in place with a date.
 
 - ~~**Type-hole inference.**~~ Resolved 2026-11-24: Zhao et al. §4, per term (see decisions).
   Its open edges:
-  - **Generalization.** Unconstrained metas stay `?`; `\f x. f (f x)` could be
-    `forall a. (a -> a) -> a -> a`. Zhao et al. §4.4 discusses generalization with holes. It
-    would insert type abstractions, which erasure must then also remove.
+  - ~~**Generalization.**~~ Resolved 2026-11-24 (decisions): let-polymorphism and at a term's
+    top. Open: polymorphic recursion (a `let rec` is monomorphic inside itself), and whether a
+    generalized term should hash like the same term written with `/\a` (it does not: `Gen` is
+    its own node).
   - **Written `?` annotations** are not inferred (only missing ones), so erasure is exact. Should
     `\x: ?. …` be a hole to fill too, as in Hazel?
   - **Records and variants.** Projecting from an unknown (`\r. r.a`) gives no constraint;
@@ -35,9 +36,9 @@ Running list. Resolved entries are struck through in place with a date.
 
 ## Modules
 
-- **Equality on abstract types.** `==` compares any function-free value, a sealed module's
-  values included, so it can tell representations apart. Equality types (ML), or abstract types
-  that say whether they compare?
+- ~~**Equality on abstract types.**~~ Resolved 2026-11-24: `==` at an abstract type is marked
+  (it might hide a function). Open: a module that wants comparable values must export its own
+  equality; should a sig be able to say "t compares" (ML's `eqtype`), or is that implicits?
 
 - **Are minted (generative) abstract types ever needed?** Hash paths make two textually
   identical sealed modules share their types. That is right for pure code; is there a case
@@ -53,8 +54,9 @@ Running list. Resolved entries are struck through in place with a date.
 - **Complete per directory?** `Health` is per term; a directory (or a package, or a commit)
   could say "complete" when every term in it is, and name what is not. Is that a level, an
   aspect, or a query?
-- **Is a `?` in a type a gap?** A function that ignores its argument (`\x. 5 : ? -> Nat`) is
-  partial although nothing is wrong with it. Generalization would make it `forall a. a -> Nat`.
+- ~~**Is a `?` in a type a gap?**~~ Mostly moot since generalization: `\x. 5` is
+  `forall a. a -> Nat`. What stays `?` is what inference could not describe (a projection or
+  `case` on an unknown, an unconstrained `==`), and those are worth flagging.
 
 ## Editing
 

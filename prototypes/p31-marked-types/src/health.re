@@ -41,9 +41,10 @@ let own_of = (m: Linked.t, ty: Ty.t): own => {
       (n, t) =>
         switch (t) {
         | Linked.Lam(None, _) => n + 1
+        /* an inserted type argument nothing constrains is not a gap: the
+           result cannot depend on it (parametricity) */
         | Linked.Lam(Some(Ty.Inferred(a)), _)
-        | Linked.LetRec(Ty.Inferred(a), _, _)
-        | Linked.TApp(_, Ty.Inferred(a)) when mentions_unknown(a) => n + 1
+        | Linked.LetRec(Ty.Inferred(a), _, _) when mentions_unknown(a) => n + 1
         | Linked.LetRec(Ty.Unknown, _, _) => n + 1
         | _ => n
         },
