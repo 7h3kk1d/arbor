@@ -82,6 +82,13 @@ stay explicit (no type classes, no equality types); abstract types keep p31's ha
   - `(core/IntSet.empty : [Int])` is marked;
   - `==` at `core/IntMap.map Int` is refused (the module must export its own equality).
 
+- **No regressions on phase 9's code**: every maintainer party of p36's phase 9 (twelve
+  packages, 770 terms) has the same terms complete and the same tests passing under `p37` as
+  under `p36`. The sweep caught one regression first: an ordinary lambda annotated with a
+  named type lost an inferred type argument.
+- **Seeding from a p36 run**: stores hold only text-level objects, so they carry over; the
+  orchestrator renames checkouts' `.p36` files to `.p37`.
+
 ## Limits
 
 - A functor applied in place, `(MakeBox M).unwrap`, cannot expose the result's abstract types:

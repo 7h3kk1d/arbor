@@ -678,10 +678,13 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
      types are paths HOpen(0).l; its type is a Pi if the result mentions
      them. A named type that is not a sig gets an empty open (module_binder) */
   | Lam(Some(a), b) when Ty.module_binder(a) =>
-    let (inner, _) = module_param(ctx, a);
+    let (inner, is_sig) = module_param(ctx, a);
     let (b', bt) = syn(inner, b);
-    let bt = deep(inner, bt);
-    let ft = Ty.mentions_head(Ty.HOpen(0), bt) ? Ty.Pi(a, bt) : Ty.Arrow(a, Ty.shift_opens(-1, bt));
+    /* deep only for a functor: it unfolds paths to see what the result
+       mentions, and must not run before inference has solved the body's
+       metavariables in an ordinary lambda */
+    let bt = is_sig ? deep(inner, bt) : bt;
+    let ft = is_sig && Ty.mentions_head(Ty.HOpen(0), bt) ? Ty.Pi(a, bt) : Ty.Arrow(a, Ty.shift_opens(-1, bt));
     annotated([a], (Lam(Some(a), b'), ft));
   | Lam(a, b) =>
     let a' = Option.value(a, ~default=Ty.Unknown);

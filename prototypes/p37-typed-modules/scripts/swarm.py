@@ -157,6 +157,11 @@ class Run:
             shutil.copytree(src / "parties", self.root / "parties", symlinks=True,
                             ignore=(lambda d, names: [n for n in names if pathlib.Path(d) == src / "parties" and n not in keep]) if keep else None)
             shutil.copytree(src / "board", self.board)
+            # p37: a p36 run's checkouts hold .p36 files; only text-level objects
+            # are stored, so the stores carry over and the files are renamed
+            for f in list((self.root / "parties").rglob("*.p36")):
+                if ".arbor" not in f.parts:
+                    f.rename(f.with_suffix(".p37"))
             # phase 9: the earlier run's finished tasks collided with this run's ids
             # (D1-D6, T1-T10), and add_task skips an id already on the board, so
             # disruptions and the release train were lost. Move them aside.
