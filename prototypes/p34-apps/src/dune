@@ -1,0 +1,4 @@
+(library
+ (name p34_substrate)
+ (public_name p34_apps.substrate)
+ (libraries digestif.ocaml))
