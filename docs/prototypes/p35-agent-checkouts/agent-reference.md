@@ -1,0 +1,128 @@
+# Working in an arbor checkout (p35)
+
+This directory is a **checkout**: a view of your own copy of a codebase. You edit files; the
+`p35` command reads them, stores them and reports on them. Nobody else can overwrite your work,
+and you cannot overwrite theirs.
+
+## Files
+
+- Each **term** (one definition) is a file `name.p35` holding a single expression. Its name is
+  its path without `.p35`: `lib/double.p35` is `lib/double`.
+- Directories are directories. A file `~wires` in a directory says how its children's open names
+  are wired; `p35` writes it for you. `*.sealed` files are dependencies kept by hash: do not edit
+  them.
+- Other files (like this one) are ignored.
+
+## Names
+
+- A term sees the terms in its own directory and below it: from `app/`, `main` means `app/main`,
+  and `lib/double` means `app/lib/double`.
+- Anything else is an **open name**. `p35` wires it automatically when a directory above holds a
+  term at that path: a term in `test/` can say `lib/double` if `lib/double` exists at the top.
+- **Do not name a test like what it tests** in the same directory: `test/double.p35` saying
+  `double` refers to itself. Name it `test/doubleWorks`.
+
+## The language
+
+```
+1   -7   true   "text"            Int (32-bit, wraps), Bool, Text
+a + b   a - b   a * b             arithmetic
+a / b   a % b                     division rounds down; % takes b's sign; put spaces around /
+a == b   a < b                    no >, <=, !=, &&, ||, not: use b < a, and if … then … else
+"a" ++ "b"                        text concatenation
+\x. e    \x: Int. e    \(a: Int) (b: Int). e        functions;  f x y  applies
+let x = e in b                    let rec f : Int -> Int = \n. … in f
+if c then a else b
+{x = 1, y = 2}   r.x   {r with x = 3}               records; type {x: Int, y: Int}
+[1, 2]   x :: xs                  lists; type [Int]
+case xs of { [] -> 0 | x :: rest -> x + 1 }         a list case needs both arms
+?                                 a hole: a gap you mean to fill
+-- a comment
+```
+
+**Declared types** go in their own file, e.g. `core/Maybe.p35`:
+
+```
+type Maybe a = Nothing | Just a
+```
+
+From `core/`: build with `Maybe.Just 3` and `Maybe.Nothing` (constructors are reached through
+the type's name and take their fields one at a time: `Tree.Node l x r`). From elsewhere use the
+path: `core/Maybe.Just 3`. Match with the constructors' bare names:
+
+```
+\m: Maybe Int. case m of { Nothing -> 0 | Just x -> x }
+```
+
+A parameter you `case` on, or take a field from, needs its type written (`\m: Maybe Int.`);
+everything else is usually inferred. Generic functions: `/\a. \x: a. x`, applied as `f @Int`
+(usually inferred).
+
+**Text:** `#length s`, `#slice start len s`, `#showInt n`, `#compareText a b` (-1, 0 or 1).
+
+**Equality** `==` works on any value without functions in it, but not at a type variable:
+generic code takes a comparison function as an argument.
+
+**Tests:** `expect a == b` or `expect cond` is a check. Any term of type `Test` or `[Test]`
+(a list of checks) is a test, wherever it lives (`test/` is a convention):
+
+```
+[expect core/maybe/withDefault 0 (core/Maybe.Just 3) == 3,
+ expect core/maybe/withDefault 0 core/Maybe.Nothing == 0]
+```
+
+## Apps
+
+An app is a term whose value is a record
+
+```
+{ init = …, update = \m: Msg. \model: … . …, view = \model: … . …, subs = \model: … . [] }
+```
+
+where `view` returns the host's `Node` (from a dependency at `deps/host`: `p35 graft deps/host
+REGISTRY` adds it). Messages are usually a declared type (`type Msg = Inc | Dec`).
+
+```
+deps/host/Node.El "div" [deps/host/Attr.Class "box"] [ deps/host/Node.Txt "hi" ]
+deps/host/Node.El "button" [deps/host/Attr.OnClick Msg.Inc] [deps/host/Node.Txt "+"]
+deps/host/Node.Canvas 200 100 [deps/host/Shape.Rect x y w h "#7fd3a7", deps/host/Shape.Circle cx cy r "#f6d76b"]
+subs = \model: … . [deps/host/Sub.Every 60 Msg.Tick, deps/host/Sub.Keys Msg.Key]   -- Key takes the key's name
+```
+
+`update` returns the new model; there are no effects. A *scripted run* (fold `update` over a
+list of messages) makes a good test:
+
+```
+let rec run = \ms: [Msg]. \n: Int. case ms of { [] -> n | m :: rest -> run rest (app.update m n) } in
+[ expect run [Msg.Inc, Msg.Inc] app.init == 2 ]
+```
+
+`p35 run play/app play/script` prints each model on the way and the view as text.
+
+## Commands
+
+Run every command as `p35 …` from this directory. **Each command first takes in your edited
+files**: every edit becomes part of your current change. You never "add" or "commit".
+
+```
+p35 status            every term's status, then tests. Exit 0: everything complete, every test passes
+p35 status PATH       one term
+p35 test              every test, every check, what it got and what it expected
+p35 diff              what your current change did
+p35 describe MESSAGE  say what the current change is for
+p35 new               close the change; your next edit starts another
+p35 log               the changes so far
+p35 run APP SCRIPT    run an app on a list of messages
+```
+
+A term's status is one of:
+
+- *complete:* it, and everything it uses, is fine.
+- *partial:* it has a hole or a type the checker could not work out; the status says which.
+- *relies:* it uses something that is not complete.
+- *marked:* it has a type error. It still runs; the mark says where.
+- *indeterminate:* its value reached a hole or a mark.
+- *open:* it uses a name nothing provides. "did you mean" helps.
+- *failed:* it does not parse, or ran out of steps.
+
+Errors do not stop anything: fix them, and `p35 status` again.

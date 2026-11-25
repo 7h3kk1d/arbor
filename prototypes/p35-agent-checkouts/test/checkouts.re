@@ -126,6 +126,25 @@ let test_snapshots = () => {
   check_bool("unchanged when read again", true, take(wt3).head == wt3.head);
 };
 
+/* found by the solo baseline: a bare polymorphic constructor in one branch */
+let test_branches = () => {
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let wt =
+    Working.commit(st, {...w, draft: [
+      ("Maybe", Working.Text("type Maybe a = Nothing | Just a")),
+      ("map", Working.Text("/\\a b. \\(f: a -> b) (m: Maybe a). case m of { Nothing -> Maybe.Nothing | Just x -> Maybe.Just (f x) }")),
+      ("pick", Working.Text("\\c: Bool. if c then Maybe.Nothing else Maybe.Just 1")),
+    ]}, "");
+  let marks = p =>
+    switch (Option.bind(Translate.term_at(st, Translate.at(st, Store.L_typed, wt.head), [p]), Store.get(st))) {
+    | Some(Store.Typed(m, _)) => List.length(Linked.marks(m))
+    | _ => -1
+    };
+  check_int("a case whose first arm is a bare Nothing", 0, marks("map"));
+  check_int("an if whose first branch is a bare Nothing", 0, marks("pick"));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -134,6 +153,7 @@ let suites = [
       Alcotest.test_case("every text-level object survives the disk", `Quick, test_encoding),
       Alcotest.test_case("a party on disk; tampering refused", `Quick, test_disk),
       Alcotest.test_case("edits to files snapshot the current change", `Quick, test_snapshots),
+      Alcotest.test_case("polymorphic branches are instantiated before joining", `Quick, test_branches),
     ],
   ),
 ];

@@ -656,8 +656,10 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     };
   | If(c, a, b) =>
     let c' = ana(ctx, c, Ty.Bool);
-    let (a', at) = syn(ctx, a);
-    let (b', bt) = syn(ctx, b);
+    /* p35: a polymorphic branch (a bare `Maybe.Nothing`) is instantiated
+       before the branches are joined (found by the solo baseline) */
+    let (a', at) = branch(ctx, a);
+    let (b', bt) = branch(ctx, b);
     switch (join(ctx, at, bt)) {
     | Some(j) => (If(c', a', b'), j)
     | None => (Mark(MBranches([at, bt]), If(c', a', b')), Ty.Unknown)
@@ -907,6 +909,13 @@ and unnamed_module = (ctx, e, et) =>
   | _ => false
   }
 
+/* p35: a branch of an if or a case, synthesized and, if polymorphic,
+   instantiated, so the branches can be joined */
+and branch = (ctx, b) => {
+  let (b', bt) = syn(ctx, b);
+  instantiate(ctx, b', bt);
+}
+
 /* inference: a polymorphic value used as a function or against a
    non-polymorphic type is applied to metas for its type arguments */
 and instantiate = (ctx, e', et) =>
@@ -1013,7 +1022,7 @@ and case = (ctx, s, arms, want) => {
     let (b', bt) =
       switch (want) {
       | Some(w) => (ana(ctx', b, w), w)
-      | None => syn(ctx', b)
+      | None => branch(ctx', b)
       };
     ((l, known ? b' : Mark(MNoTag(l), b')), bt);
   };
@@ -1055,8 +1064,8 @@ and list_case = (ctx, s, n, c, want) => {
   switch (want) {
   | Some(w) => (ListCase(s', ana(ctx, n, w), ana(ctx', c, w)), w)
   | None =>
-    let (n', nt) = syn(ctx, n);
-    let (c', ct) = syn(ctx', c);
+    let (n', nt) = branch(ctx, n);
+    let (c', ct) = branch(ctx', c);
     switch (join(ctx, nt, ct)) {
     | Some(j) => (ListCase(s', n', c'), j)
     | None => (Mark(MBranches([nt, ct]), ListCase(s', n', c')), Ty.Unknown)

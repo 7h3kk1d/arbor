@@ -175,7 +175,21 @@ let status = (c: co, rest) => {
     List.iter(r => print_endline(Report.to_line(r)), reports);
     print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
   };
-  List.for_all((r: Report.t) => r.status == Report.Complete, reports) && Testing.gate(tests) ? 0 : 1;
+  let incomplete = List.length(List.filter((r: Report.t) => r.status != Report.Complete, reports));
+  let ok = incomplete == 0 && Testing.gate(tests);
+  /* the result in words too: a worker may not be able to read the exit code */
+  if (!json) {
+    print_endline(
+      ok
+        ? "result: done: every term complete, every test passing (exit 0)"
+        : Printf.sprintf(
+            "result: not yet: %d term(s) not complete, %d test(s) not passing (exit 1)",
+            incomplete,
+            Testing.total(Testing.rollup(tests, [])) - Testing.rollup(tests, []).pass,
+          ),
+    );
+  };
+  ok ? 0 : 1;
 };
 
 let test = (c: co, rest) => {
@@ -191,6 +205,7 @@ let test = (c: co, rest) => {
   } else {
     List.iter(t => print_endline(Report.test_line(t)), tests);
     print_endline(string_of_int(List.length(tests)) ++ " tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+    print_endline(Testing.gate(tests) ? "result: every test passes (exit 0)" : "result: not every test passes (exit 1)");
   };
   Testing.gate(tests) ? 0 : 1;
 };
