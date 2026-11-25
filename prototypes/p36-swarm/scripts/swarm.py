@@ -135,7 +135,7 @@ class Run:
             shutil.copy(REF, d / "README.md")
         for t in self.cfg["tasks"] + [d["task"] for d in self.cfg.get("disruptions", [])]:
             # phase 1: a task that says graft but names no path cost three sessions
-            if "graft" in t["body"].lower() and "{parties}" not in t["body"] and "/" not in t["body"]:
+            if re.search(r"p36 graft deps/\S+ (?!\{parties\})", t["body"]):
                 self.log(event="config-warning", task=t["id"], why="mentions graft but gives no path ({parties}/NAME@vN)")
         for t in self.cfg["tasks"]:
             self.add_task(t)
@@ -314,7 +314,7 @@ class Run:
         for dz in self.cfg.get("disruptions", []):
             if dz["id"] in fired:
                 continue
-            if self.state(dz["when_done"]) in ("done", "proposed"):
+            if self.state(dz["when_done"]) == "done":
                 fired.add(dz["id"])
                 self.add_task(dz["task"])
                 self.log(event="disruption", id=dz["id"], task=dz["task"]["id"])
