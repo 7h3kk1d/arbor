@@ -856,6 +856,9 @@ let test_functor = () => {
       ("inner", Working.Text("\\M: sig { type t, show: t -> Text }. \\x: M.t. let B = MakeBox M in B.label (B.wrap x)")),
       ("innerLeak", Working.Text("\\M: sig { type t, show: t -> Text }. (MakeBox M).unwrap")),
       ("innerUse", Working.Text("inner IntT (IntT.mk 2)")),
+      ("Show", Working.Text("type alias Show = sig { type t, show: t -> Text }")),
+      ("named", Working.Text("\\M: Show. \\x: M.t. M.show x")),
+      ("namedUse", Working.Text("named IntT (IntT.mk 2)")),
       ("inPlace", Working.Text("MakeBox (struct { type t = Int, show = \\x: Int. \"\" } :> sig { type t, show: t -> Text })")),
     ]);
   check_strs("IntBox: no marks", [], snd(typed(st, r, "IntBox")));
@@ -868,6 +871,8 @@ let test_functor = () => {
   check_str("…which is a functor too", "(%param: sig { show: t -> Text, type t }) -> %param.t -> Text", fst(typed(st, r, "inner")));
   check_str("…and runs", "\"box\"", value(st, r, "innerUse"));
   check_bool("box of a module with no name does not escape", true, snd(typed(st, r, "innerLeak")) != []);
+  check_strs("a functor's parameter can name its sig (an alias)", [], snd(typed(st, r, "named")));
+  check_str("…and runs", "\"int\"", value(st, r, "namedUse"));
   check_bool("an argument whose type has no name outside is marked", true, snd(typed(st, r, "inPlace")) != []);
 };
 

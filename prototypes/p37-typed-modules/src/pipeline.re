@@ -402,6 +402,17 @@ let link_named = (st, ctx, n: Named.t): Linked.t => {
        abstract types are paths through it, as an opened module's are. The
        checker decides the same way, from the annotation as written. */
     | Named.Lam(x, Some(Named.TSig(_) as a), b) => Linked.Lam(Some(ty(a)), go([BOpen(x), ...env], tenv, b))
+    /* …and so is one annotated with an alias of a sig (`\O: Ord.`), which
+       is inlined: an alias is the type it names */
+    | Named.Lam(x, Some(Named.TName(_) as a), b) =>
+      switch (ty(a)) {
+      | Ty.Data(Ty.HRef(r), []) =>
+        switch (Store.get(st, r)) {
+        | Some(Store.Linked(Linked.Alias(0, Ty.Sig(_) as s))) => Linked.Lam(Some(s), go([BOpen(x), ...env], tenv, b))
+        | _ => Linked.Lam(Some(ty(a)), go(var(x), tenv, b))
+        }
+      | t => Linked.Lam(Some(t), go(var(x), tenv, b))
+      }
     | Named.Lam(x, a, b) => Linked.Lam(Option.map(ty, a), go(var(x), tenv, b))
     | Named.App(f, a) => Linked.App(go'(f), go'(a))
     | Named.TLam(v, b) => Linked.TLam(go(env, [TVarB(v), ...tenv], b))
