@@ -205,6 +205,38 @@ free names as its interface until wired. From typed on, nothing changed.
 codes, so prisms added new codes and tracked colour in its own terms. It needed no change to
 lanterns and copied no code. The question returns once a game uses a declared variant.
 
+### Phase 4 (`runs/phase4`, 2026-11-25)
+
+The same six agents, testing phase 3's fixes:
+- lanterns made embeddable, and prisms given an app;
+- the launcher embeds both with the host's new `mapNode`;
+- the engine renames `Vec` to `Pos` (and `vec/` to `pos/`) with the new rename;
+- core renames `append` to `concat`. Then a release train: each maintainer, bottom-up, brings
+  its package current using only what `status` says is behind.
+
+**Outcome:**
+- **Everything done.** All 4 tasks and 6 disruptions were done in about 5 minutes, for $2.58
+  over 10 worker runs.
+- **The train converged.** Every package ended on the latest release of every dependency,
+  every term complete, every test passing (the launcher: 59 tests, no marks).
+- **Embedding worked.** The launcher's rebuilt games are gone. It keeps each game's own model
+  and passes messages to the game's own `update`, and its tests check that the embedded view
+  contains the game's own view.
+- **Rename worked as designed.** For the engine's `Vec` → `Pos`: text 1, linked 0, typed 0,
+  and the declared name followed. For core's `append` → `concat`: one test rewritten, nothing
+  changed from typed on.
+
+**What went wrong:**
+- **A version-label bug in phase 3's fix.** When two releases tag one commit (lanterns v5 and
+  v6), `status` named the first tag and said "behind" after a correct graft. The launcher
+  regrafted three times (63 turns, $0.97). Fixed after the run: a commit is named by its newest
+  tag.
+- **A rename does not travel.** Four packages each met `append` as an open name and found
+  `concat` by comparing term lists by hand. Nothing said "renamed in core v6".
+- **Packages reach core through other packages' grafts** (`deps/engine/deps/core/…`), so a
+  core change reaches them when the middle package moves, and the error names only the deep
+  path. lanterns grafted core directly. The launcher declined to, calling it "a second copy".
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**

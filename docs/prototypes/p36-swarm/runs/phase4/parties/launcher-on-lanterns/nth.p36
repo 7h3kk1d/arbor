@@ -1,0 +1,3 @@
+-- the cell at column x, row y of an engine grid (0 outside)
+\g: {w: Int, h: Int, cells: [[Int]]}. \x: Int. \y: Int.
+  case deps/engine/grid/get g x y of { Nothing -> 0 | Just c -> c }

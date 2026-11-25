@@ -1,0 +1,1 @@
+Released ui v6 (#27e07c31). ui/button : forall a. Text -> {label: Text, msg: a} -> Node a (tooltip stays first arg per U4 convention; label+msg now one record). Updated play/app, play/settings/app, play/settings/test/settingsRun, test/htmlWorks. p36 status: every term complete, 8/8 tests pass.

@@ -1,0 +1,2 @@
+merge U3 into ui
+ben-on-ui proposed U3 (ui: a slider widget) from their clone of ui: /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ben-on-ui (head 73680582). Merge it: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ben-on-ui. Make p36 status report done (fix what the merge breaks; if you reject it, say why with p36 board comment U3 …). Release (p36 release), then p36 board done U3 merged as vN, and p36 board done M-U3.

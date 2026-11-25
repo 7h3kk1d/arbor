@@ -1,0 +1,2 @@
+launcher: embed the games
+The launcher rebuilt the games itself because they could not be embedded. Now they can: replace the rebuilt games with lanterns' and prisms' own apps, shown with deps/host/mapNode (the host's latest release has it: p36 graft deps/host /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase4/parties/registry@vN). Keep the scripted-run test (choose a game, play until an achievement) passing, and no marks. Release.

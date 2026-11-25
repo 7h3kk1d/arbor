@@ -1,0 +1,47 @@
+{
+  "name": "phase 4: embedding, renames and the release train",
+  "from": "../../docs/prototypes/p36-swarm/runs/phase3",
+  "minutes": 150,
+  "minutes_per_task": 25,
+  "attempts": 2,
+  "meta_model": "opus",
+  "agents": [
+    {"name": "core", "roles": ["core"], "package": "core", "model": "opus"},
+    {"name": "ui", "roles": ["ui"], "package": "ui", "model": "opus"},
+    {"name": "engine", "roles": ["engine"], "package": "engine", "model": "sonnet"},
+    {"name": "lanterns", "roles": ["lanterns"], "package": "lanterns", "model": "sonnet"},
+    {"name": "prisms", "roles": ["prisms"], "package": "prisms", "model": "sonnet"},
+    {"name": "launcher", "roles": ["launcher", "contributor"], "package": "launcher", "model": "opus"}
+  ],
+  "tasks": [
+    {"id": "L4", "role": "lanterns", "package": "lanterns", "title": "lanterns: a game others can embed",
+     "body": "The launcher will show lanterns inside its own view with deps/host/mapNode (README.md, 'One app inside another'). Make sure lanterns exports its game as an app (init, update, view, subs) with its events in the model, that every test passes and p36 status reports done. Release."},
+    {"id": "E6", "role": "engine", "package": "engine", "title": "engine: Vec becomes Pos",
+     "body": "Rename engine's Vec type to Pos, and the vec/ directory to pos/, with p36 rename. Run p36 dependents first and say in board done who uses them. Keep every test passing. Release. In board done, also say what p36 rename reported."},
+    {"id": "P2", "role": "prisms", "package": "prisms", "after": ["L4"], "title": "prisms: a playable app",
+     "body": "prisms has no app, so nothing can play it. Give prisms an app (init, update, view, subs) others can embed, built on lanterns' app (graft lanterns' latest release: p36 graft deps/lanterns {parties}/lanterns@vN), drawing coloured light, with events in its model like lanterns'. A scripted-run test that solves a prism level. Release."},
+    {"id": "L5", "role": "launcher", "package": "launcher", "after": ["L4", "P2"], "title": "launcher: embed the games",
+     "body": "The launcher rebuilt the games itself because they could not be embedded. Now they can: replace the rebuilt games with lanterns' and prisms' own apps, shown with deps/host/mapNode (the host's latest release has it: p36 graft deps/host {parties}/registry@vN). Keep the scripted-run test (choose a game, play until an achievement) passing, and no marks. Release."}
+  ],
+  "disruptions": [
+    {"id": "concat", "when_done": "L5",
+     "task": {"id": "D8", "role": "core", "package": "core", "title": "core: append becomes concat",
+              "body": "Rename core/list/append to core/list/concat with p36 rename. Run p36 dependents core/list first and say in board done who uses it. Release."}},
+    {"id": "train-engine", "when_done": "D8",
+     "task": {"id": "T1", "role": "engine", "package": "engine", "title": "engine: catch up",
+              "body": "Bring engine up to date. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing, and release. If nothing was behind, p36 board done T1 --no-change 'WHY'."}},
+    {"id": "train-ui", "when_done": "D8",
+     "task": {"id": "T2", "role": "ui", "package": "ui", "title": "ui: catch up",
+              "body": "Bring ui up to date. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing, and release. If nothing was behind, p36 board done T2 --no-change 'WHY'."}},
+    {"id": "train-lanterns", "when_done": "T1",
+     "task": {"id": "T3", "role": "lanterns", "package": "lanterns", "title": "lanterns: catch up",
+              "body": "Bring lanterns up to date. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing, and release. If nothing was behind, p36 board done T3 --no-change 'WHY'."}},
+    {"id": "train-prisms", "when_done": "T3",
+     "task": {"id": "T4", "role": "prisms", "package": "prisms", "title": "prisms: catch up",
+              "body": "Bring prisms up to date. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing, and release. If nothing was behind, p36 board done T4 --no-change 'WHY'."}},
+    {"id": "train-launcher", "when_done": "T4",
+     "task": {"id": "T5", "role": "launcher", "package": "launcher", "after": ["T2"], "title": "launcher: catch up",
+              "body": "Bring the launcher up to date: it is the last stop of the release train. p36 status lists each dependency and says when a newer release is out (with the command to move). Move every dependency that is behind, fix what breaks, keep every test passing and no marks, and release. If nothing was behind, p36 board done T5 --no-change 'WHY'."}}
+  ],
+  "phases": [{"name": "phase 4", "tasks": null}]
+}

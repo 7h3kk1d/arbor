@@ -1,0 +1,33 @@
+{"event": "seeded", "source": "/Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase3", "t": 1795611964.374}
+{"event": "host-updated", "added": ["mapAttr", "mapNode", "mapSub", "test/mapsWork"], "release": "released registry v2 = #f3c382b1", "t": 1795611964.465}
+{"event": "setup", "agents": ["core", "ui", "engine", "lanterns", "prisms", "launcher"], "tasks": 4, "t": 1795611964.467}
+{"event": "phase", "name": "phase 4", "t": 1795611964.467}
+{"event": "start", "agent": "engine", "task": "E6", "n": 1, "t": 1795611964.471}
+{"event": "start", "agent": "lanterns", "task": "L4", "n": 2, "t": 1795611964.473}
+{"event": "start", "agent": "prisms", "task": "P2", "n": 3, "t": 1795611970.536}
+{"event": "end", "agent": "lanterns", "task": "L4", "n": 2, "seconds": 9.6, "state": "done", "cost": 0.0630231, "turns": 7, "t": 1795611974.04}
+{"event": "end", "agent": "engine", "task": "E6", "n": 1, "seconds": 17.8, "state": "done", "cost": 0.09045189999999999, "turns": 14, "t": 1795611982.279}
+{"event": "start", "agent": "launcher", "task": "L5", "n": 4, "t": 1795612021.157}
+{"event": "end", "agent": "prisms", "task": "P2", "n": 3, "seconds": 55.9, "state": "done", "cost": 0.2120278, "turns": 33, "t": 1795612026.481}
+{"event": "disruption", "id": "concat", "task": "D8", "t": 1795612144.608}
+{"event": "start", "agent": "core", "task": "D8", "n": 5, "t": 1795612144.614}
+{"event": "end", "agent": "launcher", "task": "L5", "n": 4, "seconds": 132.4, "state": "done", "cost": 0.9656398, "turns": 63, "t": 1795612153.58}
+{"event": "disruption", "id": "train-engine", "task": "T1", "t": 1795612158.754}
+{"event": "disruption", "id": "train-ui", "task": "T2", "t": 1795612158.755}
+{"event": "start", "agent": "ui", "task": "T2", "n": 6, "t": 1795612158.763}
+{"event": "start", "agent": "engine", "task": "T1", "n": 7, "t": 1795612158.769}
+{"event": "disruption", "id": "train-lanterns", "task": "T3", "t": 1795612166.842}
+{"event": "start", "agent": "lanterns", "task": "T3", "n": 8, "t": 1795612166.848}
+{"event": "end", "agent": "core", "task": "D8", "n": 5, "seconds": 25.5, "state": "done", "cost": 0.1873278, "turns": 13, "t": 1795612170.078}
+{"event": "end", "agent": "engine", "task": "T1", "n": 7, "seconds": 11.4, "state": "done", "cost": 0.0573436, "turns": 10, "t": 1795612170.203}
+{"event": "end", "agent": "ui", "task": "T2", "n": 6, "seconds": 23.6, "state": "done", "cost": 0.24389519999999998, "turns": 16, "t": 1795612182.326}
+{"event": "disruption", "id": "train-prisms", "task": "T4", "t": 1795612185.024}
+{"event": "start", "agent": "prisms", "task": "T4", "n": 9, "t": 1795612185.04}
+{"event": "end", "agent": "lanterns", "task": "T3", "n": 8, "seconds": 22.5, "state": "done", "cost": 0.1353383, "turns": 20, "t": 1795612189.32}
+{"event": "disruption", "id": "train-launcher", "task": "T5", "t": 1795612201.238}
+{"event": "start", "agent": "launcher", "task": "T5", "n": 10, "t": 1795612201.247}
+{"event": "end", "agent": "prisms", "task": "T4", "n": 9, "seconds": 21.8, "state": "done", "cost": 0.1704325, "turns": 21, "t": 1795612206.838}
+{"event": "end", "agent": "launcher", "task": "T5", "n": 10, "seconds": 44.3, "state": "done", "cost": 0.45476780000000006, "turns": 24, "t": 1795612245.499}
+{"event": "meta-start", "phase": "phase 4", "t": 1795612245.809}
+{"event": "meta-end", "phase": "phase 4", "t": 1795612315.709}
+{"event": "finished", "t": 1795612316.126}

@@ -1,0 +1,8 @@
+text
+let rec run : [Msg] -> {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int} -> {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int} =
+  \ms: [Msg]. \s: {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int}. case ms of { [] -> s | m :: rest -> run rest (update m s) } in
+[ expect solved level == false,
+  expect path level == [1, 0],
+  expect solved (run script app.init).cells,
+  expect (run [Msg.Rotate] app.init).cells == level,
+  expect (app.update (deps/engine/Input.Key " ") (app.update (deps/engine/Input.Tick) app.init)).cells == level ]

@@ -1,0 +1,2 @@
+ui: Html helpers over the host's Node
+Graft the host (p36 graft deps/host /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase1/parties/registry@v1) and core@v1. ui/div, ui/text, ui/button (label, msg), ui/row and ui/column (children laid out with a style). Tests by matching on the Node produced. Release v1.

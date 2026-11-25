@@ -1,0 +1,12 @@
+[ expect ui/parseInt 0 "42" == 42
+, expect ui/parseInt 0 "-7" == -7
+, expect ui/parseInt 5 "x" == 5
+, expect ui/parseInt 5 "" == 5
+, expect #show (ui/slider 0 10 3 (\n: Int. n))
+    == #show (deps/host/Node.El "input"
+         [ deps/host/Attr.Class "slider"
+         , deps/host/Attr.Style "--min" "0"
+         , deps/host/Attr.Style "--max" "10"
+         , deps/host/Attr.Value "3"
+         , deps/host/Attr.OnInput (\t: Text. 0) ]
+         ([] : [deps/host/Node Int])) ]

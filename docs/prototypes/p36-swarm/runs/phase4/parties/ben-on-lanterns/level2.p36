@@ -1,0 +1,2 @@
+-- level 2: 0 empty, 1 '/', 2 '\', 3 lamp (0,0), 4 lantern. Two mirrors to turn, one lantern on the way.
+{w = 4, h = 4, cells = [[3, 0, 0, 1], [0, 0, 0, 4], [4, 0, 0, 2], [0, 0, 0, 0]]}

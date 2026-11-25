@@ -35,4 +35,12 @@ Running list. Resolved entries are struck through in place with a date.
 - **Opaque types for data structures.** core's Dict is a transparent alias, so nothing keeps
   users from building an unsorted one (D1's friction). p17's sealing and modules exist on
   another line; does the swarm need them?
+- **Renames across a graft.** Phase 4: four packages met `append` as an open name after core
+  renamed it. The old graft is still in the store, so a term there with the same text (or the
+  same typed hash) at a new path is a likely rename. `status` could say "append was renamed
+  concat in core v6", or the release could record its renames. p31's upgrade advice did the
+  first.
+- **Direct or through another package?** Reaching core through `deps/engine/deps/core`
+  avoids a second copy, but ties the user to the middle package's pace. Should two grafts of
+  one package (direct, and inside a dependency) be merged or checked for agreement?
 

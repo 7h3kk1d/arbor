@@ -263,7 +263,14 @@ let pinned = (c: co, h: Hash.t): option((string, string, option(string), option(
   let rels = d => List.map(r => (r, String.trim(Disk.read_file(Filename.concat(Filename.concat(Disk.arbor(d), "releases"), r)))), releases(d));
   let is_v = n => String.length(n) > 1 && n.[0] == 'v' && String.for_all(ch => ch >= '0' && ch <= '9', String.sub(n, 1, String.length(n) - 1));
   let latest = d => List.fold_left((m, (r, _)) => is_v(r) && (m == None || int_of_string(String.sub(r, 1, String.length(r) - 1)) > int_of_string(String.sub(Option.get(m), 1, String.length(Option.get(m)) - 1))) ? Some(r) : m, None, rels(d));
-  switch (List.find_map(((n, d)) => List.find_map(((r, rh)) => rh == h && is_v(r) ? Some((n, d, r)) : None, rels(d)), sibs)) {
+  /* a commit released more than once is its newest release (phase 4:
+     lanterns v5 and v6 tag one commit, and status called a graft of v6
+     "v5, behind: v6 is out") */
+  let vnum = r => int_of_string(String.sub(r, 1, String.length(r) - 1));
+  switch (List.find_map(((n, d)) => {
+      let vs = List.filter_map(((r, rh)) => rh == h && is_v(r) ? Some(r) : None, rels(d));
+      vs == [] ? None : Some((n, d, List.fold_left((m, r) => vnum(r) > vnum(m) ? r : m, List.hd(vs), vs)));
+    }, sibs)) {
   | Some((n, d, r)) => Some((n, d, Some(r), latest(d)))
   | None =>
     switch (Store.change_of(c.p.st, h)) {

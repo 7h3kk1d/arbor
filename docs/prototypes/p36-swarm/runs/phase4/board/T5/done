@@ -1,0 +1,1 @@
+Moved lanterns v5->v7, prisms v2->v3, ui v9->v10. ui v10 brings core v6, which has no list/append, so launcher/play/update now uses list/concat. p36 status: every term complete, no marks, 59 tests pass (exit 0). Released launcher v5.

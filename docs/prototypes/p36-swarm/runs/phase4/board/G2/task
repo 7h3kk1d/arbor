@@ -1,0 +1,2 @@
+lanterns: build on the engine
+Lanterns was built without the engine. Graft it: p36 graft deps/engine /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/engine@v1 (p36 graft lists the checkouts and their releases if v1 is not right), and move the game onto engine/game and engine/Grid where they fit. Keep the scripted-run test passing. Release.

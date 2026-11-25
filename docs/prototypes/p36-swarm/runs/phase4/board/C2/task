@@ -1,0 +1,2 @@
+core: Dict as an association list
+core/dict: empty, insert, get (a Maybe), remove, keys, for Int keys (generic values). Tests. Release v2.

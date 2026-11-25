@@ -1,0 +1,2 @@
+ui: every widget gets a tooltip
+In ui (your clone of it): every widget takes and shows a tooltip (Title attribute), for accessibility. Change every widget and its tests. Propose it.

@@ -1,0 +1,2 @@
+commit 566330d8671033b32a7f0e380bdc6c880660ed03241f2cfb5fae484dbb1f09754309a569177228d5b7e2e26e7f586475daa2a41eff2488af75b6ee8fb8ca9a71 engine-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+engine: grid world (make/get/set/neighbours) + tests; core grafted; draw blocked on host path

@@ -1,0 +1,4 @@
+let rec run = \ms: [Input]. \n: Int. case ms of { [] -> n | m :: rest -> run rest (demo/dot.update m n) } in
+[ expect run [Input.Tick, Input.Tick, Input.Tick] demo/dot.init == 3
+, expect run [Input.Tick, Input.Key "left", Input.Key "left"] demo/dot.init == 9
+, expect run [Input.Key "x"] 4 == 4 ]
