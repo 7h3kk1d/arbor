@@ -1,0 +1,4 @@
+(library
+ (name p33_substrate)
+ (public_name p33_recursive_data.substrate)
+ (libraries digestif.ocaml))
