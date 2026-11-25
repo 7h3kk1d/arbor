@@ -21,7 +21,9 @@ phased runs are ready to start (see "Running a phase").
   - `status` on a sealed dependency lists what it offers, by path and with named types;
   - a one-letter open name gets a type-variable hint;
   - `rename` accepts a destination path;
-  - every event carries the command's exit code.
+  - every event carries the command's exit code;
+  - a conflicted term is written as `name.conflict` with its sides, and writing `name.p36`
+    resolves it (before phase 2).
 - **The orchestrator** (`scripts/swarm.py CONFIG RUN_DIR`):
   - **Setup:** a registry party holding the host's declarations, a checkout per agent, and the
     board.
@@ -171,5 +173,5 @@ open ../../docs/prototypes/p36-swarm/runs/phase1/observatory.html
 ## Build
 
 From `prototypes/p36-swarm`: `eval $(opam env --switch=. --set-switch) && dune build && dune
-runtest` (106 alcotest/qcheck cases, as p35); the orchestrator needs `claude` on the path and
+runtest` (108 alcotest/qcheck cases); the orchestrator needs `claude` on the path and
 Python 3.

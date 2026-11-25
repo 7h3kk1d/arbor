@@ -53,6 +53,38 @@ let test_round_trip = () => {
   check_str("built: the same head (nothing was edited)", wt.head, wt'.head);
 };
 
+/* p36: a conflicted term is written with its sides; text beside it resolves it */
+let test_conflict_files = () => {
+  let st = Remote.party("c").st;
+  let t = s => Some(Store.put(st, Store.Text(s)));
+  let h =
+    Store.put(st, Store.Conflict(Store.L_text, {adds: [t("\\t. t ++ \"!\"\n"), None], removes: [t("\\t. t\n")]}));
+  let draft = [("ui", Working.Dir({from: None, graft: false, items: [("label", Working.Sealed(Namespace.Term(h)))]}))];
+  let root = tmp("conflict");
+  Checkout.write(~st, root, draft);
+  let f = Filename.concat(root, "ui/label.conflict");
+  check_bool("written as ui/label.conflict", true, Sys.file_exists(f));
+  let c = Disk.read_file(f);
+  let has = sub => {
+    let n = String.length(sub);
+    let rec go = i => i + n <= String.length(c) && (String.sub(c, i, n) == sub || go(i + 1));
+    go(0);
+  };
+  check_bool("it shows a side's text", true, has("t ++ \"!\""));
+  check_bool("and that the other side removed it", true, has("removed it"));
+  check_bool("and what it was before", true, has("before (what both sides started from)"));
+  check_bool("read back untouched: the same conflict", true, Checkout.read(root, ~head=draft) == draft);
+  Disk.write_file(Filename.concat(root, "ui/label.p36"), "\\t. t\n");
+  let resolved = Checkout.read(root, ~head=draft);
+  check_bool(
+    "text written beside it wins",
+    true,
+    resolved == [("ui", Working.Dir({from: None, graft: false, items: [("label", Working.Text("\\t. t\n"))]}))],
+  );
+  Checkout.write(~st, root, resolved);
+  check_bool("and the conflict file goes", false, Sys.file_exists(f));
+};
+
 /* every text-level object of the demo's stores survives the disk encoding */
 let test_encoding = () => {
   let w = Demo.world();
@@ -180,6 +212,7 @@ let suites = [
       Alcotest.test_case("edits to files snapshot the current change", `Quick, test_snapshots),
       Alcotest.test_case("polymorphic branches are instantiated before joining", `Quick, test_branches),
       Alcotest.test_case("aliases, negative literals, #show", `Quick, test_phase1_language),
+      Alcotest.test_case("a conflict as a file with its sides; text resolves it", `Quick, test_conflict_files),
     ],
   ),
 ];

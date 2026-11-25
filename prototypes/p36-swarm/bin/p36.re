@@ -119,7 +119,7 @@ let snapshot = (c: co): bool => {
   c.wt.head != before;
 };
 
-let write_files = (c: co) => Checkout.write(c.root, head_draft(c));
+let write_files = (c: co) => Checkout.write(~st=c.p.st, c.root, head_draft(c));
 
 /* ---- events -------------------------------------------------------------------- */
 
@@ -546,7 +546,7 @@ let () = {
         let (head, _) = fetch(c, src);
         let (wt, m) = Change.merge_into(c.p, c.wt, head);
         c.wt = Change.autowire(c.p, wt);
-        List.iter(x => print_endline("conflict: " ++ x), m.conflicts);
+        List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
         extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts))];
         print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
         m.conflicts == [] ? 0 : 1;
@@ -554,7 +554,7 @@ let () = {
         let (head, _) = fetch(c, src);
         let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);
         c.wt = wt;
-        List.iter(x => print_endline("conflict: " ++ x), r.conflicts);
+        List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), r.conflicts);
         print_endline(Printf.sprintf("rebased onto %s: head %s", src, Hash.short(c.wt.head)));
         r.conflicts == [] ? 0 : 1;
       | ("graft", [at, src, ...commit]) =>

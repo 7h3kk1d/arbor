@@ -3,8 +3,10 @@
  *   name.p36       a term: its text, byte for byte
  *   name/          a directory (a dependency the user opened is one too)
  *   name.sealed    an entry kept by hash: "graft <hash>" (a dependency not
- *                  opened), "child <hash>", or "term <hash>" (a conflict, or
- *                  a term this store does not hold)
+ *                  opened), "child <hash>", or "term <hash>" (a term this
+ *                  store does not hold)
+ *   name.conflict  p36: a term a merge could not decide, with every side's
+ *                  text; writing name.p36 beside it resolves it
  *   ~wires         how this directory wires its children's open names, a
  *                  line each: "child name -> target" (or "-> ?clash …")
  *
@@ -20,6 +22,7 @@ let (+/+) = Filename.concat;
 
 let ext = ".p36";
 let sealed_ext = ".sealed";
+let conflict_ext = ".conflict";
 let wires_file = "~wires";
 
 let show_wires = (w: Namespace.wires): string =>
@@ -81,30 +84,101 @@ let parse_sealed = s =>
   | _ => None
   };
 
+/* ---- conflicts ---------------------------------------------------------------- */
+
+/* p36: a conflicted term, shown so an agent can resolve it. The first line
+   names the Conflict object (read back as the entry, so an untouched file
+   keeps the conflict); the rest is for reading: each side's text, and what
+   it was before. A side that is absent removed the term. */
+let show_conflict = (~same_text=_ => [], st: Store.t, name: string, h: Hash.t): option(string) =>
+  switch (Store.get(st, h)) {
+  | Some(Store.Conflict(Store.L_text, {adds, removes})) =>
+    let text =
+      fun
+      | Some(x) =>
+        switch (Store.get(st, x)) {
+        | Some(Store.Text(s)) => s
+        | _ => "(not held here: " ++ Hash.short(x) ++ ")\n"
+        }
+      | None => "";
+    let nl = s => s == "" || s.[String.length(s) - 1] == '\n' ? s : s ++ "\n";
+    /* a side that removed it may have renamed it: a term elsewhere with the
+       text it had before */
+    let moved =
+      List.concat_map(
+        fun
+        | Some(_) as x => same_text(text(x))
+        | None => [],
+        removes,
+      );
+    let side = (i, x) =>
+      switch (x, moved) {
+      | (Some(_), _) => Printf.sprintf("==== side %d ====\n", i + 1) ++ nl(text(x))
+      | (None, []) => Printf.sprintf("==== side %d: removed it ====\n", i + 1)
+      | (None, ps) =>
+        Printf.sprintf(
+          "==== side %d: removed it (or renamed it: %s has the text it had before) ====\n",
+          i + 1,
+          String.concat(", ", ps),
+        )
+      };
+    let base =
+      fun
+      | Some(_) as x => "==== before (what both sides started from) ====\n" ++ nl(text(x))
+      | None => "==== before: there was no " ++ name ++ " ====\n";
+    Some(
+      "conflict " ++ h ++ "\n"
+      ++ "# A merge could not decide " ++ name ++ ": the sides below changed it differently.\n"
+      ++ "# Resolve it by writing " ++ name ++ ext ++ " with the text you want (it may combine the\n"
+      ++ "# sides); this file then goes away. Or run `p36 rm` on it to remove the term.\n"
+      ++ "# Until then it is broken, and so is everything that uses it.\n\n"
+      ++ String.concat("", List.mapi(side, adds))
+      ++ String.concat("", List.map(base, removes)),
+    );
+  | _ => None
+  };
+
+let parse_conflict = s =>
+  switch (Disk.words(List.hd(String.split_on_char('\n', s) @ [""]))) {
+  | ["conflict", h, ..._] => Some(Namespace.Term(h))
+  | _ => None
+  };
+
 /* ---- writing ---------------------------------------------------------------- */
 
 /* the files a draft is, under `dir` (relative paths), with their contents;
    directories as Error(path) */
-let rec files = (~prefix="", d: draft): list((string, result(string, unit))) =>
+let rec files = (~st=?, ~same_text=?, ~prefix="", d: draft): list((string, result(string, unit))) =>
   List.concat_map(
     ((n, it)) =>
       switch (it) {
       | Text(s) => [(prefix ++ n ++ ext, Ok(s))]
+      | Sealed(Namespace.Term(h) as e) =>
+        switch (Option.bind(st, st => show_conflict(~same_text?, st, prefix ++ n, h))) {
+        | Some(c) => [(prefix ++ n ++ conflict_ext, Ok(c))]
+        | None => [(prefix ++ n ++ sealed_ext, Ok(show_sealed(e) ++ "\n"))]
+        }
       | Sealed(e) => [(prefix ++ n ++ sealed_ext, Ok(show_sealed(e) ++ "\n"))]
       | Wires(w) => [(prefix ++ wires_file, Ok(show_wires(w)))]
-      | Dir(sub) => [(prefix ++ n, Error()), ...files(~prefix=prefix ++ n ++ "/", sub.items)]
+      | Dir(sub) => [(prefix ++ n, Error()), ...files(~st?, ~same_text?, ~prefix=prefix ++ n ++ "/", sub.items)]
       },
     d,
   );
 
 let ours = f =>
-  Filename.check_suffix(f, ext) || Filename.check_suffix(f, sealed_ext) || f == wires_file;
+  Filename.check_suffix(f, ext)
+  || Filename.check_suffix(f, sealed_ext)
+  || Filename.check_suffix(f, conflict_ext)
+  || f == wires_file;
 
 /* Make `root` hold exactly the draft's files: write what differs, remove our
    files and empty directories that are no longer in it. Other files (and
-   .arbor) are left alone. */
-let write = (root: string, d: draft) => {
-  let want = files(d);
+   .arbor) are left alone. With the store, a conflicted term is written as
+   name.conflict (its sides), else as name.sealed. */
+let write = (~st=?, root: string, d: draft) => {
+  let texts = List.filter_map(((p, c)) => switch (c) { | Ok(s) when Filename.check_suffix(p, ext) => Some((s, Filename.chop_suffix(p, ext))) | _ => None }, files(d));
+  let same_text = s => List.filter_map(((s', p)) => s' == s ? Some(p) : None, texts);
+  let want = files(~st?, ~same_text, d);
   List.iter(
     ((p, c)) =>
       switch (c) {
@@ -167,6 +241,11 @@ let rec read = (root: string, ~head: draft): draft => {
           Some((Filename.chop_suffix(f, ext), Text(Disk.read_file(full))));
         } else if (Filename.check_suffix(f, sealed_ext)) {
           Option.map(e => (Filename.chop_suffix(f, sealed_ext), Sealed(e)), parse_sealed(Disk.read_file(full)));
+        } else if (Filename.check_suffix(f, conflict_ext)) {
+          /* written text beside it resolves the conflict */
+          let n = Filename.chop_suffix(f, conflict_ext);
+          Sys.file_exists(root +/+ n ++ ext)
+            ? None : Option.map(e => (n, Sealed(e)), parse_conflict(Disk.read_file(full)));
         } else {
           None;
         };

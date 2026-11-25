@@ -38,7 +38,9 @@ HOST = {
 BRIEF = """You are one of several agents building software together in arbor, a content-addressed
 code substrate. Your checkout is the current directory; README.md explains its files, the
 language and the p36 command: read it first. Use only the files in this directory and the
-p36 command, one command at a time.
+p36 command. The shell runs only p36, one command per call: no &&, ;, pipes, loops, cd,
+heredocs or redirects (they are refused and cost you a turn). Create and edit files with
+your file tools.
 
 How this differs from git: nothing you do can overwrite anyone else's work, and nobody can
 overwrite yours. Every edit is part of your current change (p36 status takes it in); use
@@ -52,6 +54,8 @@ TEXT, done ID EVIDENCE. Work only on a task you have claimed. If your task chang
 you do not maintain, finish with p36 board propose ID instead of done. You maintain: {pkg}.
 When you finish a release-worthy state of your package, run p36 release (it numbers v1, v2, …;
 a release is never moved). p36 graft with no arguments lists the checkouts beside yours.
+A merge or rebase may leave NAME.conflict files: resolve each by writing NAME.p36 (README.md,
+"Merges and conflicts").
 
 Friction is a deliverable: whenever arbor made something harder than git would have, or you
 worked around it, run p36 friction TEXT (what you tried, what happened, what you expected).

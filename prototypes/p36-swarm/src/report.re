@@ -296,10 +296,38 @@ let term = (~coverage=?, st: Store.t, d: Working.draft, wh: Hash.t, path: list(s
   };
 };
 
-/* every authored term of the working tree */
+/* p36: the terms a merge could not decide (kept by the hash of a Conflict) */
+let rec conflicts = (st, ~dir=[], d: Working.draft): list(list(string)) =>
+  List.concat_map(
+    ((k, i)) =>
+      switch (i) {
+      | Working.Sealed(Namespace.Term(h)) =>
+        switch (Store.get(st, h)) {
+        | Some(Store.Conflict(_)) => [dir @ [k]]
+        | _ => []
+        }
+      | Working.Dir(sub) => conflicts(st, ~dir=dir @ [k], sub.items)
+      | _ => []
+      },
+    d,
+  );
+
+/* every authored term of the working tree, and every conflicted one */
 let tree = (st, d, wh): list(t) => {
   let coverage = Testing.tested_by(st, wh);
-  List.map(((dir, k, _)) => term(~coverage, st, d, wh, dir @ [k]), Refactor.terms(d));
+  List.map(((dir, k, _)) => term(~coverage, st, d, wh, dir @ [k]), Refactor.terms(d))
+  @ List.map(
+      path => {
+        let p = Refactor.path_str(path);
+        {
+          ...term(~coverage, st, d, wh, path),
+          status: Failed,
+          failure:
+            Some("conflict: a merge could not decide it; its sides are in " ++ p ++ ".conflict, and writing " ++ p ++ ".p36 resolves it"),
+        };
+      },
+      conflicts(st, d),
+    );
 };
 
 /* ---- JSON ---------------------------------------------------------------------- */

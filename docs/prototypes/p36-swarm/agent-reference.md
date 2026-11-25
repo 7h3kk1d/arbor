@@ -11,9 +11,11 @@ and you cannot overwrite theirs.
 - Directories are directories. A file `~wires` in a directory says how its children's open names
   are wired; `p36` writes it for you. `*.sealed` files are dependencies kept by hash: do not edit
   them.
+- A `name.conflict` file is a term a merge could not decide (see "Merges and conflicts").
 - Other files (like this one) are ignored.
-- Create and edit files with your file tools (they make directories as needed). The shell is
-  only for `p36`, one command at a time.
+- Create and edit files with your file tools (they make directories as needed). The shell runs
+  only `p36`, one command per call: no `&&`, `;`, pipes, loops, `cd`, heredocs or redirects
+  (they are refused, and the turn is lost).
 
 ## Names
 
@@ -144,3 +146,43 @@ A term's status is one of:
 - *failed:* it does not parse, or ran out of steps.
 
 Errors do not stop anything: fix them, and `p36 status` again.
+
+## Working with others
+
+**Dependencies** are other agents' checkouts, grafted at a release:
+
+```
+p36 graft                          list the checkouts beside yours and their releases
+p36 graft deps/core PATH@v2        graft core's release v2 at deps/core (again, to move to another release)
+p36 status deps/core               what a dependency offers: its terms, types and constructors
+p36 release                        tag your head as the next version (v1, v2, …); a release never moves
+```
+
+Use a dependency's terms by path, `deps/core/core/maybe/orElse`. When a new release renames or
+removes something you use, your term shows the old name as *open*; `p36 status deps/core` shows
+what is there now.
+
+**The board.** `p36 board` lists tasks; `p36 board show ID`, `claim ID`, `comment ID TEXT`,
+`done ID EVIDENCE`. If you work in a clone of a package you do not maintain, finish with
+`p36 board propose ID`: the maintainer gets a task to merge your clone.
+
+**Merges and conflicts.**
+
+```
+p36 merge PATH      merge another checkout's head into yours (a maintainer merging a proposal)
+p36 rebase PATH     move your work onto another checkout's head (a contributor catching up)
+```
+
+- Both say `conflict: NAME` for each term the two sides changed differently, and exit 1.
+- A conflicted term becomes `NAME.conflict`: each side's text, and what it was before.
+  - To **resolve** it, write `NAME.p36` with the text you want (one side, or both combined).
+    The `.conflict` file then goes away.
+  - To **drop** the term, run `p36 rm NAME`.
+- Until then the term's status is *failed* ("conflict"). What uses it is *relies* or
+  *indeterminate*, so `p36 status` exits 1 until every conflict is resolved.
+- A term only one side changed, added or removed merges on its own.
+- **A rename on one side and an edit on the other** is a conflict at the old name: one side
+  "removed it", and the `.conflict` file names the term with the old text (the new name). Keep
+  the edit by writing it into the new name's file, then `p36 rm` the old name.
+- If two sides grafted releases of a dependency where neither comes after the other, the
+  dependency is a conflict too (a `.sealed` file). Graft the release you want again.

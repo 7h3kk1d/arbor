@@ -93,3 +93,28 @@ task's named dependencies are not grafted; `describe` notes a replaced descripti
 orchestrator closes each worker's change after a task; contributors work in their own clone of a
 package and propose, and a proposal makes a merge task for the maintainer; prerequisites and
 disruptions wait for done; a phase can start from an earlier run.
+
+---
+
+### 2026-11-25 — A conflicted term is a file with its sides — made alone
+
+**Decision.** A checkout writes a term holding a Conflict object as `name.conflict` rather than
+`name.sealed`. Its first line is `conflict <hash>` (read back as the entry, so an untouched file
+keeps the conflict). After that come instructions and each side's text with what it was before.
+A removed side is labelled as such, and when a term elsewhere has the base's text it is named
+as a possible rename. Writing `name.p36` beside it resolves the conflict: the text wins on read,
+and the `.conflict` file is pruned. `p36 rm` drops the term. `status` reports a conflicted term
+as *failed* ("conflict"), so the result line is not done while one remains. `merge` and `rebase`
+name the file to edit.
+
+**Why.** Phase 2 is the first run where a maintainer merges contributors' work, and two of its
+tasks change `ui/button`. Before this, a conflict reached the files as a hash only, and `status`
+did not list it at all, so the maintainer could neither see the sides nor resolve them. No
+marker syntax: the store's Conflict already holds every side as text, so the file shows them
+and the resolution is ordinary text.
+
+Also before phase 2: the agent reference gains "Working with others" (dependencies, releases,
+the board, merges and conflicts), and the brief and reference spell out the shell rule (one
+`p36` command per call; no `&&`, pipes, loops, `cd`, heredocs or redirects), which cost every
+phase 1 session a turn.
+
