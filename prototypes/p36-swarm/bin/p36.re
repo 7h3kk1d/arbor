@@ -258,6 +258,46 @@ let fetch = (~at=?, ~settled=false, c: co, src) => {
   (head, f);
 };
 
+/* after phase 6: every term's status and every test's outcome, to say what
+   a merge broke (two merged cards were written against a Card type the other
+   side had changed; the merge said "0 conflicts" and nothing flagged them) */
+let health = (c: co) => (
+  List.map((r: Report.t) => (r.path, r), Report.tree(c.p.st, c.wt.draft, c.wt.head)),
+  List.map((t: Testing.test) => (Testing.path_str(t.path), t.result.outcome), Testing.results(c.p.st, c.wt.head)),
+);
+
+let why = (r: Report.t) =>
+  Report.status_name(r.status)
+  ++ (
+    switch (r.marks, r.failure, r.open_names) {
+    | ([m, ..._], _, _) => ": " ++ m.message
+    | ([], Some(f), _) => ": " ++ f
+    | ([], None, [x, ..._]) => ": open " ++ x
+    | _ => ""
+    }
+  );
+
+/* what was complete (or is new) before and is not now; tests that passed
+   (or are new) and do not now */
+let broken_by = (~before as (terms0, tests0), ~after as (terms1, tests1), ~except) => {
+  let terms =
+    List.filter_map(
+      ((p, r: Report.t)) =>
+        r.status != Report.Complete && !List.mem(p, except)
+        && (switch (List.assoc_opt(p, terms0)) { | Some((r0: Report.t)) => r0.status == Report.Complete | None => true })
+          ? Some(p ++ " (" ++ why(r) ++ ")") : None,
+      terms1,
+    );
+  let tests =
+    List.filter_map(
+      ((p, o)) =>
+        o != Testres.Pass && (switch (List.assoc_opt(p, tests0)) { | Some(o0) => o0 == Testres.Pass | None => true })
+          ? Some(p ++ " (" ++ Testres.outcome_name(o) ++ ")") : None,
+      tests1,
+    );
+  (terms, tests);
+};
+
 /* p36, phase 5: the head a checkout proposed, if it has an open proposal on
    the board (the earliest, by task). A merge takes that, not the checkout's
    current head: a contributor keeps working after proposing, and its clone
@@ -998,6 +1038,7 @@ let () = {
         let (head, _) = fetch(~at=?Option.map(snd, proposal), c, src);
         Option.iter(((id, h)) => print_endline("merging " ++ src ++ "'s proposal " ++ id ++ " (#" ++ Hash.short(h) ++ "), not its current head"), proposal);
         let before_conflicts = conflicted(c.p.st, c.wt.head);
+        let before_health = health(c);
         let msg = words == [] ? None : Some(text_of(c.root, words));
         let sd = sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
         let had = c.wt.head;
@@ -1009,8 +1050,12 @@ let () = {
         let carried = List.filter(p => !List.mem(p, before_conflicts) && !List.mem(p, m.conflicts), conflicted(c.p.st, c.wt.head));
         let m = {...m, conflicts: m.conflicts @ carried};
         record_sides(c, ~before=had, ~other=head, ~what="merging " ++ src, m.conflicts);
+        let (bt, btests) = broken_by(~before=before_health, ~after=health(c), ~except=m.conflicts);
+        List.iter(x => print_endline("broken by the merge: " ++ x), bt);
+        List.iter(x => print_endline("a test the merge broke: " ++ x), btests);
+        let broke = bt != [] || btests != [];
         List.iter(x => print_endline("conflict: " ++ x ++ (List.mem(x, carried) ? " (unresolved in " ++ src ++ ", carried in)" : "") ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
-        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts)), ...sd]
+        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts)), ("broke", Report.json_list(js, bt @ btests)), ...sd]
                  @ Option.fold(~none=[], ~some=((id, _)) => [("proposal", js(id))], proposal);
         print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
         if (Hash.equal(had, head) || Dag.is_ancestor(c.p.st, head, had) == Dag.Yes) {
@@ -1018,7 +1063,7 @@ let () = {
         } else if (msg == None && Hash.equal(c.wt.head, head)) {
           print_endline("(a fast-forward: to record why, merge with a message, p36 merge " ++ src ++ " 'MESSAGE')");
         };
-        m.conflicts == [] ? 0 : 1;
+        m.conflicts == [] && !broke ? 0 : 1;
       | ("rebase", [src, ..._]) =>
         let (head, _) = fetch(~settled=true, c, src);
         extra := sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
@@ -1081,6 +1126,10 @@ let () = {
           print_endline(why);
           1;
         }
+      | ("board", ["comment" | "done" | "propose", id, ..._]) when Board.load(board(), id) == None =>
+        /* phase 7's dry run: `board done` on a task that does not exist made
+           a task directory, and the orchestrator crashed on it */
+        fail("no task " ++ id ++ " on the board (p36 board lists them)")
       | ("board", ["comment", id, ...words]) =>
         Board.comment(board(), ~party=c.wt.name, id, text_of(c.root, words));
         print_endline("commented on " ++ id);

@@ -120,7 +120,6 @@ class Run:
         self.board = self.root / "board"
         self.lock = threading.Lock()
         self.busy = {}  # agent -> task id
-        self.checked = {}  # merge task -> the maintainer state it was last checked against
         self.attempts = {}  # task id -> attempts so far
         self.last_words = {}  # task id -> how the last attempt ended
         self.paused_until = {}
@@ -225,7 +224,8 @@ class Run:
         return "open"
 
     def tasks(self):
-        return sorted(p.name for p in self.board.iterdir() if p.is_dir())
+        # a directory without a task file is not a task (a worker's typo must not crash the run)
+        return sorted(p.name for p in self.board.iterdir() if p.is_dir() and (p / "task").exists())
 
     def ready(self, tid):
         after = (self.board / tid / "after")
@@ -274,59 +274,82 @@ class Run:
         r = self.p36(self.root / "parties" / owner["name"], "contains", checkout, head)
         return r.returncode == 0
 
-    def close_contained(self):
-        """An open merge task whose proposal has since arrived some other way
-        closes, with its proposal: checked again whenever the maintainer's head
-        moves (phase 5: cards arrived inside other merges)."""
-        for mid in self.tasks():
-            if not mid.startswith("M-") or self.state(mid) != "open":
-                continue
-            tid = mid[2:]
-            if self.state(tid) != "proposed":
-                continue
-            pkg = self.package_of(tid)
-            owner = self.maintainer(pkg) if pkg else None
-            if not owner:
-                continue
-            st = self.root / "parties" / owner["name"] / ".arbor" / "state"
-            sig = st.read_text() if st.exists() else ""
-            if self.checked.get(mid) == sig:
-                continue
-            self.checked[mid] = sig
-            checkout, head = (self.board / tid / "proposal").read_text().split()
-            if self.contained(owner, checkout, head):
-                note = f"already in {pkg}: merging it would change nothing (closed by the orchestrator)"
-                (self.board / tid / "done").write_text(note)
-                (self.board / mid / "done").write_text(note)
-                self.log(event="contained", task=tid, merge_task=mid, package=pkg)
-
     def merge_tasks(self):
-        """A proposed task gets a merge task for its package's maintainer."""
+        """A package's open proposals go to its maintainer as one batch task
+        (after phase 6: one merge task per proposal cost about 10 turns of
+        fixed protocol each, in a fresh session, while contributors sat
+        idle). A proposal already in the package closes without one."""
         for tid in self.tasks():
-            if tid.startswith("M-") or self.state(tid) != "proposed":
-                continue
-            mid = "M-" + tid
-            if (self.board / mid).exists():
+            if tid.startswith("M-") or self.state(tid) != "proposed" or (self.board / tid / "blocked").exists():
                 continue
             pkg = self.package_of(tid)
             owner = self.maintainer(pkg) if pkg else None
-            if not owner:
+            if not owner or self.in_open_batch(tid):
                 continue
             checkout, head = (self.board / tid / "proposal").read_text().split()
-            # after phase 5: a proposal already in the package closes without a merge task
             if self.contained(owner, checkout, head):
                 (self.board / tid / "done").write_text(f"already in {pkg}: merging it would change nothing (closed by the orchestrator)")
                 self.log(event="contained", task=tid, package=pkg)
                 continue
+            # join the package's batch that nobody has started, or start one
+            open_ = [b for b in self.batches(pkg) if self.state(b) == "open"]
+            mid = open_[0] if open_ else f"M-{pkg}-{len(self.batches(pkg)) + 1}"
+            items = self.batch_items(mid) + [tid]
+            (self.board / mid).mkdir(parents=True, exist_ok=True)
+            (self.board / mid / "batch").write_text("\n".join(items) + "\n")
+            self.write_batch_task(mid, pkg, owner, items)
+            self.log(event="merge-task", task=mid, proposed=tid, package=pkg, batch=items)
+
+    def batches(self, pkg):
+        return sorted((t for t in self.tasks() if t.startswith(f"M-{pkg}-")), key=lambda t: int(t.rsplit("-", 1)[1]))
+
+    def batch_items(self, mid):
+        f = self.board / mid / "batch"
+        return [l for l in f.read_text().split() if l] if f.exists() else []
+
+    def in_open_batch(self, tid):
+        return any(tid in self.batch_items(m) and self.state(m) != "done"
+                   for m in self.tasks() if m.startswith("M-"))
+
+    def write_batch_task(self, mid, pkg, owner, items):
+        lines = []
+        for tid in items:
+            checkout, head = (self.board / tid / "proposal").read_text().split()
             title = (self.board / tid / "task").read_text().split("\n")[0]
             by = (self.board / tid / "claim" / "by").read_text().strip() if (self.board / tid / "claim" / "by").exists() else "someone"
-            self.add_task({"id": mid, "role": owner["name"], "title": f"merge {tid} into {pkg}",
-                           "body": (f"{by} proposed {tid} ({title}) from their clone of {pkg}: {checkout} (head {head[:8]}). "
-                                    f"Merge it: p36 merge {checkout} '{tid}: WHY'. Read what the merge says each side did, "
-                                    f"and check the proposal still does what {tid} asks. Make p36 status report done (fix what "
-                                    f"the merge breaks; if you reject it, say why with p36 board comment {tid} '…'). Release "
-                                    f"(p36 release), then p36 board done {tid} 'merged as vN', and p36 board done {mid} '…'.")})
-            self.log(event="merge-task", task=mid, proposed=tid, package=pkg)
+            lines.append(f"  {tid} ({title}), by {by}: p36 merge {checkout} '{tid}: WHY'")
+        body = (f"Merge these proposals into {pkg}, one after another:\n" + "\n".join(lines) + "\n"
+                f"After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) "
+                f"and fix it before the next; check each proposal still does what its task asks. When all are in, p36 "
+                f"status must report done; release once (p36 release); then p36 board done {mid} 'merged … as vN'. The "
+                f"board closes each proposal that is in {pkg} when this task is done. To reject one, say why with p36 "
+                f"board comment ID '…' and leave it out.")
+        d = self.board / mid
+        (d / "task").write_text(f"merge {len(items)} proposal(s) into {pkg}\n{body}")
+        (d / "role").write_text(owner["name"])
+        (d / "package").write_text(pkg)
+
+    def close_contained(self):
+        """When a batch is done, each of its proposals that is now in the package
+        closes; one left out goes to the next batch (blocked after two)."""
+        for mid in self.tasks():
+            if not mid.startswith("M-") or self.state(mid) != "done" or (self.board / mid / "settled").exists():
+                continue
+            (self.board / mid / "settled").write_text("")
+            pkg = (self.board / mid / "package").read_text().strip() if (self.board / mid / "package").exists() else None
+            owner = self.maintainer(pkg) if pkg else None
+            for tid in self.batch_items(mid):
+                if self.state(tid) != "proposed" or not owner:
+                    continue
+                checkout, head = (self.board / tid / "proposal").read_text().split()
+                if self.contained(owner, checkout, head):
+                    (self.board / tid / "done").write_text(f"merged into {pkg} in {mid}")
+                    self.log(event="merged", task=tid, batch=mid, package=pkg)
+                else:
+                    n = sum(tid in self.batch_items(m) for m in self.tasks() if m.startswith("M-"))
+                    if n >= 2:
+                        (self.board / tid / "blocked").write_text(f"left out of {n} merge batches")
+                        self.log(event="blocked", task=tid, why="left out of merge batches")
 
     # ---- workers ----------------------------------------------------------------
     def work(self, agent, tid):

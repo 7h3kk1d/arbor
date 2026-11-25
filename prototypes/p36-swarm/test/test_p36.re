@@ -657,7 +657,10 @@ let test_layout_conflict_resolves_at_syntax_tree = () => {
   let (a, b) =
     two_sides(w,
       _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad  5"),
-      _ => d => Working.set_text(d, ["pad"], "-- five\ndeps/base/leftPad 5"));
+      /* after phase 6 the sides' layouts must clash on one token to stay a
+         conflict: a comment above the term (the old other side) now
+         combines with the spacing below it (Treemerge) */
+      _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad   5"));
   let m = Merge.merge(st, a, b);
   check_strs("a text conflict, kept", ["pad"], m.conflicts);
   let at = level => term(st, Translate.at(st, level, m.result), "pad");
@@ -728,10 +731,12 @@ let test_reformat_vs_change_resolves_at_syntax_tree = () => {
       _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad    5"),
       _ => d => Working.set_text(d, ["pad"], "deps/base/leftPad 6"));
   let m = Merge.merge(st, a, b);
-  check_strs("kept as a text conflict", ["pad"], m.conflicts);
-  let at = level => term(st, Translate.at(st, level, m.result), "pad");
-  check_bool("conflict at cst", true, Store.is_conflict(st, at(Store.L_cst)));
-  check_bool("resolved at syntax tree", false, Store.is_conflict(st, at(Store.L_stree)));
+  /* after phase 6 (Treemerge): the reformatting and the change combine at
+     text, as a line merge would, where before the conflict was kept at
+     text and resolved at the syntax tree */
+  check_strs("no conflict", [], m.conflicts);
+  check_str("both kept: the layout and the change", "deps/base/leftPad    6",
+    switch (Store.get(st, term(st, m.result, "pad"))) { | Some(Store.Text(s)) => s | _ => "?" });
   check_str("to the meaningful change", "1006", num(st, m.result, "pad"));
 };
 

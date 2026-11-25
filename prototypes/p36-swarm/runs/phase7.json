@@ -1,0 +1,639 @@
+{
+ "name": "phase 7: phase 6 again, with merges below the term, batched merges, and per-card tests",
+ "from": "../../docs/prototypes/p36-swarm/runs/phase4",
+ "minutes": 240,
+ "minutes_per_task": 25,
+ "attempts": 2,
+ "meta_model": "opus",
+ "meta_every": 25,
+ "max_parallel": 6,
+ "agents": [
+  {
+   "name": "core",
+   "roles": [
+    "core"
+   ],
+   "package": "core",
+   "model": "opus"
+  },
+  {
+   "name": "ui",
+   "roles": [
+    "ui"
+   ],
+   "package": "ui",
+   "model": "opus"
+  },
+  {
+   "name": "engine",
+   "roles": [
+    "engine"
+   ],
+   "package": "engine",
+   "model": "sonnet"
+  },
+  {
+   "name": "orchard",
+   "roles": [
+    "orchard"
+   ],
+   "package": "orchard",
+   "model": "opus"
+  },
+  {
+   "name": "launcher",
+   "roles": [
+    "launcher"
+   ],
+   "package": "launcher",
+   "model": "opus"
+  },
+  {
+   "name": "lanterns",
+   "roles": [
+    "lanterns"
+   ],
+   "package": "lanterns",
+   "model": "sonnet"
+  },
+  {
+   "name": "ana",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "ben",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "cy",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "dee",
+   "roles": [
+    "contributor-ui",
+    "contributor"
+   ],
+   "model": "sonnet"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "O1",
+   "role": "orchard",
+   "package": "orchard",
+   "title": "orchard: the rules",
+   "body": "orchard is a new game: a deckbuilder about tending an orchard through the seasons. Build its rules in orchard/: a state, type alias State = {season: Int, turn: Int, water: Int, sun: Int, blossoms: Int, fruit: Int, trees: Int, pests: Int, coins: Int}; a card, type alias Card = {name: Text, cost: Int, play: State -> State}; one term per card in orchard/cards/, and orchard/cards/all : [Card] listing them; orchard/playCard : Card -> State -> State (pays the cost in coins; a card that cannot be paid does nothing); orchard/endTurn : State -> State (each blossom on a watered tree becomes fruit, using one water per tree; pests eat one fruit each; +1 coin; every 4 turns the season advances, 0 spring to 3 winter); and orchard/start. Three starter cards: seed (cost 0, +1 blossom), waterCan (cost 0, +1 water), sell (cost 0, +1 coin per fruit, fruit becomes 0). Tests: one per card, at orchard/test/cards/seedWorks and so on, and tests for playCard and endTurn. Tests are per card: one test term per card at orchard/test/cards/NAMEWorks. No test may hard-code how many cards there are or where a card sits in a list: derive counts from orchard/cards/all and find cards by name. Use core's lists and the like if they help (p36 graft lists core's releases). Release."
+  },
+  {
+   "id": "O2",
+   "role": "orchard",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: an app",
+   "body": "orchard's app at orchard/app (init, update, view, subs) others can embed (README.md, 'One app inside another'): the state, the cards of orchard/cards/all as buttons that play them, an end-turn button, and events in the model (\"harvest\" when fruit is made, \"season\" when the season changes). Graft the host: p36 graft deps/host {parties}/registry@vN. A scripted-run test that plays a few turns and earns a harvest, choosing cards by name, not by position (the list of cards grows while others work). Tests are per card: one test term per card at orchard/test/cards/NAMEWorks. No test may hard-code how many cards there are or where a card sits in a list: derive counts from orchard/cards/all and find cards by name. Release."
+  },
+  {
+   "id": "U7",
+   "role": "contributor-ui",
+   "package": "ui",
+   "title": "ui: a text input",
+   "body": "In ui (your clone of it): ui/textInput (a tooltip, the current value, a message taking the new text) as Node msg, with a test. Propose it."
+  },
+  {
+   "id": "U8",
+   "role": "contributor-ui",
+   "package": "ui",
+   "title": "ui: a modal",
+   "body": "In ui (your clone of it): ui/modal (a tooltip, a title, a body Node, a close message), shown above other content, with a test. Propose it."
+  },
+  {
+   "id": "U9",
+   "role": "ui",
+   "package": "ui",
+   "title": "ui: a progress bar",
+   "body": "ui/progress (a tooltip, a value, a maximum) as Node msg, drawn as a bar, with a test. Release."
+  },
+  {
+   "id": "U10",
+   "role": "contributor-ui",
+   "package": "ui",
+   "title": "ui: a card widget",
+   "body": "In ui (your clone of it): ui/card ({tip: Text, title: Text, cost: Int, text: Text, msg: msg}) showing a playing card that sends msg when clicked, with a test. Games will use it. Propose it."
+  },
+  {
+   "id": "U11",
+   "role": "ui",
+   "package": "ui",
+   "title": "ui: a grid layout",
+   "body": "ui/grid (a tooltip, a number of columns, a list of Node msg) laying them out in rows, with a test. Release."
+  },
+  {
+   "id": "U12",
+   "role": "contributor-ui",
+   "package": "ui",
+   "title": "ui: a selectable list",
+   "body": "In ui (your clone of it): ui/selectList (a tooltip, labels, the selected index, a message taking an index) with a test. Propose it."
+  },
+  {
+   "id": "E7",
+   "role": "engine",
+   "package": "engine",
+   "title": "engine: a timer",
+   "body": "engine/timer: count ticks and fire every N (a record and a step function), with a test. Release."
+  },
+  {
+   "id": "E8",
+   "role": "contributor-ui",
+   "package": "engine",
+   "title": "engine: key bindings",
+   "body": "In engine (your clone of it): engine/keys mapping key names to engine Input values from a list of bindings, with a test. Propose it."
+  },
+  {
+   "id": "C6",
+   "role": "core",
+   "package": "core",
+   "title": "core: sortBy",
+   "body": "core/list/sortBy (a key function and a list; stable) with a test. Release."
+  },
+  {
+   "id": "O3",
+   "role": "orchard",
+   "package": "orchard",
+   "after": [
+    "O2",
+    "U10",
+    "K10"
+   ],
+   "title": "orchard: show cards with ui",
+   "body": "Show orchard's cards with ui's card widget (graft ui's latest release: p36 graft deps/ui {parties}/ui@vN) and its progress bar for the season. Keep every test passing. Release."
+  },
+  {
+   "id": "L6",
+   "role": "launcher",
+   "package": "launcher",
+   "after": [
+    "O2"
+   ],
+   "title": "launcher: orchard",
+   "body": "Add orchard to the launcher's menu, embedded with deps/host/mapNode like the other games (p36 graft deps/orchard {parties}/orchard@vN), and achievements for its events (\"harvest\", \"season\"). Keep the scripted-run tests passing and no marks. Release."
+  },
+  {
+   "id": "K01",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Rain Barrel card",
+   "body": "In orchard (your clone of it): add the card Rain Barrel as orchard/cards/rainBarrel: cost 1; when played: +2 water. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/rainBarrelWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K02",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Bee Hive card",
+   "body": "In orchard (your clone of it): add the card Bee Hive as orchard/cards/beeHive: cost 2; when played: +1 blossom for each tree. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/beeHiveWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K03",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Pruning Shears card",
+   "body": "In orchard (your clone of it): add the card Pruning Shears as orchard/cards/pruningShears: cost 1; when played: -1 pests (not below 0), +1 blossom. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/pruningShearsWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K04",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Compost card",
+   "body": "In orchard (your clone of it): add the card Compost as orchard/cards/compost: cost 1; when played: +1 sun, +1 water. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/compostWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K05",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Ladder card",
+   "body": "In orchard (your clone of it): add the card Ladder as orchard/cards/ladder: cost 2; when played: sell all fruit: +1 coin per fruit, fruit becomes 0. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/ladderWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K06",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Sapling card",
+   "body": "In orchard (your clone of it): add the card Sapling as orchard/cards/sapling: cost 3; when played: +1 tree. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/saplingWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K07",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Scarecrow card",
+   "body": "In orchard (your clone of it): add the card Scarecrow as orchard/cards/scarecrow: cost 2; when played: pests become 0. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/scarecrowWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K08",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Sunny Day card",
+   "body": "In orchard (your clone of it): add the card Sunny Day as orchard/cards/sunnyDay: cost 1; when played: +2 sun. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/sunnyDayWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K09",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Cider Press card",
+   "body": "In orchard (your clone of it): add the card Cider Press as orchard/cards/ciderPress: cost 3; when played: turn up to 3 fruit into 2 coins each. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/ciderPressWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K10",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Frost Cloth card",
+   "body": "In orchard (your clone of it): add the card Frost Cloth as orchard/cards/frostCloth: cost 2; when played: in winter (season 3): +2 blossoms; otherwise +1 water. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/frostClothWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K11",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Ladybugs card",
+   "body": "In orchard (your clone of it): add the card Ladybugs as orchard/cards/ladybugs: cost 1; when played: -2 pests (not below 0). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/ladybugsWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K12",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Grafting Knife card",
+   "body": "In orchard (your clone of it): add the card Grafting Knife as orchard/cards/graftingKnife: cost 4; when played: +1 tree, +1 blossom. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/graftingKnifeWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K13",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Market Day card",
+   "body": "In orchard (your clone of it): add the card Market Day as orchard/cards/marketDay: cost 0; when played: +1 coin for every 2 fruit (fruit is kept). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/marketDayWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K14",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Well card",
+   "body": "In orchard (your clone of it): add the card Well as orchard/cards/well: cost 3; when played: +3 water. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/wellWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K15",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Wind Chimes card",
+   "body": "In orchard (your clone of it): add the card Wind Chimes as orchard/cards/windChimes: cost 1; when played: +1 coin. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/windChimesWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K16",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Mulch card",
+   "body": "In orchard (your clone of it): add the card Mulch as orchard/cards/mulch: cost 2; when played: +1 water, -1 pests (not below 0). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/mulchWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K17",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Orchard Dog card",
+   "body": "In orchard (your clone of it): add the card Orchard Dog as orchard/cards/orchardDog: cost 2; when played: -1 pests (not below 0), +1 coin. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/orchardDogWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K18",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Spring Fair card",
+   "body": "In orchard (your clone of it): add the card Spring Fair as orchard/cards/springFair: cost 2; when played: in spring (season 0): +3 coins; otherwise +1 coin. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/springFairWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K19",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Harvest Moon card",
+   "body": "In orchard (your clone of it): add the card Harvest Moon as orchard/cards/harvestMoon: cost 3; when played: in autumn (season 2): fruit doubles. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/harvestMoonWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K20",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Trellis card",
+   "body": "In orchard (your clone of it): add the card Trellis as orchard/cards/trellis: cost 2; when played: if there are at least 2 trees: +2 blossoms; otherwise +1. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/trellisWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K21",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Sprinkler card",
+   "body": "In orchard (your clone of it): add the card Sprinkler as orchard/cards/sprinkler: cost 3; when played: +1 water for each tree. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/sprinklerWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K22",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Bird Netting card",
+   "body": "In orchard (your clone of it): add the card Bird Netting as orchard/cards/birdNetting: cost 2; when played: +1 fruit, -1 pests (not below 0). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/birdNettingWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K23",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Seed Swap card",
+   "body": "In orchard (your clone of it): add the card Seed Swap as orchard/cards/seedSwap: cost 0; when played: +1 sun, -1 water (not below 0). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/seedSwapWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K24",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Greenhouse card",
+   "body": "In orchard (your clone of it): add the card Greenhouse as orchard/cards/greenhouse: cost 5; when played: +1 tree, +2 sun. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/greenhouseWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K25",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Old Almanac card",
+   "body": "In orchard (your clone of it): add the card Old Almanac as orchard/cards/oldAlmanac: cost 1; when played: in summer (season 1): +2 sun; otherwise +1 sun. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/oldAlmanacWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K26",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Root Cellar card",
+   "body": "In orchard (your clone of it): add the card Root Cellar as orchard/cards/rootCellar: cost 2; when played: +1 coin for every 3 fruit (fruit is kept). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/rootCellarWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K27",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Pollinator Garden card",
+   "body": "In orchard (your clone of it): add the card Pollinator Garden as orchard/cards/pollinatorGarden: cost 3; when played: +2 blossoms. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/pollinatorGardenWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K28",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Rainstorm card",
+   "body": "In orchard (your clone of it): add the card Rainstorm as orchard/cards/rainstorm: cost 0; when played: +3 water, +1 pests. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/rainstormWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K29",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Lantern Festival card",
+   "body": "In orchard (your clone of it): add the card Lantern Festival as orchard/cards/lanternFestival: cost 4; when played: in winter (season 3): +5 coins; otherwise +2 coins. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/lanternFestivalWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "K30",
+   "role": "contributor",
+   "package": "orchard",
+   "after": [
+    "O1"
+   ],
+   "title": "orchard: the Gardener's Notebook card",
+   "body": "In orchard (your clone of it): add the card Gardener's Notebook as orchard/cards/gardenersNotebook: cost 1; when played: +1 water, +1 sun, +1 blossom. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/gardenersNotebookWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it."
+  },
+  {
+   "id": "T6",
+   "role": "core",
+   "package": "core",
+   "after": [
+    "C6"
+   ],
+   "title": "core: release train",
+   "body": "The last stop before the release train: make sure core is complete, every test passes, and its latest state is released (release if anything is unreleased; otherwise p36 board done T6 --no-change 'WHY')."
+  },
+  {
+   "id": "T7",
+   "role": "engine",
+   "package": "engine",
+   "after": [
+    "T6",
+    "E7",
+    "E8"
+   ],
+   "title": "engine: release train",
+   "body": "Bring engine up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing, release (or p36 board done T7 --no-change 'WHY')."
+  },
+  {
+   "id": "T8",
+   "role": "ui",
+   "package": "ui",
+   "after": [
+    "T6",
+    "U7",
+    "U8",
+    "U9",
+    "U10",
+    "U11",
+    "U12"
+   ],
+   "title": "ui: release train",
+   "body": "Bring ui up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing, release (or p36 board done T8 --no-change 'WHY')."
+  },
+  {
+   "id": "T9",
+   "role": "lanterns",
+   "package": "lanterns",
+   "after": [
+    "T7"
+   ],
+   "title": "lanterns: release train",
+   "body": "Bring lanterns up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing, release (or p36 board done T9 --no-change 'WHY')."
+  },
+  {
+   "id": "T10",
+   "role": "orchard",
+   "package": "orchard",
+   "after": [
+    "T8",
+    "O3",
+    "K01",
+    "K02",
+    "K03",
+    "K04",
+    "K05",
+    "K06",
+    "K07",
+    "K08",
+    "K09",
+    "K10",
+    "K11",
+    "K12",
+    "K13",
+    "K14",
+    "K15",
+    "K16",
+    "K17",
+    "K18",
+    "K19",
+    "K20",
+    "K21",
+    "K22",
+    "K23",
+    "K24",
+    "K25",
+    "K26",
+    "K27",
+    "K28",
+    "K29",
+    "K30",
+    "B1",
+    "B2",
+    "D9"
+   ],
+   "title": "orchard: release train",
+   "body": "Bring orchard up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, make sure every card is in orchard/cards/all, keep every test passing, release (or p36 board done T10 --no-change 'WHY')."
+  },
+  {
+   "id": "T11",
+   "role": "launcher",
+   "package": "launcher",
+   "after": [
+    "T8",
+    "T9",
+    "T10",
+    "L6"
+   ],
+   "title": "launcher: release train",
+   "body": "The last stop of the release train. Bring the launcher up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T11 --no-change 'WHY')."
+  }
+ ],
+ "disruptions": [
+  {
+   "id": "balance-design",
+   "when_done": "K10",
+   "task": {
+    "id": "B1",
+    "role": "contributor",
+    "package": "orchard",
+    "title": "orchard: the designer's balance pass",
+    "body": "In orchard (your clone of it, rebased on orchard's latest): a balance pass from the designer. Costs: sapling 2, well 2, greenhouse 4, ciderPress 2 (only those that exist yet; say which did not). Keep every test passing (fix each changed card's own test). Propose it."
+   }
+  },
+  {
+   "id": "balance-qa",
+   "when_done": "K10",
+   "task": {
+    "id": "B2",
+    "role": "contributor",
+    "package": "orchard",
+    "title": "orchard: QA's balance pass",
+    "body": "In orchard (your clone of it, rebased on orchard's latest): a balance pass from QA, who found the economy too generous. Costs: sapling 4, well 4, greenhouse 6, beeHive 3 (only those that exist yet; say which did not). Keep every test passing (fix each changed card's own test). Propose it."
+   }
+  },
+  {
+   "id": "cost-type",
+   "when_done": "K20",
+   "task": {
+    "id": "D9",
+    "role": "orchard",
+    "package": "orchard",
+    "title": "orchard: a card's cost scales with the season",
+    "body": "Breaking change: a card's cost becomes a record {base: Int, perSeason: Int} (what it costs is base + perSeason times the season) instead of an Int. Change Card, playCard, every card in orchard/cards/ (perSeason 0 unless you see a reason), and the tests. Proposals from contributors that are still open will need the same change when you merge them. Release."
+   }
+  }
+ ],
+ "phases": [
+  {
+   "name": "phase 7",
+   "tasks": null
+  }
+ ]
+}

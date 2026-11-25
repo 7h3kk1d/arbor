@@ -305,3 +305,37 @@ server. It watches a run started by another process, so it attached to phase 5 m
   merges. A maintainer merging proposals is the common case, and the merge commit already
   orders its parents ours first.
 
+---
+
+### 2026-11-25 — After phase 6: a merge below the term; what a merge broke; batched merges; per-card tests — agreed (the user: "do all those fixes then and then rerun"); details made alone
+
+- **A merge below the term** (`Treemerge`, src/treemerge.re; it replaces Listmerge). It is a
+  three-way merge over the CST:
+  - where only one side changed a node, take it;
+  - where both changed a node of the same kind and shape, merge it child by child;
+  - a token's layout and its text merge apart;
+  - in a sequence (a list, record, case, struct, sig or declaration), base items merge in
+    place, then ours' new items, then theirs'. A moved or removed base item is a conflict, not
+    a guess.
+
+  The result must parse. Like a line merge it is textual; the merge's report says what no
+  longer types.
+- **This supersedes two earlier scenario findings.** "A reformat against a change resolves at
+  the syntax tree" now resolves at text: `leftPad    6` keeps one side's spacing and the
+  other's value. "A layout conflict resolves at the syntax tree" now needs the layouts to clash
+  on one token; layout on different tokens combines. Both tests were updated to say so.
+- **`merge` reports what it broke.** It compares each term's status and each test's outcome
+  before and after, and lists terms that were complete (or are new) and are not now, and tests
+  that passed and do not now. A merge that broke something exits 1. It still commits: the
+  breakage is visible, not a gate.
+- **Batched merges.** A package's open proposals go to its maintainer as one task
+  (`M-pkg-N`), merged in one session with one release. A proposal that arrives before the
+  batch is claimed joins it. When the batch is done, the board closes each proposal now in the
+  package. One left out goes to the next batch, and is blocked after two.
+- **The board refuses `done`, `comment` and `propose` on a task that does not exist** (it made
+  a task directory, and the orchestrator crashed). The orchestrator ignores directories with no
+  task.
+- **Per-card tests in the workload** (`runs/phase7.json`). Each card task adds its own test term
+  (`orchard/test/cards/NAMEWorks`) and edits no other test. No test may hard-code the number of
+  cards or a card's position.
+

@@ -272,7 +272,7 @@ let test_rename_occurrences = () => {
 
 /* after phase 5: two sides that only added to one list merge */
 let test_listmerge = () => {
-  let m = (b, o, t) => Option.value(Listmerge.texts(~base=b, ~one=o, ~other=t), ~default="(conflict)");
+  let m = (b, o, t) => Option.value(Treemerge.texts(~base=b, ~one=o, ~other=t), ~default="(conflict)");
   check_str("both appended: one side's list, then the other's new items",
     "([a, b, c, d] : [Int])", m("([a, b] : [Int])", "([a, b, c] : [Int])", "([a, b, d] : [Int])"));
   check_str("one side already has the other's: that side",
@@ -281,7 +281,18 @@ let test_listmerge = () => {
     "let s = 1 in\n[ expect x,\n  expect y,\n  expect z ]",
     m("let s = 1 in\n[ expect x ]", "let s = 1 in\n[ expect x,\n  expect y ]", "let s = 1 in\n[ expect x,\n  expect z ]"));
   check_str("a removal stays a conflict", "(conflict)", m("[a, b]", "[a]", "[a, b, c]"));
-  check_str("a change outside the list stays a conflict", "(conflict)", m("let s = 1 in [a]", "let s = 2 in [a, b]", "let s = 1 in [a, c]"));
+  /* after phase 6: below the term */
+  check_str("changes to different parts of a term merge", "let s = 2 in [a, b, c]", m("let s = 1 in [a]", "let s = 2 in [a, b]", "let s = 1 in [a, c]"));
+  check_str("both changed the same part differently: a conflict", "(conflict)", m("let s = 1 in [a]", "let s = 2 in [a]", "let s = 3 in [a]"));
+  check_str("checks appended and an inner list grown, on both sides (phase 6's cardsWork)",
+    "[ expect x,\n  expect names == [\"a\", \"b\", \"c\"],\n  expect y,\n  expect z ]",
+    m("[ expect x,\n  expect names == [\"a\"] ]",
+      "[ expect x,\n  expect names == [\"a\", \"b\"],\n  expect y ]",
+      "[ expect x,\n  expect names == [\"a\", \"c\"],\n  expect z ]"));
+  check_str("two balance passes on different cards of one term",
+    "{sapling = 2, well = 4, ladder = 1}", m("{sapling = 3, well = 3, ladder = 1}", "{sapling = 2, well = 3, ladder = 1}", "{sapling = 3, well = 4, ladder = 1}"));
+  check_str("layout of different tokens combines", "-- five\nf  5", m("f 5", "f  5", "-- five\nf 5"));
+  check_str("a moved item is a conflict, not a guess", "(conflict)", m("[a, b, c]", "[b, a, c]", "[a, b, c, d]"));
 };
 
 let suites = [
@@ -297,7 +308,7 @@ let suites = [
       Alcotest.test_case("a conflict as a file with its sides; text resolves it", `Quick, test_conflict_files),
       Alcotest.test_case("a catch-all arm; a merge with a message", `Quick, test_phase2_fixes),
       Alcotest.test_case("rename by occurrence; nothing below the text changes", `Quick, test_rename_occurrences),
-      Alcotest.test_case("a list both sides only added to merges", `Quick, test_listmerge),
+      Alcotest.test_case("a merge below the term", `Quick, test_listmerge),
     ],
   ),
 ];

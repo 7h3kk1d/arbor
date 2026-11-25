@@ -127,8 +127,8 @@ let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
   switch (Store.resolved(c)) {
   | Some(r) => Ok(r)
   | None =>
-    /* p36, after phase 5: two sides that only added items to one list
-       merge without a conflict (Listmerge) */
+    /* p36, after phase 5 and 6: two sides that changed different parts of
+       a term merge without a conflict (Treemerge) */
     /* ours first, theirs' new items after (phase 6: ordering the sides by
        hash put a merged card in the middle of the list, shifting what came
        after it, and a test that plays cards by position broke on every
@@ -143,7 +143,7 @@ let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
     | ({adds: [Some(_), Some(_)], removes: [Some(b)]}, Some(x), Some(y)) =>
       switch (text(b), text(x), text(y)) {
       | (Some(bs), Some(xs), Some(ys)) =>
-        switch (Listmerge.texts(~base=bs, ~one=xs, ~other=ys)) {
+        switch (Treemerge.texts(~base=bs, ~one=xs, ~other=ys)) {
         | Some(m) => Ok(Some(Store.put(st, Store.Text(m))))
         | None => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
         }
