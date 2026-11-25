@@ -333,6 +333,47 @@ Contributors sat idle for most of the run.
   the old `cost: Int` is flagged.
 
 
+### Phase 7 (`runs/phase7`, 2026-11-25): phase 6 again, with merges below the term
+
+The same workload, from the same starting point. The changes:
+- `Treemerge` merges below the term;
+- `merge` reports what it broke;
+- merges are batched per package;
+- the workload asks for per-card tests.
+
+One more fix was made mid-run (`board done` closes the change: clones taken between a task
+being marked done and its change being closed got an empty package). That rebuild crashed one
+worker thread before its worker started (the binary was briefly absent). The task stayed open
+and was picked up again.
+
+| | phase 5 | phase 6 | phase 7 |
+|---|---|---|---|
+| wall time | 43 min | 49 min | **15 min** |
+| worker runs | 89 | 89 | 62 |
+| cost (orchard's maintainer) | $21.14 ($13.63) | $21.54 ($14.15) | **$12.10 ($4.97)** |
+| merge sessions (their cost) | 37 ($11.71) | 37 ($12.52) | **9 ($3.27)** |
+| merges with conflicts | 23 of 37 | 32 of 37 | **1 of 37** |
+| failed rebases | 17 of 31 | 1 of 3 | 0 of 6 |
+| friction reports | 43 | 47 | 13 |
+
+**The one conflict is the one designed in:** the designer's and QA's balance passes set the
+same cards' costs differently. Every other merge combined. A batch of 10 card proposals
+merged with no conflict and nothing broken, at about $0.085 a card (phase 6: about $0.31 a
+merge, nearly every one conflicted). The launcher shipped with 135 tests and no marks.
+
+**What was left:**
+- **The cost-type change was the most expensive task** ($0.98, 125 turns): 71 hand edits to
+  change one field's type across 33 cards and their tests. A typed rewrite ("every `cost = n`
+  becomes `cost = {base = n, perSeason = 0}`") is the obvious tool.
+- **The balance passes skipped in-flight cards** ("greenhouse does not exist yet"), and the
+  maintainer patched greenhouse by hand. Nothing tells a change about proposals that are
+  still open.
+- **A merge's "broke" list names every term that depends on a conflict** (about 60 for the
+  balance-pass merge), not the conflicts. It should name the roots and count the rest.
+- **Merge reports grow with the batch**, and dependency status is still hard to read.
+
+## Findings
+
 1. **The substrate held for a rename across two parties.**
    - core renamed with `p36 rename`, which rewrote its own test.
    - ui grafted v2. Its `status` showed the dangling `deps/core/core/maybe/withDefault` as
