@@ -227,3 +227,18 @@ matters is how many of the copy's terms differ by hash from the latest.
   agent past the sixth maintainer, fold into one neutral (#b8bec9), always labelled. All seven
   colours were validated together.
 
+---
+
+### 2026-11-25 — A live observatory without a server — agreed (the user: "yes" to building it); details made alone
+
+**Decision.** `swarm.py CONFIG RUN_DIR --live` is a separate, read-only process. It rewrites
+`run.js` (`window.RUN = …`) every 4 s and writes `live.html` beside it. The page loads `run.js`
+through a script tag, which works from disk where `fetch` does not, and loads it again every
+4 s. It redraws only when something changed, keeps the cursor (or keeps following the end),
+the scroll position, and the open merge or transcript. It stops when the run finishes.
+Dependency queries are cached per commit, and distances again only when the releases or the
+pins change. A finished run's `observatory.html` still carries its run inline.
+
+**Why.** Serving files from this session was refused earlier, and a script tag needs no
+server. It watches a run started by another process, so it attached to phase 5 mid-run.
+

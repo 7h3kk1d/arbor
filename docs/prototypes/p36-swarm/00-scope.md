@@ -285,6 +285,13 @@ dry run with the scripted fake worker passed through every step it can take.
    `Node msg` might contain a function, and `==` is marked. Tests of views have to match on
    them or render them. This is p31's equality restriction, met at its most inconvenient spot.
 
+## Watching a run live
+
+```sh
+python3 scripts/swarm.py runs/phaseN.json ../../docs/prototypes/p36-swarm/runs/phaseN --live &
+open ../../docs/prototypes/p36-swarm/runs/phaseN/live.html
+```
+
 ## Running a phase
 
 ```sh

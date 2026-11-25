@@ -73,11 +73,10 @@ const hideTip = () => tip.style.display = 'none';
 const OUTCOMES = [['pass', 'good', '✓'], ['fail', 'critical', '✗'], ['indeterminate', 'warning', '?'], ['broken', 'serious', '⚠']];
 const time = t => new Date(t * 1000).toLocaleTimeString();
 
-async function main() {
-  // a run's own observatory.html carries its run inline (no server needed);
-  // otherwise ?run=path/to/run.json is fetched
-  const url = new URLSearchParams(location.search).get('run') || 'run.json';
-  const run = window.RUN || await (await fetch(url)).json();
+// what survives a live refresh: the cursor (or following the end), the open merge and transcript
+const view = {follow: true, cursor: null, mergeK: null, n: null};
+
+function render(run) {
   const agents = run.config.agents.map(a => a.name);
   // maintainers (agents with a package) take the categorical slots in order; past the six
   // validated ones, and for contributors, agents fold into one neutral, always labelled by name
@@ -87,11 +86,12 @@ async function main() {
   const events = run.events.map(e => ({...e, kind: 'arbor'}))
     .concat(run.orchestrator.map(e => ({...e, kind: 'orch'}))).sort((a, b) => a.t - b.t);
   const t0 = events[0]?.t || 0, t1 = events.at(-1)?.t || 1;
-  let cursor = events.length - 1;
+  let cursor = view.follow || view.cursor == null ? events.length - 1 : Math.min(view.cursor, events.length - 1);
 
   const root = $('#root');
   root.innerHTML = `
-    <div><h1>${esc(run.config.name || 'run')} <span class="muted">· ${agents.length} agents · ${run.board.length} tasks · ${events.length} events</span></h1></div>
+    <div><h1>${esc(run.config.name || 'run')} <span class="muted">· ${agents.length} agents · ${run.board.length} tasks · ${events.length} events</span>
+      ${window.LIVE ? `<span id="live" class="sec"></span>` : ''}</h1></div>
     <div class="tiles" id="tiles"></div>
     <div class="legend">${maintainers.filter((_, i) => i < 6).map(a => `<span><span class="sw" style="background:${color(a)}"></span>${esc(a)}</span>`).join('')}${agents.some(a => color(a) === 'var(--other)') ? `<span><span class="sw" style="background:var(--other)"></span>contributors (${esc(agents.filter(a => color(a) === 'var(--other)').join(', '))})</span>` : ''}
       <span class="muted">· test outcomes:</span>${OUTCOMES.map(([k, c, g]) => `<span class="status"><span class="sw" style="background:var(--${c})"></span>${g} ${k}</span>`).join('')}</div>
@@ -250,6 +250,7 @@ async function main() {
 
   function transcript(n) {
     const l = run.lanes.find(l => l.n === n); if (!l) return;
+    view.n = n;
     $('#calls').classList.remove('muted');
     $('#calls').innerHTML = `<b style="color:${color(l.agent)}">${esc(l.agent)}</b> · ${esc(l.task)}<br>` +
       l.calls.map(c => `<div class="call"><span class="muted">${esc(c.tool)}</span> ${esc(c.arg)}</div>`).join('');
@@ -370,6 +371,7 @@ async function main() {
   }
 
   function mergeDetail(k) {
+    view.mergeK = k;
     const e = events[k], src = partyOfPath(e.merged);
     const prop = arborEv.filter(({e: p, k: j}) => j < k && p.party === src && p.proposed).at(-1)?.e.proposed;
     const list = xs => xs && xs.length ? esc(xs.join('  ')) : '<span class="muted">nothing</span>';
@@ -434,15 +436,49 @@ async function main() {
   }
 
 
-  function setCursor(k) { cursor = Math.max(0, Math.min(events.length - 1, k)); $('#slider').value = cursor; draw(); }
+  function setCursor(k) { cursor = Math.max(0, Math.min(events.length - 1, k)); $('#slider').value = cursor;
+    view.cursor = cursor; view.follow = cursor === events.length - 1; draw(); }
   function draw() { $('#when').textContent = events[cursor] ? `${cursor + 1}/${events.length} · ${time(events[cursor].t)}` : '';
     lanes(); mergeView(); propagation(); board(); tests(); reuse(); lists(); }
   $('#slider').oninput = e => setCursor(+e.target.value);
   $('#prev').onclick = () => setCursor(cursor - 1); $('#next').onclick = () => setCursor(cursor + 1);
   $('#first').onclick = () => setCursor(0); $('#last').onclick = () => setCursor(events.length - 1);
-  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') setCursor(cursor - 1); if (e.key === 'ArrowRight') setCursor(cursor + 1); });
-  addEventListener('resize', draw);
+  // assigned, not added: a live refresh renders again and must not stack handlers
+  window.onkeydown = e => { if (e.key === 'ArrowLeft') setCursor(cursor - 1); if (e.key === 'ArrowRight') setCursor(cursor + 1); };
+  window.onresize = draw;
   tiles(); draw();
+  if (view.mergeK != null && events[view.mergeK]?.cmd === 'merge') mergeDetail(view.mergeK);
+  if (view.n != null) transcript(view.n);
+}
+// A finished run's page carries its run inline (window.RUN). A live page (window.LIVE, written by
+// swarm.py --live) loads run.js beside it and loads it again every few seconds: a script tag works
+// from disk where fetch does not, so no server is needed. Otherwise ?run=path/to/run.json is fetched.
+const load = src => new Promise((ok, no) => { const el = document.createElement('script');
+  el.src = src + '?t=' + Date.now(); el.onload = () => { el.remove(); ok(); }; el.onerror = () => { el.remove(); no(src); };
+  document.head.appendChild(el); });
+const signature = r => [r.events.length, r.orchestrator.length, r.friction.length, (r.notes || '').length,
+  r.lanes.reduce((n, l) => n + l.calls.length, 0), r.board.map(t => t.state).join()].join('/');
+async function main() {
+  if (window.LIVE) {
+    await load(window.LIVE);
+    let last = signature(window.RUN), updated = Date.now();
+    render(window.RUN);
+    const stamp = () => { const el = $('#live'); if (el) el.textContent = window.RUN.finished
+      ? '· finished' : `· live, updated ${Math.round((Date.now() - updated) / 1000)} s ago`; };
+    stamp();
+    const tick = setInterval(async () => {
+      try { await load(window.LIVE); } catch { return; }
+      updated = Date.now();
+      const sig = signature(window.RUN);
+      if (sig !== last) { last = sig; const y = scrollY; render(window.RUN); scrollTo(0, y); }
+      stamp();
+      if (window.RUN.finished) clearInterval(tick);
+    }, 4000);
+    setInterval(stamp, 1000);
+  } else {
+    const url = new URLSearchParams(location.search).get('run') || 'run.json';
+    render(window.RUN || await (await fetch(url)).json());
+  }
 }
 main().catch(e => $('#root').innerHTML = `<div style="color:var(--critical)">could not load the run: ${esc(e)}</div>`);
 </script>

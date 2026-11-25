@@ -452,10 +452,20 @@ class Run:
         self.log(event="finished")
 
     # ---- for the observatory ---------------------------------------------------------
-    def gather(self):
+    def snapshot(self, cache=None):
+        """The run as the observatory reads it. With a cache (the live mode), each
+        commit's grafts are asked for once, and distances again only when the
+        releases or the pins change."""
+        cache = cache if cache is not None else {}
         def lines(p):
             p = self.root / p
-            return [json.loads(l) for l in open(p) if l.strip()] if p.exists() else []
+            out = []
+            for l in (open(p) if p.exists() else []):
+                try:
+                    out.append(json.loads(l))
+                except Exception:
+                    pass  # a line still being written
+            return out
         board = []
         for tid in self.tasks():
             d = self.board / tid
@@ -499,33 +509,41 @@ class Run:
                     for h in (e.get("before"), e.get("after")):
                         if h and h not in seen:
                             seen.append(h)
-            deps = {}
-            for args in ([], seen):
-                if args == [] or seen:
+            deps = cache.setdefault(("deps", d.name), {})
+            ask = [h for h in seen if h not in deps]
+            for args in ([], ask):
+                if args == [] or ask:
                     out = subprocess.run([str(P36), "-C", str(d), "deps", "--json", *args],
                                          capture_output=True, text=True)
                     try:
                         for c in json.loads(out.stdout):
                             deps[c["commit"]] = {"change": c["change"], "grafts": c["grafts"]}
+                            if args == []:
+                                head = c["commit"]
                     except Exception:
-                        pass
-            head = json.loads(subprocess.run([str(P36), "-C", str(d), "deps", "--json"], capture_output=True,
-                                             text=True).stdout or "[{}]")[0].get("commit")
-            parties[d.name] = {"releases": rels, "deps": deps, "head": head}
+                        head = None
+            parties[d.name] = {"releases": rels, "deps": dict(deps), "head": head}
         # how far each pinned commit is from each release of its package, in
         # terms at the typed level (copies need not agree; distance counts
         # what actually differs)
         pinned = sorted({g["hash"] for p in parties.values() for c in p["deps"].values() for g in c["grafts"]})
         for name, p in parties.items():
             if p["releases"] and pinned:
-                out = subprocess.run([str(P36), "-C", str(pdir / name), "distance", *pinned], capture_output=True, text=True)
-                try:
-                    p["distance"] = json.loads(out.stdout)
-                except Exception:
-                    p["distance"] = {}
-        run = {"config": self.cfg, "events": events, "orchestrator": lines("orchestrator.jsonl"),
-               "friction": lines("friction.jsonl"), "board": board, "lanes": lanes, "parties": parties,
-               "notes": (self.root / "notes.md").read_text() if (self.root / "notes.md").exists() else ""}
+                key = ("distance", name, tuple(sorted(p["releases"].items())), tuple(pinned))
+                if key not in cache:
+                    out = subprocess.run([str(P36), "-C", str(pdir / name), "distance", *pinned], capture_output=True, text=True)
+                    try:
+                        cache[key] = json.loads(out.stdout)
+                    except Exception:
+                        cache[key] = {}
+                p["distance"] = cache[key]
+        orch = lines("orchestrator.jsonl")
+        return {"finished": any(e.get("event") == "finished" for e in orch), "config": self.cfg, "events": events, "orchestrator": orch,
+                "friction": lines("friction.jsonl"), "board": board, "lanes": lanes, "parties": parties,
+                "notes": (self.root / "notes.md").read_text() if (self.root / "notes.md").exists() else ""}
+
+    def gather(self):
+        run = self.snapshot()
         json.dump(run, open(self.root / "run.json", "w"), indent=1)
         # the observatory, with this run inline: one file that opens from disk
         page = (HERE / "public" / "observatory.html").read_text()
@@ -533,11 +551,31 @@ class Run:
         page = page.replace("<script>", f"<script>window.RUN = {data};</script>\n<script>", 1)
         (self.root / "observatory.html").write_text(page)
 
+    def live(self, every=4):
+        """Keep run.js current while a run goes on (read only: it can watch a
+        run started by another process), and write live.html beside it, which
+        loads run.js and loads it again every few seconds. Stops after the run
+        finishes."""
+        page = (HERE / "public" / "observatory.html").read_text()
+        page = page.replace("<script>", "<script>window.LIVE = 'run.js';</script>\n<script>", 1)
+        (self.root / "live.html").write_text(page)
+        cache = {}
+        while True:
+            run = self.snapshot(cache)
+            tmp = self.root / "run.js.tmp"
+            tmp.write_text("window.RUN = " + json.dumps(run).replace("</", "<\\/") + ";\n")
+            os.replace(tmp, self.root / "run.js")
+            if run["finished"]:
+                break
+            time.sleep(every)
+
 
 if __name__ == "__main__":
     cfg = json.load(open(sys.argv[1]))
     r = Run(cfg, sys.argv[2])
     if len(sys.argv) > 3 and sys.argv[3] == "--gather":
         r.gather()
+    elif len(sys.argv) > 3 and sys.argv[3] == "--live":
+        r.live()
     else:
         r.go()
