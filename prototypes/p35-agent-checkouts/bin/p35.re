@@ -164,8 +164,36 @@ let path = s => String.split_on_char('/', s);
 let status = (c: co, rest) => {
   let json = List.mem("--json", rest);
   let only = drop_flags(rest);
+  /* a path that is not a term: say what it is (found by the solo baseline:
+     `p35 status deps/host` said "failed: not built") */
+  let (only, others) =
+    List.partition(
+      p =>
+        switch (Working.item_at(c.wt.draft, path(p))) {
+        | Some(Working.Text(_)) => true
+        | _ => false
+        },
+      only,
+    );
+  List.iter(
+    p =>
+      print_endline(
+        p
+        ++ "  "
+        ++ (
+          switch (Working.item_at(c.wt.draft, path(p))) {
+          | Some(Working.Sealed(Namespace.Graft(h))) =>
+            "a dependency, kept sealed (" ++ Hash.short(h) ++ "): its terms are not checked out; `p35 open " ++ p ++ "` unfolds it"
+          | Some(Working.Sealed(_)) => "an entry kept by hash (a conflict, or not held here)"
+          | Some(Working.Dir(_)) => "a directory: `p35 status` lists its terms"
+          | _ => "no such term"
+          }
+        ),
+      ),
+    others,
+  );
   let reports =
-    only == []
+    only == [] && others == []
       ? Report.tree(c.p.st, c.wt.draft, c.wt.head)
       : List.map(p => Report.term(c.p.st, c.wt.draft, c.wt.head, path(p)), only);
   let tests = Testing.results(c.p.st, c.wt.head);

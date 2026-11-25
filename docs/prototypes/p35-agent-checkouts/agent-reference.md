@@ -12,6 +12,8 @@ and you cannot overwrite theirs.
   are wired; `p35` writes it for you. `*.sealed` files are dependencies kept by hash: do not edit
   them.
 - Other files (like this one) are ignored.
+- Create and edit files with your file tools (they make directories as needed). The shell is
+  only for `p35`, one command at a time.
 
 ## Names
 
@@ -37,6 +39,8 @@ if c then a else b
 [1, 2]   x :: xs                  lists; type [Int]
 case xs of { [] -> 0 | x :: rest -> x + 1 }         a list case needs both arms
 ?                                 a hole: a gap you mean to fill
+(e : T)                           say an expression's type; an empty list nothing else
+                                  fixes needs it: ([] : [Int])
 -- a comment
 ```
 
