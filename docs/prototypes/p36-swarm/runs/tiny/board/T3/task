@@ -1,0 +1,2 @@
+ui: upgrade to core v2
+core has released v2. Upgrade: p36 graft deps/core /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/tiny/parties/core@v2, fix whatever breaks, make p36 status report done, release v2, and mark T3 done with what you had to change.

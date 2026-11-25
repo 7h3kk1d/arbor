@@ -1,0 +1,5 @@
+core core/Maybe -> core/Maybe
+test core/Maybe -> core/Maybe
+test core/maybe/map -> core/maybe/map
+test core/maybe/orElse -> core/maybe/orElse
+test core/maybe/withDefault -> core/maybe/withDefault

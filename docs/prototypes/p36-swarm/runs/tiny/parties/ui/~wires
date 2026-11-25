@@ -1,0 +1,5 @@
+test button -> button
+test deps/core/core/Maybe -> deps/core/core/Maybe
+test deps/host/Attr -> deps/host/Attr
+test deps/host/Node -> deps/host/Node
+test labelOr -> labelOr

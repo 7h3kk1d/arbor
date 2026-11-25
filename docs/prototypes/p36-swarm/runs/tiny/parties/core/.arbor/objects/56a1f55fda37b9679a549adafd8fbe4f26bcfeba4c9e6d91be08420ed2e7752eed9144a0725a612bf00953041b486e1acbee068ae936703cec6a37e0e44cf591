@@ -1,0 +1,2 @@
+text
+\f. \m: Maybe a. case m of { Nothing -> Maybe.Nothing | Just x -> Maybe.Just (f x) }

@@ -1,0 +1,4 @@
+[expect core/maybe/withDefault 0 (core/Maybe.Just 3) == 3,
+ expect core/maybe/withDefault 0 core/Maybe.Nothing == 0,
+ expect core/maybe/map (\x: Int. x + 1) (core/Maybe.Just 3) == core/Maybe.Just 4,
+ expect core/maybe/map (\x: Int. x + 1) core/Maybe.Nothing == core/Maybe.Nothing]

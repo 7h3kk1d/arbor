@@ -1,0 +1,13 @@
+{"event": "setup", "agents": ["core", "ui"], "tasks": 3, "t": 1795588102.778}
+{"event": "phase", "name": "tiny run", "t": 1795588102.778}
+{"event": "start", "agent": "core", "task": "T1", "n": 1, "t": 1795588102.778}
+{"event": "start", "agent": "ui", "task": "T2", "n": 2, "t": 1795588122.864}
+{"event": "end", "agent": "core", "task": "T1", "n": 1, "seconds": 27.3, "state": "done", "cost": 0.0694497, "turns": 15, "t": 1795588130.082}
+{"event": "disruption", "id": "rename", "task": "D1", "t": 1795588159.022}
+{"event": "start", "agent": "core", "task": "D1", "n": 3, "t": 1795588159.024}
+{"event": "end", "agent": "ui", "task": "T2", "n": 2, "seconds": 40.6, "state": "done", "cost": 0.1488212, "turns": 26, "t": 1795588163.489}
+{"event": "end", "agent": "core", "task": "D1", "n": 3, "seconds": 20.5, "state": "claimed", "cost": 0.0539018, "turns": 11, "t": 1795588179.498}
+{"event": "stuck", "pending": ["D1", "T3"], "t": 1795588181.126}
+{"event": "meta-start", "phase": "tiny run", "t": 1795588181.126}
+{"event": "meta-end", "phase": "tiny run", "t": 1795588216.875}
+{"event": "finished", "t": 1795588216.882}

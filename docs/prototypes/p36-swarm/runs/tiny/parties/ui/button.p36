@@ -1,0 +1,1 @@
+\label: Text. \msg. deps/host/Node.El "button" [deps/host/Attr.Class "btn", deps/host/Attr.OnClick msg] [deps/host/Node.Txt label]

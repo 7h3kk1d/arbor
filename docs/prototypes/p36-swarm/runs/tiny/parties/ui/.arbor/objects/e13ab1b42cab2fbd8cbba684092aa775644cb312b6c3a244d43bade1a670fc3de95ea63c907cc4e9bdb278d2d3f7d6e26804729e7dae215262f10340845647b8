@@ -1,0 +1,4 @@
+text
+[ expect button "Go" 7 == deps/host/Node.El "button" [deps/host/Attr.Class "btn", deps/host/Attr.OnClick 7] [deps/host/Node.Txt "Go"],
+  expect labelOr "none" (deps/core/core/Maybe.Just "hi") == (deps/host/Node.El "span" [] [deps/host/Node.Txt "hi"] : deps/host/Node Int),
+  expect labelOr "none" deps/core/core/Maybe.Nothing == (deps/host/Node.El "span" [] [deps/host/Node.Txt "none"] : deps/host/Node Int) ]

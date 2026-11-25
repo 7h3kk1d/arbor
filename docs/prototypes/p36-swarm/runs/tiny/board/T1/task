@@ -1,0 +1,2 @@
+core: Maybe, with withDefault and map
+In your checkout: a declared type core/Maybe (Nothing | Just a), core/maybe/withDefault (a default and a Maybe; the value or the default) and core/maybe/map. Tests under test/. When p36 status reports done, run p36 release v1, then p36 board done T1 with your evidence.

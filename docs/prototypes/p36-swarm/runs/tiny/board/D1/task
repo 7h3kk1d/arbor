@@ -1,0 +1,2 @@
+core: rename withDefault to orElse
+Rename core/maybe/withDefault to core/maybe/orElse (same behaviour; p36 rename may help). Update your tests, make p36 status report done, release v2, and mark D1 done.

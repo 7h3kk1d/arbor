@@ -1,0 +1,7 @@
+ns causal
+e core C 8af5f0dc5578e9071edc1e17e35f08ddbf0460de012684e29268ab9a5f32908b81f74a68417131d98bd5ab844b57abae4da43cb7fcac43d60f2afce712374758
+e test C 46f54b330edef79066d9e652fe8f8272b1efc26498f534be61e97e9c8aeb280269ffacc213997ce8527f6a681e9cbbcde37747bd5b64884621ce1f1ac257d996
+w core core/Maybe to core/Maybe
+w test core/Maybe to core/Maybe
+w test core/maybe/map to core/maybe/map
+w test core/maybe/withDefault to core/maybe/withDefault

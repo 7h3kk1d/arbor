@@ -1,0 +1,15 @@
+text
+let tag = \n: deps/host/Node Int. case n of { Txt t -> "txt:" ++ t | El t as kids -> t | Canvas w h s -> "canvas" } in
+let kidText = \n: deps/host/Node Int. case n of { Txt t -> t | El t as kids -> (case kids of { [] -> "" | k :: r -> (case k of { Txt t2 -> t2 | El a b c -> "" | Canvas w h s -> "" }) }) | Canvas w h s -> "" } in
+let firstAttr = \n: deps/host/Node Int. case n of { Txt t -> 0 - 1 | El t as kids -> (case as of { [] -> 0 - 2 | a :: r -> (case a of { Class c -> #length c | Style k v -> 0 - 3 | OnClick m -> m | OnInput f -> 0 - 4 | Value v -> 0 - 5 | Title v -> 0 - 6 }) }) | Canvas w h s -> 0 - 7 } in
+let secondAttr = \n: deps/host/Node Int. case n of { Txt t -> 0 - 1 | El t as kids -> (case as of { [] -> 0 - 2 | a :: r -> (case r of { [] -> 0 - 2 | b :: r2 -> (case b of { Class c -> 0 - 3 | Style k v -> 0 - 3 | OnClick m -> m | OnInput f -> 0 - 4 | Value v -> 0 - 5 | Title v -> 0 - 6 }) }) }) | Canvas w h s -> 0 - 7 } in
+let b = (button "Go" 7 : deps/host/Node Int) in
+let some = (labelOr "none" (deps/core/core/Maybe.Just "hi") : deps/host/Node Int) in
+let none = (labelOr "none" deps/core/core/Maybe.Nothing : deps/host/Node Int) in
+[ expect tag b == "button",
+  expect kidText b == "Go",
+  expect firstAttr b == 3,
+  expect secondAttr b == 7,
+  expect tag some == "span",
+  expect kidText some == "hi",
+  expect kidText none == "none" ]

@@ -1,0 +1,2 @@
+text
+/\a. \d: a. \m: core/Maybe a. case m of { Nothing -> d | Just x -> x }
