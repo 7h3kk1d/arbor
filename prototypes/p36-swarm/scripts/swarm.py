@@ -84,7 +84,8 @@ task you have claimed. If your task changes a package you do not maintain, finis
 p36 board propose ID instead of done. You maintain: {pkg}. Merging a proposal: p36 merge
 PATH 'WHY', read what it says each side did, then close both the proposal and its M- task.
 Before changing what others use, p36 dependents PATH says who uses it. p36 status lists each
-dependency's version and says when a newer release is out.
+dependency's version and says when a newer release is out, and the open proposals to your
+package. To change a record field everywhere at once: p36 rewrite FIELD TEMPLATE [PATH].
 When you finish a release-worthy state of your package, run p36 release (it numbers v1, v2, …;
 a release is never moved). p36 graft with no arguments lists the checkouts beside yours.
 A merge or rebase may leave NAME.conflict files: resolve each by writing NAME.p36 (README.md,
