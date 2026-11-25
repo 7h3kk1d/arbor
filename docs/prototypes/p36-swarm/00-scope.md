@@ -50,6 +50,17 @@ phased runs are ready to start (see "Running a phase").
   - Incrementality: rerun / reused / new per edit.
   - Merges, releases and grafts; a table of every command; friction; the meta-analyzer's
     notes.
+  - **Merges** (after phase 2): a line per package with its contributors' clones beside it.
+    Clones, rebases, proposals, commits and releases appear on it. Each merge is an arrow into
+    the package's line, with a badge: ✓ clean, ◐ clean but one side never saw terms the other
+    added, ⚠ conflicts. Clicking one shows what it changed and what each side did since they
+    parted.
+  - **Propagation** (after phase 2): the package graph at the cursor. Each edge is labelled with
+    the version it pins: ✓ current, ◐ behind, ⚠ not a release. A table lists every pin,
+    including those reached through another dependency. Scrubbing shows a release turning its
+    dependents behind, until they move.
+  - Gather records each party's releases, and the grafts every commit it made holds. These
+    come from `p36 deps --json`, which is read only: it neither snapshots nor logs.
 
 ## The runs
 

@@ -415,8 +415,38 @@ class Run:
                     calls.append({"tool": "result", "arg": (e.get("result") or "")[-1200:]})
             n, agent, tid = s.stem.split("-", 2)
             lanes.append({"n": int(n), "agent": agent, "task": tid, "calls": calls})
-        run = {"config": self.cfg, "events": lines("events.jsonl"), "orchestrator": lines("orchestrator.jsonl"),
-               "friction": lines("friction.jsonl"), "board": board, "lanes": lanes,
+        events = lines("events.jsonl")
+        # each party's releases, and the grafts every commit it made holds
+        # (read only: p36 deps neither snapshots nor logs), for the merge and
+        # propagation views
+        parties = {}
+        pdir = self.root / "parties"
+        for d in sorted(pdir.iterdir()) if pdir.exists() else []:
+            if not (d / ".arbor" / "state").exists():
+                continue
+            rdir = d / ".arbor" / "releases"
+            rels = {f.name: f.read_text().strip() for f in sorted(rdir.iterdir())} if rdir.exists() else {}
+            seen = []
+            for e in events:
+                if e.get("party") == d.name:
+                    for h in (e.get("before"), e.get("after")):
+                        if h and h not in seen:
+                            seen.append(h)
+            deps = {}
+            for args in ([], seen):
+                if args == [] or seen:
+                    out = subprocess.run([str(P36), "-C", str(d), "deps", "--json", *args],
+                                         capture_output=True, text=True)
+                    try:
+                        for c in json.loads(out.stdout):
+                            deps[c["commit"]] = {"change": c["change"], "grafts": c["grafts"]}
+                    except Exception:
+                        pass
+            head = json.loads(subprocess.run([str(P36), "-C", str(d), "deps", "--json"], capture_output=True,
+                                             text=True).stdout or "[{}]")[0].get("commit")
+            parties[d.name] = {"releases": rels, "deps": deps, "head": head}
+        run = {"config": self.cfg, "events": events, "orchestrator": lines("orchestrator.jsonl"),
+               "friction": lines("friction.jsonl"), "board": board, "lanes": lanes, "parties": parties,
                "notes": (self.root / "notes.md").read_text() if (self.root / "notes.md").exists() else ""}
         json.dump(run, open(self.root / "run.json", "w"), indent=1)
         # the observatory, with this run inline: one file that opens from disk

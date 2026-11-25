@@ -145,3 +145,22 @@ phase 1 session a turn.
 lost to unquoted text, D3's comment route, a fast-forward that could not be described, a clean
 merge that missed a widget, and D1 with no way to ask who uses the dict.
 
+---
+
+### 2026-11-25 — The observatory's merge and propagation views — agreed (the user: "do the observatory"); details made alone
+
+**Decision.**
+- **Merges** are drawn from events alone: the head before and after each command, clones,
+  proposals, merges with their conflicts, and releases. Merge events now also record what each
+  side did.
+- **Propagation** needs the grafts of every commit. Gather asks each party with a read-only
+  `p36 deps --json`. A pin resolves to a package and version by release hash, else by the
+  change id of the commit, which shows as "not a release".
+- **Pin states** use the reserved status colours, with a glyph and a word.
+- **A sixth agent takes categorical slot 7 (violet).** In dark mode, slot 6 is the same green
+  as the "good" status, which these views use for a state. The six colours pass the palette
+  validator on the observatory's surface.
+
+**Why.** Phase 2 was the first run with merges. Its stale pins (ui on an orphaned core) were
+invisible until asked for. These views would have shown them at a glance.
+

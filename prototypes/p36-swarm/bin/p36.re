@@ -459,9 +459,9 @@ let diff = (c: co) => {
 /* p36: what each side did since they parted, printed by merge and rebase
    (phase 2: a clean merge of "every widget gets a tooltip" missed a widget
    the other side added meanwhile; only reading the result found it) */
-let sides = (c: co, ~ours, ~theirs, ~src) =>
+let sides = (c: co, ~ours, ~theirs, ~src): list((string, string)) =>
   switch (Dag.merge_base(c.p.st, ours, theirs)) {
-  | None => ()
+  | None => []
   | Some(base) =>
     let did = h =>
       List.filter_map(
@@ -495,7 +495,28 @@ let sides = (c: co, ~ours, ~theirs, ~src) =>
         ++ "): if your change was meant for every term of a kind, check these too",
       )
     };
+    /* for the event: the observatory's merge view shows them */
+    let jl = xs => Report.json_list(((k, p)) => Report.json_string(k ++ p), xs);
+    [
+      ("here", jl(here)),
+      ("there", jl(there)),
+      ("unseen_there", Report.json_list(Report.json_string, unseen(here, there))),
+      ("unseen_here", Report.json_list(Report.json_string, unseen(there, here))),
+    ];
   };
+
+/* p36: the grafts in a draft: (path, commit, opened) */
+let rec graft_slots = (~at=[], d: Working.draft) =>
+  List.concat_map(
+    ((n, it)) =>
+      switch (it) {
+      | Working.Sealed(Namespace.Graft(h)) => [(at @ [n], h, false)]
+      | Working.Dir({graft: true, from: Some(h), _}) => [(at @ [n], h, true)]
+      | Working.Dir(sub) => graft_slots(~at=at @ [n], sub.items)
+      | _ => []
+      },
+    d,
+  );
 
 /* p36: who depends on this checkout. Every checkout beside it that grafts
    one of its commits, at which release, and which of its terms use `sub`
@@ -521,17 +542,7 @@ let dependents = (c: co, sub: list(string)): list(string) => {
         };
       }
     };
-  let rec grafts = (~at=[], d: Working.draft) =>
-    List.concat_map(
-      ((n, it)) =>
-        switch (it) {
-        | Working.Sealed(Namespace.Graft(h)) => [(at @ [n], h, false)]
-        | Working.Dir({graft: true, from: Some(h), _}) => [(at @ [n], h, true)]
-        | Working.Dir(sub) => grafts(~at=at @ [n], sub.items)
-        | _ => []
-        },
-      d,
-    );
+  let grafts = graft_slots(~at=[]);
   let parent = Filename.dirname(c.root);
   List.concat_map(
     f => {
@@ -638,6 +649,41 @@ let () = {
     write_files(c);
     event(c, ~cmd="clone", ~args=[src], ~before=head, ~snapshotted=false);
     print_endline("cloned " ++ src ++ " into " ++ dest ++ " at " ++ Hash.short(head));
+  /* p36: for the observatory, read only (no snapshot, no event): the
+     grafts each commit holds, and grafts of grafts, with their change ids */
+  | ["deps", ...hs] =>
+    let c = open_co(root);
+    let hs = List.filter(h => h != "--json", hs);
+    let hs = hs == [] ? [c.wt.head] : hs;
+    let one = h => {
+      let rec walk = (~depth, ~via, d) =>
+        List.concat_map(
+          ((p, g, opened)) => {
+            let path = String.concat("/", p);
+            let here =
+              Report.json_obj([
+                ("path", js(via == "" ? path : via ++ "/" ++ path)),
+                ("hash", js(g)),
+                ("change", Report.json_opt(Store.change_of(c.p.st, g))),
+                ("opened", opened ? "true" : "false"),
+                ("via", js(via)),
+              ]);
+            [
+              here,
+              ...depth < 3
+                   ? walk(~depth=depth + 1, ~via=via == "" ? path : via ++ "/" ++ path, Working.draft_of(~base=Some(g), c.p.st, g))
+                   : [],
+            ];
+          },
+          graft_slots(~at=[], d),
+        );
+      Report.json_obj([
+        ("commit", js(h)),
+        ("change", Report.json_opt(Store.change_of(c.p.st, h))),
+        ("grafts", "[" ++ String.concat(", ", walk(~depth=0, ~via="", Working.draft_of(~base=Some(h), c.p.st, h))) ++ "]"),
+      ]);
+    };
+    print_endline("[" ++ String.concat(",\n", List.map(one, hs)) ++ "]");
   | [cmd, ...rest] =>
     let c = open_co(root);
     let before = c.wt.head;
@@ -682,12 +728,12 @@ let () = {
       | ("merge", [src, ...words]) =>
         let (head, _) = fetch(c, src);
         let msg = words == [] ? None : Some(text_of(c.root, words));
-        sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
+        let sd = sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
         let had = c.wt.head;
         let (wt, m) = Change.merge_into(~msg?, c.p, c.wt, head);
         c.wt = Change.autowire(c.p, wt);
         List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
-        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts))];
+        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts)), ...sd];
         print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
         if (Hash.equal(had, head) || Dag.is_ancestor(c.p.st, head, had) == Dag.Yes) {
           print_endline("(nothing to merge: this checkout already has " ++ src ++ "'s head)");
@@ -697,7 +743,7 @@ let () = {
         m.conflicts == [] ? 0 : 1;
       | ("rebase", [src, ..._]) =>
         let (head, _) = fetch(c, src);
-        sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
+        extra := sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
         let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);
         c.wt = wt;
         List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), r.conflicts);
