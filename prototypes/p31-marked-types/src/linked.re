@@ -500,13 +500,31 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
   | Hole(HConflict(sides)) => Hole(HConflict(List.map(Option.map(f), sides)))
   };
 
+let rec drop_marks = t =>
+  switch (t) {
+  | Mark(_, e) => drop_marks(e)
+  | t => t
+  };
+let is_rec_gen = x =>
+  switch (drop_marks(x)) {
+  | LetRec(Ty.Inferred(_) | Ty.Unknown, _, Bound(0)) => true
+  | _ => false
+  };
+
 /* erase what the checker added: its marks, and the annotations and type
    applications it inferred (p31) — giving back the linked input */
 let rec unmark = (t: t): t =>
   switch (t) {
   | Mark(_, e) => unmark(e)
-  /* `let rec f = e in b`, generalized: `let f = /\'..(let rec f = e in f) in b` */
-  | Let(Gen(_, LetRec(Ty.Inferred(_), e, Bound(0))), b) => LetRec(Ty.Unknown, unmark(e), unmark(b))
+  /* `let rec f = e in b`, generalized: `let f = /\'..(let rec f = e in f) in b`
+     (its own type inferred, or marked as not inferable). Unambiguous: had
+     the user written `let f = (let rec f = e in f) in b`, the inner let rec
+     would have been generalized itself, under the same conditions. */
+  | Let(Gen(_, x), b) when is_rec_gen(x) =>
+    switch (drop_marks(x)) {
+    | LetRec(_, e, _) => LetRec(Ty.Unknown, unmark(e), unmark(b))
+    | _ => assert(false)
+    }
   | Gen(_, b) => unmark(b)
   | Lam(Some(Ty.Inferred(_)), b) => Lam(None, unmark(b))
   | LetRec(Ty.Inferred(_), e, b) => LetRec(Ty.Unknown, unmark(e), unmark(b))

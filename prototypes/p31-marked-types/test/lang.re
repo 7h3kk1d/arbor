@@ -648,8 +648,12 @@ let arb_any = QCheck.make(~print=Linked.show, gen_any);
 let arb_typed = QCheck.make(~print=Linked.show, gen_typed);
 
 let prop_total = t => {
-  let (m, _) = Check.term(no_refs, t);
-  Linked.unmark(m) == t;
+  switch (Check.term(no_refs, t)) {
+  | (m, _) =>
+    Linked.unmark(m) == t
+    || QCheck.Test.fail_reportf("ORIG %s\nERASED %s\nTYPED %s", Linked.show(t), Linked.show(Linked.unmark(m)), Linked.show(m))
+  | exception e => QCheck.Test.fail_reportf("raised %s", Printexc.to_string(e))
+  };
 };
 
 let prop_vm_agrees = t => {
