@@ -415,3 +415,16 @@ worker thread. Rebuilds during a run should build elsewhere and swap the binary 
   Each function is monomorphic inside the group, as in ML. `and` is now a reserved word.
   Mutual recursion across terms is still a cycle; that is left for the typed-language work.
 
+---
+
+### 2026-11-25 — During phase 9: text escapes; seeded boards — made alone (mid-run, as bugs)
+
+- **Text literals understand `\r \b \f \0 \xHH`.** Before, every escape but `\n` and `\t` became
+  its bare letter, so `"\r"` was `"r"`. Four parties reported it, and `csv/print` and its tests
+  agreed on the wrong value; only a round-trip test caught it. The new `p36` was built in a
+  separate build directory and moved in with an atomic rename, so no command saw it missing.
+- **A seeded run's board kept the earlier run's finished tasks**, whose ids (D1–D6, T1–T10)
+  phase 9 reused. `add_task` skips an id already on the board, so two disruptions fired as
+  phase 8's old tasks and the release train was never added. Mid-run, those entries were moved
+  to `board-phase8-collisions/` and phase 9's added. Setup now moves colliding ids aside.
+

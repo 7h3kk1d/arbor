@@ -87,12 +87,22 @@ let unquote = (s: string): string => {
   let i = ref(1);
   while (i^ < n - 1) {
     switch (s.[i^]) {
+    /* phase 9: \r \b \f \0 \xHH (any byte); before, every escape but \n and
+       \t became its bare letter, so "\r" was "r" and a CSV printer and its
+       tests agreed on the wrong value */
+    | '\\' when i^ + 3 < n - 1 && s.[i^ + 1] == 'x' && int_of_string_opt("0x" ++ String.sub(s, i^ + 2, 2)) != None =>
+      Buffer.add_char(b, Char.chr(int_of_string("0x" ++ String.sub(s, i^ + 2, 2))));
+      i := i^ + 4;
     | '\\' when i^ + 1 < n - 1 =>
       Buffer.add_char(
         b,
         switch (s.[i^ + 1]) {
         | 'n' => '\n'
         | 't' => '\t'
+        | 'r' => '\r'
+        | 'b' => '\b'
+        | 'f' => '\012'
+        | '0' => '\000'
         | c => c
         },
       );

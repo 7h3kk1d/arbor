@@ -75,6 +75,8 @@ refer to each other (that is a cycle): put such functions in one term.
 `#round x` (half to even; each gives an `Int`), `#sqrt x`, `#showFloat x`, `#parseFloat t` (a record
 `{ok: Bool, value: Float}`). They compute the same bits on every platform.
 
+**Text escapes**: `\n \t \r \b \f \0 \" \\` and `\xHH` (any byte, two hex digits).
+
 **Bytes**: `#code i t` is the byte at position `i` of `t` (0 to 255), `#fromCode n` the one-byte text.
 `#length`, `#slice start len t`, `#showInt`, `#compareText` work on bytes too.
 
