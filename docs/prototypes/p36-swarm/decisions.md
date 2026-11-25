@@ -348,3 +348,24 @@ orchestrator used to close it only after the worker exited, so clones made in be
 state before the task. Rebuilding mid-run in place briefly removed the binary and crashed one
 worker thread. Rebuilds during a run should build elsewhere and swap the binary in.
 
+---
+
+### 2026-11-25 — After phase 7: a field rewrite; open proposals in status; breakage by roots — agreed (the user: "let's address what's left"); details made alone
+
+- **`p36 rewrite FIELD TEMPLATE [PATH…]`** (src/rewrite.re). On the CST, every record field
+  `FIELD = e` (in a literal or an update) becomes `FIELD = TEMPLATE`, with `_` standing for `e`.
+  `e` is parenthesised unless atomic, and keeps its layout. It is syntactic. The command then
+  reports, through the checker as `merge` does, which terms the rewrite fixed and what it broke,
+  so "typed" means checked, not matched on types. Phase 7's cost change (71 hand edits) is one
+  command.
+- **A full `status` lists open proposals to this checkout's package** that are not merged yet,
+  with the terms each adds. The package is the checkout's own name, or `pkg` for a clone
+  `agent-on-pkg[.TASK]`. A change "to every card" then sees the cards in flight. Phase 7's
+  balance passes said "greenhouse does not exist yet" while greenhouse waited in a batch.
+- **What a merge (or a rewrite) broke is named by its roots:**
+  - terms whose own problem is a mark, a failure, an open name or a hole;
+  - tests that fail.
+
+  Terms that only rely on what is broken, and tests that only became indeterminate through it,
+  are counted. Phase 7: a conflict's dependents filled about 60 lines.
+

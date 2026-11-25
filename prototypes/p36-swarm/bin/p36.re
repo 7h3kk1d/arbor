@@ -278,24 +278,33 @@ let why = (r: Report.t) =>
   );
 
 /* what was complete (or is new) before and is not now; tests that passed
-   (or are new) and do not now */
+   (or are new) and do not now. Roots are named: a term whose own problem is
+   a mark, a failure, an open name or a hole, and a test that fails. What
+   only relies on a broken term, or only became indeterminate through one,
+   is counted (phase 7: a conflict's dependents filled ~60 lines) */
 let broken_by = (~before as (terms0, tests0), ~after as (terms1, tests1), ~except) => {
-  let terms =
-    List.filter_map(
+  let newly =
+    List.filter(
       ((p, r: Report.t)) =>
         r.status != Report.Complete && !List.mem(p, except)
-        && (switch (List.assoc_opt(p, terms0)) { | Some((r0: Report.t)) => r0.status == Report.Complete | None => true })
-          ? Some(p ++ " (" ++ why(r) ++ ")") : None,
+        && (switch (List.assoc_opt(p, terms0)) { | Some((r0: Report.t)) => r0.status == Report.Complete | None => true }),
       terms1,
     );
-  let tests =
-    List.filter_map(
-      ((p, o)) =>
-        o != Testres.Pass && (switch (List.assoc_opt(p, tests0)) { | Some(o0) => o0 == Testres.Pass | None => true })
-          ? Some(p ++ " (" ++ Testres.outcome_name(o) ++ ")") : None,
+  let downstream = (r: Report.t) => r.status == Report.Relies || r.status == Report.Indeterminate;
+  let roots = List.filter_map(((p, r: Report.t)) => downstream(r) ? None : Some(p ++ " (" ++ why(r) ++ ")"), newly);
+  let users = List.length(List.filter(((_, r)) => downstream(r), newly));
+  let tests_newly =
+    List.filter(
+      ((p, o)) => o != Testres.Pass && (switch (List.assoc_opt(p, tests0)) { | Some(o0) => o0 == Testres.Pass | None => true }),
       tests1,
     );
-  (terms, tests);
+  let failing = List.filter_map(((p, o)) => o == Testres.Fail || o == Testres.Broken ? Some(p ++ " (" ++ Testres.outcome_name(o) ++ ")") : None, tests_newly);
+  let undecided = List.length(List.filter(((_, o)) => o == Testres.Indeterminate, tests_newly));
+  let tail =
+    users + undecided == 0
+      ? []
+      : [Printf.sprintf("%s%d term(s) and %d test(s) that only use what is broken or in conflict", roots == [] ? "" : "and ", users, undecided)];
+  (roots @ tail, failing);
 };
 
 /* p36, phase 5: the head a checkout proposed, if it has an open proposal on
@@ -489,6 +498,56 @@ let used_by = (c: co, p: string) => {
   us == [] ? "\n  used by none of your terms" : "\n  used by " ++ string_of_int(List.length(us)) ++ " of your terms: " ++ String.concat(", ", us);
 };
 
+/* after phase 7: the package a checkout works on: its own name, or for a
+   contributor's clone (agent-on-pkg, agent-on-pkg.TASK) the pkg */
+let index_sub = (s, sub) => {
+  let (n, m) = (String.length(s), String.length(sub));
+  let rec go = i => i + m > n ? None : String.sub(s, i, m) == sub ? Some(i) : go(i + 1);
+  go(0);
+};
+
+let package_of_name = (n: string) =>
+  switch (index_sub(n, "-on-")) {
+  | Some(i) =>
+    let rest = String.sub(n, i + 4, String.length(n) - i - 4);
+    switch (String.index_opt(rest, '.')) {
+    | Some(j) => String.sub(rest, 0, j)
+    | None => rest
+    };
+  | None => n
+  };
+
+/* after phase 7: proposals on the board to this checkout's package that are
+   not merged yet, with the terms each would add (the balance passes said
+   "greenhouse does not exist yet" while greenhouse waited in a batch) */
+let open_proposals = (c: co): list(string) =>
+  switch (Sys.getenv_opt("ARBOR_BOARD")) {
+  | Some(b) when b != "" && Sys.file_exists(b) =>
+    let pkg = package_of_name(c.wt.name);
+    let ours = Moves.entries(c.p.st, c.wt.head);
+    List.filter_map(
+      (t: Board.task) =>
+        switch (t.proposal, t.done_) {
+        | (Some(pr), None) =>
+          switch (Disk.words(pr)) {
+          | [co, h, ..._] when co != c.root && package_of_name(Filename.basename(co)) == pkg =>
+            switch (Disk.load_state(co)) {
+            | Some(_) =>
+              let (st, _) = Disk.load_store(co);
+              let adds = List.filter_map(((p, _)) => List.mem_assoc(p, ours) ? None : Some(p), Moves.entries(st, h));
+              let n = List.length(adds);
+              Some(t.id ++ (adds == [] ? " (adds no new term)" : " adds " ++ String.concat(", ", List.filteri((i, _) => i < 4, adds)) ++ (n > 4 ? " …" : "")));
+            | None => None
+            }
+          | _ => None
+          }
+        | _ => None
+        },
+      Board.all(b),
+    );
+  | _ => []
+  };
+
 let status = (c: co, rest) => {
   let json = List.mem("--json", rest);
   let only = drop_flags(rest);
@@ -555,6 +614,14 @@ let status = (c: co, rest) => {
         },
         graft_slots(c.wt.draft),
       );
+    };
+    if (only == [] && others == []) {
+      switch (open_proposals(c)) {
+      | [] => ()
+      | ps =>
+        print_endline("open proposals to " ++ package_of_name(c.wt.name) ++ ", not merged yet (a change to every term of a kind should cover these too):");
+        List.iter(p => print_endline("  " ++ p), ps);
+      };
     };
     print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
   };
@@ -823,6 +890,7 @@ let usage = {|usage: p36 [-C DIR] COMMAND
   describe MESSAGE | new | undo   (MESSAGE: quoted, or -F FILE, here and for the board)
   rm PATH                      remove a term or a directory (files cannot be deleted otherwise)
   resolve --ours|--theirs [PATH…]   keep one side of each conflict (or of those named) as it is
+  rewrite FIELD TEMPLATE [PATH…]    every record field FIELD = e becomes FIELD = TEMPLATE (_ is e); says what it fixed and broke
   rename FROM TO               rename a term or directory, rewriting its callers
   fetch SRC | rebase SRC
   merge SRC [MESSAGE]          merge another checkout's head in (with a message: always a merge commit)
@@ -1303,6 +1371,58 @@ let () = {
           );
           extra := [("levels", Report.json_obj(List.map(((n, k)) => (n, string_of_int(k)), counts)))];
           0;
+        };
+      /* after phase 7: rewrite a record field everywhere (Rewrite), and say
+         through the checker what that fixed and what it broke */
+      | ("rewrite", [field, template, ...paths]) =>
+        let grafts = List.map(((p, _, _)) => p, graft_slots(c.wt.draft));
+        let under = (p: list(string)) =>
+          !List.exists(g => Refactor.is_prefix(g, p), grafts)
+          && (paths == [] || List.exists(q => Refactor.is_prefix(path(q), p), paths));
+        let before = health(c);
+        let changed = ref([]);
+        let total = ref(0);
+        let d =
+          List.fold_left(
+            (d, (dt, k, s)) =>
+              if (!under(dt @ [k])) {
+                d;
+              } else {
+                switch (Rewrite.text(~field, ~template, s)) {
+                | Some((s', n)) =>
+                  total := total^ + n;
+                  changed := [String.concat("/", dt @ [k]), ...changed^];
+                  Working.set_text(d, dt @ [k], s');
+                | None => d
+                };
+              },
+            c.wt.draft,
+            Refactor.terms(c.wt.draft),
+          );
+        if (changed^ == []) {
+          print_endline("no record field `" ++ field ++ " = …` found" ++ (paths == [] ? "" : " under " ++ String.concat(", ", paths)));
+          1;
+        } else {
+          c.wt = Change.edit(c.p, c.wt, _ => d);
+          let after = health(c);
+          Printf.printf("rewrote %d field(s) in %d term(s): %s\n", total^, List.length(changed^), String.concat(", ", List.rev(changed^)));
+          /* what it fixed: was not complete, is now */
+          let fixed =
+            List.filter_map(
+              ((p, r: Report.t)) =>
+                r.status == Report.Complete
+                && (switch (List.assoc_opt(p, fst(before))) { | Some((r0: Report.t)) => r0.status != Report.Complete | None => false })
+                  ? Some(p) : None,
+              fst(after),
+            );
+          if (fixed != []) {
+            Printf.printf("fixed by the rewrite: %d term(s): %s\n", List.length(fixed), String.concat(", ", fixed));
+          };
+          let (bt, btests) = broken_by(~before, ~after, ~except=[]);
+          List.iter(x => print_endline("broken by the rewrite: " ++ x), bt);
+          List.iter(x => print_endline("a test the rewrite broke: " ++ x), btests);
+          extra := [("rewrote", Report.json_list(js, List.rev(changed^))), ("fixed", string_of_int(List.length(fixed)))];
+          bt == [] && btests == [] ? 0 : 1;
         };
       /* after phase 5: keep one side of a conflict as it is (phase 5: "I
          expected a take-ours-for-this-term command, like git checkout --ours") */

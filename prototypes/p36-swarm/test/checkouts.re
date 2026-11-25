@@ -295,6 +295,18 @@ let test_listmerge = () => {
   check_str("a moved item is a conflict, not a guess", "(conflict)", m("[a, b, c]", "[b, a, c]", "[a, b, c, d]"));
 };
 
+/* after phase 7: a record field rewritten everywhere */
+let test_rewrite = () => {
+  let r = (f, t, s) => Option.fold(~none="(none)", ~some=((s, n)) => s ++ " #" ++ string_of_int(n), Rewrite.text(~field=f, ~template=t, s));
+  check_str("a field's value, wrapped", "{name = \"a\", cost = {base = 3, perSeason = 0}} #1",
+    r("cost", "{base = _, perSeason = 0}", "{name = \"a\", cost = 3}"));
+  check_str("a compound value is parenthesised", "{cost = {base = (1 + 2), perSeason = 0}} #1",
+    r("cost", "{base = _, perSeason = 0}", "{cost = 1 + 2}"));
+  check_str("in an update too, and layout kept", "-- c\n{ s with cost = {base = 4, perSeason = 0} } #1",
+    r("cost", "{base = _, perSeason = 0}", "-- c\n{ s with cost = 4 }"));
+  check_str("other fields untouched; none found", "(none)", r("cost", "{base = _}", "{price = 3}"));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -309,6 +321,7 @@ let suites = [
       Alcotest.test_case("a catch-all arm; a merge with a message", `Quick, test_phase2_fixes),
       Alcotest.test_case("rename by occurrence; nothing below the text changes", `Quick, test_rename_occurrences),
       Alcotest.test_case("a merge below the term", `Quick, test_listmerge),
+      Alcotest.test_case("a record field rewritten everywhere", `Quick, test_rewrite),
     ],
   ),
 ];

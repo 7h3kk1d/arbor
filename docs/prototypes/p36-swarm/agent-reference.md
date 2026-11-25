@@ -138,6 +138,9 @@ p36 status PATH       one term; a directory: its terms with their types
 p36 test              every test, every check, what it got and what it expected
 p36 diff              what your current change did
 p36 rm PATH           remove a term or directory (your file tools cannot delete)
+p36 rewrite FIELD TEMPLATE [PATH…]   change a record field everywhere at once: FIELD = e becomes
+                      FIELD = TEMPLATE, with _ standing for e (p36 rewrite cost '{base = _, perSeason = 0}' orchard).
+                      It says which terms it fixed and what it broke
 p36 rename FROM TO    rename a term or directory: every use is rewritten (in types too), and a
                       declared type's own name follows. It says what changed at each level: a
                       rename changes text, never what a term computes, so no test reruns
@@ -207,9 +210,13 @@ p36 rebase PATH        move your work onto another checkout's head (a contributo
   - To **keep one side as it is**: `p36 resolve --ours NAME` or `p36 resolve --theirs NAME`
     (no NAME: every conflict).
   - To **drop** the term, run `p36 rm NAME`.
-- **Lists merge on their own** when both sides only added items to one list (a list of cards,
-  of checks): the result has both sides' items. Removing an item, or changing anything around
-  the list, is still a conflict.
+- **Changes to different parts of one term merge on their own**, as a line merge would: both
+  sides adding items to a list, both changing different fields or checks. Two sides changing
+  the same part differently, or moving or removing a list item, is a conflict.
+- A merge also says what it **broke**: terms that no longer type or resolve, and tests that no
+  longer pass (it exits 1, and commits anyway: fix them).
+- `p36 status` lists **open proposals** to your package that are not merged yet, with the terms
+  each adds. A change meant for every term of a kind should cover those too.
 - Until then the term's status is *failed* ("conflict"). What uses it is *relies* or
   *indeterminate*, so `p36 status` exits 1 until every conflict is resolved.
 - A term only one side changed, added or removed merges on its own.
