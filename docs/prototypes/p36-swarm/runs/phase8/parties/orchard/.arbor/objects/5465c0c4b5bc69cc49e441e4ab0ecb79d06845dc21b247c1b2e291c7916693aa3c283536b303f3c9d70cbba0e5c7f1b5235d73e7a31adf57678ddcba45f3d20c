@@ -1,0 +1,2 @@
+commit 9a72951811e46a3ef4c3b7ceb7b319f60e0deed09696401724dd1e46b9616ffa83c934aebaa8374f6a832bb4dcc1ddd8c82ceda1c1a14c0cab929b036e0088c1 ana-on-orchard.K05-1 1 b48a9739fe90ab0764d6438c9881a75a30cd3d5d6b7874894102bd8e1d54c832bd2efe23dd2cee8ff4515746b47f99f984a876f01bb2ab143bc5346be2cf6f92
+orchard: add the Ladder card (cost 2, sells all fruit for coins) with its test

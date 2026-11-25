@@ -1,0 +1,4 @@
+text
+({name = "ciderPress", cost = 3, play = \s: State.
+  let n = if s.fruit < 3 then s.fruit else 3 in
+  {s with fruit = s.fruit - n, coins = s.coins + 2 * n}} : Card)

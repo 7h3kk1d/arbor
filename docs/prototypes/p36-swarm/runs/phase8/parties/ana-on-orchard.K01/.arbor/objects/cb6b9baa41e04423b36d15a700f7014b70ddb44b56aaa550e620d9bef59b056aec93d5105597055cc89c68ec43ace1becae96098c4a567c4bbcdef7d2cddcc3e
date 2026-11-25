@@ -1,0 +1,6 @@
+text
+-- find a card in cards/all by name; a card named "missing" that does nothing if there is none
+\n: Text.
+  deps/core/core/maybe/withDefault
+    ({name = "missing", cost = 0, play = \s: State. s} : Card)
+    (deps/core/core/list/find (\c: Card. c.name == n) cards/all)

@@ -1,0 +1,2 @@
+commit 05765bbf28c06c0195c6b110f5376afadaa03693b5333dda994d8f1e50bce98b881936a19096a92a3f7604fb498411653cc9135d017b749c15231dd3c4490df4 orchard-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+orchard rules: State, Card, cards seed/waterCan/sell + cards/all, playCard, endTurn, start; per-card tests find cards by name in cards/all, plus playCard and endTurn tests

@@ -1,0 +1,9 @@
+name launcher
+base 794a18467bc41aaf5c709ed2afc1924ce9de1953cbef73f87a23cac25a52a5787268dea5798214e9bb011e8192ba7f261436fb72796063cb922dae7d72fda6a7
+head 794a18467bc41aaf5c709ed2afc1924ce9de1953cbef73f87a23cac25a52a5787268dea5798214e9bb011e8192ba7f261436fb72796063cb922dae7d72fda6a7
+change -
+opened deps/lanterns
+opened deps/prisms
+opened deps/ui
+opened deps/orchard
+msg 

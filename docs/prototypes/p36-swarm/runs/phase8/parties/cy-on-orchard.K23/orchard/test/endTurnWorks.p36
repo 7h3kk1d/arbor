@@ -1,0 +1,25 @@
+let base = {start with blossoms = 0, fruit = 0, water = 0, trees = 2, pests = 0, coins = 0, turn = 0, season = 0} in
+let rec times = \n: Int. \s: State. if n == 0 then s else times (n - 1) (endTurn s) in
+[ -- blossoms on watered trees ripen, one water per tree
+  expect endTurn {base with blossoms = 2, water = 5} == {base with blossoms = 0, water = 3, fruit = 2, coins = 1, turn = 1},
+  -- no water: nothing ripens
+  expect (endTurn {base with blossoms = 2}).fruit == 0,
+  expect (endTurn {base with blossoms = 2}).blossoms == 2,
+  -- limited by trees
+  expect (endTurn {base with blossoms = 5, water = 5}).fruit == 2,
+  expect (endTurn {base with blossoms = 5, water = 5}).blossoms == 3,
+  -- limited by water
+  expect (endTurn {base with blossoms = 2, water = 1}).fruit == 1,
+  expect (endTurn {base with blossoms = 2, water = 1}).water == 0,
+  -- pests eat one fruit each, never below 0
+  expect (endTurn {base with fruit = 3, pests = 1}).fruit == 2,
+  expect (endTurn {base with fruit = 1, pests = 4}).fruit == 0,
+  -- a coin every turn
+  expect (endTurn base).coins == 1,
+  expect (times 3 base).coins == 3,
+  -- seasons: every 4 turns, spring to winter and round again
+  expect (times 3 base).season == 0,
+  expect (times 4 base).season == 1,
+  expect (times 12 base).season == 3,
+  expect (times 16 base).season == 0,
+  expect (times 16 base).turn == 16 ]

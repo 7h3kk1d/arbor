@@ -1,0 +1,4 @@
+text
+-- a <button> with a tooltip (title), showing label, that sends msg when clicked
+/\msg. \(tip: Text) (label: Text) (m: msg).
+  deps/host/Node.El "button" [deps/host/Attr.Title tip, deps/host/Attr.OnClick m] [deps/host/Node.Txt label]

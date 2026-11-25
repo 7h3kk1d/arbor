@@ -1,0 +1,6 @@
+text
+let rec run = \ms: [Msg]. \s: {cells: [Int], cur: Int}. case ms of { [] -> s | m :: rest -> run rest (update m s) } in
+[ expect solved level == false,
+  expect path level == [1, 0],
+  expect solved (run script app.init).cells,
+  expect (run [Msg.Rotate] app.init).cells == level ]

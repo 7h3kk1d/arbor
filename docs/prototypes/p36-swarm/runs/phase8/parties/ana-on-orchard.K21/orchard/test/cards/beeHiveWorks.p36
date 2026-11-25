@@ -1,0 +1,9 @@
+let c = test/cardNamed "beeHive" in
+let s = {start with trees = 3, blossoms = 1, coins = 5} in
+[ expect c.name == "beeHive",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "beeHive") cards/all) == 1,
+  expect c.cost == 2,
+  expect (c.play s).blossoms == 4,
+  expect (c.play s) == {s with blossoms = 4},
+  expect (playCard c s).coins == 3,
+  expect (playCard c s).blossoms == 4 ]

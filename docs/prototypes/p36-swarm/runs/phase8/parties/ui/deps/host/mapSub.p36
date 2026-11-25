@@ -1,0 +1,2 @@
+-- a subscription whose messages are passed through f
+/\a. /\b. \f: a -> b. \s: Sub a. case s of { Every n m -> Sub.Every n (f m) | Keys g -> Sub.Keys (\k: Text. f (g k)) }

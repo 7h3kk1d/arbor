@@ -1,0 +1,3 @@
+-- the engine's input as lanterns' messages: keys act, ticks do nothing
+\i: deps/lanterns/deps/engine/Input. \model: deps/lanterns/Model.
+  case i of { Key k -> update (deps/lanterns/keyMsg k) model | Tick -> model }

@@ -1,0 +1,11 @@
+-- tab: 0 games, 1 settings, 2 achievements. game: -1 none chosen, 0 lanterns, 1 prisms, 2 orchard.
+-- lanterns, prisms, orchard: each embedded game's own model (its app's). logs: every event each
+-- game has emitted, oldest first, across restarts.
+type alias Model =
+  { tab: Int
+  , game: Int
+  , lanterns: deps/lanterns/Model
+  , prisms: deps/lanterns/Model
+  , orchard: deps/orchard/orchard/Model
+  , settings: {volume: Int, brightness: Int, theme: Int}
+  , logs: {lanterns: [Text], prisms: [Text], orchard: [Text]} }

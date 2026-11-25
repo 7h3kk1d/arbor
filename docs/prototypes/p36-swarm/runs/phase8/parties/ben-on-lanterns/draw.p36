@@ -1,0 +1,19 @@
+-- one 40px tile per cell: lit path glows, mirrors and lamp are labelled, lanterns are circles,
+-- the cursor is a bright frame under its tile
+\model: {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int}.
+  let g = model.cells in
+  let lit = path g in
+  let rec tiles : Int -> [deps/engine/deps/host/Shape] = \i: Int.
+    if g.w * g.h < i + 1 then ([] : [deps/engine/deps/host/Shape]) else
+    let x = i % g.w in
+    let y = i / g.w in
+    let c = nth g x y in
+    let back = deps/engine/deps/host/Shape.Rect (x * 40 + 1) (y * 40 + 1) 38 38 (if mem i lit then "#3a5f4a" else "#222222") in
+    let top = if c == 1 then [deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "/" "#ffffff"]
+      else if c == 2 then [deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "\\" "#ffffff"]
+      else if c == 3 then [deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "L" "#ffffff"]
+      else if c == 4 then [deps/engine/deps/host/Shape.Circle (x * 40 + 20) (y * 40 + 20) 9 (if mem i lit then "#f6d76b" else "#7a6a30")]
+      else ([] : [deps/engine/deps/host/Shape]) in
+    let frame = if i == model.cur then [deps/engine/deps/host/Shape.Rect (x * 40) (y * 40) 40 40 "#ffffff"] else ([] : [deps/engine/deps/host/Shape]) in
+    deps/engine/deps/core/core/list/append frame (deps/engine/deps/core/core/list/append (back :: top) (tiles (i + 1))) in
+  tiles 0

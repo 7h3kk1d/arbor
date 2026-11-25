@@ -1,0 +1,2 @@
+ui: check every use of button after the change
+In ui (your clone, rebased on the latest): ui/button now takes a record. Check every use of it in ui (play/ apps, widgets, tests) compiles and passes; fix any that do not. Propose it, or comment on D3 that nothing needed changing.

@@ -1,0 +1,14 @@
+-- draw g s: a Canvas of one s-by-s Rect per cell (0 is dark, anything else is lit)
+\g: {w: Int, h: Int, cells: [[Int]]}. \s: Int.
+  let rec cols : [Int] -> Int -> Int -> [deps/host/Shape] = \cs: [Int]. \x: Int. \y: Int.
+    case cs of {
+      [] -> ([] : [deps/host/Shape])
+    | c :: rest -> deps/host/Shape.Rect (x * s) (y * s) s s (if c == 0 then "#222222" else "#7fd3a7") :: cols rest (x + 1) y } in
+  let rec rows : [[Int]] -> Int -> [deps/host/Shape] = \rs: [[Int]]. \y: Int.
+    case rs of {
+      [] -> ([] : [deps/host/Shape])
+    | r :: rest -> let here = cols r 0 y in
+        let rec cat : [deps/host/Shape] -> [deps/host/Shape] = \xs: [deps/host/Shape].
+          case xs of { [] -> rows rest (y + 1) | z :: zs -> z :: cat zs } in
+        cat here } in
+  deps/host/Node.Canvas (g.w * s) (g.h * s) (rows g.cells 0)

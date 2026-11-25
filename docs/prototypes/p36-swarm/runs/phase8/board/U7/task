@@ -1,0 +1,2 @@
+ui: a text input
+In ui (your clone of it): ui/textInput (a tooltip, the current value, a message taking the new text) as Node msg, with a test. Propose it.

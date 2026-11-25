@@ -1,0 +1,2 @@
+core: Vec becomes V2
+Rename core/geom/Vec to core/geom/V2 (p36 rename), keeping everything else. Before you do, run p36 dependents core/geom and say in board done who uses it. Release.

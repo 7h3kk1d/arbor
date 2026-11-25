@@ -1,0 +1,10 @@
+text
+let c = test/cardNamed "sprinkler" in
+let s = {start with trees = 3, water = 1, coins = 5} in
+[ expect c.name == "sprinkler",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "sprinkler") cards/all) == 1,
+  expect c.cost == 3,
+  expect (c.play s).water == 4,
+  expect (c.play s) == {s with water = 4},
+  expect (playCard c s).coins == 2,
+  expect (playCard c s).water == 4 ]

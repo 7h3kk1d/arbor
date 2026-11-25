@@ -1,0 +1,2 @@
+text
+\k: Int. \v: Vec. {x = k * v.x, y = k * v.y}

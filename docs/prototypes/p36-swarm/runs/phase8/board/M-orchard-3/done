@@ -1,0 +1,1 @@
+merged K26, B1, K27, B2, K28, K29, K30 as v6. New cards rewritten to cost {base = N, perSeason = 0} with tests fixed. B1/B2 conflict: B2 (later) wins on sapling 4, well 4, greenhouse 6. beeHive 3 from B2, ciderPress 2 from B1. p36 status exit 0, all tests pass.

@@ -1,0 +1,10 @@
+text
+-- get g x y: the cell at column x, row y, or Nothing when outside the grid
+\g: {w: Int, h: Int, cells: [[Int]]}. \x: Int. \y: Int.
+  let rec nth : [Int] -> Int -> deps/core/core/Maybe Int = \xs: [Int]. \i: Int.
+    case xs of { [] -> deps/core/core/Maybe.Nothing | c :: rest -> if i == 0 then deps/core/core/Maybe.Just c else nth rest (i - 1) } in
+  let rec nthRow : [[Int]] -> Int -> deps/core/core/Maybe [Int] = \rs: [[Int]]. \i: Int.
+    case rs of { [] -> deps/core/core/Maybe.Nothing | r :: rest -> if i == 0 then deps/core/core/Maybe.Just r else nthRow rest (i - 1) } in
+  if x < 0 then deps/core/core/Maybe.Nothing
+  else if y < 0 then deps/core/core/Maybe.Nothing
+  else case nthRow g.cells y of { Nothing -> deps/core/core/Maybe.Nothing | Just r -> nth r x }

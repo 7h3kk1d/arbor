@@ -1,0 +1,7 @@
+let c = test/cardNamed "greenhouse" in
+let s = {start with coins = 7} in
+[ expect c.name == "greenhouse",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "greenhouse") cards/all) == 1,
+  expect c.cost == 5,
+  expect (c.play s) == {s with trees = s.trees + 1, sun = s.sun + 2},
+  expect (playCard c s) == {s with trees = s.trees + 1, sun = s.sun + 2, coins = 2} ]

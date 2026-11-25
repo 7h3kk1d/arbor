@@ -1,0 +1,2 @@
+text
+({name = "seed", cost = 0, play = \s: State. {s with blossoms = s.blossoms + 1}} : Card)

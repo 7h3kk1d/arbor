@@ -1,0 +1,2 @@
+commit 2ce4a3a3c7936281c5d0be786fbb158f82ad3505f300564b06deb2c02059b715f994737a6490e9ff21abd3989ed6abcf5101f4c57a8b51aca6db5408720884ac core-2 1 ec78e6bbbf61ee884b44316c1a55d113cfddecc353f8fdcdeec5cc9b562b1335b5a97b9d6301383c5ddc9d280c3e12e66316790d650301c46f3d6f47cc0f9191
+D1: core/dict keeps its list sorted by key; insert places new keys in order, get/remove stop at the first larger key. Same terms and types. Adds test/dictSorted.

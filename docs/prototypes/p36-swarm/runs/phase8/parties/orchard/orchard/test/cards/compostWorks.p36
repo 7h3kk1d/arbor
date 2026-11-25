@@ -1,0 +1,9 @@
+let c = test/cardNamed "compost" in
+let s = {start with coins = 3} in
+[ expect c.name == "compost",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "compost") cards/all) == 1,
+  expect c.cost == {base = 1, perSeason = 0},
+  expect (c.play s).sun == s.sun + 1,
+  expect (c.play s).water == s.water + 1,
+  expect playCard c s == {s with coins = 2, sun = s.sun + 1, water = s.water + 1},
+  expect playCard c start == start ]

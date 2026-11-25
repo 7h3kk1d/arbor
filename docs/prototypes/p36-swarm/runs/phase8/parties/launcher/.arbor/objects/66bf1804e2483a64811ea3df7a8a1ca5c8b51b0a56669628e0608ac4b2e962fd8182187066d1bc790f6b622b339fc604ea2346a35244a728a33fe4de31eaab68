@@ -1,0 +1,2 @@
+commit 17a0472ab273ba8f9f0885ea872b7f65e4eba9824c5581febceb8d4f0533d0fefdcf146ba0e090cd96bf2a4b832dcf11f3d17890938ee491eac1d56a93e9da76 engine-3 1 0a4c9ef03ab70afb2e87d7dfebe8cb88607b51de6a1841e0513a6315445874d452d4cfff55031c25bad352655a33f78ff9e5ddce6f2663642e7c28ae9bb3d179
+engine: Vec, vec/add, vec/sub now delegate to core v4 geom; vec/make kept

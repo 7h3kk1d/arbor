@@ -1,0 +1,2 @@
+-- level 2: right to the mirror at (3,0), turn it, down to (3,2), turn it
+[Msg.Key "ArrowRight", Msg.Key "ArrowRight", Msg.Key "ArrowRight", Msg.Rotate, Msg.Key "ArrowDown", Msg.Key "ArrowDown", Msg.Rotate]

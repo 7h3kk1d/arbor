@@ -1,0 +1,19 @@
+text
+let pricey = ({name = "pricey", cost = 3, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let rich = {start with coins = 5} in
+let poor = {start with coins = 2} in
+[ -- paid: cost comes out of coins, then the card plays
+  expect (playCard pricey rich).coins == 2,
+  expect (playCard pricey rich).trees == rich.trees + 1,
+  -- exactly affordable
+  expect (playCard pricey {start with coins = 3}).coins == 0,
+  -- cannot pay: nothing happens
+  expect playCard pricey poor == poor,
+  -- free cards from the deck play as their own play does
+  expect playCard (test/cardNamed "seed") start == (test/cardNamed "seed").play start,
+  -- every card in the deck, played with enough coins, costs exactly its cost
+  expect deps/core/core/list/length
+    (deps/core/core/list/filter
+      (\c: Card. (playCard c {start with coins = 100}).coins == ((c.play {start with coins = 100 - c.cost}).coins))
+      cards/all)
+    == deps/core/core/list/length cards/all ]

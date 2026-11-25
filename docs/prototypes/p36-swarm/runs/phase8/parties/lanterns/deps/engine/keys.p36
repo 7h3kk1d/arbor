@@ -1,0 +1,7 @@
+-- keys bindings name: the Input the first binding for a key name gives, Nothing if none.
+-- A binding is {key = "w", input = Input.Key "up"}: any Input, so one key can even mean Tick.
+let rec look = \bs: [{key: Text, input: Input}]. \name: Text.
+  case bs of
+    { [] -> deps/core/core/Maybe.Nothing
+    | b :: rest -> if b.key == name then deps/core/core/Maybe.Just b.input else look rest name }
+in look

@@ -1,0 +1,6 @@
+-- choose Lanterns, solve its level with keys (sent to lanterns' own app), then open the achievements tab
+[ Msg.Choose 0
+, Msg.Lanterns (deps/lanterns/deps/engine/Input.Key "ArrowRight"), Msg.Lanterns (deps/lanterns/deps/engine/Input.Key " ")
+, Msg.Lanterns (deps/lanterns/deps/engine/Input.Key "ArrowDown"), Msg.Lanterns (deps/lanterns/deps/engine/Input.Key "ArrowDown")
+, Msg.Lanterns (deps/lanterns/deps/engine/Input.Key " ")
+, Msg.Tab 2 ]

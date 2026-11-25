@@ -1,0 +1,1 @@
+type alias Model = {state: State, events: [Text], history: [Text]}

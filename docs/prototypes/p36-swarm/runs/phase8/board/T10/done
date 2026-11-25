@@ -1,0 +1,1 @@
+no change needed: Nothing behind: status shows deps/core v7, deps/host v2, deps/ui v16, all the latest. All 33 card files are in orchard/cards/all. No open proposals. Every term complete, 64/64 tests pass (exit 0). Head is already release v7, so there was nothing new to release.

@@ -1,0 +1,5 @@
+let bs = [{key = "w", input = Input.Key "up"}, {key = "up", input = Input.Key "up"}, {key = "space", input = Input.Tick}, {key = "w", input = Input.Key "other"}] in
+[ expect keys bs "w" == deps/core/core/Maybe.Just (Input.Key "up")
+, expect keys bs "space" == deps/core/core/Maybe.Just Input.Tick
+, expect keys bs "q" == (deps/core/core/Maybe.Nothing : deps/core/core/Maybe Input)
+, expect keys ([] : [{key: Text, input: Input}]) "w" == (deps/core/core/Maybe.Nothing : deps/core/core/Maybe Input) ]

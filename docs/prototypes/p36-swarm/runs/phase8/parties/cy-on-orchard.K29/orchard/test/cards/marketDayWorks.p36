@@ -1,0 +1,9 @@
+let c = test/cardNamed "Market Day" in
+let s = {start with fruit = 5, coins = 2} in
+[ expect c.name == "Market Day",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "Market Day") cards/all) == 1,
+  expect c.cost == 0,
+  expect (c.play s).coins == 4,
+  expect (c.play s).fruit == 5,
+  expect (c.play {s with fruit = 1}).coins == 2,
+  expect (c.play s) == {s with coins = 4} ]

@@ -1,0 +1,227 @@
+# Working in an arbor checkout (p36)
+
+This directory is a **checkout**: a view of your own copy of a codebase. You edit files; the
+`p36` command reads them, stores them and reports on them. Nobody else can overwrite your work,
+and you cannot overwrite theirs.
+
+## Files
+
+- Each **term** (one definition) is a file `name.p36` holding a single expression. Its name is
+  its path without `.p36`: `lib/double.p36` is `lib/double`.
+- Directories are directories. A file `~wires` in a directory says how its children's open names
+  are wired; `p36` writes it for you. `*.sealed` files are dependencies kept by hash: do not edit
+  them.
+- A `name.conflict` file is a term a merge could not decide (see "Merges and conflicts").
+- Other files (like this one) are ignored.
+- Create and edit files with your file tools (they make directories as needed). The shell runs
+  only `p36`, one command per call: no `&&`, `;`, pipes, loops, `cd`, heredocs or redirects
+  (they are refused, and the turn is lost).
+- **Quote free text** (a description, evidence, a comment) in single quotes:
+  `p36 board done C4 'merged (clean); v3'`. Unquoted `;` or `(` is refused as shell syntax.
+  Or write the text to a file and pass `-F FILE`.
+
+## Names
+
+- **Names look down only.** A term sees the terms in its own directory and below it: from `app/`, `main` means `app/main`,
+  and `lib/double` means `app/lib/double`.
+- Anything else is an **open name**. `p36` wires it automatically when a directory above holds a
+  term at that path: a term in `test/` can say `lib/double` if `lib/double` exists at the top.
+- **Do not name a test like what it tests** in the same directory: `test/double.p36` saying
+  `double` refers to itself. Name it `test/doubleWorks`.
+
+## The language
+
+```
+1   -7   true   "text"            Int (32-bit, wraps), Bool, Text; f 0 -3 passes -3, a - 3 subtracts
+a + b   a - b   a * b             arithmetic
+a / b   a % b                     division rounds down; % takes b's sign; put spaces around /
+a == b   a < b                    no >, <=, !=, &&, ||, not: use b < a, and if … then … else
+"a" ++ "b"                        text concatenation
+\x. e    \x: Int. e    \(a: Int) (b: Int). e        functions;  f x y  applies
+let x = e in b                    let rec f : Int -> Int = \n. … in f
+if c then a else b
+{x = 1, y = 2}   r.x   {r with x = 3}               records; type {x: Int, y: Int}
+[1, 2]   x :: xs                  lists; type [Int]
+case xs of { [] -> 0 | x :: rest -> x + 1 }         a list case needs both arms
+?                                 a hole: a gap you mean to fill
+(e : T)                           say an expression's type; an empty list nothing else
+                                  fixes needs it: ([] : [Int])
+-- a comment
+```
+
+**Declared types** go in their own file, e.g. `core/Maybe.p36`:
+
+```
+type Maybe a = Nothing | Just a
+```
+
+From `core/`: build with `Maybe.Just 3` and `Maybe.Nothing` (constructors are reached through
+the type's name and take their fields one at a time: `Tree.Node l x r`). From elsewhere use the
+path: `core/Maybe.Just 3`. Match with the constructors' bare names:
+
+```
+\m: Maybe Int. case m of { Nothing -> 0 | Just x -> x }
+\n: Node msg. case n of { Txt s -> s | _ -> "" }     _ takes every constructor no arm names
+```
+
+A **type alias** names a type without making a new one: `core/Dict.p36` holding
+`type alias Dict v = [{key: Int, value: v}]` lets you write `\d: core/Dict Int.`; a `Dict Int`
+*is* that list type. An alias cannot refer to itself (declare a type for that).
+
+A parameter you `case` on, or take a field from, needs its type written (`\m: Maybe Int.`);
+everything else is usually inferred. Generic functions: `/\a. \x: a. x`, applied as `f @Int`
+(usually inferred).
+
+**Reserved words** (not usable as names): `let rec in if then else case of struct sig type open
+as forall true false expect with`.
+
+**Text:** `#length s`, `#slice start len s`, `#showInt n`, `#compareText a b` (-1, 0 or 1),
+`#show v` (any value as text: compare views with it, `expect #show (ui/button "Go" 1) == "…"`).
+
+**Equality** `==` works on any value without functions in it, but not at a type variable:
+generic code takes a comparison function as an argument. It does not work on the host's `Node`
+(an `Attr` can hold a function): compare `#show view` instead, or match on it.
+
+**A dependency's terms:** `p36 status deps/NAME` lists what a sealed dependency offers, with
+full paths.
+
+**Tests:** `expect a == b` or `expect cond` is a check. Any term of type `Test` or `[Test]`
+(a list of checks) is a test, wherever it lives (`test/` is a convention):
+
+```
+[expect core/maybe/withDefault 0 (core/Maybe.Just 3) == 3,
+ expect core/maybe/withDefault 0 core/Maybe.Nothing == 0]
+```
+
+## Apps
+
+An app is a term whose value is a record
+
+```
+{ init = …, update = \m: Msg. \model: … . …, view = \model: … . …, subs = \model: … . [] }
+```
+
+where `view` returns the host's `Node` (from a dependency at `deps/host`: `p36 graft deps/host
+REGISTRY` adds it). Messages are usually a declared type (`type Msg = Inc | Dec`).
+
+```
+deps/host/Node.El "div" [deps/host/Attr.Class "box"] [ deps/host/Node.Txt "hi" ]
+deps/host/Node.El "button" [deps/host/Attr.OnClick Msg.Inc] [deps/host/Node.Txt "+"]
+deps/host/Node.Canvas 200 100 [deps/host/Shape.Rect x y w h "#7fd3a7", deps/host/Shape.Circle cx cy r "#f6d76b"]
+subs = \model: … . [deps/host/Sub.Every 60 Msg.Tick, deps/host/Sub.Keys Msg.Key]   -- Key takes the key's name
+```
+
+`update` returns the new model; there are no effects. A *scripted run* (fold `update` over a
+list of messages) makes a good test:
+
+```
+let rec run = \ms: [Msg]. \n: Int. case ms of { [] -> n | m :: rest -> run rest (app.update m n) } in
+[ expect run [Msg.Inc, Msg.Inc] app.init == 2 ]
+```
+
+`p36 run play/app play/script` prints each model on the way and the view as text.
+
+**One app inside another.** `deps/host/mapNode f view` turns a `Node a` into a `Node b` by passing
+its messages through `f` (`mapSub` does the same for subscriptions). A launcher shows a game's
+view in its own with `mapNode Msg.Game (game.view model.game)`, where `Msg.Game` wraps the game's
+messages, and its `update` passes those to `game.update`. **If you build a game, export its
+`app`**: that is what other packages embed.
+
+## Commands
+
+Run every command as `p36 …` from this directory. **Each command first takes in your edited
+files**: every edit becomes part of your current change. You never "add" or "commit".
+
+```
+p36 status            every term's status, then tests. Exit 0: everything complete, every test passes
+p36 status PATH       one term; a directory: its terms with their types
+p36 test              every test, every check, what it got and what it expected
+p36 diff              what your current change did
+p36 rm PATH           remove a term or directory (your file tools cannot delete)
+p36 rewrite FIELD TEMPLATE [PATH…]   change a record field everywhere at once: FIELD = e becomes
+                      FIELD = TEMPLATE, with _ standing for e (p36 rewrite cost '{base = _, perSeason = 0}' orchard).
+                      It says which terms it fixed and what it broke
+p36 rename FROM TO    rename a term or directory: every use is rewritten (in types too), and a
+                      declared type's own name follows. It says what changed at each level: a
+                      rename changes text, never what a term computes, so no test reruns
+p36 describe MESSAGE  say what the current change is for
+p36 new               close the change; your next edit starts another
+p36 log               the changes so far
+p36 run APP SCRIPT    run an app on a list of messages
+```
+
+A term's status is one of:
+
+- *complete:* it, and everything it uses, is fine.
+- *partial:* it has a hole or a type the checker could not work out; the status says which.
+- *relies:* it uses something that is not complete.
+- *marked:* it has a type error. It still runs; the mark says where.
+- *indeterminate:* its value reached a hole or a mark.
+- *open:* it uses a name nothing provides. "did you mean" helps.
+- *failed:* it does not parse, or ran out of steps.
+
+Errors do not stop anything: fix them, and `p36 status` again.
+
+## Working with others
+
+**Dependencies** are other agents' checkouts, grafted at a release:
+
+```
+p36 graft                          list the checkouts beside yours and their releases
+p36 graft deps/core PATH@v2        graft core's release v2 at deps/core (again, to move to another release)
+p36 status deps/core               a dependency: its version (and whether a newer one is out),
+                                   which of your terms use it, and its terms, types and constructors
+p36 release                        tag your head as the next version (v1, v2, …); a release never moves.
+                                   Give no version: if a task names one, the next free one is what it meant.
+                                   An already released head is not tagged again; status and log show
+                                   which release the head is
+```
+
+Use a dependency's terms by path, `deps/core/core/maybe/orElse`. When a new release renames or
+removes something you use, your term shows the old name as *open*; `p36 status deps/core` shows
+what is there now.
+
+Before changing something others use, ask who: `p36 dependents core/dict` lists the checkouts
+that graft yours, at which release, and which of their terms use `core/dict`. `p36 release` lists
+them too.
+
+**The board.** `p36 board` lists tasks; `p36 board show ID`, `claim ID`, `comment ID 'TEXT'`,
+`done ID 'EVIDENCE'`. If nothing needed doing, `p36 board done ID --no-change 'WHY'`. If you work
+in a clone of a package you do not maintain, finish with `p36 board propose ID`: the maintainer
+gets a task to merge your clone (`M-ID`); close both when merged.
+
+**Merges and conflicts.**
+
+```
+p36 merge PATH 'WHY'   merge another checkout's head into yours (a maintainer merging a proposal)
+p36 rebase PATH        move your work onto another checkout's head (a contributor catching up)
+```
+
+- Give a merge its reason: with a message it is always a merge commit carrying it.
+- Both first print what each side did since they parted. **Read it**: a change meant for every
+  term of a kind ("every widget …") does not reach a term the other side added meanwhile, and
+  the merge says which terms those are. A clean merge is not the same as the change being done.
+
+- Both say `conflict: NAME` for each term the two sides changed differently, and exit 1.
+- A conflicted term becomes `NAME.conflict`: **yours** (this checkout's side), then **theirs**
+  (the other checkout's), then what it was before.
+  - To **resolve** it, write `NAME.p36` with the text you want (one side, or both combined).
+    The `.conflict` file then goes away.
+  - To **keep one side as it is**: `p36 resolve --ours NAME` or `p36 resolve --theirs NAME`
+    (no NAME: every conflict).
+  - To **drop** the term, run `p36 rm NAME`.
+- **Changes to different parts of one term merge on their own**, as a line merge would: both
+  sides adding items to a list, both changing different fields or checks. Two sides changing
+  the same part differently, or moving or removing a list item, is a conflict.
+- A merge also says what it **broke**: terms that no longer type or resolve, and tests that no
+  longer pass (it exits 1, and commits anyway: fix them).
+- `p36 status` lists **open proposals** to your package that are not merged yet, with the terms
+  each adds. A change meant for every term of a kind should cover those too.
+- Until then the term's status is *failed* ("conflict"). What uses it is *relies* or
+  *indeterminate*, so `p36 status` exits 1 until every conflict is resolved.
+- A term only one side changed, added or removed merges on its own.
+- **A rename on one side and an edit on the other** is a conflict at the old name: one side
+  "removed it", and the `.conflict` file names the term with the old text (the new name). Keep
+  the edit by writing it into the new name's file, then `p36 rm` the old name.
+- If two sides grafted releases of a dependency where neither comes after the other, the
+  dependency is a conflict too (a `.sealed` file). Graft the release you want again.

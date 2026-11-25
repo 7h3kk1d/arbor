@@ -1,0 +1,2 @@
+ui: depend on a real core release
+ui's deps/core is pinned at an old core commit that is no longer a release (p36 status deps/core; p36 graft lists core's releases). Move to core's latest release: p36 graft deps/core /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase3/parties/core@vN (the latest vN). Fix what breaks, keep every test passing, release. In board done, say what changed for ui.

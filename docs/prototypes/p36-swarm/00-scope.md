@@ -372,6 +372,40 @@ merge, nearly every one conflicted). The launcher shipped with 135 tests and no 
   balance-pass merge), not the conflicts. It should name the roots and count the rest.
 - **Merge reports grow with the batch**, and dependency status is still hard to read.
 
+### Phase 8 (`runs/phase8`, 2026-11-25): phase 7 again, with `rewrite` and open proposals in status
+
+| | phase 7 | phase 8 |
+|---|---|---|
+| wall time / worker runs | 15 min / 62 | 24 min / 59 |
+| cost (orchard's maintainer) | $12.10 ($4.97) | $12.45 ($5.20) |
+| merge sessions / conflicted merges | 9 / 1 | 7 / 2 |
+| the cost-type change | 177 s, $0.98, 125 turns | 167 s, $0.78, 84 turns |
+
+**`rewrite` was found and used.** No task mentioned it; the maintainer read the README.
+- **The cost change:** one command rewrote 30 fields across 30 terms, and listed what it broke.
+- **Late cards:** the maintainer then used it card by card on proposals that arrived with the
+  old cost (merge, rewrite, test). It also left a comment telling contributors how.
+- **What it missed:** places that *read* the field. 28 test checks of the form
+  `expect c.cost == N` were edited by hand.
+
+**The rival balance passes** were settled when their batch merged: QA's costs, applied to
+cards neither pass had seen ("B2, merged later, wins", commented on both). The orchestrator
+then closed them with the wrong note ("already in orchard"); the outcome was right. It ran
+"is this a new proposal?" before settling the finished batch. Fixed.
+
+**Not a clean run.**
+- `p36` was rebuilt several times during it, adding floats for the next phase (recorded as
+  `manual`). Workers after about 14:00 ran the newer binary.
+- The live watcher crashed when the binary was briefly absent. The orchestrator now waits
+  for it.
+
+**The meta-analyzer's new points:**
+- the maintainer is still the expensive part ($3.84 and 288 turns of merging and D9, against
+  $4.50 for all 30 cards);
+- output size is now a cost (`status` and `test` print 50–100 KB once dependencies are
+  grafted);
+- merge cannot see that two proposals contradict each other, only each one against the head.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**

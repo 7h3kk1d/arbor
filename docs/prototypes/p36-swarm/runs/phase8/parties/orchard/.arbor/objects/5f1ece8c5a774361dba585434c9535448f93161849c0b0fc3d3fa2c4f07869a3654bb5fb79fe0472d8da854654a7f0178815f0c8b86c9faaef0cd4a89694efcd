@@ -1,0 +1,42 @@
+text
+-- scripted run: cards chosen by name; counts derived from cards/all
+let rec run = \ms: [Msg]. \m: Model. case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+let has = \e: Text. \es: [Text]. 0 < deps/core/core/list/length (deps/core/core/list/filter (\x: Text. x == e) es) in
+let rec contains = \needle: Text. \hay: Text.
+  if #length hay < #length needle then false
+  else if #slice 0 (#length needle) hay == needle then true
+  else contains needle (#slice 1 (#length hay - 1) hay) in
+let afterOne = run [Msg.Play "seed", Msg.EndTurn] app.init in
+let full = run [Msg.Play "seed", Msg.EndTurn,
+                Msg.Play "waterCan", Msg.Play "seed", Msg.EndTurn,
+                Msg.EndTurn, Msg.EndTurn,
+                Msg.Play "sell"] app.init in
+let shown = #show (app.view full) in
+let n = deps/core/core/list/length cards/all in
+[ expect has "harvest" afterOne.events,
+  expect afterOne.state.fruit == 1,
+  expect has "harvest" full.history,
+  expect has "season" full.history,
+  expect full.state.season == 1,
+  expect full.state.turn == 4,
+  expect full.state.fruit == 0,
+  expect 0 < full.state.coins,
+  expect full.events == ([] : [Text]),
+  expect (app.update (Msg.Play "no such card") app.init).state == start,
+  expect (app.update Msg.EndTurn app.init).events == ([] : [Text]),
+  -- every card plays through the app as playCard does, and has a button in the view
+  expect deps/core/core/list/length
+           (deps/core/core/list/filter
+              (\c: Card. (app.update (Msg.Play c.name) app.init).state == playCard c start)
+              cards/all) == n,
+  expect deps/core/core/list/length
+           (deps/core/core/list/filter (\c: Card. contains c.name shown) cards/all) == n,
+  expect contains "end turn" shown,
+  -- cards are ui cards, and a ui progress bar shows the turn within the season
+  expect deps/core/core/list/length
+           (deps/core/core/list/filter
+              (\c: Card. contains ("Title \"play " ++ c.name ++ "\"") shown) cards/all) == n,
+  expect contains (#show (deps/ui/ui/progress @Msg "summer" 0 4)) shown,
+  expect contains (#show (deps/ui/ui/progress @Msg "spring" 1 4)) (#show (app.view afterOne)),
+  expect contains "card-cost" shown,
+  expect deps/core/core/list/length (app.subs app.init) == 0 ]

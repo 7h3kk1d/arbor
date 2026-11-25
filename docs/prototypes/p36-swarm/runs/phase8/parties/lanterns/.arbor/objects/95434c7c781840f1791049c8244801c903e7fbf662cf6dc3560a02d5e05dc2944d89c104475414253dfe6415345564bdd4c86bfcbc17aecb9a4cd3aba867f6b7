@@ -1,0 +1,2 @@
+text
+type alias V2 = {x: Int, y: Int}

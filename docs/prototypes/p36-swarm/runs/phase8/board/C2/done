@@ -1,0 +1,1 @@
+core/dict/{empty,insert,get,remove,keys} for Int keys, generic values (get returns core/Maybe); test/dictWorks 13/13 checks pass; p36 status exit 0 (3 tests pass); released core v2 = #0c0911e5

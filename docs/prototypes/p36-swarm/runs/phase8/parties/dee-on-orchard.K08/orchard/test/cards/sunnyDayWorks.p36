@@ -1,0 +1,8 @@
+let c = test/cardNamed "sunnyDay" in
+let s = {start with coins = 3} in
+[ expect c.name == "sunnyDay",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "sunnyDay") cards/all) == 1,
+  expect c.cost == 1,
+  expect (c.play s) == {s with sun = s.sun + 2},
+  expect (playCard c s) == {s with coins = 2, sun = s.sun + 2},
+  expect (playCard c start) == start ]

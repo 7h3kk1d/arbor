@@ -1,0 +1,32 @@
+ns causal
+e deps C cd450c37384e7a5ae66b0a80a6f630f6af2a2e46dd5ee7681caf2b53df0895a01ecf214c47196990387a72e8af408d21ab84a50c23a85a5e37448477de8fa5ef
+e play C 53783e8a34f7a54fe6d40ad8058dbd53ed55388109c1af9fd180f4e2bc39424bb983d101b75a05438fe8dee356a1b4d6718e5ac45e38e75ede364cfe76f8d931
+e test C a588b0598642bf5cd5c38663cbd5136ae7d16887c62534727f02a09e982a9b3e8433542949b34a0bd0c4ac23b13df1f5b1b680dd4ae494592545d3ee1063e849
+e ui C 6143521227f84939e6da70219e76294a8375ea58c014c8540cc495976e5ef6601a4017d6f3bba44e9fcecb122b3bcbbd38858858d310083c72db5cb9b3ec86c3
+w play deps/core/core/list/append to deps/core/core/list/append
+w play deps/core/core/list/concat to deps/core/core/list/concat
+w play deps/core/core/list/length to deps/core/core/list/length
+w play deps/host/Sub to deps/host/Sub
+w play ui/button to ui/button
+w play ui/column to ui/column
+w play ui/list to ui/list
+w play ui/row to ui/row
+w play ui/slider to ui/slider
+w play ui/tabs to ui/tabs
+w play ui/text to ui/text
+w test deps/host/Attr to deps/host/Attr
+w test deps/host/Node to deps/host/Node
+w test ui/button to ui/button
+w test ui/column to ui/column
+w test ui/div to ui/div
+w test ui/grid to ui/grid
+w test ui/list to ui/list
+w test ui/parseInt to ui/parseInt
+w test ui/row to ui/row
+w test ui/slider to ui/slider
+w test ui/tabs to ui/tabs
+w test ui/text to ui/text
+w ui deps/core/core/list/map to deps/core/core/list/map
+w ui deps/host/Attr to deps/host/Attr
+w ui deps/host/Node to deps/host/Node
+w ui ui/parseInt to ui/parseInt

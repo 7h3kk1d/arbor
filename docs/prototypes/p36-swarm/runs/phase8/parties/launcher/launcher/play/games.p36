@@ -1,0 +1,2 @@
+-- the games the launcher offers, by index (0 lanterns' app, 1 prisms' app, 2 orchard's app)
+["Lanterns", "Prisms", "Orchard"]

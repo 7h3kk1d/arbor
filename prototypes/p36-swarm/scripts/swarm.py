@@ -138,6 +138,12 @@ class Run:
         e = dict(os.environ, ARBOR_EVENTS=str(self.root / "events.jsonl"), ARBOR_BOARD=str(self.board))
         if env:
             e.update(env)
+        # phase 8: a rebuild briefly removes the binary; wait for it rather than crash
+        for _ in range(30):
+            try:
+                return subprocess.run([str(P36), *args], cwd=cwd, env=e, capture_output=True, text=True)
+            except FileNotFoundError:
+                time.sleep(1)
         return subprocess.run([str(P36), *args], cwd=cwd, env=e, capture_output=True, text=True)
 
     # ---- setup ----------------------------------------------------------------
@@ -473,8 +479,11 @@ class Run:
             want = set(phase["tasks"]) if phase.get("tasks") else None
             while time.time() < deadline:
                 self.disruptions(fired)
-                self.merge_tasks()
+                # a finished batch settles first: its proposals close as merged,
+                # before they could be taken for new ones (phase 8 closed the
+                # balance passes as "already in orchard")
                 self.close_contained()
+                self.merge_tasks()
                 pending = [t for t in self.tasks() if (want is None or t in want or t.startswith(("D", "M-")))
                            and self.state(t) not in ("done", "proposed")]
                 for a in self.cfg["agents"]:

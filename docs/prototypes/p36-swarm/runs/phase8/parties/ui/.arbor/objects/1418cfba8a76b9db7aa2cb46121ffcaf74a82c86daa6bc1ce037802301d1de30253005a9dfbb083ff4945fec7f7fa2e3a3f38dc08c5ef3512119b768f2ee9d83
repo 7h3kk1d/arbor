@@ -1,0 +1,13 @@
+ns causal
+e deps C 5f79a9622406d078ad03110b6033bff5cf0d01ba630ef9fd2663f4de211a87168c3e4916b885f520148d2e95531341651e1ed20ec033bb13a424c5fca77e6f5e
+e test C a666dd87eff53431367bf2667d8b9bedaa705a06d26a651de6e24d97f2b2ded5c51d7394ce802ad8a236ae3811654ff96a4f046ef7181682cd8e91852c746603
+e ui C c36ce884cd89c852ef47b59a742be49d40ef16366aec980c913e9701d305cfa626205ad729f4fd09b1e2e52f9f4bbaef4e68ddb5c8da6fc3777fbe0ccdb2c880
+w test deps/host/Attr to deps/host/Attr
+w test deps/host/Node to deps/host/Node
+w test ui/button to ui/button
+w test ui/column to ui/column
+w test ui/div to ui/div
+w test ui/row to ui/row
+w test ui/text to ui/text
+w ui deps/host/Attr to deps/host/Attr
+w ui deps/host/Node to deps/host/Node

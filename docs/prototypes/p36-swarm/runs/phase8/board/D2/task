@@ -1,0 +1,2 @@
+ui: button takes a record
+Breaking change: ui/button takes one record {label: Text, msg: msg} instead of two arguments. Update ui's own uses and tests. Release, and mark D2 done listing the release.

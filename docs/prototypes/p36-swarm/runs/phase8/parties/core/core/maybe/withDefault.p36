@@ -1,0 +1,1 @@
+/\a. \d: a. \m: Maybe a. case m of { Nothing -> d | Just x -> x }

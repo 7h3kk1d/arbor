@@ -1,0 +1,1 @@
+({name = "sunnyDay", cost = 1, play = \s: State. {s with sun = s.sun + 2}} : Card)
