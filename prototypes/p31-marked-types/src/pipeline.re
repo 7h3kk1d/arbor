@@ -2,8 +2,8 @@
  * the two linking arrows, the part of a context it uses), memoised in the
  * store and recorded as an edge whether or not it was a cache hit.
  *
- *   text --parse--> cst --strip--> syntax tree --desugar--> named --link[ctx]--> linked --eval--> value
- *                                                \--erase----> erased
+ *   text --parse--> cst --strip--> syntax tree --desugar--> named --link[ctx]--> linked
+ *   linked --type--> typed --compile--> code --run--> value              (p31)
  *   linked --instantiate[ctx]--> linked      (an open dependency, filled in)  */
 
 type step = {
@@ -113,12 +113,10 @@ let rec from_stree =
 
 let desugar = (st, sh) =>
   from_stree(st, ~proc="desugar", ~level=Store.L_named, sh, c =>
-    Store.Named(Named.of_stree(c))
-  );
-
-let erase = (st, sh) =>
-  from_stree(st, ~proc="erase", ~level=Store.L_erased, sh, c =>
-    Store.Erased(Erased.of_named(Named.of_stree(c)))
+    switch (Named.of_stree(c)) {
+    | n => Store.Named(n)
+    | exception (Named.Desugar(m)) => Store.Failure(Store.L_named, m)
+    }
   );
 
 /* ---- linking ---------------------------------------------------------- */
@@ -185,24 +183,24 @@ let rec instantiate =
     s.output;
   };
 }
-/* `fill` rewrites the leaves of a term that is already linked. */
+/* `fill` rewrites the leaves of a term that is already linked: free names
+   and the heads of module paths in its types. */
 and fill = (st, ctx, ~stack, l: Linked.t): Linked.t =>
   switch (l) {
   | Linked.Free(x) => target(st, ctx, ~stack, x)
   | Linked.Ref(r) => Linked.Ref(instantiate(st, ctx, ~stack, r))
-  | Linked.Lam(b) => Linked.Lam(fill(st, ctx, ~stack, b))
-  | Linked.App(f, a) =>
-    Linked.App(fill(st, ctx, ~stack, f), fill(st, ctx, ~stack, a))
-  | Linked.If(c, a, b) =>
-    Linked.If(
-      fill(st, ctx, ~stack, c),
-      fill(st, ctx, ~stack, a),
-      fill(st, ctx, ~stack, b),
-    )
-  | Linked.Bound(_)
-  | Linked.Nat(_)
-  | Linked.Prim(_) => l
+  | _ => Linked.map_kids(fill(st, ctx, ~stack), fill_ty(st, ctx, ~stack), l)
   }
+and fill_ty = (st, ctx, ~stack, a: Ty.t): Ty.t =>
+  Ty.map_heads(
+    fun
+    | Ty.HFree(x) => head_target(st, ctx, ~stack, x)
+    | Ty.HRef(r) => Ty.Path(Ty.HRef(instantiate(st, ctx, ~stack, r)), "")
+    | h => Ty.Path(h, ""),
+    a,
+  )
+/* what a free name links to. p31: a name bound to a term that failed is a
+   hole at the use site, not a failure of the whole term */
 and target = (st, ctx, ~stack, x): Linked.t =>
   switch (Context.find(ctx, x)) {
   | None => Linked.Free(x)
@@ -210,27 +208,203 @@ and target = (st, ctx, ~stack, x): Linked.t =>
   | Some(Context.Term(h)) =>
     switch (Store.get(st, h)) {
     | Some(Store.Linked(_)) => Linked.Ref(instantiate(st, ctx, ~stack, h))
-    | Some(Store.Failure(_, m)) => raise(Link_error(x ++ " fails: " ++ m))
-    | _ =>
-      raise(Link_error(x ++ " is bound to " ++ Hash.short(h) ++ ", which is not a linked term"))
+    | Some(Store.Failure(_, m)) => Linked.Hole(Linked.HBroken(x, m))
+    | _ => Linked.Hole(Linked.HBroken(x, "bound to " ++ Hash.short(h) ++ ", not a linked term"))
+    }
+  }
+/* the same for a module name in a type: a path head (the label is filled in
+   by `Ty.map_heads`) */
+and head_target = (st, ctx, ~stack, x): Ty.t =>
+  switch (Context.find(ctx, x)) {
+  | None => Ty.Path(Ty.HFree(x), "")
+  | Some(Context.Var(y)) => Ty.Path(Ty.HFree(y), "")
+  | Some(Context.Term(h)) =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Linked(_)) => Ty.Path(Ty.HRef(instantiate(st, ctx, ~stack, h)), "")
+    | Some(Store.Failure(_, m)) => Ty.Bad(x ++ " (" ++ m ++ ")")
+    | _ => Ty.Bad(x)
     }
   };
 
+/* ---- named -> linked ----------------------------------------------------- */
+
+/* term binders: an ordinary variable, or a module opened with `open … as M`
+   (also a variable, and the head of the paths M.t) */
+type tbind =
+  | BVar(string)
+  | BOpen(string);
+
+/* type names in scope: a type variable (forall, /\, a sig's opaque
+   component), or an alias inlined where it is used (a struct's or sig's
+   manifest type member) */
+type tyname =
+  | TVarB(string)
+  | TAlias(string, Ty.t);
+
+let rec index_where = (p, i, xs) =>
+  switch (xs) {
+  | [] => None
+  | [x, ...rest] => p(x) ? Some((i, x)) : index_where(p, i + 1, rest)
+  };
+
+/* the binders inside (before) the first binding of m, and the rest */
+let split_at = (env, m) => {
+  let rec go = (acc, xs) =>
+    switch (xs) {
+    | [] => (List.rev(acc), [])
+    | [(BVar(y) | BOpen(y)) as b, ...rest] when y == m => (List.rev(acc), [b, ...rest])
+    | [b, ...rest] => go([b, ...acc], rest)
+    };
+  go([], env);
+};
+
+let link_ty = (st, ctx, env: list(tbind), tenv: list(tyname), a: Named.ty): Ty.t => {
+  let rec go = (tenv, a: Named.ty): Ty.t =>
+    switch (a) {
+    | Named.TName(x) =>
+      let rec find = (vars, tenv) =>
+        switch (tenv) {
+        | [] => None
+        | [TVarB(y), ..._] when y == x => Some(Ty.Var(vars))
+        | [TAlias(y, t), ..._] when y == x => Some(Ty.shift(vars, t))
+        | [TVarB(_), ...rest] => find(vars + 1, rest)
+        | [TAlias(_), ...rest] => find(vars, rest)
+        };
+      switch (find(0, tenv), x) {
+      | (Some(t), _) => t
+      | (None, "Nat") => Ty.Nat
+      | (None, "Bool") => Ty.Bool
+      | (None, "Text") => Ty.Text
+      | (None, _) => Ty.Bad(x)
+      };
+    | Named.TPath(m, l) =>
+      switch (
+        index_where(
+          fun
+          | BVar(y)
+          | BOpen(y) => y == m,
+          0,
+          env,
+        )
+      ) {
+      | Some((_, BOpen(_))) =>
+        let opens_before =
+          List.length(
+            List.filter(
+              fun
+              | BOpen(_) => true
+              | _ => false,
+              fst(split_at(env, m)),
+            ),
+          );
+        Ty.Path(Ty.HOpen(opens_before), l);
+      | Some((_, BVar(_))) => Ty.Bad(m ++ "." ++ l ++ " (open " ++ m ++ " first)")
+      | None =>
+        switch (head_target(st, ctx, ~stack=[], m)) {
+        | Ty.Path(h, _) => Ty.Path(h, l)
+        | t => t
+        }
+      }
+    | Named.TUnknown => Ty.Unknown
+    | Named.TArrow(a, b) => Ty.Arrow(go(tenv, a), go(tenv, b))
+    | Named.TList(a) => Ty.List(go(tenv, a))
+    | Named.TRecord(fs) => Ty.Record(Ty.sort_fields(List.map(((l, a)) => (l, go(tenv, a)), fs)))
+    | Named.TVariant(fs) => Ty.Variant(Ty.sort_fields(List.map(((l, a)) => (l, go(tenv, a)), fs)))
+    | Named.TForall(v, b) => Ty.Forall(go([TVarB(v), ...tenv], b))
+    | Named.TSig(cs) =>
+      /* opaques bind by rank (label order): rank 0 innermost */
+      let opaque_labels =
+        List.sort(
+          String.compare,
+          List.filter_map(
+            ((l, c)) =>
+              switch (c) {
+              | Named.SOpaque => Some(l)
+              | _ => None
+              },
+            cs,
+          ),
+        );
+      let inner = List.map(l => TVarB(l), opaque_labels) @ tenv;
+      /* manifests are visible to the components written after them */
+      let (_, comps) =
+        List.fold_left(
+          ((tenv, acc), (l, c)) =>
+            switch (c) {
+            | Named.SOpaque => (tenv, [(l, Ty.Opaque), ...acc])
+            | Named.SManifest(a) =>
+              let a' = go(tenv, a);
+              ([TAlias(l, a'), ...tenv], [(l, Ty.Manifest(a')), ...acc]);
+            | Named.SVal(a) => (tenv, [(l, Ty.Val(go(tenv, a))), ...acc])
+            },
+          (inner, []),
+          cs,
+        );
+      Ty.Sig(Ty.sort_fields(List.rev(comps)));
+    };
+  go(tenv, a);
+}
 let link_named = (st, ctx, n: Named.t): Linked.t => {
-  let rec go = (bound, t: Named.t): Linked.t =>
+  let rec go = (env: list(tbind), tenv: list(tyname), t: Named.t): Linked.t => {
+    let ty = link_ty(st, ctx, env, tenv);
+    let go' = go(env, tenv);
+    let var = x => [BVar(x), ...env];
     switch (t) {
     | Named.Var(x) =>
-      switch (Erased.index_of(x, bound)) {
-      | Some(i) => Linked.Bound(i)
+      switch (
+        index_where(
+          fun
+          | BVar(y)
+          | BOpen(y) => y == x,
+          0,
+          env,
+        )
+      ) {
+      | Some((i, _)) => Linked.Bound(i)
       | None => target(st, ctx, ~stack=[], x)
       }
-    | Named.Lam(x, b) => Linked.Lam(go([x, ...bound], b))
-    | Named.App(f, a) => Linked.App(go(bound, f), go(bound, a))
+    | Named.Lam(x, a, b) => Linked.Lam(Option.map(ty, a), go(var(x), tenv, b))
+    | Named.App(f, a) => Linked.App(go'(f), go'(a))
+    | Named.TLam(v, b) => Linked.TLam(go(env, [TVarB(v), ...tenv], b))
+    | Named.TApp(e, a) => Linked.TApp(go'(e), ty(a))
     | Named.Nat(k) => Linked.Nat(k)
+    | Named.Bool(b) => Linked.Bool(b)
+    | Named.Text(s) => Linked.Text(s)
     | Named.Prim(o) => Linked.Prim(o)
-    | Named.If(c, a, b) => Linked.If(go(bound, c), go(bound, a), go(bound, b))
+    | Named.Nil => Linked.Nil
+    | Named.Cons(a, b) => Linked.Cons(go'(a), go'(b))
+    | Named.If(c, a, b) => Linked.If(go'(c), go'(a), go'(b))
+    | Named.Let(x, e, b) => Linked.Let(go'(e), go(var(x), tenv, b))
+    | Named.LetRec(x, a, e, b) =>
+      Linked.LetRec(ty(a), go(var(x), tenv, e), go(var(x), tenv, b))
+    | Named.Asc(e, a) => Linked.Asc(go'(e), ty(a))
+    | Named.Record(fs) => Linked.Record(List.map(((l, e)) => (l, go'(e)), fs))
+    | Named.Proj(e, l) => Linked.Proj(go'(e), l)
+    | Named.Inj(l, e) => Linked.Inj(l, go'(e))
+    | Named.Case(s, arms) =>
+      Linked.Case(go'(s), List.map(((l, x, b)) => (l, go(var(x), tenv, b)), arms))
+    | Named.ListCase(s, n, (x, xs, c)) =>
+      Linked.ListCase(go'(s), go'(n), go([BVar(xs), BVar(x), ...env], tenv, c))
+    | Named.Struct(ms) =>
+      let (_, _, ms') =
+        List.fold_left(
+          ((env, tenv, acc), m) =>
+            switch (m) {
+            | Named.MType(x, a) =>
+              let a' = link_ty(st, ctx, env, tenv, a);
+              (env, [TAlias(x, a'), ...tenv], [Linked.MType(x, a'), ...acc]);
+            | Named.MVal(x, e) => ([BVar(x), ...env], tenv, [Linked.MVal(x, go(env, tenv, e)), ...acc])
+            },
+          (env, tenv, []),
+          ms,
+        );
+      Linked.Struct(List.rev(ms'));
+    | Named.Seal(e, a) => Linked.Seal(go'(e), ty(a))
+    | Named.Open(e, m, b) => Linked.Open(go'(e), go([BOpen(m), ...env], tenv, b))
+    | Named.Hole => Linked.Hole(Linked.HEmpty)
     };
-  go([], n);
+  };
+  go([], [], n);
 };
 
 type link_info = {
@@ -288,96 +462,72 @@ let link = (st: Store.t, ctx: Context.t, nh: Hash.t): (step, link_info) => {
   (s, {full: ctx, direct, reduced, info});
 };
 
-/* ---- evaluation ------------------------------------------------------- */
+/* ---- typed, code, value ---------------------------------------------------
 
-exception Stuck(string);
+   Each is a function of one hash, memoised: a ref's type, code and value are
+   computed once per hash and shared by every term that reaches it. */
+
+let rec typecheck = (st: Store.t, h: Hash.t): step =>
+  run(st, ~proc="type", ~input=h, () =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Linked(l)) =>
+      let (m, ty) = Check.term({type_of: r => type_of(st, r)}, l);
+      Store.put(st, Store.Typed(m, ty));
+    | Some(Store.Failure(_)) => h
+    | _ => fail(st, Store.L_typed, "type: input is not a linked term")
+    }
+  )
+and type_of = (st, r): Ty.t =>
+  switch (Store.get(st, typecheck(st, r).output)) {
+  | Some(Store.Typed(_, ty)) => ty
+  | _ => Ty.Unknown
+  };
+
+let rec compile = (st: Store.t, th: Hash.t): step =>
+  run(st, ~proc="compile", ~input=th, () =>
+    switch (Store.get(st, th)) {
+    | Some(Store.Typed(m, _)) =>
+      Store.put(st, Store.Code(Code.compile(~global=r => code_of_linked(st, r), m)))
+    | Some(Store.Failure(_)) => th
+    | _ => fail(st, Store.L_code, "compile: input is not a typed term")
+    }
+  )
+and code_of_linked = (st, r) => compile(st, typecheck(st, r).output).output;
 
 let fuel_limit = 200_000;
 
-/* Substitute a closed value for index `depth`. Values are closed, so nothing
-   in `v` needs shifting. */
-let rec subst = (t: Linked.t, depth: int, v: Linked.t): Linked.t =>
-  switch (t) {
-  | Linked.Bound(i) when i == depth => v
-  | Linked.Bound(i) when i > depth => Linked.Bound(i - 1)
-  | Linked.Lam(b) => Linked.Lam(subst(b, depth + 1, v))
-  | Linked.App(f, a) => Linked.App(subst(f, depth, v), subst(a, depth, v))
-  | Linked.If(c, a, b) =>
-    Linked.If(subst(c, depth, v), subst(a, depth, v), subst(b, depth, v))
-  | _ => t
-  };
-
-let binop = (o: Prim.t, a: Linked.t, b: Linked.t): Linked.t =>
-  switch (o, a, b) {
-  | (Prim.Add, Nat(x), Nat(y)) => Nat(x + y)
-  | (Prim.Sub, Nat(x), Nat(y)) => Nat(max(0, x - y))
-  | (Prim.Mul, Nat(x), Nat(y)) => Nat(x * y)
-  | (Prim.Lt, Nat(x), Nat(y)) => Nat(x < y ? 1 : 0)
-  | (Prim.Eq, _, _) => Nat(a == b ? 1 : 0)
-  | (Prim.Cons, _, _) => App(App(Prim(Prim.Cons), a), b)
-  | _ =>
-    raise(
-      Stuck(
-        "(" ++ Prim.symbol(o) ++ ") applied to " ++ Linked.show(a) ++ " and "
-        ++ Linked.show(b),
-      ),
-    )
-  };
-
-let rec eval = (st: Store.t, h: Hash.t): step =>
-  run(st, ~proc="eval", ~input=h, () =>
-    switch (Store.get(st, h)) {
-    | Some(Store.Linked(l)) =>
-      switch (Store.free_closure(st, h)) {
-      | [] =>
-        let fuel = ref(fuel_limit);
-        switch (ev(st, fuel, l)) {
-        | v => Store.put(st, Store.Value(v))
-        | exception (Stuck(m)) => fail(st, Store.L_value, m)
-        | exception Stack_overflow => fail(st, Store.L_value, "stack overflow")
-        };
-      | free =>
-        fail(st, Store.L_value, "open: needs " ++ String.concat(", ", free))
-      }
-    | _ => fail(st, Store.L_value, "eval: input is not a linked term")
+/* code -> value: run on the VM. Every global is run once (memoised). */
+let rec exec = (st: Store.t, ch: Hash.t): step =>
+  run(st, ~proc="run", ~input=ch, () =>
+    switch (Store.get(st, ch)) {
+    | Some(Store.Code(c)) =>
+      let cx: Vm.ctx = {
+        code_of: h =>
+          switch (Store.get(st, h)) {
+          | Some(Store.Code(c)) => Some(c)
+          | _ => None
+          },
+        global: g =>
+          switch (Store.get(st, exec(st, g).output)) {
+          | Some(Store.Value(v)) => v
+          | Some(Store.Failure(_, m)) => Value.Indet("in " ++ Hash.short(g) ++ ": " ++ m)
+          | _ => Value.Indet("no value for " ++ Hash.short(g))
+          },
+        fuel: ref(fuel_limit),
+      };
+      switch (Vm.run(cx, ch, c)) {
+      | v => Store.put(st, Store.Value(v))
+      | exception Vm.Out_of_fuel => fail(st, Store.L_value, "out of fuel")
+      | exception Stack_overflow => fail(st, Store.L_value, "stack overflow")
+      };
+    | Some(Store.Failure(_)) => ch
+    | _ => fail(st, Store.L_value, "run: input is not code")
     }
-  )
-and ev = (st, fuel, t: Linked.t): Linked.t =>
-  switch (t) {
-  | Linked.Nat(_)
-  | Linked.Prim(_)
-  | Linked.Lam(_) => t
-  | Linked.Bound(i) => raise(Stuck("unbound index " ++ string_of_int(i)))
-  | Linked.Free(x) => raise(Stuck("free " ++ x))
-  | Linked.Ref(r) =>
-    let s = eval(st, r);
-    switch (Store.get(st, s.output)) {
-    | Some(Store.Value(v)) => v
-    | Some(Store.Failure(_, m)) =>
-      raise(Stuck("in " ++ Hash.short(r) ++ ": " ++ m))
-    | _ => raise(Stuck("eval of " ++ Hash.short(r) ++ " produced no value"))
-    };
-  | Linked.If(c, a, b) =>
-    switch (ev(st, fuel, c)) {
-    | Linked.Nat(0) => ev(st, fuel, b)
-    | Linked.Nat(_) => ev(st, fuel, a)
-    | v => raise(Stuck("if on " ++ Linked.show(v)))
-    }
-  | Linked.App(f, a) =>
-    let vf = ev(st, fuel, f);
-    let va = ev(st, fuel, a);
-    apply(st, fuel, vf, va);
-  }
-and apply = (st, fuel, vf, va) =>
-  switch (vf) {
-  | Linked.Lam(b) =>
-    decr(fuel);
-    if (fuel^ <= 0) {
-      raise(Stuck("out of fuel"));
-    };
-    ev(st, fuel, subst(b, 0, va));
-  | Linked.Prim(Prim.Nil) => raise(Stuck("[] applied to an argument"))
-  | Linked.Prim(_) => Linked.App(vf, va)
-  | Linked.App(Linked.Prim(o), x) => binop(o, x, va)
-  | _ => raise(Stuck("applied a non-function: " ++ Linked.show(vf)))
-  };
+  );
+
+/* linked -> value, through every level (what p30 called eval) */
+let eval = (st: Store.t, lh: Hash.t): step => {
+  let t = typecheck(st, lh).output;
+  let c = compile(st, t).output;
+  exec(st, c);
+};

@@ -1,6 +1,11 @@
-/* Primitives. These are not names: the surface reaches them through operators,
- * operator sections and list brackets, never through an identifier, so no
- * context can rebind them. */
+/* Primitives. These are not names: the surface reaches them through operators
+ * and operator sections, never through an identifier, so no context can
+ * rebind them.
+ *
+ * p31: `::` is lexed as an operator but desugars to the `Cons` form (it is
+ * polymorphic, and the checker types it structurally); the binary arithmetic,
+ * comparison and text operators stay primitives with fixed monomorphic
+ * types. */
 
 type t =
   | Add
@@ -8,8 +13,8 @@ type t =
   | Mul
   | Eq
   | Lt
-  | Cons
-  | Nil;
+  | Concat
+  | Cons;
 
 let symbol =
   fun
@@ -18,8 +23,8 @@ let symbol =
   | Mul => "*"
   | Eq => "=="
   | Lt => "<"
-  | Cons => "::"
-  | Nil => "[]";
+  | Concat => "++"
+  | Cons => "::";
 
 let tag =
   fun
@@ -29,7 +34,7 @@ let tag =
   | Eq => 3
   | Lt => 4
   | Cons => 5
-  | Nil => 6;
+  | Concat => 7;
 
 /* Binding power of the infix forms. */
 let prec =
@@ -38,8 +43,19 @@ let prec =
   | Lt => 4
   | Cons => 5
   | Add
-  | Sub => 6
-  | Mul => 7
-  | Nil => 0;
+  | Sub
+  | Concat => 6
+  | Mul => 7;
 
-let right_assoc = p => p == Cons;
+let right_assoc = p => p == Cons || p == Concat;
+
+/* argument and result types of a binary primitive */
+let signature: t => (Ty.t, Ty.t, Ty.t) =
+  fun
+  | Add
+  | Sub
+  | Mul => (Ty.Nat, Ty.Nat, Ty.Nat)
+  | Eq
+  | Lt => (Ty.Nat, Ty.Nat, Ty.Bool)
+  | Concat => (Ty.Text, Ty.Text, Ty.Text)
+  | Cons => (Ty.Unknown, Ty.Unknown, Ty.Unknown); /* never typed as a primitive */

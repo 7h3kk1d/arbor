@@ -323,7 +323,7 @@ let level_cls_of_level = function
   | Store.L_named -> "lv-named"
   | Store.L_resolved -> "lv-resolved"
   | Store.L_wired -> "lv-wired"
-  | Store.L_linked | Store.L_erased -> "lv-linked"
+  | Store.L_linked -> "lv-linked"
   | Store.L_value -> "lv-value"
   | _ -> "lv-other"
 ;;

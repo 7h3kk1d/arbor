@@ -1,85 +1,406 @@
-/* Linked term — the executable level. Named x Context -> Linked is `link`.
+/* Linked term — Named x Context -> Linked is `link`.
  *
- * Bound variables are de Bruijn indices. A free variable the context filled is
- * `Ref(h)`, the hash of another linked term; one the context did not fill
- * stays `Free(name)`. The residual name is carried by the term itself rather
- * than by a side table: an open linked term is one whose free names a later
- * context can still fill, and the name is what that context is keyed by.
+ * Bound variables are de Bruijn indices. A free variable the context filled
+ * is `Ref(h)`, the hash of another linked term; one the context did not fill
+ * stays `Free(name)`. Type annotations are `Ty.t`: type variables de Bruijn,
+ * a module path's head filled the same way (`HFree(x)` → `HRef(h)`).
  *
  * Refs are Merkle edges, so a linked term's hash covers everything it can
  * reach. A ref may point at an *open* linked term; its free names then count
- * as free in the referrer too. That is how a dependency's needs propagate up
- * (see `Pipeline.instantiate`).
+ * as free in the referrer too (see `Pipeline.instantiate`).
  *
- * The same type serves as the value level: a value is a linked term in one of
- * the value forms below, stored under a different level tag. */
+ * p31: disagreement is a typed hole, not a failed term.
+ *   HEmpty            `?`, written by the author
+ *   HConflict(sides)  a merge that left a term undecided: every side, linked
+ *                     (an absent side is `None`)
+ *   HClash(x, w)      a name whose wiring is a clash
+ *   HBroken(x, why)   a name bound to a term that failed (did not parse, …)
+ * A hole has type `?` (a conflict whose sides agree has their type), and
+ * evaluates to an indeterminate value only if it is reached.
+ *
+ * The same type carries the checker's output: a typed term is a linked term
+ * with `Mark(m, e)` wrapped around each subterm that is wrong (the marked
+ * lambda calculus: every term gets a meaning). Erasing the marks gives back
+ * the linked term (`unmark`). */
 
 type t =
   | Bound(int)
   | Free(string)
   | Ref(Hash.t)
-  | Lam(t)
+  | Lam(option(Ty.t), t)
   | App(t, t)
+  | TLam(t)
+  | TApp(t, Ty.t)
   | Nat(int)
+  | Bool(bool)
+  | Text(string)
   | Prim(Prim.t)
-  | If(t, t, t);
+  | Nil
+  | Cons(t, t)
+  | If(t, t, t)
+  | Let(t, t) /* body binds 0 */
+  | LetRec(Ty.t, t, t) /* both bind the function at 0 */
+  | Asc(t, Ty.t)
+  | Record(list((string, t))) /* as written */
+  | Proj(t, string)
+  | Inj(string, t)
+  | Case(t, list((string, t))) /* each arm binds its payload */
+  | ListCase(t, t, t) /* the cons arm binds head (1) and tail (0) */
+  | Struct(list(member))
+  | Seal(t, Ty.t)
+  | Open(t, t) /* body binds the module (a term var) and one open level */
+  | Hole(hole)
+  | Mark(mark, t)
+and member =
+  | MType(string, Ty.t)
+  | MVal(string, t) /* binds the value for the members after it */
+and hole =
+  | HEmpty
+  | HConflict(list(option(t)))
+  | HClash(string, string)
+  | HBroken(string, string)
+and mark =
+  | MUnbound(string)
+  | MInconsistent(Ty.t, Ty.t) /* expected, found */
+  | MNotFunction(Ty.t)
+  | MNotForall(Ty.t)
+  | MNotRecord(Ty.t)
+  | MNoField(string)
+  | MNotVariant(Ty.t)
+  | MNoTag(string)
+  | MNotList(Ty.t)
+  | MNotSig(Ty.t)
+  | MBranches(list(Ty.t)) /* the arms of an if/case disagree */
+  | MSides(list(Ty.t)) /* the sides of a conflict disagree */
+  | MMissing(list(string)) /* a case does not cover these tags */
+  | MDuplicate(string)
+  | MEscapes(string) /* an abstract type would leave its scope */
+  | MSeal(string) /* a module does not match the sig it is sealed with */
+  | MBadType(list(string)) /* an annotation names an unknown type */
+  | MNeedsAnnotation(string);
 
-let rec put = (p: Hash.token => unit, t: t): unit =>
+/* ---- hashing ------------------------------------------------------------ */
+
+let put_opt_ty = (p, a) =>
+  switch (a) {
+  | None => p(Hash.Tag(0))
+  | Some(a) =>
+    p(Hash.Tag(1));
+    Ty.put(p, a);
+  };
+
+let put_mark = (p: Hash.token => unit, m: mark) => {
+  let tys = ts => {
+    p(Nat(List.length(ts)));
+    List.iter(Ty.put(p), ts);
+  };
+  let strs = xs => {
+    p(Nat(List.length(xs)));
+    List.iter(x => p(Text(x)), xs);
+  };
+  switch (m) {
+  | MUnbound(x) =>
+    p(Tag(0));
+    p(Text(x));
+  | MInconsistent(a, b) =>
+    p(Tag(1));
+    Ty.put(p, a);
+    Ty.put(p, b);
+  | MNotFunction(a) =>
+    p(Tag(2));
+    Ty.put(p, a);
+  | MNotForall(a) =>
+    p(Tag(3));
+    Ty.put(p, a);
+  | MNotRecord(a) =>
+    p(Tag(4));
+    Ty.put(p, a);
+  | MNoField(l) =>
+    p(Tag(5));
+    p(Text(l));
+  | MNotVariant(a) =>
+    p(Tag(6));
+    Ty.put(p, a);
+  | MNoTag(l) =>
+    p(Tag(7));
+    p(Text(l));
+  | MNotList(a) =>
+    p(Tag(8));
+    Ty.put(p, a);
+  | MNotSig(a) =>
+    p(Tag(9));
+    Ty.put(p, a);
+  | MBranches(ts) =>
+    p(Tag(10));
+    tys(ts);
+  | MSides(ts) =>
+    p(Tag(11));
+    tys(ts);
+  | MMissing(ls) =>
+    p(Tag(12));
+    strs(ls);
+  | MDuplicate(l) =>
+    p(Tag(13));
+    p(Text(l));
+  | MEscapes(l) =>
+    p(Tag(14));
+    p(Text(l));
+  | MSeal(why) =>
+    p(Tag(15));
+    p(Text(why));
+  | MBadType(xs) =>
+    p(Tag(16));
+    strs(xs);
+  | MNeedsAnnotation(why) =>
+    p(Tag(17));
+    p(Text(why));
+  };
+};
+
+let rec put = (p: Hash.token => unit, t: t): unit => {
+  let tag = i => p(Tag(i));
+  let txt = s => p(Text(s));
   switch (t) {
   | Bound(i) =>
-    p(Tag(0));
+    tag(0);
     p(Nat(i));
   | Free(x) =>
-    p(Tag(1));
-    p(Text(x));
+    tag(1);
+    txt(x);
   | Ref(h) =>
-    p(Tag(2));
+    tag(2);
     p(Hashed(h));
-  | Lam(b) =>
-    p(Tag(3));
+  | Lam(a, b) =>
+    tag(3);
+    put_opt_ty(p, a);
     put(p, b);
   | App(f, a) =>
-    p(Tag(4));
+    tag(4);
     put(p, f);
     put(p, a);
   | Nat(n) =>
-    p(Tag(5));
+    tag(5);
     p(Nat(n));
   | Prim(o) =>
-    p(Tag(6));
+    tag(6);
     p(Tag(Prim.tag(o)));
   | If(c, a, b) =>
-    p(Tag(7));
+    tag(7);
     put(p, c);
     put(p, a);
     put(p, b);
+  | TLam(b) =>
+    tag(8);
+    put(p, b);
+  | TApp(e, a) =>
+    tag(9);
+    put(p, e);
+    Ty.put(p, a);
+  | Bool(b) =>
+    tag(10);
+    tag(b ? 1 : 0);
+  | Text(s) =>
+    tag(11);
+    txt(s);
+  | Nil => tag(12)
+  | Cons(a, b) =>
+    tag(13);
+    put(p, a);
+    put(p, b);
+  | Let(e, b) =>
+    tag(14);
+    put(p, e);
+    put(p, b);
+  | LetRec(a, e, b) =>
+    tag(15);
+    Ty.put(p, a);
+    put(p, e);
+    put(p, b);
+  | Asc(e, a) =>
+    tag(16);
+    put(p, e);
+    Ty.put(p, a);
+  | Record(fs) =>
+    tag(17);
+    p(Nat(List.length(fs)));
+    List.iter(
+      ((l, e)) => {
+        txt(l);
+        put(p, e);
+      },
+      fs,
+    );
+  | Proj(e, l) =>
+    tag(18);
+    put(p, e);
+    txt(l);
+  | Inj(l, e) =>
+    tag(19);
+    txt(l);
+    put(p, e);
+  | Case(s, arms) =>
+    tag(20);
+    put(p, s);
+    p(Nat(List.length(arms)));
+    List.iter(
+      ((l, b)) => {
+        txt(l);
+        put(p, b);
+      },
+      arms,
+    );
+  | ListCase(s, n, c) =>
+    tag(21);
+    put(p, s);
+    put(p, n);
+    put(p, c);
+  | Struct(ms) =>
+    tag(22);
+    p(Nat(List.length(ms)));
+    List.iter(
+      fun
+      | MType(x, a) => {
+          tag(0);
+          txt(x);
+          Ty.put(p, a);
+        }
+      | MVal(x, e) => {
+          tag(1);
+          txt(x);
+          put(p, e);
+        },
+      ms,
+    );
+  | Seal(e, a) =>
+    tag(23);
+    put(p, e);
+    Ty.put(p, a);
+  | Open(e, b) =>
+    tag(24);
+    put(p, e);
+    put(p, b);
+  | Hole(h) =>
+    tag(25);
+    switch (h) {
+    | HEmpty => tag(0)
+    | HConflict(sides) =>
+      tag(1);
+      p(Nat(List.length(sides)));
+      List.iter(
+        fun
+        | None => tag(0)
+        | Some(s) => {
+            tag(1);
+            put(p, s);
+          },
+        sides,
+      );
+    | HClash(x, w) =>
+      tag(2);
+      txt(x);
+      txt(w);
+    | HBroken(x, why) =>
+      tag(3);
+      txt(x);
+      txt(why);
+    };
+  | Mark(m, e) =>
+    tag(26);
+    put_mark(p, m);
+    put(p, e);
   };
+};
 
-let rec fold = (f: ('a, t) => 'a, acc: 'a, t: t): 'a => {
-  let acc = f(acc, t);
+/* ---- traversal ------------------------------------------------------------ */
+
+/* immediate subterms */
+let kids = (t: t): list(t) =>
   switch (t) {
-  | Lam(b) => fold(f, acc, b)
-  | App(a, b) => fold(f, fold(f, acc, a), b)
-  | If(c, a, b) => fold(f, fold(f, fold(f, acc, c), a), b)
   | Bound(_)
   | Free(_)
   | Ref(_)
   | Nat(_)
-  | Prim(_) => acc
+  | Bool(_)
+  | Text(_)
+  | Prim(_)
+  | Nil
+  | Hole(HEmpty | HClash(_) | HBroken(_)) => []
+  | Lam(_, b)
+  | TLam(b)
+  | TApp(b, _)
+  | Asc(b, _)
+  | Seal(b, _)
+  | Proj(b, _)
+  | Inj(_, b)
+  | Mark(_, b) => [b]
+  | App(a, b)
+  | Cons(a, b)
+  | Let(a, b)
+  | LetRec(_, a, b)
+  | Open(a, b) => [a, b]
+  | If(a, b, c)
+  | ListCase(a, b, c) => [a, b, c]
+  | Record(fs) => List.map(snd, fs)
+  | Case(s, arms) => [s, ...List.map(snd, arms)]
+  | Struct(ms) =>
+    List.filter_map(
+      fun
+      | MVal(_, e) => Some(e)
+      | MType(_) => None,
+      ms,
+    )
+  | Hole(HConflict(sides)) => List.filter_map(x => x, sides)
   };
-};
+
+/* types written in this node (not below it) */
+let types_here = (t: t): list(Ty.t) =>
+  switch (t) {
+  | Lam(Some(a), _)
+  | TApp(_, a)
+  | Asc(_, a)
+  | Seal(_, a)
+  | LetRec(a, _, _) => [a]
+  | Struct(ms) =>
+    List.filter_map(
+      fun
+      | MType(_, a) => Some(a)
+      | MVal(_) => None,
+      ms,
+    )
+  | _ => []
+  };
+
+let rec fold = (f: ('a, t) => 'a, acc: 'a, t: t): 'a =>
+  List.fold_left(fold(f), f(acc, t), kids(t));
 
 let add_unique = (x, xs) => List.mem(x, xs) ? xs : [x, ...xs];
 
-/* Free names written directly in this term, not through refs. */
+/* Free names written directly in this term, not through refs: free term
+   variables and the heads of module paths in its types. */
 let local_free = (t: t): list(string) =>
   List.rev(
     fold(
-      (acc, t) =>
-        switch (t) {
-        | Free(x) => add_unique(x, acc)
-        | _ => acc
-        },
+      (acc, t) => {
+        let acc =
+          switch (t) {
+          | Free(x) => add_unique(x, acc)
+          | _ => acc
+          };
+        List.fold_left(
+          (acc, a) =>
+            List.fold_left(
+              (acc, h) =>
+                switch (h) {
+                | Ty.HFree(x) => add_unique(x, acc)
+                | _ => acc
+                },
+              acc,
+              Ty.heads(a),
+            ),
+          acc,
+          types_here(t),
+        );
+      },
       [],
       t,
     ),
@@ -88,9 +409,182 @@ let local_free = (t: t): list(string) =>
 let refs = (t: t): list(Hash.t) =>
   List.rev(
     fold(
+      (acc, t) => {
+        let acc =
+          switch (t) {
+          | Ref(h) => add_unique(h, acc)
+          | _ => acc
+          };
+        List.fold_left(
+          (acc, a) =>
+            List.fold_left(
+              (acc, h) =>
+                switch (h) {
+                | Ty.HRef(r) => add_unique(r, acc)
+                | _ => acc
+                },
+              acc,
+              Ty.heads(a),
+            ),
+          acc,
+          types_here(t),
+        );
+      },
+      [],
+      t,
+    ),
+  );
+
+/* Rebuild with every subterm mapped by `f` and every written type by `g`
+   (one level: `f` is applied to the children, not recursively). */
+let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
+  switch (t) {
+  | Bound(_)
+  | Free(_)
+  | Ref(_)
+  | Nat(_)
+  | Bool(_)
+  | Text(_)
+  | Prim(_)
+  | Nil
+  | Hole(HEmpty | HClash(_) | HBroken(_)) => t
+  | Lam(a, b) => Lam(Option.map(g, a), f(b))
+  | TLam(b) => TLam(f(b))
+  | TApp(b, a) => TApp(f(b), g(a))
+  | Asc(b, a) => Asc(f(b), g(a))
+  | Seal(b, a) => Seal(f(b), g(a))
+  | Proj(b, l) => Proj(f(b), l)
+  | Inj(l, b) => Inj(l, f(b))
+  | Mark(m, b) => Mark(m, f(b))
+  | App(a, b) => App(f(a), f(b))
+  | Cons(a, b) => Cons(f(a), f(b))
+  | Let(a, b) => Let(f(a), f(b))
+  | LetRec(ty, a, b) => LetRec(g(ty), f(a), f(b))
+  | Open(a, b) => Open(f(a), f(b))
+  | If(a, b, c) => If(f(a), f(b), f(c))
+  | ListCase(a, b, c) => ListCase(f(a), f(b), f(c))
+  | Record(fs) => Record(List.map(((l, e)) => (l, f(e)), fs))
+  | Case(s, arms) => Case(f(s), List.map(((l, e)) => (l, f(e)), arms))
+  | Struct(ms) =>
+    Struct(
+      List.map(
+        fun
+        | MVal(x, e) => MVal(x, f(e))
+        | MType(x, a) => MType(x, g(a)),
+        ms,
+      ),
+    )
+  | Hole(HConflict(sides)) => Hole(HConflict(List.map(Option.map(f), sides)))
+  };
+
+/* erase the checker's marks */
+let rec unmark = (t: t): t =>
+  switch (t) {
+  | Mark(_, e) => unmark(e)
+  | _ => map_kids(unmark, a => a, t)
+  };
+
+/* ---- printing ----------------------------------------------------------- */
+
+let show_mark =
+  fun
+  | MUnbound(x) => x ++ " is not bound (an open name nobody wired)"
+  | MInconsistent(e, f) => "expected " ++ Ty.show(e) ++ ", found " ++ Ty.show(f)
+  | MNotFunction(a) => "applied a " ++ Ty.show(a) ++ ", not a function"
+  | MNotForall(a) => "type-applied a " ++ Ty.show(a) ++ ", not a forall"
+  | MNotRecord(a) => "projected from a " ++ Ty.show(a) ++ ", not a record or module"
+  | MNoField(l) => "no field or component " ++ l
+  | MNotVariant(a) => "case on a " ++ Ty.show(a) ++ ", not a variant"
+  | MNoTag(l) => "no tag " ++ l ++ " in the expected variant"
+  | MNotList(a) => "list case on a " ++ Ty.show(a)
+  | MNotSig(a) => "expected a module, found " ++ Ty.show(a)
+  | MBranches(ts) => "branches disagree: " ++ String.concat(" vs ", List.map(Ty.show, ts))
+  | MSides(ts) => "conflict sides disagree: " ++ String.concat(" vs ", List.map(Ty.show, ts))
+  | MMissing(ls) => "case misses " ++ String.concat(", ", List.map(l => "`" ++ l, ls))
+  | MDuplicate(l) => "duplicate label " ++ l
+  | MEscapes(l) => "abstract type " ++ l ++ " would escape its scope"
+  | MSeal(why) => "does not match the sig: " ++ why
+  | MBadType(xs) => "unknown type " ++ String.concat(", ", xs)
+  | MNeedsAnnotation(why) => why;
+
+let show_hole =
+  fun
+  | HEmpty => "?"
+  | HConflict(sides) when List.mem(None, sides) =>
+    "conflict: removed on one side, changed on the other"
+  | HConflict(sides) => Printf.sprintf("conflict: %d sides differ", List.length(sides))
+  | HClash(x, w) => "wiring conflict for " ++ x ++ ": " ++ w ++ "; wire it to choose"
+  | HBroken(x, why) => x ++ " fails: " ++ why;
+
+let rec show = (t: t): string =>
+  switch (t) {
+  | Lam(None, b) => "\\. " ++ show(b)
+  | Lam(Some(a), b) => "\\: " ++ Ty.show(a) ++ ". " ++ show(b)
+  | TLam(b) => "/\\. " ++ show(b)
+  | If(c, a, b) => "if " ++ show(c) ++ " then " ++ show(a) ++ " else " ++ show(b)
+  | Let(e, b) => "let " ++ show(e) ++ " in " ++ show(b)
+  | LetRec(a, e, b) => "let rec : " ++ Ty.show(a) ++ " = " ++ show(e) ++ " in " ++ show(b)
+  | Case(s, arms) =>
+    "case "
+    ++ show(s)
+    ++ " of { "
+    ++ String.concat(" | ", List.map(((l, b)) => "`" ++ l ++ " -> " ++ show(b), arms))
+    ++ " }"
+  | ListCase(s, n, c) => "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | :: -> " ++ show(c) ++ " }"
+  | Open(e, b) => "open " ++ show(e) ++ " in " ++ show(b)
+  | Seal(e, a) => show_app(e) ++ " :> " ++ Ty.show(a)
+  | App(_)
+  | TApp(_)
+  | Inj(_) => show_app(t)
+  | Cons(a, b) => show_app(a) ++ " :: " ++ show(b)
+  | _ => show_atom(t)
+  }
+and show_app = t =>
+  switch (t) {
+  | App(f, a) => show_app(f) ++ " " ++ show_atom(a)
+  | TApp(f, a) => show_app(f) ++ " @" ++ Ty.show_atom([], a)
+  | Inj(l, e) => "`" ++ l ++ " " ++ show_atom(e)
+  | _ => show_atom(t)
+  }
+and show_atom = t =>
+  switch (t) {
+  | Bound(i) => "$" ++ string_of_int(i)
+  | Free(x) => "?" ++ x
+  | Ref(h) => "@" ++ String.sub(h, 0, min(6, String.length(h)))
+  | Nat(n) => string_of_int(n)
+  | Bool(b) => b ? "true" : "false"
+  | Text(s) => "\"" ++ String.escaped(s) ++ "\""
+  | Nil => "[]"
+  | Prim(o) => "(" ++ Prim.symbol(o) ++ ")"
+  | Asc(e, a) => "(" ++ show(e) ++ " : " ++ Ty.show(a) ++ ")"
+  | Record(fs) =>
+    "{" ++ String.concat(", ", List.map(((l, e)) => l ++ " = " ++ show(e), fs)) ++ "}"
+  | Proj(e, l) => show_atom(e) ++ "." ++ l
+  | Struct(ms) =>
+    "struct { "
+    ++ String.concat(
+         ", ",
+         List.map(
+           fun
+           | MType(x, a) => "type " ++ x ++ " = " ++ Ty.show(a)
+           | MVal(x, e) => x ++ " = " ++ show(e),
+           ms,
+         ),
+       )
+    ++ " }"
+  | Hole(HEmpty) => "?"
+  | Hole(h) => "?(" ++ show_hole(h) ++ ")"
+  | Mark(m, e) => "⟦" ++ show(e) ++ " ⚠ " ++ show_mark(m) ++ "⟧"
+  | _ => "(" ++ show(t) ++ ")"
+  };
+
+/* every mark in a typed term, outermost first */
+let marks = (t: t): list(mark) =>
+  List.rev(
+    fold(
       (acc, t) =>
         switch (t) {
-        | Ref(h) => add_unique(h, acc)
+        | Mark(m, _) => [m, ...acc]
         | _ => acc
         },
       [],
@@ -98,39 +592,16 @@ let refs = (t: t): list(Hash.t) =>
     ),
   );
 
-/* A fully built cons chain, for display only. */
-let rec as_list = t =>
-  switch (t) {
-  | Prim(Prim.Nil) => Some([])
-  | App(App(Prim(Prim.Cons), x), rest) =>
-    switch (as_list(rest)) {
-    | Some(xs) => Some([x, ...xs])
-    | None => None
-    }
-  | _ => None
-  };
-
-let rec show = (t: t): string =>
-  switch (as_list(t), t) {
-  | (Some(xs), _) => "[" ++ String.concat(", ", List.map(show, xs)) ++ "]"
-  | (None, Lam(b)) => "\\. " ++ show(b)
-  | (None, If(c, a, b)) =>
-    "if " ++ show(c) ++ " then " ++ show(a) ++ " else " ++ show(b)
-  | (None, App(f, a)) => show_app(f) ++ " " ++ show_atom(a)
-  | (None, _) => show_atom(t)
-  }
-and show_app = t =>
-  switch (as_list(t), t) {
-  | (None, App(f, a)) => show_app(f) ++ " " ++ show_atom(a)
-  | _ => show_atom(t)
-  }
-and show_atom = t =>
-  switch (as_list(t), t) {
-  | (Some(_), _) => show(t)
-  | (None, Bound(i)) => "$" ++ string_of_int(i)
-  | (None, Free(x)) => "?" ++ x
-  | (None, Ref(h)) => "@" ++ String.sub(h, 0, 6)
-  | (None, Nat(n)) => string_of_int(n)
-  | (None, Prim(o)) => "(" ++ Prim.symbol(o) ++ ")"
-  | (None, _) => "(" ++ show(t) ++ ")"
-  };
+/* every hole in a term */
+let holes = (t: t): list(hole) =>
+  List.rev(
+    fold(
+      (acc, t) =>
+        switch (t) {
+        | Hole(h) => [h, ...acc]
+        | _ => acc
+        },
+      [],
+      t,
+    ),
+  );

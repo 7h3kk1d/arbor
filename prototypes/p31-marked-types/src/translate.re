@@ -91,8 +91,6 @@ let pointwise = (f: (Store.t, Hash.t) => Hash.t) =>
 let step = (f: (Store.t, Hash.t) => Pipeline.step, st, h) =>
   Store.is_failure(st, h) ? h : f(st, h).output;
 
-let to_value = (st: Store.t, lh: Hash.t): Hash.t =>
-  Store.is_failure(st, lh) ? lh : Pipeline.eval(st, lh).output;
 
 let cst = {name: "parse", out: Store.L_cst, terms: pointwise(step(Pipeline.parse))};
 let stree = {name: "strip", out: Store.L_stree, terms: pointwise(step(Pipeline.strip))};
@@ -101,7 +99,9 @@ let named = {
   out: Store.L_named,
   terms: pointwise(step(Pipeline.desugar)),
 };
-let value = {name: "eval", out: Store.L_value, terms: pointwise(to_value)};
+let typed = {name: "type", out: Store.L_typed, terms: pointwise(step(Pipeline.typecheck))};
+let code = {name: "compile", out: Store.L_code, terms: pointwise(step(Pipeline.compile))};
+let value = {name: "run", out: Store.L_value, terms: pointwise(step(Pipeline.exec))};
 
 /* The namespace a child slot stands for: a tree is itself; a causal is its
    head, or nothing yet. */
@@ -270,23 +270,42 @@ and own = (st, stack, nh, n): Hash.t => {
     if (Store.is_failure(st, rh)) {
       rh;
     } else {
+      /* one resolved term (or side of a conflict), linked here */
+      let link_one = rh =>
+        switch (Store.get(st, rh)) {
+        | Some(Store.Resolved(r)) =>
+          let ctx =
+            Context.of_list(
+              List.filter_map(
+                x =>
+                  is_local(x)
+                    ? Option.map(h => (x, Context.Term(h)), seen(st, [key, ...stack], nh, local_segs(x)))
+                    : None,
+                Named.free_names(r),
+              ),
+            );
+          fst(Pipeline.link(st, ctx, rh)).output;
+        | _ => rh
+        };
       switch (Store.get(st, rh)) {
-      | Some(Store.Conflict(l, {adds, _})) when List.mem(None, adds) =>
-        fail_link(st, "conflict: removed on one side, changed on the other (still at " ++ Store.level_name(l) ++ ")")
-      | Some(Store.Conflict(l, {adds, _})) =>
-        fail_link(st, Printf.sprintf("conflict: %d sides still differ at %s", List.length(adds), Store.level_name(l)))
-      | Some(Store.Resolved(r)) =>
-        let ctx =
-          Context.of_list(
-            List.filter_map(
-              x =>
-                is_local(x)
-                  ? Option.map(h => (x, Context.Term(h)), seen(st, [key, ...stack], nh, local_segs(x)))
-                  : None,
-              Named.free_names(r),
-            ),
-          );
-        fst(Pipeline.link(st, ctx, rh)).output;
+      /* p31: a term the merge left undecided is a typed hole holding every
+         side, each linked; the rest of the tree links and runs around it */
+      | Some(Store.Conflict(_, {adds, _})) =>
+        let side =
+          fun
+          | None => None
+          | Some(h) => {
+              let lh = link_one(h);
+              Some(
+                switch (Store.get(st, lh)) {
+                | Some(Store.Linked(_)) => Linked.Ref(lh)
+                | Some(Store.Failure(_, m)) => Linked.Hole(Linked.HBroken("a side", m))
+                | _ => Linked.Hole(Linked.HBroken("a side", "not resolved"))
+                },
+              );
+            };
+        Store.put(st, Store.Linked(Linked.Hole(Linked.HConflict(List.map(side, adds)))));
+      | Some(Store.Resolved(_)) => link_one(rh)
       | _ => rh
       };
     }
@@ -294,8 +313,6 @@ and own = (st, stack, nh, n): Hash.t => {
     output;
 }
 
-/* a child's term, as this namespace wires the child: only the names the
-   term actually leaves open are filled (a closed term needs no wiring) */
 and wire_child = (st, stack, nh, ns, k, t) =>
   switch (wiring(st, stack, nh, ns, k, ~only=Store.free_closure(st, t))) {
   | [] => t
@@ -331,9 +348,9 @@ and wiring = (st, stack, nh, ns, k, ~only): Context.t =>
     ),
   )
 
-/* what a name wired to a clash gets: a failure naming the choices */
+/* what a name wired to a clash gets (p31): a typed hole naming the choices */
 and clash = (st, y, w) =>
-  Pipeline.fail(st, Store.L_linked, "wiring conflict for " ++ y ++ ": " ++ Namespace.show_wire(w) ++ "; wire it to choose");
+  Store.put(st, Store.Linked(Linked.Hole(Linked.HClash(y, Namespace.show_wire(w)))));
 
 /* a term of `nh`, linked, its failures caught */
 let own_top = (st, nh, n) =>
@@ -520,7 +537,9 @@ let rec at = (st: Store.t, level: level, h: Hash.t): Hash.t =>
   | Store.L_resolved => obj_map(st, resolve, at(st, Store.L_named, h))
   | Store.L_linked => link_obj(st, at(st, Store.L_resolved, h))
   | Store.L_wired => wired_obj(st, [], at(st, Store.L_resolved, h))
-  | Store.L_value => obj_map(st, value, at(st, Store.L_wired, h))
+  | Store.L_typed => obj_map(st, typed, at(st, Store.L_wired, h))
+  | Store.L_code => obj_map(st, code, at(st, Store.L_typed, h))
+  | Store.L_value => obj_map(st, value, at(st, Store.L_code, h))
   | _ => h
   };
 
@@ -533,6 +552,8 @@ let levels = [
   Store.L_resolved,
   Store.L_linked,
   Store.L_wired,
+  Store.L_typed,
+  Store.L_code,
   Store.L_value,
 ];
 
@@ -545,8 +566,9 @@ let derived_from =
   | Store.L_resolved => Some(Store.L_named)
   | Store.L_linked => Some(Store.L_resolved)
   | Store.L_wired => Some(Store.L_linked)
-  | Store.L_value => Some(Store.L_wired)
-  | Store.L_erased => Some(Store.L_named)
+  | Store.L_typed => Some(Store.L_wired)
+  | Store.L_code => Some(Store.L_typed)
+  | Store.L_value => Some(Store.L_code)
   | _ => None;
 
 /* no level is off the main line any more (p29's absolute was) */

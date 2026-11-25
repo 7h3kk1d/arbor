@@ -5,20 +5,34 @@
  * `Cst.print(parse(s)) == s`.
  *
  * Partial: a parse error is a value, `Error((pos, message))`, which the
- * pipeline stores as a failure object at the CST level. No recovery and no
+ * pipeline stores as a failure object at the CST level. No recovery into
  * holes in this cut.
  *
- *   expr  ::= \ x+ . expr
- *           | let f x* = expr in expr
+ *   expr  ::= \ bind+ . expr                       bind ::= x | (x : ty)
+ *           | \ x : ty . expr
+ *           | /\ a+ . expr                          type abstraction
+ *           | let [rec] f bind* [: ty] = expr in expr
  *           | if expr then expr else expr
- *           | infix
- *   infix ::= app (op app)*          precedence-climbing; :: is right-assoc
- *   app   ::= atom atom*
- *   ident ::= name (/ name)*        a qualified name, no spaces
- *   atom  ::= ident | nat | (op) | ( expr ) | [ ] | [ expr (, expr)* ]
+ *           | case expr of { [|] arm (| arm)* }
+ *           | open expr as M in expr
+ *           | infix [:> ty]                          sealing
+ *   arm   ::= `Tag x -> expr  |  [] -> expr  |  x :: xs -> expr
+ *   infix ::= app (op app)*          precedence-climbing; :: ++ right-assoc
+ *   app   ::= post (post | @tyatom)*
+ *   post  ::= atom (.l)*             projection: no space on either side of '.'
+ *   atom  ::= x | nat | "text" | true | false | ? | `Tag | (op) | ( expr )
+ *           | ( expr : ty ) | [ ] | [ expr (, expr)* ] | { } | { l = expr, … }
+ *           | struct { member, … }    member ::= type t = ty | x [: ty] = expr
  *
- *   op    ::= ==  <  (4)   ::  (5, right)   +  -  (6)   *  (7)
- *   --    comment to end of line */
+ *   ty    ::= forall a+ . ty | tyatom [-> ty]
+ *   tyatom::= Nat | Bool | Text | a | M.t | ? | [ ty ] | { l : ty, … }
+ *           | < Tag : ty | … > | sig { type t [= ty] | x : ty, … } | ( ty )
+ *
+ *   op    ::= ==  <  (4)   ::  (5, right)   +  -  ++ (6)   *  (7)
+ *   --    comment to end of line
+ *
+ * `x/y` is one qualified name (no spaces); `M.t` and `e.l` need the dot
+ * flush on both sides, so `\x: a. b` still reads as a lambda. */
 
 type pos = {
   line: int,
@@ -28,19 +42,42 @@ type pos = {
 type tok =
   | IDENT(string)
   | NAT(int)
+  | STR(string)
+  | TAG(string)
   | LAMBDA
+  | TLAMBDA
   | DOT
   | LPAREN
   | RPAREN
   | LBRACK
   | RBRACK
+  | LBRACE
+  | RBRACE
   | COMMA
   | EQUALS
+  | COLON
+  | SEAL
+  | ARROW
+  | BAR
+  | AT
+  | GT
+  | QUESTION
   | LET
+  | REC
   | IN
   | IF
   | THEN
   | ELSE
+  | CASE
+  | OF
+  | STRUCT
+  | SIG
+  | TYPE
+  | OPEN
+  | AS
+  | FORALL
+  | TRUE
+  | FALSE
   | OP(Prim.t)
   | EOF;
 
@@ -50,25 +87,68 @@ let describe =
   fun
   | IDENT(x) => "'" ++ x ++ "'"
   | NAT(n) => string_of_int(n)
+  | STR(s) => s
+  | TAG(t) => "`" ++ t
   | LAMBDA => "'\\'"
+  | TLAMBDA => "'/\\'"
   | DOT => "'.'"
   | LPAREN => "'('"
   | RPAREN => "')'"
   | LBRACK => "'['"
   | RBRACK => "']'"
+  | LBRACE => "'{'"
+  | RBRACE => "'}'"
   | COMMA => "','"
   | EQUALS => "'='"
+  | COLON => "':'"
+  | SEAL => "':>'"
+  | ARROW => "'->'"
+  | BAR => "'|'"
+  | AT => "'@'"
+  | GT => "'>'"
+  | QUESTION => "'?'"
   | LET => "'let'"
+  | REC => "'rec'"
   | IN => "'in'"
   | IF => "'if'"
   | THEN => "'then'"
   | ELSE => "'else'"
+  | CASE => "'case'"
+  | OF => "'of'"
+  | STRUCT => "'struct'"
+  | SIG => "'sig'"
+  | TYPE => "'type'"
+  | OPEN => "'open'"
+  | AS => "'as'"
+  | FORALL => "'forall'"
+  | TRUE => "'true'"
+  | FALSE => "'false'"
   | OP(o) => "'" ++ Prim.symbol(o) ++ "'"
   | EOF => "end of input";
 
 let is_digit = c => c >= '0' && c <= '9';
 let is_id_start = c => c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_';
 let is_id_char = c => is_id_start(c) || is_digit(c) || c == '\'';
+
+let keyword =
+  fun
+  | "let" => Some(LET)
+  | "rec" => Some(REC)
+  | "in" => Some(IN)
+  | "if" => Some(IF)
+  | "then" => Some(THEN)
+  | "else" => Some(ELSE)
+  | "case" => Some(CASE)
+  | "of" => Some(OF)
+  | "struct" => Some(STRUCT)
+  | "sig" => Some(SIG)
+  | "type" => Some(TYPE)
+  | "open" => Some(OPEN)
+  | "as" => Some(AS)
+  | "forall" => Some(FORALL)
+  | "true" => Some(TRUE)
+  | "false" => Some(FALSE)
+  | _ => None;
 
 /* A lexeme: its kind, its exact text, the trivia before it, and where it
    starts. */
@@ -99,6 +179,7 @@ let lex = (s: string): array(lexeme) => {
     let c = s.[i^];
     let p = here();
     let start = i^;
+    let two = i^ + 1 < n ? String.sub(s, i^, 2) : "";
     if (is_ws(c)) {
       while (i^ < n && is_ws(s.[i^])) {
         if (s.[i^] == '\n') {
@@ -108,7 +189,7 @@ let lex = (s: string): array(lexeme) => {
         incr(i);
       };
       trivia := [Cst.Ws(String.sub(s, start, i^ - start)), ...trivia^];
-    } else if (c == '-' && i^ + 1 < n && s.[i^ + 1] == '-') {
+    } else if (two == "--") {
       while (i^ < n && s.[i^] != '\n') {
         incr(i);
       };
@@ -121,6 +202,31 @@ let lex = (s: string): array(lexeme) => {
       | Some(v) => emit(NAT(v), p, start)
       | None => raise(Error(p, "number literal too large"))
       };
+    } else if (c == '"') {
+      incr(i);
+      let fin = ref(false);
+      while (! fin^) {
+        if (i^ >= n || s.[i^] == '\n') {
+          raise(Error(p, "unterminated text literal"));
+        } else if (s.[i^] == '\\' && i^ + 1 < n) {
+          i := i^ + 2;
+        } else if (s.[i^] == '"') {
+          incr(i);
+          fin := true;
+        } else {
+          incr(i);
+        };
+      };
+      emit(STR(String.sub(s, start, i^ - start)), p, start);
+    } else if (c == '`') {
+      incr(i);
+      if (i^ >= n || !is_id_start(s.[i^])) {
+        raise(Error(p, "expected a tag name after '`'"));
+      };
+      while (i^ < n && is_id_char(s.[i^])) {
+        incr(i);
+      };
+      emit(TAG(String.sub(s, start + 1, i^ - start - 1)), p, start);
     } else if (is_id_start(c)) {
       /* a/b/c is one qualified name: `/` joins identifier parts when it
          sits directly between them */
@@ -137,26 +243,27 @@ let lex = (s: string): array(lexeme) => {
       };
       let w = String.sub(s, start, i^ - start);
       emit(
-        switch (w) {
-        | "let" => LET
-        | "in" => IN
-        | "if" => IF
-        | "then" => THEN
-        | "else" => ELSE
-        | _ => IDENT(w)
+        switch (keyword(w)) {
+        | Some(k) => k
+        | None => IDENT(w)
         },
         p,
         start,
       );
     } else {
-      let two = i^ + 1 < n ? String.sub(s, i^, 2) : "";
-      if (two == "==") {
+      let twos = [
+        ("==", OP(Prim.Eq)),
+        ("::", OP(Prim.Cons)),
+        ("++", OP(Prim.Concat)),
+        (":>", SEAL),
+        ("->", ARROW),
+        ("/\\", TLAMBDA),
+      ];
+      switch (List.assoc_opt(two, twos)) {
+      | Some(t) =>
         i := i^ + 2;
-        emit(OP(Prim.Eq), p, start);
-      } else if (two == "::") {
-        i := i^ + 2;
-        emit(OP(Prim.Cons), p, start);
-      } else {
+        emit(t, p, start);
+      | None =>
         let t =
           switch (c) {
           | '\\' => LAMBDA
@@ -165,8 +272,15 @@ let lex = (s: string): array(lexeme) => {
           | ')' => RPAREN
           | '[' => LBRACK
           | ']' => RBRACK
+          | '{' => LBRACE
+          | '}' => RBRACE
           | ',' => COMMA
           | '=' => EQUALS
+          | ':' => COLON
+          | '|' => BAR
+          | '@' => AT
+          | '>' => GT
+          | '?' => QUESTION
           | '+' => OP(Prim.Add)
           | '-' => OP(Prim.Sub)
           | '*' => OP(Prim.Mul)
@@ -186,14 +300,23 @@ let starts_atom =
   fun
   | IDENT(_)
   | NAT(_)
+  | STR(_)
+  | TAG(_)
+  | TRUE
+  | FALSE
+  | QUESTION
   | LPAREN
-  | LBRACK => true
+  | LBRACK
+  | LBRACE
+  | STRUCT => true
   | _ => false;
 
 let parse_tokens = (toks: array(lexeme)): Cst.root => {
+  open Cst;
   let k = ref(0);
   let peek = () => toks[k^].kind;
-  let peek2 = () => k^ + 1 < Array.length(toks) ? toks[k^ + 1].kind : EOF;
+  let peek_at = j => k^ + j < Array.length(toks) ? toks[k^ + j].kind : EOF;
+  let flush_at = j => k^ + j < Array.length(toks) && toks[k^ + j].token.lead == [];
   /* consume the current token and return it */
   let take = () => {
     let t = toks[k^].token;
@@ -205,104 +328,372 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
   let fail = m => raise(Error(toks[k^].at, m));
   let expect = (t, what) =>
     if (peek() == t) {
-      take();
+      P(take());
     } else {
       fail("expected " ++ what ++ ", found " ++ describe(peek()));
     };
   let ident = what =>
     switch (peek()) {
-    | IDENT(_) => take()
+    | IDENT(_) => C(take())
     | t => fail("expected " ++ what ++ ", found " ++ describe(t))
     };
-  let rec idents = () =>
+  /* a '.' flush against the token before it and the name after it */
+  let adjacent_dot = () =>
+    peek() == DOT
+    && flush_at(0)
+    && (
+      switch (peek_at(1)) {
+      | IDENT(_) => flush_at(1)
+      | _ => false
+      }
+    );
+  /* items separated by `sep` up to (not including) `close` */
+  let sep_by = (one, sep, close) =>
+    if (peek() == close) {
+      [];
+    } else {
+      let first = one();
+      let rec more = acc =>
+        if (peek() == sep) {
+          let s = P(take());
+          more([one(), s, ...acc]);
+        } else {
+          List.rev(acc);
+        };
+      more([first]);
+    };
+
+  /* ---- types ---- */
+  let rec ty = (): t =>
+    switch (peek()) {
+    | FORALL =>
+      let kw = P(take());
+      let first = ident("a type variable after 'forall'");
+      let rec vars = acc =>
+        switch (peek()) {
+        | IDENT(_) => vars([C(take()), ...acc])
+        | _ => List.rev(acc)
+        };
+      let vs = vars([first]);
+      let dot = expect(DOT, "'.' after the type variables");
+      Node("tforall", [kw] @ vs @ [dot, N(ty())]);
+    | _ =>
+      let a = tyatom();
+      if (peek() == ARROW) {
+        let ar = P(take());
+        Node("tarrow", [N(a), ar, N(ty())]);
+      } else {
+        a;
+      };
+    }
+  and tyatom = (): t =>
     switch (peek()) {
     | IDENT(_) =>
-      let x = take();
-      [x, ...idents()];
-    | _ => []
+      let x = C(take());
+      if (adjacent_dot()) {
+        let d = P(take());
+        let l = C(take());
+        Node("tpath", [x, d, l]);
+      } else {
+        Node("tname", [x]);
+      };
+    | QUESTION => Node("tunknown", [P(take())])
+    | LBRACK =>
+      let l = P(take());
+      let a = ty();
+      let r = expect(RBRACK, "']'");
+      Node("tlist", [l, N(a), r]);
+    | LBRACE =>
+      let l = P(take());
+      let field = () => {
+        let x = ident("a field name");
+        let c = expect(COLON, "':'");
+        N(Node("tfield", [x, c, N(ty())]));
+      };
+      let fs = sep_by(field, COMMA, RBRACE);
+      let r = expect(RBRACE, "',' or '}'");
+      Node("trecord", [l] @ fs @ [r]);
+    | OP(Prim.Lt) =>
+      let l = P(take());
+      let tag = () => {
+        let x = ident("a tag name");
+        let c = expect(COLON, "':'");
+        N(Node("ttag", [x, c, N(ty())]));
+      };
+      let ts = sep_by(tag, BAR, GT);
+      let r = expect(GT, "'|' or '>'");
+      Node("tvariant", [l] @ ts @ [r]);
+    | SIG =>
+      let kw = P(take());
+      let l = expect(LBRACE, "'{' after 'sig'");
+      let comp = () =>
+        switch (peek()) {
+        | TYPE =>
+          let t = P(take());
+          let x = ident("a type name");
+          if (peek() == EQUALS) {
+            let e = P(take());
+            N(Node("smanifest", [t, x, e, N(ty())]));
+          } else {
+            N(Node("sopaque", [t, x]));
+          };
+        | _ =>
+          let x = ident("a component name");
+          let c = expect(COLON, "':'");
+          N(Node("sval", [x, c, N(ty())]));
+        };
+      let cs = sep_by(comp, COMMA, RBRACE);
+      let r = expect(RBRACE, "',' or '}'");
+      Node("tsig", [kw, l] @ cs @ [r]);
+    | LPAREN =>
+      let l = P(take());
+      let a = ty();
+      let r = expect(RPAREN, "')'");
+      Node("tparen", [l, N(a), r]);
+    | t => fail("expected a type, found " ++ describe(t))
     };
-  let rec expr = (): Cst.t =>
+
+  /* ---- binders ---- */
+  let binder = (): option(t) =>
+    switch (peek(), peek_at(1)) {
+    | (IDENT(_), _) => Some(Node("bind", [C(take())]))
+    | (LPAREN, IDENT(_)) =>
+      let l = P(take());
+      let x = C(take());
+      let c = expect(COLON, "':' in an annotated parameter");
+      let a = ty();
+      let r = expect(RPAREN, "')'");
+      Some(Node("bind", [l, x, c, N(a), r]));
+    | _ => None
+    };
+  let rec binders = acc =>
+    switch (binder()) {
+    | Some(b) => binders([b, ...acc])
+    | None => List.rev(acc)
+    };
+
+  /* ---- expressions ---- */
+  let rec expr = (): t =>
     switch (peek()) {
     | LAMBDA =>
-      let bs = take();
-      let first = ident("a parameter after '\\'");
-      let rest = idents();
+      let bs = P(take());
+      let params = binders([]);
+      if (params == []) {
+        fail("expected a parameter after '\\'");
+      };
+      let params =
+        switch (params, peek()) {
+        | ([Node("bind", [x])], COLON) =>
+          let c = P(take());
+          [Node("bind", [x, c, N(ty())])];
+        | _ => params
+        };
       let dot = expect(DOT, "'.' after the parameters");
-      Cst.Lam(bs, [first, ...rest], dot, expr());
+      Node("lam", [bs] @ List.map(b => N(b), params) @ [dot, N(expr())]);
+    | TLAMBDA =>
+      let bs = P(take());
+      let first = ident("a type variable after '/\\'");
+      let rec vars = acc =>
+        switch (peek()) {
+        | IDENT(_) => vars([C(take()), ...acc])
+        | _ => List.rev(acc)
+        };
+      let vs = vars([first]);
+      let dot = expect(DOT, "'.' after the type variables");
+      Node("tlam", [bs] @ vs @ [dot, N(expr())]);
     | LET =>
-      let kw = take();
+      let kw = P(take());
+      let (kind, rk) =
+        if (peek() == REC) {
+          ("letrec", [P(take())]);
+        } else {
+          ("let", []);
+        };
       let f = ident("a name after 'let'");
-      let params = idents();
+      let params = binders([]);
+      let ann =
+        if (peek() == COLON) {
+          let c = P(take());
+          Node("ann", [c, N(ty())]);
+        } else {
+          Node("noann", []);
+        };
       let eq = expect(EQUALS, "'='");
       let e = expr();
       let kin = expect(IN, "'in'");
-      Cst.Let(kw, f, params, eq, e, kin, expr());
+      Node(
+        kind,
+        [kw] @ rk @ [f, N(Node("params", List.map(b => N(b), params))), N(ann), eq, N(e), kin, N(expr())],
+      );
     | IF =>
-      let ki = take();
+      let ki = P(take());
       let c = expr();
       let kt = expect(THEN, "'then'");
       let a = expr();
       let ke = expect(ELSE, "'else'");
-      Cst.If(ki, c, kt, a, ke, expr());
-    | _ => infix(0)
+      Node("if", [ki, N(c), kt, N(a), ke, N(expr())]);
+    | CASE =>
+      let kw = P(take());
+      let s = expr();
+      let kof = expect(OF, "'of'");
+      let l = expect(LBRACE, "'{'");
+      let lead = peek() == BAR ? [P(take())] : [];
+      let arm = () => {
+        let pat =
+          switch (peek(), peek_at(1)) {
+          | (TAG(_), _) =>
+            let t = C(take());
+            let x = ident("a name for the payload");
+            ("arm_tag", [t, x]);
+          | (LBRACK, RBRACK) =>
+            let a = P(take());
+            let b = P(take());
+            ("arm_nil", [a, b]);
+          | (IDENT(_), OP(Prim.Cons)) =>
+            let x = C(take());
+            let c = P(take());
+            let xs = ident("a name for the tail");
+            ("arm_cons", [x, c, xs]);
+          | (t, _) => fail("expected a pattern (`Tag x, [], or x :: xs), found " ++ describe(t))
+          };
+        let ar = expect(ARROW, "'->'");
+        let (kind, items) = pat;
+        N(Node(kind, items @ [ar, N(expr())]));
+      };
+      let arms = sep_by(arm, BAR, RBRACE);
+      let r = expect(RBRACE, "'|' or '}'");
+      Node("case", [kw, N(s), kof, l] @ lead @ arms @ [r]);
+    | OPEN =>
+      let kw = P(take());
+      let e = expr();
+      let kas = expect(AS, "'as'");
+      let m = ident("a module name after 'as'");
+      let kin = expect(IN, "'in'");
+      Node("open", [kw, N(e), kas, m, kin, N(expr())]);
+    | _ =>
+      let e = infix(0);
+      if (peek() == SEAL) {
+        let s = P(take());
+        Node("seal", [N(e), s, N(ty())]);
+      } else {
+        e;
+      };
     }
-  and infix = (min: int): Cst.t => {
+  and infix = (min: int): t => {
     let lhs = ref(app());
     let go = ref(true);
     while (go^) {
       switch (peek()) {
       | OP(o) when Prim.prec(o) >= min =>
-        let ot = take();
+        let ot = C(take());
         let next = Prim.right_assoc(o) ? Prim.prec(o) : Prim.prec(o) + 1;
         let rhs = infix(next);
-        lhs := Cst.Infix(lhs^, ot, o, rhs);
+        lhs := Node("infix", [N(lhs^), ot, N(rhs)]);
       | _ => go := false
       };
     };
     lhs^;
   }
-  and app = (): Cst.t => {
-    let f = ref(atom());
-    while (starts_atom(peek())) {
-      f := Cst.App(f^, atom());
+  and app = (): t => {
+    let f = ref(post());
+    let go = ref(true);
+    while (go^) {
+      if (starts_atom(peek())) {
+        f := Node("app", [N(f^), N(post())]);
+      } else if (peek() == AT) {
+        let a = P(take());
+        f := Node("tapp", [N(f^), a, N(tyatom())]);
+      } else {
+        go := false;
+      };
     };
     f^;
   }
-  and atom = (): Cst.t =>
+  and post = (): t => {
+    let e = ref(atom());
+    while (adjacent_dot()) {
+      let d = P(take());
+      let l = C(take());
+      e := Node("proj", [N(e^), d, l]);
+    };
+    e^;
+  }
+  and atom = (): t =>
     switch (peek()) {
-    | IDENT(_) => Cst.Var(take())
-    | NAT(n) => Cst.Nat(take(), n)
+    | IDENT(_) => Node("var", [C(take())])
+    | NAT(_) => Node("nat", [C(take())])
+    | STR(_) => Node("text", [C(take())])
+    | TRUE
+    | FALSE => Node("bool", [C(take())])
+    | TAG(_) => Node("inj", [C(take())])
+    | QUESTION => Node("hole", [P(take())])
     | LPAREN =>
-      let l = take();
-      switch (peek(), peek2()) {
-      | (OP(o), RPAREN) when o != Prim.Nil =>
-        let ot = take();
-        let r = take();
-        Cst.Op(l, ot, o, r);
+      let l = P(take());
+      switch (peek(), peek_at(1)) {
+      | (OP(_), RPAREN) =>
+        let ot = C(take());
+        let r = P(take());
+        Node("op", [l, ot, r]);
       | _ =>
         let e = expr();
-        let r = expect(RPAREN, "')'");
-        Cst.Paren(l, e, r);
+        if (peek() == COLON) {
+          let c = P(take());
+          let a = ty();
+          let r = expect(RPAREN, "')'");
+          Node("asc", [l, N(e), c, N(a), r]);
+        } else {
+          let r = expect(RPAREN, "')'");
+          Node("paren", [l, N(e), r]);
+        };
       };
     | LBRACK =>
-      let l = take();
-      if (peek() == RBRACK) {
-        Cst.List(l, [], [], take());
-      } else {
-        let first = expr();
-        let items = ref([first]);
-        let commas = ref([]);
-        while (peek() == COMMA) {
-          commas := [take(), ...commas^];
-          items := [expr(), ...items^];
-        };
-        let r = expect(RBRACK, "',' or ']'");
-        Cst.List(l, List.rev(items^), List.rev(commas^), r);
+      let l = P(take());
+      let items = sep_by(() => N(expr()), COMMA, RBRACK);
+      let r = expect(RBRACK, "',' or ']'");
+      Node("list", [l] @ items @ [r]);
+    | LBRACE =>
+      let l = P(take());
+      let field = () => {
+        let x = ident("a field name");
+        let e = expect(EQUALS, "'='");
+        N(Node("field", [x, e, N(expr())]));
       };
+      let fs = sep_by(field, COMMA, RBRACE);
+      let r = expect(RBRACE, "',' or '}'");
+      Node("record", [l] @ fs @ [r]);
+    | STRUCT =>
+      let kw = P(take());
+      let l = expect(LBRACE, "'{' after 'struct'");
+      let member = () =>
+        switch (peek()) {
+        | TYPE =>
+          let t = P(take());
+          let x = ident("a type name");
+          let e = expect(EQUALS, "'='");
+          N(Node("mtype", [t, x, e, N(ty())]));
+        | _ =>
+          let x = ident("a member name");
+          let ann =
+            if (peek() == COLON) {
+              let c = P(take());
+              Node("ann", [c, N(ty())]);
+            } else {
+              Node("noann", []);
+            };
+          let e = expect(EQUALS, "'='");
+          N(Node("mval", [x, N(ann), e, N(expr())]));
+        };
+      let ms = sep_by(member, COMMA, RBRACE);
+      let r = expect(RBRACE, "',' or '}'");
+      Node("struct", [kw, l] @ ms @ [r]);
     | t => fail("expected an expression, found " ++ describe(t))
     };
   let body = expr();
-  let eof = expect(EOF, "end of input");
+  let eof =
+    switch (expect(EOF, "end of input")) {
+    | P(t) => t
+    | _ => assert(false)
+    };
   {body, eof};
 };
 

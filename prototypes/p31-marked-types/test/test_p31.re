@@ -178,7 +178,7 @@ let test_open_until_wired = () => {
   let r = term(st, Translate.at(st, Store.L_resolved, wt.head), "lib/scale");
   check_str("factor is open in lib", "\\n. (*) n factor", shown(st, r));
   check_strs("so lib/scale is open", ["factor"], Store.free_closure(st, term(st, Translate.at(st, Store.L_linked, wt.head), "lib/scale")));
-  check_bool("main2 does not evaluate", true, Store.is_failure(st, term(st, Translate.at(st, Store.L_value, wt.head), "main2")));
+  check_bool("main2 does not evaluate", true, Option.is_some(Store.undetermined(st, term(st, Translate.at(st, Store.L_value, wt.head), "main2"))));
   let wired = Working.commit(st, {...wt, draft: Working.wire(wt.draft, ~dir=[], ~child="lib", ~name="factor", ~target="factor")}, "wire lib").head;
   check_str("wired at the root: main2", "30", value(st, wired, "main2"));
   /* the wiring is the root's: lib itself is untouched */
@@ -243,7 +243,7 @@ let test_no_upward_lookup = () => {
   let h = one_tree(st, [("k", Text("5")), ("sub", dir([("k", Text("7")), ("a", Text("k"))])), ("b", Text("sub/a"))]);
   check_str("sub/a sees its own k", "7", value(st, h, "sub/a"));
   let d = [("k", Text("5")), ("j", Text("9")), ("sub", dir([("a", Text("k"))]))];
-  check_bool("the root's k is not found by looking up", true, Store.is_failure(st, term(st, Translate.at(st, Store.L_value, one_tree(st, d)), "sub/a")));
+  check_bool("the root's k is not found by looking up", true, Option.is_some(Store.undetermined(st, term(st, Translate.at(st, Store.L_value, one_tree(st, d)), "sub/a"))));
   check_str("wired to it", "5", value(st, one_tree(st, Working.wire(d, ~dir=[], ~child="sub", ~name="k", ~target="k")), "sub/a"));
   check_str("wired to another name", "9", value(st, one_tree(st, Working.wire(d, ~dir=[], ~child="sub", ~name="k", ~target="j")), "sub/a"));
   /* through two levels: the middle passes an unwired name up */
@@ -252,7 +252,7 @@ let test_no_upward_lookup = () => {
   /* a cycle through wiring fails its members */
   let d3 = [("a", Text("sub/b")), ("sub", dir([("b", Text("x"))]))];
   check_bool("cycle through wiring", true,
-    Store.is_failure(st, term(st, Translate.at(st, Store.L_value, one_tree(st, Working.wire(d3, ~dir=[], ~child="sub", ~name="x", ~target="a"))), "a")));
+    Option.is_some(Store.undetermined(st, term(st, Translate.at(st, Store.L_value, one_tree(st, Working.wire(d3, ~dir=[], ~child="sub", ~name="x", ~target="a"))), "a"))));
 };
 
 /* both sides wire one name differently: the merge keeps a clash with both
@@ -1128,7 +1128,7 @@ let test_generator_makes_open_trees = () => {
 
 let failing = (st, root) =>
   Translate.flatten(st, Translate.at(st, Store.L_value, root))
-  |> List.filter(((_, h)) => Store.is_failure(st, h))
+  |> List.filter(((_, h)) => Option.is_some(Store.undetermined(st, h)))
   |> List.map(((p, _)) => String.concat("/", p));
 
 let test_demo_world = () => {
@@ -1368,5 +1368,6 @@ let () =
           Alcotest.test_case("labels for a rebased patch", `Quick, test_labels_for_a_rebased_patch),
         ],
       ),
-    ],
+    ]
+    @ Lang.suites,
   );

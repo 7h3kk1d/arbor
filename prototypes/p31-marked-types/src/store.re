@@ -16,8 +16,9 @@ type level =
   | L_named
   | L_resolved /* each name: a path down from the term's directory, or open */
   | L_wired /* a tree as its containers wire it: open names filled */
-  | L_erased
   | L_linked
+  | L_typed /* p31: the marked checker's output, a type for every term */
+  | L_code /* p31: closure-converted code for the VM */
   | L_value
   | L_context;
 
@@ -26,8 +27,9 @@ let level_tag =
   | L_text => 1
   | L_cst => 2
   | L_named => 3
-  | L_erased => 4
   | L_linked => 5
+  | L_typed => 15
+  | L_code => 16
   | L_value => 6
   | L_context => 7
   | L_stree => 9
@@ -42,7 +44,8 @@ let level_name =
   | L_named => "named ast"
   | L_resolved => "resolved"
   | L_wired => "wired"
-  | L_erased => "erased ast"
+  | L_typed => "typed"
+  | L_code => "code"
   | L_linked => "linked"
   | L_value => "value"
   | L_context => "context";
@@ -102,9 +105,10 @@ type obj =
   | Stree(Stree.t)
   | Named(Named.t)
   | Resolved(Named.t) /* free names: "./path" down from the term's directory, or open as written */
-  | Erased(Erased.t)
   | Linked(Linked.t)
-  | Value(Linked.t)
+  | Typed(Linked.t, Ty.t) /* the term with its marks, and its type */
+  | Code(Code.t)
+  | Value(Value.t)
   | Context(Context.t)
   | Ns(level, Namespace.t) /* a namespace whose terms live at `level` */
   | Causal(level, Causal.t) /* a history of such namespaces */
@@ -122,8 +126,9 @@ let level_of =
   | Stree(_) => L_stree
   | Named(_) => L_named
   | Resolved(_) => L_resolved
-  | Erased(_) => L_erased
   | Linked(_) => L_linked
+  | Typed(_) => L_typed
+  | Code(_) => L_code
   | Value(_) => L_value
   | Context(_) => L_context
   | Ns(l, _)
@@ -163,15 +168,19 @@ let hash_obj = (o: obj): Hash.t =>
     | Resolved(n) =>
       p(Tag(13));
       Named.put(p, n);
-    | Erased(e) =>
-      p(Tag(4));
-      Erased.put(p, e);
     | Linked(l) =>
       p(Tag(5));
       Linked.put(p, l);
+    | Typed(l, ty) =>
+      p(Tag(15));
+      Linked.put(p, l);
+      Ty.put(p, ty);
+    | Code(c) =>
+      p(Tag(16));
+      Code.put(p, c);
     | Value(v) =>
       p(Tag(6));
-      Linked.put(p, v);
+      Value.put(p, v);
     | Context(c) =>
       p(Tag(7));
       Context.put(p, c);
@@ -211,9 +220,10 @@ let show_obj =
   | Stree(c) => Stree.show(c)
   | Named(n)
   | Resolved(n) => Named.show(n)
-  | Erased(e) => Erased.show(e)
   | Linked(l) => Linked.show(l)
-  | Value(v) => Linked.show(v)
+  | Typed(l, ty) => Linked.show(l) ++ " : " ++ Ty.show(ty)
+  | Code(c) => Code.show(c)
+  | Value(v) => Value.show(v)
   | Context(c) => Context.show(c)
   | Ns(_, ns) => Namespace.show(ns)
   | Causal(_, c) => Causal.show(c)
@@ -340,6 +350,15 @@ let is_failure = (st: t, h: Hash.t): bool =>
   | _ => false
   };
 
+/* p31: a value that was not determined — a failure, or a value that reached
+   a hole or a mark (indeterminate, possibly only in part) */
+let undetermined = (st: t, h: Hash.t): option(string) =>
+  switch (get(st, h)) {
+  | Some(Failure(_, m)) => Some(m)
+  | Some(Value(v)) => Value.indet(v)
+  | _ => None
+  };
+
 let record = (st: t, e: edge): unit =>
   if (!Hashtbl.mem(st.edge_set, e)) {
     Hashtbl.replace(st.edge_set, e, ());
@@ -363,8 +382,7 @@ let rec free_closure = (st: t, h: Hash.t): list(string) =>
     let before = st.missing;
     let fs =
       switch (get(st, h)) {
-      | Some(Linked(l))
-      | Some(Value(l)) =>
+      | Some(Linked(l)) =>
         List.fold_left(
           (acc, r) =>
             List.fold_left(
@@ -405,7 +423,8 @@ let children = (st: t, h: Hash.t): list((string, Hash.t)) =>
       ns.entries,
     )
   | Some(Linked(l))
-  | Some(Value(l)) => List.map(r => ("ref", r), Linked.refs(l))
+  | Some(Typed(l, _)) => List.map(r => ("ref", r), Linked.refs(l))
+  | Some(Code(c)) => List.map(r => ("global", r), Code.globals(c))
   | _ => []
   };
 

@@ -123,7 +123,8 @@ let value = (st: Store.t, root: Hash.t, path: string): result(int, string) => {
   | None => Error("no term " ++ path)
   | Some(h) =>
     switch (Store.get(st, h)) {
-    | Some(Store.Value(Linked.Nat(n))) => Ok(n)
+    | Some(Store.Value(Value.Nat(n))) => Ok(n)
+    | Some(Store.Value(Value.Indet(why))) => Error(why)
     | Some(Store.Failure(_, m)) => Error(m)
     | Some(o) => Error(Store.show_obj(o))
     | None => Error("missing")
