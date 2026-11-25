@@ -1,0 +1,1 @@
+merged ana-on-orchard K09 proposal: ciderPress and ciderPressWorks were already identical here, so they merged cleanly. Resolved the conflicts in cards/all and test/cardsWork by keeping our side, which already lists ciderPress along with all 29 other cards. p36 status: done, 29 tests pass. Released v11.

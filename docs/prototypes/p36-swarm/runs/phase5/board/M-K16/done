@@ -1,0 +1,1 @@
+merged dee-on-orchard K16 proposal, released v20. Mulch term and mulchWorks merged clean, identical on both sides. Conflicts in cards/all and test/cardsWork resolved to orchard side, which already lists mulch among 31 cards and has current beeHive cost 3. p36 status: done, 30 tests pass

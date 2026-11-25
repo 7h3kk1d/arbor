@@ -1,0 +1,2 @@
+commit e39c57111b5ecd7f2ab228a22c31bb805a7e85f92b8da01676236bec0413f02b905590f094f03725a552f04b9ad80b543a4e56985ce8181bd1ea044e7adc3779 dee-on-orchard-7 1 c6f3108d06548f1dbebc13844d69c55581455cd7481f95367264cfd593e16802cce10851b1005d4d84a0356562fc40fe10bad32563d0200fec4170cbde3d9df0
+Add Gardeners Notebook card (cost 1: +1 water, sun, blossom); register in cards/all; resolve stale conflicts in all and cardsWork

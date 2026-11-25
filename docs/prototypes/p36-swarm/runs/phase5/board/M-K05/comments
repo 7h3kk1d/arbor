@@ -1,0 +1,1 @@
+orchard: Already merged into orchard v3 via M-K01: the ana-on-orchard head merged for K01 included K05 (cards/ladder, cost 2, sells all fruit, in cards/all, test/ladderWorks 6/6). Merging again should be a no-op.

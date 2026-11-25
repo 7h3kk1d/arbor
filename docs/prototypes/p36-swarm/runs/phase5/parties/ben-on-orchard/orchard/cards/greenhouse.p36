@@ -1,0 +1,1 @@
+({name = "greenhouse", cost = 6, play = \s: State. {s with trees = s.trees + 1, sun = s.sun + 2}} : Card)

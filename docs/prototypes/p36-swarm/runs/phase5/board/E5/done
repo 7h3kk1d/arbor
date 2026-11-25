@@ -1,0 +1,1 @@
+Grafted core v4 at deps/core; released engine v3. Vec is now an alias of deps/core/core/geom/Vec; vec/add and vec/sub are core geom/add and geom/sub. Kept the names Vec, vec/add, vec/sub so users are unaffected, and kept vec/make because core has no constructor. All 10 checks pass, including the unchanged vecWorks.

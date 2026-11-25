@@ -1,0 +1,2 @@
+commit 4624dac339fe1893ebbabdab40144f56da5493e16d0692462bd19643b22b9a090003fa54351b42b51d4c02e46140d2cff3106eeafce59d3f6d343916c282ba89 ana-on-orchard-7 1 aa066788b743cec126ef23d0f0c7f064353027d1269e7d520625ca54ff26b188b80c188bb74bfd50a14130baddb3a96a7081c4d9ab99d59d2bf50d7c6d37b9ce
+orchard: Greenhouse card (cost 5, +1 tree, +2 sun) with test; resolve cards/all and cardsWork conflicts

@@ -1,0 +1,2 @@
+commit 12bbe172eea0b10fe87f4f2085890c28c33bbfe18f83e8f52503115a0286641c45beeff681503086c309d3a2fdf88ecc96d1062d09f71dd966a5fdc9b05dcfcf orchard-18 1 33d693032df509461fe1ddeb9da638cdefec5462d5ec7af6b3f938ed66929088f1c7d6e327b916a8b785dd8175e9c75d778ebfa22dd2eb8149454dff002e799d
+K18 merge: springFair (cost 2, +3 coins in season 0 else +1) and springFairWorks were already in orchard identically since K07. Resolved cards/all and test/cardsWork to orchard side: keeps 31 cards and beeHive cost 3 from B2

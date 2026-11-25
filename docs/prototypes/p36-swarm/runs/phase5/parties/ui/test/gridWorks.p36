@@ -1,0 +1,29 @@
+-- compare views as text: a grid is a column of rows of `cols` children
+let t = \s: Text. ui/text s s in
+let r = "<div title=g;display:flex;flex-direction:row;>" in
+let c = "<div title=g;display:flex;flex-direction:column;>" in
+let s = \x: Text. "<span title=" ++ x ++ ";>'" ++ x ++ "'</>" in
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Style k v -> k ++ ":" ++ v
+       | Title x -> "title=" ++ x
+       | _ -> "?"
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | k :: rest -> show k ++ showAll rest } in
+  case n of {
+    Txt x -> "'" ++ x ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+[ expect show (ui/grid "g" 2 [t "a", t "b", t "c", t "d", t "e"])
+    == c ++ r ++ s "a" ++ s "b" ++ "</>" ++ r ++ s "c" ++ s "d" ++ "</>" ++ r ++ s "e" ++ "</>" ++ "</>"
+, expect show (ui/grid "g" 3 [t "a", t "b", t "c"]) == c ++ r ++ s "a" ++ s "b" ++ s "c" ++ "</>" ++ "</>"
+, expect show (ui/grid "g" 0 [t "a", t "b"]) == c ++ r ++ s "a" ++ "</>" ++ r ++ s "b" ++ "</>" ++ "</>"
+, expect show (ui/grid "g" 4 ([] : [deps/host/Node Int])) == c ++ "</>"
+]

@@ -1,0 +1,2 @@
+commit 1c92d32f65a75b125df1351728e8c7c6aa4064989cf17cba40433f3366873bdead332a771a5959072892d3ae34d527fef6dfc40f8506df115da6a182d99266ac orchard-17 1 78e88f255c9570ddf0b6d4aca889c64e08712c142ab38862cb5829ae42131b47529bbca6bb3227bfe922c6f30afb6ca337a8e30ee15e6d0ed296ddc6b86a4d8f
+K17 merge: orchardDog (cost 2, -1 pests floored at 0, +1 coin) and orchardDogWorks were already in orchard identically. Resolved cards/all, test/cardsWork, cards/ciderPress and test/ciderPressWorks to orchard side: keeps 31 cards and ciderPress cost 2 from the B1 balance pass

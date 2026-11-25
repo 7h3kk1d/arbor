@@ -1,0 +1,12 @@
+text
+let s = {start with pests = 2, blossoms = 1, coins = 3} in
+let clean = {start with pests = 0, coins = 1} in
+[ expect cards/pruningShears.cost == 1,
+  expect cards/pruningShears.name == "pruningShears",
+  expect (playCard cards/pruningShears s).pests == 1,
+  expect (playCard cards/pruningShears s).blossoms == 2,
+  expect (playCard cards/pruningShears s).coins == 2,
+  expect (playCard cards/pruningShears clean).pests == 0,
+  expect (playCard cards/pruningShears clean).blossoms == start.blossoms + 1,
+  expect playCard cards/pruningShears start == start
+]

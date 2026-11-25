@@ -1,0 +1,10 @@
+text
+let s = {start with pests = 5, blossoms = 1, coins = 3} in
+let poor = {start with pests = 5, coins = 1} in
+[ expect cards/scarecrow.cost == 2,
+  expect cards/scarecrow.name == "scarecrow",
+  expect (playCard cards/scarecrow s).pests == 0,
+  expect (playCard cards/scarecrow s).coins == 1,
+  expect (playCard cards/scarecrow s).blossoms == 1,
+  expect playCard cards/scarecrow poor == poor
+]

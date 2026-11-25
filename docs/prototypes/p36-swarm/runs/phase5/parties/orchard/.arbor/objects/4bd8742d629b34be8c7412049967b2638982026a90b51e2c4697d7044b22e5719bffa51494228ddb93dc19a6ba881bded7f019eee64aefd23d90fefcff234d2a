@@ -1,0 +1,11 @@
+text
+let w = {start with season = 3, coins = 6} in
+let a = {start with season = 1, coins = 6} in
+[ expect cards/lanternFestival.cost == {base = 4, perSeason = 0},
+  expect cards/lanternFestival.name == "lanternFestival",
+  expect (cards/lanternFestival.play w).coins == 11,
+  expect (cards/lanternFestival.play a).coins == 8,
+  expect playCard cards/lanternFestival w == {w with coins = 7},
+  expect playCard cards/lanternFestival a == {a with coins = 4},
+  expect playCard cards/lanternFestival {w with coins = 3} == {w with coins = 3}
+]

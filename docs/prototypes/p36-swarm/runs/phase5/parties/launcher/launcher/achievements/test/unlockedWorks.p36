@@ -1,0 +1,19 @@
+let ids = \achs: [launcher/achievements/Achievement].
+  let rec go : [launcher/achievements/Achievement] -> [Text] = \xs: [launcher/achievements/Achievement].
+    case xs of { [] -> ([] : [Text]) | a :: rest -> a.id :: go rest } in go achs in
+let solved = \n: Int.
+  let rec go : Int -> [Text] = \k: Int. if k < 1 then ([] : [Text]) else "level-solved" :: go (k - 1) in go n in
+[ expect launcher/achievements/unlocked ([] : [Text]) == ([] : [launcher/achievements/Achievement]),
+  expect ids (launcher/achievements/unlocked ["unknown-event"]) == ([] : [Text]),
+  expect ids (launcher/achievements/unlocked ["game-started"]) == ["first-start"],
+  expect ids (launcher/achievements/unlocked ["game-started", "level-solved"]) == ["first-start", "first-solve"],
+  expect ids (launcher/achievements/unlocked (solved 4)) == ["first-solve"],
+  expect ids (launcher/achievements/unlocked (solved 5)) == ["first-solve", "five-solves"],
+  expect ids (launcher/achievements/unlocked ("game-started" :: "solved-without-hints" :: "all-levels-solved" :: solved 7))
+    == ["first-start", "first-solve", "five-solves", "all-solved", "no-hints"],
+  expect launcher/achievements/unlocked ["level-solved"] == [{id = "first-solve", title = "First Light"}],
+  expect ids (launcher/achievements/unlocked ["level-solved", "level-solved"]) == ["first-solve"],
+  expect ids launcher/achievements/all == ["first-start", "first-solve", "five-solves", "all-solved", "no-hints", "first-harvest", "first-season"],
+  expect ids (launcher/achievements/unlocked ["harvest"]) == ["first-harvest"],
+  expect ids (launcher/achievements/unlocked ["harvest", "season", "harvest"]) == ["first-harvest", "first-season"]
+]

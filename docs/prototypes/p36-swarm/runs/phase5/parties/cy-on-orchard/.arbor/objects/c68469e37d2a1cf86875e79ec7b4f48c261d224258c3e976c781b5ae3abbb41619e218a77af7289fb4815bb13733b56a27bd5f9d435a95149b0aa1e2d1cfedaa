@@ -1,0 +1,2 @@
+commit 73beba2fe8397d4bdb475a19adf9a147a2331dc8e6c9524abebe2463d4b743046e65aae292f42eba68eaa1f7741b702e7ffca408cf3f162c6bf8c8842359d7f6 cy-on-orchard-2 1 b0bde114a3e51390c41da85d69e14f9f8e2af12401cdc6fb8a4a42f8c51912f8247acc49d84f932c2bbb793b1303fa6d1f0ec162027851023671a2f52b056589
+orchard: add the Scarecrow card (cost 2, pests become 0), in cards/all, with a test

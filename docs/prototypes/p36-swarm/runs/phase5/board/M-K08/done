@@ -1,0 +1,1 @@
+merged dee-on-orchard K08 into orchard, released v10. sunnyDay (cost 1, +2 sun) was already present with identical text; 3 conflicts (cards/all, test/cardsWork, test/appWorks) resolved by keeping the full 30-card list and tests plus the Play 99 check. p36 status: every term complete, 29 tests pass

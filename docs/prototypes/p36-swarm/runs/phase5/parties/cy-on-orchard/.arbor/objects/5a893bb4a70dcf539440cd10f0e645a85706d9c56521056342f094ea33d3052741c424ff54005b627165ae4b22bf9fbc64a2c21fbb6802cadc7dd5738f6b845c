@@ -1,0 +1,2 @@
+commit 62451c89b846f19a584518b37179751b70c4344a3d55efd5a2f56de7c16e91b209c8447f891a470e075c2a1791f7be43898a70b8afa8a31c96bb6f6329eb25d6 cy-on-orchard-3 1 9c889d84ac7299677996d9a327305aeb0b1914a78ed4f3570f05f6251d61c1bf05eb05748d373bf3632278547e6d925b08a99d52357bb43f56f550510ad4f35f
+orchard: add Ladybugs card (cost 1, -2 pests floored at 0), in cards/all with test; resolve all/cardsWork conflicts keeping both sides cards

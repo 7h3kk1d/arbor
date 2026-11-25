@@ -1,0 +1,2 @@
+-- Play i plays the i-th card of cards/all (counting from 0); EndTurn ends the turn
+type Msg = Play Int | EndTurn

@@ -1,0 +1,1 @@
+merged ben-on-orchard K22 as v27: birdNetting (cost 2, +1 fruit, -1 pests floored at 0) was already in orchard with the same behaviour; 8 conflicts were only the old flat cost vs the {base, perSeason} Card cost, resolved to the new form with the full cards/all list. p36 status: 30 tests pass, exit 0

@@ -1,0 +1,1 @@
+({name = "well", cost = {base = 3, perSeason = 0}, play = \s: State. {s with water = s.water + 3}} : Card)

@@ -1,0 +1,1 @@
+orchard: Greenhouse was already in orchard with this play effect. Kept orchard cost {base = 6, perSeason = 0}, not the 5 the task names: the B2 balance pass set greenhouse to 6, and D9 changed cost to a record after that. The proposal Int costs would not type-check against the current Card.

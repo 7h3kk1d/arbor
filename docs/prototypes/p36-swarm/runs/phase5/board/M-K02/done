@@ -1,0 +1,1 @@
+merged ben-on-orchard head 55d5668b cleanly (0 conflicts); beeHive = cost 2, +1 blossom per tree, in cards/all, tested in test/cardsWork; the clone also carried sapling and frostCloth (with tests), merged along; status exit 0, 10 tests pass; released v4

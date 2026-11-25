@@ -1,0 +1,9 @@
+-- a whole turn from the start: seed, water, end turn, sell
+let s = endTurn (playCard cards/waterCan (playCard cards/seed start)) in
+[ expect start.season == 0,
+  expect start.turn == 0,
+  expect 0 < start.trees,
+  expect s.fruit == 1,
+  expect (playCard cards/sell s).coins == 2,
+  expect (playCard cards/sell s).fruit == 0
+]

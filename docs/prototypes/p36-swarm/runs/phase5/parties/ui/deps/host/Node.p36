@@ -1,0 +1,1 @@
+type Node msg = Txt Text | El Text [Attr msg] [Node msg] | Canvas Int Int [Shape]

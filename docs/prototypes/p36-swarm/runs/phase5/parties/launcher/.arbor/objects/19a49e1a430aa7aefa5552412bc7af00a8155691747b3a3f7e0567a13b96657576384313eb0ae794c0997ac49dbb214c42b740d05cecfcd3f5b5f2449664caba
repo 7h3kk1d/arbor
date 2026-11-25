@@ -1,0 +1,7 @@
+text
+-- keys bindings name: the Input bound to a key name (first binding wins);
+-- an unbound key is passed through as Input.Key name
+\bindings: [{key: Text, input: Input}]. \name: Text.
+  let rec go : [{key: Text, input: Input}] -> Input = \bs: [{key: Text, input: Input}].
+    case bs of { [] -> Input.Key name | b :: rest -> if b.key == name then b.input else go rest }
+  in go bindings

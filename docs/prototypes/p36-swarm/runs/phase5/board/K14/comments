@@ -1,0 +1,1 @@
+orchard: Merged as v18. The proposal set well cost = 4, but K14 asks for cost 3. Orchard already had Well at cost 3 from a concurrent change, so I kept that version and its test. The proposal added nothing beyond what orchard already had.

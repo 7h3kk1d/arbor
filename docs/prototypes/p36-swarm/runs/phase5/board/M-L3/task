@@ -1,0 +1,2 @@
+merge L3 into lanterns
+ben-on-lanterns proposed L3 (lanterns: two more levels) from their clone of lanterns: /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ben-on-lanterns (head 1d26ea49). Merge it: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ben-on-lanterns. Make p36 status report done (fix what the merge breaks; if you reject it, say why with p36 board comment L3 …). Release (p36 release), then p36 board done L3 merged as vN, and p36 board done M-L3.

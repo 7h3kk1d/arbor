@@ -1,0 +1,2 @@
+engine: release train
+Bring engine up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing, release (or p36 board done T7 --no-change 'WHY').

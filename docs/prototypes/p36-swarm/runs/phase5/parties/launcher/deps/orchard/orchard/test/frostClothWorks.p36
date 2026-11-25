@@ -1,0 +1,12 @@
+let w = {start with season = 3, blossoms = 1, water = 1, coins = 3} in
+let a = {start with season = 1, blossoms = 1, water = 1, coins = 3} in
+[ expect cards/frostCloth.name == "frostCloth",
+  expect cards/frostCloth.cost == {base = 2, perSeason = 0},
+  expect (cards/frostCloth.play w).blossoms == 3,
+  expect (cards/frostCloth.play w).water == 1,
+  expect (cards/frostCloth.play a).water == 2,
+  expect (cards/frostCloth.play a).blossoms == 1,
+  expect playCard cards/frostCloth w == {w with blossoms = 3, coins = 1},
+  expect playCard cards/frostCloth a == {a with water = 2, coins = 1},
+  expect playCard cards/frostCloth start == start
+]

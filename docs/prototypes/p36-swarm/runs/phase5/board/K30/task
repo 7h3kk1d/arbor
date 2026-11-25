@@ -1,0 +1,2 @@
+orchard: the Gardener's Notebook card
+In orchard (your clone of it): add the card Gardener's Notebook as orchard/cards/gardenersNotebook: cost 1; when played: +1 water, +1 sun, +1 blossom. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

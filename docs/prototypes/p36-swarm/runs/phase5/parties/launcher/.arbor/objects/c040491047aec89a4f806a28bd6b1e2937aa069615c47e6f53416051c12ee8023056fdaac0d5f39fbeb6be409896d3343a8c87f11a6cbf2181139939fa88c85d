@@ -1,0 +1,3 @@
+text
+-- the app's model: the game state, and the events so far, newest first ("harvest", "season")
+type alias Model = {state: State, events: [Text]}

@@ -1,0 +1,1 @@
+merged dee-on-ui head 246c43a1 cleanly (0 conflicts): ui/card {tip,title,cost,text,msg} renders div.card with OnClick msg, cost badge, title, text. test/cardWorks 2/2 pass. status done, 17 tests pass. Released v13.

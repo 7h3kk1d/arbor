@@ -1,0 +1,2 @@
+orchard: the Rain Barrel card
+In orchard (your clone of it): add the card Rain Barrel as orchard/cards/rainBarrel: cost 1; when played: +2 water. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

@@ -1,0 +1,21 @@
+text
+let s = {start with fruit = 4, coins = 2} in
+let rec names : [Card] -> [Text] = \cs: [Card]. case cs of { [] -> ([] : [Text]) | c :: rest -> c.name :: names rest } in
+[ expect (cards/seed.play start).blossoms == 1,
+  expect cards/seed.cost == 0,
+  expect cards/seed.name == "seed",
+  expect (cards/waterCan.play start).water == 1,
+  expect cards/waterCan.cost == 0,
+  expect cards/waterCan.name == "waterCan",
+  expect (cards/sell.play s).coins == 6,
+  expect (cards/sell.play s).fruit == 0,
+  expect cards/sell.play start == start,
+  expect cards/sell.cost == 0,
+  expect cards/sell.name == "sell",
+  expect cards/compost.cost == 1,
+  expect cards/compost.name == "compost",
+  expect cards/compost.play start == {start with sun = 1, water = 1},
+  expect playCard cards/compost {start with coins = 2, sun = 2, water = 5} == {start with coins = 1, sun = 3, water = 6},
+  expect playCard cards/compost start == start,
+  expect names cards/all == ["seed", "waterCan", "sell", "compost"]
+]

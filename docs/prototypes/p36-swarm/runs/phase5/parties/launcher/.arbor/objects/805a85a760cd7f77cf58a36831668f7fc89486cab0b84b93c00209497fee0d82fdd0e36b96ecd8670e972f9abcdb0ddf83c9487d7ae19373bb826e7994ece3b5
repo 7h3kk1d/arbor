@@ -1,0 +1,10 @@
+text
+-- each achievement, the event tag that earns it, and how many of that event it takes
+([ {achievement = {id = "first-start", title = "Lights On"}, event = "game-started", count = 1},
+   {achievement = {id = "first-solve", title = "First Light"}, event = "level-solved", count = 1},
+   {achievement = {id = "five-solves", title = "Lamplighter"}, event = "level-solved", count = 5},
+   {achievement = {id = "all-solved", title = "All Aglow"}, event = "all-levels-solved", count = 1},
+   {achievement = {id = "no-hints", title = "In the Dark"}, event = "solved-without-hints", count = 1},
+   {achievement = {id = "first-harvest", title = "First Fruit"}, event = "harvest", count = 1},
+   {achievement = {id = "first-season", title = "Turn of the Seasons"}, event = "season", count = 1}
+ ] : [{achievement: Achievement, event: Text, count: Int}])

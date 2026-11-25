@@ -1,0 +1,2 @@
+commit 19b94f0fbd2c203acc52fb6469ae47e79a5f196c3f850f790208c9ad83b6c2e5c5ea3c91951eb30c14a99fe139ae24ed06e9c41cf578abcd54dce171992f55d9 dee-on-orchard-1 1 c8bdb79d0dbf53be3e23af8fd63683aea3c9f41b2a015135855a8dd32ac9dc58f32be9bdbfee47adbd4f94c98d72b6ad6a436290344af645ac4aba988ed0efa9
+orchard: add the Compost card (cost 1; +1 sun, +1 water), in cards/all, with tests

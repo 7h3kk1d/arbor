@@ -1,0 +1,2 @@
+commit 807be96fdc5088e0dc4a9fc90db364c245ec83488ba7017efab95f669ad19c8543c785e5035d94851d4b9de12bd8a60f8aae160174e75eaaa14bedd3cd0c9cad orchard-20 1 bc3f32c34f2032141b5defcf2deb595cbb6942bc41d5fd55b6e81dd493f5a507022c924f1bf0697ccaaf99cde72bd06ded4d17ef684ae9f30bcd33d9718ba4d2
+K20: merge dee-on-orchard Trellis proposal. Trellis was already present here identically. Resolved cards/all and test/cardsWork to our side, a superset that keeps beeHive cost 3 and later cards.

@@ -1,0 +1,2 @@
+commit 3f85fb8204d8c075016136cb197dc1e4b0d4ece121204bdd080a2a0621420329d81af6c62be5bf8816d7a1058563d0cfc5ff9133f8e1c4e864b8ccb0bf56a5e5 orchard-27 1 fcca4be21c99f2756d3c6a834ac36b97ea8877bde7f2296259c6ff51a55401c11c93147a92e85411a35cd8fb5a52d66dda5746d0965e8c154a3d7c231b1f9d35
+K26: merge Root Cellar from dee-on-orchard. Resolved cards/all and test/cardsWork by keeping all cards from both sides, rootCellar last. Ported rootCellar and its test to the new cost record {base = 2, perSeason = 0}

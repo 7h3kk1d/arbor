@@ -1,0 +1,2 @@
+commit 600f7505222a10df31256f4bedd52ad3f45838273172325824a88fb77900decced555bff99a29b5b77c2014d06afb2247b7f952c3f4d7721ac2b7635648038e4 ben-on-orchard-4 1 a0992b88c31d0ae7f882455a9e5d20aede34613e1ce44332baaffeba1d1aca0e1d5fe00e81b971a50be42bc9a41bad6f78600b4f08ffe5be2d83f3e09b40ec61
+orchard: add the Wind Chimes card (cost 1, +1 coin), in cards/all, with tests

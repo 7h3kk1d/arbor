@@ -1,0 +1,1 @@
+merged ben-on-orchard K15 into orchard. windChimes (cost 1, +1 coin) and test/windChimesWorks merged without a conflict. I resolved the conflicts in cards/all and test/cardsWork by keeping the fuller list, which includes windChimes. p36 status: done, 30 tests pass. Released v19.

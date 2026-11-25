@@ -1,0 +1,11 @@
+let s = {start with pests = 2, coins = 5} in
+let z = {start with pests = 0, coins = 5} in
+[ expect cards/orchardDog.name == "orchardDog",
+  expect cards/orchardDog.cost == {base = 2, perSeason = 0},
+  expect (cards/orchardDog.play s).pests == 1,
+  expect (cards/orchardDog.play s).coins == 6,
+  expect (cards/orchardDog.play z).pests == 0,
+  expect playCard cards/orchardDog s == {s with pests = 1, coins = 4},
+  expect playCard cards/orchardDog z == {z with coins = 4},
+  expect playCard cards/orchardDog start == start
+]

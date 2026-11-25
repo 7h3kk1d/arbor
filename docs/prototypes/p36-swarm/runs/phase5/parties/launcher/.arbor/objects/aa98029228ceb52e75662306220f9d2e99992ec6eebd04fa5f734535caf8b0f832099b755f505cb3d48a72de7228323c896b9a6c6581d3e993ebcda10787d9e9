@@ -1,0 +1,2 @@
+commit b1c772d181158b03918df78415f677f6dc3871e9b47fa33ca7ab062909a741440b79ba921c1ecdca64e000a3172c05526d8a378f773b5d8b4a5bf1507296bdfd orchard-10 1 446a2da35d02df44d104670fc4a413fc8edfc0aa85ce7056632b93021855f418bdb9f09f43c454ac64555103a72f33bc5814fc3115f1a15e568fffb0474f33ee
+K11: merge cy-on-orchard Ladybugs proposal. ladybugs (cost 1, -2 pests, floor 0) and test/ladybugsWork were already in orchard identically since K03; resolved cards/all and test/cardsWork by keeping the full 30-card list and tests (a superset of the proposal side)

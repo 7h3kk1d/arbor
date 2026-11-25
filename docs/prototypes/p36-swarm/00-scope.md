@@ -237,23 +237,57 @@ The same six agents, testing phase 3's fixes:
   core change reaches them when the middle package moves, and the error names only the deep
   path. lanterns grafted core directly. The launcher declined to, calling it "a second copy".
 
-### Phase 5, ready (`runs/phase5.json`)
+### Phase 5 (`runs/phase5`, 2026-11-25)
 
-Ten times the earlier phases, built for contention:
-- **orchard**, an original deckbuilder about tending an orchard through the seasons. Its
-  maintainer builds the rules and an app.
-- **30 cards** by four contributors in clones. Every card also joins one shared list,
-  `orchard/cards/all`, so concurrent proposals conflict when merged.
-- **Two balance passes** injected at once that set the same cards' costs differently (conflicts
-  that agree on type).
-- **A card's cost becomes a record** while proposals are in flight (conflicts that disagree on
-  type).
-- **ui and engine** get widgets and key bindings from a contributor.
-- **The launcher** embeds orchard, and a release train runs to the launcher.
+Ten times the size, built for contention:
+- **orchard**, an original deckbuilder, whose 30 cards came from four contributors in clones;
+- **two rival balance passes**;
+- **a card's cost becoming a record** while proposals were open;
+- **ui widgets and engine key bindings** from a contributor;
+- **the launcher** embedding orchard, and a release train.
 
-The size: 10 agents (6 maintainers, 4 contributors), 49 tasks plus 3 disruptions, about 100
-worker runs. At most 6 run at once, and the meta-analyzer writes a checkpoint every 25. A
-dry run with the scripted fake worker passed through every step it can take.
+10 agents, at most 6 running at once. A checkpoint every 25 worker runs.
+
+**Outcome:**
+- **Everything done.** All 135 board entries, in 43 minutes, $21.14 over 89 worker runs.
+- **Orchard:** v30 has all 33 cards, with 53 tests.
+- **The launcher:** v7 embeds orchard, lanterns and prisms, with 123 tests and no marks.
+- **The release train converged** again.
+- **Conflicts at last:** 23 of 37 merges and 17 of 31 rebases had them, almost all on
+  the two lists every card edits (`orchard/cards/all`, `test/cardsWork`). Agents resolved
+  them from the `.conflict` files; nothing was lost.
+- **The rival balance passes** came out as 7 conflicts, all cost changes. The maintainer
+  chose QA's costs, kept one of the designer's, and said so on the board.
+
+**The checkpoints earned their keep.** The second found that `merge` took a contributor's
+clone as it was at merge time. That clone was often mid-rebase, so three merges brought
+unresolved conflicts into orchard while printing "0 conflicts", and the conflicts compounded
+(11 of 13 rebases failed). `p36` was rebuilt mid-run (recorded as `manual` in
+`orchestrator.jsonl`):
+- `merge` takes the head on the board's proposal;
+- unresolved conflicts carried in are counted;
+- `propose` refuses a head with unresolved conflicts.
+
+The third checkpoint confirmed the fix.
+
+**What went wrong:**
+- **One maintainer was the bottleneck.** orchard ran 32 merges in a row for about 36 of
+  the 42 minutes, at $13.63 of the $21.14. Merges grew from 33 s to 110 s. Writing all 30
+  cards cost about $3.70.
+- **Most merges added nothing.** A contributor's one clone served many proposals, so cards
+  arrived early inside other merges. Each later merge still resolved the same list
+  conflicts ("the 6th merge in a row with the same two conflicts resolved the same way").
+- **Conflict files are hard to read.** Sides are unlabelled and their order changes from
+  file to file. A criss-cross merge stacks several "before" sections. There is no "take
+  ours".
+- **The cost-type change took 141 turns ($1.23).** It made every open proposal conflict
+  mechanically. Two merged cleanly while still written against the old type.
+- **`release` misbehaves:** `--help` made a release, an unchanged head got a new version,
+  and `graft` sorts releases as text.
+
+The meta-analyzer's diagnosis: the shared lists turn every pair of proposals into a
+conflict even when one contains the other, and long-lived clones turn a proposal into
+"everything this clone ever did".
 
 ## Findings
 

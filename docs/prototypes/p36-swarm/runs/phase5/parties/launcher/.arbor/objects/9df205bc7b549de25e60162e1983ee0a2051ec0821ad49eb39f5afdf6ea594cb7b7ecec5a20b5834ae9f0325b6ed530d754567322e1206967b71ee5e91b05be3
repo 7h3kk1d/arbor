@@ -1,0 +1,2 @@
+text
+({name = "ladybugs", cost = 1, play = \s: State. {s with pests = if s.pests < 2 then 0 else s.pests - 2}} : Card)

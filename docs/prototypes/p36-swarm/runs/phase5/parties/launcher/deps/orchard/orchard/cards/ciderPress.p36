@@ -1,0 +1,4 @@
+-- turn up to 3 fruit into 2 coins each
+({name = "ciderPress", cost = {base = 2, perSeason = 0}, play = \s: State.
+  let n = if s.fruit < 3 then s.fruit else 3 in
+  {s with fruit = s.fruit - n, coins = s.coins + 2 * n}} : Card)

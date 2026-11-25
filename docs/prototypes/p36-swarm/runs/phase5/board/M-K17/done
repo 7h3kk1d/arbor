@@ -1,0 +1,1 @@
+merged ana-on-orchard K17 as orchard v21. orchardDog (cost 2, -1 pests not below 0, +1 coin) and its test were already identical here. Resolved 4 conflicts to orchard side (31-card list, ciderPress cost 2). p36 status: every term complete, 30/30 tests pass

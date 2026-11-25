@@ -1,0 +1,7 @@
+let s = {start with water = 1, coins = 3} in
+[ expect cards/well.name == "well",
+  expect cards/well.cost == 3,
+  expect (cards/well.play s).water == 4,
+  expect playCard cards/well s == {s with water = 4, coins = 0},
+  expect playCard cards/well start == start
+]

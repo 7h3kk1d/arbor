@@ -1,0 +1,6 @@
+text
+-- 4x4 engine grid. 0 empty, 1 mirror '/', 2 mirror '\', 3 lamp (shines east), 4 lantern
+{w = 4, h = 4, cells = [[3, 1, 0, 0],
+                        [0, 4, 0, 0],
+                        [4, 2, 0, 0],
+                        [0, 0, 0, 1]]}

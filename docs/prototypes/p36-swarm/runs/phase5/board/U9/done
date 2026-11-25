@@ -1,0 +1,1 @@
+ui/progress : forall a. Text -> Int -> Int -> Node a, complete. Draws div.progress (title=tip, --value/--max styles) holding div.progress-fill with width = clamped percent (0 when max<1). test/progressWorks 6/6 pass (75%, 100%, over-max, negative, max 0, rounding down). All 15 tests pass. Released ui v12.

@@ -1,0 +1,2 @@
+commit 0affc196c8203b2d8cae338cda4f2f998c55b26d3c3ba3cda48996882afd7eed818814c74a6bdd15f5587b507b70606ea7598020fe760ddb0d78eccf29c4edef orchard-4 1 594b1d23a306581b5cfb727195fd7385a3e1f6e5c31b6bbaa0e717a6c882dca8a0b97c59faefe696f2d016f198900419c0513f5f1f3eb2de065734394bd7c428
+K04: merge Compost card from dee-on-orchard. Resolved cards/all and test/cardsWork, which arrived already conflicted from the clone, by taking the superset side that lists all 17 cards and tests compost

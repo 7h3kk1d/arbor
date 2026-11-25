@@ -1,0 +1,1 @@
+merged dee-on-orchard head 2aa95794 into orchard, released v6. Compost is cost 1, +1 sun +1 water, in cards/all, tested in test/cardsWork from start and a known state. The clone also brought in sunnyDay, graftingKnife, mulch and trellis with tests. cards/all and test/cardsWork arrived already conflicted, 3 sides, resolved to the superset. p36 status: 17 tests pass, exit 0

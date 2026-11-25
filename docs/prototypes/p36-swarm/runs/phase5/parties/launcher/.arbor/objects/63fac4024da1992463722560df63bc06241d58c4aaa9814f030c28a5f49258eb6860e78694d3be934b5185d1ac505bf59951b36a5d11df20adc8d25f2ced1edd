@@ -1,0 +1,2 @@
+commit de438afa540b243b55715c423a10bc8b43b9ea25a24467155e0ce10238221a5fd1eb97de38a9ff4ec387d2f92a1c8e3b0f4650b1f7e2454b8067d3f80ae5d06f orchard-29 1 22166e4c553c13148d20b725f1ae5429f6e6cdc7f27c2e43454de8e8e9d9e8ed581f4dcdd9f7e9df2ea3ae84b44eb1410f986ee682d8882938d30715c9fde61b
+Merge K30 (gardenersNotebook card) from dee-on-orchard. Resolved conflicts: cards/all and test/cardsWork keep orchard list plus gardenersNotebook; rootCellar and its test take the record cost; gardenersNotebook cost moved to {base = 1, perSeason = 0}.

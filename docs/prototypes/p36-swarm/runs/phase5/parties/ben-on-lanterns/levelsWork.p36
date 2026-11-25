@@ -1,0 +1,7 @@
+let rec run : [Msg] -> {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int} -> {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int} =
+  \ms: [Msg]. \s: {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int}. case ms of { [] -> s | m :: rest -> run rest (update m s) } in
+[ expect solved level2 == false,
+  expect solved (run script2 {cells = level2, cur = 0}).cells,
+  expect solved level3 == false,
+  expect solved (run script3 {cells = level3, cur = 0}).cells,
+  expect solved (run [Msg.Move 2 0, Msg.Rotate] {cells = level3, cur = 0}).cells == false ]

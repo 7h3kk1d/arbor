@@ -1,0 +1,1 @@
+deps/lanterns/deps/engine/game 160 160 10 {init = {cells = levelP, cur = 0, events = ([] : [Text])}, step = step, draw = draw}

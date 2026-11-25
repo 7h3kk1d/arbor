@@ -1,0 +1,2 @@
+orchard: the Bee Hive card
+In orchard (your clone of it): add the card Bee Hive as orchard/cards/beeHive: cost 2; when played: +1 blossom for each tree. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

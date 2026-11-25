@@ -1,0 +1,15 @@
+text
+-- end of turn:
+--   each blossom on a watered tree becomes fruit; a tree is watered by one water,
+--   so at most min(blossoms, trees, water) blossoms ripen, using that much water;
+--   then pests eat one fruit each (fruit never drops below 0);
+--   +1 coin; the turn advances, and every 4 turns the season does (0 spring .. 3 winter, then spring again)
+\s: State.
+  let min = \a: Int. \b: Int. if a < b then a else b in
+  let ripe = min s.blossoms (min s.trees s.water) in
+  let grown = s.fruit + ripe in
+  let fruit = if grown < s.pests then 0 else grown - s.pests in
+  let turn = s.turn + 1 in
+  let season = if turn % 4 == 0 then (s.season + 1) % 4 else s.season in
+  {s with water = s.water - ripe, blossoms = s.blossoms - ripe, fruit = fruit,
+          coins = s.coins + 1, turn = turn, season = season}

@@ -1,0 +1,2 @@
+commit 83c0177ee1913c8f5418256bca7003a017bf43616e6afcbcaa83c2c1e9ea394f03f61363a0a2fc8b116c43e73141b7551220385503f27da668ea9f98cc6fc86d launcher-7 1 dd3f33bbb0020f7e0d58d4fe9b041f9386cdaf7e8b7d359d8b435c08e2a6b213b801efa78df0a6fb13f67eebd5af1798b2a8d09c817ca0e244cdfe2e5c1d182e
+release train: move lanterns v7->v8, ui v10->v17, orchard v4->v36. No launcher code changes needed: every term complete, 123 tests pass.

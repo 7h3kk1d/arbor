@@ -1,0 +1,2 @@
+commit 521be83854c3982d7d17e508a88545d92f1c7b834663e424694a0093afa1fa082c657e6fae7bab28007e63e46ddd68ae658e7376930b5023ce85b0e7cebb2a31 dee-on-orchard-2 1 abf2addc94fc51a6ba9b1c91741efdc81ac104497339d39deedfbf153e6ca32feacf43eadc7b6185c4a3c2385fa3cc65ce1912eb99137d7b2ac6667925f57856
+orchard: add Sunny Day card (cost 1, +2 sun), in cards/all, with tests

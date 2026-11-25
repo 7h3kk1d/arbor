@@ -1,0 +1,2 @@
+commit 4cccc86f5b49480dfa094737596cb2ab98d9d56eb4ade22718fd23ea0263cd162c1c6af17d2f8bb35842520e5b48aa81db91b4c6d3c3e915474552927e629673 cy-on-orchard-4 1 669ba80e48f7944a1accd4098d45a144fca91372b82b63498b15edcf8d45d17d6953cae11880f4d45ea76e8c3ac75eb4bd555c661fefdea771b7d9d9895f1d0f
+orchard: add the Well card (cost 3, +3 water), in cards/all, with test

@@ -1,0 +1,2 @@
+commit 7711a89cd55cf1d2ca561f15b78e4e09ed26f095d53fd579cbd2748c94793d7b2e99092bb9801b5e7b53ef06a85209f116c5c8571f2117f92faf67e2f83865b5 ana-on-orchard-4 1 54b92b776caf7a8416f9a3cf4e1f89220f59fb1decbd0d4886a5f434eadafa544b54f1acbfd1f539b44cbe599a362953c68643bb167bab86e5dfd15f25635107
+Add the Market Day card (cost 0: +1 coin per 2 fruit, fruit kept), in cards/all, with tests

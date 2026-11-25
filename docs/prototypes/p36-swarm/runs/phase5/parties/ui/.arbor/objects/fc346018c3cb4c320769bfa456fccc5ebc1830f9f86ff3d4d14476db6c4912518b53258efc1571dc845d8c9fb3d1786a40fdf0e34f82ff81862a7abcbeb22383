@@ -1,0 +1,19 @@
+text
+-- a modal: m.tip (tooltip), m.title, m.body (any Node) and m.close (sent by the close button
+-- or by clicking the backdrop). A fixed full-screen backdrop with a high z-index, so it shows above other content.
+/\msg. \(m: {tip: Text, title: Text, body: deps/host/Node msg, close: msg}).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Class "modal-backdrop", deps/host/Attr.OnClick m.close
+    , deps/host/Attr.Style "position" "fixed", deps/host/Attr.Style "top" "0", deps/host/Attr.Style "left" "0"
+    , deps/host/Attr.Style "width" "100%", deps/host/Attr.Style "height" "100%"
+    , deps/host/Attr.Style "z-index" "1000", deps/host/Attr.Style "background" "rgba(0,0,0,0.5)" ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Title m.tip, deps/host/Attr.Class "modal"
+        , deps/host/Attr.Style "background" "#fff", deps/host/Attr.Style "padding" "12px"
+        , deps/host/Attr.Style "border-radius" "6px", deps/host/Attr.Style "margin" "10% auto"
+        , deps/host/Attr.Style "max-width" "480px" ]
+        [ deps/host/Node.El "strong" [deps/host/Attr.Class "modal-title"] [deps/host/Node.Txt m.title]
+        , deps/host/Node.El "div" [deps/host/Attr.Class "modal-body"] [m.body]
+        , deps/host/Node.El "button" [deps/host/Attr.Title "close", deps/host/Attr.OnClick m.close] [deps/host/Node.Txt "Close"]
+        ]
+    ]

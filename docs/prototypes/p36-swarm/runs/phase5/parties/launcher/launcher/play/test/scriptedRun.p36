@@ -1,0 +1,74 @@
+let app = launcher/play/app in
+let rec run : [launcher/play/Msg] -> launcher/play/Model -> launcher/play/Model =
+  \ms: [launcher/play/Msg]. \m: launcher/play/Model.
+    case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+-- does s contain t?
+let contains = \s: Text. \t: Text.
+  let rec at : Int -> Bool = \i: Int.
+    if #length s < i + #length t then false
+    else if #slice i (#length t) s == t then true else at (i + 1) in at 0 in
+let shows = \m: launcher/play/Model. \t: Text. contains (#show (app.view m)) t in
+let ids = \m: launcher/play/Model.
+  deps/ui/deps/core/core/list/map (\a: launcher/achievements/Achievement. a.id)
+    (launcher/achievements/unlocked (launcher/play/eventsOf m)) in
+let K = deps/lanterns/deps/engine/Input.Key in
+let P = \k: Text. launcher/play/Msg.Prisms (K k) in
+let lanterns = run launcher/play/script app.init in
+let started = run [launcher/play/Msg.Choose 0, launcher/play/Msg.Tab 2] app.init in
+let prisms = run [launcher/play/Msg.Choose 1, P "ArrowRight", P "ArrowRight", P " ", launcher/play/Msg.Tab 2] app.init in
+let O = launcher/play/Msg.Orchard in
+let OM = deps/orchard/orchard/Msg.EndTurn in
+let orchard = run [launcher/play/Msg.Choose 2, O (deps/orchard/orchard/Msg.Play 0), O (deps/orchard/orchard/Msg.Play 1),
+                   O OM, O OM, O OM, O OM, launcher/play/Msg.Tab 2] app.init in
+let orchardChosen = run [launcher/play/Msg.Choose 2] app.init in
+let chosen = run [launcher/play/Msg.Choose 0] app.init in
+let settings = run [launcher/play/Msg.Tab 1, launcher/play/Msg.Set (deps/ui/play/settings/Msg.Volume 80),
+                    launcher/play/Msg.Set (deps/ui/play/settings/Msg.Theme 1)] app.init in
+[ -- nothing chosen: no game, no achievements, no keys
+  expect app.init.game == 0 - 1,
+  expect ids app.init == ([] : [Text]),
+  expect shows (run [launcher/play/Msg.Tab 2] app.init) "Choose a game",
+  -- choosing a game earns "Lights On" but not yet "First Light"
+  expect ids started == ["first-start"],
+  expect shows started "Lights On",
+  expect shows started "First Light" == false,
+  -- playing lanterns to a solve: the panel shows the earned achievement
+  expect lanterns.game == 0,
+  expect lanterns.logs.lanterns == ["game-started", "lantern-lit", "lantern-lit", "level-solved"],
+  expect ids lanterns == ["first-start", "first-solve"],
+  expect shows lanterns "First Light",
+  expect shows lanterns "2 of 7 earned",
+  -- the games tab shows the chosen game's own view, the same as the game shows by itself
+  expect contains (#show (app.view chosen)) (#show (deps/lanterns/app.view deps/lanterns/app.init)),
+  expect deps/lanterns/solved lanterns.lanterns.cells,
+  -- prisms: its own app, solved by its own colour rule, logged apart from lanterns
+  expect prisms.logs.prisms == ["game-started", "lantern-lit", "level-solved"],
+  expect prisms.logs.lanterns == ([] : [Text]),
+  expect deps/prisms/solved prisms.prisms.cells,
+  expect shows prisms "First Light",
+  -- orchard: its own app, embedded with mapNode; harvest and season earn achievements
+  expect orchard.game == 2,
+  expect orchard.logs.orchard == ["game-started", "harvest", "season"],
+  expect orchard.logs.lanterns == ([] : [Text]),
+  expect orchard.orchard.state.season == 1,
+  expect ids orchard == ["first-start", "first-harvest", "first-season"],
+  expect shows orchard "First Fruit",
+  expect shows orchard "Turn of the Seasons",
+  expect shows orchard "3 of 7 earned",
+  -- its view is embedded (its clicks wrapped by mapNode, so compare content, not the whole text)
+  expect shows orchardChosen "end turn",
+  expect shows orchardChosen "season 0",
+  expect shows orchardChosen "Orchard",
+  -- a game's messages reach it only while it is the chosen one
+  expect (run [P " "] chosen).prisms.cells == chosen.prisms.cells,
+  expect (run [O OM] chosen).orchard == chosen.orchard,
+  -- switching games shows the chosen game's achievements only
+  expect ids (run [launcher/play/Msg.Choose 1] lanterns) == ["first-start"],
+  -- settings come from ui's widgets and ui's settings rules
+  expect settings.settings.volume == 80,
+  expect shows settings "launcher dark",
+  expect shows settings "slider",
+  -- keys reach the game only on the games tab with a game chosen
+  expect #show (app.subs app.init) == "[]",
+  expect #show (app.subs lanterns) == "[]",
+  expect (#show (app.subs (run [launcher/play/Msg.Choose 0] app.init)) == "[]") == false ]

@@ -1,0 +1,2 @@
+commit 8e5947fcc1c5683487fc9d4854a9af6219abaaa08a31d89bf97b59a208e05965de53c22aa67c558485315f3fa67f6bde60261e45092d81131d00f3edbe58412d orchard-30 1 d7ade04e936e940cc769d3057bb9ee70bab2af849f197f23ea76f014207e5f6ecf9702ebea4d8ac3d5e81ba11d1e27ab624335093172d7571e52e6bac15cb914
+O3: orchard view shows cards with ui/card (cost at current season, Play msg) and a ui/progress bar for the season (turn % 4 of 4); graft ui v17; test viewUsesUi

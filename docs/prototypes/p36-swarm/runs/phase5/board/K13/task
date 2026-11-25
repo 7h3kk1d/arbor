@@ -1,0 +1,2 @@
+orchard: the Market Day card
+In orchard (your clone of it): add the card Market Day as orchard/cards/marketDay: cost 0; when played: +1 coin for every 2 fruit (fruit is kept). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

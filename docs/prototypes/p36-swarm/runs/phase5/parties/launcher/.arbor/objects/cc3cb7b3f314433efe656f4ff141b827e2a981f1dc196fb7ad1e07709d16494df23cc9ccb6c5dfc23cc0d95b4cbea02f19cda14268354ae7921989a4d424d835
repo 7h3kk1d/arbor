@@ -1,0 +1,3 @@
+text
+-- one tick: count goes up; when it reaches every, fired is true and count restarts at 0
+\t: {count: Int, every: Int, fired: Bool}. let c = t.count + 1 in if c < t.every then {count = c, every = t.every, fired = false} else {count = 0, every = t.every, fired = true}

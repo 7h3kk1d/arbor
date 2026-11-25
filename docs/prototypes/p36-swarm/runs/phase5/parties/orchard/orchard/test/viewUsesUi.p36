@@ -1,0 +1,15 @@
+-- the view shows the season's progress with ui/progress and each card with ui/card
+let kids = \n: deps/host/Node Msg. case n of { El t attrs cs -> cs | _ -> ([] : [deps/host/Node Msg]) } in
+let at = \i: Int. \ns: [deps/host/Node Msg].
+  let rec go = \j: Int. \xs: [deps/host/Node Msg]. case xs of {
+      [] -> deps/host/Node.Txt "none"
+    | x :: rest -> if j == 0 then x else go (j - 1) rest } in go i ns in
+let three = {app.init with state = {start with turn = 3, season = 2}} in
+let top = kids (app.view three) in
+let cardsOf = kids (at 2 top) in
+[ expect #show (at 1 top) == #show (deps/ui/ui/progress @Msg "season" 3 4),
+  expect #show (at 1 (kids (app.view app.init))) == #show (deps/ui/ui/progress @Msg "season" 0 4),
+  expect #show (at 0 cardsOf) ==
+    #show (deps/ui/ui/card {title = "seed", cost = 0, text = "costs 0 coins", tip = "play seed", msg = Msg.Play 0}),
+  expect #show (at 4 cardsOf) ==
+    #show (deps/ui/ui/card {title = "ladder", cost = 2, text = "costs 2 coins", tip = "play ladder", msg = Msg.Play 4}) ]

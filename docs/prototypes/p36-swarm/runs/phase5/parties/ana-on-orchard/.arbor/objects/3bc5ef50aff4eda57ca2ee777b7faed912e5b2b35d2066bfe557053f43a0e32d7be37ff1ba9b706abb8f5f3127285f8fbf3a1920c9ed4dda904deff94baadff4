@@ -1,0 +1,2 @@
+commit 555133c71773855b003c1dbcfaf7f976934d4c87a0e133aa209bdb838a81a61598f66dca45df3d6e3f3340e5e9767965cbeb01bc16d57503c1416ce14607cd78 ana-on-orchard-8 1 2acbb764ba6b10d4a8684178c0b7f4f3368176c3677ae77a8e867bc7dc6a07c680975e1ce572d88d75b645077b5e3d38f9eb4f95f81b43c1efaf37a74b06a55e
+orchard: add Rainstorm card (cost 0, +3 water, +1 pests); resolve all/cardsWork conflicts by union of both sides

@@ -1,0 +1,1 @@
+merged cy-on-orchard K25 into orchard, released v30. oldAlmanac was already present with identical behaviour. All 8 conflicts came from the proposal using the old Int cost and a stale card list, so they resolved to the orchard side. p36 status: done, 30/30 tests pass

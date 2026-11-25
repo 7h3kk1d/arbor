@@ -1,0 +1,2 @@
+commit b99d228334e87580a01ce19dd817d3281f9aea29dc2e6864e039f9c44f945d26f3a4aebd7ceb0e941a265de5e1282b59ffea53fb25b783309405a8438f0cd33b ana-on-orchard-9 1 3bc5ef50aff4eda57ca2ee777b7faed912e5b2b35d2066bfe557053f43a0e32d7be37ff1ba9b706abb8f5f3127285f8fbf3a1920c9ed4dda904deff94baadff4
+balance pass: sapling 2, well 2, greenhouse 4, ciderPress 2; tests updated; resolved inherited cards/all and test/cardsWork conflicts (union of all sides, rainstorm last)

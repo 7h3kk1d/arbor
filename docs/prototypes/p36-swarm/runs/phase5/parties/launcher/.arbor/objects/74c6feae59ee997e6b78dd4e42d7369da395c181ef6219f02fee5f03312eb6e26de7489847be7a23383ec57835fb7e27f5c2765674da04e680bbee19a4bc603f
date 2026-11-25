@@ -1,0 +1,2 @@
+commit 4475db2f14576acd0c46e9ca416fdcb49daf22738413911352f81bfa82a4f9ce6b3a0fd866cb829893442b43d262867c506afba28825fb3294f06598b0735f65 orchard-5 1 f27195ea24b7791f39c745ee5591f4c5c49f15232b81ba3147a9ccbcce315a34e9d10edc22deeae02ee75d41ae2af5f37a4dbffde71491a0bb8d6ad0deda2adc
+K05: merge ana-on-orchard (Ladder, already in since v3; head now also brings ciderPress, marketDay, orchardDog, sprinkler, greenhouse). Resolved cards/all and test/cardsWork, which arrived conflicted, as the union of both sides: 22 cards

@@ -1,0 +1,2 @@
+-- +1 sun, -1 water (not below 0)
+({name = "seedSwap", cost = 0, play = \s: State. {s with sun = s.sun + 1, water = if 0 < s.water then s.water - 1 else 0}} : Card)

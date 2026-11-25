@@ -1,0 +1,17 @@
+let v = ui/modal {tip = "a dialog", title = "Sure?", body = deps/host/Node.Txt "Really quit?", close = 7} in
+[ expect #show v == #show (deps/host/Node.El "div"
+    [ deps/host/Attr.Class "modal-backdrop", deps/host/Attr.OnClick 7
+    , deps/host/Attr.Style "position" "fixed", deps/host/Attr.Style "top" "0", deps/host/Attr.Style "left" "0"
+    , deps/host/Attr.Style "width" "100%", deps/host/Attr.Style "height" "100%"
+    , deps/host/Attr.Style "z-index" "1000", deps/host/Attr.Style "background" "rgba(0,0,0,0.5)" ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Title "a dialog", deps/host/Attr.Class "modal"
+        , deps/host/Attr.Style "background" "#fff", deps/host/Attr.Style "padding" "12px"
+        , deps/host/Attr.Style "border-radius" "6px", deps/host/Attr.Style "margin" "10% auto"
+        , deps/host/Attr.Style "max-width" "480px" ]
+        [ deps/host/Node.El "strong" [deps/host/Attr.Class "modal-title"] [deps/host/Node.Txt "Sure?"]
+        , deps/host/Node.El "div" [deps/host/Attr.Class "modal-body"] [deps/host/Node.Txt "Really quit?"]
+        , deps/host/Node.El "button" [deps/host/Attr.Title "close", deps/host/Attr.OnClick 7] [deps/host/Node.Txt "Close"]
+        ] ])
+, expect (if #show v == #show (ui/modal {tip = "a dialog", title = "Sure?", body = deps/host/Node.Txt "Really quit?", close = 8}) then false else true)
+]

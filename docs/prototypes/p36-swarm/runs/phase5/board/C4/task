@@ -1,0 +1,2 @@
+core: geometry
+In core (your clone of it): core/geom with a Vec record {x: Int, y: Int}, add, sub, scale, and a Rect {x, y, w, h} with contains. Tests. Propose it.

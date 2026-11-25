@@ -1,0 +1,2 @@
+commit c8e92f463735822a0df254fb4ab6e5ed2902ef12bb251819c2ea1c1e2eaf91be5869f33e06a68666b6f76e9018d463188a6affe04ad7083c2334ec60717b624f orchard-23 1 2fcb70c91ffb1a836043ef660f4e239b5448f06ff7a9de174ea803da1cd68b0c91b5ab8c2b96887e7450541c4d0ef0d6b9e57fe9fc9db98c7792614bdb185845
+K22: merge Bird Netting proposal. orchard already had birdNetting, windChimes, harvestMoon with identical behaviour; the proposal used the old flat cost, so every conflict was resolved to the {base, perSeason} cost and the full cards/all list

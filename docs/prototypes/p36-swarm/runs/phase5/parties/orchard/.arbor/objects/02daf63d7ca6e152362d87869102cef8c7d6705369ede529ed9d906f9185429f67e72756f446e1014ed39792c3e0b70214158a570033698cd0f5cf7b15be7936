@@ -1,0 +1,2 @@
+commit c57968b77a6ddeebe22efd0c735aa0fefc605c11eb9cbb37eea1eb2b830ff7ca9abd140a9fa1793633e6787a742d54f08293a80d900ebd4140f574ddb5775987 ana-on-orchard-1 1 0df20e5a32e1b62e59459c67650ae2768d08bcbc71b75257aee7cc21b44aa7f61df89645befba507692e65de167627d45d9e77cd4e6993c0c1b3385d6bd3b80a
+Add Rain Barrel card (cost 1, +2 water), register in cards/all, test it

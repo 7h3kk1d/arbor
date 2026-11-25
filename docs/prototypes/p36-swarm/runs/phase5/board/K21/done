@@ -1,0 +1,1 @@
+merged as v26 (Sprinkler: cost 3, +1 water per tree, in cards/all, test/sprinklerWorks passes; orchard already held an equivalent Sprinkler with the record cost, so conflicts kept that side)

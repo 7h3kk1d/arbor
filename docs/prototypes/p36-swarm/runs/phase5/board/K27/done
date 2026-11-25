@@ -1,0 +1,1 @@
+merged as v32: the proposal head 0c5eec44 was already an ancestor of orchard (pollinatorGarden came in with the K06 merge). Card is cost {base 3, perSeason 0}, +2 blossoms, in cards/all; test/cardsWork plays it from a known state (paid and unaffordable). 31/31 tests pass

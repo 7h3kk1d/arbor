@@ -1,0 +1,11 @@
+text
+let sp = {start with season = 0, coins = 5} in
+let su = {start with season = 2, coins = 5} in
+[ expect cards/springFair.cost == 2,
+  expect cards/springFair.name == "springFair",
+  expect (cards/springFair.play sp).coins == 8,
+  expect (cards/springFair.play su).coins == 6,
+  expect playCard cards/springFair sp == {sp with coins = 6},
+  expect playCard cards/springFair su == {su with coins = 4},
+  expect playCard cards/springFair {sp with coins = 1} == {sp with coins = 1}
+]

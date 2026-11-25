@@ -1,0 +1,11 @@
+text
+let a = {start with season = 2, fruit = 4, coins = 5} in
+let w = {a with season = 1} in
+[ expect cards/harvestMoon.name == "harvestMoon",
+  expect cards/harvestMoon.cost == 3,
+  expect (cards/harvestMoon.play a).fruit == 8,
+  expect cards/harvestMoon.play w == w,
+  expect playCard cards/harvestMoon a == {a with fruit = 8, coins = 2},
+  expect playCard cards/harvestMoon w == {w with coins = 2},
+  expect playCard cards/harvestMoon {a with coins = 2} == {a with coins = 2}
+]

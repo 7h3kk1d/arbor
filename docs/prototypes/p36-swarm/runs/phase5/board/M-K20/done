@@ -1,0 +1,1 @@
+merged dee-on-orchard K20 as orchard v24. Trellis card and trellisWorks test were already here identically. Conflicts in cards/all and test/cardsWork resolved to the superset side. p36 status: done, 30 tests pass.

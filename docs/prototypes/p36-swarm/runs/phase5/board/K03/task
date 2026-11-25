@@ -1,0 +1,2 @@
+orchard: the Pruning Shears card
+In orchard (your clone of it): add the card Pruning Shears as orchard/cards/pruningShears: cost 1; when played: -1 pests (not below 0), +1 blossom. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

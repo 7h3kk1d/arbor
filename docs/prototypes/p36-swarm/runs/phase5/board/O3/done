@@ -1,0 +1,1 @@
+orchard v36: grafted ui v17; app.view renders each card with deps/ui/ui/card (title, cost at current season, Play i) and deps/ui/ui/progress "season" (turn % 4) 4. New test orchard/test/viewUsesUi (4 checks) plus all existing tests pass: p36 status exit 0.

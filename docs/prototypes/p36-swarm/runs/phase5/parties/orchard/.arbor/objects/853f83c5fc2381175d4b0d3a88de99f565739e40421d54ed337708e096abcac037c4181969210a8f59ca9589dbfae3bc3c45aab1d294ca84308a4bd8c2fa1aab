@@ -1,0 +1,8 @@
+text
+let g = {start with coins = 3, water = 2, sun = 4, blossoms = 1} in
+[ expect cards/gardenersNotebook.name == "gardenersNotebook",
+  expect cards/gardenersNotebook.cost == 1,
+  expect cards/gardenersNotebook.play start == {start with water = 1, sun = 1, blossoms = 1},
+  expect playCard cards/gardenersNotebook g == {g with coins = 2, water = 3, sun = 5, blossoms = 2},
+  expect playCard cards/gardenersNotebook start == start
+]

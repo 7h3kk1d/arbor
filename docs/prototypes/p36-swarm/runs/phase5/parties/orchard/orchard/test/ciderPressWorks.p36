@@ -1,0 +1,10 @@
+let s = {start with fruit = 5, coins = 4} in
+let few = {start with fruit = 2, coins = 3} in
+[ expect cards/ciderPress.name == "ciderPress",
+  expect cards/ciderPress.cost == {base = 2, perSeason = 0},
+  expect (cards/ciderPress.play s).fruit == 2,
+  expect (cards/ciderPress.play s).coins == 10,
+  expect playCard cards/ciderPress s == {s with fruit = 2, coins = 8},
+  expect playCard cards/ciderPress few == {few with fruit = 0, coins = 5},
+  expect playCard cards/ciderPress start == start
+]

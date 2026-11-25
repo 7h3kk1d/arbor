@@ -1,0 +1,231 @@
+{"event": "seeded", "source": "/Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase4", "t": 1795616330.763}
+{"event": "setup", "agents": ["core", "ui", "engine", "orchard", "launcher", "lanterns", "ana", "ben", "cy", "dee"], "tasks": 49, "t": 1795616330.794}
+{"event": "phase", "name": "phase 5", "t": 1795616330.794}
+{"event": "start", "agent": "core", "task": "C6", "n": 1, "t": 1795616330.797}
+{"event": "start", "agent": "ui", "task": "U11", "n": 2, "t": 1795616330.802}
+{"event": "start", "agent": "engine", "task": "E7", "n": 3, "t": 1795616330.805}
+{"event": "start", "agent": "orchard", "task": "O1", "n": 4, "t": 1795616330.81}
+{"event": "start", "agent": "dee", "task": "E8", "n": 5, "t": 1795616330.935}
+{"event": "merge-task", "task": "M-E8", "proposed": "E8", "package": "engine", "t": 1795616345.044}
+{"event": "end", "agent": "engine", "task": "E7", "n": 3, "seconds": 14.7, "state": "done", "cost": 0.06968830000000001, "turns": 12, "t": 1795616345.465}
+{"event": "start", "agent": "engine", "task": "M-E8", "n": 6, "t": 1795616347.096}
+{"event": "end", "agent": "dee", "task": "E8", "n": 5, "seconds": 17.2, "state": "proposed", "cost": 0.073658, "turns": 12, "t": 1795616348.092}
+{"event": "start", "agent": "dee", "task": "U10", "n": 7, "t": 1795616349.31}
+{"event": "end", "agent": "core", "task": "C6", "n": 1, "seconds": 19.4, "state": "done", "cost": 0.16276220000000002, "turns": 13, "t": 1795616350.173}
+{"event": "start", "agent": "core", "task": "T6", "n": 8, "t": 1795616351.176}
+{"event": "end", "agent": "engine", "task": "M-E8", "n": 6, "seconds": 12.7, "state": "done", "cost": 0.060615600000000006, "turns": 11, "t": 1795616359.798}
+{"event": "end", "agent": "ui", "task": "U11", "n": 2, "seconds": 30.7, "state": "done", "cost": 0.2528498, "turns": 15, "t": 1795616361.511}
+{"event": "start", "agent": "ui", "task": "U9", "n": 9, "t": 1795616363.387}
+{"event": "merge-task", "task": "M-U10", "proposed": "U10", "package": "ui", "t": 1795616367.459}
+{"event": "start", "agent": "engine", "task": "T7", "n": 10, "t": 1795616367.465}
+{"event": "end", "agent": "dee", "task": "U10", "n": 7, "seconds": 22.1, "state": "proposed", "cost": 0.10270009999999999, "turns": 15, "t": 1795616371.43}
+{"event": "start", "agent": "dee", "task": "U12", "n": 11, "t": 1795616371.711}
+{"event": "end", "agent": "core", "task": "T6", "n": 8, "seconds": 23.0, "state": "done", "cost": 0.14332540000000002, "turns": 11, "t": 1795616374.182}
+{"event": "start", "agent": "lanterns", "task": "T9", "n": 12, "t": 1795616375.652}
+{"event": "start", "agent": "ana", "task": "K01", "n": 13, "t": 1795616377.714}
+{"event": "end", "agent": "engine", "task": "T7", "n": 10, "seconds": 12.0, "state": "done", "cost": 0.058205400000000004, "turns": 9, "t": 1795616379.446}
+{"event": "start", "agent": "ben", "task": "K02", "n": 14, "t": 1795616379.735}
+{"event": "end", "agent": "orchard", "task": "O1", "n": 4, "seconds": 51.7, "state": "done", "cost": 0.30041760000000006, "turns": 24, "t": 1795616382.472}
+{"event": "start", "agent": "orchard", "task": "O2", "n": 15, "t": 1795616383.74}
+{"event": "merge-task", "task": "M-U12", "proposed": "U12", "package": "ui", "t": 1795616385.744}
+{"event": "end", "agent": "ui", "task": "U9", "n": 9, "seconds": 26.3, "state": "done", "cost": 0.2301064, "turns": 15, "t": 1795616389.652}
+{"event": "start", "agent": "ui", "task": "M-U10", "n": 16, "t": 1795616389.775}
+{"event": "end", "agent": "dee", "task": "U12", "n": 11, "seconds": 19.1, "state": "proposed", "cost": 0.0911279, "turns": 12, "t": 1795616390.774}
+{"event": "end", "agent": "lanterns", "task": "T9", "n": 12, "seconds": 15.9, "state": "done", "cost": 0.086752, "turns": 11, "t": 1795616391.59}
+{"event": "start", "agent": "cy", "task": "K03", "n": 17, "t": 1795616391.83}
+{"event": "start", "agent": "dee", "task": "K04", "n": 18, "t": 1795616391.833}
+{"event": "merge-task", "task": "M-K01", "proposed": "K01", "package": "orchard", "t": 1795616395.828}
+{"event": "merge-task", "task": "M-K02", "proposed": "K02", "package": "orchard", "t": 1795616399.854}
+{"event": "end", "agent": "ana", "task": "K01", "n": 13, "seconds": 23.2, "state": "proposed", "cost": 0.0994859, "turns": 22, "t": 1795616400.927}
+{"event": "start", "agent": "ana", "task": "K05", "n": 19, "t": 1795616401.914}
+{"event": "end", "agent": "ben", "task": "K02", "n": 14, "seconds": 25.8, "state": "proposed", "cost": 0.0991705, "turns": 21, "t": 1795616405.511}
+{"event": "start", "agent": "ben", "task": "K06", "n": 20, "t": 1795616405.949}
+{"event": "merge-task", "task": "M-K03", "proposed": "K03", "package": "orchard", "t": 1795616407.93}
+{"event": "merge-task", "task": "M-K04", "proposed": "K04", "package": "orchard", "t": 1795616407.931}
+{"event": "end", "agent": "cy", "task": "K03", "n": 17, "seconds": 21.6, "state": "proposed", "cost": 0.0957768, "turns": 19, "t": 1795616413.396}
+{"event": "end", "agent": "dee", "task": "K04", "n": 18, "seconds": 21.8, "state": "proposed", "cost": 0.0964034, "turns": 20, "t": 1795616413.68}
+{"event": "start", "agent": "cy", "task": "K07", "n": 21, "t": 1795616414.015}
+{"event": "start", "agent": "dee", "task": "K08", "n": 22, "t": 1795616414.018}
+{"event": "end", "agent": "ui", "task": "M-U10", "n": 16, "seconds": 25.9, "state": "done", "cost": 0.18247419999999998, "turns": 16, "t": 1795616415.649}
+{"event": "start", "agent": "ui", "task": "M-U12", "n": 23, "t": 1795616415.997}
+{"event": "merge-task", "task": "M-K05", "proposed": "K05", "package": "orchard", "t": 1795616422.031}
+{"event": "merge-task", "task": "M-K06", "proposed": "K06", "package": "orchard", "t": 1795616424.048}
+{"event": "end", "agent": "orchard", "task": "O2", "n": 15, "seconds": 41.4, "state": "done", "cost": 0.2579214, "turns": 22, "t": 1795616425.187}
+{"event": "start", "agent": "orchard", "task": "M-K01", "n": 24, "t": 1795616426.073}
+{"event": "end", "agent": "ana", "task": "K05", "n": 19, "seconds": 25.3, "state": "proposed", "cost": 0.09635590000000001, "turns": 20, "t": 1795616427.256}
+{"event": "merge-task", "task": "M-K08", "proposed": "K08", "package": "orchard", "t": 1795616428.079}
+{"event": "start", "agent": "launcher", "task": "L6", "n": 25, "t": 1795616428.092}
+{"event": "end", "agent": "ben", "task": "K06", "n": 20, "seconds": 22.9, "state": "proposed", "cost": 0.09274800000000001, "turns": 20, "t": 1795616428.84}
+{"event": "merge-task", "task": "M-K07", "proposed": "K07", "package": "orchard", "t": 1795616430.103}
+{"event": "start", "agent": "ana", "task": "K09", "n": 26, "t": 1795616430.161}
+{"event": "end", "agent": "dee", "task": "K08", "n": 22, "seconds": 18.9, "state": "proposed", "cost": 0.0911221, "turns": 19, "t": 1795616432.918}
+{"event": "end", "agent": "cy", "task": "K07", "n": 21, "seconds": 19.2, "state": "proposed", "cost": 0.09781329999999998, "turns": 20, "t": 1795616433.219}
+{"event": "start", "agent": "ben", "task": "K10", "n": 27, "t": 1795616434.212}
+{"event": "start", "agent": "cy", "task": "K11", "n": 28, "t": 1795616434.215}
+{"event": "end", "agent": "ui", "task": "M-U12", "n": 23, "seconds": 23.1, "state": "done", "cost": 0.1669008, "turns": 13, "t": 1795616439.08}
+{"event": "start", "agent": "dee", "task": "K12", "n": 29, "t": 1795616440.278}
+{"event": "merge-task", "task": "M-K09", "proposed": "K09", "package": "orchard", "t": 1795616446.219}
+{"event": "merge-task", "task": "M-K11", "proposed": "K11", "package": "orchard", "t": 1795616450.243}
+{"event": "end", "agent": "ana", "task": "K09", "n": 26, "seconds": 21.0, "state": "proposed", "cost": 0.09995130000000002, "turns": 20, "t": 1795616451.158}
+{"event": "start", "agent": "ana", "task": "K13", "n": 30, "t": 1795616452.34}
+{"event": "merge-task", "task": "M-K10", "proposed": "K10", "package": "orchard", "t": 1795616454.286}
+{"event": "end", "agent": "cy", "task": "K11", "n": 28, "seconds": 21.1, "state": "proposed", "cost": 0.10652729999999999, "turns": 18, "t": 1795616455.324}
+{"event": "meta-start", "phase": "phase 5", "t": 1795616456.311}
+{"event": "start", "agent": "cy", "task": "K14", "n": 31, "t": 1795616456.38}
+{"event": "merge-task", "task": "M-K12", "proposed": "K12", "package": "orchard", "t": 1795616458.322}
+{"event": "end", "agent": "ben", "task": "K10", "n": 27, "seconds": 24.2, "state": "proposed", "cost": 0.13140960000000002, "turns": 21, "t": 1795616458.409}
+{"event": "end", "agent": "orchard", "task": "M-K01", "n": 24, "seconds": 33.5, "state": "done", "cost": 0.22407600000000003, "turns": 26, "t": 1795616459.532}
+{"event": "start", "agent": "orchard", "task": "M-K02", "n": 32, "t": 1795616460.351}
+{"event": "start", "agent": "ben", "task": "K15", "n": 33, "t": 1795616460.436}
+{"event": "end", "agent": "dee", "task": "K12", "n": 29, "seconds": 24.6, "state": "proposed", "cost": 0.1251315, "turns": 19, "t": 1795616464.905}
+{"event": "start", "agent": "dee", "task": "K16", "n": 34, "t": 1795616466.521}
+{"event": "merge-task", "task": "M-K13", "proposed": "K13", "package": "orchard", "t": 1795616468.414}
+{"event": "end", "agent": "ana", "task": "K13", "n": 30, "seconds": 20.4, "state": "proposed", "cost": 0.10323589999999999, "turns": 20, "t": 1795616472.699}
+{"event": "merge-task", "task": "M-K14", "proposed": "K14", "package": "orchard", "t": 1795616474.447}
+{"event": "start", "agent": "ana", "task": "K17", "n": 35, "t": 1795616474.589}
+{"event": "merge-task", "task": "M-K15", "proposed": "K15", "package": "orchard", "t": 1795616476.488}
+{"event": "end", "agent": "cy", "task": "K14", "n": 31, "seconds": 21.3, "state": "proposed", "cost": 0.0957322, "turns": 18, "t": 1795616477.685}
+{"event": "start", "agent": "cy", "task": "K18", "n": 36, "t": 1795616478.652}
+{"event": "end", "agent": "ben", "task": "K15", "n": 33, "seconds": 20.7, "state": "proposed", "cost": 0.1047531, "turns": 21, "t": 1795616481.116}
+{"event": "start", "agent": "ben", "task": "K19", "n": 37, "t": 1795616482.635}
+{"event": "end", "agent": "orchard", "task": "M-K02", "n": 32, "seconds": 26.0, "state": "done", "cost": 0.1906488, "turns": 20, "t": 1795616486.336}
+{"event": "merge-task", "task": "M-K16", "proposed": "K16", "package": "orchard", "t": 1795616486.573}
+{"event": "start", "agent": "orchard", "task": "M-K03", "n": 38, "t": 1795616486.59}
+{"event": "end", "agent": "dee", "task": "K16", "n": 34, "seconds": 26.9, "state": "proposed", "cost": 0.14248210000000003, "turns": 20, "t": 1795616493.428}
+{"event": "start", "agent": "dee", "task": "K20", "n": 39, "t": 1795616494.854}
+{"event": "merge-task", "task": "M-K17", "proposed": "K17", "package": "orchard", "t": 1795616500.678}
+{"event": "merge-task", "task": "M-K18", "proposed": "K18", "package": "orchard", "t": 1795616504.711}
+{"event": "merge-task", "task": "M-K19", "proposed": "K19", "package": "orchard", "t": 1795616504.712}
+{"event": "end", "agent": "ana", "task": "K17", "n": 35, "seconds": 31.4, "state": "proposed", "cost": 0.16692360000000003, "turns": 26, "t": 1795616505.946}
+{"event": "start", "agent": "ana", "task": "K21", "n": 40, "t": 1795616506.94}
+{"event": "end", "agent": "cy", "task": "K18", "n": 36, "seconds": 31.4, "state": "proposed", "cost": 0.1460677, "turns": 22, "t": 1795616510.081}
+{"event": "end", "agent": "ben", "task": "K19", "n": 37, "seconds": 27.8, "state": "proposed", "cost": 0.1290578, "turns": 22, "t": 1795616510.482}
+{"event": "start", "agent": "cy", "task": "K23", "n": 42, "t": 1795616510.963}
+{"event": "start", "agent": "ben", "task": "K22", "n": 41, "t": 1795616510.984}
+{"event": "meta-end", "phase": "phase 5", "checkpoint": true, "t": 1795616514.312}
+{"event": "end", "agent": "launcher", "task": "L6", "n": 25, "seconds": 97.0, "state": "done", "cost": 0.8019428, "turns": 56, "t": 1795616525.05}
+{"event": "merge-task", "task": "M-K20", "proposed": "K20", "package": "orchard", "t": 1795616526.903}
+{"event": "merge-task", "task": "M-K21", "proposed": "K21", "package": "orchard", "t": 1795616526.904}
+{"event": "merge-task", "task": "M-K23", "proposed": "K23", "package": "orchard", "t": 1795616526.904}
+{"event": "end", "agent": "orchard", "task": "M-K03", "n": 38, "seconds": 43.4, "state": "done", "cost": 0.3432261999999999, "turns": 25, "t": 1795616530.012}
+{"event": "start", "agent": "orchard", "task": "M-K04", "n": 43, "t": 1795616531.0}
+{"event": "end", "agent": "cy", "task": "K23", "n": 42, "seconds": 21.0, "state": "proposed", "cost": 0.11535229999999999, "turns": 22, "t": 1795616531.942}
+{"event": "end", "agent": "dee", "task": "K20", "n": 39, "seconds": 37.5, "state": "proposed", "cost": 0.17146560000000002, "turns": 26, "t": 1795616532.394}
+{"event": "end", "agent": "ana", "task": "K21", "n": 40, "seconds": 25.7, "state": "proposed", "cost": 0.1521942, "turns": 23, "t": 1795616532.678}
+{"event": "merge-task", "task": "M-K22", "proposed": "K22", "package": "orchard", "t": 1795616533.02}
+{"event": "start", "agent": "cy", "task": "K25", "n": 45, "t": 1795616533.238}
+{"event": "start", "agent": "ana", "task": "K24", "n": 44, "t": 1795616533.281}
+{"event": "start", "agent": "dee", "task": "K26", "n": 46, "t": 1795616533.314}
+{"event": "end", "agent": "ben", "task": "K22", "n": 41, "seconds": 27.2, "state": "proposed", "cost": 0.1446472, "turns": 20, "t": 1795616538.151}
+{"event": "start", "agent": "ben", "task": "K27", "n": 47, "t": 1795616539.472}
+{"event": "merge-task", "task": "M-K25", "proposed": "K25", "package": "orchard", "t": 1795616555.383}
+{"event": "merge-task", "task": "M-K24", "proposed": "K24", "package": "orchard", "t": 1795616557.411}
+{"event": "merge-task", "task": "M-K26", "proposed": "K26", "package": "orchard", "t": 1795616557.411}
+{"event": "end", "agent": "cy", "task": "K25", "n": 45, "seconds": 28.5, "state": "proposed", "cost": 0.1360128, "turns": 19, "t": 1795616561.788}
+{"event": "end", "agent": "ana", "task": "K24", "n": 44, "seconds": 30.0, "state": "proposed", "cost": 0.1552955, "turns": 21, "t": 1795616563.319}
+{"event": "merge-task", "task": "M-K27", "proposed": "K27", "package": "orchard", "t": 1795616563.51}
+{"event": "start", "agent": "cy", "task": "K29", "n": 49, "t": 1795616563.929}
+{"event": "start", "agent": "ana", "task": "K28", "n": 48, "t": 1795616563.987}
+{"event": "end", "agent": "dee", "task": "K26", "n": 46, "seconds": 30.8, "state": "proposed", "cost": 0.13974229999999999, "turns": 20, "t": 1795616564.16}
+{"event": "start", "agent": "dee", "task": "K30", "n": 50, "t": 1795616565.903}
+{"event": "end", "agent": "ben", "task": "K27", "n": 47, "seconds": 29.0, "state": "proposed", "cost": 0.1567335, "turns": 19, "t": 1795616568.506}
+{"event": "end", "agent": "orchard", "task": "M-K04", "n": 43, "seconds": 37.5, "state": "done", "cost": 0.3177382, "turns": 19, "t": 1795616568.508}
+{"event": "start", "agent": "orchard", "task": "M-K05", "n": 51, "t": 1795616569.629}
+{"event": "merge-task", "task": "M-K28", "proposed": "K28", "package": "orchard", "t": 1795616585.949}
+{"event": "merge-task", "task": "M-K29", "proposed": "K29", "package": "orchard", "t": 1795616585.95}
+{"event": "merge-task", "task": "M-K30", "proposed": "K30", "package": "orchard", "t": 1795616587.984}
+{"event": "end", "agent": "cy", "task": "K29", "n": 49, "seconds": 26.9, "state": "proposed", "cost": 0.1443767, "turns": 20, "t": 1795616590.823}
+{"event": "end", "agent": "dee", "task": "K30", "n": 50, "seconds": 27.6, "state": "proposed", "cost": 0.14445159999999999, "turns": 21, "t": 1795616593.478}
+{"event": "end", "agent": "ana", "task": "K28", "n": 48, "seconds": 30.0, "state": "proposed", "cost": 0.1460131, "turns": 20, "t": 1795616593.994}
+{"event": "meta-start", "phase": "phase 5", "t": 1795616594.179}
+{"event": "start", "agent": "dee", "task": "U7", "n": 52, "t": 1795616594.34}
+{"event": "merge-task", "task": "M-U7", "proposed": "U7", "package": "ui", "t": 1795616608.472}
+{"event": "start", "agent": "ui", "task": "M-U7", "n": 53, "t": 1795616608.484}
+{"event": "end", "agent": "dee", "task": "U7", "n": 52, "seconds": 18.3, "state": "proposed", "cost": 0.0911292, "turns": 15, "t": 1795616612.599}
+{"event": "end", "agent": "orchard", "task": "M-K05", "n": 51, "seconds": 43.0, "state": "done", "cost": 0.36036419999999997, "turns": 20, "t": 1795616612.654}
+{"event": "start", "agent": "dee", "task": "U8", "n": 54, "t": 1795616612.768}
+{"event": "start", "agent": "orchard", "task": "M-K06", "n": 55, "t": 1795616614.633}
+{"event": "end", "agent": "ui", "task": "M-U7", "n": 53, "seconds": 17.9, "state": "done", "cost": 0.1439708, "turns": 12, "t": 1795616626.369}
+{"event": "merge-task", "task": "M-U8", "proposed": "U8", "package": "ui", "t": 1795616635.09}
+{"event": "start", "agent": "ui", "task": "M-U8", "n": 56, "t": 1795616635.106}
+{"event": "end", "agent": "dee", "task": "U8", "n": 54, "seconds": 28.3, "state": "proposed", "cost": 0.1024009, "turns": 14, "t": 1795616641.04}
+{"event": "meta-end", "phase": "phase 5", "checkpoint": true, "t": 1795616645.405}
+{"event": "end", "agent": "ui", "task": "M-U8", "n": 56, "seconds": 18.7, "state": "done", "cost": 0.1547424, "turns": 12, "t": 1795616653.785}
+{"event": "start", "agent": "ui", "task": "T8", "n": 57, "t": 1795616655.603}
+{"event": "end", "agent": "orchard", "task": "M-K06", "n": 55, "seconds": 41.2, "state": "done", "cost": 0.32891000000000004, "turns": 19, "t": 1795616655.864}
+{"event": "start", "agent": "orchard", "task": "M-K07", "n": 58, "t": 1795616657.665}
+{"event": "end", "agent": "ui", "task": "T8", "n": 57, "seconds": 14.7, "state": "done", "cost": 0.16329420000000003, "turns": 10, "t": 1795616670.329}
+{"event": "end", "agent": "orchard", "task": "M-K07", "n": 58, "seconds": 45.0, "state": "done", "cost": 0.3284186, "turns": 20, "t": 1795616702.651}
+{"event": "start", "agent": "orchard", "task": "M-K08", "n": 59, "t": 1795616702.863}
+{"event": "manual", "t": 1795616704.237, "why": "p36 rebuilt mid-run after the second checkpoint: merge now takes the proposed head (not the clone current head), counts unresolved conflicts carried in, and propose refuses a head with unresolved conflicts. Three merges (M-K03..M-K05) had carried unresolved conflict terms into orchard."}
+{"event": "end", "agent": "orchard", "task": "M-K08", "n": 59, "seconds": 45.5, "state": "done", "cost": 0.3277516, "turns": 19, "t": 1795616748.396}
+{"event": "start", "agent": "orchard", "task": "M-K09", "n": 60, "t": 1795616750.234}
+{"event": "end", "agent": "orchard", "task": "M-K09", "n": 60, "seconds": 42.2, "state": "done", "cost": 0.29594000000000004, "turns": 17, "t": 1795616792.388}
+{"event": "start", "agent": "orchard", "task": "M-K10", "n": 61, "t": 1795616793.493}
+{"event": "disruption", "id": "balance-design", "task": "B1", "t": 1795616820.189}
+{"event": "disruption", "id": "balance-qa", "task": "B2", "t": 1795616820.189}
+{"event": "start", "agent": "ben", "task": "B2", "n": 63, "t": 1795616821.277}
+{"event": "start", "agent": "ana", "task": "B1", "n": 62, "t": 1795616821.335}
+{"event": "end", "agent": "orchard", "task": "M-K10", "n": 61, "seconds": 38.2, "state": "done", "cost": 0.2649964, "turns": 18, "t": 1795616831.684}
+{"event": "start", "agent": "orchard", "task": "M-K11", "n": 64, "t": 1795616832.491}
+{"event": "merge-task", "task": "M-B2", "proposed": "B2", "package": "orchard", "t": 1795616848.838}
+{"event": "end", "agent": "ben", "task": "B2", "n": 63, "seconds": 33.6, "state": "proposed", "cost": 0.1498516, "turns": 21, "t": 1795616854.876}
+{"event": "merge-task", "task": "M-B1", "proposed": "B1", "package": "orchard", "t": 1795616865.238}
+{"event": "end", "agent": "ana", "task": "B1", "n": 62, "seconds": 52.1, "state": "proposed", "cost": 0.23579099999999995, "turns": 28, "t": 1795616873.44}
+{"event": "end", "agent": "orchard", "task": "M-K11", "n": 64, "seconds": 50.7, "state": "done", "cost": 0.32838519999999993, "turns": 20, "t": 1795616883.15}
+{"event": "start", "agent": "orchard", "task": "M-B1", "n": 65, "t": 1795616883.676}
+{"event": "end", "agent": "orchard", "task": "M-B1", "n": 65, "seconds": 36.3, "state": "done", "cost": 0.23570040000000003, "turns": 15, "t": 1795616919.935}
+{"event": "start", "agent": "orchard", "task": "M-B2", "n": 66, "t": 1795616920.646}
+{"event": "end", "agent": "orchard", "task": "M-B2", "n": 66, "seconds": 72.3, "state": "done", "cost": 0.4567876, "turns": 30, "t": 1795616992.958}
+{"event": "start", "agent": "orchard", "task": "M-K12", "n": 67, "t": 1795616994.502}
+{"event": "end", "agent": "orchard", "task": "M-K12", "n": 67, "seconds": 47.5, "state": "done", "cost": 0.3069784, "turns": 17, "t": 1795617041.981}
+{"event": "start", "agent": "orchard", "task": "M-K13", "n": 68, "t": 1795617043.759}
+{"event": "end", "agent": "orchard", "task": "M-K13", "n": 68, "seconds": 57.1, "state": "done", "cost": 0.313052, "turns": 18, "t": 1795617100.847}
+{"event": "start", "agent": "orchard", "task": "M-K14", "n": 69, "t": 1795617101.232}
+{"event": "end", "agent": "orchard", "task": "M-K14", "n": 69, "seconds": 57.1, "state": "done", "cost": 0.330411, "turns": 21, "t": 1795617158.359}
+{"event": "start", "agent": "orchard", "task": "M-K15", "n": 70, "t": 1795617158.622}
+{"event": "end", "agent": "orchard", "task": "M-K15", "n": 70, "seconds": 55.2, "state": "done", "cost": 0.31284280000000003, "turns": 18, "t": 1795617213.774}
+{"event": "start", "agent": "orchard", "task": "M-K16", "n": 71, "t": 1795617214.061}
+{"event": "end", "agent": "orchard", "task": "M-K16", "n": 71, "seconds": 54.3, "state": "done", "cost": 0.30973400000000006, "turns": 18, "t": 1795617268.319}
+{"event": "start", "agent": "orchard", "task": "M-K17", "n": 72, "t": 1795617269.378}
+{"event": "end", "agent": "orchard", "task": "M-K17", "n": 72, "seconds": 70.6, "state": "done", "cost": 0.38520719999999997, "turns": 24, "t": 1795617340.014}
+{"event": "start", "agent": "orchard", "task": "M-K18", "n": 73, "t": 1795617341.144}
+{"event": "end", "agent": "orchard", "task": "M-K18", "n": 73, "seconds": 62.4, "state": "done", "cost": 0.3484966, "turns": 19, "t": 1795617403.495}
+{"event": "start", "agent": "orchard", "task": "M-K19", "n": 74, "t": 1795617404.798}
+{"event": "end", "agent": "orchard", "task": "M-K19", "n": 74, "seconds": 63.8, "state": "done", "cost": 0.31081120000000007, "turns": 18, "t": 1795617468.589}
+{"event": "start", "agent": "orchard", "task": "M-K20", "n": 75, "t": 1795617470.593}
+{"event": "disruption", "id": "cost-type", "task": "D9", "t": 1795617519.954}
+{"event": "end", "agent": "orchard", "task": "M-K20", "n": 75, "seconds": 63.7, "state": "done", "cost": 0.31795619999999997, "turns": 18, "t": 1795617534.264}
+{"event": "start", "agent": "orchard", "task": "D9", "n": 76, "t": 1795617534.342}
+{"event": "meta-start", "phase": "phase 5", "t": 1795617534.369}
+{"event": "meta-end", "phase": "phase 5", "checkpoint": true, "t": 1795617602.766}
+{"event": "end", "agent": "orchard", "task": "D9", "n": 76, "seconds": 190.0, "state": "done", "cost": 1.2267386000000005, "turns": 141, "t": 1795617724.353}
+{"event": "start", "agent": "orchard", "task": "M-K21", "n": 77, "t": 1795617725.867}
+{"event": "end", "agent": "orchard", "task": "M-K21", "n": 77, "seconds": 90.0, "state": "done", "cost": 0.482707, "turns": 32, "t": 1795617815.836}
+{"event": "start", "agent": "orchard", "task": "M-K22", "n": 78, "t": 1795617816.383}
+{"event": "end", "agent": "orchard", "task": "M-K22", "n": 78, "seconds": 80.7, "state": "done", "cost": 0.44845140000000006, "turns": 29, "t": 1795617897.119}
+{"event": "start", "agent": "orchard", "task": "M-K23", "n": 79, "t": 1795617898.609}
+{"event": "end", "agent": "orchard", "task": "M-K23", "n": 79, "seconds": 69.9, "state": "done", "cost": 0.35125960000000006, "turns": 19, "t": 1795617968.515}
+{"event": "start", "agent": "orchard", "task": "M-K24", "n": 80, "t": 1795617968.523}
+{"event": "end", "agent": "orchard", "task": "M-K24", "n": 80, "seconds": 110.6, "state": "done", "cost": 0.5629139999999999, "turns": 39, "t": 1795618079.17}
+{"event": "start", "agent": "orchard", "task": "M-K25", "n": 81, "t": 1795618079.552}
+{"event": "end", "agent": "orchard", "task": "M-K25", "n": 81, "seconds": 102.1, "state": "done", "cost": 0.4882147999999999, "turns": 30, "t": 1795618181.684}
+{"event": "start", "agent": "orchard", "task": "M-K26", "n": 82, "t": 1795618182.361}
+{"event": "end", "agent": "orchard", "task": "M-K26", "n": 82, "seconds": 83.1, "state": "done", "cost": 0.396494, "turns": 24, "t": 1795618265.506}
+{"event": "start", "agent": "orchard", "task": "M-K27", "n": 83, "t": 1795618266.578}
+{"event": "end", "agent": "orchard", "task": "M-K27", "n": 83, "seconds": 65.8, "state": "done", "cost": 0.29195679999999996, "turns": 15, "t": 1795618332.37}
+{"event": "start", "agent": "orchard", "task": "M-K28", "n": 84, "t": 1795618334.306}
+{"event": "end", "agent": "orchard", "task": "M-K28", "n": 84, "seconds": 84.2, "state": "done", "cost": 0.38021220000000006, "turns": 21, "t": 1795618418.478}
+{"event": "start", "agent": "orchard", "task": "M-K29", "n": 85, "t": 1795618420.474}
+{"event": "end", "agent": "orchard", "task": "M-K29", "n": 85, "seconds": 63.9, "state": "done", "cost": 0.2612798, "turns": 14, "t": 1795618484.423}
+{"event": "start", "agent": "orchard", "task": "M-K30", "n": 86, "t": 1795618486.06}
+{"event": "end", "agent": "orchard", "task": "M-K30", "n": 86, "seconds": 94.5, "state": "done", "cost": 0.4034162, "turns": 26, "t": 1795618580.574}
+{"event": "start", "agent": "orchard", "task": "O3", "n": 87, "t": 1795618582.538}
+{"event": "end", "agent": "orchard", "task": "O3", "n": 87, "seconds": 118.2, "state": "done", "cost": 0.5232976, "turns": 28, "t": 1795618700.773}
+{"event": "start", "agent": "orchard", "task": "T10", "n": 88, "t": 1795618701.485}
+{"event": "start", "agent": "launcher", "task": "T11", "n": 89, "t": 1795618769.092}
+{"event": "end", "agent": "orchard", "task": "T10", "n": 88, "seconds": 94.0, "state": "done", "cost": 0.32037720000000003, "turns": 13, "t": 1795618795.52}
+{"event": "end", "agent": "launcher", "task": "T11", "n": 89, "seconds": 72.8, "state": "done", "cost": 0.255352, "turns": 13, "t": 1795618841.868}
+{"event": "meta-start", "phase": "phase 5", "t": 1795618842.805}
+{"event": "meta-end", "phase": "phase 5", "checkpoint": false, "t": 1795618921.186}
+{"event": "finished", "t": 1795618933.864}

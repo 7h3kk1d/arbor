@@ -201,11 +201,46 @@ let roles = () =>
   | None => []
   };
 
-let fetch = (c: co, src) => {
+let fetch = (~at=?, c: co, src) => {
   let (o, head) = other(src);
+  let head = Option.value(at, ~default=head);
   let f = Remote.fetch(~into=c.p, ~from=[o], ~limits=Remote.full, head);
   (head, f);
 };
+
+/* p36, phase 5: the head a checkout proposed, if it has an open proposal on
+   the board (the earliest, by task). A merge takes that, not the checkout's
+   current head: a contributor keeps working after proposing, and its clone
+   may be mid-rebase with conflicts by the time the maintainer merges. */
+let proposed_head = (src: string): option((string, Hash.t)) =>
+  switch (Sys.getenv_opt("ARBOR_BOARD")) {
+  | Some(b) when b != "" && Sys.file_exists(b) =>
+    let base = p => Filename.basename(String.length(p) > 1 && p.[String.length(p) - 1] == '/' ? String.sub(p, 0, String.length(p) - 1) : p);
+    List.find_map(
+      (t: Board.task) =>
+        switch (t.proposal, t.done_) {
+        | (Some(pr), None) =>
+          switch (Disk.words(pr)) {
+          | [co, h, ..._] when base(co) == base(src) => Some((t.id, h))
+          | _ => None
+          }
+        | _ => None
+        },
+      Board.all(b),
+    )
+  | _ => None
+  };
+
+/* the terms of a commit that hold a Conflict object */
+let conflicted = (st, h): list(string) =>
+  List.filter_map(
+    ((p, t)) =>
+      switch (Store.get(st, t)) {
+      | Some(Store.Conflict(_)) => Some(String.concat("/", p))
+      | _ => None
+      },
+    Translate.flatten(st, h),
+  );
 
 /* ---- printing --------------------------------------------------------------------------- */
 
@@ -838,14 +873,23 @@ let () = {
         print_endline(Printf.sprintf("fetched %d object(s); %s's head is %s", List.length(f.copied), src, Hash.short(head)));
         0;
       | ("merge", [src, ...words]) =>
-        let (head, _) = fetch(c, src);
+        let proposal = proposed_head(src);
+        let (head, _) = fetch(~at=?Option.map(snd, proposal), c, src);
+        Option.iter(((id, h)) => print_endline("merging " ++ src ++ "'s proposal " ++ id ++ " (#" ++ Hash.short(h) ++ "), not its current head"), proposal);
+        let before_conflicts = conflicted(c.p.st, c.wt.head);
         let msg = words == [] ? None : Some(text_of(c.root, words));
         let sd = sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
         let had = c.wt.head;
         let (wt, m) = Change.merge_into(~msg?, c.p, c.wt, head);
         c.wt = Change.autowire(c.p, wt);
-        List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
-        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts)), ...sd];
+        /* conflicts the other side had not resolved come in as terms, not as
+           new conflicts: count them too (phase 5: three merges said "0
+           conflicts" and brought in unresolved ones) */
+        let carried = List.filter(p => !List.mem(p, before_conflicts) && !List.mem(p, m.conflicts), conflicted(c.p.st, c.wt.head));
+        let m = {...m, conflicts: m.conflicts @ carried};
+        List.iter(x => print_endline("conflict: " ++ x ++ (List.mem(x, carried) ? " (unresolved in " ++ src ++ ", carried in)" : "") ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
+        extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts)), ...sd]
+                 @ Option.fold(~none=[], ~some=((id, _)) => [("proposal", js(id))], proposal);
         print_endline(Printf.sprintf("merged %s: %d conflict(s); head %s", src, List.length(m.conflicts), Hash.short(c.wt.head)));
         if (Hash.equal(had, head) || Dag.is_ancestor(c.p.st, head, had) == Dag.Yes) {
           print_endline("(nothing to merge: this checkout already has " ++ src ++ "'s head)");
@@ -918,6 +962,11 @@ let () = {
         print_endline("commented on " ++ id);
         0;
       | ("board", ["propose", id]) =>
+        /* p36, phase 5: a proposal with unresolved conflicts spreads them */
+        switch (conflicted(c.p.st, c.wt.head)) {
+        | [] => ()
+        | ps => fail("resolve these first (write NAME.p36 beside each NAME.conflict): " ++ String.concat(", ", ps))
+        };
         Board.propose(board(), id, ~checkout=c.root, ~head=c.wt.head);
         extra := [("proposed", js(id))];
         print_endline("proposed " ++ id ++ ": " ++ Hash.short(c.wt.head) ++ " in " ++ c.root ++ " (its maintainer merges it)");

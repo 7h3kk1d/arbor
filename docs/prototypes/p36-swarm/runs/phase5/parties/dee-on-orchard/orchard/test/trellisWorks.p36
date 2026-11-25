@@ -1,0 +1,11 @@
+let many = {start with trees = 2, blossoms = 1, coins = 3} in
+let few = {start with trees = 1, blossoms = 1, coins = 3} in
+[ expect cards/trellis.name == "trellis",
+  expect cards/trellis.cost == 2,
+  expect (cards/trellis.play many).blossoms == 3,
+  expect (cards/trellis.play few).blossoms == 2,
+  expect (cards/trellis.play {start with trees = 0}).blossoms == 1,
+  expect playCard cards/trellis many == {many with coins = 1, blossoms = 3},
+  expect playCard cards/trellis few == {few with coins = 1, blossoms = 2},
+  expect playCard cards/trellis {many with coins = 1} == {many with coins = 1}
+]

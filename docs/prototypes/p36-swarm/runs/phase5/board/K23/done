@@ -1,0 +1,1 @@
+merged as v28. Seed Swap was already in orchard (same play, new cost record form), so the 4 conflicts resolved to orchard side: cards/seedSwap, its test, cards/all and test/cardsWork use cost = {base, perSeason}. 30/30 tests pass.

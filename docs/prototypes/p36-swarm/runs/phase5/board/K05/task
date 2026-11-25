@@ -1,0 +1,2 @@
+orchard: the Ladder card
+In orchard (your clone of it): add the card Ladder as orchard/cards/ladder: cost 2; when played: sell all fruit: +1 coin per fruit, fruit becomes 0. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

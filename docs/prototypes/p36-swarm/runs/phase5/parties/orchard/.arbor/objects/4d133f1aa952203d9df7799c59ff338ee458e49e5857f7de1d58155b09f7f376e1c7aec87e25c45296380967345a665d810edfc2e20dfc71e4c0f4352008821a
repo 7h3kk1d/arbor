@@ -1,0 +1,2 @@
+text
+({name = "mulch", cost = 2, play = \s: State. {s with water = s.water + 1, pests = if 0 < s.pests then s.pests - 1 else 0}} : Card)

@@ -1,0 +1,4 @@
+text
+-- +1 coin for every 2 fruit (the fruit is kept)
+({name = "marketDay", cost = {base = 0, perSeason = 0}, play = \s: State.
+  {s with coins = s.coins + s.fruit / 2}} : Card)

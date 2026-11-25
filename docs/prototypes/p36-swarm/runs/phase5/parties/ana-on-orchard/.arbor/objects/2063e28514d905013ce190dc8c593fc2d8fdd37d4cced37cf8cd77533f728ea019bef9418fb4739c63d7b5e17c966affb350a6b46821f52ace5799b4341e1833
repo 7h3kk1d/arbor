@@ -1,0 +1,2 @@
+commit ddcfc87068a1155bc6f4241466bb829045a08d4fa6f6777305b26fec90451daa5d7bfe7610a146a6e8dd8412736722f4c39376fde6240703aeaac5d16abc1cde orchard-2 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+O2: orchard/app (init, update, view, subs) embeddable via host v2: card buttons from cards/all, end-turn button, harvest/season events in the model; scripted-run test

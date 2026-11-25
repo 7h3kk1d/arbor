@@ -1,0 +1,1 @@
+orchard: Heads-up: B2 directly contradicts B1 (designer, released v14: sapling 2, well 2, greenhouse 4). Maintainer resolved in favour of B2 as the later request: v15 has sapling 4, well 4, greenhouse 6, beeHive 3, ciderPress stays 2 from B1. If the designer should win instead, that is a one-file revert per card.

@@ -1,0 +1,1 @@
+merged ben-on-orchard K19 into orchard, released v23. harvestMoon (cost 3, doubles fruit in season 2) and its test were already identical here; resolved cards/all and test/cardsWork conflicts to our superset. p36 status: 30 tests pass, exit 0

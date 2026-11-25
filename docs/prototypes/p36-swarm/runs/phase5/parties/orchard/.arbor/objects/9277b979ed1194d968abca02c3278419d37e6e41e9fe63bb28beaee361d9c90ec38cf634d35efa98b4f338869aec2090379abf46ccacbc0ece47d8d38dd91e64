@@ -1,0 +1,11 @@
+text
+let s = {start with pests = 5, coins = 3} in
+let low = {start with pests = 1, coins = 3} in
+let poor = {start with pests = 5, coins = 0} in
+[ expect cards/ladybugs.cost == {base = 1, perSeason = 0},
+  expect cards/ladybugs.name == "ladybugs",
+  expect (playCard cards/ladybugs s).pests == 3,
+  expect (playCard cards/ladybugs s).coins == 2,
+  expect (playCard cards/ladybugs low).pests == 0,
+  expect (playCard cards/ladybugs poor).pests == 5
+]

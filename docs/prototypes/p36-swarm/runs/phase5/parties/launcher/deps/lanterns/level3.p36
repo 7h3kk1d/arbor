@@ -1,0 +1,2 @@
+-- level 3: the light must go south, then bend west, then south again
+{w = 4, h = 4, cells = [[3, 0, 1, 0], [0, 0, 4, 0], [0, 2, 1, 0], [0, 4, 0, 0]]}

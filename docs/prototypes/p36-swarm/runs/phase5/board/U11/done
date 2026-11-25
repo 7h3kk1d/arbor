@@ -1,0 +1,1 @@
+ui/grid tip cols children: a flex column of flex rows, cols per row (last row short, cols<1 as 1). test/gridWorks 4/4 pass, all 14 tests pass. Released ui v11.

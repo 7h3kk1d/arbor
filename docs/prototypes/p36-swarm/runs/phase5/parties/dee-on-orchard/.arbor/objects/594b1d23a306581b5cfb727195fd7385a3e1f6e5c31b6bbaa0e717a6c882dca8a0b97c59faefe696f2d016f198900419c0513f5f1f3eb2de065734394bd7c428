@@ -1,0 +1,2 @@
+commit da1853e1cc78c351174d61a57bcda81499600d85c0c83548c438379e7e5172202f4c6dca3b792711edbbc05bb4c6c6b37c0ad403be8f84205c638441cfff86ed dee-on-orchard-5 1 830a6ee7bcd15deb520aae4c6ee5b37527ef117f843f2af0f3f35eac3d1cabadc5c147ce53471a2708805666cb2744486ea1bdaa1c0d809447c0330969690c58
+orchard: add the Trellis card (cost 2, +2 blossoms with at least 2 trees, else +1); resolve cards/all and cardsWork conflicts by combining both sides

@@ -1,0 +1,38 @@
+-- orchard as an app others can embed: cards/all as buttons that play them, an end-turn button,
+-- and events in the model: "harvest" when an end of turn makes fruit, "season" when the season changes
+let rec nth = \i: Int. \cs: [Card]. case cs of {
+    [] -> ({name = "none", cost = 0, play = \s: State. s} : Card)
+  | c :: rest -> if i == 0 then c else nth (i - 1) rest } in
+let rec buttons = \i: Int. \cs: [Card]. case cs of {
+    [] -> ([] : [deps/host/Node Msg])
+  | c :: rest ->
+      deps/host/Node.El "button" [deps/host/Attr.Class "card", deps/host/Attr.OnClick (Msg.Play i)]
+        [deps/host/Node.Txt c.name]
+      :: buttons (i + 1) rest } in
+let rec showEvents = \es: [Text]. case es of {
+    [] -> ([] : [deps/host/Node Msg])
+  | e :: rest -> deps/host/Node.El "li" [] [deps/host/Node.Txt e] :: showEvents rest } in
+let stat = \label: Text. \n: Int.
+  deps/host/Node.El "span" [deps/host/Attr.Class "stat"] [deps/host/Node.Txt (label ++ " " ++ #showInt n)] in
+{ init = ({state = start, events = ([] : [Text])} : Model),
+  update = \m: Msg. \model: Model. case m of {
+      Play i -> {model with state = playCard (nth i cards/all) model.state}
+    | EndTurn ->
+        let before = model.state in
+        let after = endTurn before in
+        let ripe = before.blossoms - after.blossoms in
+        let es1 = if 0 < ripe then "harvest" :: model.events else model.events in
+        let es2 = if after.season == before.season then es1 else "season" :: es1 in
+        {state = after, events = es2} },
+  view = \model: Model.
+    let s = model.state in
+    deps/host/Node.El "div" [deps/host/Attr.Class "orchard"]
+      [ deps/host/Node.El "div" [deps/host/Attr.Class "stats"]
+          [ stat "season" s.season, stat "turn" s.turn, stat "water" s.water, stat "sun" s.sun,
+            stat "blossoms" s.blossoms, stat "fruit" s.fruit, stat "trees" s.trees,
+            stat "pests" s.pests, stat "coins" s.coins ],
+        deps/host/Node.El "div" [deps/host/Attr.Class "cards"] (buttons 0 cards/all),
+        deps/host/Node.El "button" [deps/host/Attr.Class "endTurn", deps/host/Attr.OnClick Msg.EndTurn]
+          [deps/host/Node.Txt "end turn"],
+        deps/host/Node.El "ul" [deps/host/Attr.Class "events"] (showEvents model.events) ],
+  subs = \model: Model. ([] : [deps/host/Sub Msg]) }

@@ -1,0 +1,2 @@
+commit 07e719bc1ee34a482bb2e88701025a0d867a95c335242084f58a815b791306ef15f3c2ea40fe3148775d8c98b369797e79ce1239229724360af2ddb53e3042a1 cy-on-orchard-8 1 b00db8a56d322d1acd3a2148294dd12b3d274a85741d0162b224ad5f2028309c7be5c7702ff332d92a88b8bdba12c0d159ed305459b39fd17c1221d9ed8895d7
+orchard: Lantern Festival card (cost 4; +5 coins in winter, else +2), test, and resolve the all/cardsWork merge conflicts by union

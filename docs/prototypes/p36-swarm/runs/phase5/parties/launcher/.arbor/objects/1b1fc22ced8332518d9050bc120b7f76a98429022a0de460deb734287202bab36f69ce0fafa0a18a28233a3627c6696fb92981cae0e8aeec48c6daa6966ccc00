@@ -1,0 +1,2 @@
+commit b1a41f9068f4c97e38cbdd4893dd363658afaf511537c09685416885dd2504ec81f51d22410aec1cdc0a31b65ef22a40a1f9fc00b5584730666eb0a5195a4cc8 dee-on-orchard-4 1 904691107de2e4d5940d4d38a46ce88c1883da1a64d33eaf9dcf66e82d2c5a46adf97dcc7137d713f68eb3011667069186671da5fbe3d355c2ddc9e574c730c9
+Add Mulch card (cost 2: +1 water, -1 pests floored at 0), register in cards/all, test; resolve pre-existing all/cardsWork conflicts by combining both sides

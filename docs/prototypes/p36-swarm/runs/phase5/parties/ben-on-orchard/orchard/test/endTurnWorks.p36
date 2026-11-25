@@ -1,0 +1,31 @@
+let rec turns : Int -> State -> State = \n: Int. \s: State. if n == 0 then s else turns (n - 1) (endTurn s) in
+let grow = {start with blossoms = 2, water = 5} in
+[ -- an empty orchard just earns a coin and a turn
+  expect endTurn start == {start with coins = 1, turn = 1},
+  -- two blossoms, plenty of water and trees: both ripen, two water used
+  expect (endTurn grow).fruit == 2,
+  expect (endTurn grow).blossoms == 0,
+  expect (endTurn grow).water == 3,
+  -- no water: nothing ripens
+  expect (endTurn {start with blossoms = 2}).fruit == 0,
+  expect (endTurn {start with blossoms = 2}).blossoms == 2,
+  -- one water: one tree watered, one blossom ripens
+  expect (endTurn {start with blossoms = 2, water = 1}).fruit == 1,
+  expect (endTurn {start with blossoms = 2, water = 1}).water == 0,
+  -- trees limit ripening: 3 trees, 5 blossoms, 5 water
+  expect (endTurn {start with blossoms = 5, water = 5}).fruit == 3,
+  expect (endTurn {start with blossoms = 5, water = 5}).blossoms == 2,
+  expect (endTurn {start with blossoms = 5, water = 5}).water == 2,
+  -- pests eat one fruit each, never below zero
+  expect (endTurn {grow with pests = 1}).fruit == 1,
+  expect (endTurn {grow with pests = 9}).fruit == 0,
+  expect (endTurn {start with fruit = 4, pests = 3}).fruit == 1,
+  -- seasons: every 4 turns, wrapping from winter to spring
+  expect (turns 3 start).season == 0,
+  expect (turns 4 start).season == 1,
+  expect (turns 8 start).season == 2,
+  expect (turns 12 start).season == 3,
+  expect (turns 16 start).season == 0,
+  expect (turns 16 start).turn == 16,
+  expect (turns 16 start).coins == 16
+]

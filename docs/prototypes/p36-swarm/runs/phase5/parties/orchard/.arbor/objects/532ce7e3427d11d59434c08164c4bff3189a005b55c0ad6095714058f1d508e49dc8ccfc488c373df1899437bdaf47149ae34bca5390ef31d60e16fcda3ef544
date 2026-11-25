@@ -1,0 +1,2 @@
+commit 11af0d44e73ec98d91a05df797dc0d72c1dbdbe19805ba73cbe52db5df4b386388c62a771cc4533ddc130107bcdb4fb0d5f64d43bdd9dec96c858febe7b737f9 orchard-22 1 9ffbef23879ecf10dc0c57022d412a0220846d1b4eb5e7f46c703c2918fec8eecbcf1c918669e4c92a82076885d5083dc78c53bb275c4e1612708a23affae5f4
+K21: merge ana-on-orchard Sprinkler proposal. orchard already had sprinkler, ciderPress, marketDay, orchardDog from earlier merges, with the record cost type: all 10 conflicts resolved to orchard side, since ana side used the old Int cost and a stale cards/all

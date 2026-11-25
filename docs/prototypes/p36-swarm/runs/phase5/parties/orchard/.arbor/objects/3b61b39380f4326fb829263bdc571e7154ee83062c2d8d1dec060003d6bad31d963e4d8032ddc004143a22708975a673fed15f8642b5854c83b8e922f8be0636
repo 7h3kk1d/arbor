@@ -1,0 +1,2 @@
+commit eedb1e5bf8602f3475fa8720dbc2ea62c0f29b4117bf1b58efe11ce8b4adfdee70712cdfc8e2a12bc955a84c456b63a5be74a628561b0b1298797380d3577f65 cy-on-orchard-7 1 ee246158f7cda3fa4db841054fe03a69d0145cacada66454c5c8e1879f0b9298731d8e2ac6e9f3892875adcfddf5003ecf4843d3fac9b08fcf66f76aff313c28
+Old Almanac card (+2 sun in summer, else +1), added to cards/all with test; resolved pre-existing conflicts in cards/all and test/cardsWork

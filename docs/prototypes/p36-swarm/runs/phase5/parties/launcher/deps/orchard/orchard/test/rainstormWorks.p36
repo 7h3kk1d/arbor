@@ -1,0 +1,8 @@
+let s = {start with water = 2, pests = 1, coins = 1} in
+[ expect cards/rainstorm.name == "rainstorm",
+  expect cards/rainstorm.cost == {base = 0, perSeason = 0},
+  expect (cards/rainstorm.play s).water == 5,
+  expect (cards/rainstorm.play s).pests == 2,
+  expect playCard cards/rainstorm s == {s with water = 5, pests = 2},
+  expect playCard cards/rainstorm start == {start with water = 3, pests = 1}
+]

@@ -1,0 +1,10 @@
+let su = {start with season = 1, sun = 1, coins = 3} in
+let sp = {start with season = 0, sun = 1, coins = 3} in
+[ expect cards/oldAlmanac.cost == 1,
+  expect cards/oldAlmanac.name == "oldAlmanac",
+  expect (cards/oldAlmanac.play su).sun == 3,
+  expect (cards/oldAlmanac.play sp).sun == 2,
+  expect playCard cards/oldAlmanac su == {su with sun = 3, coins = 2},
+  expect playCard cards/oldAlmanac sp == {sp with sun = 2, coins = 2},
+  expect playCard cards/oldAlmanac {su with coins = 0} == {su with coins = 0}
+]

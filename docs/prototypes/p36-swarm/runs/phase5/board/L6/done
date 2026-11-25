@@ -1,0 +1,1 @@
+launcher v6: orchard v4 grafted, third menu entry embedded via deps/host/mapNode Msg.Orchard (subs via mapSub), its events logged per game. Achievements first-harvest/First Fruit (harvest) and first-season/Turn of the Seasons (season). scriptedRun 39 checks incl. scripted orchard run earning both, unlockedWorks extended. status: 69 tests pass, every term complete, no marks.

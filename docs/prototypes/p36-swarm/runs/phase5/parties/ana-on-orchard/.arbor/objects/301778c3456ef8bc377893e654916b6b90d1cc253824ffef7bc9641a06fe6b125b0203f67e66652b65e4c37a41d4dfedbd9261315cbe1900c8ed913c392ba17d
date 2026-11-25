@@ -1,0 +1,8 @@
+text
+let s = {start with water = 2, sun = 1} in
+[ expect cards/seedSwap.name == "seedSwap",
+  expect cards/seedSwap.cost == 0,
+  expect cards/seedSwap.play s == {s with water = 1, sun = 2},
+  expect cards/seedSwap.play start == {start with sun = 1},
+  expect playCard cards/seedSwap s == {s with water = 1, sun = 2}
+]

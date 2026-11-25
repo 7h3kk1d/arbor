@@ -1,0 +1,2 @@
+commit 8530ab2833cdbb62534c6a02dabf47219cef1db195ec391331b70a79861e4188eba05dc5e8936fd0ba4b12f2d517ff6fdd30c38f72ddc7c7dd2c327409c83398 cy-on-orchard-1 1 7b9f40598850317d488d4b97ffba5b99594423da7ef9af1029f01219e0c067812f56177d6fc89fa25eda6363db3286d61268da4308a5ff3463751a399c2242c9
+Add Pruning Shears card (cost 1: -1 pests floored at 0, +1 blossom), in cards/all, with tests

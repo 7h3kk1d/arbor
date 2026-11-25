@@ -1,0 +1,2 @@
+orchard: an app
+orchard's app at orchard/app (init, update, view, subs) others can embed (README.md, 'One app inside another'): the state, the cards of orchard/cards/all as buttons that play them, an end-turn button, and events in the model ("harvest" when fruit is made, "season" when the season changes). Graft the host: p36 graft deps/host /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase5/parties/registry@vN. A scripted-run test that plays a few turns and earns a harvest. Release.

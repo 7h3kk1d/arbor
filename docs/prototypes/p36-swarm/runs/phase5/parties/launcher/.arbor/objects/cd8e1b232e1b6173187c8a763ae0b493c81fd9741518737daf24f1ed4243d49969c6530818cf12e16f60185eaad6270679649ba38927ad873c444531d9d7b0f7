@@ -1,0 +1,2 @@
+text
+({name = "oldAlmanac", cost = {base = 1, perSeason = 0}, play = \s: State. if s.season == 1 then {s with sun = s.sun + 2} else {s with sun = s.sun + 1}} : Card)

@@ -1,0 +1,6 @@
+text
+let bs = [{key = "w", input = Input.Key "up"}, {key = "space", input = Input.Tick}, {key = "w", input = Input.Key "other"}] in
+[ expect keys bs "w" == Input.Key "up"
+, expect keys bs "space" == Input.Tick
+, expect keys bs "q" == Input.Key "q"
+, expect keys ([] : [{key: Text, input: Input}]) "a" == Input.Key "a" ]

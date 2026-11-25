@@ -1,0 +1,8 @@
+let h = {start with trees = 5, water = 2, coins = 4} in
+[ expect cards/sprinkler.name == "sprinkler",
+  expect cards/sprinkler.cost == 3,
+  expect (cards/sprinkler.play h).water == 7,
+  expect (cards/sprinkler.play {h with trees = 0}).water == 2,
+  expect playCard cards/sprinkler h == {h with water = 7, coins = 1},
+  expect playCard cards/sprinkler {h with coins = 2} == {h with coins = 2}
+]

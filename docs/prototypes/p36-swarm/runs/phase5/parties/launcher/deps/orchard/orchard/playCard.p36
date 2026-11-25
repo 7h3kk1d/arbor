@@ -1,0 +1,6 @@
+-- pay the card's cost in coins (base + perSeason times the season), then play it;
+-- a card that cannot be paid does nothing
+\c: Card. \s: State.
+  let price = c.cost.base + c.cost.perSeason * s.season in
+  if s.coins < price then s
+  else c.play {s with coins = s.coins - price}

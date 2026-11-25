@@ -1,0 +1,17 @@
+text
+-- children laid out in rows of `cols` (a flex column of flex rows), with a tooltip (title)
+-- on the grid and each row; the last row may be short; cols below 1 counts as 1
+/\msg. \(tip: Text) (cols: Int) (children: [deps/host/Node msg]).
+  let n = if cols < 1 then 1 else cols in
+  let rec take = \k: Int. \xs: [deps/host/Node msg].
+    if k < 1 then ([] : [deps/host/Node msg])
+    else case xs of { [] -> ([] : [deps/host/Node msg]) | x :: rest -> x :: take (k - 1) rest } in
+  let rec drop = \k: Int. \xs: [deps/host/Node msg].
+    if k < 1 then xs
+    else case xs of { [] -> xs | x :: rest -> drop (k - 1) rest } in
+  let rec rows = \xs: [deps/host/Node msg].
+    case xs of {
+      [] -> ([] : [deps/host/Node msg])
+    | x :: rest -> row tip (take n xs) :: rows (drop n xs)
+    } in
+  column tip (rows children)

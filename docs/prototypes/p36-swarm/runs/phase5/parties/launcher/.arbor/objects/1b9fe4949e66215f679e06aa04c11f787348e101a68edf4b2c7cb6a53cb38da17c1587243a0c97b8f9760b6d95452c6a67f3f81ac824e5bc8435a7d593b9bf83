@@ -1,0 +1,3 @@
+text
+-- a timer that fires every n ticks
+\n: Int. {count = 0, every = n, fired = false}

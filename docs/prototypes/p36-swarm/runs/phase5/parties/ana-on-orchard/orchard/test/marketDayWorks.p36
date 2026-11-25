@@ -1,0 +1,10 @@
+let s = {start with fruit = 5, coins = 4} in
+let none = {start with fruit = 1, coins = 4} in
+[ expect cards/marketDay.name == "marketDay",
+  expect cards/marketDay.cost == 0,
+  expect (cards/marketDay.play s).coins == 6,
+  expect (cards/marketDay.play s).fruit == 5,
+  expect playCard cards/marketDay s == {s with coins = 6},
+  expect playCard cards/marketDay none == none,
+  expect playCard cards/marketDay start == start
+]

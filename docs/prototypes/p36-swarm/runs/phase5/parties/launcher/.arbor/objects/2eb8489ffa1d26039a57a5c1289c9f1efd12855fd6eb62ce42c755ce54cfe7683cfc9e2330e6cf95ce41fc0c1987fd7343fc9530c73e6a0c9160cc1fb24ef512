@@ -1,0 +1,11 @@
+text
+let m = {start with pests = 2, water = 1, coins = 3} in
+[ expect cards/mulch.name == "mulch",
+  expect cards/mulch.cost == 2,
+  expect (cards/mulch.play m).water == 2,
+  expect (cards/mulch.play m).pests == 1,
+  expect (cards/mulch.play start).pests == 0,
+  expect (cards/mulch.play start).water == 1,
+  expect playCard cards/mulch m == {m with coins = 1, water = 2, pests = 1},
+  expect playCard cards/mulch {m with coins = 1} == {m with coins = 1}
+]

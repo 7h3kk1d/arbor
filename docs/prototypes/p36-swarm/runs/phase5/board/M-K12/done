@@ -1,0 +1,1 @@
+merged dee-on-orchard proposal K12 (head 5fe5d57f), released orchard v16. graftingKnife (cost 4, +1 tree +1 blossom) and test/graftingKnifeWorks were already identical here, so the merge took them cleanly. Conflicts in cards/all and test/cardsWork were resolved by keeping orchard side: it is a superset that already lists graftingKnife. p36 status: all complete, 30 tests pass.

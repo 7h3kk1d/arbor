@@ -1,0 +1,2 @@
+commit 2a927036a2c2768fe35e4a703ce18ecf9e345d177bbf5e1de9261ab7b27c915c281630751da86060f5496e1aeabdd4984002e92c7078c4054a62344f1cc1e58d orchard-28 1 1b095001ea431da6fcd5795acab9ad88c54612210ceecdacd928dac63a55c24862cf88b5e2f2f87315ca69ae58f87647560945407d04bc766f3a2f3d8dca83ff
+K28: merge ana-on-orchard Rainstorm proposal. Rainstorm already existed here with the {base, perSeason} cost shape, so the conflicts resolved to the orchard side (same behaviour: cost 0, +3 water, +1 pests, tested in test/rainstormWorks).

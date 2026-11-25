@@ -1,0 +1,2 @@
+commit e62fc2f72cbdfdfaffd4807cd40b5671dae47d5c2a79909b2e9c3e6b33bfe12a49315b91707299c016393a49397345a465292e1f34abd1444f405d83d727367d cy-on-orchard-5 1 a592cd7400b35825c8d13c26ce80bd0181b705b817923c7276aa3ce1ec3de5dc80ffe26b2ab5d7f6eb93a907f99a2e8a21a5df8d59e940a386e4640285c01fad
+orchard: Spring Fair card (cost 2; +3 coins in spring, else +1); resolved all/cardsWork conflicts by combining both sides

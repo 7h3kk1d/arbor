@@ -1,0 +1,2 @@
+commit 77106983400036171f848747488447dc3be655af6cf4233b8dd8bc498c27a5209714d36a2377c440dfd7ddee2f264f4b7aa3070414095aa925399e08e71b2fea orchard-19 1 0850eed769b0dba43b4a44f16fc187ac89132dbb98e9a2c05c9fa45797685233e4347995bedca8f5bca8c975fb418d5a5ec11389466bfa42c10aa5a76a395e8e
+K19: merge ben-on-orchard Harvest Moon; harvestMoon card and test were identical on both sides, resolved cards/all and test/cardsWork to ours (a superset, with beeHive cost 3)

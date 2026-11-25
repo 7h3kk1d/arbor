@@ -1,0 +1,13 @@
+text
+let s = {start with pests = 3, fruit = 1, coins = 4} in
+let clean = {start with pests = 0, fruit = 1, coins = 4} in
+let poor = {start with pests = 3, coins = 1} in
+[ expect cards/birdNetting.name == "birdNetting",
+  expect cards/birdNetting.cost == 2,
+  expect (cards/birdNetting.play s).fruit == 2,
+  expect (cards/birdNetting.play s).pests == 2,
+  expect playCard cards/birdNetting s == {s with fruit = 2, pests = 2, coins = 2},
+  expect (playCard cards/birdNetting clean).pests == 0,
+  expect (playCard cards/birdNetting clean).fruit == 2,
+  expect playCard cards/birdNetting poor == poor
+]

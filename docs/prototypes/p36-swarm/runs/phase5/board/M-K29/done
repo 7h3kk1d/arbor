@@ -1,0 +1,1 @@
+merge of cy-on-orchard 53c0b30b was a no-op (already an ancestor of orchard head). Checked lanternFestival against K29: cost {base 4, perSeason 0}, +5 coins in season 3 else +2, listed in cards/all, test passes. 31/31 tests, released v34

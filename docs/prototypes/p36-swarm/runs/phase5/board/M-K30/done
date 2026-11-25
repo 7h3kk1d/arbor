@@ -1,0 +1,1 @@
+merged dee-on-orchard K30 into orchard, released v35. 4 conflicts resolved (cards/all, test/cardsWork, cards/rootCellar, test/rootCellarWorks): kept orchard side, appended gardenersNotebook, converted its cost to the record form {base = 1, perSeason = 0}. p36 status: done, 32 tests pass.

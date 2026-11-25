@@ -1,0 +1,7 @@
+\k: Text.
+  if k == "ArrowLeft" then Msg.Move (0 - 1) 0
+  else if k == "ArrowRight" then Msg.Move 1 0
+  else if k == "ArrowUp" then Msg.Move 0 (0 - 1)
+  else if k == "ArrowDown" then Msg.Move 0 1
+  else if k == " " then Msg.Rotate
+  else Msg.Move 0 0

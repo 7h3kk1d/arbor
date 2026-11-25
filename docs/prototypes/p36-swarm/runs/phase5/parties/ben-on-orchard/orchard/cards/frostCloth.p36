@@ -1,0 +1,1 @@
+({name = "frostCloth", cost = 2, play = \s: State. if s.season == 3 then {s with blossoms = s.blossoms + 2} else {s with water = s.water + 1}} : Card)

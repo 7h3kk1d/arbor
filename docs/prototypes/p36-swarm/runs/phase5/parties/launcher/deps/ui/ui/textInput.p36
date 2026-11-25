@@ -1,0 +1,8 @@
+-- a text input with a tooltip (title), the current value, and change t (the message sent with the new text)
+/\msg. \(tip: Text) (value: Text) (change: Text -> msg).
+  deps/host/Node.El "input"
+    [ deps/host/Attr.Title tip
+    , deps/host/Attr.Class "textinput"
+    , deps/host/Attr.Value value
+    , deps/host/Attr.OnInput change ]
+    ([] : [deps/host/Node msg])

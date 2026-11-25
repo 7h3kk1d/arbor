@@ -1,0 +1,27 @@
+text
+-- ui/selectList, described as Text (Node holds functions, so no ==)
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ #showInt m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+[ expect show (ui/selectList {tip = "T", labels = ["a", "b", "c"], selected = 1, msg = \i: Int. i * 10}) == "<ul title=T;class=select;><li class=item;click=0;>'a'</><li class=item selected;click=10;>'b'</><li class=item;click=20;>'c'</></>"
+, expect show (ui/selectList {tip = "T", labels = ["a", "b"], selected = 5, msg = \i: Int. i}) == "<ul title=T;class=select;><li class=item;click=0;>'a'</><li class=item;click=1;>'b'</></>"
+, expect show (ui/selectList {tip = "T", labels = ([] : [Text]), selected = 0, msg = \i: Int. i}) == "<ul title=T;class=select;></>"
+]

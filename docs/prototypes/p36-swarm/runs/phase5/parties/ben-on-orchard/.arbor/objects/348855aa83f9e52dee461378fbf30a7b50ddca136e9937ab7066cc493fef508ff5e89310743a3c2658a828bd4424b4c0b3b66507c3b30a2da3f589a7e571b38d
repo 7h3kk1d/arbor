@@ -1,0 +1,2 @@
+commit 2d3aacc78259cd176c589b17993befae7658c6a180226d135d4c613136e6c1de06283941f94c15236e3005bfe13deedd806694411e3cbd299be0f23548f63a23 ben-on-orchard-2 1 5a54d94bd6ab4cdceda8f7e936b7726dc8cf7fed232ab22e193f221280e1feed5dccb9d6e23a2e16dd810e4471097ffe07a6db1083122e7b3ccb681214ad742f
+Add Sapling card (cost 3, +1 tree), listed in cards/all, with tests

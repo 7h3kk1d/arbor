@@ -1,0 +1,9 @@
+text
+let s = {start with coins = 6, trees = 3, blossoms = 2} in
+[ expect cards/graftingKnife.name == "graftingKnife",
+  expect cards/graftingKnife.cost == {base = 4, perSeason = 0},
+  expect (cards/graftingKnife.play s).trees == 4,
+  expect (cards/graftingKnife.play s).blossoms == 3,
+  expect playCard cards/graftingKnife s == {s with coins = 2, trees = 4, blossoms = 3},
+  expect playCard cards/graftingKnife {s with coins = 3} == {s with coins = 3}
+]

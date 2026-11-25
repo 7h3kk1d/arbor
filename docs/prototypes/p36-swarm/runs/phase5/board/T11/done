@@ -1,0 +1,1 @@
+Moved lanterns v7->v8, ui v10->v17, orchard v4->v36 (host v2, prisms v3 already latest). Nothing broke: every term complete, no marks, 123 tests pass. Released launcher v7.

@@ -1,0 +1,1 @@
+({name = "sprinkler", cost = {base = 3, perSeason = 0}, play = \s: State. {s with water = s.water + s.trees}} : Card)

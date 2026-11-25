@@ -1,0 +1,2 @@
+commit bb94a2cc71ba80ef303da7db6a85dcb6b8fcced9da6e5d32c6ca3a004878a7dd2cb74f531be4866bbd0cc464a61a5adf7d87f73e6d4de1b38037bd90a646f88f orchard-21 1 db07f61e6fbf18cbe651ca49aabb040294d2e7a695f8d32002d29340f954b05f888951248c7e76fa2c7aa5b3e5890964bce2a8db9bff18b214b4709b8702d2ea
+D9: a card cost is now {base, perSeason}, paid as base + perSeason * season. Card, playCard, all 31 cards (perSeason 0), app fallback card, tests updated. playCardWorks gains seasonal-cost checks.

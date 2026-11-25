@@ -1,0 +1,2 @@
+commit 17bab432fa5daaa2a99d555a41a7288b2ab45b21d9d2c13e2fede8b4ca83201d988a1264b3a038f3a57fe506bd1a40c60a4d9e1df3d6d09ddae7bba38d5270f0 dee-on-ui-4 1 39d3566d65a2b319ae1e09f8443da6bacfbdbb2a4f7575e607419061aef59328b579c7adab626e4e065d4cfd26980e0311b0e6781e69f7f61dddac1a3041c1a7
+ui/modal: tooltip, title, body Node, close message; fixed backdrop above content; test

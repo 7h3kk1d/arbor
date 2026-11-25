@@ -1,0 +1,9 @@
+text
+let s = {start with fruit = 4, coins = 3} in
+[ expect cards/ladder.name == "ladder",
+  expect cards/ladder.cost == 2,
+  expect (cards/ladder.play s).coins == 7,
+  expect (cards/ladder.play s).fruit == 0,
+  expect playCard cards/ladder s == {s with coins = 5, fruit = 0},
+  expect playCard cards/ladder {s with coins = 1} == {s with coins = 1}
+]

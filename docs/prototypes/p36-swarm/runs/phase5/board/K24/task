@@ -1,0 +1,2 @@
+orchard: the Greenhouse card
+In orchard (your clone of it): add the card Greenhouse as orchard/cards/greenhouse: cost 5; when played: +1 tree, +2 sun. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

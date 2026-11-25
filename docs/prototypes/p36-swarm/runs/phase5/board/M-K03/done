@@ -1,0 +1,1 @@
+merged cy-on-orchard as orchard v5: pruningShears (cost 1, -1 pests floored at 0, +1 blossom) with test; also brought in scarecrow, ladybugs, well from the same clone. Resolved conflicts in cards/all and test/cardsWork by combining both sides. 14/14 tests pass.

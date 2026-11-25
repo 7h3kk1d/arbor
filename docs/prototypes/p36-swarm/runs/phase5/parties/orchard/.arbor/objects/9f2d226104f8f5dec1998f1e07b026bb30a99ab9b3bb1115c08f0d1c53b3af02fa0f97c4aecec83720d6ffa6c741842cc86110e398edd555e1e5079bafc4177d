@@ -1,0 +1,2 @@
+commit 6cb14543593a055d659ce924829fc9d9d1a1f984a8c078d2050dedaa99dcd37adc61826e78e6736b32948a339774c2ff93181fb401bbe0c1c961abce132b1d9b orchard-13 1 c85246ef525e3061969034a11d5b56451e749e3089bd303d0e82900353dc2e5f8c50ad91a56f5e190e8ee7f343164e4ed6a112bdeec2066e309d3ce947c89869
+K13: merge ana-on-orchard Market Day proposal. marketDay and its test already identical here. Resolved cards/all and test/cardsWork by keeping our 31-card list, which already includes marketDay.

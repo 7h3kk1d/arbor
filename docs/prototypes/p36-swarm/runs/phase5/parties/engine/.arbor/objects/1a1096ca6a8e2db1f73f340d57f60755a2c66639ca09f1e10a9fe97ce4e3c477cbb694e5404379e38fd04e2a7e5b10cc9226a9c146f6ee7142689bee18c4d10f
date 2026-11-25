@@ -1,0 +1,10 @@
+text
+-- stable sort by an Int key: elements with equal keys keep their order
+/\a. \key: a -> Int.
+  let rec insert : a -> [a] -> [a] = \x. \ys. case ys of {
+      [] -> [x]
+    | y :: rest -> if key x < key y then x :: ys else y :: insert x rest } in
+  let rec go : [a] -> [a] -> [a] = \acc. \xs. case xs of {
+      [] -> acc
+    | x :: rest -> go (insert x acc) rest } in
+  \xs: [a]. go ([] : [a]) xs

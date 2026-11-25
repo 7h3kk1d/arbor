@@ -1,0 +1,8 @@
+text
+let h = {start with trees = 5, sun = 1, coins = 6} in
+[ expect cards/greenhouse.name == "greenhouse",
+  expect cards/greenhouse.cost == 5,
+  expect cards/greenhouse.play h == {h with trees = 6, sun = 3},
+  expect playCard cards/greenhouse h == {h with coins = 1, trees = 6, sun = 3},
+  expect playCard cards/greenhouse {h with coins = 4} == {h with coins = 4}
+]

@@ -1,0 +1,2 @@
+commit a52803b2ef50f983d90973adfce1a9b2c341474708d1df4eac35e6a3f30b44d6fdf8ed97c6c771dc747b8c5469e3866b86cd00dbcaf428abeed80aee4b75de9c ana-on-orchard-5 1 7b0233708bb2e812c2d7c0533aee46dec606a33dc6780bb3314c4cbc5ecfc014b4d3c57ce9d51ed1b11dba2a0be1743245de93eeac0a43e1e65ff7819d2c0665
+Orchard Dog card (cost 2: -1 pests floored at 0, +1 coin), added to cards/all; resolved the cards/all and cardsWork conflicts by combining both sides; appWorks out-of-range index 9 -> 99

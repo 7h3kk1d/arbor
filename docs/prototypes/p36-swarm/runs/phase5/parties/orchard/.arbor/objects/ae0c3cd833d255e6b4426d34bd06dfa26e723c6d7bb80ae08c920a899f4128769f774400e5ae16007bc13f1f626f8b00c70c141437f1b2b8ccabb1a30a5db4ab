@@ -1,0 +1,2 @@
+commit 1cb6f5177b64edb2dd789a7dc663ab64d2b5f7ad48633bb3be581c677a3b2aaaeae15f2c1fea3250ae57bb685b738dbe1e683d8eea3a6abe19339bb0c7bb6df6 orchard-7 1 4b4eaf4ac05b335cfe6a2c270c51d107e5f519b9a8dbb860887627ab84df2011f18172570c071e972774063de4367ebeedac7445a49ed34c19caac8155db8547
+Merge K07 from cy-on-orchard: scarecrow (cost 2, pests to 0) was already in the base since K03 with test/scarecrowWorks. Brings in springFair, seedSwap, oldAlmanac, lanternFestival. Resolved cards/all and test/cardsWork as the union of both sides: 30 cards

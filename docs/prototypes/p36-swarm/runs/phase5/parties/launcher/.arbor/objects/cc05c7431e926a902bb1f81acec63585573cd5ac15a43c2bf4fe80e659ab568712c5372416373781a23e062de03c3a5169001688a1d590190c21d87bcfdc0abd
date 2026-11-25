@@ -1,0 +1,2 @@
+commit fc82e2848bd4729cccf85e9aa1e476976156b619aa4b5e7d0100efb68985f6536ed8f1011ae15bc9ad320ddcda3e8205708dc87d0570ec2c2c807ee5384504be orchard-8 1 d1084411035b7a24b2aa94e1d0babd988f7bb4009534b0e23c043899d8086dbad0015ac71e7302c1ec95cd323480c9543ade7abe0e46743b4f6b86fe42979213
+K08: merge dee-on-orchard Sunny Day proposal. sunnyDay was already in orchard identically; conflicts resolved by keeping the full 30-card list and tests, with the out-of-range Play 99 check from the proposal

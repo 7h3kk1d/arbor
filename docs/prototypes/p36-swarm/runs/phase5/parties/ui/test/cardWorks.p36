@@ -1,0 +1,11 @@
+-- #show describes the whole view (Node has no ==)
+let v = ui/card {tip = "play it", title = "Bolt", cost = 3, text = "Deal 3.", msg = 9} in
+[ expect #show v == #show (deps/host/Node.El "div"
+    [ deps/host/Attr.Title "play it", deps/host/Attr.Class "card", deps/host/Attr.OnClick 9
+    , deps/host/Attr.Style "border" "1px solid #888", deps/host/Attr.Style "border-radius" "6px"
+    , deps/host/Attr.Style "padding" "6px", deps/host/Attr.Style "cursor" "pointer" ]
+    [ deps/host/Node.El "span" [deps/host/Attr.Class "card-cost"] [deps/host/Node.Txt "3"]
+    , deps/host/Node.El "strong" [deps/host/Attr.Class "card-title"] [deps/host/Node.Txt "Bolt"]
+    , deps/host/Node.El "p" [deps/host/Attr.Class "card-text"] [deps/host/Node.Txt "Deal 3."] ])
+, expect (if #show (ui/card {tip = "t", title = "A", cost = 1, text = "x", msg = 1}) == #show (ui/card {tip = "t", title = "A", cost = 1, text = "x", msg = 2}) then false else true)
+]

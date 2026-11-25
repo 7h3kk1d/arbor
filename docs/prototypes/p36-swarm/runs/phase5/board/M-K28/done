@@ -1,0 +1,1 @@
+merged ana-on-orchard K28 proposal; 4 conflicts (cards/all, cards/rainstorm, test/cardsWork, test/rainstormWorks) resolved to orchard side, which already had Rainstorm with {base, perSeason} cost; all 31 tests pass; released v33

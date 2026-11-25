@@ -1,0 +1,8 @@
+text
+-- set g x y v: the grid with the cell at column x, row y replaced; unchanged when outside
+\g: {w: Int, h: Int, cells: [[Int]]}. \x: Int. \y: Int. \v: Int.
+  let rec setRow : [Int] -> Int -> [Int] = \xs: [Int]. \i: Int.
+    case xs of { [] -> ([] : [Int]) | c :: rest -> if i == 0 then v :: rest else c :: setRow rest (i - 1) } in
+  let rec setRows : [[Int]] -> Int -> [[Int]] = \rs: [[Int]]. \j: Int.
+    case rs of { [] -> ([] : [[Int]]) | r :: rest -> if j == 0 then setRow r x :: rest else r :: setRows rest (j - 1) } in
+  {g with cells = setRows g.cells y}

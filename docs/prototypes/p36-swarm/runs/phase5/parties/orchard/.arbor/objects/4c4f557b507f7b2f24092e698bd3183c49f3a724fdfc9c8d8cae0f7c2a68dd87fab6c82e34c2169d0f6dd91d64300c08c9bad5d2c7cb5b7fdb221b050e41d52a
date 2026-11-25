@@ -1,0 +1,2 @@
+commit 5972353477220c1b2fa60309bd47e62b8ba08d566721108635e56f65c20d90e45b413d17d58355c56e74b1eb1d9d5d8ea4c6491f9d63837ba125d74a167c9b4d ben-on-orchard-7 1 e7a99d7723bce52941096504f812859bdff2fa5f7b60801da4024286ed062f3d64252a69a945d2ed2f5d7ddfd8e9ed33f3c3b6cd05a26858c5eefa184e06b3f9
+orchard: add Pollinator Garden card (cost 3, +2 blossoms); resolve cards/all and cardsWork conflicts as the union of all cards
