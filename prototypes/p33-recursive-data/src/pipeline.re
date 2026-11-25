@@ -116,6 +116,9 @@ let desugar = (st, sh) =>
     switch (Named.of_stree(c)) {
     | n => Store.Named(n)
     | exception (Named.Desugar(m)) => Store.Failure(Store.L_named, m)
+    /* p33: a desugaring bug is a failed term, not a crash */
+    | exception Not_found => Store.Failure(Store.L_named, "desugar: internal error (Not_found)")
+    | exception (Invalid_argument(m) | Failure(m)) => Store.Failure(Store.L_named, "desugar: " ++ m)
     }
   );
 
@@ -239,7 +242,8 @@ type tbind =
    manifest type member) */
 type tyname =
   | TVarB(string)
-  | TAlias(string, Ty.t);
+  | TAlias(string, Ty.t)
+  | TRecB(string); /* p33: inside a declaration, its own name */
 
 let rec index_where = (p, i, xs) =>
   switch (xs) {
@@ -259,26 +263,40 @@ let split_at = (env, m) => {
 };
 
 let link_ty = (st, ctx, env: list(tbind), tenv: list(tyname), a: Named.ty): Ty.t => {
-  let rec go = (tenv, a: Named.ty): Ty.t =>
-    switch (a) {
-    | Named.TName(x) =>
-      let rec find = (vars, tenv) =>
-        switch (tenv) {
-        | [] => None
-        | [TVarB(y), ..._] when y == x => Some(Ty.Var(vars))
-        | [TAlias(y, t), ..._] when y == x => Some(Ty.shift(vars, t))
-        | [TVarB(_), ...rest] => find(vars + 1, rest)
-        | [TAlias(_), ...rest] => find(vars, rest)
-        };
-      switch (find(0, tenv), x) {
-      | (Some(t), _) => t
-      /* p31: numbers are integers (the constructor keeps its old name) */
-      | (None, "Int") => Ty.Nat
-      | (None, "Bool") => Ty.Bool
-      | (None, "Text") => Ty.Text
-      | (None, "Test") => Ty.Test /* p32 */
-      | (None, _) => Ty.Bad(x)
+  /* p33: a type name: a variable, an alias, the declaration being
+     declared, a built-in, or a declared type reached like any name (a
+     path down, or wired) and applied to its arguments */
+  let rec named_type = (tenv, x, args: list(Ty.t)): Ty.t => {
+    let rec find = (vars, tenv) =>
+      switch (tenv) {
+      | [] => None
+      | [TVarB(y), ..._] when y == x => Some(Ty.Var(vars))
+      | [TAlias(y, t), ..._] when y == x => Some(Ty.shift(vars, t))
+      | [TRecB(y), ..._] when y == x => Some(Ty.Data(Ty.HRec, []))
+      | [TVarB(_), ...rest] => find(vars + 1, rest)
+      | [TAlias(_) | TRecB(_), ...rest] => find(vars, rest)
       };
+    switch (find(0, tenv), x, args) {
+    | (Some(Ty.Data(h, [])), _, _) => Ty.Data(h, args)
+    | (Some(t), _, []) => t
+    | (Some(_), _, _) => Ty.Bad(x ++ " (a type variable takes no arguments)")
+    /* p31: numbers are integers (the constructor keeps its old name) */
+    | (None, "Int", []) => Ty.Nat
+    | (None, "Bool", []) => Ty.Bool
+    | (None, "Text", []) => Ty.Text
+    | (None, "Test", []) => Ty.Test /* p32 */
+    | (None, ("Int" | "Bool" | "Text" | "Test"), _) => Ty.Bad(x ++ " (takes no arguments)")
+    | (None, _, _) =>
+      switch (head_target(st, ctx, ~stack=[], x)) {
+      | Ty.Path(h, _) => Ty.Data(h, args)
+      | t => t
+      }
+    };
+  }
+  and go = (tenv, a: Named.ty): Ty.t =>
+    switch (a) {
+    | Named.TName(x) => named_type(tenv, x, [])
+    | Named.TCon(x, args) => named_type(tenv, x, List.map(go(tenv), args))
     | Named.TPath(m, l) =>
       switch (
         index_where(
@@ -405,6 +423,20 @@ let link_named = (st, ctx, n: Named.t): Linked.t => {
     | Named.Open(e, m, b) => Linked.Open(go'(e), go([BOpen(m), ...env], tenv, b))
     | Named.Hole => Linked.Hole(Linked.HEmpty)
     | Named.Expect(k, e) => Linked.Expect(k, go'(e))
+    /* p33: parameters are Var(n-1)..Var(0) in order; the declaration's own
+       name is Data(HRec, …); constructors sorted by name, so the order
+       they are written in does not change the hash */
+    | Named.Decl(self, params, ctors) =>
+      let tenv' = List.rev_map(v => TVarB(v), params) @ [TRecB(self), ...tenv];
+      Linked.Decl(
+        List.length(params),
+        List.sort(
+          ((a, _), (b, _)) => String.compare(a, b),
+          List.map(((c, fs)) => (c, List.map(link_ty(st, ctx, env, tenv'), fs)), ctors),
+        ),
+      );
+    | Named.Update(e, fs) => Linked.Update(go'(e), List.map(((l, e)) => (l, go'(e)), fs))
+    | Named.Builtin(b) => Linked.Builtin(b)
     };
   };
   go([], [], n);
@@ -470,11 +502,18 @@ let link = (st: Store.t, ctx: Context.t, nh: Hash.t): (step, link_info) => {
    Each is a function of one hash, memoised: a ref's type, code and value are
    computed once per hash and shared by every term that reaches it. */
 
+/* p33: the declaration a (wired) hash holds, if it is one */
+let decl_of = (st, r): option(Check.decl) =>
+  switch (Store.get(st, r)) {
+  | Some(Store.Linked(Linked.Decl(n, cs))) => Some((n, cs))
+  | _ => None
+  };
+
 let rec typecheck = (st: Store.t, h: Hash.t): step =>
   run(st, ~proc="type", ~input=h, () =>
     switch (Store.get(st, h)) {
     | Some(Store.Linked(l)) =>
-      let (m, ty) = Check.term({type_of: r => type_of(st, r)}, l);
+      let (m, ty) = Check.term({type_of: r => type_of(st, r), decl_of: r => decl_of(st, r)}, l);
       Store.put(st, Store.Typed(m, ty));
     | Some(Store.Failure(_)) => h
     | _ => fail(st, Store.L_typed, "type: input is not a linked term")
@@ -490,7 +529,16 @@ let rec compile = (st: Store.t, th: Hash.t): step =>
   run(st, ~proc="compile", ~input=th, () =>
     switch (Store.get(st, th)) {
     | Some(Store.Typed(m, _)) =>
-      Store.put(st, Store.Code(Code.compile(~global=r => code_of_linked(st, r), m)))
+      Store.put(
+        st,
+        Store.Code(
+          Code.compile(
+            ~global=r => code_of_linked(st, r),
+            ~ctor=(r, l) => Option.bind(decl_of(st, r), ((_, cs)) => Option.map(List.length, List.assoc_opt(l, cs))),
+            m,
+          ),
+        ),
+      )
     | Some(Store.Failure(_)) => th
     | _ => fail(st, Store.L_code, "compile: input is not a typed term")
     }

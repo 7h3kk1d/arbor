@@ -22,6 +22,7 @@
 
 type ty =
   | TName(string)
+  | TCon(string, list(ty)) /* p33: a declared type applied, `Tree Int` */
   | TPath(string, string)
   | TUnknown
   | TArrow(ty, ty)
@@ -63,6 +64,12 @@ type t =
   /* p32: a check. `expect a == b` is Expect(k, (==) a b), `expect e` is
      Expect(k, e); k numbers the term's checks in source order */
   | Expect(int, t)
+  /* p33: a type declaration (a whole entry): its own name (bound in its
+     fields, for recursion), its parameters, its constructors and their
+     fields. `type Tree a = Leaf | Node (Tree a) a (Tree a)` */
+  | Decl(string, list(string), list((string, list(ty))))
+  | Update(t, list((string, t))) /* p33: { e with l = e, … } */
+  | Builtin(string) /* p33: #length, #slice, #showInt, #compareText */
 and member =
   | MType(string, ty)
   | MVal(string, t);
@@ -110,6 +117,8 @@ let rec ty_of = (t: Stree.t): ty =>
   switch (t) {
   | Stree.Node("tname", [a]) => TName(atom(a))
   | Stree.Node("tpath", [m, l]) => TPath(atom(m), atom(l))
+  | Stree.Node("tcon", [Stree.Node("tname", [h]), ...args]) => TCon(atom(h), List.map(ty_of, args))
+  | Stree.Node("tcon", _) => raise(Desugar("only a declared type's name can be applied to types"))
   | Stree.Node("tunknown", []) => TUnknown
   | Stree.Node("tarrow", [a, b]) => TArrow(ty_of(a), ty_of(b))
   | Stree.Node("tlist", [a]) => TList(ty_of(a))
@@ -179,7 +188,7 @@ let rec of_stree = (t: Stree.t): t =>
       switch (
         List.find_opt(
           p => Prim.symbol(p) == sym,
-          [Prim.Add, Prim.Sub, Prim.Mul, Prim.Eq, Prim.Lt, Prim.Concat],
+          [Prim.Add, Prim.Sub, Prim.Mul, Prim.Div, Prim.Mod, Prim.Eq, Prim.Lt, Prim.Concat],
         )
       ) {
       | Some(p) => Prim(p)
@@ -207,7 +216,7 @@ let rec of_stree = (t: Stree.t): t =>
     let p =
       List.find(
         p => Prim.symbol(p) == sym,
-        [Prim.Add, Prim.Sub, Prim.Mul, Prim.Eq, Prim.Lt, Prim.Concat, Prim.Cons],
+        [Prim.Add, Prim.Sub, Prim.Mul, Prim.Div, Prim.Mod, Prim.Eq, Prim.Lt, Prim.Concat, Prim.Cons],
       );
     binop(p, of_stree(a), of_stree(b));
   | Stree.Node(("let" | "letrec") as kind, [f, Stree.Node("params", ps), ann, e, b]) =>
@@ -234,12 +243,36 @@ let rec of_stree = (t: Stree.t): t =>
   | Stree.Node("case", [s, ...arms]) =>
     let s = of_stree(s);
     switch (arms) {
-    | [Stree.Node("arm_tag", _), ..._] =>
+    | [Stree.Node("arm_tag" | "arm_ctor", _), ..._] =>
       Case(
         s,
         List.map(
           fun
           | Stree.Node("arm_tag", [t, x, body]) => (tag(t), atom(x), of_stree(body))
+          /* p33: `Node l x r -> b` is the tag arm `Node p -> let l = p._0
+             in …`; the payload's name cannot be written, so nothing
+             captures it. A qualifier (`Tree.Node`) is dropped: the
+             scrutinee's type says which declaration it is. */
+          | Stree.Node("arm_ctor", [c, ...rest]) => {
+            let c =
+              switch (c) {
+              | Stree.Node("qctor", [_, k]) => atom(k)
+              | c => atom(c)
+              };
+            switch (List.rev(rest)) {
+            | [body, ...rxs] =>
+              let xs = List.rev_map(atom, rxs);
+              let p = "%" ++ c;
+              let body =
+                List.fold_right(
+                  ((i, x), acc) => Let(x, Proj(Var(p), "_" ++ string_of_int(i)), acc),
+                  List.mapi((i, x) => (i, x), xs),
+                  of_stree(body),
+                );
+              (c, p, body);
+            | [] => raise(Desugar("an arm with no body"))
+            };
+          }
           | _ => raise(Desugar("a case mixes `tag arms with list arms")),
           arms,
         ),
@@ -274,6 +307,30 @@ let rec of_stree = (t: Stree.t): t =>
   | Stree.Node("seal", [e, a]) => Seal(of_stree(e), ty_of(a))
   | Stree.Node("open", [e, m, b]) => Open(of_stree(e), atom(m), of_stree(b))
   | Stree.Node("expect", [k, e]) => Expect(int_of_string(atom(k)), of_stree(e))
+  | Stree.Node("decl", [name, Stree.Node("tparams", ps), ...ctors]) =>
+    Decl(
+      atom(name),
+      List.map(atom, ps),
+      List.map(
+        fun
+        | Stree.Node("ctor", [c, ...fields]) => (atom(c), List.map(ty_of, fields))
+        | x => raise(Desugar("bad constructor " ++ Stree.show(x))),
+        ctors,
+      ),
+    )
+  | Stree.Node("update", [e, ...fs]) =>
+    Update(
+      of_stree(e),
+      List.map(
+        fun
+        | Stree.Node("field", [l, e]) => (atom(l), of_stree(e))
+        | x => raise(Desugar("bad field " ++ Stree.show(x))),
+        fs,
+      ),
+    )
+  | Stree.Node("builtin", [b]) =>
+    let b = atom(b);
+    Builtin(String.length(b) > 0 && b.[0] == '#' ? String.sub(b, 1, String.length(b) - 1) : b)
   | _ => raise(Desugar("cannot desugar " ++ Stree.show(t)))
   };
 
@@ -306,101 +363,132 @@ let of_stree = t => of_stree(number_expects(t));
 /* ---- free names --------------------------------------------------------- */
 
 /* Free names in order of first occurrence, left to right. A module name in a
-   type path counts: `Counter.t` uses `Counter`. */
+   type path counts: `Counter.t` uses `Counter`. p33: so does a declared
+   type's name (`Tree` in `Tree Int`), unless it is a type variable, a
+   type member in scope, a declaration's own name or parameter, or built in.
+   `tb` is the type names in scope. */
+let builtin_types = ["Int", "Bool", "Text", "Test"];
+
+let sig_type_names = cs =>
+  List.filter_map(
+    ((l, c)) =>
+      switch (c) {
+      | SOpaque
+      | SManifest(_) => Some(l)
+      | SVal(_) => None
+      },
+    cs,
+  );
+
 let fold_free = (f: (string, 'a) => 'a, init: 'a, t: t): 'a => {
   let acc = ref(init);
   let use = (bound, x) =>
     if (!List.mem(x, bound)) {
       acc := f(x, acc^);
     };
-  let rec ty = (bound, a) =>
+  let use_ty = (bound, tb, x) =>
+    if (!List.mem(x, tb) && !List.mem(x, builtin_types)) {
+      use(bound, x);
+    };
+  let rec ty = (bound, tb, a) =>
     switch (a) {
     | TPath(m, _) => use(bound, m)
-    | TName(_)
+    | TName(x) => use_ty(bound, tb, x)
+    | TCon(x, args) =>
+      use_ty(bound, tb, x);
+      List.iter(ty(bound, tb), args);
     | TUnknown => ()
     | TArrow(a, b) =>
-      ty(bound, a);
-      ty(bound, b);
-    | TList(a)
-    | TForall(_, a) => ty(bound, a)
+      ty(bound, tb, a);
+      ty(bound, tb, b);
+    | TList(a) => ty(bound, tb, a)
+    | TForall(v, a) => ty(bound, [v, ...tb], a)
     | TRecord(fs)
-    | TVariant(fs) => List.iter(((_, a)) => ty(bound, a), fs)
+    | TVariant(fs) => List.iter(((_, a)) => ty(bound, tb, a), fs)
     | TSig(cs) =>
+      let tb = sig_type_names(cs) @ tb;
       List.iter(
         ((_, c)) =>
           switch (c) {
           | SOpaque => ()
           | SManifest(a)
-          | SVal(a) => ty(bound, a)
+          | SVal(a) => ty(bound, tb, a)
           },
         cs,
-      )
+      );
     };
-  let rec go = (bound, t) =>
+  let rec go = (bound, tb, t) =>
     switch (t) {
     | Var(x) => use(bound, x)
     | Lam(x, a, b) =>
-      Option.iter(ty(bound), a);
-      go([x, ...bound], b);
+      Option.iter(ty(bound, tb), a);
+      go([x, ...bound], tb, b);
     | App(a, b)
     | Cons(a, b) =>
-      go(bound, a);
-      go(bound, b);
-    | TLam(_, b) => go(bound, b)
+      go(bound, tb, a);
+      go(bound, tb, b);
+    | TLam(v, b) => go(bound, [v, ...tb], b)
     | TApp(e, a)
     | Asc(e, a)
     | Seal(e, a) =>
-      go(bound, e);
-      ty(bound, a);
+      go(bound, tb, e);
+      ty(bound, tb, a);
     | Nat(_)
     | Bool(_)
     | Text(_)
     | Prim(_)
     | Nil
-    | Hole => ()
+    | Hole
+    | Builtin(_) => ()
     | If(c, a, b) =>
-      go(bound, c);
-      go(bound, a);
-      go(bound, b);
+      go(bound, tb, c);
+      go(bound, tb, a);
+      go(bound, tb, b);
     | Let(x, e, b) =>
-      go(bound, e);
-      go([x, ...bound], b);
+      go(bound, tb, e);
+      go([x, ...bound], tb, b);
     | LetRec(x, a, e, b) =>
-      ty(bound, a);
-      go([x, ...bound], e);
-      go([x, ...bound], b);
-    | Record(fs) => List.iter(((_, e)) => go(bound, e), fs)
+      ty(bound, tb, a);
+      go([x, ...bound], tb, e);
+      go([x, ...bound], tb, b);
+    | Record(fs) => List.iter(((_, e)) => go(bound, tb, e), fs)
+    | Update(e, fs) =>
+      go(bound, tb, e);
+      List.iter(((_, e)) => go(bound, tb, e), fs);
     | Proj(e, _)
     | Inj(_, e)
-    | Expect(_, e) => go(bound, e)
+    | Expect(_, e) => go(bound, tb, e)
     | Case(s, arms) =>
-      go(bound, s);
-      List.iter(((_, x, b)) => go([x, ...bound], b), arms);
+      go(bound, tb, s);
+      List.iter(((_, x, b)) => go([x, ...bound], tb, b), arms);
     | ListCase(s, n, (x, xs, c)) =>
-      go(bound, s);
-      go(bound, n);
-      go([xs, x, ...bound], c);
+      go(bound, tb, s);
+      go(bound, tb, n);
+      go([xs, x, ...bound], tb, c);
     | Struct(ms) =>
       ignore(
         List.fold_left(
-          (bound, m) =>
+          ((bound, tb), m) =>
             switch (m) {
-            | MType(_, a) =>
-              ty(bound, a);
-              bound;
+            | MType(x, a) =>
+              ty(bound, tb, a);
+              (bound, [x, ...tb]);
             | MVal(x, e) =>
-              go(bound, e);
-              [x, ...bound];
+              go(bound, tb, e);
+              ([x, ...bound], tb);
             },
-          bound,
+          (bound, tb),
           ms,
         ),
       )
     | Open(e, m, b) =>
-      go(bound, e);
-      go([m, ...bound], b);
+      go(bound, tb, e);
+      go([m, ...bound], tb, b);
+    | Decl(self, params, ctors) =>
+      let tb = [self, ...params] @ tb;
+      List.iter(((_, fs)) => List.iter(ty(bound, tb), fs), ctors);
     };
-  go([], t);
+  go([], [], t);
   acc^;
 };
 
@@ -409,17 +497,21 @@ let free_names = (t: t): list(string) =>
 
 /* Rename the free variables (binders shadow, as in free_names). */
 let rename_free = (f: string => string, t: t): t => {
-  let rec ty = (bound, a) =>
+  let name_ty = (bound, tb, x) =>
+    List.mem(x, tb) || List.mem(x, builtin_types) || List.mem(x, bound) ? x : f(x);
+  let rec ty = (bound, tb, a) =>
     switch (a) {
     | TPath(m, l) => List.mem(m, bound) ? a : TPath(f(m), l)
-    | TName(_)
+    | TName(x) => TName(name_ty(bound, tb, x))
+    | TCon(x, args) => TCon(name_ty(bound, tb, x), List.map(ty(bound, tb), args))
     | TUnknown => a
-    | TArrow(a, b) => TArrow(ty(bound, a), ty(bound, b))
-    | TList(a) => TList(ty(bound, a))
-    | TForall(v, a) => TForall(v, ty(bound, a))
-    | TRecord(fs) => TRecord(List.map(((l, a)) => (l, ty(bound, a)), fs))
-    | TVariant(fs) => TVariant(List.map(((l, a)) => (l, ty(bound, a)), fs))
+    | TArrow(a, b) => TArrow(ty(bound, tb, a), ty(bound, tb, b))
+    | TList(a) => TList(ty(bound, tb, a))
+    | TForall(v, a) => TForall(v, ty(bound, [v, ...tb], a))
+    | TRecord(fs) => TRecord(List.map(((l, a)) => (l, ty(bound, tb, a)), fs))
+    | TVariant(fs) => TVariant(List.map(((l, a)) => (l, ty(bound, tb, a)), fs))
     | TSig(cs) =>
+      let tb = sig_type_names(cs) @ tb;
       TSig(
         List.map(
           ((l, c)) =>
@@ -427,56 +519,61 @@ let rename_free = (f: string => string, t: t): t => {
               l,
               switch (c) {
               | SOpaque => SOpaque
-              | SManifest(a) => SManifest(ty(bound, a))
-              | SVal(a) => SVal(ty(bound, a))
+              | SManifest(a) => SManifest(ty(bound, tb, a))
+              | SVal(a) => SVal(ty(bound, tb, a))
               },
             ),
           cs,
         ),
-      )
+      );
     };
-  let rec go = (bound, t) =>
+  let rec go = (bound, tb, t) =>
     switch (t) {
     | Var(x) => List.mem(x, bound) ? t : Var(f(x))
-    | Lam(x, a, b) => Lam(x, Option.map(ty(bound), a), go([x, ...bound], b))
-    | App(a, b) => App(go(bound, a), go(bound, b))
-    | Cons(a, b) => Cons(go(bound, a), go(bound, b))
-    | TLam(v, b) => TLam(v, go(bound, b))
-    | TApp(e, a) => TApp(go(bound, e), ty(bound, a))
-    | Asc(e, a) => Asc(go(bound, e), ty(bound, a))
-    | Seal(e, a) => Seal(go(bound, e), ty(bound, a))
+    | Lam(x, a, b) => Lam(x, Option.map(ty(bound, tb), a), go([x, ...bound], tb, b))
+    | App(a, b) => App(go(bound, tb, a), go(bound, tb, b))
+    | Cons(a, b) => Cons(go(bound, tb, a), go(bound, tb, b))
+    | TLam(v, b) => TLam(v, go(bound, [v, ...tb], b))
+    | TApp(e, a) => TApp(go(bound, tb, e), ty(bound, tb, a))
+    | Asc(e, a) => Asc(go(bound, tb, e), ty(bound, tb, a))
+    | Seal(e, a) => Seal(go(bound, tb, e), ty(bound, tb, a))
     | Nat(_)
     | Bool(_)
     | Text(_)
     | Prim(_)
     | Nil
-    | Hole => t
-    | If(c, a, b) => If(go(bound, c), go(bound, a), go(bound, b))
-    | Let(x, e, b) => Let(x, go(bound, e), go([x, ...bound], b))
-    | LetRec(x, a, e, b) => LetRec(x, ty(bound, a), go([x, ...bound], e), go([x, ...bound], b))
-    | Record(fs) => Record(List.map(((l, e)) => (l, go(bound, e)), fs))
-    | Proj(e, l) => Proj(go(bound, e), l)
-    | Inj(l, e) => Inj(l, go(bound, e))
-    | Expect(k, e) => Expect(k, go(bound, e))
+    | Hole
+    | Builtin(_) => t
+    | If(c, a, b) => If(go(bound, tb, c), go(bound, tb, a), go(bound, tb, b))
+    | Let(x, e, b) => Let(x, go(bound, tb, e), go([x, ...bound], tb, b))
+    | LetRec(x, a, e, b) => LetRec(x, ty(bound, tb, a), go([x, ...bound], tb, e), go([x, ...bound], tb, b))
+    | Record(fs) => Record(List.map(((l, e)) => (l, go(bound, tb, e)), fs))
+    | Update(e, fs) => Update(go(bound, tb, e), List.map(((l, e)) => (l, go(bound, tb, e)), fs))
+    | Proj(e, l) => Proj(go(bound, tb, e), l)
+    | Inj(l, e) => Inj(l, go(bound, tb, e))
+    | Expect(k, e) => Expect(k, go(bound, tb, e))
     | Case(s, arms) =>
-      Case(go(bound, s), List.map(((l, x, b)) => (l, x, go([x, ...bound], b)), arms))
+      Case(go(bound, tb, s), List.map(((l, x, b)) => (l, x, go([x, ...bound], tb, b)), arms))
     | ListCase(s, n, (x, xs, c)) =>
-      ListCase(go(bound, s), go(bound, n), (x, xs, go([xs, x, ...bound], c)))
+      ListCase(go(bound, tb, s), go(bound, tb, n), (x, xs, go([xs, x, ...bound], tb, c)))
     | Struct(ms) =>
-      let (_, ms) =
+      let (_, _, ms) =
         List.fold_left(
-          ((bound, acc), m) =>
+          ((bound, tb, acc), m) =>
             switch (m) {
-            | MType(x, a) => (bound, [MType(x, ty(bound, a)), ...acc])
-            | MVal(x, e) => ([x, ...bound], [MVal(x, go(bound, e)), ...acc])
+            | MType(x, a) => (bound, [x, ...tb], [MType(x, ty(bound, tb, a)), ...acc])
+            | MVal(x, e) => ([x, ...bound], tb, [MVal(x, go(bound, tb, e)), ...acc])
             },
-          (bound, []),
+          (bound, tb, []),
           ms,
         );
       Struct(List.rev(ms));
-    | Open(e, m, b) => Open(go(bound, e), m, go([m, ...bound], b))
+    | Open(e, m, b) => Open(go(bound, tb, e), m, go([m, ...bound], tb, b))
+    | Decl(self, params, ctors) =>
+      let tb' = [self, ...params] @ tb;
+      Decl(self, params, List.map(((c, fs)) => (c, List.map(ty(bound, tb'), fs)), ctors));
     };
-  go([], t);
+  go([], [], t);
 };
 
 /* ---- hashing ------------------------------------------------------------ */
@@ -496,6 +593,11 @@ let rec put_ty = (p: Hash.token => unit, a: ty): unit => {
   | TName(x) =>
     p(Tag(0));
     p(Text(x));
+  | TCon(x, args) =>
+    p(Tag(9));
+    p(Text(x));
+    p(Nat(List.length(args)));
+    List.iter(put_ty(p), args);
   | TPath(m, l) =>
     p(Tag(1));
     p(Text(m));
@@ -673,6 +775,34 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
     tag(24);
     p(Nat(k));
     put(p, e);
+  | Decl(self, params, ctors) =>
+    tag(25);
+    txt(self);
+    p(Nat(List.length(params)));
+    List.iter(txt, params);
+    p(Nat(List.length(ctors)));
+    List.iter(
+      ((c, fs)) => {
+        txt(c);
+        p(Nat(List.length(fs)));
+        List.iter(put_ty(p), fs);
+      },
+      ctors,
+    );
+  | Update(e, fs) =>
+    tag(26);
+    put(p, e);
+    p(Nat(List.length(fs)));
+    List.iter(
+      ((l, e)) => {
+        txt(l);
+        put(p, e);
+      },
+      fs,
+    );
+  | Builtin(b) =>
+    tag(27);
+    txt(b);
   };
 };
 
@@ -685,6 +815,7 @@ let rec show_ty = (a: ty): string =>
   switch (a) {
   | TArrow(a, b) => show_ty_atom(a) ++ " -> " ++ show_ty(b)
   | TForall(v, b) => "forall " ++ v ++ ". " ++ show_ty(b)
+  | TCon(x, args) => x ++ " " ++ String.concat(" ", List.map(show_ty_atom, args))
   | _ => show_ty_atom(a)
   }
 and show_ty_atom = a =>
@@ -713,6 +844,7 @@ and show_ty_atom = a =>
        )
     ++ " }"
   | TArrow(_)
+  | TCon(_)
   | TForall(_) => "(" ++ show_ty(a) ++ ")"
   };
 
@@ -734,6 +866,11 @@ let rec show = (t: t): string =>
   | ListCase(s, n, (x, xs, c)) =>
     "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | " ++ x ++ " :: " ++ xs ++ " -> " ++ show(c) ++ " }"
   | Open(e, m, b) => "open " ++ show(e) ++ " as " ++ m ++ " in " ++ show(b)
+  | Decl(self, ps, ctors) =>
+    "type "
+    ++ String.concat(" ", [self, ...ps])
+    ++ " = "
+    ++ String.concat(" | ", List.map(((c, fs)) => String.concat(" ", [c, ...List.map(show_ty_atom, fs)]), ctors))
   | Expect(_, e) => "expect " ++ show(e)
   | Seal(e, a) => show_app(e) ++ " :> " ++ show_ty(a)
   | App(_)
@@ -759,6 +896,9 @@ and show_atom = t =>
   | Nil => "[]"
   | Hole => "?"
   | Prim(o) => "(" ++ Prim.symbol(o) ++ ")"
+  | Builtin(b) => "#" ++ b
+  | Update(e, fs) =>
+    "{" ++ show(e) ++ " with " ++ String.concat(", ", List.map(((l, e)) => l ++ " = " ++ show(e), fs)) ++ "}"
   | Asc(e, a) => "(" ++ show(e) ++ " : " ++ show_ty(a) ++ ")"
   | Record(fs) =>
     "{" ++ String.concat(", ", List.map(((l, e)) => l ++ " = " ++ show(e), fs)) ++ "}"

@@ -1439,5 +1439,6 @@ let () =
       ),
     ]
     @ Lang.suites
-    @ Tests.suites,
+    @ Tests.suites
+    @ Data.suites,
   );

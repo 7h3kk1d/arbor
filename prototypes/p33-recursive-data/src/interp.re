@@ -89,6 +89,13 @@ let rec ev = (cx: ctx, env: list(w), t: Linked.t): w =>
     cell := x;
     ev(cx, [x, ...env], b);
   | Linked.Record(fs) => WRecord(dedup(List.map(((l, e)) => (l, ev(cx, env, e)), fs)))
+  | Linked.Proj(Linked.Ref(h), l) when ctor_arity(cx, h, l) != None =>
+    let n = Option.get(ctor_arity(cx, h, l));
+    let rec collect = (k, acc) =>
+      k == 0
+        ? WInj(l, WRecord(List.mapi((i, x) => ("_" ++ string_of_int(i), x), List.rev(acc))))
+        : WFn(x => collect(k - 1, [x, ...acc]));
+    collect(n, []);
   | Linked.Proj(e, l) =>
     switch (ev(cx, env, e)) {
     | WRecord(fs) =>
@@ -151,6 +158,31 @@ let rec ev = (cx: ctx, env: list(w), t: Linked.t): w =>
     let bv = observe(ev(cx, env, b));
     W(Vm.expect_eq("", k, av, bv))
   | Linked.Expect(k, e) => W(Vm.expect_bool("", k, observe(ev(cx, env, e))))
+  /* p33 */
+  | Linked.Decl(_) => W(Value.TypeV)
+  | Linked.Update(e, fs) =>
+    let r = ev(cx, env, e);
+    let vs = List.map(((l, x)) => (l, ev(cx, env, x)), fs);
+    switch (r) {
+    | WRecord(old) => WRecord(dedup(old @ vs))
+    | W(Value.Record(old)) => WRecord(dedup(List.map(((l, v)) => (l, W(v)), old) @ vs))
+    | W(Value.Indet(w)) => indet(w)
+    | v => indet("update of " ++ Value.show(observe(v)))
+    };
+  | Linked.Builtin(b) =>
+    switch (Builtins.arity(b)) {
+    | Some(n) =>
+      let rec collect = (k, acc) =>
+        k == 0 ? W(Builtins.eval(b, List.rev_map(observe, acc))) : WFn(x => collect(k - 1, [x, ...acc]));
+      collect(n, []);
+    | None => indet("no built-in #" ++ b)
+    }
+  }
+
+and ctor_arity = (cx, h, l) =>
+  switch (cx.term_of(h)) {
+  | Some(Linked.Decl(_, ctors)) => Option.map(List.length, List.assoc_opt(l, ctors))
+  | _ => None
   }
 
 and apply = (cx, f, x) =>

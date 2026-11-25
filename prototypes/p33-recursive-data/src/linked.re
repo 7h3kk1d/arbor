@@ -55,6 +55,12 @@ type t =
   | Hole(hole)
   | Mark(mark, t)
   | Expect(int, t) /* p32: the k-th check of its term; the body is a Bool */
+  /* p33: a type declaration: its parameters' count and its constructors,
+     sorted by name, each with its fields (parameters are Var(n-1)..Var(0),
+     in order; the type itself is Data(HRec, …)) */
+  | Decl(int, list((string, list(Ty.t))))
+  | Update(t, list((string, t))) /* p33: { e with l = e, … } */
+  | Builtin(string) /* p33 */
 and member =
   | MType(string, Ty.t)
   | MVal(string, t) /* binds the value for the members after it */
@@ -334,6 +340,32 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
     tag(27);
     p(Nat(k));
     put(p, e);
+  | Decl(n, ctors) =>
+    tag(28);
+    p(Nat(n));
+    p(Nat(List.length(ctors)));
+    List.iter(
+      ((c, fs)) => {
+        p(Text(c));
+        p(Nat(List.length(fs)));
+        List.iter(Ty.put(p), fs);
+      },
+      ctors,
+    );
+  | Update(e, fs) =>
+    tag(29);
+    put(p, e);
+    p(Nat(List.length(fs)));
+    List.iter(
+      ((l, e)) => {
+        p(Text(l));
+        put(p, e);
+      },
+      fs,
+    );
+  | Builtin(b) =>
+    tag(30);
+    p(Text(b));
   };
 };
 
@@ -350,7 +382,10 @@ let kids = (t: t): list(t) =>
   | Text(_)
   | Prim(_)
   | Nil
+  | Decl(_)
+  | Builtin(_)
   | Hole(HEmpty | HClash(_) | HBroken(_)) => []
+  | Update(e, fs) => [e, ...List.map(snd, fs)]
   | Lam(_, b)
   | TLam(b)
   | Gen(_, b)
@@ -388,6 +423,7 @@ let types_here = (t: t): list(Ty.t) =>
   | Asc(_, a)
   | Seal(_, a)
   | LetRec(a, _, _) => [a]
+  | Decl(_, ctors) => List.concat_map(snd, ctors)
   | Struct(ms) =>
     List.filter_map(
       fun
@@ -475,7 +511,10 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
   | Text(_)
   | Prim(_)
   | Nil
+  | Builtin(_)
   | Hole(HEmpty | HClash(_) | HBroken(_)) => t
+  | Decl(n, ctors) => Decl(n, List.map(((c, fs)) => (c, List.map(g, fs)), ctors))
+  | Update(e, fs) => Update(f(e), List.map(((l, e)) => (l, f(e)), fs))
   | Lam(a, b) => Lam(Option.map(g, a), f(b))
   | TLam(b) => TLam(f(b))
   | Gen(k, b) => Gen(k, f(b))
@@ -608,6 +647,9 @@ let rec show = (t: t): string =>
   | ListCase(s, n, c) => "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | :: -> " ++ show(c) ++ " }"
   | Open(e, b) => "open " ++ show(e) ++ " in " ++ show(b)
   | Expect(_, e) => "expect " ++ show(e)
+  | Decl(n, ctors) =>
+    "type/" ++ string_of_int(n) ++ " = "
+    ++ String.concat(" | ", List.map(((c, fs)) => String.concat(" ", [c, ...List.map(Ty.show_atom([]), fs)]), ctors))
   | Seal(e, a) => show_app(e) ++ " :> " ++ Ty.show(a)
   | App(_)
   | TApp(_)
@@ -632,6 +674,9 @@ and show_atom = t =>
   | Text(s) => "\"" ++ String.escaped(s) ++ "\""
   | Nil => "[]"
   | Prim(o) => "(" ++ Prim.symbol(o) ++ ")"
+  | Builtin(b) => "#" ++ b
+  | Update(e, fs) =>
+    "{" ++ show(e) ++ " with " ++ String.concat(", ", List.map(((l, e)) => l ++ " = " ++ show(e), fs)) ++ "}"
   | Asc(e, a) => "(" ++ show(e) ++ " : " ++ Ty.show(a) ++ ")"
   | Record(fs) =>
     "{" ++ String.concat(", ", List.map(((l, e)) => l ++ " = " ++ show(e), fs)) ++ "}"

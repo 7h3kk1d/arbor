@@ -26,13 +26,29 @@ type frame = {
   self: option(Value.t),
 };
 
+/* the low 32 bits, signed (Int32.of_int truncates natively; under
+   js_of_ocaml ints are already 32 bits) */
+let wrap32 = (n: int): int => Int32.to_int(Int32.of_int(n));
+
+let floor_div = (x, y) => {
+  let q = x / y;
+  (x mod y != 0 && (x < 0) != (y < 0)) ? q - 1 : q;
+};
+
 let prim = (o: Prim.t, a: Value.t, b: Value.t): Value.t =>
   switch (o, a, b) {
   | (_, Value.Indet(w), _)
   | (_, _, Value.Indet(w)) => Value.Indet(w)
-  | (Prim.Add, Nat(x), Nat(y)) => Nat(x + y)
-  | (Prim.Sub, Nat(x), Nat(y)) => Nat(x - y)
-  | (Prim.Mul, Nat(x), Nat(y)) => Nat(x * y)
+  /* p33: Int is 32 bits and wraps, natively as under js_of_ocaml (whose
+     ints are 32 bits), so one code hash computes one value everywhere */
+  | (Prim.Add, Nat(x), Nat(y)) => Nat(wrap32(x + y))
+  | (Prim.Sub, Nat(x), Nat(y)) => Nat(wrap32(x - y))
+  | (Prim.Mul, Nat(x), Nat(y)) => Nat(wrap32(x * y))
+  | (Prim.Div, Nat(_), Nat(0))
+  | (Prim.Mod, Nat(_), Nat(0)) => Indet("division by zero")
+  /* rounding toward negative infinity, so x % y has y's sign */
+  | (Prim.Div, Nat(x), Nat(y)) => Nat(wrap32(floor_div(x, y)))
+  | (Prim.Mod, Nat(x), Nat(y)) => Nat(x - y * floor_div(x, y))
   | (Prim.Lt, Nat(x), Nat(y)) => Bool(x < y)
   | (Prim.Eq, a, b) =>
     switch (Value.equal(a, b)) {
@@ -176,6 +192,22 @@ let rec exec = (cx: ctx, fr: frame, ~tail=false, locals: list(Value.t), stack: l
     | (Code.Hole(why), _) => continue_(locals, [Value.Indet(why), ...stack])
     | (Code.ExpectEq(k), [b, a, ...stack]) => continue_(locals, [expect_eq(fr.code, k, a, b), ...stack])
     | (Code.ExpectBool(k), [v, ...stack]) => continue_(locals, [expect_bool(fr.code, k, v), ...stack])
+    /* p33 */
+    | (Code.Builtin(b, n), _) =>
+      let args = List.rev(take(n, stack));
+      continue_(locals, [Builtins.eval(b, args), ...drop(n, stack)]);
+    | (Code.Update(ls), _) =>
+      let n = List.length(ls);
+      let vs = List.rev(take(n, stack));
+      let v =
+        switch (List.nth_opt(stack, n)) {
+        | Some(Value.Record(old)) => Value.record(old @ List.combine(ls, vs))
+        | Some(Value.Indet(w)) => Value.Indet(w)
+        | Some(v) => Value.Indet("update of " ++ Value.show(v))
+        | None => Value.Indet("update: nothing to update")
+        };
+      continue_(locals, [v, ...drop(n + 1, stack)]);
+    | (Code.TypeV, _) => continue_(locals, [Value.TypeV, ...stack])
     | (i, _) => failwith("vm: stack underflow at " ++ Code.show_instr(i))
     };
   }

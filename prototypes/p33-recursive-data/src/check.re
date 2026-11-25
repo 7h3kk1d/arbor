@@ -29,7 +29,14 @@
 
 open Linked;
 
-type env = {type_of: Hash.t => Ty.t};
+/* p33: a declaration's parameter count and constructors (sorted, fields
+   over Var(n-1)..Var(0) and Data(HRec, …)), for the hash it is stored at */
+type decl = (int, list((string, list(Ty.t))));
+
+type env = {
+  type_of: Hash.t => Ty.t,
+  decl_of: Hash.t => option(decl),
+};
 
 type var = {
   ty: Ty.t,
@@ -181,10 +188,69 @@ let rec whnf = (ctx, ~extra=0, t: Ty.t): Ty.t =>
     | None => Ty.Unknown
     }
   | Ty.Path(Ty.HFree(_), _) => Ty.Unknown
+  | Ty.Data(Ty.HFree(_) | Ty.HRec | Ty.HSelf | Ty.HOpen(_), _) => Ty.Unknown /* p33: an unwired type name */
   | Ty.Bad(_) => Ty.Unknown
   | Ty.Meta(_) => Ty.Unknown
   | Ty.Inferred(a) => whnf(ctx, ~extra, a)
   | _ => t
+  };
+
+/* p33: a declared type's structure, one level: `Tree Int` is the variant of
+   its constructors, each payload a record of its fields `{_0, _1, …}`, the
+   parameters replaced by the arguments and the type itself by `Tree Int`
+   again (so unfolding never loops: what is inside stays folded). None for
+   an unknown declaration or the wrong number of arguments. */
+let unfold_decl = (h: Hash.t, (n, ctors): decl, args: list(Ty.t)): option(Ty.t) =>
+  if (List.length(args) != n) {
+    None;
+  } else {
+    let arg = Array.of_list(args);
+    let rec self = (t: Ty.t): Ty.t =>
+      switch (t) {
+      | Ty.Data(Ty.HRec, a) => Ty.Data(Ty.HRef(h), List.map(self, a))
+      | Ty.Data(hd, a) => Ty.Data(hd, List.map(self, a))
+      | Ty.Arrow(a, b) => Ty.Arrow(self(a), self(b))
+      | Ty.List(a) => Ty.List(self(a))
+      | Ty.Record(fs) => Ty.Record(List.map(((l, a)) => (l, self(a)), fs))
+      | Ty.Variant(fs) => Ty.Variant(List.map(((l, a)) => (l, self(a)), fs))
+      | Ty.Forall(b) => Ty.Forall(self(b))
+      | Ty.Inferred(a) => Ty.Inferred(self(a))
+      | t => t
+      };
+    let params = (t: Ty.t): Ty.t =>
+      Ty.map_vars(
+        (depth, i) =>
+          if (i < depth) {
+            Ty.Var(i);
+          } else if (i - depth < n) {
+            Ty.shift(depth, arg[n - 1 - (i - depth)]);
+          } else {
+            Ty.Var(i - n);
+          },
+        0,
+        t,
+      );
+    Some(
+      Ty.Variant(
+        List.map(
+          ((c, fs)) => (c, Ty.Record(List.mapi((i, f) => ("_" ++ string_of_int(i), params(self(f))), fs))),
+          ctors,
+        ),
+      ),
+    );
+  };
+
+/* a type's head, with a declared type unfolded one level: where its
+   structure matters (a case on it, a tag built against it) */
+let expose = (ctx, t: Ty.t): Ty.t =>
+  switch (whnf(ctx, t)) {
+  | Ty.Data(Ty.HRef(h), args) =>
+    switch (Option.bind(ctx.env.decl_of(h), d => unfold_decl(h, d, args))) {
+    | Some(v) => v
+    | None => Ty.Unknown
+    }
+  | Ty.Data(_) => Ty.Unknown
+  | t => t
   };
 
 /* normalise everywhere, not only at the head */
@@ -196,6 +262,7 @@ let rec deep = (ctx, ~metas=false, ~extra=0, t: Ty.t): Ty.t => {
   | Ty.Record(fs) => Ty.Record(List.map(((l, a)) => (l, go(a)), fs))
   | Ty.Variant(fs) => Ty.Variant(List.map(((l, a)) => (l, go(a)), fs))
   | Ty.Forall(b) => Ty.Forall(deep(ctx, ~metas, ~extra=extra + 1, b))
+  | Ty.Data(h, args) => Ty.Data(h, List.map(go, args))
   | Ty.Sig(cs) =>
     let k = List.length(Ty.opaques(cs));
     Ty.Sig(
@@ -234,6 +301,16 @@ let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool =>
   switch (whnf(ctx, ~extra, g), whnf(ctx, ~extra, e)) {
   | (Ty.Unknown, _)
   | (_, Ty.Unknown) => true
+  /* p33: two declared types agree when they are one declaration (one
+     hash: identical declarations are one type) at consistent arguments;
+     against anything else a declared type is its structure */
+  | (Ty.Data(h1, a1), Ty.Data(h2, a2)) =>
+    h1 == h2
+    && List.length(a1) == List.length(a2)
+    && List.for_all2((x, y) => consistent(ctx, ~extra, x, y), a1, a2)
+  | (Ty.Data(_), _) => s(expose(ctx, g), e)
+  | (_, Ty.Data(_)) => s(g, expose(ctx, e))
+  | (Ty.Kind(m), Ty.Kind(n)) => m == n
   | (Ty.Nat, Ty.Nat)
   | (Ty.Bool, Ty.Bool)
   | (Ty.Text, Ty.Text)
@@ -415,6 +492,13 @@ let solve = (s: inf) => {
     | (Ty.Forall(a), Ty.Forall(b)) => unify(a, b, d + 1)
     | (Ty.Var(i), Ty.Var(j)) => i == j
     | (Ty.Path(h1, l1), Ty.Path(h2, l2)) => h1 == h2 && l1 == l2
+    /* p33: one declaration: unify the arguments; a declared type against
+       a structure is left to the checker (no constraint from it) */
+    | (Ty.Data(h1, a1), Ty.Data(h2, a2)) when h1 == h2 && List.length(a1) == List.length(a2) =>
+      List.fold_left2((ok, x, y) => unify(x, y, d) && ok, true, a1, a2)
+    | (Ty.Data(_), Ty.Data(_)) => false
+    | (Ty.Data(_), _)
+    | (_, Ty.Data(_)) => true
     | _ => false
     }
   and bind = (m, t, d) => {
@@ -449,13 +533,18 @@ let compared = (s: inf, resolve) =>
 
 /* a function (or a polymorphic value) somewhere in a type: (==) cannot
    compare it */
-let rec has_functions = (ctx, a) =>
+let rec has_functions = (~seen=[], ctx, a) =>
   switch (deep(ctx, a)) {
   | Ty.Arrow(_)
   | Ty.Forall(_) => true
-  | Ty.List(b) => has_functions(ctx, b)
+  | Ty.List(b) => has_functions(~seen, ctx, b)
   | Ty.Record(fs)
-  | Ty.Variant(fs) => List.exists(((_, b)) => has_functions(ctx, b), fs)
+  | Ty.Variant(fs) => List.exists(((_, b)) => has_functions(~seen, ctx, b), fs)
+  /* p33: a declared type compares if its constructors' fields do; a
+     recursive occurrence is assumed fine (coinductively) */
+  | Ty.Data(_) as d when List.mem(d, seen) => false
+  | Ty.Data(Ty.HRef(_), _) as d => has_functions(~seen=[d, ...seen], ctx, expose(ctx, d))
+  | Ty.Kind(_) => true
   | Ty.Sig(_) => true
   /* unknown to be function-free: a type variable, an abstract type */
   | Ty.Var(_)
@@ -601,9 +690,96 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     | Some(l) => (Mark(MDuplicate(l), t'), ty)
     | None => (t', ty)
     };
+  /* p33: `Tree.Node` is a constructor: a function of its fields, generic in
+     the declaration's parameters */
+  | Proj(Ref(h) as r, l) when ctx.env.decl_of(h) != None =>
+    switch (ctx.env.decl_of(h)) {
+    | Some((n, ctors) as d) =>
+      switch (List.assoc_opt(l, ctors)) {
+      | Some(fields) =>
+        let vars = List.init(n, i => Ty.Var(n - 1 - i));
+        let res = Ty.Data(Ty.HRef(h), vars);
+        let fs =
+          switch (unfold_decl(h, d, vars)) {
+          | Some(Ty.Variant(cs)) =>
+            switch (List.assoc_opt(l, cs)) {
+            | Some(Ty.Record(fs)) => List.map(snd, fs)
+            | _ => fields
+            }
+          | _ => fields
+          };
+        (t, Ty.foralls(n, List.fold_right((f, acc) => Ty.Arrow(f, acc), fs, res)));
+      | None => (Mark(MNoTag(l), Proj(r, l)), Ty.Unknown)
+      }
+    | None => (t, Ty.Unknown)
+    }
   | Proj(e, l) =>
     let (e', et) = syn(ctx, e);
     project(ctx, e', et, l);
+  /* p33: a declaration entry; its type is its kind */
+  | Decl(n, ctors) =>
+    let bads = List.concat_map(((_, fs)) => List.concat_map(Ty.bads, fs), ctors);
+    let arity =
+      List.concat_map(
+        ((_, fs)) =>
+          List.concat_map(
+            f =>
+              Ty.fold(
+                (acc, a) =>
+                  switch (a) {
+                  | Ty.Data(Ty.HRec, args) when List.length(args) != n => [
+                      "the type takes " ++ string_of_int(n) ++ " argument" ++ (n == 1 ? "" : "s"),
+                      ...acc,
+                    ]
+                  | Ty.Data(Ty.HRef(h2), args) =>
+                    switch (ctx.env.decl_of(h2)) {
+                    | Some((m, _)) when m != List.length(args) => [
+                        Ty.show(a) ++ ": takes " ++ string_of_int(m) ++ " argument" ++ (m == 1 ? "" : "s"),
+                        ...acc,
+                      ]
+                    | _ => acc
+                    }
+                  | _ => acc
+                  },
+                [],
+                f,
+              ),
+            fs,
+          ),
+        ctors,
+      );
+    let t' =
+      switch (bads, arity, dups(List.map(fst, ctors))) {
+      | ([_, ..._], _, _) => Mark(MBadType(bads), t)
+      | (_, [m, ..._], _) => Mark(MNeedsAnnotation(m), t)
+      | (_, _, Some(c)) => Mark(MDuplicate(c), t)
+      | _ => t
+      };
+    (t', Ty.Kind(n));
+  /* p33: `{ e with l = x }` keeps e's record type; each l must be a field */
+  | Update(e, fs) =>
+    let (e', et) = syn(ctx, e);
+    stuck(ctx, et);
+    switch (expose(ctx, et)) {
+    | Ty.Record(ts) =>
+      let fs' =
+        List.map(
+          ((l, x)) =>
+            switch (List.assoc_opt(l, ts)) {
+            | Some(a) => (l, ana(ctx, x, a))
+            | None => (l, Mark(MNoField(l), fst(syn(ctx, x))))
+            },
+          fs,
+        );
+      (Update(e', fs'), et);
+    | Ty.Unknown => (Update(e', List.map(((l, x)) => (l, fst(syn(ctx, x))), fs)), Ty.Unknown)
+    | _ => (Update(Mark(MNotRecord(et), e'), List.map(((l, x)) => (l, fst(syn(ctx, x))), fs)), Ty.Unknown)
+    };
+  | Builtin(b) =>
+    switch (Builtins.signature(b)) {
+    | Some(ty) => (t, ty)
+    | None => (Mark(MUnbound("#" ++ b), t), Ty.Unknown)
+    }
   | Inj(l, e) =>
     let (e', et) = syn(ctx, e);
     (Inj(l, e'), Ty.Variant([(l, et)]));
@@ -812,7 +988,7 @@ and case = (ctx, s, arms, want) => {
   let (s', st) = syn(ctx, s);
   stuck(ctx, st);
   let (s', tags) =
-    switch (whnf(ctx, st)) {
+    switch (expose(ctx, st)) {
     | Ty.Variant(tags) => (s', Some(tags))
     | Ty.Unknown => (s', None)
     | _ => (Mark(MNotVariant(st), s'), None)
@@ -938,7 +1114,7 @@ and shift_open_comp = c =>
 /* ---- analysis -------------------------------------------------------------- */
 
 and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
-  switch (t, is_meta(want) ? want : whnf(ctx, want)) {
+  switch (t, is_meta(want) ? want : expose(ctx, want)) {
   | (Lam(None, b), Ty.Meta(m)) =>
     let a = fresh(ctx, OInternal(m));
     let r = fresh(ctx, OInternal(m));

@@ -95,7 +95,12 @@ let test_marks = () => {
   marked("if branches differ", "if true then 1 else \"x\"", "branches disagree");
   marked("no such field", "{a = 1}.b", "no field or component b");
   marked("missing case arm", "(\\o: <A: Int | B: Int>. case o of { `A n -> n }) (`A 1)", "case misses `B");
-  marked("unknown type", "\\x: Foo. x", "unknown type Foo");
+  /* p33: a type name nothing declares is an open name (it may be wired to a
+     declared type from above), not a mark */
+  check_strs("an unknown type name is open", ["Foo"], {
+    let (st, r) = one("\\x: Foo. x");
+    Store.free_closure(st, at(st, r, Store.L_wired, "main"));
+  });
   /* marks are local: the rest still runs */
   let src = "let bad = \\u: {}. 1 + true in {ok = 2 + 3, bad = bad}.ok";
   let (_, marks) = ty_of(src);
@@ -667,7 +672,7 @@ let gen_typed: QCheck.Gen.t(Linked.t) = {
   sized_size(int_range(1, 4), d => go([], Ty.Nat, d));
 };
 
-let no_refs: Check.env = {type_of: _ => Ty.Unknown};
+let no_refs: Check.env = {type_of: _ => Ty.Unknown, decl_of: _ => None};
 
 /* compile and run a closed term outside the store */
 let vm_run = (t: Linked.t): option(Value.t) => {

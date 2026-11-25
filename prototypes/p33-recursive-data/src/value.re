@@ -20,6 +20,7 @@ type t =
   | Closure(closure)
   | Indet(string)
   | Check(check) /* p32: what `expect` made */
+  | TypeV /* p33: what a type declaration entry evaluates to */
 and closure = {
   code: Hash.t,
   fn: int,
@@ -78,6 +79,7 @@ let rec put = (p: Hash.token => unit, v: t): unit =>
   | Indet(why) =>
     p(Tag(7));
     p(Text(why));
+  | TypeV => p(Tag(9))
   | Check({code, site, ok, actual, expected, why}) =>
     p(Tag(8));
     p(Hashed(code));
@@ -105,6 +107,7 @@ let rec show = (v: t): string =>
   | Closure(_) => "<fn>"
   | Indet(why) => "?(" ++ why ++ ")"
   | Check(c) => show_check(c)
+  | TypeV => "‹a type›"
   }
 and show_check = c =>
   switch (c.ok, c.expected) {
@@ -118,6 +121,11 @@ and show_atom = v =>
   | Inj(_) => "(" ++ show(v) ++ ")"
   | _ => show(v)
   };
+
+let is_indet =
+  fun
+  | Indet(_) => true
+  | _ => false;
 
 /* the first indeterminate part of a value, if any */
 let rec indet = (v: t): option(string) =>

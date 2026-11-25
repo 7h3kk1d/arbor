@@ -14,7 +14,9 @@ type t =
   | Eq
   | Lt
   | Concat
-  | Cons;
+  | Cons
+  | Div /* p33 */
+  | Mod;
 
 let symbol =
   fun
@@ -24,7 +26,9 @@ let symbol =
   | Eq => "=="
   | Lt => "<"
   | Concat => "++"
-  | Cons => "::";
+  | Cons => "::"
+  | Div => "/"
+  | Mod => "%";
 
 let tag =
   fun
@@ -34,7 +38,9 @@ let tag =
   | Eq => 3
   | Lt => 4
   | Cons => 5
-  | Concat => 7;
+  | Concat => 7
+  | Div => 8
+  | Mod => 9;
 
 /* Binding power of the infix forms. */
 let prec =
@@ -45,7 +51,9 @@ let prec =
   | Add
   | Sub
   | Concat => 6
-  | Mul => 7;
+  | Mul
+  | Div
+  | Mod => 7;
 
 let right_assoc = p => p == Cons || p == Concat;
 
@@ -54,7 +62,9 @@ let signature: t => (Ty.t, Ty.t, Ty.t) =
   fun
   | Add
   | Sub
-  | Mul => (Ty.Nat, Ty.Nat, Ty.Nat)
+  | Mul
+  | Div
+  | Mod => (Ty.Nat, Ty.Nat, Ty.Nat)
   | Eq
   | Lt => (Ty.Nat, Ty.Nat, Ty.Bool)
   | Concat => (Ty.Text, Ty.Text, Ty.Text)

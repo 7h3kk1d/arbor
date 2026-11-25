@@ -73,7 +73,10 @@ let named_kids = (n: Named.t): list(Named.t) =>
   | Text(_)
   | Prim(_)
   | Nil
-  | Hole => []
+  | Hole
+  | Decl(_)
+  | Builtin(_) => []
+  | Update(e, fs) => [e, ...List.map(snd, fs)]
   | Lam(_, _, b)
   | TLam(_, b)
   | TApp(b, _)

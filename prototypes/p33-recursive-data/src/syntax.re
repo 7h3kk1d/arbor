@@ -77,6 +77,8 @@ type tok =
   | OPEN
   | AS
   | EXPECT /* p32 */
+  | WITH /* p33: record update */
+  | BUILTIN(string) /* p33: #name, a built-in function */
   | FORALL
   | TRUE
   | FALSE
@@ -122,6 +124,8 @@ let describe =
   | TYPE => "'type'"
   | OPEN => "'open'"
   | EXPECT => "'expect'"
+  | WITH => "'with'"
+  | BUILTIN(b) => "#" ++ b
   | AS => "'as'"
   | FORALL => "'forall'"
   | TRUE => "'true'"
@@ -148,11 +152,19 @@ let keyword =
   | "type" => Some(TYPE)
   | "open" => Some(OPEN)
   | "expect" => Some(EXPECT)
+  | "with" => Some(WITH)
   | "as" => Some(AS)
   | "forall" => Some(FORALL)
   | "true" => Some(TRUE)
   | "false" => Some(FALSE)
   | _ => None;
+
+/* p33: a constructor is capitalized (its last part, when qualified) */
+let is_ctor_name = (s: string): bool => {
+  let parts = String.split_on_char('/', s);
+  let last = List.nth(parts, List.length(parts) - 1);
+  String.length(last) > 0 && last.[0] >= 'A' && last.[0] <= 'Z';
+};
 
 /* p31: can `s` name an entry (and be referred to)? A letter, then letters,
    digits, `_` or `'`, and not a keyword. */
@@ -230,6 +242,16 @@ let lex = (s: string): array(lexeme) => {
         };
       };
       emit(STR(String.sub(s, start, i^ - start)), p, start);
+    } else if (c == '#') {
+      /* p33: a built-in function, #length; not a name, so nothing can rewire it */
+      incr(i);
+      if (i^ >= n || !is_id_start(s.[i^])) {
+        raise(Error(p, "expected a built-in name after '#'"));
+      };
+      while (i^ < n && is_id_char(s.[i^])) {
+        incr(i);
+      };
+      emit(BUILTIN(String.sub(s, start + 1, i^ - start - 1)), p, start);
     } else if (c == '`') {
       incr(i);
       if (i^ >= n || !is_id_start(s.[i^])) {
@@ -297,6 +319,9 @@ let lex = (s: string): array(lexeme) => {
           | '-' => OP(Prim.Sub)
           | '*' => OP(Prim.Mul)
           | '<' => OP(Prim.Lt)
+          /* p33: a '/' that does not join two name parts divides */
+          | '/' => OP(Prim.Div)
+          | '%' => OP(Prim.Mod)
           | _ => raise(Error(p, Printf.sprintf("unexpected character %C", c)))
           };
         incr(i);
@@ -314,6 +339,7 @@ let starts_atom =
   | NAT(_)
   | STR(_)
   | TAG(_)
+  | BUILTIN(_)
   | TRUE
   | FALSE
   | QUESTION
@@ -390,7 +416,7 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
       let dot = expect(DOT, "'.' after the type variables");
       Node("tforall", [kw] @ vs @ [dot, N(ty())]);
     | _ =>
-      let a = tyatom();
+      let a = tyapp();
       if (peek() == ARROW) {
         let ar = P(take());
         Node("tarrow", [N(a), ar, N(ty())]);
@@ -398,6 +424,24 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
         a;
       };
     }
+  /* p33: a declared type applied to its arguments, `Tree Int` */
+  and tyapp = (): t => {
+    let h = tyatom();
+    let starts_ty =
+      fun
+      | IDENT(_)
+      | QUESTION
+      | LBRACK
+      | LBRACE
+      | LPAREN => true
+      | _ => false;
+    switch (h) {
+    | Node("tname" | "tpath", _) when starts_ty(peek()) =>
+      let rec args = acc => starts_ty(peek()) ? args([N(tyatom()), ...acc]) : List.rev(acc);
+      Node("tcon", [N(h), ...args([])]);
+    | _ => h
+    };
+  }
   and tyatom = (): t =>
     switch (peek()) {
     | IDENT(_) =>
@@ -557,6 +601,24 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
             let t = C(take());
             let x = ident("a name for the payload");
             ("arm_tag", [t, x]);
+          /* p33: a constructor, `Node l x r` or `Tree.Node l x r`, and
+             a name for each of its fields */
+          | (IDENT(c), next) when is_ctor_name(c) && next != OP(Prim.Cons) =>
+            let c = C(take());
+            let c =
+              if (adjacent_dot()) {
+                let d = P(take());
+                let k = C(take());
+                N(Node("qctor", [c, d, k]));
+              } else {
+                c;
+              };
+            let rec xs = acc =>
+              switch (peek()) {
+              | IDENT(_) => xs([C(take()), ...acc])
+              | _ => List.rev(acc)
+              };
+            ("arm_ctor", [c, ...xs([])]);
           | (LBRACK, RBRACK) =>
             let a = P(take());
             let b = P(take());
@@ -575,6 +637,38 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
       let arms = sep_by(arm, BAR, RBRACE);
       let r = expect(RBRACE, "'|' or '}'");
       Node("case", [kw, N(s), kof, l] @ lead @ arms @ [r]);
+    /* p33: a type declaration, a whole entry:
+       type Tree a = Leaf | Node (Tree a) a (Tree a) */
+    | TYPE =>
+      let kw = P(take());
+      let name = ident("the type's name after 'type'");
+      let rec params = acc =>
+        switch (peek()) {
+        | IDENT(_) => params([C(take()), ...acc])
+        | _ => List.rev(acc)
+        };
+      let ps = params([]);
+      let eq = expect(EQUALS, "'='");
+      let lead = peek() == BAR ? [P(take())] : [];
+      let ctor = () => {
+        let c =
+          switch (peek()) {
+          | IDENT(x) when is_ctor_name(x) => C(take())
+          | t => fail("expected a constructor (a capitalized name), found " ++ describe(t))
+          };
+        let rec fields = acc =>
+          switch (peek()) {
+          | IDENT(_)
+          | QUESTION
+          | LBRACK
+          | LBRACE
+          | LPAREN => fields([N(tyatom()), ...acc])
+          | _ => List.rev(acc)
+          };
+        N(Node("ctor", [c, ...fields([])]));
+      };
+      let cs = sep_by(ctor, BAR, EOF);
+      Node("decl", [kw, name, N(Node("tparams", ps)), eq] @ lead @ cs);
     /* p32: a check. `expect a == b` compares (and reports both sides);
        `expect e` wants e to be true */
     | EXPECT =>
@@ -675,9 +769,21 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
         let e = expect(EQUALS, "'='");
         N(Node("field", [x, e, N(expr())]));
       };
-      let fs = sep_by(field, COMMA, RBRACE);
-      let r = expect(RBRACE, "',' or '}'");
-      Node("record", [l] @ fs @ [r]);
+      switch (peek(), peek_at(1)) {
+      | (RBRACE, _)
+      | (IDENT(_), EQUALS) =>
+        let fs = sep_by(field, COMMA, RBRACE);
+        let r = expect(RBRACE, "',' or '}'");
+        Node("record", [l] @ fs @ [r]);
+      /* p33: { e with l = e, … } */
+      | _ =>
+        let e = expr();
+        let w = expect(WITH, "'with' (or a field: { l = e, … })");
+        let fs = sep_by(field, COMMA, RBRACE);
+        let r = expect(RBRACE, "',' or '}'");
+        Node("update", [l, N(e), w] @ fs @ [r]);
+      };
+    | BUILTIN(_) => Node("builtin", [C(take())])
     | STRUCT =>
       let kw = P(take());
       let l = expect(LBRACE, "'{' after 'struct'");

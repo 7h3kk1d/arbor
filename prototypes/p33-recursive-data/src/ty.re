@@ -29,7 +29,8 @@ type head =
   | HFree(string)
   | HRef(Hash.t)
   | HOpen(int)
-  | HSelf;
+  | HSelf
+  | HRec; /* p33: inside a type declaration, the type being declared */
 
 type t =
   | Nat /* the integers, written `Int` (p31; the name is from when they were naturals) */
@@ -51,6 +52,12 @@ type t =
      erases back to what was written (nothing) */
   | Meta(int)
   | Inferred(t)
+  /* p33: a declared (possibly recursive) type applied to its arguments:
+     `Tree Int` is Data(HRef(h), [Int]) with h the declaration's hash, and
+     the declaration refers to itself as Data(HRec, its parameters). A
+     declaration entry's own type is Kind(n): a type of n parameters. */
+  | Data(head, list(t))
+  | Kind(int)
 and comp =
   | Opaque
   | Manifest(t)
@@ -95,6 +102,8 @@ let rec map_vars = (f: (int, int) => t, depth: int, t: t): t => {
   | Meta(_)
   | Bad(_) => t
   | Inferred(a) => Inferred(go(a))
+  | Data(h, args) => Data(h, List.map(go, args))
+  | Kind(_) => t
   | Arrow(a, b) => Arrow(go(a), go(b))
   | List(a) => List(go(a))
   | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
@@ -120,6 +129,14 @@ let rec map_heads = (f: head => t, t: t): t => {
     | Path(h', _) => Path(h', l)
     | other => other
     }
+  /* p33: a declared type's head is filled like a module path's */
+  | Data(HRec, args) => Data(HRec, List.map(go, args))
+  | Data(h, args) =>
+    switch (f(h)) {
+    | Path(h', _) => Data(h', List.map(go, args))
+    | other => other
+    }
+  | Kind(_) => t
   | Nat
   | Bool
   | Text
@@ -156,6 +173,7 @@ let rec fold = (f: ('a, t) => 'a, acc: 'a, t: t): 'a => {
   let acc = f(acc, t);
   switch (t) {
   | Arrow(a, b) => fold(f, fold(f, acc, a), b)
+  | Data(_, args) => List.fold_left(fold(f), acc, args)
   | List(a)
   | Inferred(a)
   | Forall(a) => fold(f, acc, a)
@@ -182,6 +200,7 @@ let heads = (t: t): list(head) =>
       (acc, t) =>
         switch (t) {
         | Path(h, _) when !List.mem(h, acc) => [h, ...acc]
+        | Data(h, _) when h != HRec && !List.mem(h, acc) => [h, ...acc]
         | _ => acc
         },
       [],
@@ -288,6 +307,7 @@ let put_head = (p: Hash.token => unit, h: head) =>
     p(Tag(2));
     p(Nat(j));
   | HSelf => p(Tag(3))
+  | HRec => p(Tag(4))
   };
 
 let rec put = (p: Hash.token => unit, t: t): unit => {
@@ -357,6 +377,14 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
   | Inferred(a) =>
     p(Tag(14));
     put(p, a);
+  | Data(h, args) =>
+    p(Tag(15));
+    put_head(p, h);
+    p(Nat(List.length(args)));
+    List.iter(put(p), args);
+  | Kind(n) =>
+    p(Tag(16));
+    p(Nat(n));
   };
 };
 
@@ -395,12 +423,14 @@ let show_head =
     | None => "@" ++ String.sub(h, 0, min(6, String.length(h)))
     }
   | HOpen(j) => "%open" ++ string_of_int(j)
-  | HSelf => "%self";
+  | HSelf => "%self"
+  | HRec => "%rec";
 
 /* names: the binder names in scope, innermost first (for printing only) */
 let rec show_in = (names: list(string), t: t): string =>
   switch (t) {
   | Arrow(a, b) => show_atom(names, a) ++ " -> " ++ show_in(names, b)
+  | Data(h, [_, ..._] as args) => show_head(h) ++ " " ++ String.concat(" ", List.map(show_atom(names), args))
   | Forall(b) =>
     let n = var_name(List.length(names));
     "forall " ++ n ++ ". " ++ show_in([n, ...names], b);
@@ -445,7 +475,11 @@ and show_atom = (names, t) =>
   | Bad(x) => "!" ++ x
   | Meta(m) => "?" ++ string_of_int(m)
   | Inferred(a) => show_atom(names, a)
+  | Data(h, []) => show_head(h)
+  | Kind(0) => "type"
+  | Kind(n) => "type of " ++ string_of_int(n) ++ (n == 1 ? " parameter" : " parameters")
   | Arrow(_)
+  | Data(_)
   | Forall(_) => "(" ++ show_in(names, t) ++ ")"
   };
 
@@ -462,6 +496,7 @@ let rec strip_inferred = (t: t): t =>
     let rec go = t =>
       switch (t) {
       | Inferred(a) => go(a)
+      | Data(h, args) => Data(h, List.map(go, args))
       | Arrow(a, b) => Arrow(go(a), go(b))
       | List(a) => List(go(a))
       | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
@@ -496,6 +531,7 @@ let rec map_metas = (f: int => t, t: t): t => {
   switch (t) {
   | Meta(m) => f(m)
   | Inferred(a) => Inferred(go(a))
+  | Data(h, args) => Data(h, List.map(go, args))
   | Arrow(a, b) => Arrow(go(a), go(b))
   | List(a) => List(go(a))
   | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
@@ -528,6 +564,8 @@ let rec map_vm = (fv: (int, int) => t, fm: (int, int) => t, depth: int, t: t): t
   | Var(i) => fv(depth, i)
   | Meta(m) => fm(depth, m)
   | Inferred(a) => Inferred(go(a))
+  | Data(h, args) => Data(h, List.map(go, args))
+  | Kind(_) => t
   | Arrow(a, b) => Arrow(go(a), go(b))
   | List(a) => List(go(a))
   | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))

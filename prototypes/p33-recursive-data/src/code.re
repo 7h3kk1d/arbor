@@ -50,7 +50,11 @@ type instr =
   /* p32: a check, numbered as in its term: pop two values and compare them,
      or pop one Bool */
   | ExpectEq(int)
-  | ExpectBool(int);
+  | ExpectBool(int)
+  /* p33 */
+  | Builtin(string, int) /* pop that many arguments, apply the built-in */
+  | Update(list(string)) /* pop one value per label, then the record */
+  | TypeV;
 
 type t = {
   fns: list(list(instr)),
@@ -104,13 +108,24 @@ let rec erased_head = (t: Linked.t): Linked.t =>
   | _ => t
   };
 
+/* p33: `#b x y`, applied to exactly its arity: Some((b, [x, y])) */
+let builtin_spine = (t: Linked.t): option((string, list(Linked.t))) => {
+  let rec go = (t, args) =>
+    switch (t) {
+    | Linked.App(g, a) => go(g, [a, ...args])
+    | Linked.Builtin(b) when Builtins.arity(b) == Some(List.length(args)) => Some((b, args))
+    | _ => None
+    };
+  go(t, []);
+};
+
 /* `outer(j)`: how this function reaches the j-th variable outside it */
 type frame = {
   nlocals: int,
   outer: int => instr,
 };
 
-let compile = (~global: Hash.t => Hash.t, t: Linked.t): t => {
+let compile = (~global: Hash.t => Hash.t, ~ctor: (Hash.t, string) => option(int)=(_, _) => None, t: Linked.t): t => {
   let t = Linked.runnable(t);
   let fns = ref([]); /* reversed */
   let add_fn = body => {
@@ -172,6 +187,26 @@ let compile = (~global: Hash.t => Hash.t, t: Linked.t): t => {
     | Linked.Expect(k, Linked.App(Linked.App(eq, a), b)) when erased_head(eq) == Linked.Prim(Prim.Eq) =>
       go(f, a) @ go(f, b) @ [ExpectEq(k)]
     | Linked.Expect(k, e) => go(f, e) @ [ExpectBool(k)]
+    /* p33: a constructor is a function of its fields building the tag */
+    | Linked.Proj(Linked.Ref(h), l) when ctor(h, l) != None =>
+      let n = Option.get(ctor(h, l));
+      let body =
+        Linked.Inj(l, Linked.Record(List.init(n, i => ("_" ++ string_of_int(i), Linked.Bound(n - 1 - i)))));
+      go(f, List.fold_left((acc, _) => Linked.Lam(None, acc), body, List.init(n, Fun.id)));
+    | Linked.Decl(_) => [TypeV]
+    | Linked.Update(e, fs) => go(f, e) @ List.concat_map(((_, x)) => go(f, x), fs) @ [Update(List.map(fst, fs))]
+    | Linked.Builtin(b) =>
+      /* not applied to all its arguments: eta-expand to the applied form */
+      switch (Builtins.arity(b)) {
+      | Some(0) => [Builtin(b, 0)]
+      | Some(n) =>
+        let applied = List.fold_left((acc, i) => Linked.App(acc, Linked.Bound(n - 1 - i)), Linked.Builtin(b), List.init(n, Fun.id));
+        go(f, List.fold_left((acc, _) => Linked.Lam(None, acc), applied, List.init(n, Fun.id)));
+      | None => [Hole("no built-in #" ++ b)]
+      }
+    | Linked.App(_) when builtin_spine(t) != None =>
+      let (b, args) = Option.get(builtin_spine(t));
+      List.concat_map(go(f), args) @ [Builtin(b, List.length(args))]
     | Linked.App(g, a) => go(f, g) @ go(f, a) @ [Apply]
     | Linked.Lam(_, b) =>
       let (fn, caps) = closure(f, b);
@@ -337,6 +372,15 @@ and put_instr = (p, i) => {
   | ExpectBool(k) =>
     tag(22);
     p(Nat(k));
+  | Builtin(b, n) =>
+    tag(23);
+    p(Text(b));
+    p(Nat(n));
+  | Update(ls) =>
+    tag(24);
+    p(Nat(List.length(ls)));
+    List.iter(l => p(Text(l)), ls);
+  | TypeV => tag(25)
   };
 };
 
@@ -394,6 +438,9 @@ and show_instr =
   | Hole(why) => "hole (" ++ why ++ ")"
   | ExpectEq(k) => "expect== #" ++ string_of_int(k)
   | ExpectBool(k) => "expect #" ++ string_of_int(k)
+  | Builtin(b, n) => "builtin #" ++ b ++ "/" ++ string_of_int(n)
+  | Update(ls) => "update " ++ String.concat(" ", ls)
+  | TypeV => "type"
   | If(_)
   | ListCase(_)
   | Case(_) => "…";
