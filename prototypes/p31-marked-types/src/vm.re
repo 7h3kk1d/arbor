@@ -34,7 +34,11 @@ let prim = (o: Prim.t, a: Value.t, b: Value.t): Value.t =>
   | (Prim.Sub, Nat(x), Nat(y)) => Nat(max(0, x - y))
   | (Prim.Mul, Nat(x), Nat(y)) => Nat(x * y)
   | (Prim.Lt, Nat(x), Nat(y)) => Bool(x < y)
-  | (Prim.Eq, Nat(x), Nat(y)) => Bool(x == y)
+  | (Prim.Eq, a, b) =>
+    switch (Value.equal(a, b)) {
+    | Ok(e) => Bool(e)
+    | Error(w) => Indet(w)
+    }
   | (Prim.Concat, Text(x), Text(y)) => Text(x ++ y)
   | _ =>
     Indet("(" ++ Prim.symbol(o) ++ ") applied to " ++ Value.show(a) ++ " and " ++ Value.show(b))

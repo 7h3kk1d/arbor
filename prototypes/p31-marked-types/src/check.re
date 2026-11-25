@@ -331,6 +331,19 @@ let join_all = (ctx, ts): option(Ty.t) =>
 
 /* ---- marking helpers ------------------------------------------------------ */
 
+/* a function (or a polymorphic value) somewhere in a type: (==) cannot
+   compare it */
+let rec has_functions = (ctx, a) =>
+  switch (deep(ctx, a)) {
+  | Ty.Arrow(_)
+  | Ty.Forall(_) => true
+  | Ty.List(b) => has_functions(ctx, b)
+  | Ty.Record(fs)
+  | Ty.Variant(fs) => List.exists(((_, b)) => has_functions(ctx, b), fs)
+  | Ty.Sig(_) => true
+  | _ => false
+  };
+
 /* an annotation naming unknown types marks the node it sits on */
 let annotated = (types: list(Ty.t), (e, ty)) =>
   switch (List.concat_map(Ty.bads, types)) {
@@ -360,6 +373,8 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
   | Nat(_) => (t, Ty.Nat)
   | Bool(_) => (t, Ty.Bool)
   | Text(_) => (t, Ty.Text)
+  /* p31: equality is structural, at any type without functions in it */
+  | Prim(Prim.Eq) => (t, Ty.Forall(Ty.Arrow(Ty.Var(0), Ty.Arrow(Ty.Var(0), Ty.Bool))))
   | Prim(o) =>
     let (a, b, r) = Prim.signature(o);
     (t, Ty.Arrow(a, Ty.Arrow(b, r)));
@@ -383,6 +398,11 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
   | App(f, x) =>
     let (f', ft) = syn(ctx, f);
     let (f', ft) = instantiate(ctx, f', ft);
+    let f' =
+      switch (f') {
+      | TApp(Prim(Prim.Eq), a) when has_functions(ctx, a) => Mark(MNotComparable(Ty.strip_inferred(a)), f')
+      | _ => f'
+      };
     switch (ft) {
     | Ty.Meta(m) =>
       let a = fresh(ctx, OInternal(m));

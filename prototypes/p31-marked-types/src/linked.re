@@ -79,7 +79,8 @@ and mark =
   | MBadType(list(string)) /* an annotation names an unknown type */
   | MNeedsAnnotation(string)
   | MAnonAbstract(string, list(string)) /* e.l where l's type uses an abstract type of an unnamed module */
-  | MUnfillable(string, list(Ty.t)) /* inference: what (a parameter, a type argument), and the types it was asked to be */;
+  | MUnfillable(string, list(Ty.t)) /* inference: what (a parameter, a type argument), and the types it was asked to be */
+  | MNotComparable(Ty.t) /* (==) at a type with functions in it */;
 
 /* ---- hashing ------------------------------------------------------------ */
 
@@ -164,6 +165,9 @@ let put_mark = (p: Hash.token => unit, m: mark) => {
     p(Tag(19));
     p(Text(what));
     tys(ts);
+  | MNotComparable(a) =>
+    p(Tag(20));
+    Ty.put(p, a);
   };
 };
 
@@ -528,6 +532,7 @@ let show_mark =
   | MSeal(why) => "does not match the sig: " ++ why
   | MBadType(xs) => "unknown type " ++ String.concat(", ", xs)
   | MNeedsAnnotation(why) => why
+  | MNotComparable(a) => "(==) compares values without functions in them, not " ++ Ty.show(a)
   | MUnfillable(what, ts) =>
     "cannot infer " ++ what ++ ": it is used as " ++ String.concat(" and as ", List.map(Ty.show, ts))
     ++ "; annotate it to say which"

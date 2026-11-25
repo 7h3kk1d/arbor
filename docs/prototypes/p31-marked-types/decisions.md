@@ -160,3 +160,17 @@ mean less: a function holding an unreached hole, or a term using one, showed ok.
 
 **Consequence.** A lambda checked against a known type now records that type as an inferred
 annotation (erased by `unmark`), so an analysed parameter is not mistaken for an unknown one.
+
+---
+
+### 2026-11-24 — `==` is structural, at any type without functions
+
+**Decision.** `(==) : forall a. a -> a -> Bool`, its type argument inferred like any other;
+marked (`MNotComparable`) when that type has a function (or a polymorphic value or a module) in
+it. The VM compares Nat, Bool, Text, lists, records and variants structurally.
+
+**Why.** Using p31, `\s. if s == "a" …` marked the text literal: `==` was Nat-only, and
+inference then decided `s` was a Nat. One equality is simpler than one per type.
+
+**Open.** Abstract types are comparable, so a client can test two `Counter.t`s for equality and
+learn about the representation (ML restricts `=` to equality types for this reason).

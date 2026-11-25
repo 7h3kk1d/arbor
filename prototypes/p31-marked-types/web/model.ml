@@ -170,6 +170,7 @@ type t =
   ; msg : string
   ; adding : (string * string) list (* tree:dir -> what is typed in its add box *)
   ; renaming : (string list * string) option
+  ; note_tree : string (* p31: the tree the note is about (shown in its explorer only) *)
   ; new_name : string
   ; show_diff : bool
   ; changes_only : bool
@@ -367,6 +368,7 @@ let initial =
   ; msg = ""
   ; adding = []
   ; renaming = None
+  ; note_tree = ""
   ; new_name = ""
   ; show_diff = true
   ; changes_only = false
@@ -735,6 +737,22 @@ let sync_registry ~before after =
     else after
 ;;
 
+(* p31: a new note belongs to the tree the action was about *)
+let with_note_tree before a after =
+  if String.equal before.note after.note
+  then after
+  else (
+    let tree =
+      match a with
+      | Scoped (pid, _) ->
+        (match find_placement before pid with
+         | Some p -> (localize_placement before p).current
+         | None -> after.current)
+      | _ -> after.current
+    in
+    { after with note_tree = tree })
+;;
+
 let rec apply_action m a =
   match a with
   | Switch id -> switch_tree m id
@@ -767,7 +785,7 @@ let rec apply_action m a =
         ; g_trees = List.filter m.g_trees ~f:(fun t -> not (String.equal t id))
         }
         id
-  | Set_text (p, s) -> { (edit_draft m (fun d -> Working.set_text d p s)) with cursor = None }
+  | Set_text (p, s) -> { (edit_draft m (fun d -> Working.set_text d p s)) with cursor = None; note = "" }
   | Remove p ->
     { (edit_draft m (fun d -> Working.remove d p)) with cursor = None }
   | Restore p ->
@@ -857,7 +875,7 @@ let rec apply_action m a =
     else (
       let w = if String.is_empty w.msg then Change.describe (current_p m) w "edit" else w in
       { (replace m (Change.new_change (current_p m) w)) with msg = ""; note = ""; cursor = None })
-  | Undo -> { (with_wt m Change.undo) with cursor = None }
+  | Undo -> { (with_wt m Change.undo) with cursor = None; note = "undid the last edit" }
   | Squash ->
     (match Change.squash (current_p m) (current m) with
      | Ok w -> { (replace m w) with note = "squashed into the change below"; cursor = None; msg = "" }
@@ -1325,9 +1343,63 @@ let explain_free (d : Working.draft) (dir : string list) (x : string) =
       | _ -> [])
   in
   let where = if List.is_empty dir then "the root" else path_key dir ^ "/" in
-  match find_all [] d with
-  | p :: _ -> sprintf "%s: not below %s, and nothing above wires it; did you mean %s?" x where (path_key p)
-  | [] -> sprintf "%s: not below %s, and nothing above wires it" x where
+  (* p31: also a name close to x (a typo): a path below dir, or a name a
+     directory above wires for this one *)
+  let rec all_terms prefix (d : Working.draft) =
+    List.concat_map d ~f:(fun (k, it) ->
+      match (it : Working.item) with
+      | Text _ -> [ prefix @ [ k ] ]
+      | Dir sub -> all_terms (prefix @ [ k ]) sub.items
+      | _ -> [])
+  in
+  (* below this directory or any above it: autowiring connects those *)
+  let rec ancestors = function
+    | [] -> [ [] ]
+    | dir -> dir :: ancestors (List.drop_last_exn dir)
+  in
+  let below =
+    List.concat_map (ancestors dir) ~f:(fun a ->
+      List.filter_map (all_terms [] d) ~f:(fun p ->
+        if List.is_prefix p ~prefix:a ~equal:String.equal && List.length p > List.length a
+        then Some (path_key (List.drop p (List.length a)))
+        else None))
+  in
+  let rec wired_above dir =
+    match List.rev dir with
+    | [] -> []
+    | c :: ra ->
+      let a = List.rev ra in
+      let ws =
+        match Refactor.items_at d a with
+        | Some items -> Option.value (List.Assoc.find (Working.wires_in items) c ~equal:String.equal) ~default:[]
+        | None -> []
+      in
+      List.map ws ~f:fst @ wired_above a
+  in
+  let dist a b =
+    let a = String.to_array a and b = String.to_array b in
+    let n = Array.length a and m = Array.length b in
+    let row = Array.init (m + 1) ~f:Fn.id in
+    for i = 1 to n do
+      let prev = ref row.(0) in
+      row.(0) <- i;
+      for j = 1 to m do
+        let cur = row.(j) in
+        row.(j) <- Int.min (Int.min (row.(j) + 1) (row.(j - 1) + 1)) (!prev + if Char.equal a.(i - 1) b.(j - 1) then 0 else 1);
+        prev := cur
+      done
+    done;
+    row.(m)
+  in
+  let near =
+    List.filter (List.dedup_and_sort ~compare:String.compare (below @ wired_above dir)) ~f:(fun c ->
+      (not (String.equal c x)) && dist c x <= Int.max 1 (String.length x / 4))
+    |> List.sort ~compare:(fun a b -> Int.compare (dist a x) (dist b x))
+  in
+  match near, find_all [] d with
+  | c :: _, _ -> sprintf "%s: not below %s, and nothing above wires it; did you mean %s?" x where c
+  | [], p :: _ -> sprintf "%s: not below %s, and nothing above wires it; did you mean %s?" x where (path_key p)
+  | [], [] -> sprintf "%s: not below %s, and nothing above wires it" x where
 ;;
 
 (* A timeline column, re-read at a level. Columns are always computed at

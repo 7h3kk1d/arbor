@@ -189,7 +189,7 @@ let scm ~inject (m : Model.t) (c : Editor.ctx) =
             inject Model.Discard)
         ]
     ; div "summary" [ summary ]
-    ; (if String.is_empty m.note then text "" else div "note" [ text m.note ])
+    ; (if String.is_empty m.note || not (String.equal m.note_tree m.current) then text "" else div "note" [ text m.note ])
     ]
 ;;
 

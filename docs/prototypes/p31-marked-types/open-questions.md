@@ -12,7 +12,8 @@ Running list. Resolved entries are struck through in place with a date.
   - **Written `?` annotations** are not inferred (only missing ones), so erasure is exact. Should
     `\x: ?. …` be a hole to fill too, as in Hazel?
   - **Records and variants.** Projecting from an unknown (`\r. r.a`) gives no constraint;
-    row variables would. 51 of 81 random programs with lambdas recover every deleted
+    row variables would. With width subtyping a cheaper rule may do: a parameter solves to the
+    record of every field projected from it, or the variant of every tag its `case` handles. 51 of 81 random programs with lambdas recover every deleted
     annotation (`test/lang.re`); the rest are unused parameters or such uses.
   - **Suggestions.** Hazel shows the candidates and lets the user pick one to fill the hole;
     here the mark lists them, and nothing fills them on request.
@@ -33,6 +34,10 @@ Running list. Resolved entries are struck through in place with a date.
   a substrate?
 
 ## Modules
+
+- **Equality on abstract types.** `==` compares any function-free value, a sealed module's
+  values included, so it can tell representations apart. Equality types (ML), or abstract types
+  that say whether they compare?
 
 - **Are minted (generative) abstract types ever needed?** Hash paths make two textually
   identical sealed modules share their types. That is right for pure code; is there a case

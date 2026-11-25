@@ -50,6 +50,10 @@ let own_of = (m: Linked.t, ty: Ty.t): own => {
       0,
       m,
     );
+  /* a binder already marked "cannot infer" is not counted again */
+  let unfillable =
+    List.length(List.filter(k => switch (k) { | Linked.MUnfillable(_) => true | _ => false }, Linked.marks(m)));
+  let left = max(0, left - unfillable);
   {
     marks: List.map(Linked.show_mark, Linked.marks(m)),
     holes:

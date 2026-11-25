@@ -195,6 +195,7 @@ let rename = (~mode, d: draft, old: list(string), leaf: string): (draft, list(st
       terms(d),
     );
   let d = Working.rename_at(d, old, leaf);
+  let moved_wires = ref([]);
   /* every wire aimed at or below `old` follows it */
   let d =
     map_wires(d, (a, w) =>
@@ -207,7 +208,9 @@ let rename = (~mode, d: draft, old: list(string), leaf: string): (draft, list(st
                 List.map(
                   ((y, wire)) =>
                     switch (wire) {
-                    | Namespace.To(z) when is_prefix(old, a @ segs(z)) => (y, Namespace.To(rel(a, a @ segs(z))))
+                    | Namespace.To(z) when is_prefix(old, a @ segs(z)) =>
+                      moved_wires := [(a == [] ? "" : path_str(a) ++ "/") ++ c ++ ": " ++ y, ...moved_wires^];
+                      (y, Namespace.To(rel(a, a @ segs(z))));
                     | wire => (y, wire)
                     },
                   ws,
@@ -218,6 +221,14 @@ let rename = (~mode, d: draft, old: list(string), leaf: string): (draft, list(st
     );
   let notes = ref([]);
   let note = s => notes := [s, ...notes^];
+  switch (List.length(moved_wires^)) {
+  | 0 => ()
+  | n =>
+    note(
+      string_of_int(n) ++ (n == 1 ? " wire" : " wires") ++ " now aimed at " ++ path_str(neu) ++ " ("
+      ++ String.concat(", ", List.rev(moved_wires^)) ++ ")",
+    )
+  };
   let rewrite = (d, dt, k, y, y') =>
     switch (List.assoc_opt(k, Option.value(items_at(d, dt), ~default=[]))) {
     | Some(Text(s)) =>

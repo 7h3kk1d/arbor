@@ -101,3 +101,32 @@ let record = (fs: list((string, t))): t => {
     List.fold_left((acc, (l, v)) => [(l, v), ...List.remove_assoc(l, acc)], [], fs);
   Record(List.sort(((a, _), (b, _)) => String.compare(a, b), dedup));
 };
+
+/* p31: `==` on any value that has no function in it: Ok(equal), or
+   Error(why) for a closure or an indeterminate part */
+let rec equal = (a: t, b: t): result(bool, string) =>
+  switch (a, b) {
+  | (Indet(w), _)
+  | (_, Indet(w)) => Error(w)
+  | (Closure(_), _)
+  | (_, Closure(_)) => Error("(==) on functions")
+  | (Nat(x), Nat(y)) => Ok(x == y)
+  | (Bool(x), Bool(y)) => Ok(x == y)
+  | (Text(x), Text(y)) => Ok(x == y)
+  | (Inj(l, x), Inj(m, y)) => l == m ? equal(x, y) : Ok(false)
+  | (List(xs), List(ys)) =>
+    List.length(xs) != List.length(ys) ? Ok(false) : all(List.combine(xs, ys))
+  | (Record(xs), Record(ys)) =>
+    List.map(fst, xs) != List.map(fst, ys) ? Ok(false) : all(List.combine(List.map(snd, xs), List.map(snd, ys)))
+  | _ => Ok(false)
+  }
+and all = pairs =>
+  List.fold_left(
+    (acc, (x, y)) =>
+      switch (acc) {
+      | Ok(true) => equal(x, y)
+      | other => other
+      },
+    Ok(true),
+    pairs,
+  );

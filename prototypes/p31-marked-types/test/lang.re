@@ -222,6 +222,17 @@ let test_inference = () => {
   };
 };
 
+/* (==) is structural at any type without functions (p31, after using it) */
+let test_equality = () => {
+  well_typed("text", "\\s. if s == \"a\" then 1 else 2", "Text -> Nat", "<fn>");
+  well_typed("text, applied", "(\\s. if s == \"a\" then 1 else 2) \"a\"", "Nat", "1");
+  well_typed("records and lists", "{a = [1, 2], b = true} == {b = true, a = [1, 2]}", "Bool", "true");
+  well_typed("variants", "`Some 3 == `Some 4", "Bool", "false");
+  /* sides that disagree: the inferred type argument is marked, neither side blamed */
+  marked("sides must agree", "1 == \"one\"", "cannot infer a type argument: it is used as Nat and as Text");
+  marked("not functions", "(\\n: Nat. n) == (\\n: Nat. n)", "(==) compares values without functions");
+};
+
 /* complete = no own gaps, and none in anything used (Health) */
 let test_health = () => {
   let (st, r) =
@@ -243,6 +254,12 @@ let test_health = () => {
   check_strs("through others, the source is named", ["hole"], List.map(name, h("usesUses").via));
   check_str("and its value is still fine", "4", value(st, r, "usesUses"));
   check_int("an unknown type is an own gap", 2, List.length(h("vague").own.unknowns));
+  /* a binder inference could not fill is reported once, as the mark */
+  let (st2, r2) = one("\\x. if x then x + 1 else 0");
+  let h2 = Health.of_wired(st2, at(st2, r2, Store.L_wired, "main"));
+  check_int("one mark", 1, List.length(h2.own.marks));
+  check_bool("not also as an unknown binder", true,
+    !List.exists(u => String.ends_with(~suffix="no known type", u), h2.own.unknowns));
 };
 
 /* ---- renaming and wiring (Refactor) ------------------------------------ */
@@ -282,7 +299,9 @@ let test_rename_moves_wires = () => {
   check_str("a caller below keeps its text", "clamp 1", text_at(d', "lib/use"));
   check_str("a wired caller keeps its text", "lib/clamp 2", text_at(d', "pages/home"));
   check_str("a root term has no container: its text is rewritten", "lib/bound 3", text_at(d', "main"));
-  check_bool("notes say what happened: " ++ String.concat("; ", notes), true, List.length(notes) == 2);
+  check_bool("notes say what happened: " ++ String.concat("; ", notes), true, List.length(notes) == 3);
+  check_bool("including the wires that moved", true,
+    List.exists(n => String.starts_with(~prefix="1 wire now aimed at lib/bound", n), notes));
 };
 
 let test_rename_rewrites_text = () => {
@@ -710,6 +729,7 @@ let suites = [
       Alcotest.test_case("usability fixes", `Quick, test_usability),
       Alcotest.test_case("type-hole inference", `Quick, test_inference),
       Alcotest.test_case("complete: a term and what it uses", `Quick, test_health),
+      Alcotest.test_case("structural equality", `Quick, test_equality),
       Alcotest.test_case("rename moves the wires", `Quick, test_rename_moves_wires),
       Alcotest.test_case("rename can rewrite callers' text", `Quick, test_rename_rewrites_text),
       Alcotest.test_case("wire a name by hand", `Quick, test_wire_by_hand),

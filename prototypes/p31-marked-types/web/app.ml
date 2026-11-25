@@ -79,7 +79,7 @@ let component : Vdom.Node.t Bonsai.Computation.t =
       ~default_model:Model.initial
       ~apply_action:(fun ~inject:_ ~schedule_event m a ->
         (* requests for the window manager go out once the action is applied *)
-        let m = Model.sync_registry ~before:m (Model.apply_action m a) in
+        let m = Model.sync_registry ~before:m (Model.with_note_tree m a (Model.apply_action m a)) in
         if List.is_empty m.outbox
         then m
         else (
