@@ -120,6 +120,7 @@ class Run:
         self.board = self.root / "board"
         self.lock = threading.Lock()
         self.busy = {}  # agent -> task id
+        self.checked = {}  # merge task -> the maintainer state it was last checked against
         self.attempts = {}  # task id -> attempts so far
         self.last_words = {}  # task id -> how the last attempt ended
         self.paused_until = {}
@@ -258,13 +259,46 @@ class Run:
             return self.root / "parties" / agent["name"]
         owner = self.maintainer(pkg)
         src = self.root / "parties" / (owner["name"] if owner else pkg)
-        d = self.root / "parties" / f"{agent['name']}-on-{pkg}"
+        # after phase 5: one clone per task, so a proposal holds that task's
+        # work only (one clone per contributor turned each proposal into
+        # everything that clone ever did); a retry reuses its task's clone
+        d = self.root / "parties" / f"{agent['name']}-on-{pkg}.{tid}"
         if not (d / ".arbor").exists():
             self.p36(self.root, "clone", str(src), str(d))
         else:
             self.p36(d, "rebase", str(src))
         shutil.copy(REF, d / "README.md")
         return d
+
+    def contained(self, owner, checkout, head):
+        r = self.p36(self.root / "parties" / owner["name"], "contains", checkout, head)
+        return r.returncode == 0
+
+    def close_contained(self):
+        """An open merge task whose proposal has since arrived some other way
+        closes, with its proposal: checked again whenever the maintainer's head
+        moves (phase 5: cards arrived inside other merges)."""
+        for mid in self.tasks():
+            if not mid.startswith("M-") or self.state(mid) != "open":
+                continue
+            tid = mid[2:]
+            if self.state(tid) != "proposed":
+                continue
+            pkg = self.package_of(tid)
+            owner = self.maintainer(pkg) if pkg else None
+            if not owner:
+                continue
+            st = self.root / "parties" / owner["name"] / ".arbor" / "state"
+            sig = st.read_text() if st.exists() else ""
+            if self.checked.get(mid) == sig:
+                continue
+            self.checked[mid] = sig
+            checkout, head = (self.board / tid / "proposal").read_text().split()
+            if self.contained(owner, checkout, head):
+                note = f"already in {pkg}: merging it would change nothing (closed by the orchestrator)"
+                (self.board / tid / "done").write_text(note)
+                (self.board / mid / "done").write_text(note)
+                self.log(event="contained", task=tid, merge_task=mid, package=pkg)
 
     def merge_tasks(self):
         """A proposed task gets a merge task for its package's maintainer."""
@@ -279,6 +313,11 @@ class Run:
             if not owner:
                 continue
             checkout, head = (self.board / tid / "proposal").read_text().split()
+            # after phase 5: a proposal already in the package closes without a merge task
+            if self.contained(owner, checkout, head):
+                (self.board / tid / "done").write_text(f"already in {pkg}: merging it would change nothing (closed by the orchestrator)")
+                self.log(event="contained", task=tid, package=pkg)
+                continue
             title = (self.board / tid / "task").read_text().split("\n")[0]
             by = (self.board / tid / "claim" / "by").read_text().strip() if (self.board / tid / "claim" / "by").exists() else "someone"
             self.add_task({"id": mid, "role": owner["name"], "title": f"merge {tid} into {pkg}",
@@ -411,6 +450,7 @@ class Run:
             while time.time() < deadline:
                 self.disruptions(fired)
                 self.merge_tasks()
+                self.close_contained()
                 pending = [t for t in self.tasks() if (want is None or t in want or t.startswith(("D", "M-")))
                            and self.state(t) not in ("done", "proposed")]
                 for a in self.cfg["agents"]:

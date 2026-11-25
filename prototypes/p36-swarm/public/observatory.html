@@ -259,7 +259,9 @@ function render(run) {
 
   // ---- p36: merges and propagation ---------------------------------------------
   const P = run.parties || {};
-  const clone = name => { const m = /^(.+)-on-(.+)$/.exec(name || ''); return m ? {agent: m[1], pkg: m[2]} : null; };
+  // a contributor's clone: agent-on-pkg, or agent-on-pkg.TASK (one clone per task, after phase 5)
+  const clone = name => { const m = /^(.+)-on-([^.]+)(?:\.(.+))?$/.exec(name || ''); return m ? {agent: m[1], pkg: m[2], task: m[3]} : null; };
+  const rowOf = p => { const c = clone(p); return c ? `${c.agent}-on-${c.pkg}` : p; };
   const agentOf = party => clone(party)?.agent || party;
   const pcolor = party => color(agentOf(party));
   const partyOfPath = p => (p || '').replace(/\/+$/, '').split('/').pop();
@@ -314,15 +316,16 @@ function render(run) {
   function mergeView() {
     const w = W(), rowH = 34, tc = events[cursor]?.t ?? t1;
     const rows = [];
-    packages.filter(active).forEach(pkg => { rows.push({party: pkg, pkg}); Object.keys(P).filter(c => clone(c)?.pkg === pkg && hasEvents(c)).forEach(c => rows.push({party: c, pkg, clone: true})); });
-    const y = party => rows.findIndex(r => r.party === party) * rowH + 20;
+    packages.filter(active).forEach(pkg => { rows.push({party: pkg, pkg});
+      [...new Set(Object.keys(P).filter(c => clone(c)?.pkg === pkg && hasEvents(c)).map(rowOf))].forEach(c => rows.push({party: c, pkg, clone: true})); });
+    const y = party => rows.findIndex(r => r.party === rowOf(party)) * rowH + 20;
     const h = rows.length * rowH + 22;
     const op = k => k > cursor ? .2 : 1;
     let s = `<svg width="${w}" height="${h}">`;
     for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4, X = x(t, w);
       s += `<line x1="${X}" x2="${X}" y1="0" y2="${h - 16}" stroke="var(--line)"/><text x="${X}" y="${h - 4}" text-anchor="middle">${time(t)}</text>`; }
     rows.forEach(r => {
-      const Y = y(r.party), ev = arborEv.filter(({e}) => e.party === r.party);
+      const Y = y(r.party), ev = arborEv.filter(({e}) => rowOf(e.party) === r.party);
       s += `<text x="${r.clone ? 10 : 0}" y="${Y + 4}" style="fill:${r.clone ? 'var(--text-secondary)' : 'var(--text-primary)'}">${esc(r.clone ? '└ ' + agentOf(r.party) : r.party)}</text>`;
       if (ev.length) s += `<line x1="${x(ev[0].e.t, w)}" x2="${x(ev.at(-1).e.t, w)}" y1="${Y}" y2="${Y}" stroke="${pcolor(r.party)}" stroke-opacity=".35" stroke-width="2"/>`;
     });

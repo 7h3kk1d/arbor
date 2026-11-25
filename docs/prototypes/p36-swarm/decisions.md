@@ -242,3 +242,29 @@ pins change. A finished run's `observatory.html` still carries its run inline.
 **Why.** Serving files from this session was refused earlier, and a script tag needs no
 server. It watches a run started by another process, so it attached to phase 5 mid-run.
 
+---
+
+### 2026-11-25 — After phase 5: list merges, contained proposals, labelled sides, a clone per task — agreed (the user: "do both fixes first"); details made alone
+
+- **A list both sides only added to merges.** `Listmerge` (src/listmerge.re) handles the case
+  where base and both sides differ only in the items of one list literal (the outermost such
+  list; the rest compared without trivia), and neither side removed a base item.
+  - The result is one side's list with the other side's new items after it, each keeping its
+    layout.
+  - The first side is the one whose hash sorts first, so the merge converges: two parties
+    merging each other get the same text, and the order of appended items follows hash order,
+    not arrival.
+  - Anything else stays a conflict.
+  - Phase 5's 23 conflicted merges were almost all this case.
+- **A contained proposal closes itself.** `p36 contains SRC HASH` (read only) tries the merge
+  in memory and says whether it would change any entry. The orchestrator closes a proposal
+  that is already in its package instead of making a merge task. It re-checks open merge tasks
+  whenever the maintainer's head moves.
+- **Conflict sides are labelled.** `merge` and `rebase` record, for each conflict they make,
+  which text was yours and which theirs (`.arbor/conflict-sides`). The `.conflict` file shows
+  yours, then theirs, then the base. `p36 resolve --ours|--theirs [PATH…]` keeps one side.
+- **One clone per task** (`agent-on-pkg.TASK`), so a proposal holds that task's work only. The
+  observatory draws a contributor's clones of one package as one row.
+- **`release`** refuses unknown options, does not tag an already released head again, and sorts
+  versions by number. `status` and `log` say which release the head is.
+

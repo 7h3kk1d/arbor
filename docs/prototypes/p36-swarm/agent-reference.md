@@ -169,7 +169,9 @@ p36 graft deps/core PATH@v2        graft core's release v2 at deps/core (again, 
 p36 status deps/core               a dependency: its version (and whether a newer one is out),
                                    which of your terms use it, and its terms, types and constructors
 p36 release                        tag your head as the next version (v1, v2, …); a release never moves.
-                                   Give no version: if a task names one, the next free one is what it meant
+                                   Give no version: if a task names one, the next free one is what it meant.
+                                   An already released head is not tagged again; status and log show
+                                   which release the head is
 ```
 
 Use a dependency's terms by path, `deps/core/core/maybe/orElse`. When a new release renames or
@@ -198,10 +200,16 @@ p36 rebase PATH        move your work onto another checkout's head (a contributo
   the merge says which terms those are. A clean merge is not the same as the change being done.
 
 - Both say `conflict: NAME` for each term the two sides changed differently, and exit 1.
-- A conflicted term becomes `NAME.conflict`: each side's text, and what it was before.
+- A conflicted term becomes `NAME.conflict`: **yours** (this checkout's side), then **theirs**
+  (the other checkout's), then what it was before.
   - To **resolve** it, write `NAME.p36` with the text you want (one side, or both combined).
     The `.conflict` file then goes away.
+  - To **keep one side as it is**: `p36 resolve --ours NAME` or `p36 resolve --theirs NAME`
+    (no NAME: every conflict).
   - To **drop** the term, run `p36 rm NAME`.
+- **Lists merge on their own** when both sides only added items to one list (a list of cards,
+  of checks): the result has both sides' items. Removing an item, or changing anything around
+  the list, is still a conflict.
 - Until then the term's status is *failed* ("conflict"). What uses it is *relies* or
   *indeterminate*, so `p36 status` exits 1 until every conflict is resolved.
 - A term only one side changed, added or removed merges on its own.

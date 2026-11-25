@@ -270,6 +270,20 @@ let test_rename_occurrences = () => {
   check_str("at the typed level a rename is one move", "Vec→Point", String.concat(" ", List.map(Moves.show, ch)));
 };
 
+/* after phase 5: two sides that only added to one list merge */
+let test_listmerge = () => {
+  let m = (b, o, t) => Option.value(Listmerge.texts(~base=b, ~one=o, ~other=t), ~default="(conflict)");
+  check_str("both appended: one side's list, then the other's new items",
+    "([a, b, c, d] : [Int])", m("([a, b] : [Int])", "([a, b, c] : [Int])", "([a, b, d] : [Int])"));
+  check_str("one side already has the other's: that side",
+    "[a, b, c]", m("[a]", "[a, b, c]", "[a, b]"));
+  check_str("layout kept, under a let",
+    "let s = 1 in\n[ expect x,\n  expect y,\n  expect z ]",
+    m("let s = 1 in\n[ expect x ]", "let s = 1 in\n[ expect x,\n  expect y ]", "let s = 1 in\n[ expect x,\n  expect z ]"));
+  check_str("a removal stays a conflict", "(conflict)", m("[a, b]", "[a]", "[a, b, c]"));
+  check_str("a change outside the list stays a conflict", "(conflict)", m("let s = 1 in [a]", "let s = 2 in [a, b]", "let s = 1 in [a, c]"));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -283,6 +297,7 @@ let suites = [
       Alcotest.test_case("a conflict as a file with its sides; text resolves it", `Quick, test_conflict_files),
       Alcotest.test_case("a catch-all arm; a merge with a message", `Quick, test_phase2_fixes),
       Alcotest.test_case("rename by occurrence; nothing below the text changes", `Quick, test_rename_occurrences),
+      Alcotest.test_case("a list both sides only added to merges", `Quick, test_listmerge),
     ],
   ),
 ];

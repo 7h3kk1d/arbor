@@ -56,8 +56,16 @@ let fail = m =>
 /* the releases a checkout has made */
 let releases = dir => {
   let d = Filename.concat(Disk.arbor(dir), "releases");
-  Sys.file_exists(d) ? List.sort(compare, Array.to_list(Sys.readdir(d))) : [];
+  /* v2 before v10 (phase 5: they were sorted as text) */
+  let num = r =>
+    String.length(r) > 1 && r.[0] == 'v' && String.for_all(ch => ch >= '0' && ch <= '9', String.sub(r, 1, String.length(r) - 1))
+      ? int_of_string(String.sub(r, 1, String.length(r) - 1)) : max_int;
+  Sys.file_exists(d) ? List.sort((a, b) => compare((num(a), a), (num(b), b)), Array.to_list(Sys.readdir(d))) : [];
 };
+
+/* this checkout's releases of a commit */
+let released_as = (root, h) =>
+  List.filter(r => String.trim(Disk.read_file(Filename.concat(Filename.concat(Disk.arbor(root), "releases"), r))) == h, releases(root));
 
 /* the checkouts beside this one, with their releases */
 let siblings = root => {
@@ -119,7 +127,46 @@ let snapshot = (c: co): bool => {
   c.wt.head != before;
 };
 
-let write_files = (c: co) => Checkout.write(~st=c.p.st, c.root, head_draft(c));
+/* after phase 5: which side of each conflict was whose, recorded by the
+   merge or rebase that made it, in .arbor/conflict-sides: "conflict yours
+   theirs what…" (a side "-" had no such term) */
+let sides_file = root => Filename.concat(Disk.arbor(root), "conflict-sides");
+
+let load_sides = (root): list((Hash.t, Checkout.sides)) =>
+  Sys.file_exists(sides_file(root))
+    ? List.filter_map(
+        l =>
+          switch (Disk.words(l)) {
+          | [h, y, t, ...what] =>
+            let side = x => x == "-" ? None : Some(x);
+            Some((h, {Checkout.yours: side(y), theirs: side(t), what: String.concat(" ", what)}))
+          | _ => None
+          },
+        String.split_on_char('\n', Disk.read_file(sides_file(root))),
+      )
+    : [];
+
+let record_sides = (c: co, ~before, ~other, ~what, conflicts: list(string)) =>
+  List.iter(
+    p => {
+      let segs = String.split_on_char('/', p);
+      switch (Translate.term_at(c.p.st, c.wt.head, segs)) {
+      | Some(h) when (switch (Store.get(c.p.st, h)) { | Some(Store.Conflict(_)) => true | _ => false }) =>
+        let o = x => Option.value(x, ~default="-");
+        Disk.append_file(
+          sides_file(c.root),
+          String.concat(" ", [h, o(Translate.term_at(c.p.st, before, segs)), o(Translate.term_at(c.p.st, other, segs)), what]) ++ "\n",
+        );
+      | _ => ()
+      };
+    },
+    conflicts,
+  );
+
+let write_files = (c: co) => {
+  let sides = load_sides(c.root);
+  Checkout.write(~st=c.p.st, ~sides=h => List.assoc_opt(h, sides), c.root, head_draft(c));
+};
 
 /* ---- events -------------------------------------------------------------------- */
 
@@ -451,8 +498,13 @@ let status = (c: co, rest) => {
   } else {
     List.iter(r => print_endline(Report.to_line(r)), reports);
     /* p36: every dependency's version, on every full status, so a stale
-       pin is seen (phase 3) */
+       pin is seen (phase 3); and whether this head is released (phase 5) */
     if (only == [] && others == []) {
+      switch (released_as(c.root, c.wt.head), releases(c.root)) {
+      | ([_, ..._] as rs, _) => print_endline("release: the head is " ++ String.concat(", ", rs))
+      | ([], []) => ()
+      | ([], rs) => print_endline("release: the head is not released (the latest is " ++ List.nth(rs, List.length(rs) - 1) ++ ")")
+      };
       List.iter(
         ((at, h, _)) => {
           let at = String.concat("/", at);
@@ -563,9 +615,11 @@ let log = (c: co) => {
       let k = Testing.rollup(Testing.results(c.p.st, h), []);
       print_endline(
         Printf.sprintf(
-          "%s%s %s  %s  [%s]",
+          "%s%s%s %s  %s  [%s]",
           i == 0 ? "@ " : "  ",
           Hash.short(h),
+          /* phase 5: the log did not show releases */
+          (switch (released_as(c.root, h)) { | [] => "" | rs => " (" ++ String.concat(", ", rs) ++ ")" }),
           Option.value(change, ~default="-"),
           msg == "" ? "(no description)" : msg,
           Testing.show_counts(k),
@@ -725,6 +779,7 @@ let usage = {|usage: p36 [-C DIR] COMMAND
   log | diff | head            changes so far; what this change did; the head's hash
   describe MESSAGE | new | undo   (MESSAGE: quoted, or -F FILE, here and for the board)
   rm PATH                      remove a term or a directory (files cannot be deleted otherwise)
+  resolve --ours|--theirs [PATH…]   keep one side of each conflict (or of those named) as it is
   rename FROM TO               rename a term or directory, rewriting its callers
   fetch SRC | rebase SRC
   merge SRC [MESSAGE]          merge another checkout's head in (with a message: always a merge commit)
@@ -780,6 +835,26 @@ let () = {
     print_endline("cloned " ++ src ++ " into " ++ dest ++ " at " ++ Hash.short(head));
   /* p36: for the observatory, read only (no snapshot, no event): the
      grafts each commit holds, and grafts of grafts, with their change ids */
+  /* p36, after phase 5: read only. Would merging SRC (at HASH, or its head)
+     change anything here? Exit 0 "contained" when the merge would leave every
+     entry as it is (list additions already here count, via Listmerge); exit 1
+     with what is new otherwise. The orchestrator closes a proposal that is
+     contained instead of making a merge task (phase 5: M-K10..M-K26 each
+     merged nothing, at about $0.31 apiece). */
+  | ["contains", src, ...rest] =>
+    let c = open_co(root);
+    let (o, head) = other(src);
+    let h = switch (List.filter(x => x != "--json", rest)) { | [h, ..._] => h | [] => head };
+    ignore(Remote.fetch(~into=c.p, ~from=[o], ~limits=Remote.full, h));
+    let m = Merge.merge(c.p.st, c.wt.head, h);
+    let (_, ch) = Moves.changes(c.p.st, c.wt.head, c.p.st, m.result);
+    if (m.conflicts == [] && Moves.entries(c.p.st, m.result) == Moves.entries(c.p.st, c.wt.head)) {
+      print_endline("contained: merging it would change nothing here");
+      exit(0);
+    } else {
+      print_endline("new: " ++ String.concat(" ", List.map(Moves.show, ch) @ List.map(x => "conflict:" ++ x, m.conflicts)));
+      exit(1);
+    };
   /* p36: for the observatory, read only: how many entries each given
      commit differs by from each of this checkout's releases */
   | ["distance", ...hs] =>
@@ -887,6 +962,7 @@ let () = {
            conflicts" and brought in unresolved ones) */
         let carried = List.filter(p => !List.mem(p, before_conflicts) && !List.mem(p, m.conflicts), conflicted(c.p.st, c.wt.head));
         let m = {...m, conflicts: m.conflicts @ carried};
+        record_sides(c, ~before=had, ~other=head, ~what="merging " ++ src, m.conflicts);
         List.iter(x => print_endline("conflict: " ++ x ++ (List.mem(x, carried) ? " (unresolved in " ++ src ++ ", carried in)" : "") ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), m.conflicts);
         extra := [("merged", js(src)), ("conflicts", Report.json_list(js, m.conflicts)), ...sd]
                  @ Option.fold(~none=[], ~some=((id, _)) => [("proposal", js(id))], proposal);
@@ -900,8 +976,10 @@ let () = {
       | ("rebase", [src, ..._]) =>
         let (head, _) = fetch(c, src);
         extra := sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
+        let was = c.wt.head;
         let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);
         c.wt = wt;
+        record_sides(c, ~before=was, ~other=head, ~what="rebasing onto " ++ src, r.conflicts);
         List.iter(x => print_endline("conflict: " ++ x ++ " (its sides are in " ++ x ++ ".conflict; write " ++ x ++ ".p36 to resolve it)"), r.conflicts);
         print_endline(Printf.sprintf("rebased onto %s: head %s", src, Hash.short(c.wt.head)));
         r.conflicts == [] ? 0 : 1;
@@ -1023,6 +1101,11 @@ let () = {
       /* p36: a release is a version, never overwritten (phase 1: names like
          "engine" were used and silently moved) */
       | ("release", args) =>
+        /* phase 5: `release --help` made a release */
+        switch (List.filter(a => String.length(a) > 1 && a.[0] == '-' && a != "--force" && a != "--next", rest)) {
+        | [] => ()
+        | bad => fail("release: unknown option " ++ String.concat(" ", bad) ++ " (release [VERSION | --next] [--force])")
+        };
         let force = List.mem("--force", rest);
         let mine = releases(c.root);
         let is_v = n => String.length(n) > 1 && n.[0] == 'v' && String.for_all(ch => ch >= '0' && ch <= '9', String.sub(n, 1, String.length(n) - 1));
@@ -1036,7 +1119,13 @@ let () = {
           | ([], _) => next()
           | ([v, ..._], _) => v
           };
-        if (List.mem(version, mine) && !force) {
+        /* phase 5: an unchanged head got a new version (ui v14 = v13) */
+        let already = released_as(c.root, c.wt.head);
+        if (already != [] && !force) {
+          print_endline("the head is already released as " ++ String.concat(", ", already) ++ ": nothing new since (--force to tag it again)");
+          extra := [("released_already", js(String.concat(",", already)))];
+          0;
+        } else if (List.mem(version, mine) && !force) {
           print_endline("release " ++ version ++ " exists (releases: " ++ String.concat(" ", mine) ++ "); the next is " ++ next() ++ " (p36 release " ++ next() ++ "), or --force to move it");
           1;
         } else {
@@ -1112,6 +1201,46 @@ let () = {
           );
           extra := [("levels", Report.json_obj(List.map(((n, k)) => (n, string_of_int(k)), counts)))];
           0;
+        };
+      /* after phase 5: keep one side of a conflict as it is (phase 5: "I
+         expected a take-ours-for-this-term command, like git checkout --ours") */
+      | ("resolve", args) when List.mem("--ours", rest) || List.mem("--theirs", rest) =>
+        let ours = List.mem("--ours", rest);
+        let sides = load_sides(c.root);
+        let all = Report.conflicts(c.p.st, c.wt.draft);
+        let want = args == [] ? all : List.filter(p => List.mem(String.concat("/", p), args), all);
+        if (want == []) {
+          print_endline("no conflicts" ++ (args == [] ? "" : " at " ++ String.concat(", ", args)));
+          1;
+        } else {
+          let failed = ref(0);
+          List.iter(
+            p => {
+              let name = String.concat("/", p);
+              switch (Option.bind(Translate.term_at(c.p.st, c.wt.head, p), h => List.assoc_opt(h, sides))) {
+              | Some(sd) =>
+                switch (ours ? sd.yours : sd.theirs) {
+                | Some(t) =>
+                  switch (Store.get(c.p.st, t)) {
+                  | Some(Store.Text(text)) =>
+                    c.wt = Change.edit(c.p, c.wt, d => Working.set_text(d, p, text));
+                    print_endline("resolved " ++ name ++ ": kept " ++ (ours ? "yours" : "theirs"));
+                  | _ =>
+                    incr(failed);
+                    print_endline(name ++ ": that side's text is not held here; write " ++ name ++ ".p36");
+                  }
+                | None =>
+                  c.wt = Change.edit(c.p, c.wt, d => Working.remove(d, p));
+                  print_endline("resolved " ++ name ++ ": removed (" ++ (ours ? "yours" : "theirs") ++ " had no such term)");
+                }
+              | None =>
+                incr(failed);
+                print_endline(name ++ ": which side was whose is not recorded; write " ++ name ++ ".p36 with the text you want");
+              };
+            },
+            want,
+          );
+          failed^ == 0 ? 0 : 1;
         };
       /* p36: removing, which a worker's file tools cannot do (found by the tiny run) */
       | ("rm", [at, ..._]) =>

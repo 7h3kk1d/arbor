@@ -119,9 +119,28 @@ let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
   let (a2, r2) = signed(st, true, t);
   let (a3, r3) = signed(st, false, base);
   let c = Store.simplify({adds: a1 @ a2 @ a3, removes: r1 @ r2 @ r3});
+  let text = h =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Text(s)) => Some(s)
+    | _ => None
+    };
   switch (Store.resolved(c)) {
   | Some(r) => Ok(r)
-  | None => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
+  | None =>
+    /* p36, after phase 5: two sides that only added items to one list
+       merge without a conflict (Listmerge) */
+    switch (c) {
+    | {adds: [Some(x), Some(y)], removes: [Some(b)]} =>
+      switch (text(b), text(x), text(y)) {
+      | (Some(bs), Some(xs), Some(ys)) =>
+        switch (Listmerge.texts(~base=bs, ~one=xs, ~other=ys)) {
+        | Some(m) => Ok(Some(Store.put(st, Store.Text(m))))
+        | None => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
+        }
+      | _ => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
+      }
+    | _ => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
+    }
   };
 };
 
