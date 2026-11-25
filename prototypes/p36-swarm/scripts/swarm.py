@@ -329,6 +329,11 @@ class Run:
                "friction": lines("friction.jsonl"), "board": board, "lanes": lanes,
                "notes": (self.root / "notes.md").read_text() if (self.root / "notes.md").exists() else ""}
         json.dump(run, open(self.root / "run.json", "w"), indent=1)
+        # the observatory, with this run inline: one file that opens from disk
+        page = (HERE / "public" / "observatory.html").read_text()
+        data = json.dumps(run).replace("</", "<\\/")
+        page = page.replace("<script>", f"<script>window.RUN = {data};</script>\n<script>", 1)
+        (self.root / "observatory.html").write_text(page)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 <style>
 /* p36: the observatory. One run's record (run.json, gathered by scripts/swarm.py),
    read through one cursor over its events. Dark only: it sits beside the workbench. */
-.viz-root {
+:root, .viz-root {
   color-scheme: dark;
   --surface-1: #101219; --surface-2: #161922; --surface-3: #1b1f2a; --line: #262b39;
   --text-primary: #e6e9f0; --text-secondary: #a9b1c2; --text-muted: #6f788a;
@@ -40,7 +40,7 @@ svg text { fill: var(--text-secondary); font: 10px ui-monospace, Menlo, monospac
 .col { background: var(--surface-1); border-radius: 6px; padding: 6px; min-height: 60px; }
 .card { background: var(--surface-3); border-radius: 5px; padding: 5px 7px; margin-top: 6px; border-left: 3px solid var(--line); }
 .feed { max-height: 320px; overflow: auto; }
-.row { padding: 3px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 70px 60px 90px 1fr; gap: 8px; }
+.row { padding: 3px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 96px 70px 90px 1fr; gap: 8px; }
 .row.later { opacity: .3; }
 .status { display: inline-flex; gap: 4px; align-items: center; }
 .calls { max-height: 360px; overflow: auto; white-space: pre-wrap; }
@@ -67,8 +67,10 @@ const OUTCOMES = [['pass', 'good', '✓'], ['fail', 'critical', '✗'], ['indete
 const time = t => new Date(t * 1000).toLocaleTimeString();
 
 async function main() {
+  // a run's own observatory.html carries its run inline (no server needed);
+  // otherwise ?run=path/to/run.json is fetched
   const url = new URLSearchParams(location.search).get('run') || 'run.json';
-  const run = await (await fetch(url)).json();
+  const run = window.RUN || await (await fetch(url)).json();
   const agents = run.config.agents.map(a => a.name);
   const color = name => { const i = agents.indexOf(name); return i < 0 ? 'var(--text-muted)' : `var(--series-${i + 1})`; };
   // one timeline: arbor events and orchestrator events, in time order
