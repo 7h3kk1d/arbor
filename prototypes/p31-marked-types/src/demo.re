@@ -59,10 +59,10 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
     "base",
     "initial import: text and html helpers",
     [
-      set("text/slugify", "\\n: Nat. n + 1"),
-      set("text/wordCount", "\\n: Nat. n * 2"),
-      set("text/leftPad", "\\n: Nat. n + 1000"),
-      set("html/escapeHtml", "\\n: Nat. n + 100"),
+      set("text/slugify", "\\n: Int. n + 1"),
+      set("text/wordCount", "\\n: Int. n * 2"),
+      set("text/leftPad", "\\n: Int. n + 1000"),
+      set("html/escapeHtml", "\\n: Int. n + 100"),
     ],
   );
   dev(
@@ -70,10 +70,10 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
     "time: parseTimestamp",
     [
       set("time/secondsPerMinute", "60"),
-      set("time/parseTimestamp", "\\n: Nat. n * secondsPerMinute"),
+      set("time/parseTimestamp", "\\n: Int. n * secondsPerMinute"),
     ],
   );
-  dev("base", "url: parseQuery", [set("url/parseQuery", "\\q: Nat. q + 10")]);
+  dev("base", "url: parseQuery", [set("url/parseQuery", "\\q: Int. q + 10")]);
   rel("base", "1.0.0");
   let b100 = v("base", "1.0.0");
 
@@ -84,12 +84,12 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
       graft("deps/base", b100),
       set("levels/info", "1"),
       set("levels/warn", "2"),
-      set("log", "\\n: Nat. deps/base/text/leftPad n"),
+      set("log", "\\n: Int. deps/base/text/leftPad n"),
     ],
   );
   rel("logger", "1.0.0");
 
-  dev("stats", "readingTime from wordCount", [graft("deps/base", b100), set("readingTime", "\\n: Nat. deps/base/text/wordCount n + 1")]);
+  dev("stats", "readingTime from wordCount", [graft("deps/base", b100), set("readingTime", "\\n: Int. deps/base/text/wordCount n + 1")]);
   rel("stats", "1.0.0");
 
   dev(
@@ -97,34 +97,34 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
     "applyFilters over query and date",
     [
       graft("deps/base", b100),
-      set("applyFilters", "\\q: Nat. deps/base/url/parseQuery q + deps/base/time/parseTimestamp q"),
+      set("applyFilters", "\\q: Int. deps/base/url/parseQuery q + deps/base/time/parseTimestamp q"),
     ],
   );
-  dev("search", "rank results by score and boost", [set("rank", "\\(score: Nat) (boost: Nat). score * boost")]);
+  dev("search", "rank results by score and boost", [set("rank", "\\(score: Int) (boost: Int). score * boost")]);
   rel("search", "1.0.0");
 
-  let render = "\\x: Nat. deps/base/html/escapeHtml x + deps/base/time/parseTimestamp x";
+  let render = "\\x: Int. deps/base/html/escapeHtml x + deps/base/time/parseTimestamp x";
   dev("comments", "render: escaped body and timestamp", [graft("deps/base", b100), set("render", render)]);
   dev(
     "comments",
     "count and thread depth",
     [
-      set("count", "\\n: Nat. if n < 1 then 0 else n"),
+      set("count", "\\n: Int. if n < 1 then 0 else n"),
       set("thread/maxDepth", "5"),
-      set("thread/indent", "\\depth: Nat. if depth < maxDepth then depth + 1 else maxDepth"),
+      set("thread/indent", "\\depth: Int. if depth < maxDepth then depth + 1 else maxDepth"),
     ],
   );
   rel("comments", "1.0.0");
 
-  let post_url = "\\n: Nat. deps/base/text/slugify n * 10";
+  let post_url = "\\n: Int. deps/base/text/slugify n * 10";
   dev("blog", "postUrl from the slug", [graft("deps/base", b100), set("postUrl", post_url)]);
-  dev("blog", "feed: entry count", [set("feed/pageSize", "10"), set("feed/entryCount", "\\n: Nat. if n < pageSize then n else pageSize")]);
+  dev("blog", "feed: entry count", [set("feed/pageSize", "10"), set("feed/entryCount", "\\n: Int. if n < pageSize then n else pageSize")]);
   rel("blog", "1.0.0");
 
   /* base 1.1.0: three fixes */
-  dev("base", "slugify: collapse repeated dashes", [set("text/slugify", "\\n: Nat. n + 2")]);
-  dev("base", "escapeHtml: escape quotes too (XSS in attributes)", [set("html/escapeHtml", "\\n: Nat. n + 200")]);
-  dev("base", "parseTimestamp: off by one at midnight", [set("time/parseTimestamp", "\\n: Nat. n * secondsPerMinute + 1")]);
+  dev("base", "slugify: collapse repeated dashes", [set("text/slugify", "\\n: Int. n + 2")]);
+  dev("base", "escapeHtml: escape quotes too (XSS in attributes)", [set("html/escapeHtml", "\\n: Int. n + 200")]);
+  dev("base", "parseTimestamp: off by one at midnight", [set("time/parseTimestamp", "\\n: Int. n * secondsPerMinute + 1")]);
   rel("base", "1.1.0");
   let b110 = v("base", "1.1.0");
 
@@ -133,15 +133,15 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
     "render and heading",
     [
       graft("deps/base", b110),
-      set("render", "\\n: Nat. deps/base/html/escapeHtml n + 1"),
-      set("heading", "\\(level: Nat) (n: Nat). level * 100 + render n"),
+      set("render", "\\n: Int. deps/base/html/escapeHtml n + 1"),
+      set("heading", "\\(level: Int) (n: Int). level * 100 + render n"),
     ],
   );
   rel("markdown", "1.0.0");
   let md100 = v("markdown", "1.0.0");
 
   dev("blog", "bump base to 1.1.0 (slug fix)", [graft("deps/base", b110)]);
-  dev("blog", "post bodies through markdown", [graft("deps/markdown", md100), set("body", "\\n: Nat. deps/markdown/render n")]);
+  dev("blog", "post bodies through markdown", [graft("deps/markdown", md100), set("body", "\\n: Int. deps/markdown/render n")]);
   rel("blog", "1.1.0");
 
   dev("comments", "render: mark edited comments", [set("render", render ++ " + 1")]);
@@ -149,20 +149,20 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
   dev("comments", "bump base to 1.1.0 (escapeHtml fix)", [graft("deps/base", b110)]);
   rel("comments", "1.2.0");
 
-  dev("search", "rank: boost recent posts", [set("rank", "\\(score: Nat) (boost: Nat). score * boost + 1")]);
+  dev("search", "rank: boost recent posts", [set("rank", "\\(score: Int) (boost: Int). score * boost + 1")]);
   rel("search", "1.1.0");
 
   /* base 2.0.0: truncate, and a breaking wordCount */
-  dev("base", "text: truncate", [set("text/truncate", "\\(max: Nat) (n: Nat). if n < max then n else max")]);
-  dev("base", "wordCount: hyphenated words count once", [set("text/wordCount", "\\n: Nat. n * 3")]);
-  dev("base", "leftPad: document, reformat", [set("text/leftPad", "-- pad on the left to a fixed width\n\\n: Nat.   n + 1000")]);
+  dev("base", "text: truncate", [set("text/truncate", "\\(max: Int) (n: Int). if n < max then n else max")]);
+  dev("base", "wordCount: hyphenated words count once", [set("text/wordCount", "\\n: Int. n * 3")]);
+  dev("base", "leftPad: document, reformat", [set("text/leftPad", "-- pad on the left to a fixed width\n\\n: Int.   n + 1000")]);
   rel("base", "2.0.0");
   let b200 = v("base", "2.0.0");
 
   dev(
     "blog",
     "excerpts with truncate; base 2.0.0",
-    [graft("deps/base", b200), set("excerpt", "\\(len: Nat) (n: Nat). deps/base/text/truncate len n")],
+    [graft("deps/base", b200), set("excerpt", "\\(len: Int) (n: Int). deps/base/text/truncate len n")],
   );
   rel("blog", "2.0.0");
 
@@ -176,7 +176,7 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
         "list/map",
         "let rec map : forall a b. (a -> b) -> [a] -> [b] =\n  /\\a b. \\f xs. case xs of { [] -> [] | x :: rest -> f x :: map @a @b f rest }\nin map",
       ),
-      set("list/sum", "let rec sum : [Nat] -> Nat = \\xs. case xs of { [] -> 0 | x :: rest -> x + sum rest } in sum"),
+      set("list/sum", "let rec sum : [Int] -> Int = \\xs. case xs of { [] -> 0 | x :: rest -> x + sum rest } in sum"),
     ],
   );
   dev(
@@ -185,7 +185,7 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
     [
       set(
         "Counter",
-        "struct {\n  type t = Nat,\n  empty = 0,\n  incr = \\c: t. c + 1,\n  get = \\c: t. c\n} :> sig { type t, empty: t, incr: t -> t, get: t -> Nat }",
+        "struct {\n  type t = Int,\n  empty = 0,\n  incr = \\c: t. c + 1,\n  get = \\c: t. c\n} :> sig { type t, empty: t, incr: t -> t, get: t -> Int }",
       ),
     ],
   );
@@ -200,6 +200,24 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
     ],
   );
   rel("kit", "1.0.0");
+  /* kit 2.0.0 (p31): two renames, to exercise upgrade advice. withDefault
+     becomes orElse (the old name is gone); sum becomes total and a new,
+     different list/sum takes its name (the old name is reused) */
+  let rm = (p, d) => Working.remove(d, path(p));
+  dev(
+    "kit",
+    "2.0: option/orElse; list/total, and list/sum now starts from a value",
+    [
+      rm("option/withDefault"),
+      set(
+        "option/orElse",
+        "/\\a. \\(d: a) (o: <Some: a | None: {}>). case o of { `Some x -> x | `None u -> d }",
+      ),
+      set("list/total", "let rec sum : [Int] -> Int = \\xs. case xs of { [] -> 0 | x :: rest -> x + sum rest } in sum"),
+      set("list/sum", "\\(start: Int) (xs: [Int]). start + total xs"),
+    ],
+  );
+  rel("kit", "2.0.0");
   (reg, v);
 };
 
@@ -229,7 +247,7 @@ let world = (): t => {
       "scaffold: config, home page, smoke tests",
       [
         set("config/postsPerPage", "10"),
-        set("pages/home", "\\page: Nat. page * config/postsPerPage"),
+        set("pages/home", "\\page: Int. page * config/postsPerPage"),
         set("smoke/home", "pages/home 2"),
       ],
     );
@@ -238,7 +256,7 @@ let world = (): t => {
       app,
       wt,
       "slugs for post urls (base 1.0.0)",
-      [graft("deps/base", v("base", "1.0.0")), set("lib/slug", "\\n: Nat. deps/base/text/slugify n")],
+      [graft("deps/base", v("base", "1.0.0")), set("lib/slug", "\\n: Int. deps/base/text/slugify n")],
     );
   let wt =
     change(
@@ -247,7 +265,7 @@ let world = (): t => {
       "post pages (blog 1.0.0)",
       [
         graft("deps/blog", v("blog", "1.0.0")),
-        set("pages/post", "\\id: Nat. deps/blog/postUrl id"),
+        set("pages/post", "\\id: Int. deps/blog/postUrl id"),
         set("smoke/post", "pages/post 7"),
       ],
     );
@@ -258,7 +276,7 @@ let world = (): t => {
       "post footer: reading time (stats 1.0.0)",
       [
         graft("deps/stats", v("stats", "1.0.0")),
-        set("pages/postFooter", "\\n: Nat. deps/stats/readingTime n"),
+        set("pages/postFooter", "\\n: Int. deps/stats/readingTime n"),
         set("smoke/footer", "pages/postFooter 300"),
       ],
     );
@@ -269,7 +287,7 @@ let world = (): t => {
       "comments under posts (comments 1.0.0)",
       [
         graft("deps/comments", v("comments", "1.0.0")),
-        set("pages/comments", "\\x: Nat. deps/comments/render x"),
+        set("pages/comments", "\\x: Int. deps/comments/render x"),
         set("smoke/comments", "pages/comments 3"),
       ],
     );
@@ -281,7 +299,7 @@ let world = (): t => {
       app,
       branch,
       "search page (search 1.0.0)",
-      [graft("deps/search", v("search", "1.0.0")), set("pages/search", "\\q: Nat. deps/search/rank (deps/search/applyFilters q) 2")],
+      [graft("deps/search", v("search", "1.0.0")), set("pages/search", "\\q: Int. deps/search/rank (deps/search/applyFilters q) 2")],
     );
   let branch = change(app, branch, "search: smoke test", [set("smoke/search", "pages/search 4")]);
   let wt =
@@ -291,11 +309,11 @@ let world = (): t => {
       "request timing with logger 1.0.0",
       [
         graft("deps/logger", v("logger", "1.0.0")),
-        set("lib/timing", "\\ms: Nat. deps/logger/log ms + deps/logger/levels/info"),
+        set("lib/timing", "\\ms: Int. deps/logger/log ms + deps/logger/levels/info"),
         set("smoke/timing", "lib/timing 5"),
       ],
     );
-  let wt = change(app, wt, "home: link each post by slug", [set("pages/home", "\\page: Nat. page * config/postsPerPage + lib/slug page")]);
+  let wt = change(app, wt, "home: link each post by slug", [set("pages/home", "\\page: Int. page * config/postsPerPage + lib/slug page")]);
   let (wt, _) = Change.merge_into(app, wt, branch.head);
   let cloned_at = wt.head;
 
@@ -313,7 +331,7 @@ let world = (): t => {
       app,
       wt,
       "upgrade blog to 1.1.0: markdown post bodies",
-      [graft("deps/blog", v("blog", "1.1.0")), set("pages/post", "\\id: Nat. deps/blog/postUrl id + deps/blog/body id")],
+      [graft("deps/blog", v("blog", "1.1.0")), set("pages/post", "\\id: Int. deps/blog/postUrl id + deps/blog/body id")],
     );
   /* upgrade comments, carrying the patch (1.1.0 still pins base 1.0.0) */
   let c110 = v("comments", "1.1.0");
@@ -328,7 +346,7 @@ let world = (): t => {
       [
         graft("deps/base", v("base", "2.0.0")),
         set("config/excerptLength", "140"),
-        set("pages/excerpt", "\\n: Nat. deps/base/text/truncate config/excerptLength n"),
+        set("pages/excerpt", "\\n: Int. deps/base/text/truncate config/excerptLength n"),
         set("smoke/excerpt", "pages/excerpt 500"),
       ],
     );
@@ -341,7 +359,7 @@ let world = (): t => {
       [
         graft("deps/kit", v("kit", "1.0.0")),
         set("config/site", "{title = \"inkwell\", perPage = config/postsPerPage}"),
-        set("pages/tagCount", "\\(tags: [Nat]). deps/kit/list/sum (deps/kit/list/map @Nat @Nat (\\n: Nat. n * 2) tags)"),
+        set("pages/tagCount", "\\(tags: [Int]). deps/kit/list/sum (deps/kit/list/map @Int @Int (\\n: Int. n * 2) tags)"),
         set("smoke/tags", "pages/tagCount [1, 2, 3]"),
         set("lib/views", "deps/kit/Counter.get (deps/kit/Counter.incr (deps/kit/Counter.incr deps/kit/Counter.empty))"),
         set("smoke/title", "config/site.title ++ \" / \" ++ (if config/site.perPage < 15 then \"short\" else \"long\")"),
@@ -366,7 +384,7 @@ let world = (): t => {
       mate,
       mt,
       "post footer: comment count",
-      [set("pages/postFooter", "\\n: Nat. deps/stats/readingTime n + deps/comments/count n")],
+      [set("pages/postFooter", "\\n: Int. deps/stats/readingTime n + deps/comments/count n")],
     );
   let mt =
     Change.autowire(
@@ -374,7 +392,7 @@ let world = (): t => {
       Change.edit(
         mate,
         {...mt, msg: "wip: highlight matches in search results"},
-        set("pages/search", "\\q: Nat. deps/search/rank (deps/search/applyFilters q) 3"),
+        set("pages/search", "\\q: Int. deps/search/rank (deps/search/applyFilters q) 3"),
       ),
     );
   {reg, app, app_wt: wt, mate, mate_wt: mt};

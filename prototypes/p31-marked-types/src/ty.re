@@ -32,7 +32,7 @@ type head =
   | HSelf;
 
 type t =
-  | Nat
+  | Nat /* the integers, written `Int` (p31; the name is from when they were naturals) */
   | Bool
   | Text
   | Unknown
@@ -365,10 +365,31 @@ let var_name = i =>
     "t" ++ string_of_int(i);
   };
 
+/* p31: while printing for someone (the editor, an agent's query), a module
+   reached by hash is shown by the name it has there; `with_names` sets that
+   for the duration of a printing function */
+let namer: ref(Hash.t => option(string)) = ref(_ => None);
+let with_names = (f: Hash.t => option(string), k: unit => 'a): 'a => {
+  let before = namer^;
+  namer := f;
+  switch (k()) {
+  | r =>
+    namer := before;
+    r;
+  | exception e =>
+    namer := before;
+    raise(e);
+  };
+};
+
 let show_head =
   fun
   | HFree(x) => x
-  | HRef(h) => "@" ++ String.sub(h, 0, min(6, String.length(h)))
+  | HRef(h) =>
+    switch (namer^(h)) {
+    | Some(n) => n
+    | None => "@" ++ String.sub(h, 0, min(6, String.length(h)))
+    }
   | HOpen(j) => "%open" ++ string_of_int(j)
   | HSelf => "%self";
 
@@ -383,7 +404,7 @@ let rec show_in = (names: list(string), t: t): string =>
   }
 and show_atom = (names, t) =>
   switch (t) {
-  | Nat => "Nat"
+  | Nat => "Int"
   | Bool => "Bool"
   | Text => "Text"
   | Unknown => "?"

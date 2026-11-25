@@ -28,6 +28,7 @@ type typing =
     (* the value hit a hole or a mark somewhere (perhaps in a term it uses) *)
   ; own_gaps : string list (* holes and unknown types in this term (Health) *)
   ; via : string list (* terms it uses, directly or not, that have gaps of their own *)
+  ; aliases : string list (* names wired to a path their spelling does not say *)
   }
 
 type status =
@@ -38,7 +39,7 @@ type status =
   | Unknown
 
 let typing_of = function
-  | None -> { ty = "?"; marks = []; indet = None; own_gaps = []; via = [] }
+  | None -> { ty = "?"; marks = []; indet = None; own_gaps = []; via = []; aliases = [] }
   | Some h ->
     (match Model.get h with
      | Some (Store.Typed (m, ty)) ->
@@ -47,21 +48,22 @@ let typing_of = function
        ; indet = None
        ; own_gaps = []
        ; via = []
+       ; aliases = []
        }
-     | _ -> { ty = "?"; marks = []; indet = None; own_gaps = []; via = [] })
+     | _ -> { ty = "?"; marks = []; indet = None; own_gaps = []; via = []; aliases = [] })
 ;;
 
 (* the tree's terms at wired, by hash, to name what a term relies on *)
 let wired_names : (string, (string * string list) list) Hashtbl.t = Hashtbl.create (module String)
 
-let name_of_wired wh d =
+let wired_name wh d =
   let names =
     Hashtbl.find_or_add wired_names wh ~default:(fun () ->
       List.map (Translate.flatten (Model.st ()) (Translate.at (Model.st ()) Store.L_wired wh)) ~f:(fun (p, h) -> h, p))
   in
-  match List.Assoc.find names d ~equal:String.equal with
-  | Some p -> Model.path_key p
-  | None -> "#" ^ String.prefix d 6
+  Option.map (List.Assoc.find names d ~equal:String.equal) ~f:Model.path_key
+
+let name_of_wired wh d = Option.value (wired_name wh d) ~default:("#" ^ String.prefix d 6)
 ;;
 
 let status_of (c : ctx) p =
@@ -90,7 +92,22 @@ let status_of (c : ctx) p =
                 (match Model.failure_msg v with
                  | Some msg -> Bad msg
                  | None ->
-                   let t = typing_of (at Store.L_typed) in
+                   (* types name the modules they mention as this tree does *)
+                   let t = Ty.with_names (wired_name c.wh) (fun () -> typing_of (at Store.L_typed)) in
+                   (* p31: each mark with the subterm it is on, as written *)
+                   let t =
+                     match
+                       Option.bind (at Store.L_typed) ~f:Model.get, Option.bind (at Store.L_named) ~f:Model.get
+                     with
+                     | Some (Store.Typed (m, _)), Some (Store.Named n) ->
+                       Ty.with_names (wired_name c.wh) (fun () ->
+                         { t with
+                           marks =
+                             List.map (Report.locate n m) ~f:(fun (k : Report.mark) ->
+                               if String.is_empty k.at then k.message else k.message ^ "  at  " ^ k.at)
+                         })
+                     | _ -> t
+                   in
                    let health = Health.of_wired (Model.st ()) l in
                    Ok
                      ( v
@@ -99,6 +116,18 @@ let status_of (c : ctx) p =
                          indet = Store.undetermined (Model.st ()) v
                        ; own_gaps = health.own.holes @ health.own.unknowns
                        ; via = List.map health.via ~f:(name_of_wired c.wh)
+                       ; aliases =
+                           (match Model.item_at c.draft p with
+                            | Some (Working.Text src) ->
+                              List.filter_map (Report.names_of c.draft p src) ~f:(fun (n : Report.name) ->
+                                if n.alias
+                                then
+                                  Some
+                                    (sprintf "↪ %s means %s (wired in %s)" n.name
+                                       (Option.value n.reaches ~default:"?")
+                                       (Option.value n.wired_in ~default:"?"))
+                                else None)
+                            | _ -> [])
                        } ))
               | None -> Unknown)
            | frees ->
@@ -141,6 +170,7 @@ let status_text = function
        | [], Some why -> "\n◌ indeterminate: " ^ why
        | _ -> "")
     ^ String.concat (List.map (health_lines t) ~f:(fun l -> "\n" ^ l))
+    ^ String.concat (List.map t.aliases ~f:(fun l -> "\n" ^ l))
   | Bad s -> "⚠ " ^ s
   | Open (typo, why) -> String.concat ~sep:"\n" (List.map why ~f:(fun s -> (if typo then "⚠ " else "◌ open: ") ^ s))
   | Unknown -> ""
@@ -160,7 +190,8 @@ let status_view ~inject (m : Model.t) st p =
        @ (match t.marks, t.indet with
           | [], Some why -> [ div "indetline" [ text ("◌ indeterminate: " ^ why) ] ]
           | _ -> [])
-       @ List.map (health_lines t) ~f:(fun l -> div "healthline" [ text l ]))
+       @ List.map (health_lines t) ~f:(fun l -> div "healthline" [ text l ])
+       @ List.map t.aliases ~f:(fun l -> div "aliasline" [ text l ]))
   | Unknown -> div "status" []
   | st -> div ("status " ^ status_class st) (List.map (String.split_lines (status_text st)) ~f:(fun l -> div "" [ text l ]))
 ;;

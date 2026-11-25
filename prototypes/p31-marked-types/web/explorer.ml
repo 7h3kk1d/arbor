@@ -136,6 +136,49 @@ let switcher ~inject (m : Model.t) =
     ]
 ;;
 
+(* p31: after an upgrade that renamed what this tree uses, what to do *)
+let advice_view ~inject (m : Model.t) =
+  match m.dep_advice with
+  | Some (tree, dep, old_c, new_c) when String.equal tree m.current ->
+    let w = Model.current m in
+    let advice = Refactor.upgrade_advice (Model.st ()) w.draft dep old_c new_c in
+    if List.is_empty advice
+    then text ""
+    else (
+      let reused = List.exists advice ~f:(fun ((r : Refactor.renamed), _) -> r.reused) in
+      let line ((r : Refactor.renamed), uses) =
+        div
+          "adviceline"
+          [ text
+              (sprintf "%s → %s (%d use%s)%s" (String.concat ~sep:"/" r.from) (String.concat ~sep:"/" r.to_)
+                 (List.length uses)
+                 (if List.length uses = 1 then "" else "s")
+                 (if r.reused then ": the old name now means something else" else ": the old name is gone"))
+          ]
+      in
+      div
+        "advice"
+        ([ div "advicehead" [ text (Model.path_key dep ^ ": the new version renamed what this tree uses") ] ]
+         @ List.map advice ~f:line
+         @ [ div
+               "adviceacts"
+               ([ button ~c:"btn small" ~title:"make the callers' text say the new names" 
+                    (if reused then "rewrite callers (recommended)" else "rewrite callers")
+                    (fun () -> inject (Model.Follow_renames true))
+                ; button ~c:"btn small"
+                    ~title:
+                      (if reused
+                       then "wire the old names to the new ones: a reused old name would then mean two things"
+                       else "keep the callers' text; wire the old names to the new ones")
+                    (if reused then "wire anyway" else "keep old names (wire)")
+                    (fun () -> inject (Model.Follow_renames false))
+                ; button ~c:"btn small" ~title:"leave the uses as they are" "dismiss" (fun () ->
+                    inject Model.Dismiss_advice)
+                ])
+           ]))
+  | _ -> text ""
+;;
+
 let scm ~inject (m : Model.t) (c : Editor.ctx) =
   let w = Model.current m in
   let dirty = Model.in_change w in
@@ -190,6 +233,16 @@ let scm ~inject (m : Model.t) (c : Editor.ctx) =
         ]
     ; div "summary" [ summary ]
     ; (if String.is_empty m.note || not (String.equal m.note_tree m.current) then text "" else div "note" [ text m.note ])
+    ; advice_view ~inject m
+    ; (match Refactor.aliases (Model.current m).draft with
+       | [] -> text ""
+       | al ->
+         div
+           "aliasrow"
+           [ span "dim" (sprintf "%d alias%s (a name wired to another path) " (List.length al) (if List.length al = 1 then "" else "es"))
+           ; button ~c:"btn small" ~title:"rewrite each alias in the callers' text to the path it means" "normalize names"
+               (fun () -> inject Model.Normalize)
+           ])
     ]
 ;;
 

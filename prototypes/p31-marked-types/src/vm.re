@@ -31,7 +31,7 @@ let prim = (o: Prim.t, a: Value.t, b: Value.t): Value.t =>
   | (_, Value.Indet(w), _)
   | (_, _, Value.Indet(w)) => Value.Indet(w)
   | (Prim.Add, Nat(x), Nat(y)) => Nat(x + y)
-  | (Prim.Sub, Nat(x), Nat(y)) => Nat(max(0, x - y))
+  | (Prim.Sub, Nat(x), Nat(y)) => Nat(x - y)
   | (Prim.Mul, Nat(x), Nat(y)) => Nat(x * y)
   | (Prim.Lt, Nat(x), Nat(y)) => Bool(x < y)
   | (Prim.Eq, a, b) =>
@@ -44,11 +44,31 @@ let prim = (o: Prim.t, a: Value.t, b: Value.t): Value.t =>
     Indet("(" ++ Prim.symbol(o) ++ ") applied to " ++ Value.show(a) ++ " and " ++ Value.show(b))
   };
 
-let rec exec = (cx: ctx, fr: frame, locals: list(Value.t), stack: list(Value.t), is: list(Code.instr)): list(Value.t) =>
+/* p31: tail calls. A block runs to its result stack (`Done`), or, when it
+   ends in a call in tail position (nothing after it but dropping locals),
+   hands that call back (`Call`) so `apply` makes it in a loop instead of
+   growing the OCaml stack. */
+type outcome =
+  | Done(list(Value.t))
+  | Call(Value.t, Value.t);
+
+let rec only_unbinds =
+  fun
+  | [] => true
+  | [Code.Unbind(_), ...rest] => only_unbinds(rest)
+  | _ => false;
+
+let rec exec = (cx: ctx, fr: frame, ~tail=false, locals: list(Value.t), stack: list(Value.t), is: list(Code.instr)): outcome =>
   switch (is) {
-  | [] => stack
+  | [] => Done(stack)
   | [i, ...rest] =>
-    let continue_ = (locals, stack) => exec(cx, fr, locals, stack, rest);
+    let continue_ = (locals, stack) => exec(cx, fr, ~tail, locals, stack, rest);
+    /* a nested block: in tail position if this instruction is */
+    let branch = (locals, stack, block) =>
+      switch (exec(cx, fr, ~tail=tail && only_unbinds(rest), locals, stack, block)) {
+      | Done(stack') => continue_(locals, stack')
+      | Call(f, a) => Call(f, a)
+      };
     switch (i, stack) {
     | (Code.Local(n), _) => continue_(locals, [List.nth(locals, n), ...stack])
     | (Code.Env(n), _) => continue_(locals, [fr.env[n], ...stack])
@@ -71,6 +91,7 @@ let rec exec = (cx: ctx, fr: frame, locals: list(Value.t), stack: list(Value.t),
           ),
         );
       continue_(locals, [Value.Closure({code: fr.code, fn, env, self: r}), ...stack]);
+    | (Code.Apply, [arg, f, ..._]) when tail && only_unbinds(rest) => Call(f, arg)
     | (Code.Apply, [arg, f, ...stack]) => continue_(locals, [apply(cx, f, arg), ...stack])
     | (Code.Bind, [v, ...stack]) => continue_([v, ...locals], stack)
     | (Code.Unbind(n), _) => continue_(drop(n, locals), stack)
@@ -85,16 +106,19 @@ let rec exec = (cx: ctx, fr: frame, locals: list(Value.t), stack: list(Value.t),
       continue_(locals, [v, ...stack]);
     | (Code.If(a, b), [c, ...stack]) =>
       switch (c) {
-      | Value.Bool(true) => continue_(locals, exec(cx, fr, locals, stack, a))
-      | Value.Bool(false) => continue_(locals, exec(cx, fr, locals, stack, b))
+      | Value.Bool(true) => branch(locals, stack, a)
+      | Value.Bool(false) => branch(locals, stack, b)
       | Value.Indet(w) => continue_(locals, [Value.Indet(w), ...stack])
       | v => continue_(locals, [Value.Indet("if on " ++ Value.show(v)), ...stack])
       }
     | (Code.ListCase(n, c), [s, ...stack]) =>
       switch (s) {
-      | Value.List([]) => continue_(locals, exec(cx, fr, locals, stack, n))
+      | Value.List([]) => branch(locals, stack, n)
       | Value.List([x, ...xs]) =>
-        continue_(locals, exec(cx, fr, [Value.List(xs), x, ...locals], stack, c))
+        switch (exec(cx, fr, ~tail=tail && only_unbinds(rest), [Value.List(xs), x, ...locals], stack, c)) {
+        | Done(stack') => continue_(locals, stack')
+        | Call(f, a) => Call(f, a)
+        }
       | Value.Indet(w) => continue_(locals, [Value.Indet(w), ...stack])
       | v => continue_(locals, [Value.Indet("list case on " ++ Value.show(v)), ...stack])
       }
@@ -119,7 +143,11 @@ let rec exec = (cx: ctx, fr: frame, locals: list(Value.t), stack: list(Value.t),
       switch (s) {
       | Value.Inj(l, v) =>
         switch (List.assoc_opt(l, arms)) {
-        | Some(b) => continue_(locals, exec(cx, fr, [v, ...locals], stack, b))
+        | Some(b) =>
+          switch (exec(cx, fr, ~tail=tail && only_unbinds(rest), [v, ...locals], stack, b)) {
+          | Done(stack') => continue_(locals, stack')
+          | Call(f, a) => Call(f, a)
+          }
         | None => continue_(locals, [Value.Indet("no arm for `" ++ l), ...stack])
         }
       | Value.Indet(w) => continue_(locals, [Value.Indet(w), ...stack])
@@ -142,9 +170,10 @@ and apply = (cx, f: Value.t, arg: Value.t): Value.t =>
       switch (List.nth_opt(code.fns, cl.fn)) {
       | Some(body) =>
         let fr = {code: cl.code, env: cl.env, self: cl.self ? Some(f) : None};
-        switch (exec(cx, fr, [arg], [], body)) {
-        | [v, ..._] => v
-        | [] => Value.Indet("function returned nothing")
+        switch (exec(cx, fr, ~tail=true, [arg], [], body)) {
+        | Done([v, ..._]) => v
+        | Done([]) => Value.Indet("function returned nothing")
+        | Call(f', a') => apply(cx, f', a') /* a tail call: OCaml makes this a jump */
         };
       | None => Value.Indet("no function " ++ string_of_int(cl.fn))
       }
@@ -170,6 +199,7 @@ and drop = (n, xs) =>
 /* run a code object's main block */
 let run = (cx: ctx, h: Hash.t, c: Code.t): Value.t =>
   switch (exec(cx, {code: h, env: [||], self: None}, [], [], c.main)) {
-  | [v, ..._] => v
-  | [] => Value.Indet("no result")
+  | Done([v, ..._]) => v
+  | Done([]) => Value.Indet("no result")
+  | Call(f, a) => apply(cx, f, a)
   };

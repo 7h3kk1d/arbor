@@ -171,6 +171,8 @@ type t =
   ; adding : (string * string) list (* tree:dir -> what is typed in its add box *)
   ; renaming : (string list * string) option
   ; note_tree : string (* p31: the tree the note is about (shown in its explorer only) *)
+  ; dep_advice : (string * string list * string * string) option
+    (* p31: after an upgrade in a tree: the tree, the dependency, old and new version *)
   ; new_name : string
   ; show_diff : bool
   ; changes_only : bool
@@ -240,6 +242,10 @@ type action =
   | Rename_done_as of bool (* p31: true rewrites the callers' text; false (as Rename_done) moves wires *)
   | Rename_cancel
   | Wire_name of string list * string * string (* p31: a term, one of its names, a target from the root ("" unwires) *)
+  | Set_texts of (string list * string) list (* p31: several edits as one snapshot *)
+  | Normalize (* p31: make every alias say what it means *)
+  | Follow_renames of bool (* p31: after an upgrade, follow its renames: rewrite (true) or wire *)
+  | Dismiss_advice
   | Msg of string
   | Commit
   | Checkout of string list * string (* path, text namespace or causal *)
@@ -369,6 +375,7 @@ let initial =
   ; adding = []
   ; renaming = None
   ; note_tree = ""
+  ; dep_advice = None
   ; new_name = ""
   ; show_diff = true
   ; changes_only = false
@@ -412,11 +419,8 @@ let replace m (w : Working.t) =
 
 let path_key p = String.concat ~sep:"/" p
 
-let valid_name s =
-  (not (String.is_empty s))
-  && Char.is_alpha s.[0]
-  && String.for_all s ~f:(fun c -> Char.is_alphanum c || Char.equal c '_' || Char.equal c '\'')
-;;
+(* p31: no keywords (a term named `open` could never be referred to) *)
+let valid_name s = Syntax.is_name s
 
 let rec dir_at (d : Working.draft) = function
   | [] -> Some d
@@ -558,7 +562,7 @@ let add_item m dir make =
     | None -> true
   in
   if not (valid_name name)
-  then { m with note = sprintf "%S is not a name (letters, digits, _ and ')" name }
+  then { m with note = sprintf "%S is not a name (letters, digits, _ and ', not a keyword)" name }
   else if exists
   then { m with note = sprintf "%s already exists here" name }
   else (
@@ -786,6 +790,34 @@ let rec apply_action m a =
         }
         id
   | Set_text (p, s) -> { (edit_draft m (fun d -> Working.set_text d p s)) with cursor = None; note = "" }
+  | Set_texts edits -> { (edit_draft m (fun d -> Working.set_texts d edits)) with cursor = None; note = "" }
+  | Normalize ->
+    let notes = ref [] in
+    let m =
+      edit_draft m (fun d ->
+        let d, n = Refactor.normalize d in
+        notes := n;
+        d)
+    in
+    { m with
+      note = (match !notes with [] -> "no aliases" | n -> "normalized: " ^ String.concat ~sep:" · " n)
+    ; cursor = None
+    }
+  | Follow_renames rewrite ->
+    (match m.dep_advice with
+     | Some (tree, dep, old_c, new_c) when String.equal tree m.current ->
+       let notes = ref [] in
+       let mode = if rewrite then Refactor.Rewrite else Refactor.Wire in
+       let m =
+         edit_draft m (fun d ->
+           let advice = Refactor.upgrade_advice (st ()) d dep old_c new_c in
+           let d, n = Refactor.follow_renames ~mode d dep advice in
+           notes := n;
+           d)
+       in
+       { m with dep_advice = None; note = String.concat ~sep:" · " !notes; cursor = None }
+     | _ -> m)
+  | Dismiss_advice -> { m with dep_advice = None }
   | Remove p ->
     { (edit_draft m (fun d -> Working.remove d p)) with cursor = None }
   | Restore p ->
@@ -839,7 +871,7 @@ let rec apply_action m a =
        if String.equal s (List.last_exn p)
        then { m with renaming = None }
        else if not (valid_name s)
-       then { m with note = sprintf "%S is not a name" s }
+       then { m with note = sprintf "%S is not a name (letters, digits, _ and ', not a keyword)" s }
        else if taken
        then { m with note = sprintf "%s already exists here" s }
        else (
@@ -957,7 +989,13 @@ let rec apply_action m a =
                 (match r.dropped with [] -> "" | l -> sprintf "; %d already upstream, dropped" (List.length l))
                 (match r.conflicts with [] -> "" | l -> "; in conflict at " ^ String.concat ~sep:", " l)
           in
-          { (replace m w') with note = path_key path ^ ": " ^ what; cursor = None }))
+          (* p31: an upgrade may rename what this tree uses: advise *)
+          let dep_advice =
+            match cur, Translate.descend (st ()) w'.head path with
+            | Some c, Some c' when not (String.equal c c') -> Some (m.current, path, c, c')
+            | _ -> None
+          in
+          { (replace m w') with note = path_key path ^ ": " ^ what; cursor = None; dep_advice }))
   | Take_version (path, side) ->
     let m =
       edit_draft m (fun d ->
@@ -1334,72 +1372,10 @@ let root_commit_for m (c : Translate.column) =
    directory upward to the package root and found nothing. A term elsewhere
    with the same last segment is suggested. *)
 let explain_free (d : Working.draft) (dir : string list) (x : string) =
-  let last = List.last_exn (String.split x ~on:'/') in
-  let rec find_all prefix (d : Working.draft) =
-    List.concat_map d ~f:(fun (k, it) ->
-      match (it : Working.item) with
-      | Text _ when String.equal k last -> [ prefix @ [ k ] ]
-      | Dir sub -> find_all (prefix @ [ k ]) sub.items
-      | _ -> [])
-  in
   let where = if List.is_empty dir then "the root" else path_key dir ^ "/" in
-  (* p31: also a name close to x (a typo): a path below dir, or a name a
-     directory above wires for this one *)
-  let rec all_terms prefix (d : Working.draft) =
-    List.concat_map d ~f:(fun (k, it) ->
-      match (it : Working.item) with
-      | Text _ -> [ prefix @ [ k ] ]
-      | Dir sub -> all_terms (prefix @ [ k ]) sub.items
-      | _ -> [])
-  in
-  (* below this directory or any above it: autowiring connects those *)
-  let rec ancestors = function
-    | [] -> [ [] ]
-    | dir -> dir :: ancestors (List.drop_last_exn dir)
-  in
-  let below =
-    List.concat_map (ancestors dir) ~f:(fun a ->
-      List.filter_map (all_terms [] d) ~f:(fun p ->
-        if List.is_prefix p ~prefix:a ~equal:String.equal && List.length p > List.length a
-        then Some (path_key (List.drop p (List.length a)))
-        else None))
-  in
-  let rec wired_above dir =
-    match List.rev dir with
-    | [] -> []
-    | c :: ra ->
-      let a = List.rev ra in
-      let ws =
-        match Refactor.items_at d a with
-        | Some items -> Option.value (List.Assoc.find (Working.wires_in items) c ~equal:String.equal) ~default:[]
-        | None -> []
-      in
-      List.map ws ~f:fst @ wired_above a
-  in
-  let dist a b =
-    let a = String.to_array a and b = String.to_array b in
-    let n = Array.length a and m = Array.length b in
-    let row = Array.init (m + 1) ~f:Fn.id in
-    for i = 1 to n do
-      let prev = ref row.(0) in
-      row.(0) <- i;
-      for j = 1 to m do
-        let cur = row.(j) in
-        row.(j) <- Int.min (Int.min (row.(j) + 1) (row.(j - 1) + 1)) (!prev + if Char.equal a.(i - 1) b.(j - 1) then 0 else 1);
-        prev := cur
-      done
-    done;
-    row.(m)
-  in
-  let near =
-    List.filter (List.dedup_and_sort ~compare:String.compare (below @ wired_above dir)) ~f:(fun c ->
-      (not (String.equal c x)) && dist c x <= Int.max 1 (String.length x / 4))
-    |> List.sort ~compare:(fun a b -> Int.compare (dist a x) (dist b x))
-  in
-  match near, find_all [] d with
-  | c :: _, _ -> sprintf "%s: not below %s, and nothing above wires it; did you mean %s?" x where c
-  | [], p :: _ -> sprintf "%s: not below %s, and nothing above wires it; did you mean %s?" x where (path_key p)
-  | [], [] -> sprintf "%s: not below %s, and nothing above wires it" x where
+  match Refactor.suggest d dir x with
+  | Some c -> sprintf "%s: not below %s, and nothing above wires it; did you mean %s?" x where c
+  | None -> sprintf "%s: not below %s, and nothing above wires it" x where
 ;;
 
 (* A timeline column, re-read at a level. Columns are always computed at

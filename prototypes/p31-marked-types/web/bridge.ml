@@ -267,7 +267,16 @@ let run (m : Model.t) (r : Model.wm) =
     List.iter m.placements ~f:(fun pl ->
       match pl.tab with
       | Term (t, q) when String.equal t tid && Model.prefix_of p q ->
-        call "patchData" [| jstr pl.node; obj [ "path", jarr (rewrite p p' q) ] |]
+        let q' = rewrite p p' q in
+        call "patchData" [| jstr pl.node; obj [ "path", jarr q' ] |];
+        (* p31: and its title, which the workspace keeps apart from the data *)
+        ignore
+          (Js.Unsafe.fun_call
+             (* never let a missing or failing helper abort the action *)
+             (Js.Unsafe.js_expr
+                "(function (n, t) { try { if (typeof window.p31Retitle === 'function') window.p31Retitle(n, t) } catch (e) { console.warn('retitle', e) } })")
+             [| jstr pl.node; jstr (title m (Model.Term (t, q'))) |]
+           : Js.Unsafe.any)
       | _ -> ())
   | Wm_close_tree tid ->
     List.iter m.placements ~f:(fun pl ->

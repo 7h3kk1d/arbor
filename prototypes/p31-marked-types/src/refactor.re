@@ -173,13 +173,43 @@ type mode =
 
 /* Rename the entry at `old` to `leaf`, keeping its uses: see the header.
    The notes say what was done to which term. */
-let rename = (~mode, d: draft, old: list(string), leaf: string): (draft, list(string)) => {
+let rec rename = (~mode, d: draft, old: list(string), leaf: string): (draft, list(string)) =>
+  if (!Syntax.is_name(leaf)) {
+    (d, [leaf ++ " is not a name (letters, digits, _ and ', not a keyword)"]);
+  } else {
+    rename_ok(~mode, d, old, leaf);
+  }
+and rename_ok = (~mode, d: draft, old: list(string), leaf: string): (draft, list(string)) => {
   let neu = drop_last(old) @ [leaf];
-  let moved = p => is_prefix(old, p) ? neu @ drop(List.length(old), p) : p;
-  let rel = (a, full) => path_str(drop(List.length(a), moved(full)));
-  /* the uses, before anything moves; terms inside the renamed entry see
-     their neighbours under the same relative names, so they are left be */
-  let uses =
+  /* the uses, before anything moves */
+  let found = uses(d, old);
+  /* the parent wires its children by name: the renamed child's wires go
+     with it */
+  let parent = drop_last(old);
+  let rekey = (items: draft) => {
+    let w = wires_in(items);
+    switch (List.assoc_opt(last(old), w)) {
+    | Some(mine) => with_wires(items, [(leaf, mine), ...List.remove_assoc(last(old), w)])
+    | None => items
+    };
+  };
+  let d = Working.rename_at(d, old, leaf);
+  let d =
+    parent == []
+      ? rekey(d)
+      : Working.update_at(d, parent, cur =>
+          switch (cur) {
+          | Some(Dir(sub)) => Some(Dir({...sub, items: rekey(sub.items)}))
+          | other => other
+          }
+        );
+  relink(~mode, d, ~old, ~neu, found);
+}
+
+/* every use of `old` (or below it) in the draft's terms: (directory, term,
+   name, full path reached, first wire). Terms inside `old` see their
+   neighbours under the same relative names, so they are left be. */
+and uses = (d: draft, old: list(string)) =>
     List.concat_map(
       ((dt, k, s)) =>
         is_prefix(old, dt)
@@ -193,8 +223,16 @@ let rename = (~mode, d: draft, old: list(string), leaf: string): (draft, list(st
               free_names(s),
             ),
       terms(d),
-    );
-  let d = Working.rename_at(d, old, leaf);
+    )
+
+/* Move the uses `found` of `old` to `neu`: wires aimed at `old` are
+   retargeted; then each use is wired (or, in Rewrite mode or with no
+   container, its text rewritten). Used by renaming, and by upgrading a
+   dependency whose new version renamed something. */
+and relink = (~mode, d: draft, ~old, ~neu, found): (draft, list(string)) => {
+  let uses = found;
+  let moved = p => is_prefix(old, p) ? neu @ drop(List.length(old), p) : p;
+  let rel = (a, full) => path_str(drop(List.length(a), moved(full)));
   let moved_wires = ref([]);
   /* every wire aimed at or below `old` follows it */
   let d =
@@ -314,3 +352,160 @@ let wire_name = (d: draft, term: list(string), y, target): result(draft, string)
     };
   };
 };
+
+/* ---- suggestions ------------------------------------------------------------ */
+
+let distance = (a: string, b: string): int => {
+  let n = String.length(a);
+  let m = String.length(b);
+  let row = Array.init(m + 1, j => j);
+  for (i in 1 to n) {
+    let prev = ref(row[0]);
+    row[0] = i;
+    for (j in 1 to m) {
+      let cur = row[j];
+      row[j] = min(min(row[j] + 1, row[j - 1] + 1), prev^ + (a.[i - 1] == b.[j - 1] ? 0 : 1));
+      prev := cur;
+    };
+  };
+  row[m];
+};
+
+/* For a name `x` open at `dir`: a close spelling (a typo) of a path below
+   `dir` or any directory above it (autowiring connects those), or of a name
+   wired above; else a term anywhere with the same last segment. */
+let suggest = (d: draft, dir: list(string), x: string): option(string) => {
+  let all = List.map(((dt, k, _)) => dt @ [k], terms(d));
+  let rec ancestors = dir => dir == [] ? [[]] : [dir, ...ancestors(drop_last(dir))];
+  let below =
+    List.concat_map(
+      a =>
+        List.filter_map(
+          p => is_prefix(a, p) && List.length(p) > List.length(a) ? Some(path_str(drop(List.length(a), p))) : None,
+          all,
+        ),
+      ancestors(dir),
+    );
+  let rec wired_above = dir =>
+    switch (dir) {
+    | [] => []
+    | _ =>
+      let a = drop_last(dir);
+      let ws = Option.value(Option.map(wires_in, items_at(d, a)), ~default=[]);
+      List.map(fst, Option.value(List.assoc_opt(last(dir), ws), ~default=[])) @ wired_above(a);
+    };
+  let near =
+    List.sort_uniq(compare, below @ wired_above(dir))
+    |> List.filter(c => c != x && distance(c, x) <= max(1, String.length(x) / 4))
+    |> List.sort((a, b) => compare(distance(a, x), distance(b, x)));
+  switch (near) {
+  | [c, ..._] => Some(c)
+  | [] =>
+    let leaf = last(segs(x));
+    switch (List.find_opt(p => last(p) == leaf, all)) {
+    | Some(p) => Some(path_str(p))
+    | None => None
+    };
+  };
+};
+
+/* ---- upgrading a dependency ---------------------------------------------------- */
+
+/* What a new version of a dependency renamed: an entry of the old version
+   whose text is gone from that path but sits, unchanged, at a new path.
+   `reused`: the new version has something else at the old path, so wiring
+   the old name to the new one would make one spelling mean two things. */
+type renamed = {
+  from: list(string), /* relative to the dependency */
+  to_: list(string),
+  reused: bool,
+};
+
+let dep_renames = (st: Store.t, old_c: Hash.t, new_c: Hash.t): list(renamed) => {
+  let entries = c => Translate.flatten(st, Translate.at(st, Store.L_text, c));
+  let olds = entries(old_c);
+  let news = entries(new_c);
+  List.filter_map(
+    ((p, h)) =>
+      switch (List.assoc_opt(p, news)) {
+      | Some(h') when h' == h => None /* unchanged */
+      | now =>
+        switch (List.find_opt(((q, h')) => h' == h && !List.mem_assoc(q, olds), news)) {
+        | Some((q, _)) => Some({from: p, to_: q, reused: now != None})
+        | None => None
+        }
+      },
+    olds,
+  );
+};
+
+/* what upgrading the dependency at `dep` from `old_c` to `new_c` asks of
+   this draft: each rename that something here uses, with those uses */
+let upgrade_advice = (st, d: draft, dep: list(string), old_c, new_c) =>
+  List.filter_map(
+    (r: renamed) =>
+      switch (uses(d, dep @ r.from)) {
+      | [] => None
+      | us => Some((r, us))
+      },
+    dep_renames(st, old_c, new_c),
+  );
+
+/* follow the renames: wire the old names to the new ones (an alias), or
+   rewrite the callers' text */
+let follow_renames = (~mode, d: draft, dep, advice) =>
+  List.fold_left(
+    ((d, notes), ((r: renamed), us)) => {
+      let (d, n) = relink(~mode, d, ~old=dep @ r.from, ~neu=dep @ r.to_, us);
+      (d, notes @ n);
+    },
+    (d, []),
+    advice,
+  );
+
+/* ---- aliases ------------------------------------------------------------------ */
+
+/* A name is an alias where a wire sends it somewhere its spelling does not
+   say (after a wire-mode rename, or a followed dependency rename). */
+let aliases = (d: draft) =>
+  List.concat_map(
+    ((dt, k, s)) =>
+      List.filter_map(
+        y =>
+          if (exists(d, dt @ segs(y))) {
+            None;
+          } else {
+            switch (means(d, dt, y)) {
+            | Some((full, Some(h))) when full != h.a @ segs(y) => Some((dt, k, y, full, h))
+            | _ => None
+            };
+          },
+        List.sort_uniq(compare, free_names(s)),
+      ),
+    terms(d),
+  );
+
+/* Make every alias say what it means: the text names the path it reaches
+   (as seen from the term when that is below it, else from the wiring
+   directory, wired there under that name), and the old wire goes. */
+let normalize = (d: draft): (draft, list(string)) =>
+  List.fold_left(
+    ((d, notes), (dt, k, y, full, h)) => {
+      let below = is_prefix(dt, full);
+      let y' = path_str(drop(List.length(below ? dt : h.a), full));
+      switch (Option.bind(items_at(d, dt), items => List.assoc_opt(k, items))) {
+      | Some(Text(s)) =>
+        switch (rename_in_text(s, ~from=y, ~to_=y')) {
+        | Some(s') =>
+          let d = Working.set_text(d, dt @ [k], s');
+          let d = set_wire(d, ~a=h.a, ~c=h.c, ~y, ~target="");
+          let d = below ? d : set_wire(d, ~a=h.a, ~c=h.c, ~y=y', ~target=y');
+          (d, notes @ [path_str(dt @ [k]) ++ ": " ++ y ++ " → " ++ y']);
+        | None => (d, notes @ [path_str(dt @ [k]) ++ ": could not rewrite " ++ y])
+        }
+      | _ => (d, notes)
+      };
+    },
+    (d, []),
+    aliases(d),
+  );

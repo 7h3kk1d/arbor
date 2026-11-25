@@ -215,3 +215,69 @@ not inferred from field access or case").
 
 **Why.** User (2026-11-24): fine for those to require annotations. It keeps inference to plain
 first-order unification (no row variables or "at least these fields" constraints).
+
+---
+
+### 2026-11-25 — For agents: a status query and a command line
+
+**Decision.** `Report.term` gives a term's status as data — failed / open / marked /
+indeterminate / partial / relies / complete, its type (modules named by path), value, each mark
+with the subterm it is on (as written, names restored), its gaps, what incomplete terms it relies
+on, its open names with a "did you mean", and every name it takes from outside its directory with
+what it reaches, where it is wired and whether it is an alias. JSON or one line per term.
+`bin/p31.exe status DIR [--json] [--fuel N]` reads a directory of `*.p31` files as one snapshot
+(a batch of edits is checked together), wires it as the editor does, and exits 0 only when
+everything is complete; `p31 rename DIR FROM TO` rewrites callers' text and moves the files.
+
+**Why.** User (2026-11-25): mostly agents are working. An agent needs the status line as data,
+and a place to point at; files hold no wiring, so the command line renames by rewriting text.
+
+---
+
+### 2026-11-25 — Numbers are integers
+
+**Decision.** The number type is `Int` (written so; the internal constructor keeps the name
+`Nat`). Subtraction is integer subtraction: `2 - 5` is `-3`.
+
+**Why.** `2 - 5` was silently `0`. The user ruled out an indeterminate value (not recoverable),
+allowing an option/result or integers; nothing depended on naturals, and integers keep every
+arithmetic operation total.
+
+---
+
+### 2026-11-25 — Tail calls, and fuel in the cache key
+
+**Decision.** The VM makes calls in tail position (nothing after them but dropping locals,
+through `if`, `case` and list-case branches) in a loop. The step limit is 10 million
+applications and is part of the value level's cache key (`run/<limit>`).
+
+---
+
+### 2026-11-25 — A let-bound module with abstract types is opened
+
+**Decision.** `let M = e in b`, where e is a module with abstract types and no name (not a ref),
+is checked as `open e as M in b`: `M.t` is usable in b and marked if it escapes. The term stays a
+`let` (erasure unchanged).
+
+---
+
+### 2026-11-25 — Aliases are shown, and can be normalized; upgrades advise on renames
+
+**Decision.** A name a wire sends somewhere its spelling does not say is an *alias*: the status
+says `↪ lib/limit means util/limit (wired in /)`, and "normalize names" rewrites every alias to
+the path it means. Upgrading a dependency compares the two versions: an entry whose unchanged text
+moved to a new path is a rename. For each one this tree uses, the editor offers to rewrite the
+callers or keep the old name wired to the new one — recommending rewriting when the new version
+reuses the old name for something else (an alias would then make one spelling mean two things).
+Renaming a directory moves its parent's wires for it.
+
+**Why.** User (2026-11-25): agreed to show aliases and normalize; asked for these as options on
+upgrading a dependency, advising by whether names exist and would conflict.
+
+---
+
+### 2026-11-25 — Small ones
+
+Names cannot be keywords (`Syntax.is_name`). Types show modules by path, not hash
+(`Ty.with_names`). A renamed term's tab is retitled. `Working.set_texts` / `Set_texts` make
+several edits one snapshot.

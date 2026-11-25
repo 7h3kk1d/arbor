@@ -58,6 +58,18 @@ Running list. Resolved entries are struck through in place with a date.
   `forall a. a -> Nat`. What stays `?` is what inference could not describe (a projection or
   `case` on an unknown, an unconstrained `==`), and those are worth flagging.
 
+## Agents
+
+- **Marks point at subterms, not positions.** `Report` names the subterm a mark is on (printed
+  from the named term, so desugared: `(+) x 1`). Byte positions need spans carried from the CST
+  through desugaring and linking.
+- **Files hold no wiring.** The command line re-derives wiring from paths each run, so a
+  wire-mode rename cannot be expressed there (it rewrites text). Should a directory carry its
+  wires in a file, or is text-only right for agents?
+- **Rename detection is by identical text.** A dependency that renamed *and* changed an entry
+  is seen as a removal plus an addition. Matching at `linked` (names and layout ignored) would
+  catch more; content-addressing makes either cheap.
+
 ## Editing
 
 - **Renaming through grafts.** `Refactor` does not look into sealed grafts, so a rename never

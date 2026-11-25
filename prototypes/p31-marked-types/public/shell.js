@@ -175,3 +175,12 @@
     })
   })
 })()
+
+// p31: retitle a tab (a renamed term keeps its tab, under its new name)
+window.p31Retitle = (node, title) => {
+  try {
+    const el = document.querySelector('cwm-workspace')
+    const ws = typeof el?.workspace === 'function' ? el.workspace() : el?.workspace
+    ws?.act?.(doc => { const n = doc.nodes[node]; if (n) n.title = title }, { key: 'title:' + node })
+  } catch (e) { console.warn('p31Retitle', e) }
+}

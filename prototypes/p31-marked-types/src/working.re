@@ -297,6 +297,9 @@ let rec update_at =
   };
 
 let set_text = (d, path, s) => update_at(d, path, _ => Some(Text(s)));
+/* p31: many edits as one (one snapshot, one check: for agents) */
+let set_texts = (d, edits: list((list(string), string))) =>
+  List.fold_left((d, (path, s)) => set_text(d, path, s), d, edits);
 let remove = (d, path) => update_at(d, path, _ => None);
 let add = (d, path, item) =>
   update_at(d, path, cur =>

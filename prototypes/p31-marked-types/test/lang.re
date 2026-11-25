@@ -65,54 +65,54 @@ let marked = (msg, src, prefix) => {
 };
 
 let test_core = () => {
-  well_typed("nat", "1 + 2 * 3", "Nat", "7");
-  well_typed("annotated lambda", "(\\n: Nat. n + 1) 41", "Nat", "42");
-  well_typed("an unannotated parameter is inferred", "\\n. n + 1", "Nat -> Nat", "<fn>");
+  well_typed("nat", "1 + 2 * 3", "Int", "7");
+  well_typed("annotated lambda", "(\\n: Int. n + 1) 41", "Int", "42");
+  well_typed("an unannotated parameter is inferred", "\\n. n + 1", "Int -> Int", "<fn>");
   well_typed("if", "if 1 < 2 then \"yes\" else \"no\"", "Text", "\"yes\"");
   well_typed("text", "\"ab\" ++ \"cd\"", "Text", "\"abcd\"");
-  well_typed("let", "let x = 5 in let f (y: Nat) = x * y in f 3", "Nat", "15");
-  well_typed("list", "[1, 2, 3]", "[Nat]", "[1, 2, 3]");
-  well_typed("record", "{b = true, a = 1}", "{a: Nat, b: Bool}", "{a = 1, b = true}");
-  well_typed("projection", "{a = 1, b = 2}.b", "Nat", "2");
+  well_typed("let", "let x = 5 in let f (y: Int) = x * y in f 3", "Int", "15");
+  well_typed("list", "[1, 2, 3]", "[Int]", "[1, 2, 3]");
+  well_typed("record", "{b = true, a = 1}", "{a: Int, b: Bool}", "{a = 1, b = true}");
+  well_typed("projection", "{a = 1, b = 2}.b", "Int", "2");
   well_typed(
     "let rec over a list",
-    "let rec sum : [Nat] -> Nat = \\xs. case xs of { [] -> 0 | x :: rest -> x + sum rest } in sum [1, 2, 3, 4]",
-    "Nat",
+    "let rec sum : [Int] -> Int = \\xs. case xs of { [] -> 0 | x :: rest -> x + sum rest } in sum [1, 2, 3, 4]",
+    "Int",
     "10",
   );
   well_typed(
     "variants and case",
-    "let f : <Some: Nat | None: {}> -> Nat = \\o. case o of { `Some n -> n | `None u -> 0 } in f (`Some 7) + f (`None {})",
-    "Nat",
+    "let f : <Some: Int | None: {}> -> Int = \\o. case o of { `Some n -> n | `None u -> 0 } in f (`Some 7) + f (`None {})",
+    "Int",
     "7",
   );
-  well_typed("holes are typed ?", "(? : Nat) + 1", "Nat", "?(?)");
+  well_typed("holes are typed ?", "(? : Int) + 1", "Int", "?(?)");
 };
 
 let test_marks = () => {
-  marked("adding a bool", "1 + true", "expected Nat, found Bool");
-  marked("applying a nat", "3 4", "applied a Nat");
+  marked("adding a bool", "1 + true", "expected Int, found Bool");
+  marked("applying a nat", "3 4", "applied a Int");
   marked("if branches differ", "if true then 1 else \"x\"", "branches disagree");
   marked("no such field", "{a = 1}.b", "no field or component b");
-  marked("missing case arm", "(\\o: <A: Nat | B: Nat>. case o of { `A n -> n }) (`A 1)", "case misses `B");
+  marked("missing case arm", "(\\o: <A: Int | B: Int>. case o of { `A n -> n }) (`A 1)", "case misses `B");
   marked("unknown type", "\\x: Foo. x", "unknown type Foo");
   /* marks are local: the rest still runs */
   let src = "let bad = \\u: {}. 1 + true in {ok = 2 + 3, bad = bad}.ok";
   let (_, marks) = ty_of(src);
   check_bool("a mark", true, marks != []);
   check_str("the unmarked part still runs", "5", run(src));
-  check_str("the marked part is indeterminate when reached", "?(expected Nat, found Bool)",
+  check_str("the marked part is indeterminate when reached", "?(expected Int, found Bool)",
     run("1 + true"));
 };
 
 let test_system_f = () => {
-  well_typed("identity", "(/\\a. \\x: a. x) @Nat 3", "Nat", "3");
+  well_typed("identity", "(/\\a. \\x: a. x) @Int 3", "Int", "3");
   well_typed("forall type", "/\\a. \\x: a. x", "forall a. a -> a", "<fn>");
-  marked("wrong instantiation", "(/\\a. \\x: a. x) @Bool 3", "expected Bool, found Nat");
-  marked("type-applying a nat", "3 @Nat", "type-applied a Nat");
+  marked("wrong instantiation", "(/\\a. \\x: a. x) @Bool 3", "expected Bool, found Int");
+  marked("type-applying a nat", "3 @Int", "type-applied a Int");
   well_typed(
     "polymorphic map",
-    "let rec map : forall a. forall b. (a -> b) -> [a] -> [b] = /\\a. /\\b. \\f xs. case xs of { [] -> [] | x :: rest -> f x :: map @a @b f rest } in map @Nat @Bool (\\n. n < 2) [1, 2, 3]",
+    "let rec map : forall a. forall b. (a -> b) -> [a] -> [b] = /\\a. /\\b. \\f xs. case xs of { [] -> [] | x :: rest -> f x :: map @a @b f rest } in map @Int @Bool (\\n. n < 2) [1, 2, 3]",
     "[Bool]",
     "[true, false, false]",
   );
@@ -121,18 +121,18 @@ let test_system_f = () => {
   check_str("α-equivalent terms share a linked hash", at(st, r, Store.L_linked, "a"), at(st, r, Store.L_linked, "b"));
 };
 
-let counter = "struct { type t = Nat, empty = 0, incr = \\c: t. c + 1, get = \\c: t. c } :> sig { type t, empty: t, incr: t -> t, get: t -> Nat }";
+let counter = "struct { type t = Int, empty = 0, incr = \\c: t. c + 1, get = \\c: t. c } :> sig { type t, empty: t, incr: t -> t, get: t -> Int }";
 
 let test_modules = () => {
   well_typed(
     "a struct's sig is manifest",
-    "struct { type t = Nat, x = 1 }",
-    "sig { type t = Nat, x: Nat }",
+    "struct { type t = Int, x = 1 }",
+    "sig { type t = Int, x: Int }",
     "{x = 1}",
   );
   let (t, marks) = ty_of(counter);
   check_strs("sealed: no marks", [], marks);
-  check_str("sealed sig", "sig { empty: t, get: t -> Nat, incr: t -> t, type t }", t);
+  check_str("sealed sig", "sig { empty: t, get: t -> Int, incr: t -> t, type t }", t);
   /* through a ref, the abstract type is the path @h.t */
   let (st, r) =
     tree([
@@ -142,7 +142,7 @@ let test_modules = () => {
       ("ann", Working.Text("\\c: Counter.t. Counter.get c")),
     ]);
   check_strs("use: no marks", [], snd(typed(st, r, "use")));
-  check_str("use: Nat", "Nat", fst(typed(st, r, "use")));
+  check_str("use: Int", "Int", fst(typed(st, r, "use")));
   check_str("use runs", "2", value(st, r, "use"));
   check_bool("leak: the representation is hidden", true,
     List.exists(m => String.starts_with(~prefix="expected @", m), snd(typed(st, r, "leak"))));
@@ -150,18 +150,18 @@ let test_modules = () => {
   /* sig component order does not change a type's hash */
   let (st2, r2) =
     tree([
-      ("x", Working.Text("\\m: sig { type t, a: t, b: t -> Nat }. 1")),
-      ("y", Working.Text("\\m: sig { b: t -> Nat, type t, a: t }. 1")),
+      ("x", Working.Text("\\m: sig { type t, a: t, b: t -> Int }. 1")),
+      ("y", Working.Text("\\m: sig { b: t -> Int, type t, a: t }. 1")),
     ]);
   check_str("sig order", at(st2, r2, Store.L_linked, "x"), at(st2, r2, Store.L_linked, "y"));
   /* local open: types may not escape */
-  well_typed("open, used inside", "open " ++ counter ++ " as C in C.get (C.incr C.empty)", "Nat", "1");
+  well_typed("open, used inside", "open " ++ counter ++ " as C in C.get (C.incr C.empty)", "Int", "1");
   marked("open, escaping", "open " ++ counter ++ " as C in C.empty", "abstract type t would escape");
   /* sealing errors */
-  marked("missing component", "struct { x = 1 } :> sig { x: Nat, y: Nat }", "does not match the sig: no component y");
-  marked("wrong manifest", "struct { type t = Nat } :> sig { type t = Bool }", "does not match the sig: type t = Nat, not Bool");
+  marked("missing component", "struct { x = 1 } :> sig { x: Int, y: Int }", "does not match the sig: no component y");
+  marked("wrong manifest", "struct { type t = Int } :> sig { type t = Bool }", "does not match the sig: type t = Int, not Bool");
   /* width: a sealed module drops a component statically but runs */
-  well_typed("width subtyping", "(struct { x = 1, y = 2 } :> sig { x: Nat }).x", "Nat", "1");
+  well_typed("width subtyping", "(struct { x = 1, y = 2 } :> sig { x: Int }).x", "Int", "1");
 };
 
 /* from using p31 (2026-11-24): arms building different tags, a sealed struct
@@ -169,22 +169,22 @@ let test_modules = () => {
 let test_usability = () => {
   well_typed(
     "arms with different tags join into one variant",
-    "\\s: [Nat]. case s of { [] -> `None {} | x :: rest -> `Some x }",
-    "[Nat] -> <None: {} | Some: Nat>",
+    "\\s: [Int]. case s of { [] -> `None {} | x :: rest -> `Some x }",
+    "[Int] -> <None: {} | Some: Int>",
     "<fn>",
   );
   marked("shared tags must still agree", "if true then `A 1 else `A \"one\"", "branches disagree");
   well_typed(
     "a sealed struct's members are checked against the sig",
-    "open struct { type t = [Nat], e = [], top = \\s: t. case s of { [] -> `None {} | x :: r -> `Some x } }"
-    ++ " :> sig { type t, e: t, top: t -> <Some: Nat | None: {}> } as S in "
+    "open struct { type t = [Int], e = [], top = \\s: t. case s of { [] -> `None {} | x :: r -> `Some x } }"
+    ++ " :> sig { type t, e: t, top: t -> <Some: Int | None: {}> } as S in "
     ++ "case S.top S.e of { `Some x -> x | `None u -> 7 }",
-    "Nat",
+    "Int",
     "7",
   );
   marked(
     "projecting an abstract component of an unnamed module",
-    "(struct { type t = Nat, z = 0 } :> sig { type t, z: t }).z",
+    "(struct { type t = Int, z = 0 } :> sig { type t, z: t }).z",
     "z's type uses abstract type t of a module with no name",
   );
 };
@@ -192,35 +192,35 @@ let test_usability = () => {
 /* type-hole inference (Zhao et al. POPL 2024 §4): constraints on the
    unknowns the checker leaves are solved after marking, and filled in */
 let test_inference = () => {
-  well_typed("a let-bound function", "let double = \\n. n * 2 in double 4", "Nat", "8");
-  well_typed("let rec without an annotation", "let rec f = \\n. if n == 0 then 1 else n * f (n - 1) in f 5", "Nat", "120");
-  well_typed("through a list case", "let rec sum = \\xs. case xs of { [] -> 0 | x :: r -> x + sum r } in sum [1, 2, 3]", "Nat", "6");
-  well_typed("type arguments are inferred", "let id = /\\a. \\x: a. x in id 3", "Nat", "3");
+  well_typed("a let-bound function", "let double = \\n. n * 2 in double 4", "Int", "8");
+  well_typed("let rec without an annotation", "let rec f = \\n. if n == 0 then 1 else n * f (n - 1) in f 5", "Int", "120");
+  well_typed("through a list case", "let rec sum = \\xs. case xs of { [] -> 0 | x :: r -> x + sum r } in sum [1, 2, 3]", "Int", "6");
+  well_typed("type arguments are inferred", "let id = /\\a. \\x: a. x in id 3", "Int", "3");
   well_typed(
     "a polymorphic function's arguments, lambdas included",
     "let map = /\\a b. \\(f: a -> b) (xs: [a]). let rec go : [a] -> [b] = \\ys. case ys of { [] -> [] | y :: r -> f y :: go r } in go xs in map (\\n. n < 2) [1, 2, 3]",
     "[Bool]",
     "[true, false, false]",
   );
-  well_typed("explicit type application still works", "(/\\a. \\x: a. x) @Nat 3", "Nat", "3");
+  well_typed("explicit type application still works", "(/\\a. \\x: a. x) @Int 3", "Int", "3");
   /* generalization (let-polymorphism, and at a term's top) */
-  well_typed("unconstrained is generalized", "\\x. 5", "forall a. a -> Nat", "<fn>");
+  well_typed("unconstrained is generalized", "\\x. 5", "forall a. a -> Int", "<fn>");
   well_typed("compose", "\\f g x. f (g x)", "forall a. forall b. forall c. (a -> b) -> (c -> a) -> c -> b", "<fn>");
-  well_typed("let-polymorphism", "let id = \\x. x in {n = id 3, b = id true}", "{b: Bool, n: Nat}", "{b = true, n = 3}");
+  well_typed("let-polymorphism", "let id = \\x. x in {n = id 3, b = id true}", "{b: Bool, n: Int}", "{b = true, n = 3}");
   well_typed(
     "a generalized let rec, used at two types",
     "let rec len = \\xs. case xs of { [] -> 0 | x :: r -> 1 + len r } in len [true] + len [1, 2]",
-    "Nat",
+    "Int",
     "3",
   );
   well_typed("inside a written forall", "/\\a. \\y: a. let k = \\x. y in {p = k 1, q = k true}", "forall a. a -> {p: a, q: a}", "<fn>");
   /* used in a way no constraint describes: stays ?, never a type variable */
-  well_typed("projected from: not generalized", "\\r. r.a + 1", "? -> Nat", "<fn>");
-  well_typed("cased on: not generalized", "\\o. case o of { `Some x -> x | `None u -> 0 }", "? -> Nat", "<fn>");
-  well_typed("a variable in scope is not generalized", "\\y. let k = \\x. y + x in k 1", "Nat -> Nat", "<fn>");
+  well_typed("projected from: not generalized", "\\r. r.a + 1", "? -> Int", "<fn>");
+  well_typed("cased on: not generalized", "\\o. case o of { `Some x -> x | `None u -> 0 }", "? -> Int", "<fn>");
+  well_typed("a variable in scope is not generalized", "\\y. let k = \\x. y + x in k 1", "Int -> Int", "<fn>");
   /* conflicting uses: the parameter is marked, no use is blamed, and it
      stays gradual (the function still runs) */
-  marked("conflicting uses mark the parameter", "\\x. if x then x + 1 else 0", "cannot infer this parameter's type: it is used as Bool and as Nat");
+  marked("conflicting uses mark the parameter", "\\x. if x then x + 1 else 0", "cannot infer this parameter's type: it is used as Bool and as Int");
   let (_, marks) = ty_of("\\x. if x then x + 1 else 0");
   check_int("only that mark", 1, List.length(marks));
   check_str("and it runs where it can", "3", run("(\\x. x + 1) 2 + (\\y. if y then y + 1 else 0) false * 0 + 0"));
@@ -238,15 +238,15 @@ let test_inference = () => {
 
 /* (==) is structural at any type without functions (p31, after using it) */
 let test_equality = () => {
-  well_typed("text", "\\s. if s == \"a\" then 1 else 2", "Text -> Nat", "<fn>");
-  well_typed("text, applied", "(\\s. if s == \"a\" then 1 else 2) \"a\"", "Nat", "1");
+  well_typed("text", "\\s. if s == \"a\" then 1 else 2", "Text -> Int", "<fn>");
+  well_typed("text, applied", "(\\s. if s == \"a\" then 1 else 2) \"a\"", "Int", "1");
   well_typed("records and lists", "{a = [1, 2], b = true} == {b = true, a = [1, 2]}", "Bool", "true");
   well_typed("variants", "`Some 3 == `Some 4", "Bool", "false");
   /* sides that disagree: the inferred type argument is marked, neither side blamed */
-  marked("sides must agree", "1 == \"one\"", "cannot infer the type (==) compares: it is used as Nat and as Text");
+  marked("sides must agree", "1 == \"one\"", "cannot infer the type (==) compares: it is used as Int and as Text");
   /* not polymorphically: a type variable or an abstract type might be a function */
   marked("not at a type variable", "/\\a. \\(x: a) (y: a). x == y", "(==) on a type variable");
-  marked("not at an abstract type", "open struct { type t = Nat, z = 0 } :> sig { type t, z: t } as C in C.z == C.z", "(==) on abstract type");
+  marked("not at an abstract type", "open struct { type t = Int, z = 0 } :> sig { type t, z: t } as C in C.z == C.z", "(==) on abstract type");
   well_typed("an unconstrained comparison is not generalized", "\\x y. x == y", "? -> ? -> Bool", "<fn>");
   well_typed(
     "a list function takes the comparison instead",
@@ -254,7 +254,7 @@ let test_equality = () => {
     "Bool",
     "true",
   );
-  marked("not functions", "(\\n: Nat. n) == (\\n: Nat. n)", "(==) compares values without functions");
+  marked("not functions", "(\\n: Int. n) == (\\n: Int. n)", "(==) compares values without functions");
 };
 
 /* complete = no own gaps, and none in anything used (Health) */
@@ -262,7 +262,7 @@ let test_health = () => {
   let (st, r) =
     tree([
       ("good", Working.Text("1 + 2")),
-      ("hole", Working.Text("\\x: Nat. if x < 1 then ? else x")),
+      ("hole", Working.Text("\\x: Int. if x < 1 then ? else x")),
       ("usesHole", Working.Text("hole 3")),
       ("usesUses", Working.Text("usesHole + 1")),
       ("vague", Working.Text("\\r. r.a + 1")),
@@ -302,7 +302,7 @@ let wired_commit = (d: Working.draft) => {
 };
 
 let callers: Working.draft = [
-  ("lib", Working.dir([("clamp", Working.Text("\\n: Nat. n + 1")), ("use", Working.Text("clamp 1"))])),
+  ("lib", Working.dir([("clamp", Working.Text("\\n: Int. n + 1")), ("use", Working.Text("clamp 1"))])),
   ("pages", Working.dir([("home", Working.Text("lib/clamp 2"))])),
   ("main", Working.Text("lib/clamp 3")),
 ];
@@ -350,6 +350,22 @@ let test_rename_rewrites_text = () => {
     Option.value(Refactor.rename_in_text("\\clamp. clamp", ~from="clamp", ~to_="bound"), ~default="\\clamp. clamp"));
 };
 
+/* after wire-mode renames, callers' text names paths that are not there;
+   normalizing makes every alias say what it means */
+let test_normalize = () => {
+  let (_, d, _) = wired_commit(callers);
+  let (d1, _) = Refactor.rename(~mode=Refactor.Wire, d, ["lib", "clamp"], "bound");
+  let (d2, _) = Refactor.rename(~mode=Refactor.Wire, d1, ["lib"], "util");
+  check_int("aliases", 2, List.length(Refactor.aliases(d2)));
+  let (d3, notes) = Refactor.normalize(d2);
+  check_int("one note per alias: " ++ String.concat("; ", notes), 2, List.length(notes));
+  check_int("none left", 0, List.length(Refactor.aliases(d3)));
+  check_str("sibling", "bound 1", text_at(d3, "util/use"));
+  check_str("wired caller", "util/bound 2", text_at(d3, "pages/home"));
+  let (st, _, root) = wired_commit(d3);
+  check_strs("everything still runs", ["2", "3", "4"], List.map(value(st, root), ["util/use", "pages/home", "main"]));
+};
+
 let test_wire_by_hand = () => {
   let (_, d, _) = wired_commit(callers);
   /* a plain rename: callers are left open */
@@ -366,10 +382,50 @@ let test_wire_by_hand = () => {
   check_bool("nor to something missing", true, Result.is_error(Refactor.wire_name(d', ["pages", "home"], "lib/clamp", "lib/nope")));
 };
 
+/* Report: a term's status as data (for agents) */
+let test_report = () => {
+  let d: Working.draft = [
+    ("lib", Working.dir([("C", Working.Text("struct { type t = Int, z = 0 } :> sig { type t, z: t }")), ("hole", Working.Text("\\x: Int. if x < 1 then ? else x"))])),
+    ("app", Working.dir([
+      ("good", Working.Text("1 + 2")),
+      ("bad", Working.Text("(\\n: Int. n + 1) \"five\"")),
+      ("typo", Working.Text("lib/hol 3")),
+      ("uses", Working.Text("lib/hole 3")),
+      ("abs", Working.Text("\\c: lib/C.t. c")),
+    ])),
+  ];
+  let (st, d, root) = wired_commit(d);
+  let r = p => Report.term(st, d, root, split(p));
+  check_str("complete", "complete", Report.status_name(r("app/good").status));
+  let bad = r("app/bad");
+  check_str("marked", "marked", Report.status_name(bad.status));
+  check_strs("located", ["expected Int, found Text @ \"five\""],
+    List.map((m: Report.mark) => m.message ++ " @ " ++ m.at, bad.marks));
+  check_strs("open, with a suggestion", ["lib/hol (did you mean lib/hole?)"], r("app/typo").open_names);
+  check_str("relies", "relies", Report.status_name(r("app/uses").status));
+  check_strs("on", ["lib/hole"], r("app/uses").relies_on);
+  check_str("partial", "partial", Report.status_name(r("lib/hole").status));
+  check_str("types name modules by path", "lib/C.t -> lib/C.t", Option.value(r("app/abs").ty, ~default=""));
+  check_bool("json", true, String.starts_with(~prefix="{\"path\": \"app/bad\", \"status\": \"marked\"", Report.to_json(bad)));
+};
+
+/* integers; tail calls; a let-bound module is opened */
+let test_runtime = () => {
+  well_typed("subtraction is integer", "2 - 5", "Int", "-3");
+  well_typed("a million tail calls", "let rec count = \\n acc. if n == 0 then acc else count (n - 1) (acc + 1) in count 1000000 0", "Int", "1000000");
+  well_typed(
+    "a let-bound sealed module, used through its operations",
+    "let C = struct { type t = Int, z = 0, s = \\c: t. c + 1, get = \\c: t. c } :> sig { type t, z: t, s: t -> t, get: t -> Int } in C.get (C.s C.z)",
+    "Int",
+    "1",
+  );
+  marked("its abstract type may not escape", "let C = struct { type t = Int, z = 0 } :> sig { type t, z: t } in C.z", "abstract type t would escape");
+};
+
 let test_holes_from_the_substrate = () => {
   /* a name bound to a term that does not parse: a hole at the use site */
   let (st, r) = tree([("bad", Working.Text("1 +")), ("ok", Working.Text("bad + 1")), ("fine", Working.Text("2"))]);
-  check_str("ok has a type", "Nat", fst(typed(st, r, "ok")));
+  check_str("ok has a type", "Int", fst(typed(st, r, "ok")));
   check_bool("ok is indeterminate", true, String.starts_with(~prefix="?(./bad fails: 1:4", value(st, r, "ok")));
   check_str("fine runs", "2", value(st, r, "fine"));
   /* an open name nobody wired is marked unbound */
@@ -382,15 +438,15 @@ let test_code = () => {
      share their code object */
   let (st, r) =
     tree([
-      ("a", Working.Text("\\x: Nat. x + 1")),
+      ("a", Working.Text("\\x: Int. x + 1")),
       ("b", Working.Text("\\y. y + 1")),
       ("main", Working.Text("a 1 + b 2")),
     ]);
   check_str("a and b share code", at(st, r, Store.L_code, "a"), at(st, r, Store.L_code, "b"));
   check_str("main runs", "5", value(st, r, "main"));
   /* closures capture */
-  well_typed("closure capture", "let k = 10 in let add = \\x: Nat. \\y: Nat. x + y + k in add 1 2", "Nat", "13");
-  well_typed("prim section", "(\\f: Nat -> Nat -> Nat. f 2 3) (*)", "Nat", "6");
+  well_typed("closure capture", "let k = 10 in let add = \\x: Int. \\y: Int. x + y + k in add 1 2", "Int", "13");
+  well_typed("prim section", "(\\f: Int -> Int -> Int. f 2 3) (*)", "Int", "6");
 };
 
 /* ---- conflicts and clashes are typed holes -------------------------------- */
@@ -413,14 +469,14 @@ let test_conflict_hole = () => {
   let (st, r) =
     merged(base, d => Working.set_text(d, ["x"], "2"), d => Working.set_text(d, ["x"], "3"));
   check_strs("agreeing sides: no marks", [], snd(typed(st, r, "x")));
-  check_str("agreeing sides: the hole is a Nat", "Nat", fst(typed(st, r, "x")));
+  check_str("agreeing sides: the hole is a Int", "Int", fst(typed(st, r, "x")));
   check_strs("its user: no marks", [], snd(typed(st, r, "use")));
   check_str("its user is indeterminate", "?(conflict: 2 sides differ)", value(st, r, "use"));
   check_str("code that does not reach it runs", "5", value(st, r, "guarded"));
   /* the sides disagree on the type: the hole is marked, its users are not */
   let (st, r) =
     merged(base, d => Working.set_text(d, ["x"], "2"), d => Working.set_text(d, ["x"], "\"two\""));
-  check_strs("disagreeing sides", ["conflict sides disagree: Nat vs Text"], snd(typed(st, r, "x")));
+  check_strs("disagreeing sides", ["conflict sides disagree: Int vs Text"], snd(typed(st, r, "x")));
   check_strs("its user: no marks (the hole is ?)", [], snd(typed(st, r, "use")));
   check_str("still runs around it", "5", value(st, r, "guarded"));
 };
@@ -438,7 +494,7 @@ let test_hash_paths = () => {
   check_strs("same hash, same t", [], snd(typed(st, r, "mix")));
   check_str("and it runs", "1", value(st, r, "mix"));
   /* different modules with the same sig do not */
-  let other = "struct { type t = Nat, empty = 5, incr = \\c: t. c, get = \\c: t. c } :> sig { type t, empty: t, incr: t -> t, get: t -> Nat }";
+  let other = "struct { type t = Int, empty = 5, incr = \\c: t. c, get = \\c: t. c } :> sig { type t, empty: t, incr: t -> t, get: t -> Int }";
   let (st, r) =
     tree([
       ("A", Working.Text(counter)),
@@ -447,7 +503,7 @@ let test_hash_paths = () => {
     ]);
   check_bool("different hash, different t", true, snd(typed(st, r, "mix")) != []);
   /* one open module, wired two ways: two hashes, two types */
-  let lib = [("Box", Working.Text("struct { type t = Nat, make = \\n: Nat. n + base, get = \\b: t. b } :> sig { type t, make: Nat -> t, get: t -> Nat }"))];
+  let lib = [("Box", Working.Text("struct { type t = Int, make = \\n: Int. n + base, get = \\b: t. b } :> sig { type t, make: Int -> t, get: t -> Int }"))];
   let app = [
     ("base", Working.Text("1")),
     ("one", Working.dir(lib)),
@@ -758,9 +814,12 @@ let suites = [
       Alcotest.test_case("type-hole inference", `Quick, test_inference),
       Alcotest.test_case("complete: a term and what it uses", `Quick, test_health),
       Alcotest.test_case("structural equality", `Quick, test_equality),
+      Alcotest.test_case("report: status as data", `Quick, test_report),
+      Alcotest.test_case("integers, tail calls, let-bound modules", `Quick, test_runtime),
       Alcotest.test_case("rename moves the wires", `Quick, test_rename_moves_wires),
       Alcotest.test_case("rename can rewrite callers' text", `Quick, test_rename_rewrites_text),
       Alcotest.test_case("wire a name by hand", `Quick, test_wire_by_hand),
+      Alcotest.test_case("normalize names", `Quick, test_normalize),
       Alcotest.test_case("code", `Quick, test_code),
       Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
       Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),

@@ -110,7 +110,8 @@ p30 with the language replaced (user, 2026-11-24: "the new designs but a bunch o
 - Linking (p31): a merge `Conflict` entry becomes `Hole(HConflict(sides))`, a clash `HClash`, a ref to a failed term `HBroken` — at the use site, so the rest of the tree runs.
 - Levels: `text → cst → syntax tree → named → resolved → linked → wired → typed → code → value`. `Code.compile` erases types, converts closures and emits structured stack code; a ref is `Global(code hash)`. `Vm` runs it; wrong values and reached holes are `Value.Indet(why)`. `Interp` is a reference interpreter for differential tests.
 - Demo: the p30 world annotated, plus a `kit` package (polymorphic `list/map`, a sealed `Counter`, `option/withDefault`) used by the app; `lib/peek` is a deliberate type error, marked, while everything else runs.
-- 78 alcotest/qcheck cases (p30's 58 + `test/lang.re`): totality and mark erasure, VM ≡ interpreter on random terms, well-typed ⇒ no marks and a determinate value, annotations deleted ⇒ inferred and the same value.
+- For agents (p31): `Report` (a term's status as data: status, type, value, located marks, gaps, what it relies on, open names with suggestions, names with wiring and aliases; JSON) and `bin/p31.exe status DIR [--json] [--fuel N]` / `p31 rename DIR FROM TO` over a directory of `*.p31` files. Numbers are `Int`; the VM has tail calls (10M-step fuel, in the cache key); upgrades advise on a new version's renames; "normalize names" rewrites aliases.
+- 82 alcotest/qcheck cases (p30's 58 + `test/lang.re`): totality and mark erasure, VM ≡ interpreter on random terms, well-typed ⇒ no marks and a determinate value, annotations deleted ⇒ inferred and the same value.
 
 See `docs/prototypes/p31-marked-types/00-scope.md`.
 

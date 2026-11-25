@@ -1188,6 +1188,40 @@ let test_demo_world = () => {
   check_strs("merging the teammate", ["config/postsPerPage"], m.conflicts);
 };
 
+/* p31: upgrading a dependency that renamed things — kit 2.0.0 renames
+   option/withDefault (gone) and list/sum (its name now means something else) */
+let test_upgrade_advice = () => {
+  let d = Demo.world();
+  let p = d.app;
+  let st = p.st;
+  let dep = ["deps", "kit"];
+  let k1 = slot(st, d.app_wt.head, "deps/kit");
+  let k2 = Option.get(Registry.lookup(d.reg, ~pkg="kit", ~version="2.0.0"));
+  ignore(Remote.fetch(~into=p, ~from=[d.reg.party], ~limits=Remote.full, k2));
+  let show = (r: Refactor.renamed) =>
+    String.concat("/", r.from) ++ " -> " ++ String.concat("/", r.to_) ++ (r.reused ? " (reused)" : "");
+  check_strs("renames found by unchanged text", ["list/sum -> list/total (reused)", "option/withDefault -> option/orElse"],
+    List.sort(compare, List.map(show, Refactor.dep_renames(st, k1, k2))));
+  let (up, _) = Change.upgrade(p, d.app_wt, dep, ~onto=k2);
+  check_bool("upgraded as is, the app's use of list/sum is now wrong", true,
+    String.starts_with(~prefix="error", num(st, up.head, "smoke/tags")));
+  let advice = Refactor.upgrade_advice(st, up.draft, dep, k1, k2);
+  check_strs("only renames the app uses", ["list/sum -> list/total (reused)"], List.map(((r, _)) => show(r), advice));
+  let text = (wt: Working.t, path) =>
+    switch (Working.item_at(wt.draft, split(path))) {
+    | Some(Working.Text(s)) => s
+    | _ => "<none>"
+    };
+  /* rewrite the callers' text */
+  let rw = Change.edit(p, up, dr => fst(Refactor.follow_renames(~mode=Refactor.Rewrite, dr, dep, advice)));
+  check_bool("rewritten", true, Str.string_match(Str.regexp(".*deps/kit/list/total"), text(rw, "pages/tagCount"), 0));
+  check_str("and it runs", "12", num(st, rw.head, "smoke/tags"));
+  /* or keep the old name, wired to the new one */
+  let wi = Change.edit(p, up, dr => fst(Refactor.follow_renames(~mode=Refactor.Wire, dr, dep, advice)));
+  check_bool("text kept", true, Str.string_match(Str.regexp(".*deps/kit/list/sum"), text(wi, "pages/tagCount"), 0));
+  check_str("and it runs", "12", num(st, wi.head, "smoke/tags"));
+};
+
 /* Setting a dependency's version, either way; merging two trees that both
    changed it, as `git pull --rebase` over what the registry published. */
 let test_versions = () => {
@@ -1394,6 +1428,7 @@ let () =
           Alcotest.test_case("the change id is hashed", `Quick, test_change_id_hashed),
           Alcotest.test_case("the change travels with the commit", `Quick, test_change_travels_with_the_commit),
           Alcotest.test_case("cross merges: same tree, ours first", `Quick, test_cross_merges_same_tree),
+          Alcotest.test_case("upgrade advice: renames in a new version", `Quick, test_upgrade_advice),
           Alcotest.test_case("a rebased change still amends inside a graft", `Quick, test_rebased_change_still_amends_inside_a_graft),
           Alcotest.test_case("labels for a merge", `Quick, test_labels_for_a_merge),
           Alcotest.test_case("labels for a rebased patch", `Quick, test_labels_for_a_rebased_patch),

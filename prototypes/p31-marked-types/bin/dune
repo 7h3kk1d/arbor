@@ -1,0 +1,3 @@
+(executable
+ (name p31)
+ (libraries p31_substrate))

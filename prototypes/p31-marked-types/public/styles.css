@@ -853,3 +853,11 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 .dot.partial { color: var(--ltyped); }
 .dot.indet { box-shadow: none; color: var(--warn); }
 .status .healthline { color: var(--dimmer); white-space: pre-wrap; }
+
+/* p31: upgrade advice, aliases */
+.advice { margin: 6px 0; padding: 6px 8px; border: 1px solid var(--line); border-left: 2px solid var(--warn); font-size: 11px; }
+.advice .advicehead { color: var(--warn); margin-bottom: 3px; }
+.advice .adviceline { color: var(--dim, inherit); margin: 1px 0; }
+.advice .adviceacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.aliasrow { display: flex; align-items: baseline; gap: 6px; font-size: 11px; margin: 4px 0; }
+.status .aliasline { color: var(--ltyped); white-space: pre-wrap; }

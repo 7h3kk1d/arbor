@@ -575,8 +575,12 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     let start = next_meta(ctx);
     let (e', et) = syn(ctx, e);
     let (e', et) = generalize(ctx, start, e', et);
-    let (b', bt) = syn(push(ctx, et), b);
-    (Let(e', b'), bt);
+    if (unnamed_module(ctx, e, et)) {
+      opening(ctx, e', et, b, None, (e', b') => Let(e', b'));
+    } else {
+      let (b', bt) = syn(push(ctx, et), b);
+      (Let(e', b'), bt);
+    };
   | LetRec(Ty.Unknown, e, b) when ctx.inf != None =>
     let (t', bt, _) = let_rec(ctx, e, b, None);
     (t', bt);
@@ -705,6 +709,16 @@ and generalize = (ctx, start, e', et) =>
         );
       (Gen(id, e'), Ty.foralls(k, body));
     };
+  }
+
+/* p31: a let-bound module with abstract types and no name (not a ref, which
+   is strengthened) is opened, so `let M = … :> sig { type t … } in M.t`
+   works as `open … as M in` does */
+and unnamed_module = (ctx, e, et) =>
+  switch (e, whnf(ctx, et)) {
+  | (Ref(_), _) => false
+  | (_, Ty.Sig(cs)) => Ty.opaques(cs) != []
+  | _ => false
   }
 
 /* inference: a polymorphic value used as a function or against a
@@ -868,6 +882,13 @@ and list_case = (ctx, s, n, c, want) => {
 and open_ = (ctx, e, b, want) => {
   let (e', et) = syn(ctx, e);
   stuck(ctx, et);
+  opening(ctx, e', et, b, want, (e', b') => Open(e', b'));
+}
+
+/* the body of `open e as M in b` (or of `let M = e in b` when e is a module
+   with no name, p31): M's abstract types are local paths, marked if they
+   would escape */
+and opening = (ctx, e', et, b, want, rebuild) => {
   let (e', comps) =
     switch (whnf(ctx, et)) {
     | Ty.Sig(cs) => (e', cs)
@@ -885,7 +906,7 @@ and open_ = (ctx, e, b, want) => {
     };
   let inner = push(inner, m_ty);
   switch (want) {
-  | Some(w) => (Open(e', ana(inner, b, Ty.shift_opens(1, w))), w)
+  | Some(w) => (rebuild(e', ana(inner, b, Ty.shift_opens(1, w))), w)
   | None =>
     let (b', bt) = syn(inner, b);
     let bt = deep(inner, bt);
@@ -897,9 +918,9 @@ and open_ = (ctx, e, b, want) => {
           | _ => None,
           Ty.fold((acc, t) => [t, ...acc], [], bt),
         );
-      (Mark(MEscapes(String.concat(", ", List.sort_uniq(compare, escaping))), Open(e', b')), Ty.Unknown);
+      (Mark(MEscapes(String.concat(", ", List.sort_uniq(compare, escaping))), rebuild(e', b')), Ty.Unknown);
     } else {
-      (Open(e', b'), Ty.shift_opens(-1, bt));
+      (rebuild(e', b'), Ty.shift_opens(-1, bt));
     };
   };
 }
@@ -940,7 +961,8 @@ and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
     let start = next_meta(ctx);
     let (e', et) = syn(ctx, e);
     let (e', et) = generalize(ctx, start, e', et);
-    Let(e', ana(push(ctx, et), b, want));
+    unnamed_module(ctx, e, et)
+      ? fst(opening(ctx, e', et, b, Some(want), (e', b') => Let(e', b'))) : Let(e', ana(push(ctx, et), b, want));
   | (LetRec(a, e, b), _) =>
     let ctx' = push(ctx, a);
     fst(annotated([a], (LetRec(a, ana(ctx', e, a), ana(ctx', b, want)), ())));

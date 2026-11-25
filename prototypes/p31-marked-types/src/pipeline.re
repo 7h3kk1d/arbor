@@ -272,7 +272,8 @@ let link_ty = (st, ctx, env: list(tbind), tenv: list(tyname), a: Named.ty): Ty.t
         };
       switch (find(0, tenv), x) {
       | (Some(t), _) => t
-      | (None, "Nat") => Ty.Nat
+      /* p31: numbers are integers (the constructor keeps its old name) */
+      | (None, "Int") => Ty.Nat
       | (None, "Bool") => Ty.Bool
       | (None, "Text") => Ty.Text
       | (None, _) => Ty.Bad(x)
@@ -494,11 +495,13 @@ let rec compile = (st: Store.t, th: Hash.t): step =>
   )
 and code_of_linked = (st, r) => compile(st, typecheck(st, r).output).output;
 
-let fuel_limit = 200_000;
+/* p31: steps (applications) a value may take; part of the value level's
+   cache key, so changing it never reuses a result computed under another */
+let fuel_limit = ref(10_000_000);
 
 /* code -> value: run on the VM. Every global is run once (memoised). */
 let rec exec = (st: Store.t, ch: Hash.t): step =>
-  run(st, ~proc="run", ~input=ch, () =>
+  run(st, ~proc="run/" ++ string_of_int(fuel_limit^), ~input=ch, () =>
     switch (Store.get(st, ch)) {
     | Some(Store.Code(c)) =>
       let cx: Vm.ctx = {
@@ -513,7 +516,7 @@ let rec exec = (st: Store.t, ch: Hash.t): step =>
           | Some(Store.Failure(_, m)) => Value.Indet("in " ++ Hash.short(g) ++ ": " ++ m)
           | _ => Value.Indet("no value for " ++ Hash.short(g))
           },
-        fuel: ref(fuel_limit),
+        fuel: ref(fuel_limit^),
       };
       switch (Vm.run(cx, ch, c)) {
       | v => Store.put(st, Store.Value(v))

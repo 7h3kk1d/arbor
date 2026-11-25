@@ -11,6 +11,9 @@ registry, wiring, `pull --rebase` merge, change ids, the workbench UI) carries o
 
 ## The language
 
+(2026-11-25: the number type is now `Int`, with integer subtraction; the examples below predate
+that and say `Nat`. For what an agent uses — `Report`, `bin/p31.exe` — see decisions.md.)
+
 ```
 \x: Nat. x + 1           \(a: Nat) (b: Nat). a * b         \n. n + 1  (inferred: Nat -> Nat)
 /\a. \x: a. x            id @Nat 3   id 3 (inferred @Nat)   forall a. a -> a

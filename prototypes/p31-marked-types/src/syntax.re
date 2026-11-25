@@ -150,6 +150,14 @@ let keyword =
   | "false" => Some(FALSE)
   | _ => None;
 
+/* p31: can `s` name an entry (and be referred to)? A letter, then letters,
+   digits, `_` or `'`, and not a keyword. */
+let is_name = (s: string): bool =>
+  String.length(s) > 0
+  && (s.[0] >= 'a' && s.[0] <= 'z' || s.[0] >= 'A' && s.[0] <= 'Z')
+  && String.for_all(c => is_id_char(c), s)
+  && keyword(s) == None;
+
 /* A lexeme: its kind, its exact text, the trivia before it, and where it
    starts. */
 type lexeme = {
