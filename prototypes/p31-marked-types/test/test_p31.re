@@ -1126,19 +1126,36 @@ let test_generator_makes_open_trees = () => {
 
 /* ---- the demo world (what the UI opens on) ------------------------------ */
 
-let failing = (st, root) =>
+/* terms that do not evaluate for a reason other than a type error the
+   checker marked (p31: a marked term is kept, and is indeterminate) */
+let failing = (st, root) => {
+  let typed = Translate.flatten(st, Translate.at(st, Store.L_typed, root));
+  let marked = p =>
+    switch (Option.bind(List.assoc_opt(p, typed), Store.get(st))) {
+    | Some(Store.Typed(m, _)) => Linked.marks(m) != []
+    | _ => false
+    };
   Translate.flatten(st, Translate.at(st, Store.L_value, root))
-  |> List.filter(((_, h)) => Option.is_some(Store.undetermined(st, h)))
+  |> List.filter(((p, h)) => Option.is_some(Store.undetermined(st, h)) && !marked(p))
   |> List.map(((p, _)) => String.concat("/", p));
+};
 
 let test_demo_world = () => {
   let d = Demo.world();
   let st = d.app.st;
-  check_strs("every app term evaluates", [], failing(st, d.app_wt.head));
+  check_strs("every app term evaluates (but for marks)", [], failing(st, d.app_wt.head));
+  check_bool("lib/peek, marked, is indeterminate", true,
+    Option.is_some(Store.undetermined(st, Option.get(Translate.term_at(st, Translate.at(st, Store.L_value, d.app_wt.head), ["lib", "peek"])))));
+  let typed_peek = Option.get(Translate.term_at(st, Translate.at(st, Store.L_typed, d.app_wt.head), ["lib", "peek"]));
+  check_bool("lib/peek is marked, not rejected", true,
+    switch (Store.get(st, typed_peek)) {
+    | Some(Store.Typed(m, _)) => Linked.marks(m) != []
+    | _ => false
+    });
   check_strs("every teammate term evaluates", [], failing(d.mate.st, d.mate_wt.head));
   check_strs("so does every app commit", [],
     List.concat_map(((h, _, _)) => failing(st, h), commits(st, d.app_wt.head)));
-  check_int("thirteen changes on the first-parent line (one a merge)", 13, List.length(commits(st, d.app_wt.head)));
+  check_int("fourteen changes on the first-parent line (one a merge)", 14, List.length(commits(st, d.app_wt.head)));
   check_int("base: three releases (and latest)", 3,
     List.length(List.filter(((p, _, _)) => p == "base", Registry.listed(d.reg))) - 1);
   let label = (st, h) => Option.value(Registry.label(d.reg, ~st, h), ~default="?");
