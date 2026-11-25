@@ -339,3 +339,12 @@ server. It watches a run started by another process, so it attached to phase 5 m
   (`orchard/test/cards/NAMEWorks`) and edits no other test. No test may hard-code the number of
   cards or a card's position.
 
+---
+
+### 2026-11-25 — During phase 7: `board done` closes the change — made alone (mid-run, as a bug)
+
+`board done` closes the current change. Clones take the last closed change, and the
+orchestrator used to close it only after the worker exited, so clones made in between got the
+state before the task. Rebuilding mid-run in place briefly removed the binary and crashed one
+worker thread. Rebuilds during a run should build elsewhere and swap the binary in.
+
