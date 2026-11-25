@@ -876,6 +876,32 @@ let test_functor = () => {
   check_bool("an argument whose type has no name outside is marked", true, snd(typed(st, r, "inPlace")) != []);
 };
 
+/* p37: a map kernel behind a functor, and a helper written against the
+   Map interface (checkouts.re has it wired from a directory above) */
+let test_map_interface = () => {
+  let make_map = "\\K: Ord. struct { type key = K.t, type map v = [{key: K.t, value: v}], empty = /\\v. ([] : [{key: K.t, value: v}]), insert = /\\v. \\k: K.t. \\x: v. \\m: map v. {key = k, value = x} :: m, fold = /\\v. /\\a. \\f: a -> K.t -> v -> a. \\z: a. \\m: map v. let rec go : a -> [{key: K.t, value: v}] -> a = \\acc. \\es. case es of { [] -> acc | e :: rest -> go (f acc e.key e.value) rest } in go z m } :> sig { type key = K.t, type map v, empty: forall v. map v, insert: forall v. key -> v -> map v -> map v, fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a }";
+  let (st, r) =
+    tree([
+      ("Ord", Working.Text("type alias Ord = sig { type t, compare: t -> t -> Int }")),
+      ("Map", Working.Text("type alias Map = sig { type key, type map v, empty: forall v. map v, insert: forall v. key -> v -> map v -> map v, fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a }")),
+      ("MakeMap", Working.Text(make_map)),
+      ("IntOrd", Working.Text("struct { type t = Int, compare = \\a: Int. \\b: Int. if a < b then -1 else if b < a then 1 else 0 } :> sig { type t = Int, compare: t -> t -> Int }")),
+      ("IntMap", Working.Text("MakeMap IntOrd")),
+      ("size", Working.Text("\\M: Map. /\\v. \\m: M.map v. M.fold (\\n: Int. \\k: M.key. \\x: v. n + 1) 0 m")),
+      ("two", Working.Text("size IntMap (IntMap.insert 1 \"a\" (IntMap.insert 2 \"b\" IntMap.empty))")),
+      ("plain", Working.Text("type Color = Red | Green")),
+      ("named", Working.Text("\\c: Color. case c of { Red -> 1 | Green -> 2 }")),
+    ]);
+  check_strs("a helper over the Map interface", [], snd(typed(st, r, "size")));
+  let ty = fst(typed(st, r, "size"));
+  let suffix = ") -> forall a. (%param.map a) -> Int";
+  check_bool("…its type is a Pi over Map", true, String.ends_with(~suffix, ty) && String.starts_with(~prefix="(%param: ", ty));
+  check_strs("IntMap matches Map (map keeps its parameter)", [], snd(typed(st, r, "two")));
+  check_str("…and runs", "2", value(st, r, "two"));
+  check_strs("a parameter of a named type that is not a sig is unchanged", [], snd(typed(st, r, "named")));
+  check_str("…its type", "Color -> Int", fst(typed(st, r, "named")));
+};
+
 let suites = [
   (
     "p31 language",
@@ -886,6 +912,7 @@ let suites = [
       Alcotest.test_case("modules", `Quick, test_modules),
       Alcotest.test_case("p37: abstract type constructors", `Quick, test_parametric),
       Alcotest.test_case("p37: functors", `Quick, test_functor),
+      Alcotest.test_case("p37: a map kernel and helpers over its interface", `Quick, test_map_interface),
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
       Alcotest.test_case("usability fixes", `Quick, test_usability),
       Alcotest.test_case("type-hole inference", `Quick, test_inference),

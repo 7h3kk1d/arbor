@@ -394,6 +394,19 @@ let subst_open0 = (t: t, target: head): t =>
 
 let mentions_head = (h: head, t: t): bool => List.mem(h, heads(t));
 
+/* p37: does a lambda with this (linked) annotation bind a module? A
+   written sig, or a bare named type, which may turn out to be an alias of
+   a sig only once its name is wired (after linking). The pipeline and the
+   checker both decide with this, on the same linked annotation, so they
+   agree on how many opens a body is under; a named type that is not a sig
+   gets an empty open. */
+let module_binder =
+  fun
+  | Sig(_)
+  | Data(HRef(_) | HFree(_), []) => true
+  | _ => false;
+
+
 /* p37: applying a Pi to a module that is not a hash: each of the
    parameter's types `HOpen(0).l` becomes what the argument says l is
    (`by(l)`, shifted under the binders it lands under); the opens above

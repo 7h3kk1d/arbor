@@ -317,6 +317,24 @@ let test_floats = () => {
   check_bool("one NaN", true, Flt.bytes(Float.nan) == Flt.bytes(0.0 /. 0.0) && Flt.same(Float.nan, -. Float.nan));
 };
 
+/* p37: a functor's parameter names its sig through an alias reached by
+   wiring, from a directory above: the name is filled only after linking */
+let test_wired_sig = () => {
+  let p = Remote.party("t");
+  let wt = Working.create(p.st, ~id="t", ~name="t");
+  let root = tmp("sig");
+  Disk.mkdirs(Filename.concat(root, "col/map"));
+  let write = (f, s) => Disk.write_file(Filename.concat(root, f), s);
+  write("col/Map.p37", "type alias Map = sig { type key, type map v, empty: forall v. map v, insert: forall v. key -> v -> map v -> map v, fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a }");
+  write("col/IntMap.p37", "struct { type key = Int, type map v = [{key: Int, value: v}], empty = /\\v. ([] : [{key: Int, value: v}]), insert = /\\v. \\k: Int. \\x: v. \\m: map v. {key = k, value = x} :: m, fold = /\\v. /\\a. \\f: a -> Int -> v -> a. \\z: a. \\m: map v. let rec go : a -> [{key: Int, value: v}] -> a = \\acc. \\es. case es of { [] -> acc | e :: rest -> go (f acc e.key e.value) rest } in go z m } :> sig { type key = Int, type map v, empty: forall v. map v, insert: forall v. key -> v -> map v -> map v, fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a }");
+  write("col/map/size.p37", "\\M: Map. /\\v. \\m: M.map v. M.fold (\\n: Int. \\k: M.key. \\x: v. n + 1) 0 m");
+  write("check.p37", "expect col/map/size col/IntMap (col/IntMap.insert 1 \"a\" (col/IntMap.insert 2 \"b\" col/IntMap.empty)) == 2");
+  let hd = Change.redraft(p, wt, ~base=wt.base, ~head=wt.head);
+  let wt = Change.autowire(p, Change.edit(p, {...wt, draft: hd}, _ => Checkout.read(root, ~head=hd)));
+  check_str("a helper reaching Map from above is a functor over it", "pass",
+    Option.fold(~none="-", ~some=(x: Testing.test) => Testres.outcome_name(x.result.outcome), Testing.at_path(p.st, wt.head, ["check"])));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -333,6 +351,7 @@ let suites = [
       Alcotest.test_case("a merge below the term", `Quick, test_listmerge),
       Alcotest.test_case("a record field rewritten everywhere", `Quick, test_rewrite),
       Alcotest.test_case("floats, the same on every platform", `Quick, test_floats),
+      Alcotest.test_case("p37: a functor's sig named from a directory above", `Quick, test_wired_sig),
     ],
   ),
 ];

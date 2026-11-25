@@ -137,8 +137,11 @@ let strengthen = (head, comps): Ty.t => {
         (
           l,
           switch (c) {
-          /* an applied path stays a path applied (Ty.ap) */
-          | Ty.Opaque(_) => Ty.Manifest(Ty.Path(head, l))
+          /* p37: a constructor stays one, eta-expanded so it keeps its
+             arity (`type map a = #h.map a`); applied, it β-reduces to the
+             path applied */
+          | Ty.Opaque(0) => Ty.Manifest(Ty.Path(head, l))
+          | Ty.Opaque(n) => Ty.Manifest(Ty.Fun(n, Ty.Ap(Ty.Path(head, l), List.init(n, i => Ty.Var(n - 1 - i)))))
           | c => inst_comp(c, ps)
           },
         ),
@@ -671,11 +674,11 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     let (b', rt) = syn(push(ctx, m), b);
     (Lam(Some(m), b'), Ty.Arrow(m, rt));
   /* p37: a functor, a function whose parameter is a module (its annotation
-     a written sig): the body sees the parameter as an open, so its types
-     are paths HOpen(0).l; its type is a Pi if the result mentions them */
-  | Lam(Some(Ty.Sig(cs) as a), b) =>
-    let inner = {...ctx, opens: [{comps: cs, otd: ctx.td, ood: od(ctx)}, ...ctx.opens]};
-    let inner = push(inner, strengthen(Ty.HOpen(0), List.map(((l, c)) => (l, shift_open_comp(c)), cs)));
+     a sig, or names one): the body sees the parameter as an open, so its
+     types are paths HOpen(0).l; its type is a Pi if the result mentions
+     them. A named type that is not a sig gets an empty open (module_binder) */
+  | Lam(Some(a), b) when Ty.module_binder(a) =>
+    let (inner, _) = module_param(ctx, a);
     let (b', bt) = syn(inner, b);
     let bt = deep(inner, bt);
     let ft = Ty.mentions_head(Ty.HOpen(0), bt) ? Ty.Pi(a, bt) : Ty.Arrow(a, Ty.shift_opens(-1, bt));
@@ -1247,6 +1250,20 @@ and apply_functor = (ctx, f', x, s, r) => {
   | (_, ls) => (Mark(MEscapes(String.concat(", ", List.sort_uniq(compare, ls))), App(f', x')), Ty.Unknown)
   };
 }
+/* the context a module parameter's body is checked in, and whether its
+   annotation is a sig */
+and module_param = (ctx, a) => {
+  let cs =
+    switch (whnf(ctx, expose(ctx, a))) {
+    | Ty.Sig(cs) => Some(cs)
+    | _ => None
+    };
+  let inner = {...ctx, opens: [{comps: Option.value(cs, ~default=[]), otd: ctx.td, ood: od(ctx)}, ...ctx.opens]};
+  switch (cs) {
+  | Some(cs) => (push(inner, strengthen(Ty.HOpen(0), List.map(((l, c)) => (l, shift_open_comp(c)), cs))), true)
+  | None => (push(inner, Ty.shift_opens(1, a)), false)
+  };
+}
 and shift_open_comp = c =>
   switch (c) {
   | Ty.Opaque(n) => Ty.Opaque(n)
@@ -1274,9 +1291,18 @@ and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
      inferred (erasure drops it), so the typed term says what it is */
   | (Lam(None, b), Ty.Arrow(a, r)) => Lam(Some(Ty.Inferred(a)), ana(push(ctx, a), b, r))
   | (Lam(None, b), Ty.Unknown) => Lam(None, ana(push(ctx, Ty.Unknown), b, Ty.Unknown))
-  | (Lam(Some(Ty.Sig(_)), _), _) =>
-    let (t', got) = syn(ctx, t);
-    sub(ctx, got, want) ? t' : Mark(MInconsistent(want, got), t');
+  /* a module parameter: a functor is synthesized; a named type that is
+     not a sig is checked as before, one (empty) open deeper */
+  | (Lam(Some(a'), b), _) when Ty.module_binder(a') =>
+    switch (module_param(ctx, a'), want) {
+    | ((inner, false), Ty.Arrow(a, r)) =>
+      let b' = ana(inner, b, Ty.shift_opens(1, r));
+      let t' = fst(annotated([a'], (Lam(Some(a'), b'), ())));
+      sub(ctx, a, a') ? t' : Mark(MInconsistent(want, Ty.Arrow(a', Ty.Unknown)), t');
+    | _ =>
+      let (t', got) = syn(ctx, t);
+      sub(ctx, got, want) ? t' : Mark(MInconsistent(want, got), t');
+    }
   | (Lam(Some(a'), b), Ty.Arrow(a, r)) =>
     let b' = ana(push(ctx, a'), b, r);
     let t' = fst(annotated([a'], (Lam(Some(a'), b'), ())));

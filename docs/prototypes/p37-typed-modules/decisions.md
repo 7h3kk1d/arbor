@@ -67,3 +67,31 @@ no name outside is marked, the same avoidance `open` already does.
 `Ap`, `Fun` and `Pi` get new tags.
 
 **Why.** Records and seeds from p36's runs keep their hashes.
+
+---
+
+### 2026-11-25 — Revised: a bare named type also binds a module — made alone
+
+**Decision.** Replaces "decided from its annotation as written" above. A lambda binds a module
+when its *linked* annotation is a sig or a bare named type (`Data(#h or free, [])`,
+`Ty.module_binder`). Pipeline and checker apply this one predicate to the same linked
+annotation. When the name turns out not to be a sig (`\c: Color.`), the checker gives the
+body an empty open, and the lambda checks as before.
+
+**Why.** A helper in `collections/map/` reaches `collections/Map` as an open name, which is
+wired only after linking. The linker cannot know then that `Map` is a sig, so deciding by "is
+it an alias of a sig" made `\M: Map.` an ordinary variable there. Recording the decision in
+the linked term instead would touch about 80 match sites. The cost of the predicate: a term's
+hash changes only where a lambda annotated with a named type sits inside an `open` and
+refers to it.
+
+---
+
+### 2026-11-25 — A strengthened constructor keeps its arity — made alone (a bug)
+
+**Decision.** Strengthening a module named `#h` turns its opaque `type map v` into
+`type map a = #h.map a` (a `Fun` around the applied path), not the bare path `#h.map`.
+
+**Why.** Sig matching counts a witness's parameters, and a bare path has none, so `IntMap`
+failed to match a `Map` sig declaring `type map v`. Found by trying phase 9's workload shape
+before a run.

@@ -36,9 +36,12 @@ stay explicit (no type classes, no equality types); abstract types keep p31's ha
 
 - **A function whose parameter is annotated with a sig takes a module.** `\O: sig { type t,
   compare: t -> t -> Int }. struct { … } :> sig { … O.t … }`. The annotation may also name an
-  alias of a sig (`type alias Ord = sig { … }`, then `\O: Ord.`); the alias is inlined.
-  - Binder semantics: decided from the annotation as written, in the pipeline and in the
-    checker alike. The parameter binds two things, as `open … as O` does: a term variable
+  alias of a sig (`type alias Ord = sig { … }`, then `\O: Ord.`), even one reached by wiring
+  from a directory above.
+  - Binder semantics: a lambda binds a module when its linked annotation is a sig or a bare
+    named type (`Ty.module_binder`); the pipeline and the checker apply that one predicate to
+    the same annotation. A named type that is not a sig gets an empty open and checks as
+    before. The parameter binds two things, as `open … as O` does: a term variable
     (`O`, a `Bound(i)`) and an open (`HOpen(j)`), so `O.t` in the body is a path through the
     parameter. Its name is not hashed (de Bruijn), so `\O: S. e` and `\P: S. e[P/O]` are one
     term.
@@ -60,10 +63,18 @@ stay explicit (no type classes, no equality types); abstract types keep p31's ha
 - **Subsumption** on `Pi` is contravariant in the parameter; the results are compared with the
   parameter in scope as an open. An arrow from a sig is the `Pi` that ignores its parameter.
 
+- **Strengthening keeps a constructor's arity**: through `#h`, an opaque `type map v` becomes
+  `type map a = #h.map a`, so `IntMap` matches a sig that declares `type map v`.
+- **The shape a standard library takes**: a small sealed kernel (`MakeMap` over `Ord`: empty,
+  insert, get, fold, …) and helpers written against the `Map` interface, each a function from a
+  map module (`\M: Map. /\v. \m: M.map v. …`). `col/map/size col/IntMap m` is an `Int`; no
+  helper sees the representation.
+
 ### Verified
 
-- 115 alcotest/qcheck cases. New ones are `p37: abstract type constructors` and
-  `p37: functors`.
+- 117 alcotest/qcheck cases. New: `p37: abstract type constructors`, `p37: functors`,
+  `p37: a map kernel and helpers over its interface`, `p37: a functor's sig named from a
+  directory above`.
 - End to end through the CLI, in a scratch checkout:
   - `core/MakeSet` and `core/MakeMap` are functors over `Ord` (`type map v` in the result);
   - `core/IntMap = MakeMap IntOrd`;
