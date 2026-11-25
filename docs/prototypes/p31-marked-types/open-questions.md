@@ -12,9 +12,9 @@ Running list. Resolved entries are struck through in place with a date.
     its own node).
   - **Written `?` annotations** are not inferred (only missing ones), so erasure is exact. Should
     `\x: ?. …` be a hole to fill too, as in Hazel?
-  - **Records and variants.** Projecting from an unknown (`\r. r.a`) gives no constraint;
-    row variables would. With width subtyping a cheaper rule may do: a parameter solves to the
-    record of every field projected from it, or the variant of every tag its `case` handles. 51 of 81 random programs with lambdas recover every deleted
+  - ~~**Records and variants.**~~ Settled 2026-11-24: not inferred from field access or
+    `case`; they need an annotation (decisions). If it ever matters, width subtyping allows a
+    cheap rule: solve to the record of every field projected, or the variant of every tag cased. 51 of 81 random programs with lambdas recover every deleted
     annotation (`test/lang.re`); the rest are unused parameters or such uses.
   - **Suggestions.** Hazel shows the candidates and lets the user pick one to fill the hole;
     here the mark lists them, and nothing fills them on request.

@@ -68,7 +68,12 @@ let own_of = (m: Linked.t, ty: Ty.t): own => {
       (mentions_unknown(ty) ? ["its type is not fully known: " ++ Ty.show(ty)] : [])
       @ (
         left == 0
-          ? [] : [string_of_int(left) ++ (left == 1 ? " binder has" : " binders have") ++ " no known type"]
+          ? []
+          : [
+            string_of_int(left)
+            ++ (left == 1 ? " binder has" : " binders have")
+            ++ " no known type: annotate it (a record or variant is not inferred from field access or case)",
+          ]
       ),
   };
 };

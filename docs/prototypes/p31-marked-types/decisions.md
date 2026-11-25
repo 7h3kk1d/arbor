@@ -204,3 +204,14 @@ is not counted as a gap (parametricity).
 
 **Why.** Agreed with the user (2026-11-24): without it, ordinary helpers (`compose`, a list
 length used on `[]`) showed as partial. Still per term: no term's type depends on its uses.
+
+---
+
+### 2026-11-24 — Records and variants are not inferred from their uses
+
+**Decision.** A parameter used only by field access or `case` stays `?` (and is never
+generalized); the user annotates it. The status says so ("annotate it: a record or variant is
+not inferred from field access or case").
+
+**Why.** User (2026-11-24): fine for those to require annotations. It keeps inference to plain
+first-order unification (no row variables or "at least these fields" constraints).
