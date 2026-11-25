@@ -32,7 +32,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p26-causal-namespaces` — arbor's own namespace and causal: a namespace parameterized by what a child slot holds (tree or causal), a linear causal, and p23's pipeline lifted over both, so the AST or the values can be walked over time. Branch `p26-causal-namespaces`, off p25.
 - `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids embedded in commits (every edit is a commit). Branch `p29-grafted-deps`, off p26. (p27/p28 are on their own branches.)
 - `p30-wired-scopes` — p29 with name resolution replaced: names look down only; open names pass up until a container wires them (`open ↦ target`, hashed in the container); the editor autowires. A subtree means the same wherever it is mounted, grafted or not. New `wired` level; `absolute` removed. Branch `p30-wired-scopes`, off p29.
-- `p31-marked-types` — p30's substrate with a typed language: records, variants, lists, `let rec`, explicit System F and p17's first-class modules, checked totally in the style of the marked lambda calculus (errors are marks, never rejections); merge conflicts, wiring clashes and broken references are typed holes; new `typed` and `code` levels (closure-converted stack code per term, run by a VM). Abstract types are hash paths (`@h.t`), not mints. Branch `p31-marked-types`, off p30. **Current prototype.**
+- `p31-marked-types` — p30's substrate with a typed language: records, variants, lists, `let rec`, explicit System F and p17's first-class modules, checked totally in the style of the marked lambda calculus (errors are marks, never rejections); merge conflicts, wiring clashes and broken references are typed holes; new `typed` and `code` levels (closure-converted stack code per term, run by a VM). Abstract types are hash paths (`@h.t`), not mints. Branch `p31-marked-types`, off p30.
+- `p32-tests` — tests as a first-class part of a tree: `expect a == b` / `expect e`, a `Test` type, and a `test` level holding each test's result (pass / fail / indeterminate / broken), memoised per typed hash; checks quoted from the text, coverage derived from refs, history and "broke at", rerun vs reused; a tests view and test status in the editor, explorer and scrubber; `p32 test`. First of p32–p36 (tests → recursive data → apps → agent checkouts → swarm). Branch `p32-tests`, off p31. **Current prototype.**
 
 ## Layout
 
@@ -46,7 +47,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p26-causal-namespaces`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p32-tests`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -99,7 +100,20 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p31-marked-types)
+## Current prototype (p32-tests)
+
+p31 with tests added (user, 2026-11-25: "tests as a first class concept with ui/system support for test reports should come early"). First of five prototypes towards a swarm of agents building a game engine, UI framework and games on arbor; the plan is the Notion page "Arbor: swarm stress-test plan". Decisions made without the user are marked **made alone** in `docs/prototypes/p32-tests/decisions.md`.
+
+- Language: `expect a == b` (keeps both sides for the report) and `expect e` (a Bool), type `Test`. A test is any closed term of type `Test` or `[Test]`; `test/` is a convention. Checks are numbered on the syntax tree before desugaring and quoted from the CST.
+- Levels: `… → code → value → test`. `L_test` maps each test to a `Store.Result(Testres.t)` and drops other terms; computed from `typed`, memoised per typed hash (`test/<fuel>`). Outcomes: pass / fail / indeterminate / broken (type errors, out of fuel, no checks); broken wins.
+- `Testing`: results with quoted checks, `tested_by` (reverse reachability over wired refs), roll-ups, the gate, history and `broke_at`, `reuse` (typed hash vs the commit before: reused / rerun / new).
+- Interface: a tests view (by directory, roll-ups, rerun/reused, history dots that move the cursor, a report with got | expected, broke at, uses); test status in the editor, explorer marks and roll-ups, ✓/✗ on scrubber pills. `bin/p32.exe test DIR [--json]`; `status` gates on complete + tests passing. Files are `*.p32`.
+- Findings: reuse needs no bookkeeping; coverage is derived; results belong to the wired term (a package's tests run in its consumer as wired); a test named like its subject in `test/` refers to itself.
+- 91 alcotest/qcheck cases (p31's 82 + `test/tests.re`).
+
+See `docs/prototypes/p32-tests/00-scope.md`.
+
+## Earlier: marked types (p31-marked-types)
 
 p30 with the language replaced (user, 2026-11-24: "the new designs but a bunch of the language features from older prototypes", with full typechecking and limited compilation; System F and modules wanted now). Grafts, registry, wiring, merge, change ids and the workbench UI are p30's.
 
