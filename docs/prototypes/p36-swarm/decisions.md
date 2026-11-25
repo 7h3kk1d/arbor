@@ -427,4 +427,8 @@ worker thread. Rebuilds during a run should build elsewhere and swap the binary 
   phase 9 reused. `add_task` skips an id already on the board, so two disruptions fired as
   phase 8's old tasks and the release train was never added. Mid-run, those entries were moved
   to `board-phase8-collisions/` and phase 9's added. Setup now moves colliding ids aside.
+- **Clones skip conflicted changes** (also mid-run). `clone` and `rebase` take the newest closed
+  change with no unresolved conflict, walking back from the last closed change. A merge closes
+  its change at once, conflicts and all, so clones taken mid-merge inherited them, and `propose`
+  then refused; contributors resolved the maintainer's conflict their own way.
 

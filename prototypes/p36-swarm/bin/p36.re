@@ -229,7 +229,27 @@ let other = (~settled=false, src: string): (Remote.party, Hash.t) => {
     let (st, _) = Disk.load_store(dir);
     let head =
       switch (release) {
-      | None => settled ? s.base : s.head
+      /* phase 9: and the newest closed change with no unresolved conflict:
+         a merge closes its change at once, conflicts and all, and clones
+         taken mid-merge inherited them */
+      | None =>
+        let has_conflict = h =>
+          List.exists(
+            ((_, t)) =>
+              switch (Store.get(st, t)) {
+              | Some(Store.Conflict(_)) => true
+              | _ => false
+              },
+            Translate.flatten(st, h),
+          );
+        let rec clean = (h, k) =>
+          k > 100 || !has_conflict(h)
+            ? h
+            : (switch (Working.first_parent(st, h)) {
+               | Some(p) => clean(p, k + 1)
+               | None => h
+               });
+        settled ? clean(s.base, 0) : s.head;
       | Some(r) =>
         let f = Filename.concat(Filename.concat(Disk.arbor(dir), "releases"), r);
         Sys.file_exists(f)
