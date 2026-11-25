@@ -234,6 +234,10 @@ let term = (~coverage=?, st: Store.t, d: Working.draft, wh: Hash.t, path: list(s
       let say = x =>
         switch (Refactor.suggest(d, dir, x)) {
         | Some(c) => x ++ " (did you mean " ++ c ++ "?)"
+        /* p36: a one-letter lowercase open name is usually a type variable
+           with no /\a. to bind it (found by the tiny run) */
+        | None when String.length(x) == 1 && x.[0] >= 'a' && x.[0] <= 'z' =>
+          x ++ " (a type variable? bind it first: /\\" ++ x ++ ". …)"
         | None => x
         };
       {...base, status: Open, open_names: List.map(say, frees)};

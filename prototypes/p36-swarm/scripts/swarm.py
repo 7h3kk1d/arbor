@@ -82,6 +82,8 @@ class Run:
         self.board = self.root / "board"
         self.lock = threading.Lock()
         self.busy = {}  # agent -> task id
+        self.attempts = {}  # task id -> attempts so far
+        self.last_words = {}  # task id -> how the last attempt ended
         self.paused_until = {}
         self.invocations = 0
 
@@ -177,6 +179,9 @@ class Run:
         prompt = (f"Your task is {tid} on the board. Read it (p36 board show {tid}), claim it "
                   f"(p36 board claim {tid}), do it, and finish it with p36 board done {tid} EVIDENCE "
                   f"(or p36 board propose {tid} if it changes a package you do not maintain).")
+        if tid in self.last_words:
+            prompt += ("\n\nAn earlier attempt at this task ended without finishing it. Its last "
+                       "message was:\n" + self.last_words[tid][-1500:])
         env = dict(os.environ,
                    PATH=f"{self.root / '.bin'}:{os.environ['PATH']}",
                    ARBOR_EVENTS=str(self.root / "events.jsonl"),
@@ -212,6 +217,14 @@ class Run:
         if result and result.get("is_error") and "limit" in text.lower():
             self.paused_until[agent["name"]] = time.time() + 600
             self.log(event="rate-limited", agent=agent["name"], task=tid)
+        # an attempt that ends with the task still only claimed gives it back:
+        # it is reopened for another attempt (at most `attempts` in all)
+        if self.state(tid) == "claimed":
+            self.attempts[tid] = self.attempts.get(tid, 0) + 1
+            self.last_words[tid] = text
+            if self.attempts[tid] < self.cfg.get("attempts", 2):
+                shutil.rmtree(self.board / tid / "claim", ignore_errors=True)
+                self.log(event="reopened", task=tid, attempts=self.attempts[tid])
         self.log(event="end", agent=agent["name"], task=tid, n=n, seconds=round(time.time() - t0, 1),
                  state=self.state(tid), cost=(result or {}).get("total_cost_usd"),
                  turns=(result or {}).get("num_turns"))

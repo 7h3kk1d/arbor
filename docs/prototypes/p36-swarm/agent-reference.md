@@ -62,10 +62,18 @@ A parameter you `case` on, or take a field from, needs its type written (`\m: Ma
 everything else is usually inferred. Generic functions: `/\a. \x: a. x`, applied as `f @Int`
 (usually inferred).
 
+**Reserved words** (not usable as names): `let rec in if then else case of struct sig type open
+as forall true false expect with`.
+
 **Text:** `#length s`, `#slice start len s`, `#showInt n`, `#compareText a b` (-1, 0 or 1).
 
 **Equality** `==` works on any value without functions in it, but not at a type variable:
-generic code takes a comparison function as an argument.
+generic code takes a comparison function as an argument. It does not work on the host's `Node`
+(an `Attr` can hold a function): test a view through what it shows (`p36 run … --views`) or
+by matching on it.
+
+**A dependency's terms:** `p36 status deps/NAME` lists what a sealed dependency offers, with
+full paths.
 
 **Tests:** `expect a == b` or `expect cond` is a check. Any term of type `Test` or `[Test]`
 (a list of checks) is a test, wherever it lives (`test/` is a convention):
@@ -113,6 +121,10 @@ p36 status            every term's status, then tests. Exit 0: everything comple
 p36 status PATH       one term
 p36 test              every test, every check, what it got and what it expected
 p36 diff              what your current change did
+p36 rm PATH           remove a term or directory (your file tools cannot delete)
+p36 rename FROM TO    rename a term or directory, rewriting everything that uses it
+p36 rm PATH           remove a term or directory (your file tools cannot delete)
+p36 rename FROM TO    rename a term or directory, rewriting everything that uses it
 p36 describe MESSAGE  say what the current change is for
 p36 new               close the change; your next edit starts another
 p36 log               the changes so far

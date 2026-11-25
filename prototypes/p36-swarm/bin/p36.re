@@ -1,4 +1,4 @@
-/* p35 on the command line: a checkout of a party, for agents (and people).
+/* p36 on the command line: a checkout of a party, for agents (and people).
  *
  * A checkout is a directory of files (see Checkout) over a party kept in
  * .arbor/ (see Disk). Every command first takes the files in: if they
@@ -7,23 +7,23 @@
  * and open names are wired the way the editor wires them. Then it does its
  * work, saves, rewrites the files if the head moved, and appends an event.
  *
- *   p35 init [NAME]               make this directory a checkout (adopts *.p36 files)
- *   p35 clone SRC DEST            a checkout of another checkout's head
- *   p35 status [--json] [PATH…]   each term's status; exit 0: all complete, all tests pass
- *   p35 test [--json] [PATH…]     each test and its checks; exit 0: all pass
- *   p35 run APP [SCRIPT] [--views]  an app's models on a script, and its view as text
- *   p35 log                       changes, newest first, with their tests
- *   p35 diff                      what the current change did, by path
- *   p35 describe MSG              say what the current change is for
- *   p35 new                       close the change; the next edit starts another
- *   p35 undo                      the current change's previous version
- *   p35 fetch SRC                 copy SRC's head (and all it reaches) into this store
- *   p35 merge SRC                 fetch, then merge SRC's head in
- *   p35 rebase SRC                fetch, then move this line onto SRC's head
- *   p35 graft PATH SRC [COMMIT]   depend on SRC's head (or COMMIT) at PATH
- *   p35 open PATH                 unfold a dependency, to patch it
- *   p35 rename FROM TO            rename, rewriting callers
- *   p35 head                      the head commit's hash
+ *   p36 init [NAME]               make this directory a checkout (adopts *.p36 files)
+ *   p36 clone SRC DEST            a checkout of another checkout's head
+ *   p36 status [--json] [PATH…]   each term's status; exit 0: all complete, all tests pass
+ *   p36 test [--json] [PATH…]     each test and its checks; exit 0: all pass
+ *   p36 run APP [SCRIPT] [--views]  an app's models on a script, and its view as text
+ *   p36 log                       changes, newest first, with their tests
+ *   p36 diff                      what the current change did, by path
+ *   p36 describe MSG              say what the current change is for
+ *   p36 new                       close the change; the next edit starts another
+ *   p36 undo                      the current change's previous version
+ *   p36 fetch SRC                 copy SRC's head (and all it reaches) into this store
+ *   p36 merge SRC                 fetch, then merge SRC's head in
+ *   p36 rebase SRC                fetch, then move this line onto SRC's head
+ *   p36 graft PATH SRC [COMMIT]   depend on SRC's head (or COMMIT) at PATH
+ *   p36 open PATH                 unfold a dependency, to patch it
+ *   p36 rename FROM TO            rename, rewriting callers
+ *   p36 head                      the head commit's hash
  *
  * p36, the swarm's board (in $ARBOR_BOARD; roles in $ARBOR_ROLES):
  *   p36 board                     tasks you may take, and yours
@@ -48,7 +48,7 @@ let fail = m => {
 
 let open_co = (root): co => {
   switch (Disk.load_state(root)) {
-  | None => fail(root ++ " is not a checkout (p35 init makes one)")
+  | None => fail(root ++ " is not a checkout (p36 init makes one)")
   | Some(s) =>
     let (st, refused) = Disk.load_store(root);
     if (refused > 0) {
@@ -200,7 +200,7 @@ let status = (c: co, rest) => {
   let json = List.mem("--json", rest);
   let only = drop_flags(rest);
   /* a path that is not a term: say what it is (found by the solo baseline:
-     `p35 status deps/host` said "failed: not built") */
+     `p36 status deps/host` said "failed: not built") */
   let (only, others) =
     List.partition(
       p =>
@@ -218,9 +218,31 @@ let status = (c: co, rest) => {
         ++ (
           switch (Working.item_at(c.wt.draft, path(p))) {
           | Some(Working.Sealed(Namespace.Graft(h))) =>
-            "a dependency, kept sealed (" ++ Hash.short(h) ++ "): its terms are not checked out; `p35 open " ++ p ++ "` unfolds it"
+            /* p36: what a sealed dependency offers, by full path (found by the
+               tiny run: its terms were undiscoverable without opening it) */
+            let terms = Translate.flatten(c.p.st, h);
+            "a dependency, kept sealed ("
+            ++ Hash.short(h)
+            ++ "); `p36 open "
+            ++ p
+            ++ "` unfolds it. It offers:"
+            ++ String.concat(
+                 "",
+                 List.map(
+                   ((tp, _)) => {
+                     let full = path(p) @ tp;
+                     let ty =
+                       switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_typed, c.wt.head), full), Store.get(c.p.st))) {
+                       | Some(Store.Typed(_, t)) => "  : " ++ Ty.show(t)
+                       | _ => ""
+                       };
+                     "\n    " ++ String.concat("/", full) ++ ty;
+                   },
+                   terms,
+                 ),
+               )
           | Some(Working.Sealed(_)) => "an entry kept by hash (a conflict, or not held here)"
-          | Some(Working.Dir(_)) => "a directory: `p35 status` lists its terms"
+          | Some(Working.Dir(_)) => "a directory: `p36 status` lists its terms"
           | _ => "no such term"
           }
         ),
@@ -276,7 +298,7 @@ let test = (c: co, rest) => {
 let run_app = (c: co, rest) => {
   let views = List.mem("--views", rest);
   switch (drop_flags(rest)) {
-  | [] => fail("usage: p35 run APP [SCRIPT] [--views]")
+  | [] => fail("usage: p36 run APP [SCRIPT] [--views]")
   | [app, ...script] =>
     let st = c.p.st;
     let at = (level, p) => Translate.term_at(st, Translate.at(st, level, c.wt.head), path(p));
@@ -352,6 +374,21 @@ let diff = (c: co) => {
   };
   0;
 };
+
+let usage = {|usage: p36 [-C DIR] COMMAND
+  status [--json] [PATH…]      each term's status and the tests; a result line
+  test [--json] [PATH…]        each test and its checks
+  run APP [SCRIPT] [--views]   an app's models on a script, and its view
+  log | diff | head            changes so far; what this change did; the head's hash
+  describe MESSAGE | new | undo
+  rm PATH                      remove a term or a directory (files cannot be deleted otherwise)
+  rename FROM TO               rename a term or directory, rewriting its callers
+  fetch SRC | merge SRC | rebase SRC
+  graft PATH SRC[@RELEASE]     depend on another checkout (at a release)
+  open PATH                    unfold a dependency, to patch it
+  release NAME                 tag the head for others to graft
+  board [show|claim|comment|propose|done] …   the task board
+  friction TEXT                report something arbor made harder|};
 
 /* ---- main ----------------------------------------------------------------------------------- */
 
@@ -523,8 +560,19 @@ let () = {
           List.iter(print_endline, ["renamed " ++ from ++ " to " ++ to_, ...notes]);
           0;
         };
+      /* p36: removing, which a worker's file tools cannot do (found by the tiny run) */
+      | ("rm", [at, ..._]) =>
+        switch (Working.item_at(c.wt.draft, path(at))) {
+        | None =>
+          print_endline("no " ++ at);
+          1;
+        | Some(_) =>
+          c.wt = Change.edit(c.p, c.wt, d => Working.remove(d, path(at)));
+          print_endline("removed " ++ at);
+          0;
+        }
       | _ =>
-        prerr_endline("p35: unknown command or arguments: " ++ String.concat(" ", argv) ++ " (see the comment at the top of bin/p35.re)");
+        prerr_endline("p36: not a command, or the wrong arguments: " ++ String.concat(" ", argv) ++ "\n" ++ usage);
         2;
       };
     save(c);
@@ -532,7 +580,7 @@ let () = {
     event(c, ~cmd, ~args=rest, ~before, ~snapshotted=snapped);
     exit(code);
   | [] =>
-    prerr_endline("usage: p35 [-C DIR] init|clone|status|test|run|log|diff|describe|new|undo|fetch|merge|rebase|graft|open|rename|head …");
+    prerr_endline(usage);
     exit(2);
   };
 };
