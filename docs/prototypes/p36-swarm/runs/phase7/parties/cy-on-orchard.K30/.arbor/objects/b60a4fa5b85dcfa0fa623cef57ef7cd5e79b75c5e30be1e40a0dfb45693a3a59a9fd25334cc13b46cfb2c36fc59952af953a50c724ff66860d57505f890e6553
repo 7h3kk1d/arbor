@@ -1,0 +1,9 @@
+text
+let s = {start with blossoms = 2, coins = 1} in
+case cardNamed "seed" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 0,
+             expect (playCard c s).blossoms == 3,
+             expect (playCard c s).coins == 1,
+             expect (playCard c s).water == s.water]
+}

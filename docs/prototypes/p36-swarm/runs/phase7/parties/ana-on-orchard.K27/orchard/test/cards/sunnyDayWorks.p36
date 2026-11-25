@@ -1,0 +1,9 @@
+let s = {start with sun = 1, coins = 3} in
+case cardNamed "sunnyDay" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 1,
+             expect (playCard c s).sun == 3,
+             expect (playCard c s).coins == 2,
+             expect (playCard c s).water == s.water,
+             expect (playCard c {s with coins = 0}).sun == 1]
+}

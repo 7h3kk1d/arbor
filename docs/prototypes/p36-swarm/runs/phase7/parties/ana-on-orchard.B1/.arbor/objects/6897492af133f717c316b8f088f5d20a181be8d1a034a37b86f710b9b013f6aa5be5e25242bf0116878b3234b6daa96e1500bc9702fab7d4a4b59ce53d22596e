@@ -1,0 +1,2 @@
+commit c1d1313fcc0b0d37ecd55c59de7a9783620d994f049d15075da3fab2ac48aee6d3d2e30f7faa36dc1bc736c07e85d05f2441c67bb4ea77ca25fb07bec4532d42 ana-on-orchard.K16-1 1 75efc5602b99ff60a1c99f3961a09c61c6c462a18946ae71b3d813f1d595f0a57816d7d1fb32c308d0150be9b6b8d0c81415abbafea219c3f42e604db5d3a3d0
+Add Mulch card: cost 2, +1 water, -1 pests (floor 0); added to cards/all; mulchWorks test

@@ -1,0 +1,1 @@
+({name = "springFair", cost = 2, play = \s: State. if s.season == 0 then {s with coins = s.coins + 3} else {s with coins = s.coins + 1}} : Card)

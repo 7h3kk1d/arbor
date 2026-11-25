@@ -1,0 +1,8 @@
+text
+let pricey = ({name = "pricey", cost = 3, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let rich = {start with coins = 5} in
+let poor = {start with coins = 2} in
+[expect (playCard pricey rich).coins == 2,
+ expect (playCard pricey rich).trees == start.trees + 1,
+ expect #show (playCard pricey poor) == #show poor,
+ expect (playCard pricey {start with coins = 3}).coins == 0]

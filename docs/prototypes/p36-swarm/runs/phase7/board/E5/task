@@ -1,0 +1,2 @@
+engine: one Vec
+core has had a Vec {x: Int, y: Int} in core/geom since core v3; engine wrote its own (engine/vec) at the same time. Move to core's latest release (p36 graft deps/core /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase3/parties/core@vN) and use core's Vec and its functions instead of your own. Keep engine's own names working for its users if you can, keep every test passing, release. In board done, say what you kept and why.

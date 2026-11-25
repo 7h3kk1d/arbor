@@ -1,0 +1,11 @@
+text
+let s = {start with sun = 1, coins = 3, season = 1} in
+case cardNamed "oldAlmanac" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 1,
+             expect (playCard c s).sun == 3,
+             expect (playCard c s).coins == 2,
+             expect (playCard c {s with season = 0}).sun == 2,
+             expect (playCard c {s with season = 2}).sun == 2,
+             expect (playCard c s).water == s.water]
+}

@@ -1,0 +1,1 @@
+orchard v8: app view shows each card via deps/ui/ui/card (ui v17; cost this season in the badge, Play msg on click) and deps/ui/ui/progress for the season (turn % 4 of 4). appWorks updated: one ui card per card, one button, one progress bar, fill 0%/25%. p36 status exit 0, 65 tests pass.

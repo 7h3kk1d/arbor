@@ -1,0 +1,2 @@
+commit e83e6f99104f64647bc07e8a2753f4d578c9b5041e39d57a8b86f023e9c02f96ca11d30ab35c1108b920eeb2ca970a082452377daf74a72a80493acf6d402fb5 ana-on-orchard.B1-1 1 4a411828ded06d56cad4ff97639f4a0bcc67ef33619119a51dc3fe8f2eb12dada0f871fbcfefc854d5259db9968f06a734760a2154a26889f0532b2f32a1669f
+balance pass: sapling 2, well 2, ciderPress 2 (greenhouse does not exist yet); tests updated

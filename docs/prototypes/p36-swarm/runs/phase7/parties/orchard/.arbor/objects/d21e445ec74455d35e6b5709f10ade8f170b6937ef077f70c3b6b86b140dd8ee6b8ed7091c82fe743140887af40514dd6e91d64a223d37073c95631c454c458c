@@ -1,0 +1,12 @@
+text
+let s = {start with water = 2, sun = 1, coins = 3} in
+let dry = {start with water = 0, sun = 1, coins = 3} in
+case cardNamed "seedSwap" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 0,
+             expect (playCard c s).sun == 2,
+             expect (playCard c s).water == 1,
+             expect (playCard c s).coins == 3,
+             expect (playCard c dry).sun == 2,
+             expect (playCard c dry).water == 0]
+}

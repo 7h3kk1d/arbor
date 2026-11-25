@@ -1,0 +1,7 @@
+ns causal
+e deps C ac4cee5d596ec49b7e9d31485b3defcbd03eca5e0548f424a8cebf8afa3b331ce46699e2d0f3dcc6a7b335fb97c7add77eadb93adce490ef294013b2683108ed
+e orchard C 3df8e3129b9e94e5f003dbc9955b4d3ffbc391b9b8a15323236df88598989b755f270fa1356ef4766be5e2bcfef3c11b2232aeb88ae2411fb7de9d50aa715f98
+w orchard deps/core/core/list/filter to deps/core/core/list/filter
+w orchard deps/core/core/list/find to deps/core/core/list/find
+w orchard deps/core/core/list/length to deps/core/core/list/length
+w orchard deps/core/core/list/map to deps/core/core/list/map

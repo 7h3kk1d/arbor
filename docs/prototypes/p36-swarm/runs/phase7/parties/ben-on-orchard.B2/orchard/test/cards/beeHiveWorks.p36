@@ -1,0 +1,10 @@
+let s = {start with trees = 4, blossoms = 1, coins = 5} in
+let poor = {start with trees = 4, coins = 1} in
+case cardNamed "beeHive" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 3,
+             expect (playCard c s).blossoms == 5,
+             expect (playCard c s).coins == 2,
+             expect (playCard c s).trees == 4,
+             expect (playCard c poor).blossoms == 0]
+}

@@ -1,0 +1,2 @@
+commit 427d3cec7d40b98a111da8bac02baba66e128a0964b8ea0bfbf70d379302e02a3f95d7ef40016ab024221f076919222732fd999eed438facec048abf544695f9 ben-on-orchard.K28-1 1 d672b3bb0e6d1395ab1a2f913e5f900098932320635eb3f7c24cbb6cbb8bda947a42839d4a7d1629bfe5964e43e421d40bd0c1b2fb6f076f490ca8645ccb632f
+Add Rainstorm card (cost 0: +3 water, +1 pests), appended to cards/all, with its test

@@ -1,0 +1,1 @@
+added timer/make and timer/step (record {every,count,fired}; fires every N ticks, count restarts) with test/timerWorks (7/7 checks); all 12 tests pass; released v7

@@ -1,0 +1,16 @@
+-- each tree holds a blossom; a blossom on a tree that gets one water becomes fruit.
+-- pests then eat one fruit each, the orchard earns 1 coin, and every 4 turns the season
+-- advances (0 spring, 1 summer, 2 autumn, 3 winter, then spring again).
+\s: State.
+  let min = \a: Int. \b: Int. if a < b then a else b in
+  let ripened = min s.blossoms (min s.trees s.water) in
+  let grown = s.fruit + ripened in
+  let eaten = min grown s.pests in
+  let turn = s.turn + 1 in
+  let season = if turn % 4 == 0 then (s.season + 1) % 4 else s.season in
+  ({s with blossoms = s.blossoms - ripened,
+           water = s.water - ripened,
+           fruit = grown - eaten,
+           coins = s.coins + 1,
+           turn = turn,
+           season = season} : State)

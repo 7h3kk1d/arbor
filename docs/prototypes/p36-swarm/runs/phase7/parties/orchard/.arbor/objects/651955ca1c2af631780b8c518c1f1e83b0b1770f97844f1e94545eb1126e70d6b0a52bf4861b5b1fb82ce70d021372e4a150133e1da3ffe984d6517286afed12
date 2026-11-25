@@ -1,0 +1,2 @@
+commit 1489ae8bb2a97edc783d88f3105466d7120f36df06df1f495dd9110e95d0d3d9ae760f7c60e6b94b871799b4504e1aeca33d690e725c0ea6d5d52a1c9c8aa190 dee-on-ui.U8-1 1 5aee3e639829514b4c6378a19376675a4ae007edea12b816f26009c60e7e7202e3d8cafc580f97ae94117733eceb139d2426ff0540f6856d14b2dad00ed1a857
+ui/modal: tooltip, title, body Node, close message; fixed backdrop with z-index 1000; test/modalWorks

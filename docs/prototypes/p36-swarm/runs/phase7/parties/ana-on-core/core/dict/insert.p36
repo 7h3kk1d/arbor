@@ -1,0 +1,2 @@
+-- insert k x d: d with k bound to x (replacing any earlier binding, in place)
+/\v. \k: Int. \x: v. let rec go : [{key: Int, value: v}] -> [{key: Int, value: v}] = \d. case d of { [] -> [{key = k, value = x}] | e :: rest -> if e.key == k then {key = k, value = x} :: rest else e :: go rest } in go

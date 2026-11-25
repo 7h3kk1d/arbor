@@ -1,0 +1,2 @@
+-- a text node
+/\msg. \s: Text. (deps/host/Node.Txt s : deps/host/Node msg)

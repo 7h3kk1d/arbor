@@ -1,0 +1,10 @@
+text
+let s = {start with water = 1, coins = 4} in
+case cardNamed "well" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 3,
+             expect (playCard c s).water == 4,
+             expect (playCard c s).coins == 1,
+             expect (playCard c s).blossoms == s.blossoms,
+             expect (playCard c {s with coins = 2}).water == 1]
+}

@@ -1,0 +1,2 @@
+commit 123316e98dbe05512038fa3c08a9411f7c375f10b7d1ca09582b4907134946a50dd3416ce9b5bd5596275155cc8826f8300798a8d697adec6853f06a146e3975 ana-on-orchard.K27-1 1 4519d652d652e82913c4ef6ce9b83882e70225d4e59eafe4da6aacd41eaeafee542bcfbe697c1152d715548c1b7cbdec257e86ce0bb97cbd5799bd8bccf8eb5e
+K27: add Pollinator Garden card (cost 3, +2 blossoms), appended to cards/all, with its own test

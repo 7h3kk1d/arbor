@@ -1,0 +1,13 @@
+text
+-- compare views as Text (Node holds functions)
+[ expect #show (ui/modal {tip = "tp", title = "Hi", body = deps/host/Node.Txt "body", close = 9})
+    == #show (deps/host/Node.El "div"
+         [ deps/host/Attr.Class "modal-backdrop", deps/host/Attr.Style "position" "fixed", deps/host/Attr.Style "top" "0"
+         , deps/host/Attr.Style "left" "0", deps/host/Attr.Style "width" "100%", deps/host/Attr.Style "height" "100%"
+         , deps/host/Attr.Style "z-index" "1000", deps/host/Attr.OnClick 9 ]
+         [ deps/host/Node.El "div" [deps/host/Attr.Title "tp", deps/host/Attr.Class "modal"]
+             [ deps/host/Node.El "div" [deps/host/Attr.Class "modal-title"] [deps/host/Node.Txt "Hi"]
+             , deps/host/Node.El "div" [deps/host/Attr.Class "modal-body"] [deps/host/Node.Txt "body"]
+             , deps/host/Node.El "button" [deps/host/Attr.Class "modal-close", deps/host/Attr.OnClick 9] [deps/host/Node.Txt "Close"] ] ])
+, expect (if #show (ui/modal {tip = "a", title = "X", body = deps/host/Node.Txt "b", close = 1}) == #show (ui/modal {tip = "a", title = "X", body = deps/host/Node.Txt "b", close = 2}) then false else true)
+]

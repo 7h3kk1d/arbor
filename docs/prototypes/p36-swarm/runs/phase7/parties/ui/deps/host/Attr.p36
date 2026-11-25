@@ -1,0 +1,1 @@
+type Attr msg = Class Text | Style Text Text | OnClick msg | OnInput (Text -> msg) | Value Text | Title Text

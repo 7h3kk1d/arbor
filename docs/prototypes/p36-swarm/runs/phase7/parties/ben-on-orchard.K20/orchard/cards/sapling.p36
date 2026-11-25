@@ -1,0 +1,1 @@
+({name = "sapling", cost = 3, play = \s: State. {s with trees = s.trees + 1}} : Card)

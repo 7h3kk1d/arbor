@@ -1,0 +1,2 @@
+text
+({name = "scarecrow", cost = {base = 2, perSeason = 0}, play = \s: State. {s with pests = 0}} : Card)

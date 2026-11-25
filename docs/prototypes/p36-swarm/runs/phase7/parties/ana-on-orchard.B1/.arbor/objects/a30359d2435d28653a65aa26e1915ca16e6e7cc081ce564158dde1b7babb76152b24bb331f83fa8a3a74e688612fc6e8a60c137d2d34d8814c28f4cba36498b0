@@ -1,0 +1,2 @@
+commit 3923d36f240fd7f6f7b53a1f2eac9bd9c773212691c49a4e7b0097acda5e02588bf3ed36d9ab051cd65b15f29d6dfbca0d97ee6a7411df2f9962078bc9322f4f dee-on-orchard.K07-1 1 3ec225f8a588a473e4f640347769f2b6b159c95d2b4a4b861d61bea37a70fc2261793c8d3dd699ed0c39cf02669e974a04fc9a2b4d1d8f4c344527514b3f8d94
+orchard: add Scarecrow card (cost 2, pests become 0), appended to cards/all, with its own test

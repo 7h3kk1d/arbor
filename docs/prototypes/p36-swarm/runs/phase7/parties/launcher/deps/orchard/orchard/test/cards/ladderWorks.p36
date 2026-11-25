@@ -1,0 +1,8 @@
+let s = {start with fruit = 4, coins = 5} in
+case cardNamed "ladder" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c s).coins == 7,
+             expect (playCard c s).fruit == 0,
+             expect (playCard c {s with coins = 1}).fruit == 4]
+}

@@ -1,0 +1,2 @@
+text
+({name = "windChimes", cost = 1, play = \s: State. {s with coins = s.coins + 1}} : Card)

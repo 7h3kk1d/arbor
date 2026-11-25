@@ -1,0 +1,47 @@
+text
+-- a scripted run: four turns of seed, waterCan, end turn (cards chosen by name) earn a
+-- harvest every turn and a season change on the fourth; then sell the fruit.
+let rec run = \ms: [Msg]. \m: Model. case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+let turn = [Msg.Play "seed", Msg.Play "waterCan", Msg.EndTurn] in
+let four = run (deps/core/core/list/concat turn (deps/core/core/list/concat turn (deps/core/core/list/concat turn turn))) app.init in
+let one = run turn app.init in
+let sold = run [Msg.Play "sell"] four in
+let length = \xs: [Text]. deps/core/core/list/length xs in
+let count = \e: Text. length (deps/core/core/list/filter (\x: Text. x == e) four.events) in
+-- every card in cards/all plays through the app as playCard plays it
+let rich = {app.init with state = {start with coins = 50, blossoms = 2, fruit = 2, water = 1}} in
+let viaApp = deps/core/core/list/filter
+  (\c: Card. (app.update (Msg.Play c.name) rich).state == playCard c rich.state) cards/all in
+-- the view shows one ui card per card, one button (end turn) and one progress bar
+let hasClass = \want: Text. \attrs: [deps/host/Attr Msg].
+  0 < deps/core/core/list/length (deps/core/core/list/filter (\a: deps/host/Attr Msg. case a of { Class c -> c == want | _ -> false }) attrs) in
+let rec countEls = \p: Text -> [deps/host/Attr Msg] -> Bool. \n: deps/host/Node Msg. case n of {
+    El tag attrs kids ->
+      let below = deps/core/core/list/foldl (\acc: Int. \k: deps/host/Node Msg. acc + countEls p k) 0 kids in
+      if p tag attrs then below + 1 else below
+  | _ -> 0 } in
+let buttons = countEls (\tag: Text. \attrs: [deps/host/Attr Msg]. tag == "button") in
+let cardsShown = countEls (\tag: Text. \attrs: [deps/host/Attr Msg]. hasClass "card" attrs) in
+let bars = countEls (\tag: Text. \attrs: [deps/host/Attr Msg]. hasClass "progress" attrs) in
+let fill = \m: Model. #show (app.view m) in
+let contains = \needle: Text. \hay: Text.
+  let rec go = \i: Int. if #length hay < i + #length needle then false
+    else if #slice i (#length needle) hay == needle then true else go (i + 1) in go 0 in
+[ expect app.init.events == [],
+  expect one.events == ["harvest"],
+  expect one.state.fruit == 1,
+  expect four.state.fruit == 4,
+  expect count "harvest" == 4,
+  expect count "season" == 1,
+  expect four.state.season == 1,
+  expect sold.state.fruit == 0,
+  expect sold.state.coins == four.state.coins + 4,
+  expect (app.update (Msg.Play "no such card") one) == one,
+  expect deps/core/core/list/length viaApp == deps/core/core/list/length cards/all,
+  expect cardsShown (app.view four) == deps/core/core/list/length cards/all,
+  expect buttons (app.view four) == 1,
+  expect bars (app.view four) == 1,
+  expect contains "0%" (fill four),
+  expect contains "25%" (fill one),
+  expect contains "25%" (fill four) == false,
+  expect deps/core/core/list/length (app.subs four) == 0 ]

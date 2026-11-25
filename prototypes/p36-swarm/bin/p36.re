@@ -1176,6 +1176,13 @@ let () = {
         let no_change = List.mem("--no-change", rest);
         let evidence = text_of(c.root, words);
         Board.finish(board(), id, no_change ? "no change needed: " ++ evidence : evidence);
+        /* phase 7: a task's work is finished when it is done, so its change
+           closes here (clones take the last closed change; the orchestrator
+           closed it only after the worker exited, and three clones taken in
+           between got an empty package) */
+        if (!Hash.equal(c.wt.head, c.wt.base)) {
+          c.wt = Change.new_change(c.p, c.wt);
+        };
         extra := [("done", js(id)), ...no_change ? [("no_change", "true")] : []];
         print_endline("done " ++ id ++ (no_change ? " (no change needed)" : ""));
         /* a proposal and the task to merge it are closed together (phase 2:

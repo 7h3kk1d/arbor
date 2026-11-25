@@ -1,0 +1,15 @@
+text
+let pricey = ({name = "pricey", cost = {base = 3, perSeason = 0}, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let seasonal = ({name = "seasonal", cost = {base = 1, perSeason = 2}, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let rich = {start with coins = 5} in
+let poor = {start with coins = 2} in
+[expect (playCard pricey rich).coins == 2,
+ expect (playCard pricey rich).trees == start.trees + 1,
+ expect #show (playCard pricey poor) == #show poor,
+ expect (playCard pricey {start with coins = 3}).coins == 0,
+ expect costIn seasonal 0 == 1,
+ expect costIn seasonal 2 == 5,
+ expect (playCard seasonal {start with coins = 5, season = 2}).coins == 0,
+ expect (playCard seasonal {start with coins = 5, season = 2}).trees == start.trees + 1,
+ expect #show (playCard seasonal {start with coins = 4, season = 2}) == #show {start with coins = 4, season = 2},
+ expect (playCard seasonal {start with coins = 4, season = 0}).coins == 3]

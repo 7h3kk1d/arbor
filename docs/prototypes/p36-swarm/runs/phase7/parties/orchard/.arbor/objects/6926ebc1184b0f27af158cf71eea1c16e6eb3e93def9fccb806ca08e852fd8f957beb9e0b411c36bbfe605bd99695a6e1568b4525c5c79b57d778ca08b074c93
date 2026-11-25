@@ -1,0 +1,9 @@
+text
+let s = {start with fruit = 5, coins = 2} in
+case cardNamed "marketDay" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 0, perSeason = 0},
+             expect (playCard c s).coins == 4,
+             expect (playCard c s).fruit == 5,
+             expect (playCard c {s with fruit = 1}).coins == 2]
+}

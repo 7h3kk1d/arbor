@@ -1,0 +1,13 @@
+let winter = {start with season = 3, coins = 5, blossoms = 1, water = 0} in
+let spring = {start with season = 0, coins = 5, blossoms = 1, water = 0} in
+case cardNamed "frostCloth" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c winter).blossoms == 3,
+             expect (playCard c winter).water == 0,
+             expect (playCard c winter).coins == 3,
+             expect (playCard c spring).water == 1,
+             expect (playCard c spring).blossoms == 1,
+             expect (playCard c spring).coins == 3,
+             expect (playCard c {winter with coins = 1}).blossoms == 1]
+}

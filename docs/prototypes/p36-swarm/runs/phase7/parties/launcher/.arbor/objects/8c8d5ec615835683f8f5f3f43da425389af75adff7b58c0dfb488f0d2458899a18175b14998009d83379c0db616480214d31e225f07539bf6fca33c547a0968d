@@ -1,0 +1,2 @@
+commit fa7fb9d58f73dae91fb31794cf17e1c463b50e79d200e0b8b51dd63822b938a82092ee8209204e0151c504abddfff3eaa54c120a28af088c91cad5c23a7e8b73 dee-on-orchard.K21-1 1 e6639b477941bd6fe6611ee4c3aad7489da03d7c191c09630cbe1edd2e95dcbbb7bc79eefd2f55885142744515e1fbd3d573ad5b7c4f9d1c93b42a2173928d62
+Add Sprinkler card (cost 3, +1 water per tree), appended to cards/all, with sprinklerWorks test

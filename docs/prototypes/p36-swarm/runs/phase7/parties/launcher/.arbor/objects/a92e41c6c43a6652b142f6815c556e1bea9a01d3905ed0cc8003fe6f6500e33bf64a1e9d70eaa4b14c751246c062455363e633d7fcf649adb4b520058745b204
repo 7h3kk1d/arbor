@@ -1,0 +1,2 @@
+commit 9b41d48d62c7e647e1db74faaa2fa3a72db52caa68d4b319bcd2066487346d1f5f5c3c507024c4e0edabf59385723d28cd1a000ba71907081524f3d6fe7d9efe orchard-6 1 78ec8bf9caee1f0cf2ecb3b11643d1dccd37fd7b1354dff8072f443a4464a9f847627c08ddc77297db42cc2c0de71475edba707a56c597ea7819388aff7d8cb9
+O3: show cards with ui v17 card widget (cost this season in badge) and ui progress bar for turns into the season. appWorks checks one ui card per card, one button, one progress bar, 0% / 25% fill.

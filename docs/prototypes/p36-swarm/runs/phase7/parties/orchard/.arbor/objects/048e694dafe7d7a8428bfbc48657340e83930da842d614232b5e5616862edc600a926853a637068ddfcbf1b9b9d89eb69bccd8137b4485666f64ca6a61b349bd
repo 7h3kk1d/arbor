@@ -1,0 +1,2 @@
+commit f2f6d9ab51ab878648f63dce23eeffadf7e5a1873df9cd4e103d81b374aba08fb515d995a0d505601e71f61082a8151eadd8cea8c72afdcf7a05dbb7e0d6d4a6 orchard-5 1 06e8f63e9bfccfcbc5f5f2be313b2779cfc2a071c19fd6bd4cedb9d98d90de46806a73596772bfdae572a3c9187990c1ee6deabfe8e0ca3e30eafffff3ca9b72
+D9: a card cost is now {base, perSeason}, paid as base + perSeason * season (orchard/costIn). Card, playCard, app view (shows the cost this season), all 33 cards (perSeason 0) and their tests updated, playCardWorks tests a seasonal cost.

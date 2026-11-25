@@ -1,0 +1,14 @@
+text
+let s = {start with season = 2, fruit = 4, coins = 5} in
+let summer = {start with season = 1, fruit = 4, coins = 5} in
+let poor = {start with season = 2, fruit = 4, coins = 2} in
+case cardNamed "harvestMoon" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 3, perSeason = 0},
+             expect (playCard c s).fruit == 8,
+             expect (playCard c s).coins == 2,
+             expect (playCard c summer).fruit == 4,
+             expect (playCard c summer).coins == 2,
+             expect (playCard c poor).fruit == 4,
+             expect (playCard c poor).coins == 2]
+}

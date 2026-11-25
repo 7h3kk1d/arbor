@@ -1,0 +1,2 @@
+commit 0cc87d012beab9fcb3a764b50a7964e8bcc02e8690e7fb99f2f04c4e010478af98e1f3326e2b9f8dafbb620e71fccdeb8a63b3f0fb530e79d1f3777baff4a6eb ben-on-orchard.K08-1 1 7aa7ebe209a48d9b4e3d7d13c0739b334f0ef9860de5999471374017c84a68717667e9ff5408010ba9ce904e05b1f6f07790381f2edd32e49e01db833b83480a
+orchard: add the Sunny Day card (cost 1, +2 sun) with its test

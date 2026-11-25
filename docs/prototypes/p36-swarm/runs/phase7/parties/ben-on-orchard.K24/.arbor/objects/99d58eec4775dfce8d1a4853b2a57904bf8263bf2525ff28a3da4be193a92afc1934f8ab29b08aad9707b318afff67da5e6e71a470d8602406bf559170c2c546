@@ -1,0 +1,2 @@
+commit f0d6ff3447da556d0404c8ed6e3fe0904e81063c77fb93c8e14aca91f266bc88411cedd306ab83f54464cadde14ffc4ca8d9d878a6a3a6981c2addeab798f26f cy-on-orchard.K06-1 1 1dbdad341470679dacc68b2fb62b4f392cee9dbe62138fe9bd99c94a84d2709c2df1262d9e57cbf64f15a477bf53306786707df512846dbf28aa42b84ee94e93
+orchard: add the Sapling card (cost 3, +1 tree) with its test

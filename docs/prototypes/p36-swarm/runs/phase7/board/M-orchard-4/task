@@ -1,0 +1,5 @@
+merge 2 proposal(s) into orchard
+Merge these proposals into orchard, one after another:
+  B1 (orchard: the designer's balance pass), by ana-on-orchard.B1: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase7/parties/ana-on-orchard.B1 'B1: WHY'
+  B2 (orchard: QA's balance pass), by ben-on-orchard.B2: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase7/parties/ben-on-orchard.B2 'B2: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-orchard-4 'merged … as vN'. The board closes each proposal that is in orchard when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

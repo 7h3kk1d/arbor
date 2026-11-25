@@ -1,0 +1,9 @@
+text
+-- keys bindings name: the Input the first binding for key `name` gives, or Nothing.
+-- bindings is a list of {key, input}, e.g. [{key = "w", input = Input.Key "up"}].
+let rec go : [{key: Text, input: Input}] -> Text -> deps/core/core/Maybe Input =
+  \bs: [{key: Text, input: Input}]. \name: Text.
+    case bs of
+      { [] -> deps/core/core/Maybe.Nothing
+      | b :: rest -> if b.key == name then deps/core/core/Maybe.Just b.input else go rest name }
+in go

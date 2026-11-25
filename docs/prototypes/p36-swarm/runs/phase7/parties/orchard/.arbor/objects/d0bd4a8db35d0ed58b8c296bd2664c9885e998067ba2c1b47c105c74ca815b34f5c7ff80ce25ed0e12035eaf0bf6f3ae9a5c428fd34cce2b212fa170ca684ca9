@@ -1,0 +1,2 @@
+commit 4b2e4ef5fd72f4c9e647991dc1ab09cd649697be5d3fc87e465169c637f742d16bc6abea9ea6dc9c652f710bfe5081292cccdefcc6576c95393182da5c39b2ad cy-on-orchard.K30-1 1 de2cbe44eacb6acf150258ea01dba19ef65157992ee439e159ebc79b56b2b3bb5c6df33e5840bbe964c19bfa7e33e67bba21b4246213b5ac7d4241571c7ce433
+orchard: add the Gardeners Notebook card (cost 1: +1 water, +1 sun, +1 blossom) and its test

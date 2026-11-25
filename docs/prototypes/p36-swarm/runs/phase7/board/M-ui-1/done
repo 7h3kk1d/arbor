@@ -1,0 +1,1 @@
+merged U10 (ui/card + test/cardWorks, clean, 0 conflicts, card matches task signature and sends msg on click, 2/2 checks) as v13; status done, 16 tests pass

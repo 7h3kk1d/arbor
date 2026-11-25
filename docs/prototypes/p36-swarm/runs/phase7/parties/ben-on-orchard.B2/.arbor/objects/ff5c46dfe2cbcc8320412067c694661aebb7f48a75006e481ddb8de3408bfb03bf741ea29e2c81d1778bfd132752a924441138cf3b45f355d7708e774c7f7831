@@ -1,0 +1,2 @@
+commit 31eba7373415ebbccbda2a6e19bdf9053cd3f7c6ca1dcaee35279d38b04ccf0765f02ff5f7cfc199c1d3f28639045945335e6bc88c9d80bde1a58e872e0a7804 orchard-2 1 8522bd3e56ab321b75567a2394849da324b55043ccb1112a9bf314a7514dfc07a0d1637ccf8e9e2c7288f889c57f214a77eecce4b226a93fa99cfc15fd0b3236
+orchard/app: embeddable app (Msg Play NAME / EndTurn, Model with state and events harvest/season), card buttons from cards/all, end-turn button; graft host registry v2; scripted-run test orchard/test/appWorks

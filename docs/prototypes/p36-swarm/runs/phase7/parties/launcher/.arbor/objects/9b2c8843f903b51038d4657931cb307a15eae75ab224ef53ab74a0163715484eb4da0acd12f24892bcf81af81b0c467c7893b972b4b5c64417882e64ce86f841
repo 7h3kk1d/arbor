@@ -1,0 +1,36 @@
+text
+-- orchard as an app others can embed. Play "NAME" plays the card of that name from
+-- cards/all (an unknown name does nothing); EndTurn ends the turn. Events, newest first:
+-- "harvest" when blossoms ripened into fruit, "season" when the season changed.
+let txt = \t: Text. (deps/host/Node.Txt t : deps/host/Node Msg) in
+let button = \label: Text. \m: Msg.
+  deps/host/Node.El "button" [deps/host/Attr.OnClick m] [txt label] in
+let row = \label: Text. \n: Int. deps/host/Node.El "div" [] [txt (label ++ ": " ++ #showInt n)] in
+{ init = ({state = start, events = []} : Model),
+  update = \msg: Msg. \model: Model.
+    case msg of {
+      Play n ->
+        (case cardNamed n of {
+           Nothing -> model
+         | Just c -> {model with state = playCard c model.state}
+         } : Model)
+    | EndTurn ->
+        let s = model.state in
+        let s2 = endTurn s in
+        let e1 = if s2.blossoms < s.blossoms then "harvest" :: model.events else model.events in
+        let e2 = if s2.season == s.season then e1 else "season" :: e1 in
+        ({state = s2, events = e2} : Model)
+    },
+  view = \model: Model.
+    let s = model.state in
+    deps/host/Node.El "div" [deps/host/Attr.Class "orchard"]
+      [ deps/host/Node.El "div" [deps/host/Attr.Class "state"]
+          [row "season" s.season, row "turn" s.turn, row "trees" s.trees,
+           row "blossoms" s.blossoms, row "water" s.water, row "sun" s.sun,
+           row "fruit" s.fruit, row "pests" s.pests, row "coins" s.coins],
+        deps/host/Node.El "div" [deps/host/Attr.Class "cards"]
+          (deps/core/core/list/map (\c: Card. button (c.name ++ " (" ++ #showInt (costIn c s.season) ++ ")") (Msg.Play c.name)) cards/all),
+        button "end turn" Msg.EndTurn,
+        deps/host/Node.El "ul" [deps/host/Attr.Class "events"]
+          (deps/core/core/list/map (\e: Text. deps/host/Node.El "li" [] [txt e]) model.events) ],
+  subs = \model: Model. ([] : [deps/host/Sub Msg]) }

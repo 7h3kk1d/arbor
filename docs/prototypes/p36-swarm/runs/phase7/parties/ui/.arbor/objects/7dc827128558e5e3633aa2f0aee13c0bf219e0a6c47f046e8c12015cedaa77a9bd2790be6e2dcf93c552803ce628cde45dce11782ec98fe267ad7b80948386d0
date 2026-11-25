@@ -1,0 +1,2 @@
+commit 38f4bae8facc44d2eea5ff68ce4db7747addb7607394d4e001c841dece572c8b68e2b8b719f2aeedd51a249d13c72a18954a0d1a7ae4f50c85b07eef7503a0a2 ui-9 1 fb5e1be479a55c260504e03679d824a6902d60954e1c621bcbc67a52b804aa8f25a3e5bd60b72c74de408d1567a28e5e2f3800895a8c05332b4b2288da1f0b60
+ui/grid: a tooltip, a column count and a list of nodes laid out in rows of that many (a column of flex rows; cols below 1 counts as 1), tested by test/gridWorks

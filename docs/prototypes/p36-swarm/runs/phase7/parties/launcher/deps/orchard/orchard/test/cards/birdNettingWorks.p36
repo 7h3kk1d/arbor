@@ -1,0 +1,11 @@
+let s = {start with pests = 3, coins = 5, fruit = 2} in
+case cardNamed "birdNetting" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c s).fruit == 3,
+             expect (playCard c s).pests == 2,
+             expect (playCard c s).coins == 3,
+             expect (playCard c {s with pests = 0}).pests == 0,
+             expect (playCard c {s with pests = 0}).fruit == 3,
+             expect (playCard c {s with coins = 1}).fruit == 2]
+}

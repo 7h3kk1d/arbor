@@ -1,0 +1,2 @@
+commit 458c86466beaf7d4f3b487302c78fade8b66d76e017a8fa4fde91a601c7810cc178d44a9ef0009d9f42ebe2942a7740cd89409b5fee147dd5198e02ebc0087df cy-on-orchard.K18-1 1 6f2448d0967980d5e57a9f21d45a0e817d7beed077ce45a1abc4033ea2e3f73e6d4a2d09cd86dd38e08218902c047c64914aed45e97f8ca3464270cce08cad87
+Add Spring Fair card (cost 2: +3 coins in spring, else +1), appended to cards/all, with its own test

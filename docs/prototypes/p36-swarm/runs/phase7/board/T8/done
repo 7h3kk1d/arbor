@@ -1,0 +1,1 @@
+deps/core moved v6 -> v7 (only adds core/list/sortBy + its test); nothing broke, every term complete, 20 tests pass; released ui v17

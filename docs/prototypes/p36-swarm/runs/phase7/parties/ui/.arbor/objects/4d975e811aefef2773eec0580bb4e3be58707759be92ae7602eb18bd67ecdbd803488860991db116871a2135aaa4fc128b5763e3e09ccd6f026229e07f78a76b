@@ -1,0 +1,9 @@
+text
+-- compare views as Text (Node holds functions)
+[ expect #show (ui/card {tip = "tp", title = "Bolt", cost = 3, text = "Deal 3", msg = 7})
+    == #show (deps/host/Node.El "div" [deps/host/Attr.Title "tp", deps/host/Attr.Class "card", deps/host/Attr.OnClick 7]
+         [ deps/host/Node.El "div" [deps/host/Attr.Class "card-cost"] [deps/host/Node.Txt "3"]
+         , deps/host/Node.El "div" [deps/host/Attr.Class "card-title"] [deps/host/Node.Txt "Bolt"]
+         , deps/host/Node.El "div" [deps/host/Attr.Class "card-text"] [deps/host/Node.Txt "Deal 3"] ])
+, expect (if #show (ui/card {tip = "a", title = "X", cost = 0, text = "", msg = 1}) == #show (ui/card {tip = "a", title = "X", cost = 0, text = "", msg = 2}) then false else true)
+]

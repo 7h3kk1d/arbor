@@ -1,0 +1,2 @@
+commit b0341b60db38de37526d6da2b2455a4f76bd95463adfaf753eb1f1666cd95e0e125fd8a2c81bc3db81b17ef006aac12e6c08122172ac870137d418d9f736ed29 ben-on-orchard.K20-1 1 450a098b4d63e459cda0e0d73f07f304afe6bd51b419b25299189c495ccb52aff6f68e7dbf16b42fbac3d52b5964b79f12460828e23c05ba20e881ef060eeb88
+Add Trellis card (cost 2: +2 blossoms with at least 2 trees, else +1), appended to cards/all, with trellisWorks test

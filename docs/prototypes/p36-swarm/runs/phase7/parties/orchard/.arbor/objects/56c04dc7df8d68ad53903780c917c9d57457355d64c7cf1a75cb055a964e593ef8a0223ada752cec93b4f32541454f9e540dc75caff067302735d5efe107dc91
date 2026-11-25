@@ -1,0 +1,9 @@
+text
+let s = {start with trees = 2, coins = 5} in
+case cardNamed "sapling" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 3,
+             expect (playCard c s).trees == 3,
+             expect (playCard c s).coins == 2,
+             expect (playCard c {s with coins = 2}).trees == 2]
+}

@@ -1,0 +1,2 @@
+commit 3a729752ac6c161c4613e39f06260a64cbdcc5f0b304b72b8813297d9ecd2667ebafca7bee7537be2a5c67a07c831f70d9c77e8c68cd8892cc612b24f33b5199 cy-on-orchard.K22-1 1 3f2a42ed753294fb9ad1aaac96c080703762bf6cf962d3ffc89c0b390efc9cb1642992fdcb9ce54bcfff33bba3d67a42c6843320de83fddd55ef4d120d933d1f
+orchard: add the Bird Netting card (cost 2, +1 fruit, -1 pests not below 0) with its test

@@ -1,0 +1,2 @@
+-- the app's model: the orchard's state, and events newest first ("harvest", "season")
+type alias Model = {state: State, events: [Text]}

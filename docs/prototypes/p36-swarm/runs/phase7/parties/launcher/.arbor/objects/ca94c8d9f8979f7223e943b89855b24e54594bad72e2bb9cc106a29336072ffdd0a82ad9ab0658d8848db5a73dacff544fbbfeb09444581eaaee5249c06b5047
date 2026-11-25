@@ -1,0 +1,3 @@
+text
+-- +1 coin for every 3 fruit (the fruit is kept)
+({name = "rootCellar", cost = {base = 2, perSeason = 0}, play = \s: State. {s with coins = s.coins + s.fruit / 3}} : Card)

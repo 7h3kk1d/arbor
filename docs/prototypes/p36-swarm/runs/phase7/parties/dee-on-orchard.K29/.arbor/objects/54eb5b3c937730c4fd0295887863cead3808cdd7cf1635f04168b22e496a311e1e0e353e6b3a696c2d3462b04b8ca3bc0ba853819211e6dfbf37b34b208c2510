@@ -1,0 +1,2 @@
+commit fc03a9e5659c51a89d2e79e95205d9611c2856663c6bf580570a861c2dc108926f43f0f4825647960840fc1a6e4ffad94cdb9addb9bb7f0821b077770eab6fec dee-on-orchard.K29-1 1 d672b3bb0e6d1395ab1a2f913e5f900098932320635eb3f7c24cbb6cbb8bda947a42839d4a7d1629bfe5964e43e421d40bd0c1b2fb6f076f490ca8645ccb632f
+orchard: add the Lantern Festival card (cost 4; +5 coins in winter, else +2) with its test

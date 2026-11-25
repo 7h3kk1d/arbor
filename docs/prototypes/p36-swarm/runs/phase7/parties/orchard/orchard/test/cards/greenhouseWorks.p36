@@ -1,0 +1,10 @@
+let s = {start with trees = 2, sun = 1, coins = 7} in
+case cardNamed "greenhouse" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 6, perSeason = 0},
+             expect (playCard c s).trees == 3,
+             expect (playCard c s).sun == 3,
+             expect (playCard c s).coins == 1,
+             expect (playCard c s).water == s.water,
+             expect (playCard c {s with coins = 5}).trees == 2]
+}

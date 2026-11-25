@@ -1,0 +1,9 @@
+text
+let s = {start with coins = 10, season = 3} in
+case cardNamed "lanternFestival" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 4, perSeason = 0},
+             expect (playCard c s).coins == 11,
+             expect (playCard c {s with season = 1}).coins == 8,
+             expect (playCard c {s with coins = 3}).coins == 3]
+}

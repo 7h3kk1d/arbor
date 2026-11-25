@@ -1,0 +1,11 @@
+text
+let s = {start with trees = 4, water = 1, coins = 5} in
+let poor = {start with trees = 4, water = 1, coins = 2} in
+case cardNamed "sprinkler" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 3, perSeason = 0},
+             expect (playCard c s).water == 5,
+             expect (playCard c s).coins == 2,
+             expect (playCard c s).trees == 4,
+             expect (playCard c poor).water == 1]
+}

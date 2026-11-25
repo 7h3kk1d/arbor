@@ -1,0 +1,23 @@
+let rec times = \n: Int. \s: State. if n == 0 then s else times (n - 1) (endTurn s) in
+let s = {start with trees = 3, blossoms = 5, water = 2} in
+let wet = {start with trees = 2, blossoms = 5, water = 9} in
+let bugs = {start with fruit = 3, pests = 2} in
+let swarm = {start with fruit = 1, pests = 4} in
+[-- only watered trees ripen: two water, two fruit
+ expect (endTurn s).fruit == 2,
+ expect (endTurn s).blossoms == 3,
+ expect (endTurn s).water == 0,
+ -- one blossom per tree: more water than trees ripens only as many as trees
+ expect (endTurn wet).fruit == 2,
+ expect (endTurn wet).water == 7,
+ -- pests eat one fruit each, never below zero
+ expect (endTurn bugs).fruit == 1,
+ expect (endTurn swarm).fruit == 0,
+ -- +1 coin and a turn
+ expect (endTurn start).coins == start.coins + 1,
+ expect (endTurn start).turn == start.turn + 1,
+ -- seasons: every 4 turns, wrapping winter to spring
+ expect (times 3 start).season == 0,
+ expect (times 4 start).season == 1,
+ expect (times 12 start).season == 3,
+ expect (times 16 start).season == 0]

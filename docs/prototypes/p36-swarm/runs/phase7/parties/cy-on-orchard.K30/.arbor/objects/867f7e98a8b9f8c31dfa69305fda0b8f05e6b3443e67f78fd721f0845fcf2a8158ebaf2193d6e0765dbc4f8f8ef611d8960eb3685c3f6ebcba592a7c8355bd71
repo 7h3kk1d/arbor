@@ -1,0 +1,2 @@
+text
+/\v. \k: Int. let rec go : [{key: Int, value: v}] -> [{key: Int, value: v}] = \d. case d of { [] -> ([] : [{key: Int, value: v}]) | e :: rest -> if e.key == k then rest else e :: go rest } in go

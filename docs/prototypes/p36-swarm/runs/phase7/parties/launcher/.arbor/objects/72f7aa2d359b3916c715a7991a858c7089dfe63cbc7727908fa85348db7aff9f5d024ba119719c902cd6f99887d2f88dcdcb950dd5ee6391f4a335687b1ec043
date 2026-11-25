@@ -1,0 +1,3 @@
+text
+-- what a card costs in a season: its base plus perSeason for each season
+\c: Card. \season: Int. c.cost.base + c.cost.perSeason * season

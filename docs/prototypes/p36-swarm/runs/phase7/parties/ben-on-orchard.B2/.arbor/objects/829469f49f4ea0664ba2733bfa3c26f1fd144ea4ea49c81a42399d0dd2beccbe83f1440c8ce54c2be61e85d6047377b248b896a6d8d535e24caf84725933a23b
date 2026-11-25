@@ -1,0 +1,2 @@
+commit 1bb151626930fa39a9f93fcf34589ca67eaa8d62d1312a8896e7d559a01f6864dd47491718b5d825ec3e70b95a1edc0a66d01a9d6a5cb847be80f9da9b5430d4 ben-on-orchard.K17-1 1 75efc5602b99ff60a1c99f3961a09c61c6c462a18946ae71b3d813f1d595f0a57816d7d1fb32c308d0150be9b6b8d0c81415abbafea219c3f42e604db5d3a3d0
+orchard: add the Orchard Dog card (cost 2: -1 pests not below 0, +1 coin) with its test

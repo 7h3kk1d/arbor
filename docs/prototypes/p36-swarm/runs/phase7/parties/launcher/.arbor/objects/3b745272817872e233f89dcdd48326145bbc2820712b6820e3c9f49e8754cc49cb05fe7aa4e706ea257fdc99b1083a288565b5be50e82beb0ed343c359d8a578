@@ -1,0 +1,12 @@
+text
+let s = {start with fruit = 5, coins = 4} in
+let few = {start with fruit = 2, coins = 3} in
+case cardNamed "ciderPress" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c s).fruit == 2,
+             expect (playCard c s).coins == 8,
+             expect (playCard c few).fruit == 0,
+             expect (playCard c few).coins == 5,
+             expect (playCard c {s with coins = 1}).fruit == 5]
+}

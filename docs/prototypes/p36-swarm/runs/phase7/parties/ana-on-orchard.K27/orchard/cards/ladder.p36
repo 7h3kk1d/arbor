@@ -1,0 +1,1 @@
+({name = "ladder", cost = 2, play = \s: State. {s with coins = s.coins + s.fruit, fruit = 0}} : Card)

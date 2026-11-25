@@ -1,0 +1,2 @@
+orchard: QA's balance pass
+In orchard (your clone of it, rebased on orchard's latest): a balance pass from QA, who found the economy too generous. Costs: sapling 4, well 4, greenhouse 6, beeHive 3 (only those that exist yet; say which did not). Keep every test passing (fix each changed card's own test). Propose it.

@@ -1,0 +1,1 @@
+ui/progress (tip, value, max) : Node msg, a div.progress (Title tip) holding div.progress-fill with Style width N%, value clamped to [0,max], max<1 gives 0%. test/progressWorks 7/7 pass, all 15 tests pass. Released ui v12.

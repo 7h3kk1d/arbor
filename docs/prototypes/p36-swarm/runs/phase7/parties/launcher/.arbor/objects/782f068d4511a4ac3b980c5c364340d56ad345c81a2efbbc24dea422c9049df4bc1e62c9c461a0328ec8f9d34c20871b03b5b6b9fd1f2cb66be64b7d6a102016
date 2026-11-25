@@ -1,0 +1,36 @@
+text
+-- the fill's width is the clamped percentage; the tooltip is the outer element's title
+let width = \n: deps/host/Node Int.
+  let rec styleOf = \xs: [deps/host/Attr Int].
+    case xs of {
+      [] -> "none"
+    | a :: rest ->
+        case a of {
+          Style k v -> if k == "width" then v else styleOf rest
+        | _ -> styleOf rest
+        }
+    } in
+  case n of {
+    El tag attrs kids ->
+      case kids of {
+        [] -> "no fill"
+      | k :: rest -> case k of { El t as2 ks -> styleOf as2 | _ -> "no fill" }
+      }
+  | _ -> "not an element"
+  } in
+let tipOf = \n: deps/host/Node Int.
+  case n of {
+    El tag attrs kids ->
+      case attrs of {
+        [] -> ""
+      | a :: rest -> case a of { Title t -> t | _ -> "" }
+      }
+  | _ -> ""
+  } in
+[ expect width (ui/progress @Int "loading" 3 10) == "30%"
+, expect width (ui/progress @Int "loading" 10 10) == "100%"
+, expect width (ui/progress @Int "loading" 42 10) == "100%"
+, expect width (ui/progress @Int "loading" -5 10) == "0%"
+, expect width (ui/progress @Int "loading" 5 0) == "0%"
+, expect width (ui/progress @Int "loading" 1 3) == "33%"
+, expect tipOf (ui/progress @Int "loading" 3 10) == "loading" ]

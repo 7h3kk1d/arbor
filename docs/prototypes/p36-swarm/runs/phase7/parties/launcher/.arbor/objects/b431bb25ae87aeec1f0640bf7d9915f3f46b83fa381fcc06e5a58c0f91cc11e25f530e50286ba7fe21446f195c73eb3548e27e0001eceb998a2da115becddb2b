@@ -1,0 +1,2 @@
+commit 2939ceb674db4edebf2142a035b02d66a481b05c1e6c2302e5bcf31138336fbebc25b6e7f9c0591c1f7a60ecdd730afe63d40ffe8f5d73ff1e59072071e6b10d launcher-7 1 288ea6d62b8f61a29185056e12bd6d9adcb4c240aee08bd6176b5b6088f3837277e89ca6616f86ca0ff904a6a07c7564a3eb6e01b55065c2f04d3197a0c8e0c5
+release train: move lanterns v7->v8, orchard v2->v8, ui v10->v17. Nothing broke: 135 tests pass, no marks

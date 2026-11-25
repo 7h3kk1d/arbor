@@ -1,0 +1,10 @@
+let s = {start with season = 0, coins = 5} in
+case cardNamed "springFair" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 2,
+             expect (playCard c s).coins == 6,
+             expect (playCard c {s with season = 1}).coins == 4,
+             expect (playCard c {s with season = 3}).coins == 4,
+             expect (playCard c s).water == s.water,
+             expect (playCard c {s with coins = 1}).coins == 1]
+}

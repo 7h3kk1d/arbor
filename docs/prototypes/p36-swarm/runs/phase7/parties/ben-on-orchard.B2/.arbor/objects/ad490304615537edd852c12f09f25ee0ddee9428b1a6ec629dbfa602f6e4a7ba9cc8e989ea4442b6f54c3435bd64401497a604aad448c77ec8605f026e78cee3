@@ -1,0 +1,2 @@
+text
+({name = "well", cost = 4, play = \s: State. {s with water = s.water + 3}} : Card)

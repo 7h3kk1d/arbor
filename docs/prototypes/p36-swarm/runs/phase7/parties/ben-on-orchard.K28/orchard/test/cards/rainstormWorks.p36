@@ -1,0 +1,10 @@
+let s = {start with water = 1, pests = 2, coins = 3} in
+case cardNamed "rainstorm" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 0,
+             expect (playCard c s).water == 4,
+             expect (playCard c s).pests == 3,
+             expect (playCard c s).coins == 3,
+             expect (playCard c s).blossoms == s.blossoms,
+             expect (playCard c {s with coins = 0}).water == 4]
+}

@@ -1,0 +1,10 @@
+text
+let s = {start with pests = 3, coins = 5} in
+case cardNamed "scarecrow" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c s).pests == 0,
+             expect (playCard c s).coins == 3,
+             expect (playCard c {s with coins = 1}).pests == 3,
+             expect (playCard c s).fruit == s.fruit]
+}

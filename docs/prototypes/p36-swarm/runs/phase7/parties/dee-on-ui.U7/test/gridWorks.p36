@@ -1,0 +1,28 @@
+-- Node holds functions, so no ==: describe each node as Text and compare that
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Title t -> "title=" ++ t
+       | Style k v -> k ++ ":" ++ v
+       | _ -> "attr"
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> s
+  | El tag attrs kids -> "<" ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+let t = \s: Text. (deps/host/Node.Txt s : deps/host/Node Int) in
+let col = "title=g;display:flex;flex-direction:column;" in
+let row = "title=;display:flex;flex-direction:row;" in
+[ expect show (ui/grid "g" 2 [t "a", t "b", t "c", t "d", t "e"])
+    == "<" ++ col ++ "><" ++ row ++ ">ab</><" ++ row ++ ">cd</><" ++ row ++ ">e</></>"
+, expect show (ui/grid "g" 3 [t "a", t "b", t "c"]) == "<" ++ col ++ "><" ++ row ++ ">abc</></>"
+, expect show (ui/grid "g" 2 ([] : [deps/host/Node Int])) == "<" ++ col ++ "></>"
+, expect show (ui/grid "g" 0 [t "a", t "b"]) == "<" ++ col ++ "><" ++ row ++ ">a</><" ++ row ++ ">b</></>"
+]

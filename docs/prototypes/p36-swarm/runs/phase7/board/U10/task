@@ -1,0 +1,2 @@
+ui: a card widget
+In ui (your clone of it): ui/card ({tip: Text, title: Text, cost: Int, text: Text, msg: msg}) showing a playing card that sends msg when clicked, with a test. Games will use it. Propose it.

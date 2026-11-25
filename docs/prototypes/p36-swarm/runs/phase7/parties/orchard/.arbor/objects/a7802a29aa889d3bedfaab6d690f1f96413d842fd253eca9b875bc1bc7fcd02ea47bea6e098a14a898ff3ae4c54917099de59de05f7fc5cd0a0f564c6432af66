@@ -1,0 +1,12 @@
+text
+let s = {start with pests = 2, water = 1, coins = 5} in
+let none = {s with pests = 0} in
+case cardNamed "mulch" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c s).water == 2,
+             expect (playCard c s).pests == 1,
+             expect (playCard c s).coins == 3,
+             expect (playCard c none).pests == 0,
+             expect (playCard c none).water == 2]
+}

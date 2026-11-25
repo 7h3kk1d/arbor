@@ -1,0 +1,9 @@
+let s = {start with water = 1, sun = 2, coins = 3} in
+case cardNamed "compost" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 1,
+             expect (playCard c s).sun == 3,
+             expect (playCard c s).water == 2,
+             expect (playCard c s).coins == 2,
+             expect (playCard c s).blossoms == s.blossoms]
+}

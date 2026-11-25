@@ -1,0 +1,2 @@
+text
+({name = "pruningShears", cost = 1, play = \s: State. {s with pests = if s.pests < 1 then 0 else s.pests - 1, blossoms = s.blossoms + 1}} : Card)

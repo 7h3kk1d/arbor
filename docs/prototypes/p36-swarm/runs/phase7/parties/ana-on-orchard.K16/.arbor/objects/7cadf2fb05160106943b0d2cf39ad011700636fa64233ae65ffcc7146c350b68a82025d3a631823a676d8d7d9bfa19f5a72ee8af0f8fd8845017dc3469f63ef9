@@ -1,0 +1,3 @@
+text
+-- the card in cards/all with this name, if there is one
+\n: Text. deps/core/core/list/find (\c: Card. c.name == n) cards/all

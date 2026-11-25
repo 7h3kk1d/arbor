@@ -1,0 +1,11 @@
+let s = {start with fruit = 7, coins = 4} in
+let few = {start with fruit = 2, coins = 4} in
+case cardNamed "rootCellar" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 2, perSeason = 0},
+             expect (playCard c s).coins == 4,
+             expect (playCard c s).fruit == 7,
+             expect (playCard c few).coins == 2,
+             expect (playCard c few).fruit == 2,
+             expect (playCard c {s with coins = 1}).coins == 1]
+}

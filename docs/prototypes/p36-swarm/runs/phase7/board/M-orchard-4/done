@@ -1,0 +1,1 @@
+merged B1 and B2 as v6. B1 then B2 in order. Where they disagree (sapling, well, greenhouse) QA B2 wins: 4/4/6. ciderPress 2 (B1), beeHive 3 (B2). Greenhouse was unseen by both branches, set by hand with its test. p36 status: done, all 45 tests pass.

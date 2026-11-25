@@ -1,0 +1,12 @@
+text
+let s = {start with water = 2, sun = 3, blossoms = 4, coins = 3} in
+case cardNamed "gardenersNotebook" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == {base = 1, perSeason = 0},
+             expect (playCard c s).water == 3,
+             expect (playCard c s).sun == 4,
+             expect (playCard c s).blossoms == 5,
+             expect (playCard c s).coins == 2,
+             expect (playCard c s).fruit == s.fruit,
+             expect (playCard c {s with coins = 0}).blossoms == 4]
+}

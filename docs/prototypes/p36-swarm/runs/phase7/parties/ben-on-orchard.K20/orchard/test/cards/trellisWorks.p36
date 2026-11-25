@@ -1,0 +1,12 @@
+let many = {start with trees = 2, blossoms = 1, coins = 5} in
+let few = {start with trees = 1, blossoms = 1, coins = 5} in
+let poor = {start with trees = 2, coins = 1} in
+case cardNamed "trellis" of {
+  Nothing -> [expect false]
+| Just c -> [expect c.cost == 2,
+             expect (playCard c many).blossoms == 3,
+             expect (playCard c many).coins == 3,
+             expect (playCard c few).blossoms == 2,
+             expect (playCard c few).trees == 1,
+             expect (playCard c poor).blossoms == 0]
+}

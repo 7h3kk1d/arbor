@@ -1,0 +1,2 @@
+text
+({name = "lanternFestival", cost = {base = 4, perSeason = 0}, play = \s: State. if s.season == 3 then {s with coins = s.coins + 5} else {s with coins = s.coins + 2}} : Card)

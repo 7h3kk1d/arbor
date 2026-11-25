@@ -1,0 +1,12 @@
+let t0 = timer/make 3 in
+let t1 = timer/step t0 in
+let t2 = timer/step t1 in
+let t3 = timer/step t2 in
+let t4 = timer/step t3 in
+[ expect t0.fired == false,
+  expect t1.fired == false,
+  expect t2.count == 2,
+  expect t3.fired,
+  expect t3.count == 0,
+  expect t4.fired == false,
+  expect t4.count == 1 ]
