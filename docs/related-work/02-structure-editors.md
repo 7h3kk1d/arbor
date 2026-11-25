@@ -60,6 +60,7 @@ The design point that the web UIs of p7, p9 and p15 keep rediscovering, and the 
 - `../design/03-content-addressing.md` — Grove's UID-vs-content-hash split is the concrete form of the edit-layer/committed-layer identity distinction `07-hazel-substrate.md:122` flags as "not a problem to solve today, but real."
 - `../design/02-definitions-and-derived-data.md` — Live Functional Programming with Typed Holes says what an eval aspect means for a term with holes.
 - `docs/prototypes/p8-holes/00-scope.md`, `docs/prototypes/p9-typed-namespaces/00-scope.md` — p8's bare `Hole` and p9's three-outcome checker both approximate the POPL 2024 marked lambda calculus.
+- `docs/prototypes/p31-marked-types/00-scope.md` — p31 implements MLC-style total marking (bidirectional, consistency with `?`, marks erase to the input; checked as a property) over explicit System F and p17's modules, and uses holes for merge conflicts and wiring clashes. It has no type-hole inference and no casts; TFP 2024's "Polymorphism with Typed Holes" is the nearest reference for the System F part and has not been read for this.
 - `formalism/paper/arbor-core.tex` §"Part V — The edit calculus" — Hazelnut is the closest calculus to this part; Pantograph's type diffs are a candidate formal object.
 - `docs/prototypes/p15-open-existentials/00-scope.md`, `docs/prototypes/p17-translucent-modules/00-scope.md` — the web-UI work sits in the Deuce / Hybrid Structured Editing tradition, not the fully projectional one.
 

@@ -31,7 +31,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p25-e-summaries` — p23's substrate with Maziarz et al.'s e-summary (structure + VarMap of position trees) as the open-term representation, drawn as the paper's Fig. 1. Branch `p25-e-summaries`, off p23. (p24 is on its own branch.)
 - `p26-causal-namespaces` — arbor's own namespace and causal: a namespace parameterized by what a child slot holds (tree or causal), a linear causal, and p23's pipeline lifted over both, so the AST or the values can be walked over time. Branch `p26-causal-namespaces`, off p25.
 - `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids embedded in commits (every edit is a commit). Branch `p29-grafted-deps`, off p26. (p27/p28 are on their own branches.)
-- `p30-wired-scopes` — p29 with name resolution replaced: names look down only; open names pass up until a container wires them (`open ↦ target`, hashed in the container); the editor autowires. A subtree means the same wherever it is mounted, grafted or not. New `wired` level; `absolute` removed. Branch `p30-wired-scopes`, off p29. **Current prototype.**
+- `p30-wired-scopes` — p29 with name resolution replaced: names look down only; open names pass up until a container wires them (`open ↦ target`, hashed in the container); the editor autowires. A subtree means the same wherever it is mounted, grafted or not. New `wired` level; `absolute` removed. Branch `p30-wired-scopes`, off p29.
+- `p31-marked-types` — p30's substrate with a typed language: records, variants, lists, `let rec`, explicit System F and p17's first-class modules, checked totally in the style of the marked lambda calculus (errors are marks, never rejections); merge conflicts, wiring clashes and broken references are typed holes; new `typed` and `code` levels (closure-converted stack code per term, run by a VM). Abstract types are hash paths (`@h.t`), not mints. Branch `p31-marked-types`, off p30. **Current prototype.**
 
 ## Layout
 
@@ -98,7 +99,20 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p30-wired-scopes)
+## Current prototype (p31-marked-types)
+
+p30 with the language replaced (user, 2026-11-24: "the new designs but a bunch of the language features from older prototypes", with full typechecking and limited compilation; System F and modules wanted now). Grafts, registry, wiring, merge, change ids and the workbench UI are p30's.
+
+- Language: `Nat Bool Text`, lists (`::`, list `case`), records and `.l`, variants (`` `Tag e ``, `case`), `let rec f : T = …`, `?` holes, `/\a. e` and `e @T`, `struct { type t = T, x = e }`, `e :> sig { type t, x: T }` (width), `M.x`, `M.t`, `open e as M in b`. Types: arrows, lists, records, variants, `forall`, sigs, paths, `?`. De Bruijn types; records, variants and sigs sorted by label (p17's rank rule for sig opaques). The CST and syntax tree are generic (node kind + items).
+- `Check` (new): bidirectional, total. A wrong subterm becomes `Mark(m, e)` with type `?`; `Linked.unmark` gives the input back. Consistency with `?`; directional `sub` gives record/variant/sig width. A ref's type is its target's `typed` level (memoised per hash) and, for a module, is strengthened so `@h.t` is its abstract type.
+- Linking (p31): a merge `Conflict` entry becomes `Hole(HConflict(sides))`, a clash `HClash`, a ref to a failed term `HBroken` — at the use site, so the rest of the tree runs.
+- Levels: `text → cst → syntax tree → named → resolved → linked → wired → typed → code → value`. `Code.compile` erases types, converts closures and emits structured stack code; a ref is `Global(code hash)`. `Vm` runs it; wrong values and reached holes are `Value.Indet(why)`. `Interp` is a reference interpreter for differential tests.
+- Demo: the p30 world annotated, plus a `kit` package (polymorphic `list/map`, a sealed `Counter`, `option/withDefault`) used by the app; `lib/peek` is a deliberate type error, marked, while everything else runs.
+- 70 alcotest/qcheck cases (p30's 58 + `test/lang.re`): totality and mark erasure, VM ≡ interpreter on random terms, well-typed ⇒ no marks and a determinate value.
+
+See `docs/prototypes/p31-marked-types/00-scope.md`.
+
+## Earlier: wired scopes (p30-wired-scopes)
 
 p29 with name resolution replaced, so every subtree has one meaning wherever it is mounted (user, 2026-11-23). Everything else (grafts, registry, `pull --rebase` merge, change ids, UI) is p29's.
 
