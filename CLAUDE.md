@@ -33,7 +33,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p29-grafted-deps` — dependencies as grafts: a hashed `Graft` entry kind, a registry of package causals, per-party stores with shallow fetch, convergent three-way merge with conflict terms lifted level by level, rebase by pick, and jj-style change ids embedded in commits (every edit is a commit). Branch `p29-grafted-deps`, off p26. (p27/p28 are on their own branches.)
 - `p30-wired-scopes` — p29 with name resolution replaced: names look down only; open names pass up until a container wires them (`open ↦ target`, hashed in the container); the editor autowires. A subtree means the same wherever it is mounted, grafted or not. New `wired` level; `absolute` removed. Branch `p30-wired-scopes`, off p29.
 - `p31-marked-types` — p30's substrate with a typed language: records, variants, lists, `let rec`, explicit System F and p17's first-class modules, checked totally in the style of the marked lambda calculus (errors are marks, never rejections); merge conflicts, wiring clashes and broken references are typed holes; new `typed` and `code` levels (closure-converted stack code per term, run by a VM). Abstract types are hash paths (`@h.t`), not mints. Branch `p31-marked-types`, off p30.
-- `p32-tests` — tests as a first-class part of a tree: `expect a == b` / `expect e`, a `Test` type, and a `test` level holding each test's result (pass / fail / indeterminate / broken), memoised per typed hash; checks quoted from the text, coverage derived from refs, history and "broke at", rerun vs reused; a tests view and test status in the editor, explorer and scrubber; `p32 test`. First of p32–p36 (tests → recursive data → apps → agent checkouts → swarm). Branch `p32-tests`, off p31. **Current prototype.**
+- `p32-tests` — tests as a first-class part of a tree: `expect a == b` / `expect e`, a `Test` type, and a `test` level holding each test's result (pass / fail / indeterminate / broken), memoised per typed hash; checks quoted from the text, coverage derived from refs, history and "broke at", rerun vs reused; a tests view and test status in the editor, explorer and scrubber; `p32 test`. First of p32–p36 (tests → recursive data → apps → agent checkouts → swarm). Branch `p32-tests`, off p31.
+- `p33-recursive-data` — declared recursive ML-style variants (`type Tree a = Leaf | Node (Tree a) a (Tree a)`, an entry whose written name is a recursive binder, so identical declarations are one hash and one type); constructors `Tree.Node` (curried), patterns bare, desugared to p31's variants; `Ty.Data(head, args)` unfolds one level where structure matters; type names are free names. Also record update, 32-bit wrapping `Int` with `/` `%`, `#length`/`#slice`/`#showInt`/`#compareText`; property tests as library code. Branch `p33-recursive-data`, off p32. **Current prototype.**
 
 ## Layout
 
@@ -47,7 +48,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p32-tests`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p33-recursive-data`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -100,7 +101,20 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p32-tests)
+## Current prototype (p33-recursive-data)
+
+p32 with declared recursive types and the smaller language pieces the planned game engine and UI framework need. Second of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p33-recursive-data/decisions.md`.
+
+- Declarations: `type Tree a = Leaf | Node (Tree a) a (Tree a)` is a whole entry. The written name is a recursive binder (like `let rec`); others reach the type by the entry's path. Linked `Decl(n, ctors)`: constructors sorted, parameters `Var(n-1)..Var(0)`, self `Ty.Data(HRec, …)`, so binder names and constructor order are not hashed. A declaration's type is `Ty.Kind(n)`; its value `‹a type›`.
+- Types: `Ty.Data(HRef(h), args)` (a hash path); unfolds one level (`Check.expose`) to the variant of its constructors (payload records `{_0, _1, …}`) where structure matters; two `Data` agree only with one hash. Type names are free names (resolved down, wired, open when undeclared).
+- Constructors: `Tree.Node l x r` (projection from the declaration's ref, curried, compiled to a tag builder); patterns `Node l x r ->` (bare or qualified) desugar to tag arms with field projections, so exhaustiveness and holes are p31's.
+- Also: `{ e with l = x }`; `Int` wraps at 32 bits natively as under jsoo; `/` (when not joining name parts) and `%` (floor); `#length #slice #showInt #compareText` (not names; bytes).
+- Findings: identical declarations converge; declared types are nominal-by-hash between themselves, structural against literals; adding a constructor in a merge is not a conflict but marks every `case` that misses it; two sides adding constructors conflict on the declaration and its uses go gradual; property tests are library code (demo kit: seeded generator, 40 + 25 cases; a pinned-output test passes natively and in the browser).
+- 96 alcotest/qcheck cases (p32's 91 + `test/data.re`).
+
+See `docs/prototypes/p33-recursive-data/00-scope.md`.
+
+## Earlier: tests (p32-tests)
 
 p31 with tests added (user, 2026-11-25: "tests as a first class concept with ui/system support for test reports should come early"). First of five prototypes towards a swarm of agents building a game engine, UI framework and games on arbor; the plan is the Notion page "Arbor: swarm stress-test plan". Decisions made without the user are marked **made alone** in `docs/prototypes/p32-tests/decisions.md`.
 
