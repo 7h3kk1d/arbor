@@ -40,7 +40,9 @@ Running list. Resolved entries are struck through in place with a date.
   same typed hash) at a new path is a likely rename. `status` could say "append was renamed
   concat in core v6", or the release could record its renames. p31's upgrade advice did the
   first.
-- **Direct or through another package?** Reaching core through `deps/engine/deps/core`
+- ~~**Direct or through another package?** Reaching core through `deps/engine/deps/core`
   avoids a second copy, but ties the user to the middle package's pace. Should two grafts of
-  one package (direct, and inside a dependency) be merged or checked for agreement?
+  one package (direct, and inside a dependency) be merged or checked for agreement?~~
+  Resolved 2026-11-25 (the user): they need not agree. Each copy is content-addressed at the
+  inner levels, so what the copies share is stored once and is the same type. See decisions.md.
 

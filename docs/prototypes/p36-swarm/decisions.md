@@ -191,3 +191,17 @@ invisible until asked for. These views would have shown them at a glance.
   them as a new release. The reference tells game packages to export their `app`.
 - **The orchestrator warns about task texts that name a release number.**
 
+---
+
+### 2026-11-25 — Copies of one package need not agree — agreed (the user)
+
+**Decision.** A package can reach another both directly and inside a dependency
+(`deps/core` and `deps/engine/deps/core`), at different versions. Nothing makes them agree.
+At the inner levels each copy is content-addressed, so what the versions share is one object.
+A type unchanged between them is the same type, and a value crosses between them freely. Only
+what actually differs is two things, and that shows where it meets (a mark), not as a version
+mismatch.
+
+**Consequence.** "Behind" counted in versions overstates the problem. The measure that
+matters is how many of the copy's terms differ by hash from the latest.
+
