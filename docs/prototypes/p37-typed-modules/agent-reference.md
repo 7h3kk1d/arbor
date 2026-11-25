@@ -129,6 +129,9 @@ commas, `type NAME` for a hidden type, `type NAME = T` for a visible one.
 **Types with parameters**: `type map v` in a sig, `type map v = [{key: Int, value: v}]` in the
 struct, used as `map v`, `core/IntMap.map Text`. Values that work for every `v` say so:
 `empty: forall v. map v` in the sig, `empty = /\v. ([] : [{key: Int, value: v}])` in the struct.
+A struct's `type` members are aliases; a recursive type it uses (a tree) is declared in its own
+file (`core/map/Tree.p37`: `type Tree k v = Leaf | Node …`) and named inside the struct
+(`type map v = map/Tree K.t v`). Users still cannot reach a sealed map's tree.
 
 **Functors** are functions from a module to a module: annotate the parameter with a sig, and
 its types are paths through it (`O.t`):
@@ -145,6 +148,13 @@ struct { type t = Int, compare = \a: Int. \b: Int. … } :> sig { type t = Int, 
 MakeMap IntOrd                                                  -- core/IntMap.p37
 ```
 
+- **Functions over any module with a sig** take the module first: with
+  `type alias Map = sig { type key, type map v, … }`, a helper is
+  `\M: Map. /\v. \m: M.map v. M.fold (\n: Int. \k: M.key. \x: v. n + 1) 0 m`, used as
+  `core/map/size core/IntMap m`. It works for every map module and never sees a representation, so
+  keep a module's own terms few (what needs the representation) and write the rest this way.
+  A module matches a sig when it has every member the sig names (`type key = K.t` in the
+  module stands for the sig's `type key`).
 - **Keep an argument's type visible.** Seal `IntOrd` with `type t = Int` (or do not seal it).
   Sealed with `:> Ord`, its `t` is hidden, and `IntMap` would then take only `IntOrd.t` keys,
   never an `Int`.
