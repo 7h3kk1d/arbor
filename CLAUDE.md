@@ -34,7 +34,8 @@ Substrate design lives in `docs/design/` and outlasts any prototype. The prototy
 - `p30-wired-scopes` — p29 with name resolution replaced: names look down only; open names pass up until a container wires them (`open ↦ target`, hashed in the container); the editor autowires. A subtree means the same wherever it is mounted, grafted or not. New `wired` level; `absolute` removed. Branch `p30-wired-scopes`, off p29.
 - `p31-marked-types` — p30's substrate with a typed language: records, variants, lists, `let rec`, explicit System F and p17's first-class modules, checked totally in the style of the marked lambda calculus (errors are marks, never rejections); merge conflicts, wiring clashes and broken references are typed holes; new `typed` and `code` levels (closure-converted stack code per term, run by a VM). Abstract types are hash paths (`@h.t`), not mints. Branch `p31-marked-types`, off p30.
 - `p32-tests` — tests as a first-class part of a tree: `expect a == b` / `expect e`, a `Test` type, and a `test` level holding each test's result (pass / fail / indeterminate / broken), memoised per typed hash; checks quoted from the text, coverage derived from refs, history and "broke at", rerun vs reused; a tests view and test status in the editor, explorer and scrubber; `p32 test`. First of p32–p36 (tests → recursive data → apps → agent checkouts → swarm). Branch `p32-tests`, off p31.
-- `p33-recursive-data` — declared recursive ML-style variants (`type Tree a = Leaf | Node (Tree a) a (Tree a)`, an entry whose written name is a recursive binder, so identical declarations are one hash and one type); constructors `Tree.Node` (curried), patterns bare, desugared to p31's variants; `Ty.Data(head, args)` unfolds one level where structure matters; type names are free names. Also record update, 32-bit wrapping `Int` with `/` `%`, `#length`/`#slice`/`#showInt`/`#compareText`; property tests as library code. Branch `p33-recursive-data`, off p32. **Current prototype.**
+- `p33-recursive-data` — declared recursive ML-style variants (`type Tree a = Leaf | Node (Tree a) a (Tree a)`, an entry whose written name is a recursive binder, so identical declarations are one hash and one type); constructors `Tree.Node` (curried), patterns bare, desugared to p31's variants; `Ty.Data(head, args)` unfolds one level where structure matters; type names are free names. Also record update, 32-bit wrapping `Int` with `/` `%`, `#length`/`#slice`/`#showInt`/`#compareText`; property tests as library code. Branch `p33-recursive-data`, off p32.
+- `p34-apps` — an app is a value (a record `{init, update, view : model -> Node msg, subs?}` over the host's `Node`, recognised by hash); running it is the host's (sessions are host state). Explicit-stack VM (continuations as data: deep recursion in the browser, tail calls in constant space); `Host` (load/step/view/subs, text rendering, scripted runs, `same_model` for keeping a model across an edit); `p34 run`; a play view (DOM + SVG canvas, clicks, keys, ticks, rewind); demo `host` package, a counter and a seed catcher with scripted-run tests. Branch `p34-apps`, off p33. **Current prototype.**
 
 ## Layout
 
@@ -48,7 +49,7 @@ prototypes/<name>/     # per-prototype OCaml/Reason source
 formalism/             # LaTeX (→ Agda) formalism; paper/mini-unison.tex
 ```
 
-`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p33-recursive-data`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
+`docs/prototypes/` and `prototypes/` use the same directory names (`p1-arithmetic` … `p34-apps`). Each `docs/prototypes/<name>/` holds `decisions.md` (dated, append-only; reversals get new entries) and `open-questions.md`. p15–p17 kept only `00-scope.md`, with `## Findings` and `## Limits` sections; p21 and p22 have all three files.
 
 Each prototype has a local opam switch at `prototypes/<name>/_opam/`. p4–p6 and p8 symlink it to p3's switch; p9 onward symlink to `prototypes/p7-web-interface/_opam/_opam`. From inside a prototype directory:
 
@@ -101,7 +102,21 @@ From `docs/design/06-architecture.md`. Dependencies point upward only.
 3. **Language** — per-language AST, canonicalizer, type checker, evaluator, primitives, and translators between languages.
 4. **Interface** — user-facing modalities.
 
-## Current prototype (p33-recursive-data)
+## Current prototype (p34-apps)
+
+p33 with apps: an app is a value in the substrate; running it is the host's (user, 2026-11-25: "it's the app but not it running the app"). Third of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p34-apps/decisions.md`.
+
+- App: a closed term of type `{init: model, update: msg -> model -> model, view: model -> Node msg, subs: model -> [Sub msg]}` (subs optional), where `Node` is the host's declaration. `Host.decls` (Node, Attr, Shape, Sub) are ordinary declarations, published as the registry's `host` package; the host recognises an app by the hash of its view's `Node` (any identical declarations count).
+- VM: an explicit machine (`KBlock` / `KCall` continuations as data); a million-deep non-tail recursion runs natively and under jsoo; tail calls replace the frame. `Pipeline.apply(st, f, x)` calls a function value from outside a term.
+- `Host`: `load`, `step`, `view_value`, `subs`, `node` + `render_text`, `run` (scripted run), `same_model` (keep a session's model across an edit iff the model type is unchanged), `value_hash`. CLI: `bin/p34.exe run DIR APP [SCRIPT] [--views]`.
+- Play view (`web/play.ml`): sessions are host state outside the UI model; elements → DOM, `Canvas` → SVG; clicks/inputs send message values, keys go to the focused stage, `Every` ticks on one timer; model + hash, messages, rewind, reset, pause; reload note.
+- Demo: `host` package grafted at `deps/host`; `play/counter`, `play/seeds` (an original seed catcher: canvas, keys, ticks), each tested by a scripted run written in the language.
+- Findings: apps are recognised by a type's hash; scripted runs need nothing from the substrate; hot reload is a type question; passing tests aren't completeness (it found two checker gaps: instantiate before projecting, lists join elementwise).
+- 101 alcotest/qcheck cases (p33's 96 + `test/apps.re`).
+
+See `docs/prototypes/p34-apps/00-scope.md`.
+
+## Earlier: recursive data (p33-recursive-data)
 
 p32 with declared recursive types and the smaller language pieces the planned game engine and UI framework need. Second of p32–p36 (plan: Notion "Arbor: swarm stress-test plan"). Decisions made without the user are marked **made alone** in `docs/prototypes/p33-recursive-data/decisions.md`.
 
