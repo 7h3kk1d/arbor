@@ -247,6 +247,14 @@ let registry = (): (Registry.t, (string, string) => Hash.t) => {
       ),
     ],
   );
+  /* p34: the host's declarations, as a package like any other: an app
+     whose view returns this Node is runnable (Host recognises it by hash) */
+  dev(
+    "host",
+    "Node, Attr, Shape, Sub: what an app's view and subscriptions are made of",
+    List.map(((n, src)) => set(n, src), Host.decls),
+  );
+  rel("host", "1.0.0");
   rel("kit", "1.0.0");
   /* kit 2.0.0 (p31): two renames, to exercise upgrade advice. withDefault
      becomes orElse (the old name is gone); sum becomes total and a new,
@@ -433,6 +441,24 @@ let world = (): t => {
         set("test/tags", "[expect pages/tagCount [1, 2, 3] == 12,\n expect deps/kit/option/withDefault @Int 0 (`None {}) == 0]"),
         set("test/views", "[expect lib/views == 2, expect deps/kit/Counter.get lib/peek == 4]"),
         set("test/site", "expect config/site.title == 3"),
+      ],
+    );
+  /* p34: apps. The host package, a counter and a seed catcher, each tested
+     by scripted runs written in the language */
+  let wt =
+    change(
+      app,
+      wt,
+      "play: a counter and a seed catcher (host 1.0.0)",
+      [
+        graft("deps/host", v("host", "1.0.0")),
+        set("play/counter/Msg", "type Msg = Inc | Dec | Reset"),
+        set("play/counter/app", "{ init = 0,\n  update = \\m: Msg. \\n: Int. case m of { Inc -> n + 1 | Dec -> n - 1 | Reset -> 0 },\n  view = \\n: Int.\n    deps/host/Node.El \"div\" [deps/host/Attr.Class \"counter\"]\n      [ deps/host/Node.El \"button\" [deps/host/Attr.OnClick Msg.Dec] [deps/host/Node.Txt \"−\"],\n        deps/host/Node.El \"span\" [] [deps/host/Node.Txt (#showInt n)],\n        deps/host/Node.El \"button\" [deps/host/Attr.OnClick Msg.Inc] [deps/host/Node.Txt \"+\"],\n        deps/host/Node.El \"button\" [deps/host/Attr.OnClick Msg.Reset] [deps/host/Node.Txt \"reset\"] ] }"),
+        set("play/counter/test", "-- a scripted run: fold the messages through update\nlet rec run = \\ms: [Msg]. \\n: Int. case ms of { [] -> n | m :: rest -> run rest (app.update m n) } in\n[ expect run [Msg.Inc, Msg.Inc, Msg.Inc, Msg.Dec] app.init == 2,\n  expect run [Msg.Inc, Msg.Reset, Msg.Dec] app.init == (0 - 1) ]"),
+        set("play/seeds/Msg", "type Msg = Tick | Key Text"),
+        set("play/seeds/clamp", "\\x: Int. if x < 0 then 0 else if 160 < x then 160 else x"),
+        set("play/seeds/app", "-- a seed catcher: move the basket with the arrow keys\n{ init = {basket = 80, seedX = 100, seedY = 0, score = 0, missed = 0, rng = 7},\n  update = \\m: Msg. \\s: {basket: Int, seedX: Int, seedY: Int, score: Int, missed: Int, rng: Int}.\n    case m of {\n      Key k ->\n        if k == \"ArrowLeft\" then {s with basket = clamp (s.basket - 15)}\n        else if k == \"ArrowRight\" then {s with basket = clamp (s.basket + 15)}\n        else s\n    | Tick ->\n        if s.seedY < 180 then {s with seedY = s.seedY + 6}\n        else\n          let r = deps/kit/random/next s.rng in\n          let next = {s with seedY = 0, seedX = 10 + ((r / 65536) % 180), rng = r} in\n          if s.seedX < s.basket then {next with missed = s.missed + 1}\n          else if s.basket + 40 < s.seedX then {next with missed = s.missed + 1}\n          else {next with score = s.score + 1}\n    },\n  view = \\s: {basket: Int, seedX: Int, seedY: Int, score: Int, missed: Int, rng: Int}.\n    deps/host/Node.El \"div\" [deps/host/Attr.Class \"seeds\"]\n      [ deps/host/Node.Canvas 200 200\n          [ deps/host/Shape.Rect 0 0 200 200 \"#161922\",\n            deps/host/Shape.Rect s.basket 185 40 10 \"#7fd3a7\",\n            deps/host/Shape.Circle s.seedX s.seedY 5 \"#f6d76b\",\n            deps/host/Shape.Label 6 16 (\"caught \" ++ #showInt s.score ++ \"   missed \" ++ #showInt s.missed) \"#c9d1e1\" ],\n        deps/host/Node.El \"p\" [] [deps/host/Node.Txt \"← → to move\"] ],\n  subs = \\s: {basket: Int, seedX: Int, seedY: Int, score: Int, missed: Int, rng: Int}. [deps/host/Sub.Every 60 Msg.Tick, deps/host/Sub.Keys Msg.Key] }"),
+        set("play/seeds/test", "let rec run = \\ms: [Msg]. \\s: {basket: Int, seedX: Int, seedY: Int, score: Int, missed: Int, rng: Int}. case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in\nlet ticks = \\n: Int. let rec go = \\k: Int. if k < 1 then [] else Msg.Tick :: go (k - 1) in go n in\n[ expect (run [Msg.Key \"ArrowLeft\", Msg.Key \"ArrowLeft\"] app.init).basket == 50,\n  expect (run [Msg.Key \"ArrowRight\"] app.init).basket == 95,\n  -- the first seed falls at x 100; the basket starts at 80, so it is caught\n  expect (run (ticks 31) app.init).score == 1,\n  -- move away first: missed\n  expect (run (Msg.Key \"ArrowLeft\" :: Msg.Key \"ArrowLeft\" :: Msg.Key \"ArrowLeft\" :: ticks 31) app.init).missed == 1 ]"),
       ],
     );
   fetch_deps(app, reg, wt.head);

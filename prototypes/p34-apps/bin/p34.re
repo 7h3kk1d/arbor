@@ -143,6 +143,44 @@ let () =
       print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
     };
     exit(List.for_all((r: Report.t) => r.status == Report.Complete, reports) && Testing.gate(tests) ? 0 : 1);
+  /* p34: run an app on a script (a term holding a list of its messages):
+     each model on the way, and the last view as text */
+  | ["run", dir, app, ...rest] =>
+    let views = List.mem("--views", rest);
+    let script = List.filter(a => a != "--views", rest);
+    let (st, _, root) = build(read_dir(dir));
+    let typed = p => Translate.term_at(st, Translate.at(st, Store.L_typed, root), String.split_on_char('/', p));
+    switch (Option.map(Host.load(st), typed(app))) {
+    | None => prerr_endline("no term " ++ app); exit(2);
+    | Some(Error(why)) => prerr_endline(app ++ ": " ++ why); exit(1);
+    | Some(Ok(a)) =>
+      let msgs =
+        switch (script) {
+        | [] => []
+        | [sp, ..._] =>
+          switch (Option.bind(Translate.term_at(st, Translate.at(st, Store.L_value, root), String.split_on_char('/', sp)), Store.get(st))) {
+          | Some(Store.Value(Value.List(ms))) => ms
+          | Some(Store.Value(v)) => prerr_endline(sp ++ " is not a list of messages: " ++ Value.show(v)); exit(2);
+          | _ => prerr_endline("no value for " ++ sp); exit(2);
+          }
+        };
+      let show_view = m => Host.render_text(~indent="    ", Host.node(Host.view_value(st, a, m)));
+      List.iteri(
+        (i, (msg, model)) => {
+          print_endline(
+            Printf.sprintf("%d. %s  →  %s", i, Option.fold(~none="init", ~some=Value.show, msg), Value.show(model)),
+          );
+          if (views) {
+            print_endline(show_view(model));
+          };
+        },
+        Host.run(st, a, msgs),
+      );
+      if (!views) {
+        let (_, last) = List.nth(Host.run(st, a, msgs), List.length(msgs));
+        print_endline("view:\n" ++ show_view(last));
+      };
+    };
   /* p32: every test with its checks; exit 0 when they all pass */
   | ["test", dir, ...rest] =>
     let json = List.mem("--json", rest);
@@ -160,7 +198,7 @@ let () =
     exit(Testing.gate(tests) ? 0 : 1);
   | _ =>
     prerr_endline(
-      "usage: p34 status DIR [--json] [--fuel N] [PATH ...]\n       p34 test DIR [--json] [--fuel N] [PATH ...]\n       p34 rename DIR FROM TO",
+      "usage: p34 status DIR [--json] [--fuel N] [PATH ...]\n       p34 test DIR [--json] [--fuel N] [PATH ...]\n       p34 run DIR APP [SCRIPT] [--views]\n       p34 rename DIR FROM TO",
     );
     exit(2);
   };

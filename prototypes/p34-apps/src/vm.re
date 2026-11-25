@@ -80,13 +80,25 @@ let expect_bool = (code, site, v): Value.t => {
   Value.Check({code, site, ok, actual: v, expected: None, why});
 };
 
-/* p31: tail calls. A block runs to its result stack (`Done`), or, when it
-   ends in a call in tail position (nothing after it but dropping locals),
-   hands that call back (`Call`) so `apply` makes it in a loop instead of
-   growing the OCaml stack. */
-type outcome =
-  | Done(list(Value.t))
-  | Call(Value.t, Value.t);
+/* p34: an explicit machine. The control stack is data (`konts`), so a
+   deep non-tail recursion grows a list, not the host's stack: the same
+   program runs natively and under js_of_ocaml, whose stack is small.
+
+   State: the current frame, its locals, its operand stack, the instructions
+   left in the current block, and the continuations:
+
+     KBlock  a nested block (an if's branch, a case arm) returns here: the
+             enclosing block's locals and remaining instructions; the
+             operand stack carries over
+     KCall   a call returns here: the caller's frame, locals, operand stack
+             and remaining instructions; the callee's result is pushed
+
+   A call in tail position (nothing left before the nearest KCall but
+   dropping locals) replaces the current frame instead of pushing. */
+
+type kont =
+  | KBlock(list(Value.t), list(Code.instr))
+  | KCall(frame, list(Value.t), list(Value.t), list(Code.instr));
 
 let rec only_unbinds =
   fun
@@ -94,166 +106,282 @@ let rec only_unbinds =
   | [Code.Unbind(_), ...rest] => only_unbinds(rest)
   | _ => false;
 
-let rec exec = (cx: ctx, fr: frame, ~tail=false, locals: list(Value.t), stack: list(Value.t), is: list(Code.instr)): outcome =>
-  switch (is) {
-  | [] => Done(stack)
-  | [i, ...rest] =>
-    let continue_ = (locals, stack) => exec(cx, fr, ~tail, locals, stack, rest);
-    /* a nested block: in tail position if this instruction is */
-    let branch = (locals, stack, block) =>
-      switch (exec(cx, fr, ~tail=tail && only_unbinds(rest), locals, stack, block)) {
-      | Done(stack') => continue_(locals, stack')
-      | Call(f, a) => Call(f, a)
-      };
-    switch (i, stack) {
-    | (Code.Local(n), _) => continue_(locals, [List.nth(locals, n), ...stack])
-    | (Code.Env(n), _) => continue_(locals, [fr.env[n], ...stack])
-    | (Code.Self, _) =>
-      continue_(locals, [Option.value(fr.self, ~default=Value.Indet("no self")), ...stack])
-    | (Code.Global(h), _) => continue_(locals, [cx.global(h), ...stack])
-    | (Code.Nat(n), _) => continue_(locals, [Value.Nat(n), ...stack])
-    | (Code.Bool(b), _) => continue_(locals, [Value.Bool(b), ...stack])
-    | (Code.Text(s), _) => continue_(locals, [Value.Text(s), ...stack])
-    | (Code.Nil, _) => continue_(locals, [Value.List([]), ...stack])
-    | (Code.Closure(fn, caps, r), _) =>
-      let env =
-        Array.of_list(
-          List.map(
-            fun
-            | Code.SLocal(j) => List.nth(locals, j)
-            | Code.SEnv(j) => fr.env[j]
-            | Code.SSelf => Option.value(fr.self, ~default=Value.Indet("no self")),
-            caps,
-          ),
-        );
-      continue_(locals, [Value.Closure({code: fr.code, fn, env, self: r}), ...stack]);
-    | (Code.Apply, [arg, f, ..._]) when tail && only_unbinds(rest) => Call(f, arg)
-    | (Code.Apply, [arg, f, ...stack]) => continue_(locals, [apply(cx, f, arg), ...stack])
-    | (Code.Bind, [v, ...stack]) => continue_([v, ...locals], stack)
-    | (Code.Unbind(n), _) => continue_(drop(n, locals), stack)
-    | (Code.Prim(o), [b, a, ...stack]) => continue_(locals, [prim(o, a, b), ...stack])
-    | (Code.Cons, [xs, x, ...stack]) =>
-      let v =
-        switch (xs) {
-        | Value.List(vs) => Value.List([x, ...vs])
-        | Value.Indet(w) => Value.Indet(w)
-        | v => Value.Indet(":: onto " ++ Value.show(v))
-        };
-      continue_(locals, [v, ...stack]);
-    | (Code.If(a, b), [c, ...stack]) =>
-      switch (c) {
-      | Value.Bool(true) => branch(locals, stack, a)
-      | Value.Bool(false) => branch(locals, stack, b)
-      | Value.Indet(w) => continue_(locals, [Value.Indet(w), ...stack])
-      | v => continue_(locals, [Value.Indet("if on " ++ Value.show(v)), ...stack])
-      }
-    | (Code.ListCase(n, c), [s, ...stack]) =>
-      switch (s) {
-      | Value.List([]) => branch(locals, stack, n)
-      | Value.List([x, ...xs]) =>
-        switch (exec(cx, fr, ~tail=tail && only_unbinds(rest), [Value.List(xs), x, ...locals], stack, c)) {
-        | Done(stack') => continue_(locals, stack')
-        | Call(f, a) => Call(f, a)
-        }
-      | Value.Indet(w) => continue_(locals, [Value.Indet(w), ...stack])
-      | v => continue_(locals, [Value.Indet("list case on " ++ Value.show(v)), ...stack])
-      }
-    | (Code.Record(ls), _) =>
-      let n = List.length(ls);
-      let vs = List.rev(take(n, stack));
-      continue_(locals, [Value.record(List.combine(ls, vs)), ...drop(n, stack)]);
-    | (Code.Field(l), [r, ...stack]) =>
-      let v =
-        switch (r) {
-        | Value.Record(fs) =>
-          switch (List.assoc_opt(l, fs)) {
-          | Some(v) => v
-          | None => Value.Indet("no field " ++ l)
-          }
-        | Value.Indet(w) => Value.Indet(w)
-        | v => Value.Indet("." ++ l ++ " of " ++ Value.show(v))
-        };
-      continue_(locals, [v, ...stack]);
-    | (Code.Inj(l), [v, ...stack]) => continue_(locals, [Value.Inj(l, v), ...stack])
-    | (Code.Case(arms), [s, ...stack]) =>
-      switch (s) {
-      | Value.Inj(l, v) =>
-        switch (List.assoc_opt(l, arms)) {
-        | Some(b) =>
-          switch (exec(cx, fr, ~tail=tail && only_unbinds(rest), [v, ...locals], stack, b)) {
-          | Done(stack') => continue_(locals, stack')
-          | Call(f, a) => Call(f, a)
-          }
-        | None => continue_(locals, [Value.Indet("no arm for `" ++ l), ...stack])
-        }
-      | Value.Indet(w) => continue_(locals, [Value.Indet(w), ...stack])
-      | v => continue_(locals, [Value.Indet("case on " ++ Value.show(v)), ...stack])
-      }
-    | (Code.Hole(why), _) => continue_(locals, [Value.Indet(why), ...stack])
-    | (Code.ExpectEq(k), [b, a, ...stack]) => continue_(locals, [expect_eq(fr.code, k, a, b), ...stack])
-    | (Code.ExpectBool(k), [v, ...stack]) => continue_(locals, [expect_bool(fr.code, k, v), ...stack])
-    /* p33 */
-    | (Code.Builtin(b, n), _) =>
-      let args = List.rev(take(n, stack));
-      continue_(locals, [Builtins.eval(b, args), ...drop(n, stack)]);
-    | (Code.Update(ls), _) =>
-      let n = List.length(ls);
-      let vs = List.rev(take(n, stack));
-      let v =
-        switch (List.nth_opt(stack, n)) {
-        | Some(Value.Record(old)) => Value.record(old @ List.combine(ls, vs))
-        | Some(Value.Indet(w)) => Value.Indet(w)
-        | Some(v) => Value.Indet("update of " ++ Value.show(v))
-        | None => Value.Indet("update: nothing to update")
-        };
-      continue_(locals, [v, ...drop(n + 1, stack)]);
-    | (Code.TypeV, _) => continue_(locals, [Value.TypeV, ...stack])
-    | (i, _) => failwith("vm: stack underflow at " ++ Code.show_instr(i))
-    };
-  }
+/* is the current position a tail position of the current call? */
+let rec tail = (rest, konts) =>
+  only_unbinds(rest)
+  && (
+    switch (konts) {
+    | [KBlock(_, r), ...more] => tail(r, more)
+    | _ => true
+    }
+  );
 
-and apply = (cx, f: Value.t, arg: Value.t): Value.t =>
-  switch (f) {
-  | Value.Closure(cl) =>
-    decr(cx.fuel);
-    if (cx.fuel^ <= 0) {
-      raise(Out_of_fuel);
-    };
-    switch (cx.code_of(cl.code)) {
-    | Some(code) =>
-      switch (List.nth_opt(code.fns, cl.fn)) {
-      | Some(body) =>
-        let fr = {code: cl.code, env: cl.env, self: cl.self ? Some(f) : None};
-        switch (exec(cx, fr, ~tail=true, [arg], [], body)) {
-        | Done([v, ..._]) => v
-        | Done([]) => Value.Indet("function returned nothing")
-        | Call(f', a') => apply(cx, f', a') /* a tail call: OCaml makes this a jump */
-        };
-      | None => Value.Indet("no function " ++ string_of_int(cl.fn))
-      }
-    | None => Value.Indet("code " ++ Hash.short(cl.code) ++ " not here")
-    };
-  | Value.Indet(w) => Value.Indet(w)
-  | v => Value.Indet("applied " ++ Value.show(v) ++ ", not a function")
-  }
+/* drop block continuations down to the current call's */
+let rec to_call = konts =>
+  switch (konts) {
+  | [KBlock(_), ...more] => to_call(more)
+  | _ => konts
+  };
 
-and take = (n, xs) =>
+let rec take = (n, xs) =>
   switch (n, xs) {
   | (0, _)
   | (_, []) => []
   | (n, [x, ...rest]) => [x, ...take(n - 1, rest)]
-  }
-and drop = (n, xs) =>
+  };
+let rec drop = (n, xs) =>
   switch (n, xs) {
   | (0, _)
   | (_, []) => xs
   | (n, [_, ...rest]) => drop(n - 1, rest)
   };
 
+
+/* Run `is` in frame `fr` (locals, operand stack) to a value. */
+let machine = (cx: ctx, fr: frame, locals: list(Value.t), is: list(Code.instr)): Value.t => {
+  let fr = ref(fr);
+  let locals = ref(locals);
+  let stack = ref([]);
+  let is = ref(is);
+  let konts = ref([]);
+  let push = v => stack := [v, ...stack^];
+  /* enter a nested block with extra locals */
+  let block = (extra, b, rest) => {
+    konts := [KBlock(locals^, rest), ...konts^];
+    locals := extra @ locals^;
+    is := b;
+  };
+  /* call f on arg; `rest` is what follows the call in the current block */
+  let call = (f: Value.t, arg: Value.t, rest) =>
+    switch (f) {
+    | Value.Closure(cl) =>
+      decr(cx.fuel);
+      if (cx.fuel^ <= 0) {
+        raise(Out_of_fuel);
+      };
+      switch (Option.bind(cx.code_of(cl.code), code => List.nth_opt(code.Code.fns, cl.fn))) {
+      | Some(body) =>
+        if (tail(rest, konts^)) {
+          konts := to_call(konts^);
+        } else {
+          konts := [KCall(fr^, locals^, stack^, rest), ...konts^];
+        };
+        fr := {code: cl.code, env: cl.env, self: cl.self ? Some(f) : None};
+        locals := [arg];
+        stack := [];
+        is := body;
+      | None =>
+        push(Value.Indet("code " ++ Hash.short(cl.code) ++ " not here"));
+        is := rest;
+      };
+    | Value.Indet(w) =>
+      push(Value.Indet(w));
+      is := rest;
+    | v =>
+      push(Value.Indet("applied " ++ Value.show(v) ++ ", not a function"));
+      is := rest;
+    };
+  let result = ref(None);
+  while (result^ == None) {
+    switch (is^) {
+    | [] =>
+      /* the block ends: return to the enclosing block, or from the call */
+      switch (konts^) {
+      | [KBlock(l, rest), ...more] =>
+        konts := more;
+        locals := l;
+        is := rest;
+      | [KCall(f, l, s, rest), ...more] =>
+        let v =
+          switch (stack^) {
+          | [v, ..._] => v
+          | [] => Value.Indet("function returned nothing")
+          };
+        konts := more;
+        fr := f;
+        locals := l;
+        stack := [v, ...s];
+        is := rest;
+      | [] =>
+        result :=
+          Some(
+            switch (stack^) {
+            | [v, ..._] => v
+            | [] => Value.Indet("no result")
+            },
+          )
+      }
+    | [i, ...rest] =>
+      let next = () => is := rest;
+      switch (i, stack^) {
+      | (Code.Local(n), _) =>
+        push(List.nth(locals^, n));
+        next();
+      | (Code.Env(n), _) =>
+        push(fr^.env[n]);
+        next();
+      | (Code.Self, _) =>
+        push(Option.value(fr^.self, ~default=Value.Indet("no self")));
+        next();
+      | (Code.Global(h), _) =>
+        push(cx.global(h));
+        next();
+      | (Code.Nat(n), _) =>
+        push(Value.Nat(n));
+        next();
+      | (Code.Bool(b), _) =>
+        push(Value.Bool(b));
+        next();
+      | (Code.Text(s), _) =>
+        push(Value.Text(s));
+        next();
+      | (Code.Nil, _) =>
+        push(Value.List([]));
+        next();
+      | (Code.TypeV, _) =>
+        push(Value.TypeV);
+        next();
+      | (Code.Closure(fn, caps, r), _) =>
+        let env =
+          Array.of_list(
+            List.map(
+              fun
+              | Code.SLocal(j) => List.nth(locals^, j)
+              | Code.SEnv(j) => fr^.env[j]
+              | Code.SSelf => Option.value(fr^.self, ~default=Value.Indet("no self")),
+              caps,
+            ),
+          );
+        push(Value.Closure({code: fr^.code, fn, env, self: r}));
+        next();
+      | (Code.Apply, [arg, f, ...s]) =>
+        stack := s;
+        call(f, arg, rest);
+      | (Code.Bind, [v, ...s]) =>
+        stack := s;
+        locals := [v, ...locals^];
+        next();
+      | (Code.Unbind(n), _) =>
+        locals := drop(n, locals^);
+        next();
+      | (Code.Prim(o), [b, a, ...s]) =>
+        stack := [prim(o, a, b), ...s];
+        next();
+      | (Code.Cons, [xs, x, ...s]) =>
+        let v =
+          switch (xs) {
+          | Value.List(vs) => Value.List([x, ...vs])
+          | Value.Indet(w) => Value.Indet(w)
+          | v => Value.Indet(":: onto " ++ Value.show(v))
+          };
+        stack := [v, ...s];
+        next();
+      | (Code.If(a, b), [c, ...s]) =>
+        stack := s;
+        switch (c) {
+        | Value.Bool(true) => block([], a, rest)
+        | Value.Bool(false) => block([], b, rest)
+        | Value.Indet(w) =>
+          push(Value.Indet(w));
+          next();
+        | v =>
+          push(Value.Indet("if on " ++ Value.show(v)));
+          next();
+        };
+      | (Code.ListCase(n, c), [sv, ...s]) =>
+        stack := s;
+        switch (sv) {
+        | Value.List([]) => block([], n, rest)
+        | Value.List([x, ...xs]) => block([Value.List(xs), x], c, rest)
+        | Value.Indet(w) =>
+          push(Value.Indet(w));
+          next();
+        | v =>
+          push(Value.Indet("list case on " ++ Value.show(v)));
+          next();
+        };
+      | (Code.Record(ls), _) =>
+        let n = List.length(ls);
+        let vs = List.rev(take(n, stack^));
+        stack := [Value.record(List.combine(ls, vs)), ...drop(n, stack^)];
+        next();
+      | (Code.Field(l), [r, ...s]) =>
+        let v =
+          switch (r) {
+          | Value.Record(fs) =>
+            switch (List.assoc_opt(l, fs)) {
+            | Some(v) => v
+            | None => Value.Indet("no field " ++ l)
+            }
+          | Value.Indet(w) => Value.Indet(w)
+          | v => Value.Indet("." ++ l ++ " of " ++ Value.show(v))
+          };
+        stack := [v, ...s];
+        next();
+      | (Code.Inj(l), [v, ...s]) =>
+        stack := [Value.Inj(l, v), ...s];
+        next();
+      | (Code.Case(arms), [sv, ...s]) =>
+        stack := s;
+        switch (sv) {
+        | Value.Inj(l, v) =>
+          switch (List.assoc_opt(l, arms)) {
+          | Some(b) => block([v], b, rest)
+          | None =>
+            push(Value.Indet("no arm for `" ++ l));
+            next();
+          }
+        | Value.Indet(w) =>
+          push(Value.Indet(w));
+          next();
+        | v =>
+          push(Value.Indet("case on " ++ Value.show(v)));
+          next();
+        };
+      | (Code.Hole(why), _) =>
+        push(Value.Indet(why));
+        next();
+      | (Code.ExpectEq(k), [b, a, ...s]) =>
+        stack := [expect_eq(fr^.code, k, a, b), ...s];
+        next();
+      | (Code.ExpectBool(k), [v, ...s]) =>
+        stack := [expect_bool(fr^.code, k, v), ...s];
+        next();
+      | (Code.Builtin(b, n), _) =>
+        let args = List.rev(take(n, stack^));
+        stack := [Builtins.eval(b, args), ...drop(n, stack^)];
+        next();
+      | (Code.Update(ls), _) =>
+        let n = List.length(ls);
+        let vs = List.rev(take(n, stack^));
+        let v =
+          switch (List.nth_opt(stack^, n)) {
+          | Some(Value.Record(old)) => Value.record(old @ List.combine(ls, vs))
+          | Some(Value.Indet(w)) => Value.Indet(w)
+          | Some(v) => Value.Indet("update of " ++ Value.show(v))
+          | None => Value.Indet("update: nothing to update")
+          };
+        stack := [v, ...drop(n + 1, stack^)];
+        next();
+      | (i, _) => failwith("vm: stack underflow at " ++ Code.show_instr(i))
+      };
+    };
+  };
+  Option.get(result^);
+};
+
+/* apply a function value to an argument (p34: the host calls an app's
+   update and view this way) */
+let apply = (cx: ctx, f: Value.t, arg: Value.t): Value.t =>
+  switch (f) {
+  | Value.Closure(_) =>
+    /* a one-instruction frame that calls f: the machine does the rest */
+    let fr = {code: "", env: [|f, arg|], self: None};
+    machine(cx, fr, [], [Code.Env(0), Code.Env(1), Code.Apply])
+  | Value.Indet(w) => Value.Indet(w)
+  | v => Value.Indet("applied " ++ Value.show(v) ++ ", not a function")
+  };
+
 /* run a code object's main block */
 let run = (cx: ctx, h: Hash.t, c: Code.t): Value.t =>
-  switch (exec(cx, {code: h, env: [||], self: None}, [], [], c.main)) {
-  | Done([v, ..._]) => v
-  | Done([]) => Value.Indet("no result")
-  | Call(f, a) => apply(cx, f, a)
-  };
+  machine(cx, {code: h, env: [||], self: None}, [], c.main);

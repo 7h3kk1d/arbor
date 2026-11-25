@@ -396,6 +396,9 @@ let rec join = (ctx, a, b): option(Ty.t) =>
   switch (whnf(ctx, a), whnf(ctx, b)) {
   | (Ty.Unknown, _) => Some(b)
   | (_, Ty.Unknown) => Some(a)
+  /* p34: lists join elementwise, so `if … then [] else x :: xs` is a list
+     of x's type, not of `?` (the empty list's) */
+  | (Ty.List(x), Ty.List(y)) => Option.map(j => Ty.List(j), join(ctx, x, y))
   /* arms building different tags join into one variant with all of them */
   | (Ty.Variant(xs), Ty.Variant(ys)) =>
     let shared =
@@ -715,6 +718,9 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     }
   | Proj(e, l) =>
     let (e', et) = syn(ctx, e);
+    /* p34: a polymorphic record (an app generalized over a message type
+       nothing fixes) is instantiated before projecting, as before applying */
+    let (e', et) = instantiate(ctx, e', et);
     project(ctx, e', et, l);
   /* p33: a declaration entry; its type is its kind */
   | Decl(n, ctors) =>

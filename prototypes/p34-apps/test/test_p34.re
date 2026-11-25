@@ -1169,8 +1169,9 @@ let test_demo_world = () => {
   check_strs("every teammate term evaluates", [], failing(d.mate.st, d.mate_wt.head));
   check_strs("so does every app commit", [],
     List.concat_map(((h, _, _)) => failing(st, h), commits(st, d.app_wt.head)));
-  /* p32: one more, the change that catches the home page test up */
-  check_int("fifteen changes on the first-parent line (one a merge)", 15, List.length(commits(st, d.app_wt.head)));
+  /* p32: one more, the change that catches the home page test up; p34: and
+     the apps */
+  check_int("sixteen changes on the first-parent line (one a merge)", 16, List.length(commits(st, d.app_wt.head)));
   check_int("base: three releases (and latest)", 3,
     List.length(List.filter(((p, _, _)) => p == "base", Registry.listed(d.reg))) - 1);
   let label = (st, h) => Option.value(Registry.label(d.reg, ~st, h), ~default="?");
@@ -1440,5 +1441,6 @@ let () =
     ]
     @ Lang.suites
     @ Tests.suites
-    @ Data.suites,
+    @ Data.suites
+    @ Apps.suites,
   );

@@ -108,6 +108,13 @@ let rec erased_head = (t: Linked.t): Linked.t =>
   | _ => t
   };
 
+/* p34: a primitive under erasable wrappers (an inferred type application) */
+let prim_of = (t: Linked.t): option(Prim.t) =>
+  switch (erased_head(t)) {
+  | Linked.Prim(o) => Some(o)
+  | _ => None
+  };
+
 /* p33: `#b x y`, applied to exactly its arity: Some((b, [x, y])) */
 let builtin_spine = (t: Linked.t): option((string, list(Linked.t))) => {
   let rec go = (t, args) =>
@@ -183,6 +190,10 @@ let compile = (~global: Hash.t => Hash.t, ~ctor: (Hash.t, string) => option(int)
         ),
       )
     | Linked.App(Linked.App(Linked.Prim(o), a), b) => go(f, a) @ go(f, b) @ [Prim(o)]
+    /* p34: (==) applied at an inferred type (TApp(Prim(Eq), …)) is still
+       the primitive, not two closure calls */
+    | Linked.App(Linked.App(p, a), b) when prim_of(p) != None =>
+      go(f, a) @ go(f, b) @ [Prim(Option.get(prim_of(p)))]
     /* p32: `expect a == b` keeps both sides for the report */
     | Linked.Expect(k, Linked.App(Linked.App(eq, a), b)) when erased_head(eq) == Linked.Prim(Prim.Eq) =>
       go(f, a) @ go(f, b) @ [ExpectEq(k)]

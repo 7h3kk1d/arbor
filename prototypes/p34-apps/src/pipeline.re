@@ -554,20 +554,7 @@ let rec exec = (st: Store.t, ch: Hash.t): step =>
   run(st, ~proc="run/" ++ string_of_int(fuel_limit^), ~input=ch, () =>
     switch (Store.get(st, ch)) {
     | Some(Store.Code(c)) =>
-      let cx: Vm.ctx = {
-        code_of: h =>
-          switch (Store.get(st, h)) {
-          | Some(Store.Code(c)) => Some(c)
-          | _ => None
-          },
-        global: g =>
-          switch (Store.get(st, exec(st, g).output)) {
-          | Some(Store.Value(v)) => v
-          | Some(Store.Failure(_, m)) => Value.Indet("in " ++ Hash.short(g) ++ ": " ++ m)
-          | _ => Value.Indet("no value for " ++ Hash.short(g))
-          },
-        fuel: ref(fuel_limit^),
-      };
+      let cx = vm_ctx(st);
       switch (Vm.run(cx, ch, c)) {
       | v => Store.put(st, Store.Value(v))
       | exception Vm.Out_of_fuel => fail(st, Store.L_value, "out of fuel")
@@ -576,7 +563,32 @@ let rec exec = (st: Store.t, ch: Hash.t): step =>
     | Some(Store.Failure(_)) => ch
     | _ => fail(st, Store.L_value, "run: input is not code")
     }
-  );
+  )
+
+/* p34: the VM's view of a store: code by hash, every global's value
+   (memoised), and a fresh budget */
+and vm_ctx = (st: Store.t): Vm.ctx => {
+  code_of: h =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Code(c)) => Some(c)
+    | _ => None
+    },
+  global: g =>
+    switch (Store.get(st, exec(st, g).output)) {
+    | Some(Store.Value(v)) => v
+    | Some(Store.Failure(_, m)) => Value.Indet("in " ++ Hash.short(g) ++ ": " ++ m)
+    | _ => Value.Indet("no value for " ++ Hash.short(g))
+    },
+  fuel: ref(fuel_limit^),
+};
+
+/* p34: apply a function value to an argument, outside any term (the host
+   calls an app's update and view this way). Out of fuel is a value. */
+let apply = (st: Store.t, f: Value.t, x: Value.t): Value.t =>
+  switch (Vm.apply(vm_ctx(st), f, x)) {
+  | v => v
+  | exception Vm.Out_of_fuel => Value.Indet("out of fuel")
+  };
 
 /* p32: is a term of this type a test? `Test` or `[Test]`. */
 let is_test_type = (ty: Ty.t): bool =>
