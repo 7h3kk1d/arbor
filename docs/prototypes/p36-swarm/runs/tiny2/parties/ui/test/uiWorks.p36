@@ -1,0 +1,9 @@
+let kids = \n: deps/host/Node Int. case n of { El t a c -> c | Txt s -> [] | Canvas w h s -> [] } in
+let tag = \n: deps/host/Node Int. case n of { El t a c -> t | Txt s -> "" | Canvas w h s -> "" } in
+let text = \n: deps/host/Node Int. case n of { Txt s -> s | El t a c -> "" | Canvas w h s -> "" } in
+let first = \ns: [deps/host/Node Int]. case ns of { [] -> "" | n :: rest -> text n } in
+[ expect tag (button "+" 1) == "button",
+  expect first (kids (button "+" 1)) == "+",
+  expect tag (labelOr "none" (deps/core/core/Maybe.Nothing)) == "span",
+  expect first (kids (labelOr "none" (deps/core/core/Maybe.Nothing))) == "none",
+  expect first (kids (labelOr "none" (deps/core/core/Maybe.Just "hi"))) == "hi" ]

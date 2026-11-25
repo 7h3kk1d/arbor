@@ -102,7 +102,7 @@ let js = Report.json_string;
 /* p36: what a command adds to its event (a merge's conflicts, a claim) */
 let extra: ref(list((string, string))) = ref([]);
 
-let event = (c: co, ~cmd, ~args, ~before, ~snapshotted) => {
+let event = (~code=0, c: co, ~cmd, ~args, ~before, ~snapshotted) => {
   let changed =
     before == c.wt.head ? [] : List.map(Translate.change_path, Translate.diff_between(c.p.st, Store.L_text, before, c.wt.head));
   let tests = Testing.results(c.p.st, c.wt.head);
@@ -131,6 +131,7 @@ let event = (c: co, ~cmd, ~args, ~before, ~snapshotted) => {
         Printf.sprintf("{\"pass\": %d, \"fail\": %d, \"indeterminate\": %d, \"broken\": %d}", k.pass, k.fail, k.indeterminate, k.broken),
       ),
       ("reuse", reuse),
+      ("exit", string_of_int(code)),
       ...extra^,
     ]),
   );
@@ -231,9 +232,10 @@ let status = (c: co, rest) => {
                  List.map(
                    ((tp, _)) => {
                      let full = path(p) @ tp;
+                     let names = List.map(((p, h)) => (h, String.concat("/", p)), Translate.flatten(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head)));
                      let ty =
                        switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_typed, c.wt.head), full), Store.get(c.p.st))) {
-                       | Some(Store.Typed(_, t)) => "  : " ++ Ty.show(t)
+                       | Some(Store.Typed(_, t)) => "  : " ++ Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show(t))
                        | _ => ""
                        };
                      "\n    " ++ String.concat("/", full) ++ ty;
@@ -551,6 +553,13 @@ let () = {
         print_endline("released " ++ name ++ " = " ++ Hash.short(c.wt.head));
         0;
       | ("rename", [from, to_]) =>
+        /* p36: a full destination path in the same directory is its last part
+           (the second tiny run: `rename core/maybe/withDefault core/maybe/orElse`) */
+        let to_ =
+          switch (List.rev(path(to_)), List.rev(path(from))) {
+          | ([leaf, ...rdir], [_, ...rdir']) when rdir == rdir' && rdir != [] => leaf
+          | _ => to_
+          };
         let (d', notes) = Refactor.rename(~mode=Refactor.Rewrite, c.wt.draft, path(from), to_);
         if (d' == c.wt.draft) {
           List.iter(prerr_endline, notes);
@@ -577,7 +586,7 @@ let () = {
       };
     save(c);
     write_files(c);
-    event(c, ~cmd, ~args=rest, ~before, ~snapshotted=snapped);
+    event(~code, c, ~cmd, ~args=rest, ~before, ~snapshotted=snapped);
     exit(code);
   | [] =>
     prerr_endline(usage);

@@ -17,7 +17,7 @@ and you cannot overwrite theirs.
 
 ## Names
 
-- A term sees the terms in its own directory and below it: from `app/`, `main` means `app/main`,
+- **Names look down only.** A term sees the terms in its own directory and below it: from `app/`, `main` means `app/main`,
   and `lib/double` means `app/lib/double`.
 - Anything else is an **open name**. `p36` wires it automatically when a directory above holds a
   term at that path: a term in `test/` can say `lib/double` if `lib/double` exists at the top.
@@ -122,9 +122,7 @@ p36 status PATH       one term
 p36 test              every test, every check, what it got and what it expected
 p36 diff              what your current change did
 p36 rm PATH           remove a term or directory (your file tools cannot delete)
-p36 rename FROM TO    rename a term or directory, rewriting everything that uses it
-p36 rm PATH           remove a term or directory (your file tools cannot delete)
-p36 rename FROM TO    rename a term or directory, rewriting everything that uses it
+p36 rename FROM TO    rename a term or directory, rewriting what uses it (TO: a name, or a path in the same directory)
 p36 describe MESSAGE  say what the current change is for
 p36 new               close the change; your next edit starts another
 p36 log               the changes so far

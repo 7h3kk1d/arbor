@@ -1,0 +1,1 @@
+/\a. /\b. \f: a -> b. \m: core/Maybe a. case m of { Nothing -> core/Maybe.Nothing | Just x -> core/Maybe.Just (f x) }
