@@ -1,0 +1,26 @@
+\m: Msg. \model: Model.
+  let move = \dx: Int. \dy: Int.
+    let x = model.cur % 4 + dx in
+    let y = model.cur / 4 + dy in
+    if x < 0 then model else if 3 < x then model else if y < 0 then model else if 3 < y then model
+    else {model with cur = y * 4 + x} in
+  let rotate =
+    let x = model.cur % 4 in
+    let y = model.cur / 4 in
+    let c = nth model.cells x y in
+    let turn = \g: {w: Int, h: Int, cells: [[Int]]}.
+      {model with cells = g,
+                  events = deps/engine/deps/core/core/list/append model.events (events model.cells g)} in
+    if c == 1 then turn (deps/engine/grid/set model.cells x y 2)
+    else if c == 2 then turn (deps/engine/grid/set model.cells x y 1)
+    else model in
+  case m of {
+    Move dx dy -> move dx dy
+  | Rotate -> rotate
+  | Key k ->
+      case keyMsg k of {
+        Move dx dy -> move dx dy
+      | Rotate -> rotate
+      | Key j -> model
+      }
+  }

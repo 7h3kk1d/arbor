@@ -1,0 +1,2 @@
+ui: tabs take a record
+Breaking change: ui/tabs takes one record {labels: [Text], selected: Int, msg: Int -> msg} (or whatever matches its current arguments) instead of separate arguments. Run p36 dependents ui/tabs first and say in board done who will have to change. Update ui's own uses and tests. Release.

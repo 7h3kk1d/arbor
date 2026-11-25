@@ -1,0 +1,2 @@
+let rec mem : Int -> [Int] -> Bool = \i: Int. \xs: [Int].
+  case xs of { [] -> false | x :: r -> if x == i then true else mem i r } in mem

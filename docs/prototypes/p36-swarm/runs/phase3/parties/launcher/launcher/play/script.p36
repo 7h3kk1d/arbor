@@ -1,0 +1,6 @@
+-- choose Lanterns, solve its level with keys, then open the achievements tab
+[ Msg.Choose 0
+, Msg.Play (deps/lanterns/Msg.Key "ArrowRight"), Msg.Play (deps/lanterns/Msg.Key " ")
+, Msg.Play (deps/lanterns/Msg.Key "ArrowDown"), Msg.Play (deps/lanterns/Msg.Key "ArrowDown")
+, Msg.Play (deps/lanterns/Msg.Key " ")
+, Msg.Tab 2 ]

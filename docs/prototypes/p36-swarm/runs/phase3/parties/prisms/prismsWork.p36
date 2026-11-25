@@ -1,0 +1,11 @@
+let rec run : [deps/lanterns/Msg] -> {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int} -> {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int} =
+  \ms: [deps/lanterns/Msg]. \s: {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int}.
+    case ms of { [] -> s | m :: rest -> run rest (deps/lanterns/update m s) } in
+let start = {cells = levelP, cur = 0} in
+let solution = [deps/lanterns/Msg.Move 2 0, deps/lanterns/Msg.Rotate] in
+let noPrism = {w = 4, h = 4, cells = [[3, 0, 2, 0], [0, 0, 7, 0], [0, 0, 0, 0], [0, 0, 0, 0]]} in
+[ expect solved levelP == false,
+  expect trace levelP == [7, 4, 0],
+  expect solved (run solution start).cells,
+  expect trace (run solution start).cells == [43, 31, 19, 7, 4, 0],
+  expect solved noPrism == false ]

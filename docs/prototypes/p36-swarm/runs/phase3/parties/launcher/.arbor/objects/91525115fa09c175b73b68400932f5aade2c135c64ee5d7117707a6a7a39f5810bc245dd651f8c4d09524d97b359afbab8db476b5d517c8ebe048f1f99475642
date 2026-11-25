@@ -1,0 +1,5 @@
+ns causal
+e launcher C 8cc8095c9766f9a7ddad64d3c728c85c1b74a8ba973ece9a6f472d9901650cb1ebd3e2381524a5d22d30005005e8c2facb33403c1d1013a878587c5171a85615
+w launcher launcher/achievements/Achievement to launcher/achievements/Achievement
+w launcher launcher/achievements/all to launcher/achievements/all
+w launcher launcher/achievements/unlocked to launcher/achievements/unlocked

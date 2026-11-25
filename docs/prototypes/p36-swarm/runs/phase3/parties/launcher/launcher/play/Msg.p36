@@ -1,0 +1,1 @@
+type Msg = Tab Int | Choose Int | Play deps/lanterns/Msg | Set deps/ui/play/settings/Msg

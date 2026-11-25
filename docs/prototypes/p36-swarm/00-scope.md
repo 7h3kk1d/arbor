@@ -157,6 +157,43 @@ All of these were fixed after the run, except Vec (a config choice: E4 did not w
 Asked afterwards, `p36 dependents` also found that ui and lanterns (through the engine) are on
 core's phase 1 `v1`, a commit that is no longer in core's history.
 
+### Phase 3 (`runs/phase3`, 2026-11-25)
+
+Six agents: core and ui (Opus), engine and lanterns (Sonnet), and two new packages, prisms
+(Sonnet) and launcher (Opus). The work:
+- catch-up tasks onto real releases;
+- prisms, an extension of lanterns;
+- achievements, and a proposal that makes lanterns emit game events;
+- the launcher, which must ship with no marks;
+- two breaking changes, each followed downstream: core renames `Vec` to `V2`, and ui's `tabs`
+  takes a record.
+
+**Outcome:**
+- **Everything done.** All 7 tasks, 4 disruptions and 1 merge task were done in about 5
+  minutes, for $3.13 over 12 worker runs.
+- **The launcher shipped with no marks**, and 52 tests pass.
+- **Both breaking changes were absorbed.** In each, the changer ran `p36 dependents` and named
+  who would have to change, and the dependent followed with a recorded reason, in under 40 s.
+
+**What went wrong:**
+- **`p36 rename` on a type alias** moved the file but left the declaration's own name and
+  every type annotation. core fixed five files by hand.
+- **The launcher cost a third of the run** ($1.03, 62 turns). prisms exported no app, view
+  or events, and nothing can embed one app's view in another (no `Node` map). So the launcher
+  rebuilt prisms' game itself.
+- **No way to see a dependency's terms.** `status deps/ui` on a directory says only that it is
+  a directory, so workers read files instead.
+- **Stale version numbers.** Task texts named version numbers ("release v1") that were
+  already taken.
+- **Propagation went one step and stopped.** The engine followed core to v5. Nobody told
+  lanterns, which stays on core v4 and engine v3, and the launcher inherits eight stale pins
+  through lanterns and prisms. The observatory's propagation view shows this at a glance; no
+  worker noticed it.
+
+**Extending a type it does not own:** prisms avoided the problem. lanterns' tiles are `Int`
+codes, so prisms added new codes and tracked colour in its own terms. It needed no change to
+lanterns and copied no code. The question returns once a game uses a declared variant.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**

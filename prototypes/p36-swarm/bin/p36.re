@@ -500,8 +500,8 @@ let sides = (c: co, ~ours, ~theirs, ~src): list((string, string)) =>
     [
       ("here", jl(here)),
       ("there", jl(there)),
-      ("unseen_there", Report.json_list(Report.json_string, unseen(here, there))),
-      ("unseen_here", Report.json_list(Report.json_string, unseen(there, here))),
+      ("unseen_there", Report.json_list(Report.json_string, there == [] ? [] : unseen(here, there))),
+      ("unseen_here", Report.json_list(Report.json_string, here == [] ? [] : unseen(there, here))),
     ];
   };
 

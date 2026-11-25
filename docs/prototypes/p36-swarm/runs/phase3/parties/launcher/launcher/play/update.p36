@@ -1,0 +1,29 @@
+-- choosing a game starts it (event "game-started"); playing runs lanterns' rules on the board and
+-- logs the chosen game's events. Prisms judges a solve by its own colour rule (deps/prisms/solved).
+\m: Msg. \model: Model.
+  let append = deps/ui/deps/core/core/list/append in
+  let addLog = \g: Int. \evs: [Text]. \logs: {lanterns: [Text], prisms: [Text]}.
+    if g == 0 then {logs with lanterns = append logs.lanterns evs}
+    else if g == 1 then {logs with prisms = append logs.prisms evs}
+    else logs in
+  case m of {
+    Tab i -> {model with tab = i}
+  | Choose g ->
+      let level = if g == 1 then deps/prisms/levelP else deps/lanterns/level in
+      {model with tab = 0, game = g,
+                  board = {cells = level, cur = 0, events = ([] : [Text])},
+                  logs = addLog g ["game-started"] model.logs}
+  | Play pm ->
+      if model.game < 0 then model else
+      let b = model.board in
+      let before = {b with events = ([] : [Text])} in
+      let after = deps/lanterns/update pm before in
+      let evs =
+        if model.game == 1 then
+          (if deps/prisms/solved after.cells then
+             (if deps/prisms/solved before.cells then ([] : [Text]) else ["level-solved"])
+           else ([] : [Text]))
+        else after.events in
+      {model with board = after, logs = addLog model.game evs model.logs}
+  | Set sm -> {model with settings = deps/ui/play/settings/app.update sm model.settings}
+  }

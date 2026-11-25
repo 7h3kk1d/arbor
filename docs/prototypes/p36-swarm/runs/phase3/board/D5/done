@@ -1,0 +1,1 @@
+Followed: grafted core v5, fixed the one break (Vec alias now points at core/geom/V2; name Vec kept so engine API unchanged). All terms complete, 10 tests pass. Reason: tiny fix, and pinning would leave dependents on stale core. Released engine v4.
