@@ -53,7 +53,7 @@ let full ?(lines = 8) ?(chars = 480) h =
     | Some (Store.Text s) -> Some s
     | Some (Store.Failure (_, msg)) -> Some ("⚠ " ^ msg)
     | Some ((Store.Cst _ | Store.Stree _) as o) -> Some (Store.show_obj_tree o)
-    | Some ((Store.Named _ | Store.Linked _ | Store.Value _ | Store.Erased _) as o) ->
+    | Some ((Store.Named _ | Store.Linked _ | Store.Value _ | Store.Typed _ | Store.Code _) as o) ->
       Some (Store.show_obj o)
     | _ -> None
   in
@@ -197,8 +197,10 @@ and body ~inject m ~at h =
      | _ ->
        let refs =
          match o with
-         | Store.Linked l | Store.Value l ->
+         | Store.Linked l | Store.Typed (l, _) ->
            List.mapi (Linked.refs l) ~f:(fun i r -> row "ref" (sub (Int.to_string i) r))
+         | Store.Code c ->
+           List.mapi (Code.globals c) ~f:(fun i r -> row "global" (sub (Int.to_string i) r))
          | _ -> []
        in
        let free =

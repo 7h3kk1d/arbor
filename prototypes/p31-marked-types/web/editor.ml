@@ -20,11 +20,27 @@ let ctx_of (w : Working.t) =
   }
 ;;
 
+(* p31: what the marked checker says about a term: its type, and its marks *)
+type typing =
+  { ty : string
+  ; marks : string list
+  }
+
 type status =
-  | Ok of string * string list (* the value's hash; names open on its own, wired from above *)
+  | Ok of string * string list * typing
+    (* the value's hash; names open on its own, wired from above; its type *)
   | Bad of string
   | Open of bool * string list (* probably a typo; explanations *)
   | Unknown
+
+let typing_of = function
+  | None -> { ty = "?"; marks = [] }
+  | Some h ->
+    (match Model.get h with
+     | Some (Store.Typed (m, ty)) ->
+       { ty = Ty.show ty; marks = List.map (Linked.marks m) ~f:Linked.show_mark }
+     | _ -> { ty = "?"; marks = [] })
+;;
 
 let status_of (c : ctx) p =
   let at level = Model.term_at_level level c.wh p in
@@ -51,7 +67,7 @@ let status_of (c : ctx) p =
               | Some v ->
                 (match Model.failure_msg v with
                  | Some msg -> Bad msg
-                 | None -> Ok (v, own_open))
+                 | None -> Ok (v, own_open, typing_of (at Store.L_typed)))
               | None -> Unknown)
            | frees ->
              let why = List.map frees ~f:(Model.explain_free c.draft dir) in
@@ -60,6 +76,7 @@ let status_of (c : ctx) p =
 ;;
 
 let status_class = function
+  | Ok (_, _, { marks = _ :: _; _ }) -> "marked"
   | Ok _ -> "ok"
   | Bad _ | Open (true, _) -> "bad"
   | Open (false, _) -> "open"
@@ -67,9 +84,12 @@ let status_class = function
 ;;
 
 let status_text = function
-  | Ok (v, []) -> "= " ^ Model.short_show v
-  | Ok (v, own) ->
-    "= " ^ Model.short_show v ^ "\nopen on its own (" ^ String.concat ~sep:", " own ^ "): wired by its container"
+  | Ok (v, own, t) ->
+    ": " ^ t.ty ^ "\n= " ^ Model.short_show v
+    ^ (match own with
+       | [] -> ""
+       | own -> "\nopen on its own (" ^ String.concat ~sep:", " own ^ "): wired by its container")
+    ^ String.concat (List.map t.marks ~f:(fun m -> "\n⚠ " ^ m))
   | Bad s -> "⚠ " ^ s
   | Open (typo, why) -> String.concat ~sep:"\n" (List.map why ~f:(fun s -> (if typo then "⚠ " else "◌ open: ") ^ s))
   | Unknown -> ""
@@ -77,10 +97,15 @@ let status_text = function
 
 let status_view ~inject (m : Model.t) st p =
   match st with
-  | Ok (v, _) ->
+  | Ok (v, _, t) ->
     div
-      "status ok"
-      [ text "= "; Xref.view ~inject m ~style:Xref.Summary ~n:80 ~at:("status:" ^ Model.path_key p) v ]
+      ("status " ^ status_class st)
+      ([ div
+           "typeline"
+           [ span "tcolon" ": "; span "tytext" t.ty ]
+       ; div "" [ text "= "; Xref.view ~inject m ~style:Xref.Summary ~n:80 ~at:("status:" ^ Model.path_key p) v ]
+       ]
+       @ List.map t.marks ~f:(fun mk -> div "markline" [ text ("⚠ " ^ mk) ]))
   | Unknown -> div "status" []
   | st -> div ("status " ^ status_class st) (List.map (String.split_lines (status_text st)) ~f:(fun l -> div "" [ text l ]))
 ;;
@@ -115,12 +140,14 @@ let conflict_view ~inject (m : Model.t) ~(c : ctx) ~editable ~wname p (cf : Stor
            match Option.bind (Model.term_at_level l c.wh p) ~f:Model.get with
            | Some (Store.Conflict _) -> `Conflict
            | Some (Store.Failure _) -> `Blocked
+           | Some o when Model.is_conflict_hole o -> `Hole
            | _ -> `Agrees
          in
          let k, sym, title =
            match state with
            | `Conflict -> "on", " ✗", "the sides still differ here"
            | `Blocked -> "blocked", " –", "not built: the conflict below stops it"
+           | `Hole -> "hole", " ◌", "a typed hole holding every side: the rest of the tree runs around it"
            | `Agrees -> "off", " ✓", "the sides agree here: resolved at this level"
          in
          Vdom.Node.span

@@ -72,9 +72,10 @@
     const demo = !!(col('App') && col('Teammate') && col('Registry') && appEx())
     return [
       {
-        title: 'p30: a monorepo that isn’t one',
+        title: 'p31: marked types on a monorepo that isn’t one',
         body:
           'An app whose dependencies are <b>grafted</b> into its own tree from a registry: one tree and one history for your code and everything it uses, while only what you need is fetched.<br><br>' +
+          'p31 makes the language typed: records, variants, System F and sealed modules, checked so that a type error is a <b>mark</b> inside the term, never a rejection, and compiled to code a small VM runs.<br><br>' +
           'Along the way: jj-style changes (every edit is a commit), merge, rebase, and conflicts that stay conflicts. About two minutes.' +
           (demo ? '' : '<br><br><i>Your layout differs from the start, so some steps are skipped. ⌘K → “Reset layout” shows the full tour.</i>'),
       },
@@ -92,7 +93,8 @@
       {
         title: 'Levels are views, not passes',
         body:
-          'Everything can be read at any level: <b>text</b> (what you type) → cst → syntax tree → named → <b>resolved</b> (a name is a path down from its directory, or open) → <b>linked</b> (each directory on its own, open names left open) → <b>wired</b> (as its containers wire it) → <b>value</b>.<br><br>' +
+          'Everything can be read at any level: <b>text</b> (what you type) → cst → syntax tree → named → <b>resolved</b> (a name is a path down from its directory, or open) → <b>linked</b> (each directory on its own, open names left open) → <b>wired</b> (as its containers wire it) → <b>typed</b> (every term with a type, and marks where it is wrong) → <b>code</b> (closure-converted, one code object per term) → <b>value</b>.<br><br>' +
+          'Open <code>lib/peek</code>: it uses <code>Counter.t</code> as a number, so it is marked and its value is indeterminate, while everything else still runs. A merge conflict is a typed hole the same way.<br><br>' +
           'Up to linked, a directory means the same wherever it is mounted, plain or grafted. Only wired depends on where it sits.',
         target: () => firstVisible('.pipe'),
         side: 'bottom',

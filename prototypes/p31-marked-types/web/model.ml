@@ -297,6 +297,8 @@ let level_names = List.map levels ~f:(function
   | Store.L_resolved -> "resolved"
   | Store.L_wired -> "wired"
   | Store.L_linked -> "linked"
+  | Store.L_typed -> "typed"
+  | Store.L_code -> "code"
   | Store.L_value -> "value"
   | l -> Store.level_name l)
 ;;
@@ -324,6 +326,8 @@ let level_cls_of_level = function
   | Store.L_resolved -> "lv-resolved"
   | Store.L_wired -> "lv-wired"
   | Store.L_linked -> "lv-linked"
+  | Store.L_typed -> "lv-typed"
+  | Store.L_code -> "lv-code"
   | Store.L_value -> "lv-value"
   | _ -> "lv-other"
 ;;
@@ -1234,6 +1238,15 @@ let short_show h =
   match get h with
   | Some o -> Store.show_obj o
   | None -> "?"
+;;
+
+(* p31: a merge conflict above linked is a typed hole, not a conflict object *)
+let is_conflict_hole = function
+  | Store.Linked (Linked.Hole (Linked.HConflict _))
+  | Store.Typed ((Linked.Hole (Linked.HConflict _) | Linked.Mark (_, Linked.Hole (Linked.HConflict _))), _) -> true
+  | Store.Code { main = [ Code.Hole why ]; _ } | Store.Value (Value.Indet why) ->
+    String.is_prefix why ~prefix:"conflict"
+  | _ -> false
 ;;
 
 let failure_msg h =

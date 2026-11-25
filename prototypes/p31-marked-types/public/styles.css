@@ -822,3 +822,14 @@ textarea.buffer.markers { border-left: 3px solid var(--bad); }
 
 /* the commit copied to pin a dependency to */
 .copied { padding: 2px 8px; font-size: 11px; }
+
+/* ---- p31: typed and code levels, types and marks in the status ---------- */
+:root { --ltyped: #b4a2f0; --lcode: #7fd0c0; }
+.lv-typed, .chip.lv-typed { color: var(--ltyped); }
+.lv-code, .chip.lv-code { color: var(--lcode); }
+.status .typeline { color: var(--ltyped); }
+.status .typeline .tcolon { color: var(--dimmer); }
+.status.marked { color: var(--l3); }
+.status .markline { color: var(--warn); white-space: pre-wrap; }
+.dot.marked { background: var(--warn); }
+.cfl.hole { color: var(--warn); }
