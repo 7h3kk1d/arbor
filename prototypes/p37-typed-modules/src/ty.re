@@ -69,6 +69,12 @@ type t =
      enclosing binders shifted by n. Only a parametric manifest
      (`type map k v = Tree k v`) holds one; `ap` instantiates it. */
   | Fun(int, t)
+  /* p37: a functor's type, a dependent arrow: Pi(param, result), where the
+     parameter is a module (a sig) and the result may name its abstract
+     types as Path(HOpen(0), l); enclosing opens are HOpen(j + 1) inside the
+     result. Applying it to the module stored at h replaces HOpen(0) by
+     HRef(h). */
+  | Pi(t, t)
 and comp =
   | Opaque(int) /* p37: the number of parameters */
   | Manifest(t) /* a Fun(n, _) when it takes n > 0 parameters */
@@ -126,6 +132,7 @@ let rec map_vars = (f: (int, int) => t, depth: int, t: t): t => {
   | Forall(b) => Forall(map_vars(f, depth + 1, b))
   | Ap(h, args) => beta^(go(h), List.map(go, args))
   | Fun(n, b) => Fun(n, map_vars(f, depth + n, b))
+  | Pi(a, b) => Pi(go(a), go(b))
   | Sig(cs) =>
     let k = List.length(opaques(cs));
     Sig(List.map(((l, c)) => (l, map_comp(f, depth + k, c)), cs));
@@ -171,6 +178,7 @@ let rec map_heads = (f: head => t, t: t): t => {
   | Forall(b) => Forall(go(b))
   | Ap(h, args) => beta^(go(h), List.map(go, args))
   | Fun(n, b) => Fun(n, go(b))
+  | Pi(a, b) => Pi(go(a), go(b))
   | Sig(cs) =>
     Sig(
       List.map(
@@ -196,6 +204,7 @@ let rec fold = (f: ('a, t) => 'a, acc: 'a, t: t): 'a => {
   | Data(_, args) => List.fold_left(fold(f), acc, args)
   | Ap(h, args) => List.fold_left(fold(f), fold(f, acc, h), args)
   | Fun(_, a) => fold(f, acc, a)
+  | Pi(a, b) => fold(f, fold(f, acc, a), b)
   | List(a)
   | Inferred(a)
   | Forall(a) => fold(f, acc, a)
@@ -327,17 +336,114 @@ let mentions_vars_below = (k: int, t: t): bool => {
   found^;
 };
 
+/* p37: map the open heads, knowing how many Pi binders (each binds
+   HOpen(0) in its result) an occurrence is under */
+let rec map_opens = (f: (int, int) => head, depth: int, t: t): t => {
+  let go = map_opens(f, depth);
+  let h =
+    fun
+    | HOpen(j) => f(depth, j)
+    | h => h;
+  switch (t) {
+  | Path(hd, l) => Path(h(hd), l)
+  | Data(hd, args) => Data(h(hd), List.map(go, args))
+  | Pi(a, b) => Pi(go(a), map_opens(f, depth + 1, b))
+  | Ap(hd, args) => Ap(go(hd), List.map(go, args))
+  | Fun(n, b) => Fun(n, go(b))
+  | Inferred(a) => Inferred(go(a))
+  | Arrow(a, b) => Arrow(go(a), go(b))
+  | List(a) => List(go(a))
+  | Record(fs) => Record(List.map(((l, a)) => (l, go(a)), fs))
+  | Variant(fs) => Variant(List.map(((l, a)) => (l, go(a)), fs))
+  | Forall(b) => Forall(go(b))
+  | Sig(cs) =>
+    Sig(
+      List.map(
+        ((l, c)) =>
+          (
+            l,
+            switch (c) {
+            | Opaque(n) => Opaque(n)
+            | Manifest(a) => Manifest(go(a))
+            | Val(a) => Val(go(a))
+            },
+          ),
+        cs,
+      ),
+    )
+  | Nat
+  | Float
+  | Bool
+  | Text
+  | Test
+  | Unknown
+  | Var(_)
+  | Meta(_)
+  | Bad(_)
+  | Kind(_) => t
+  };
+};
+
 let shift_opens = (~cutoff=0, d: int, t: t): t =>
-  d == 0
-    ? t
-    : map_heads(
-        fun
-        | HOpen(j) when j >= cutoff => Path(HOpen(j + d), "")
-        | h => Path(h, ""),
-        t,
-      );
+  d == 0 ? t : map_opens((depth, j) => j >= depth + cutoff ? HOpen(j + d) : HOpen(j), 0, t);
+
+/* p37: applying a Pi: its parameter (HOpen(0) in the result) becomes the
+   module `target`, the opens above it drop by one */
+let subst_open0 = (t: t, target: head): t =>
+  map_opens((depth, j) => j == depth ? (switch (target) { | HOpen(k) => HOpen(k + depth) | h => h }) : j > depth ? HOpen(j - 1) : HOpen(j), 0, t);
 
 let mentions_head = (h: head, t: t): bool => List.mem(h, heads(t));
+
+/* p37: applying a Pi to a module that is not a hash: each of the
+   parameter's types `HOpen(0).l` becomes what the argument says l is
+   (`by(l)`, shifted under the binders it lands under); the opens above
+   drop by one. A path `by` has no answer for stays (the caller marks it). */
+let subst_paths0 = (t: t, by: string => option(t)): t => {
+  let rec go = (td, depth, t) => {
+    let h =
+      fun
+      | HOpen(j) when j > depth => HOpen(j - 1)
+      | h => h;
+    let go' = go(td, depth);
+    switch (t) {
+    | Path(HOpen(j), l) when j == depth =>
+      switch (by(l)) {
+      | Some(a) => shift_opens(depth, shift(td, a))
+      | None => t
+      }
+    | Path(hd, l) => Path(h(hd), l)
+    | Data(hd, args) => Data(h(hd), List.map(go', args))
+    | Pi(a, b) => Pi(go'(a), go(td, depth + 1, b))
+    | Ap(hd, args) => ap(go'(hd), List.map(go', args))
+    | Fun(n, b) => Fun(n, go(td + n, depth, b))
+    | Inferred(a) => Inferred(go'(a))
+    | Arrow(a, b) => Arrow(go'(a), go'(b))
+    | List(a) => List(go'(a))
+    | Record(fs) => Record(List.map(((l, a)) => (l, go'(a)), fs))
+    | Variant(fs) => Variant(List.map(((l, a)) => (l, go'(a)), fs))
+    | Forall(b) => Forall(go(td + 1, depth, b))
+    | Sig(cs) =>
+      let n = List.length(opaques(cs));
+      Sig(
+        List.map(
+          ((l, c)) =>
+            (
+              l,
+              switch (c) {
+              | Opaque(k) => Opaque(k)
+              | Manifest(a) => Manifest(go(td + n, depth, a))
+              | Val(a) => Val(go(td + n, depth, a))
+              },
+            ),
+          cs,
+        ),
+      );
+    | _ => t
+    };
+  };
+  go(0, 0, t);
+};
+
 
 /* ---- hashing ------------------------------------------------------------ */
 
@@ -428,6 +534,10 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
     p(Tag(23));
     p(Nat(n));
     put(p, b);
+  | Pi(a, b) =>
+    p(Tag(24));
+    put(p, a);
+    put(p, b);
   | Bad(x) =>
     p(Tag(12));
     p(Text(x));
@@ -498,6 +608,8 @@ let rec show_in = (names: list(string), t: t): string =>
   | Forall(b) =>
     let n = var_name(List.length(names));
     "forall " ++ n ++ ". " ++ show_in([n, ...names], b);
+  /* the result's own parameter prints as %param (nested Pis are rare) */
+  | Pi(a, b) => "(%param: " ++ show_in(names, a) ++ ") -> " ++ show_in(names, subst_open0(b, HFree("%param")))
   | _ => show_atom(names, t)
   }
 and show_atom = (names, t) =>
@@ -548,6 +660,7 @@ and show_atom = (names, t) =>
   | Data(_)
   | Ap(_)
   | Fun(_)
+  | Pi(_)
   | Forall(_) => "(" ++ show_in(names, t) ++ ")"
   };
 
@@ -641,6 +754,7 @@ let rec map_vm = (fv: (int, int) => t, fm: (int, int) => t, depth: int, t: t): t
   | Forall(b) => Forall(map_vm(fv, fm, depth + 1, b))
   | Ap(h, args) => ap(go(h), List.map(go, args))
   | Fun(n, b) => Fun(n, map_vm(fv, fm, depth + n, b))
+  | Pi(a, b) => Pi(go(a), go(b))
   | Sig(cs) =>
     let k = List.length(opaques(cs));
     let inner = map_vm(fv, fm, depth + k);

@@ -374,6 +374,18 @@ let rec sub = (ctx, ~extra=0, g: Ty.t, e: Ty.t): bool =>
     && List.length(a1) == List.length(a2)
     && List.for_all2((x, y) => consistent(ctx, ~extra, x, y), a1, a2)
   | (Ty.Sig(gc), Ty.Sig(ec)) => sig_match(ctx, ~extra, gc, ec) == None
+  /* p37: functors, contravariant in the parameter; the results share
+     the parameter (HOpen(0)); an arrow from a sig is a Pi whose result
+     does not mention it */
+  | (Ty.Pi(s1, r1), Ty.Pi(s2, r2)) =>
+    let cs =
+      switch (s2) {
+      | Ty.Sig(cs) => cs
+      | _ => []
+      };
+    s(s2, s1) && sub({...ctx, opens: [{comps: cs, otd: ctx.td, ood: od(ctx)}, ...ctx.opens]}, ~extra, r1, r2);
+  | (Ty.Arrow(Ty.Sig(_) as a, r), Ty.Pi(_)) => s(Ty.Pi(a, Ty.shift_opens(1, r)), e)
+  | (Ty.Pi(_), Ty.Arrow(Ty.Sig(_) as a, r)) => s(g, Ty.Pi(a, Ty.shift_opens(1, r)))
   | _ => false
   };
   }
@@ -603,6 +615,7 @@ let rec has_functions = (~seen=[], ctx, a) =>
   | Ty.Data(Ty.HRef(_), _) as d => has_functions(~seen=[d, ...seen], ctx, expose(ctx, d))
   | Ty.Kind(_) => true
   | Ty.Sig(_) => true
+  | Ty.Pi(_) => true
   /* unknown to be function-free: a type variable, an abstract type */
   | Ty.Var(_)
   | Ty.Path(_)
@@ -657,6 +670,16 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     let m = fresh(ctx, OBinder("this parameter's type"));
     let (b', rt) = syn(push(ctx, m), b);
     (Lam(Some(m), b'), Ty.Arrow(m, rt));
+  /* p37: a functor, a function whose parameter is a module (its annotation
+     a written sig): the body sees the parameter as an open, so its types
+     are paths HOpen(0).l; its type is a Pi if the result mentions them */
+  | Lam(Some(Ty.Sig(cs) as a), b) =>
+    let inner = {...ctx, opens: [{comps: cs, otd: ctx.td, ood: od(ctx)}, ...ctx.opens]};
+    let inner = push(inner, strengthen(Ty.HOpen(0), List.map(((l, c)) => (l, shift_open_comp(c)), cs)));
+    let (b', bt) = syn(inner, b);
+    let bt = deep(inner, bt);
+    let ft = Ty.mentions_head(Ty.HOpen(0), bt) ? Ty.Pi(a, bt) : Ty.Arrow(a, Ty.shift_opens(-1, bt));
+    annotated([a], (Lam(Some(a), b'), ft));
   | Lam(a, b) =>
     let a' = Option.value(a, ~default=Ty.Unknown);
     let (b', rt) = syn(push(ctx, a'), b);
@@ -678,6 +701,7 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
     | _ =>
     switch (whnf(ctx, ft)) {
     | Ty.Arrow(a, r) => (App(f', ana(ctx, x, a)), r)
+    | Ty.Pi(s, r) => apply_functor(ctx, f', x, s, r)
     | Ty.Unknown => (App(f', ana(ctx, x, Ty.Unknown)), Ty.Unknown)
     | _ => (App(Mark(MNotFunction(ft), f'), ana(ctx, x, Ty.Unknown)), Ty.Unknown)
     };
@@ -1187,6 +1211,42 @@ and opening = (ctx, e', et, b, want, rebuild) => {
     };
   };
 }
+/* p37: applying a functor. The argument's own (strengthened) sig says
+   what each of the parameter's types is: for a module named by a hash, the
+   path `#h.t`, so `F M` and `F M` share their types (applicative, by the
+   argument's hash); for an opened module, its local path. A type the
+   argument leaves opaque (a sealed struct written in place) has no name
+   outside, so the result is marked where it mentions it. */
+and apply_functor = (ctx, f', x, s, r) => {
+  let (x', xt) = syn(ctx, x);
+  let x' = sub(ctx, xt, s) ? x' : Mark(MInconsistent(s, xt), x');
+  let known =
+    switch (whnf(ctx, xt)) {
+    | Ty.Sig(xcs) =>
+      List.filter_map(
+        fun
+        | (l, Ty.Manifest(a)) => Some((l, a))
+        | _ => None,
+        xcs,
+      )
+    | _ => []
+    };
+  let missing =
+    List.filter(
+      l => !List.mem_assoc(l, known),
+      List.filter_map(
+        fun
+        | Ty.Path(Ty.HOpen(0), l) => Some(l)
+        | _ => None,
+        Ty.fold((acc, t) => [t, ...acc], [], r),
+      ),
+    );
+  switch (whnf(ctx, xt), missing) {
+  | (Ty.Unknown, _) => (App(f', x'), Ty.Unknown)
+  | (_, []) => (App(f', x'), Ty.subst_paths0(r, l => List.assoc_opt(l, known)))
+  | (_, ls) => (Mark(MEscapes(String.concat(", ", List.sort_uniq(compare, ls))), App(f', x')), Ty.Unknown)
+  };
+}
 and shift_open_comp = c =>
   switch (c) {
   | Ty.Opaque(n) => Ty.Opaque(n)
@@ -1214,6 +1274,9 @@ and ana = (ctx: ctx, t: Linked.t, want: Ty.t): Linked.t =>
      inferred (erasure drops it), so the typed term says what it is */
   | (Lam(None, b), Ty.Arrow(a, r)) => Lam(Some(Ty.Inferred(a)), ana(push(ctx, a), b, r))
   | (Lam(None, b), Ty.Unknown) => Lam(None, ana(push(ctx, Ty.Unknown), b, Ty.Unknown))
+  | (Lam(Some(Ty.Sig(_)), _), _) =>
+    let (t', got) = syn(ctx, t);
+    sub(ctx, got, want) ? t' : Mark(MInconsistent(want, got), t');
   | (Lam(Some(a'), b), Ty.Arrow(a, r)) =>
     let b' = ana(push(ctx, a'), b, r);
     let t' = fst(annotated([a'], (Lam(Some(a'), b'), ())));

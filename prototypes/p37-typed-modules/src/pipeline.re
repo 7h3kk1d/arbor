@@ -398,6 +398,10 @@ let link_named = (st, ctx, n: Named.t): Linked.t => {
       | Some((i, _)) => Linked.Bound(i)
       | None => target(st, ctx, ~stack=[], x)
       }
+    /* p37: a parameter annotated with a sig is a module (a functor's): its
+       abstract types are paths through it, as an opened module's are. The
+       checker decides the same way, from the annotation as written. */
+    | Named.Lam(x, Some(Named.TSig(_) as a), b) => Linked.Lam(Some(ty(a)), go([BOpen(x), ...env], tenv, b))
     | Named.Lam(x, a, b) => Linked.Lam(Option.map(ty, a), go(var(x), tenv, b))
     | Named.App(f, a) => Linked.App(go'(f), go'(a))
     | Named.TLam(v, b) => Linked.TLam(go(env, [TVarB(v), ...tenv], b))

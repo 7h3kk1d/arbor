@@ -831,6 +831,46 @@ let test_parametric = () => {
   check_bool("arity is checked", true, List.exists(m => String.length(m) > 0, m2));
 };
 
+/* p37: functors. A function whose parameter is annotated with a sig takes
+   a module; its type is a Pi, since the result's sig mentions O.t. */
+let make_box = "\\O: sig { type t, show: t -> Text }. struct { type box = [O.t], wrap = \\x: O.t. [x], unwrap = \\b: box. b, label = \\b: box. \"box\" } :> sig { type box, wrap: O.t -> box, unwrap: box -> [O.t], label: box -> Text }";
+let int_t = "struct { type t = Int, show = \\x: Int. \"int\", mk = \\x: Int. x } :> sig { type t, show: t -> Text, mk: Int -> t }";
+let text_t = "struct { type t = Text, show = \\x: Text. x, mk = \\x: Text. x } :> sig { type t, show: t -> Text, mk: Text -> t }";
+
+let test_functor = () => {
+  let (t, marks) = ty_of(make_box);
+  check_strs("the functor: no marks", [], marks);
+  check_bool("its type is a Pi", true, String.length(t) > 8 && String.sub(t, 0, 8) == "(%param:");
+  let (st, r) =
+    tree([
+      ("MakeBox", Working.Text(make_box)),
+      ("IntT", Working.Text(int_t)),
+      ("TextT", Working.Text(text_t)),
+      ("IntBox", Working.Text("MakeBox IntT")),
+      ("IntBox2", Working.Text("MakeBox IntT")),
+      ("TextBox", Working.Text("MakeBox TextT")),
+      ("use", Working.Text("IntBox.unwrap (IntBox.wrap (IntT.mk 3))")),
+      ("bare", Working.Text("IntBox.wrap 3")),
+      ("same", Working.Text("(IntBox.wrap (IntT.mk 1) : IntBox2.box)")),
+      ("other", Working.Text("(IntBox.wrap (IntT.mk 1) : TextBox.box)")),
+      ("inner", Working.Text("\\M: sig { type t, show: t -> Text }. \\x: M.t. let B = MakeBox M in B.label (B.wrap x)")),
+      ("innerLeak", Working.Text("\\M: sig { type t, show: t -> Text }. (MakeBox M).unwrap")),
+      ("innerUse", Working.Text("inner IntT (IntT.mk 2)")),
+      ("inPlace", Working.Text("MakeBox (struct { type t = Int, show = \\x: Int. \"\" } :> sig { type t, show: t -> Text })")),
+    ]);
+  check_strs("IntBox: no marks", [], snd(typed(st, r, "IntBox")));
+  check_strs("use: no marks", [], snd(typed(st, r, "use")));
+  check_str("use runs", "[3]", value(st, r, "use"));
+  check_bool("O.t is IntT.t, not Int", true, snd(typed(st, r, "bare")) != []);
+  check_strs("one text, one hash, one type (applicative)", [], snd(typed(st, r, "same")));
+  check_bool("another argument, another type", true, snd(typed(st, r, "other")) != []);
+  check_strs("a functor applied to its own parameter", [], snd(typed(st, r, "inner")));
+  check_str("…which is a functor too", "(%param: sig { show: t -> Text, type t }) -> %param.t -> Text", fst(typed(st, r, "inner")));
+  check_str("…and runs", "\"box\"", value(st, r, "innerUse"));
+  check_bool("box of a module with no name does not escape", true, snd(typed(st, r, "innerLeak")) != []);
+  check_bool("an argument whose type has no name outside is marked", true, snd(typed(st, r, "inPlace")) != []);
+};
+
 let suites = [
   (
     "p31 language",
@@ -840,6 +880,7 @@ let suites = [
       Alcotest.test_case("System F", `Quick, test_system_f),
       Alcotest.test_case("modules", `Quick, test_modules),
       Alcotest.test_case("p37: abstract type constructors", `Quick, test_parametric),
+      Alcotest.test_case("p37: functors", `Quick, test_functor),
       Alcotest.test_case("substrate holes", `Quick, test_holes_from_the_substrate),
       Alcotest.test_case("usability fixes", `Quick, test_usability),
       Alcotest.test_case("type-hole inference", `Quick, test_inference),
