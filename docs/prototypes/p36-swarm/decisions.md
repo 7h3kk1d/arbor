@@ -66,3 +66,30 @@ reference lists reserved words and that `==` does not work on `Node`.
 first real phase (`runs/phase1.json`: four agents, eight tasks) is left for the user to start.
 
 **Why.** It spends a real share of the Max allowance, which the user shares with their own work.
+
+---
+
+### 2026-11-25 — Type aliases, transparent — agreed (the user: "you can do type aliases if you want"); details made alone
+
+**Decision.** `type alias Name params = ty`, a whole entry like a declaration (`alias` is a word
+only after `type`, not reserved). Linked `Alias(n, body)`, parameters `Var(n-1)..Var(0)`. A use
+`Dict Int` is `Ty.Data(HRef(h), [Int])` like a declared type, but `whnf` unfolds an alias to its
+body at its arguments, so it is transparent everywhere types are compared: a `Dict Int` *is*
+`[{key: Int, value: Int}]`, and an alias of a declared type compares with that type. An alias
+that refers to itself is marked (declare a type instead).
+
+**Why.** Phase 1's core agent wanted to name its dict's type and had to choose between a
+one-constructor wrapper and exposing the raw type. Transparent aliases need no identity of their
+own, so they change nothing about hashing: two trees with differently named aliases of one type
+agree.
+
+---
+
+### 2026-11-25 — Before phase 2 — made alone
+
+Negative literals (`-3` where an operand starts: after whitespace, an opening bracket or an
+operator); `#show` (any value as text, so views can be compared); `board done` refuses while the
+task's named dependencies are not grafted; `describe` notes a replaced description and the
+orchestrator closes each worker's change after a task; contributors work in their own clone of a
+package and propose, and a proposal makes a merge task for the maintainer; prerequisites and
+disruptions wait for done; a phase can start from an earlier run.

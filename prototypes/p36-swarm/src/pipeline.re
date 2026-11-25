@@ -426,6 +426,9 @@ let link_named = (st, ctx, n: Named.t): Linked.t => {
     /* p33: parameters are Var(n-1)..Var(0) in order; the declaration's own
        name is Data(HRec, …); constructors sorted by name, so the order
        they are written in does not change the hash */
+    | Named.Alias(self, params, body) =>
+      let tenv' = List.rev_map(v => TVarB(v), params) @ [TRecB(self), ...tenv];
+      Linked.Alias(List.length(params), link_ty(st, ctx, env, tenv', body));
     | Named.Decl(self, params, ctors) =>
       let tenv' = List.rev_map(v => TVarB(v), params) @ [TRecB(self), ...tenv];
       Linked.Decl(
@@ -509,11 +512,18 @@ let decl_of = (st, r): option(Check.decl) =>
   | _ => None
   };
 
+/* p36: the alias a (wired) hash holds, if it is one */
+let alias_of = (st, r): option((int, Ty.t)) =>
+  switch (Store.get(st, r)) {
+  | Some(Store.Linked(Linked.Alias(n, body))) => Some((n, body))
+  | _ => None
+  };
+
 let rec typecheck = (st: Store.t, h: Hash.t): step =>
   run(st, ~proc="type", ~input=h, () =>
     switch (Store.get(st, h)) {
     | Some(Store.Linked(l)) =>
-      let (m, ty) = Check.term({type_of: r => type_of(st, r), decl_of: r => decl_of(st, r)}, l);
+      let (m, ty) = Check.term({type_of: r => type_of(st, r), decl_of: r => decl_of(st, r), alias_of: r => alias_of(st, r)}, l);
       Store.put(st, Store.Typed(m, ty));
     | Some(Store.Failure(_)) => h
     | _ => fail(st, Store.L_typed, "type: input is not a linked term")

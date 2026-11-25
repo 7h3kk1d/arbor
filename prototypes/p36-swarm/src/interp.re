@@ -159,7 +159,8 @@ let rec ev = (cx: ctx, env: list(w), t: Linked.t): w =>
     W(Vm.expect_eq("", k, av, bv))
   | Linked.Expect(k, e) => W(Vm.expect_bool("", k, observe(ev(cx, env, e))))
   /* p33 */
-  | Linked.Decl(_) => W(Value.TypeV)
+  | Linked.Decl(_)
+  | Linked.Alias(_) => W(Value.TypeV)
   | Linked.Update(e, fs) =>
     let r = ev(cx, env, e);
     let vs = List.map(((l, x)) => (l, ev(cx, env, x)), fs);

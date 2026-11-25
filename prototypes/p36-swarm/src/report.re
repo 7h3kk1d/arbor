@@ -75,6 +75,7 @@ let named_kids = (n: Named.t): list(Named.t) =>
   | Nil
   | Hole
   | Decl(_)
+  | Alias(_)
   | Builtin(_) => []
   | Update(e, fs) => [e, ...List.map(snd, fs)]
   | Lam(_, _, b)

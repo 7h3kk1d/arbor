@@ -668,6 +668,20 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
       Node("case", [kw, N(s), kof, l] @ lead @ arms @ [r]);
     /* p33: a type declaration, a whole entry:
        type Tree a = Leaf | Node (Tree a) a (Tree a) */
+    /* p36: `type alias Name params = ty`, a transparent name for a type
+       (`alias` is a word only here, not reserved) */
+    | TYPE when peek_at(1) == IDENT("alias") && (switch (peek_at(2)) { | IDENT(_) => true | _ => false }) =>
+      let kw = P(take());
+      let al = P(take());
+      let name = ident("the alias's name");
+      let rec params = acc =>
+        switch (peek()) {
+        | IDENT(_) => params([C(take()), ...acc])
+        | _ => List.rev(acc)
+        };
+      let ps = params([]);
+      let eq = expect(EQUALS, "'='");
+      Node("alias", [kw, al, name, N(Node("tparams", ps)), eq, N(ty())]);
     | TYPE =>
       let kw = P(take());
       let name = ident("the type's name after 'type'");

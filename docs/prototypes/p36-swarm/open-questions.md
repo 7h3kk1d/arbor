@@ -20,3 +20,7 @@ Running list. Resolved entries are struck through in place with a date.
   stress propagation.
 - **The observatory in the workbench.** A view that embeds a run's page beside the workbench's
   own views (its timeline of the same parties), with one shared cursor?
+- **Case-insensitive file systems.** On macOS, `t.p36` and `T.p36` are one file, so a checkout
+  cannot hold two terms whose names differ only in case (found writing a test: the second
+  overwrote the first, and the term then referred to itself). Encode case in file names, or
+  refuse such names?

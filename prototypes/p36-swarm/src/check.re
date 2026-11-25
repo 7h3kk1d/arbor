@@ -36,6 +36,7 @@ type decl = (int, list((string, list(Ty.t))));
 type env = {
   type_of: Hash.t => Ty.t,
   decl_of: Hash.t => option(decl),
+  alias_of: Hash.t => option((int, Ty.t)) /* p36 */
 };
 
 type var = {
@@ -189,6 +190,22 @@ let rec whnf = (ctx, ~extra=0, t: Ty.t): Ty.t =>
     }
   | Ty.Path(Ty.HFree(_), _) => Ty.Unknown
   | Ty.Data(Ty.HFree(_) | Ty.HRec | Ty.HSelf | Ty.HOpen(_), _) => Ty.Unknown /* p33: an unwired type name */
+  /* p36: an alias is transparent: it is its body, at its arguments */
+  | Ty.Data(Ty.HRef(h), args) when ctx.env.alias_of(h) != None =>
+    switch (ctx.env.alias_of(h)) {
+    | Some((n, body)) when List.length(args) == n =>
+      let arg = Array.of_list(args);
+      whnf(
+        ctx,
+        ~extra,
+        Ty.map_vars(
+          (depth, i) => i < depth ? Ty.Var(i) : i - depth < n ? Ty.shift(depth, arg[n - 1 - (i - depth)]) : Ty.Var(i - n),
+          0,
+          body,
+        ),
+      );
+    | _ => Ty.Unknown
+    }
   | Ty.Bad(_) => Ty.Unknown
   | Ty.Meta(_) => Ty.Unknown
   | Ty.Inferred(a) => whnf(ctx, ~extra, a)
@@ -499,7 +516,8 @@ let solve = (s: inf) => {
        a structure is left to the checker (no constraint from it) */
     | (Ty.Data(h1, a1), Ty.Data(h2, a2)) when h1 == h2 && List.length(a1) == List.length(a2) =>
       List.fold_left2((ok, x, y) => unify(x, y, d) && ok, true, a1, a2)
-    | (Ty.Data(_), Ty.Data(_)) => false
+    /* (an alias against a declaration is left to the checker, which unfolds it) */
+    | (Ty.Data(_), Ty.Data(_))
     | (Ty.Data(_), _)
     | (_, Ty.Data(_)) => true
     | _ => false
@@ -724,6 +742,17 @@ let rec syn = (ctx: ctx, t: Linked.t): (Linked.t, Ty.t) =>
        nothing fixes) is instantiated before projecting, as before applying */
     let (e', et) = instantiate(ctx, e', et);
     project(ctx, e', et, l);
+  /* p36: an alias entry; its type is its kind. It may not refer to itself. */
+  | Alias(n, body) =>
+    let self_ref = Ty.fold((acc, a) => acc || (switch (a) { | Ty.Data(Ty.HRec, _) => true | _ => false }), false, body);
+    let bads = Ty.bads(body);
+    let t' =
+      switch (bads, self_ref) {
+      | ([_, ..._], _) => Mark(MBadType(bads), t)
+      | (_, true) => Mark(MNeedsAnnotation("an alias cannot refer to itself: declare a type (type T = A | B …) for a recursive one"), t)
+      | _ => t
+      };
+    (t', Ty.Kind(n));
   /* p33: a declaration entry; its type is its kind */
   | Decl(n, ctors) =>
     let bads = List.concat_map(((_, fs)) => List.concat_map(Ty.bads, fs), ctors);

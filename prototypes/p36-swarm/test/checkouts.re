@@ -145,6 +145,31 @@ let test_branches = () => {
   check_int("an if whose first branch is a bare Nothing", 0, marks("pick"));
 };
 
+/* p36: what phase 1 asked for in the language */
+let test_phase1_language = () => {
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let t = s => Working.Text(s);
+  let wt =
+    Working.commit(st, {...w, draft: [
+      ("Dict", t("type alias Dict v = [{key: Int, value: v}]")),
+      ("Maybe", t("type Maybe a = Nothing | Just a")),
+      ("Opt", t("type alias Opt = Maybe Int")),
+      ("Loop", t("type alias Loop = [Loop]")),
+      ("keys", t("/\\v. \\d: Dict v. let rec go = \\xs: Dict v. case xs of { [] -> [] | e :: rest -> e.key :: go rest } in go d")),
+      ("check", t("[expect keys [{key = 1, value = true}, {key = -2, value = false}] == [1, -2],\n expect ((Maybe.Just 3 : Opt) : Maybe Int) == Maybe.Just 3,\n expect (\\a: Int. \\b: Int. a - b) 0 -3 == 3,\n expect 5-3 == 2,\n expect #show (Maybe.Just -1) == \"`Just {_0 = -1}\"]")),
+    ]}, "");
+  let marks = p =>
+    switch (Option.bind(Translate.term_at(st, Translate.at(st, Store.L_typed, wt.head), [p]), Store.get(st))) {
+    | Some(Store.Typed(m, _)) => List.length(Linked.marks(m))
+    | _ => -1
+    };
+  check_int("an alias is transparent: field access through it", 0, marks("keys"));
+  check_bool("an alias cannot refer to itself", true, marks("Loop") > 0);
+  check_str("aliases, negative literals, #show", "pass",
+    Option.fold(~none="-", ~some=(x: Testing.test) => Testres.outcome_name(x.result.outcome), Testing.at_path(st, wt.head, ["check"])));
+};
+
 let suites = [
   (
     "p35 checkouts",
@@ -154,6 +179,7 @@ let suites = [
       Alcotest.test_case("a party on disk; tampering refused", `Quick, test_disk),
       Alcotest.test_case("edits to files snapshot the current change", `Quick, test_snapshots),
       Alcotest.test_case("polymorphic branches are instantiated before joining", `Quick, test_branches),
+      Alcotest.test_case("aliases, negative literals, #show", `Quick, test_phase1_language),
     ],
   ),
 ];

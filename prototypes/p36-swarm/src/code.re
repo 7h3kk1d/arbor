@@ -204,7 +204,8 @@ let compile = (~global: Hash.t => Hash.t, ~ctor: (Hash.t, string) => option(int)
       let body =
         Linked.Inj(l, Linked.Record(List.init(n, i => ("_" ++ string_of_int(i), Linked.Bound(n - 1 - i)))));
       go(f, List.fold_left((acc, _) => Linked.Lam(None, acc), body, List.init(n, Fun.id)));
-    | Linked.Decl(_) => [TypeV]
+    | Linked.Decl(_)
+    | Linked.Alias(_) => [TypeV]
     | Linked.Update(e, fs) => go(f, e) @ List.concat_map(((_, x)) => go(f, x), fs) @ [Update(List.map(fst, fs))]
     | Linked.Builtin(b) =>
       /* not applied to all its arguments: eta-expand to the applied form */

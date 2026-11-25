@@ -672,7 +672,7 @@ let gen_typed: QCheck.Gen.t(Linked.t) = {
   sized_size(int_range(1, 4), d => go([], Ty.Nat, d));
 };
 
-let no_refs: Check.env = {type_of: _ => Ty.Unknown, decl_of: _ => None};
+let no_refs: Check.env = {type_of: _ => Ty.Unknown, decl_of: _ => None, alias_of: _ => None};
 
 /* compile and run a closed term outside the store */
 let vm_run = (t: Linked.t): option(Value.t) => {

@@ -27,7 +27,7 @@ and you cannot overwrite theirs.
 ## The language
 
 ```
-1   -7   true   "text"            Int (32-bit, wraps), Bool, Text
+1   -7   true   "text"            Int (32-bit, wraps), Bool, Text; f 0 -3 passes -3, a - 3 subtracts
 a + b   a - b   a * b             arithmetic
 a / b   a % b                     division rounds down; % takes b's sign; put spaces around /
 a == b   a < b                    no >, <=, !=, &&, ||, not: use b < a, and if … then … else
@@ -57,6 +57,10 @@ path: `core/Maybe.Just 3`. Match with the constructors' bare names:
 ```
 \m: Maybe Int. case m of { Nothing -> 0 | Just x -> x }
 ```
+
+A **type alias** names a type without making a new one: `core/Dict.p36` holding
+`type alias Dict v = [{key: Int, value: v}]` lets you write `\d: core/Dict Int.`; a `Dict Int`
+*is* that list type. An alias cannot refer to itself (declare a type for that).
 
 A parameter you `case` on, or take a field from, needs its type written (`\m: Maybe Int.`);
 everything else is usually inferred. Generic functions: `/\a. \x: a. x`, applied as `f @Int`

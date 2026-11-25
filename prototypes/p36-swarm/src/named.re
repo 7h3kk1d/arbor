@@ -68,6 +68,9 @@ type t =
      fields, for recursion), its parameters, its constructors and their
      fields. `type Tree a = Leaf | Node (Tree a) a (Tree a)` */
   | Decl(string, list(string), list((string, list(ty))))
+  /* p36: `type alias Dict v = [{key: Int, value: v}]`: its name (bound in the
+     body only to be refused: an alias cannot refer to itself), parameters, body */
+  | Alias(string, list(string), ty)
   | Update(t, list((string, t))) /* p33: { e with l = e, … } */
   | Builtin(string) /* p33: #length, #slice, #showInt, #compareText */
 and member =
@@ -307,6 +310,7 @@ let rec of_stree = (t: Stree.t): t =>
   | Stree.Node("seal", [e, a]) => Seal(of_stree(e), ty_of(a))
   | Stree.Node("open", [e, m, b]) => Open(of_stree(e), atom(m), of_stree(b))
   | Stree.Node("expect", [k, e]) => Expect(int_of_string(atom(k)), of_stree(e))
+  | Stree.Node("alias", [name, Stree.Node("tparams", ps), body]) => Alias(atom(name), List.map(atom, ps), ty_of(body))
   | Stree.Node("decl", [name, Stree.Node("tparams", ps), ...ctors]) =>
     Decl(
       atom(name),
@@ -487,6 +491,7 @@ let fold_free = (f: (string, 'a) => 'a, init: 'a, t: t): 'a => {
     | Decl(self, params, ctors) =>
       let tb = [self, ...params] @ tb;
       List.iter(((_, fs)) => List.iter(ty(bound, tb), fs), ctors);
+    | Alias(self, params, body) => ty(bound, [self, ...params] @ tb, body)
     };
   go([], [], t);
   acc^;
@@ -572,6 +577,7 @@ let rename_free = (f: string => string, t: t): t => {
     | Decl(self, params, ctors) =>
       let tb' = [self, ...params] @ tb;
       Decl(self, params, List.map(((c, fs)) => (c, List.map(ty(bound, tb'), fs)), ctors));
+    | Alias(self, params, body) => Alias(self, params, ty(bound, [self, ...params] @ tb, body))
     };
   go([], [], t);
 };
@@ -789,6 +795,12 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
       },
       ctors,
     );
+  | Alias(self, params, body) =>
+    tag(28);
+    txt(self);
+    p(Nat(List.length(params)));
+    List.iter(txt, params);
+    put_ty(p, body);
   | Update(e, fs) =>
     tag(26);
     put(p, e);
@@ -866,6 +878,7 @@ let rec show = (t: t): string =>
   | ListCase(s, n, (x, xs, c)) =>
     "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | " ++ x ++ " :: " ++ xs ++ " -> " ++ show(c) ++ " }"
   | Open(e, m, b) => "open " ++ show(e) ++ " as " ++ m ++ " in " ++ show(b)
+  | Alias(self, ps, body) => "type alias " ++ String.concat(" ", [self, ...ps]) ++ " = " ++ show_ty(body)
   | Decl(self, ps, ctors) =>
     "type "
     ++ String.concat(" ", [self, ...ps])

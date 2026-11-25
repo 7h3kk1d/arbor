@@ -59,6 +59,7 @@ type t =
      sorted by name, each with its fields (parameters are Var(n-1)..Var(0),
      in order; the type itself is Data(HRec, …)) */
   | Decl(int, list((string, list(Ty.t))))
+  | Alias(int, Ty.t) /* p36: parameters Var(n-1)..Var(0); transparent */
   | Update(t, list((string, t))) /* p33: { e with l = e, … } */
   | Builtin(string) /* p33 */
 and member =
@@ -340,6 +341,10 @@ let rec put = (p: Hash.token => unit, t: t): unit => {
     tag(27);
     p(Nat(k));
     put(p, e);
+  | Alias(n, body) =>
+    tag(31);
+    p(Nat(n));
+    Ty.put(p, body);
   | Decl(n, ctors) =>
     tag(28);
     p(Nat(n));
@@ -383,6 +388,7 @@ let kids = (t: t): list(t) =>
   | Prim(_)
   | Nil
   | Decl(_)
+  | Alias(_)
   | Builtin(_)
   | Hole(HEmpty | HClash(_) | HBroken(_)) => []
   | Update(e, fs) => [e, ...List.map(snd, fs)]
@@ -424,6 +430,7 @@ let types_here = (t: t): list(Ty.t) =>
   | Seal(_, a)
   | LetRec(a, _, _) => [a]
   | Decl(_, ctors) => List.concat_map(snd, ctors)
+  | Alias(_, body) => [body]
   | Struct(ms) =>
     List.filter_map(
       fun
@@ -514,6 +521,7 @@ let map_kids = (f: t => t, g: Ty.t => Ty.t, t: t): t =>
   | Builtin(_)
   | Hole(HEmpty | HClash(_) | HBroken(_)) => t
   | Decl(n, ctors) => Decl(n, List.map(((c, fs)) => (c, List.map(g, fs)), ctors))
+  | Alias(n, body) => Alias(n, g(body))
   | Update(e, fs) => Update(f(e), List.map(((l, e)) => (l, f(e)), fs))
   | Lam(a, b) => Lam(Option.map(g, a), f(b))
   | TLam(b) => TLam(f(b))
@@ -647,6 +655,7 @@ let rec show = (t: t): string =>
   | ListCase(s, n, c) => "case " ++ show(s) ++ " of { [] -> " ++ show(n) ++ " | :: -> " ++ show(c) ++ " }"
   | Open(e, b) => "open " ++ show(e) ++ " in " ++ show(b)
   | Expect(_, e) => "expect " ++ show(e)
+  | Alias(n, body) => "alias/" ++ string_of_int(n) ++ " = " ++ Ty.show(body)
   | Decl(n, ctors) =>
     "type/" ++ string_of_int(n) ++ " = "
     ++ String.concat(" | ", List.map(((c, fs)) => String.concat(" ", [c, ...List.map(Ty.show_atom([]), fs)]), ctors))
