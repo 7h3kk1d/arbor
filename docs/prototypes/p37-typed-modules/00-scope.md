@@ -89,6 +89,43 @@ stay explicit (no type classes, no equality types); abstract types keep p31's ha
 - **Seeding from a p36 run**: stores hold only text-level objects, so they carry over; the
   orchestrator renames checkouts' `.p36` files to `.p37`.
 
+## Phase 10 (`runs/phase10`, 2026-11-25): phase 9's standard library, sealed
+
+Phase 9's workload, seeded from p36's phase 8. collections is a sealed kernel (`MakeMap`, a
+functor over `Ord`, the AVL tree in `map/Tree`) with helpers written against the `Map` sig;
+everything else is as in phase 9. 16 agents, 139 tasks, 6 disruptions: 190 worker runs,
+$34.18, 30 minutes (phase 9: 194 runs, $35.62, 27 minutes). All ten packages are complete
+with every test passing (launcher 895, csvedit 542, …).
+
+- **The sealed disruption cost half as much.** D1 (the map becomes a red-black tree) took
+  83 s, $0.48 and 23 turns, against phase 9's 184 s, $1.00 and 60. Only `MakeMap` touched the
+  tree, and one test's depth bound changed. In phase 9 the same change rewrote `map/height`,
+  removed `map/node` and rewrote hand-built test trees. The transparent control, D2 (parse's
+  errors become records), cost the same in both runs (97 s and 99 s). It still had to reach
+  csv, json and the editors, and json's release train cost $0.87.
+- **Workers used modules well where told.** COL0 wrote the sealed AVL functor in 74 s, with a
+  sig-matching test nobody asked for. collections ends with 6 sealed modules (`MakeMap`,
+  `MakeSet`, `MakeHeap`, `Queue`, …) and 22 functions over a module.
+- **Nobody sealed anything unprompted, and no other package used collections' maps.** text
+  and parse graft collections only for `Maybe`. So whether a sealed change stays inside its
+  package was tested only against collections' own helpers. A workload whose apps keep their
+  state in maps would test it across packages.
+- **Bugs found mid-run, fixed and swapped in** (decisions.md):
+  - a merge of two module edits crashed;
+  - members of a struct or sig now merge by name;
+  - `map_metas` skipped `Ap`;
+  - the reference wrongly advised `let M = F X` instead of `open F X as M`.
+- **The harness unblocked COL01 by hand, and its comment ("no rebase needed") was wrong.**
+  COL01's `remove` was written against the AVL tree, which D1 had replaced. Merging by name
+  accepted it as text. The maintainer saw the breakage and rewrote it as red-black deletion.
+- **Found, not fixed:**
+  - A merge dropped a directory that collided with a term (open-questions.md).
+  - A member merged by name is not checked against changes to what it uses.
+  - `status deps` shows an alias as "type" without its body, so workers `open` dependencies
+    to read one record.
+  - Additions of constructors and `case` arms still conflict.
+  - After a breaking type change, every queued proposal merges cleanly and then breaks.
+
 ## Limits
 
 - A functor applied in place, `(MakeBox M).unwrap`, cannot expose the result's abstract types:
