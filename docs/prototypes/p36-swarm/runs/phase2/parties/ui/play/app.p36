@@ -1,0 +1,17 @@
+-- a tabbed list: two tabs, each with its own list of numbers; Add appends to the selected tab's list
+{ init = {tab = 0, left = [1, 2], right = ([] : [Int])}
+, update = \m: Msg. \model: {tab: Int, left: [Int], right: [Int]}.
+    case m of {
+      Pick i -> {model with tab = i}
+    | Add ->
+        if model.tab == 0
+        then {model with left = deps/core/core/list/append model.left [deps/core/core/list/length model.left + 1]}
+        else {model with right = deps/core/core/list/append model.right [deps/core/core/list/length model.right + 1]}
+    }
+, view = \model: {tab: Int, left: [Int], right: [Int]}.
+    ui/column "tabbed list"
+      [ ui/tabs "choose a list" ["Left", "Right"] model.tab Msg.Pick
+      , ui/list "items" (\n: Int. ui/text "item" ("item " ++ #showInt n)) (if model.tab == 0 then model.left else model.right)
+      , ui/button "add an item" {label = "add", msg = Msg.Add} ]
+, subs = \model: {tab: Int, left: [Int], right: [Int]}. ([] : [deps/host/Sub Msg])
+}

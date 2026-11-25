@@ -1,0 +1,1 @@
+/\a. \xs: [a]. \ys: [a]. let rec go : [a] -> [a] = \l. case l of { [] -> ys | x :: rest -> x :: go rest } in go xs

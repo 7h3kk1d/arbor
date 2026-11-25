@@ -1,0 +1,1 @@
+/\a. /\b. \f: a -> b. let rec go : [a] -> [b] = \xs. case xs of { [] -> ([] : [b]) | x :: rest -> f x :: go rest } in go

@@ -1,0 +1,2 @@
+commit 43b5aa3e7b002348d909d93fea03923d6fd1106b1d56a9fcbbf98b126ca566e9ae4818ff817b16a7981d340b8f2a786d52a78f215867cdd4071586c1dd29c0f1 core-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+core/random: seeded LCG generator (next : Int -> Int, ANSI C constants, 32-bit wrap; ints seed n bound : [Int] in [0, bound) from high bits); test/randomWorks pins hand-computed states and the ANSI C rand() seed-1 sequence

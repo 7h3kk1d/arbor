@@ -1,0 +1,8 @@
+text
+-- game w h fps g: turn g = {init, step : Input -> s -> s, draw : s -> [Shape]} into an app
+-- drawn on a w-by-h canvas, ticking fps times a second and hearing keys
+/\s. \w: Int. \h: Int. \fps: Int. \g: {init: s, step: Input -> s -> s, draw: s -> [deps/host/Shape]}.
+  { init = g.init
+  , update = \m: Input. \model: s. g.step m model
+  , view = \model: s. deps/host/Node.Canvas w h (g.draw model)
+  , subs = \model: s. [deps/host/Sub.Every fps Input.Tick, deps/host/Sub.Keys Input.Key] }

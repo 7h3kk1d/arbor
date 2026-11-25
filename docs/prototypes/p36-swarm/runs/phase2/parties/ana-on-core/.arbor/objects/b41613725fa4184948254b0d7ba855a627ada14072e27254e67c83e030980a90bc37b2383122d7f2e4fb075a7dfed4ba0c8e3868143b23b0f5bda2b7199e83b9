@@ -1,0 +1,23 @@
+ns causal
+e core C 3774ce9376fc7beba6b398fdbba9604a0b79fa0222d7de6b624523986c50c272cc3dc48eeaf7eda9b05d85dd650c844d8056a07e1b865d4518316f62ac056905
+e test C 9c79bf9f49b2933c49d331dcfd4a0e63ac6fe2b5d61ae4757ec801ef7073dba47a13f085facba0bd7c029d777eb6c4164781c977e5d5347b697cfb87f58111c1
+w test core/Maybe to core/Maybe
+w test core/Result to core/Result
+w test core/dict/empty to core/dict/empty
+w test core/dict/get to core/dict/get
+w test core/dict/insert to core/dict/insert
+w test core/dict/keys to core/dict/keys
+w test core/dict/remove to core/dict/remove
+w test core/list/append to core/list/append
+w test core/list/filter to core/list/filter
+w test core/list/find to core/list/find
+w test core/list/foldl to core/list/foldl
+w test core/list/length to core/list/length
+w test core/list/map to core/list/map
+w test core/list/reverse to core/list/reverse
+w test core/maybe/map to core/maybe/map
+w test core/maybe/withDefault to core/maybe/withDefault
+w test core/random/ints to core/random/ints
+w test core/random/next to core/random/next
+w test core/result/map to core/result/map
+w test core/result/withDefault to core/result/withDefault

@@ -1,0 +1,7 @@
+-- a dot on a 10-wide strip: Tick moves it right (wrapping), key "left" moves it back
+game 100 10 10
+  { init = 0
+  , step = \i: Input. \x: Int. case i of
+      { Tick -> (x + 1) % 10
+      | Key k -> if k == "left" then (x + 9) % 10 else x }
+  , draw = \x: Int. [deps/host/Shape.Rect (x * 10) 0 10 10 "#f6d76b"] }

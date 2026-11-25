@@ -1,0 +1,2 @@
+engine: positions as vectors
+The engine needs 2-D positions. Use a Vec {x: Int, y: Int} with add and sub; if core has one (p36 graft lists core's releases), depend on it rather than writing your own. Tests. Release.

@@ -1,0 +1,3 @@
+-- a <button> showing label that sends msg when clicked
+/\msg. \(label: Text) (m: msg).
+  deps/host/Node.El "button" [deps/host/Attr.OnClick m] [deps/host/Node.Txt label]

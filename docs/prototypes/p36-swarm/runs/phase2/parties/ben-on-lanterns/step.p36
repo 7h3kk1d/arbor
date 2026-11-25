@@ -1,0 +1,3 @@
+-- the engine's input as lanterns' messages: keys act, ticks do nothing
+\i: deps/engine/Input. \model: {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int}.
+  case i of { Key k -> update (keyMsg k) model | Tick -> model }

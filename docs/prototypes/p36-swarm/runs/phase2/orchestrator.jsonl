@@ -1,0 +1,55 @@
+{"event": "seeded", "source": "/Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase1", "t": 1795609454.609}
+{"event": "setup", "agents": ["core", "ui", "engine", "lanterns", "ana", "ben"], "tasks": 8, "t": 1795609454.622}
+{"event": "phase", "name": "phase 2", "t": 1795609454.622}
+{"event": "start", "agent": "engine", "task": "E3", "n": 1, "t": 1795609454.624}
+{"event": "start", "agent": "ana", "task": "C4", "n": 2, "t": 1795609454.657}
+{"event": "start", "agent": "ben", "task": "U3", "n": 3, "t": 1795609454.662}
+{"event": "start", "agent": "lanterns", "task": "G2", "n": 4, "t": 1795609460.656}
+{"event": "end", "agent": "engine", "task": "E3", "n": 1, "seconds": 6.7, "state": "done", "cost": 0.043448, "turns": 7, "t": 1795609461.31}
+{"event": "start", "agent": "engine", "task": "E4", "n": 5, "t": 1795609462.67}
+{"event": "merge-task", "task": "M-C4", "proposed": "C4", "package": "core", "t": 1795609468.709}
+{"event": "start", "agent": "core", "task": "M-C4", "n": 6, "t": 1795609468.71}
+{"event": "end", "agent": "ana", "task": "C4", "n": 2, "seconds": 17.9, "state": "proposed", "cost": 0.09043140000000001, "turns": 16, "t": 1795609472.598}
+{"event": "start", "agent": "ana", "task": "U4", "n": 7, "t": 1795609472.782}
+{"event": "merge-task", "task": "M-U3", "proposed": "U3", "package": "ui", "t": 1795609474.737}
+{"event": "start", "agent": "ui", "task": "M-U3", "n": 8, "t": 1795609474.74}
+{"event": "disruption", "id": "dict", "task": "D1", "t": 1795609480.767}
+{"event": "end", "agent": "ben", "task": "U3", "n": 3, "seconds": 26.6, "state": "proposed", "cost": 0.09892260000000001, "turns": 14, "t": 1795609481.302}
+{"event": "end", "agent": "engine", "task": "E4", "n": 5, "seconds": 19.6, "state": "done", "cost": 0.0875536, "turns": 19, "t": 1795609482.249}
+{"event": "reopened", "task": "M-C4", "attempts": 1, "t": 1795609492.975}
+{"event": "end", "agent": "core", "task": "M-C4", "n": 6, "seconds": 24.3, "state": "open", "cost": 0.1713474, "turns": 15, "t": 1795609493.013}
+{"event": "start", "agent": "core", "task": "D1", "n": 9, "t": 1795609494.853}
+{"event": "start", "agent": "ben", "task": "L3", "n": 10, "t": 1795609510.996}
+{"event": "merge-task", "task": "M-U4", "proposed": "U4", "package": "ui", "t": 1795609512.962}
+{"event": "end", "agent": "lanterns", "task": "G2", "n": 4, "seconds": 55.5, "state": "done", "cost": 0.2394093, "turns": 43, "t": 1795609516.116}
+{"event": "reopened", "task": "M-U3", "attempts": 1, "t": 1795609517.207}
+{"event": "end", "agent": "ui", "task": "M-U3", "n": 8, "seconds": 42.5, "state": "open", "cost": 0.27638740000000006, "turns": 26, "t": 1795609517.245}
+{"event": "end", "agent": "ana", "task": "U4", "n": 7, "seconds": 44.6, "state": "proposed", "cost": 0.18021540000000003, "turns": 32, "t": 1795609517.424}
+{"event": "start", "agent": "ui", "task": "M-U3", "n": 11, "t": 1795609518.994}
+{"event": "end", "agent": "ui", "task": "M-U3", "n": 11, "seconds": 15.7, "state": "done", "cost": 0.08851, "turns": 9, "t": 1795609534.677}
+{"event": "start", "agent": "ui", "task": "M-U4", "n": 12, "t": 1795609535.12}
+{"event": "end", "agent": "core", "task": "D1", "n": 9, "seconds": 41.2, "state": "done", "cost": 0.30276699999999995, "turns": 23, "t": 1795609536.065}
+{"event": "start", "agent": "core", "task": "M-C4", "n": 13, "t": 1795609537.136}
+{"event": "merge-task", "task": "M-L3", "proposed": "L3", "package": "lanterns", "t": 1795609549.195}
+{"event": "start", "agent": "lanterns", "task": "M-L3", "n": 14, "t": 1795609549.198}
+{"event": "end", "agent": "core", "task": "M-C4", "n": 13, "seconds": 15.4, "state": "done", "cost": 0.07699379999999999, "turns": 7, "t": 1795609552.557}
+{"event": "end", "agent": "ben", "task": "L3", "n": 10, "seconds": 44.2, "state": "proposed", "cost": 0.1492226, "turns": 23, "t": 1795609555.216}
+{"event": "end", "agent": "lanterns", "task": "M-L3", "n": 14, "seconds": 16.9, "state": "done", "cost": 0.060596, "turns": 10, "t": 1795609566.053}
+{"event": "end", "agent": "ui", "task": "M-U4", "n": 12, "seconds": 40.6, "state": "done", "cost": 0.3027466, "turns": 25, "t": 1795609575.672}
+{"event": "start", "agent": "ui", "task": "U5", "n": 15, "t": 1795609577.419}
+{"event": "disruption", "id": "button", "task": "D2", "t": 1795609609.694}
+{"event": "end", "agent": "ui", "task": "U5", "n": 15, "seconds": 37.9, "state": "done", "cost": 0.23865760000000005, "turns": 21, "t": 1795609615.333}
+{"event": "start", "agent": "ui", "task": "D2", "n": 16, "t": 1795609615.75}
+{"event": "disruption", "id": "button-upgrade", "task": "D3", "t": 1795609646.011}
+{"event": "start", "agent": "ana", "task": "D3", "n": 17, "t": 1795609646.116}
+{"event": "end", "agent": "ui", "task": "D2", "n": 16, "seconds": 35.4, "state": "done", "cost": 0.2531756, "turns": 23, "t": 1795609651.182}
+{"event": "reopened", "task": "D3", "attempts": 1, "t": 1795609655.819}
+{"event": "end", "agent": "ana", "task": "D3", "n": 17, "seconds": 9.8, "state": "open", "cost": 0.048116400000000004, "turns": 6, "t": 1795609655.898}
+{"event": "start", "agent": "ana", "task": "D3", "n": 18, "t": 1795609656.203}
+{"event": "merge-task", "task": "M-D3", "proposed": "D3", "package": "ui", "t": 1795609660.145}
+{"event": "start", "agent": "ui", "task": "M-D3", "n": 19, "t": 1795609660.152}
+{"event": "end", "agent": "ana", "task": "D3", "n": 18, "seconds": 8.5, "state": "proposed", "cost": 0.04289420000000001, "turns": 5, "t": 1795609664.729}
+{"event": "end", "agent": "ui", "task": "M-D3", "n": 19, "seconds": 21.0, "state": "done", "cost": 0.1356892, "turns": 13, "t": 1795609681.177}
+{"event": "meta-start", "phase": "phase 2", "t": 1795609682.372}
+{"event": "meta-end", "phase": "phase 2", "t": 1795609748.903}
+{"event": "finished", "t": 1795609748.937}

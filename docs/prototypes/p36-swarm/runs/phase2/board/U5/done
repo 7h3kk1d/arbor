@@ -1,0 +1,1 @@
+ui v5: play/settings/app built from ui/column, ui/row, ui/text, ui/slider x2, ui/tabs, ui/button; play/settings/test/settingsRun passes 5/5 - scripted run, reset, empty script, theme toggle, and view equality; p36 status exit 0, 8 tests pass

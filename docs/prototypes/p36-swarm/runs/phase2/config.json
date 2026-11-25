@@ -1,0 +1,168 @@
+{
+  "name": "phase 2: overlapping work and disruptions",
+  "from": "../../docs/prototypes/p36-swarm/runs/phase1",
+  "minutes": 120,
+  "minutes_per_task": 20,
+  "attempts": 2,
+  "meta_model": "opus",
+  "agents": [
+    {
+      "name": "core",
+      "roles": [
+        "core"
+      ],
+      "package": "core",
+      "model": "opus"
+    },
+    {
+      "name": "ui",
+      "roles": [
+        "ui"
+      ],
+      "package": "ui",
+      "model": "opus"
+    },
+    {
+      "name": "engine",
+      "roles": [
+        "engine"
+      ],
+      "package": "engine",
+      "model": "sonnet"
+    },
+    {
+      "name": "lanterns",
+      "roles": [
+        "lanterns"
+      ],
+      "package": "lanterns",
+      "model": "sonnet"
+    },
+    {
+      "name": "ana",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "ben",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "E3",
+      "role": "engine",
+      "package": "engine",
+      "title": "engine: release properly",
+      "body": "Phase 1 released the engine under the name 'engine', not a version. Make sure p36 status reports done, then p36 release (it numbers v1, v2, \u2026), and mark E3 done with the version."
+    },
+    {
+      "id": "G2",
+      "role": "lanterns",
+      "package": "lanterns",
+      "after": [
+        "E3"
+      ],
+      "title": "lanterns: build on the engine",
+      "body": "Lanterns was built without the engine. Graft it: p36 graft deps/engine {parties}/engine@v1 (p36 graft lists the checkouts and their releases if v1 is not right), and move the game onto engine/game and engine/Grid where they fit. Keep the scripted-run test passing. Release."
+    },
+    {
+      "id": "U3",
+      "role": "contributor",
+      "package": "ui",
+      "title": "ui: a slider widget",
+      "body": "In ui (your clone of it): ui/slider (min, max, value, a message taking the new value) as Node msg, with a test. Propose it."
+    },
+    {
+      "id": "U4",
+      "role": "contributor",
+      "package": "ui",
+      "title": "ui: every widget gets a tooltip",
+      "body": "In ui (your clone of it): every widget takes and shows a tooltip (Title attribute), for accessibility. Change every widget and its tests. Propose it."
+    },
+    {
+      "id": "U5",
+      "role": "ui",
+      "package": "ui",
+      "after": [
+        "U3",
+        "U4"
+      ],
+      "title": "ui: a settings panel",
+      "body": "A settings panel in play/ built from ui's widgets (including the slider), with a scripted-run test. Release."
+    },
+    {
+      "id": "C4",
+      "role": "contributor",
+      "package": "core",
+      "title": "core: geometry",
+      "body": "In core (your clone of it): core/geom with a Vec record {x: Int, y: Int}, add, sub, scale, and a Rect {x, y, w, h} with contains. Tests. Propose it."
+    },
+    {
+      "id": "E4",
+      "role": "engine",
+      "package": "engine",
+      "after": [
+        "E3"
+      ],
+      "title": "engine: positions as vectors",
+      "body": "The engine needs 2-D positions. Use a Vec {x: Int, y: Int} with add and sub; if core has one (p36 graft lists core's releases), depend on it rather than writing your own. Tests. Release."
+    },
+    {
+      "id": "L3",
+      "role": "contributor",
+      "package": "lanterns",
+      "after": [
+        "G2"
+      ],
+      "title": "lanterns: two more levels",
+      "body": "In lanterns (your clone of it): two more levels, written as data, each with a scripted-run test that solves it. Propose it."
+    }
+  ],
+  "disruptions": [
+    {
+      "id": "dict",
+      "when_done": "C4",
+      "task": {
+        "id": "D1",
+        "role": "core",
+        "package": "core",
+        "title": "core: Dict changes representation",
+        "body": "Change core/dict's representation to a list kept sorted by key, with the same functions and types for users. Keep every test passing. Release, and mark D1 done saying what changed for users (ideally nothing)."
+      }
+    },
+    {
+      "id": "button",
+      "when_done": "U5",
+      "task": {
+        "id": "D2",
+        "role": "ui",
+        "package": "ui",
+        "title": "ui: button takes a record",
+        "body": "Breaking change: ui/button takes one record {label: Text, msg: msg} instead of two arguments. Update ui's own uses and tests. Release, and mark D2 done listing the release."
+      }
+    },
+    {
+      "id": "button-upgrade",
+      "when_done": "D2",
+      "task": {
+        "id": "D3",
+        "role": "contributor",
+        "package": "ui",
+        "title": "ui: check every use of button after the change",
+        "body": "In ui (your clone, rebased on the latest): ui/button now takes a record. Check every use of it in ui (play/ apps, widgets, tests) compiles and passes; fix any that do not. Propose it, or comment on D3 that nothing needed changing."
+      }
+    }
+  ],
+  "phases": [
+    {
+      "name": "phase 2",
+      "tasks": null
+    }
+  ]
+}

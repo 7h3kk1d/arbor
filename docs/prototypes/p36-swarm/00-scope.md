@@ -109,6 +109,36 @@ language". Fixed the same hour:
 - `describe` silently replaces an unclosed change's description;
 - `board done` does not check that a task's stated dependencies are grafted.
 
+### Phase 2 (`runs/phase2`, 2026-11-25)
+
+Six agents: maintainers core and ui (Opus), engine and lanterns (Sonnet), and two Sonnet
+contributors, ana and ben, who work in their own clones and propose. Eight tasks and three
+disruptions: Dict changes its representation (D1), `ui/button` takes a record (D2), and a
+contributor checks every use of button (D3).
+
+**Outcome:**
+- **Everything done.** All eleven tasks and five merge tasks were done in about 4 minutes of wall
+  time, for $2.89 over 19 worker runs.
+- **Merging:** five proposals were merged by their maintainers, with **no conflicts**. The
+  button conflict that was expected did not happen: the orchestrator ran U4's merge before D2
+  began, so the two changes were never concurrent.
+- **Releases:** ui reached v7, core v4, engine v2 and lanterns v3. No release had a failing
+  test.
+
+**What went wrong:**
+- **Free text as shell words.** Three runs (17% of the spend) ended with their task open. The
+  cause was evidence passed to `board done` or `describe` unquoted, containing `;` or
+  parentheses. The shell check read those as compound commands and refused them, so the merge
+  tasks M-C4 and M-U3 were left open after their proposals were closed.
+- **No way to close without a change.** D3's "comment that nothing changed" route had no
+  command to close the task. The retry proposed an empty change, which produced a
+  fast-forward merge and a release (ui v7) with nothing new in it.
+- **Vec written twice.** E4 looked for core's `Vec` 3 seconds before core v3 released one, so
+  engine wrote its own. The plan's C4 question ("do they share one or write two?") was
+  answered by timing.
+- **D1 reached nobody.** The engine is still on core v2, and nothing can say who depends on
+  the dict.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**

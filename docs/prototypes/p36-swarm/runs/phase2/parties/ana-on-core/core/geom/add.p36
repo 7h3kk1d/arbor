@@ -1,0 +1,1 @@
+\a: Vec. \b: Vec. {x = a.x + b.x, y = a.y + b.y}

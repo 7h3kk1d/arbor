@@ -1,0 +1,14 @@
+text
+\model: {cells: [Int], cur: Int}.
+  let lit = path model.cells in
+  let glyph = \i: Int.
+    let c = nth model.cells i in
+    if c == 1 then "/" else if c == 2 then "\\" else if c == 3 then "L"
+    else if c == 4 then (if mem i lit then "*" else "o")
+    else if mem i lit then "-" else "." in
+  let cell = \i: Int. if i == model.cur then "[" ++ glyph i ++ "]" else " " ++ glyph i ++ " " in
+  let row = \y: Int. cell (y * 4) ++ cell (y * 4 + 1) ++ cell (y * 4 + 2) ++ cell (y * 4 + 3) in
+  (deps/host/Node.El "div" [deps/host/Attr.Class "lanterns"] [
+    deps/host/Node.El "pre" [] [ deps/host/Node.Txt (row 0 ++ "\n" ++ row 1 ++ "\n" ++ row 2 ++ "\n" ++ row 3) ],
+    deps/host/Node.El "p" [] [ deps/host/Node.Txt (if solved model.cells then "Every lantern is lit!" else "Rotate mirrors (space) until all lanterns glow.") ]
+  ] : deps/host/Node Msg)
