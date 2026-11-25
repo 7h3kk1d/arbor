@@ -1,0 +1,13 @@
+-- the view shows each card with ui/card and the season's progress with ui/progress
+let kids = \v: deps/host/Node Msg. case v of { El t a ks -> ks | _ -> ([] : [deps/host/Node Msg]) } in
+let rec nth = \i: Int. \ns: [deps/host/Node Msg]. case ns of {
+  [] -> ([] : [deps/host/Node Msg])
+  | n :: rest -> if i == 0 then [n] else nth (i - 1) rest } in
+let shown = \ns: [deps/host/Node Msg]. case ns of { [] -> "" | n :: _ -> #show n } in
+let hand = \model: {state: State, events: [Text]}. case nth 1 (kids (app.view model)) of {
+  [] -> ([] : [deps/host/Node Msg]) | h :: _ -> kids h } in
+let mid = {app.init with state = {start with turn = 6, season = 1}} in
+[ expect shown (hand app.init) == #show (deps/ui/ui/card {title = "seed", cost = 0, msg = Msg.Play 0, tip = "play seed", text = ""}),
+  expect shown (nth 3 (hand app.init)) == #show (deps/ui/ui/card {title = "beeHive", cost = 3, msg = Msg.Play 3, tip = "play beeHive", text = ""}),
+  expect shown (nth 3 (kids (app.view app.init))) == #show (deps/ui/ui/progress "season" 0 4),
+  expect shown (nth 3 (kids (app.view mid))) == #show (deps/ui/ui/progress "season" 2 4) ]

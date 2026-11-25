@@ -1,0 +1,38 @@
+-- orchard as an app others can embed.
+-- model: {state, events}; events lists what happened, oldest first:
+--   "harvest" when a step made fruit (blossoms ripened), "season" when the season changed.
+-- Msg.Play i plays the i-th card of cards/all (0-based; out of range does nothing); Msg.EndTurn ends the turn.
+let rec nth = \i: Int. \cs: [Card]. case cs of {
+  [] -> ([] : [Card])
+  | c :: rest -> if i == 0 then [c] else nth (i - 1) rest } in
+let step = \before: State. \after: State. \events: [Text].
+  let h = if after.blossoms < before.blossoms then ["harvest"] else ([] : [Text]) in
+  let se = if after.season == before.season then ([] : [Text]) else ["season"] in
+  let rec app = \xs: [Text]. \ys: [Text]. case xs of { [] -> ys | x :: rest -> x :: app rest ys } in
+  {state = after, events = app events (app h se)} in
+let rec buttons = \i: Int. \cs: [Card]. case cs of {
+  [] -> ([] : [deps/host/Node Msg])
+  | c :: rest ->
+      deps/host/Node.El "button" [deps/host/Attr.Class "card", deps/host/Attr.OnClick (Msg.Play i)]
+        [deps/host/Node.Txt (c.name ++ " (" ++ #showInt c.cost ++ ")")]
+      :: buttons (i + 1) rest } in
+let line = \label: Text. \n: Int.
+  deps/host/Node.El "div" [deps/host/Attr.Class "stat"] [deps/host/Node.Txt (label ++ ": " ++ #showInt n)] in
+{ init = {state = start, events = ([] : [Text])},
+  update = \m: Msg. \model: {state: State, events: [Text]}.
+    let s = model.state in
+    let after = case m of {
+      Play i -> (case nth i cards/all of { [] -> s | c :: _ -> playCard c s })
+      | EndTurn -> endTurn s } in
+    step s after model.events,
+  view = \model: {state: State, events: [Text]}.
+    let s = model.state in
+    deps/host/Node.El "div" [deps/host/Attr.Class "orchard"]
+      [ deps/host/Node.El "div" [deps/host/Attr.Class "stats"]
+          [ line "season" s.season, line "turn" s.turn, line "trees" s.trees, line "water" s.water,
+            line "sun" s.sun, line "blossoms" s.blossoms, line "fruit" s.fruit, line "pests" s.pests,
+            line "coins" s.coins ],
+        deps/host/Node.El "div" [deps/host/Attr.Class "hand"] (buttons 0 cards/all),
+        deps/host/Node.El "button" [deps/host/Attr.Class "end-turn", deps/host/Attr.OnClick Msg.EndTurn]
+          [deps/host/Node.Txt "end turn"] ],
+  subs = \model: {state: State, events: [Text]}. ([] : [deps/host/Sub Msg]) }

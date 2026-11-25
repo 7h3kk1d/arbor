@@ -1,0 +1,1 @@
+merged K17 (orchardDog: cost 2, -1 pests floored at 0, +1 coin; in cards/all; orchardDogWorks 8/8). Resolved conflicts in test/appWorks (hand 20, Play 19 = orchardDog, Play 20 out of range) and test/cardsWork (names list). status exit 0, 19 tests pass. Released v21

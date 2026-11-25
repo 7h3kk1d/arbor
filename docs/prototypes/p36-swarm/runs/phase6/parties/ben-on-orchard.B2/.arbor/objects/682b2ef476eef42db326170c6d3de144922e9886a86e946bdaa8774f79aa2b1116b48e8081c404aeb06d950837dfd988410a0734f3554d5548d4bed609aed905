@@ -1,0 +1,2 @@
+commit 530ef1dd2652cf97576d26a61638d0a9d3718537e2c84a2ac4ce1decf954735310bfbfe4eed661d3e314415c86c71e419068aff42be9981cea79fc6f5adaf0b6 orchard-8 1 895de1db2e67ddc7b5e1e4941d2399933ac0cc3f09f22e153eed88a3eebea9f74e6bd8077e1b8a5d2fad2a07a6bd7d15f49ec4ec92e9813bd61767926c4c15bd
+K06: merge the Sapling card (cost 3, +1 tree). Resolved cardsWork conflict (kept our checks, card list now ends with sapling); appWorks hand size 8 -> 9 plus a check that playing sapling through the app works.

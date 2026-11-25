@@ -1,0 +1,2 @@
+orchard: the Grafting Knife card
+In orchard (your clone of it): add the card Grafting Knife as orchard/cards/graftingKnife: cost 4; when played: +1 tree, +1 blossom. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

@@ -1,0 +1,1 @@
+({name = "rainstorm", cost = 0, play = \s: State. {s with water = s.water + 3, pests = s.pests + 1}} : Card)

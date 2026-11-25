@@ -1,0 +1,2 @@
+commit ebae2a9c2a53d81c25a1f5840e690ba715e4abc7345d654e7e52d47fae537571f424690bddd0a83ebc7f145513372f62dd6c271e8e6f773eaaaed9412de0b145 ben-on-orchard.K17-1 1 e27d238ffd153cd8dcd99b75c9a22ed81b43e1bda772c63834ba26c9e7897ed11d7f6befad8a25d00d456cbcd52bc09fcb34cb0a89d2e967560e53e15cd4ff50
+orchard: add the Orchard Dog card (cost 2: -1 pests, floor 0, +1 coin); fix stale hand-size and card-name tests

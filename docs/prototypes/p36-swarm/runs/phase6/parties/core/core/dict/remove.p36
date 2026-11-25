@@ -1,0 +1,2 @@
+-- remove k d: d without k; stops at the first larger key, since d is sorted
+/\v. \k: Int. let rec go : [{key: Int, value: v}] -> [{key: Int, value: v}] = \d. case d of { [] -> ([] : [{key: Int, value: v}]) | e :: rest -> if e.key == k then rest else if k < e.key then d else e :: go rest } in go

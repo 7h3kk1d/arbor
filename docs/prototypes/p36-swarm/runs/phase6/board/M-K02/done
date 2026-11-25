@@ -1,0 +1,1 @@
+merged K02 into orchard, released v4. One conflict in test/cardsWork: kept both sides, so the card list is seed waterCan sell beeHive rainBarrel. test/appWorks broke because the merged hand has 5 cards and rainBarrel moved to index 4: fixed that and added an app-level beeHive check. p36 status: 7 tests pass, exit 0

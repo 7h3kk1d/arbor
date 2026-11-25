@@ -1,0 +1,2 @@
+commit 0999a4d8a865a7b3c8a5a1ffca204d7e363674cc82e51fec7cdb41f72b1aacf3c40d9b5f065bc5e40559b0eff02454deb25be3fdf748320a711b67261e251077 orchard-32 1 6caae3a1d075a2209d0c05d25535e31cdcfea406c359060682851ae4a151a2b9834beeba2c5c68f68e291709ae586a2e743f11ec6f1d65679590b77c6d5503da
+K27: merge Pollinator Garden (cost 3, +2 blossoms); adapted its cost to the {base, perSeason} record, resolved cardsWork and appWorks conflicts (hand is 30, card at index 29, out-of-range check moved to 30)

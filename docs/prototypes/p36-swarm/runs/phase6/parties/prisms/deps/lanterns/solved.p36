@@ -1,0 +1,8 @@
+-- every lantern lies on the light's path
+\g: {w: Int, h: Int, cells: [[Int]]}.
+  let lit = path g in
+  let rec chk : Int -> Bool = \i: Int.
+    if g.w * g.h < i + 1 then true
+    else if nth g (i % g.w) (i / g.w) == 4 then (if mem i lit then chk (i + 1) else false)
+    else chk (i + 1)
+  in chk 0

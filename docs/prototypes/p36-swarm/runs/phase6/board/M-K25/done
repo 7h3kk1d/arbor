@@ -1,0 +1,1 @@
+merged K25 as orchard v30. Changed oldAlmanac cost from 1 to {base = 1, perSeason = 0} to fit the Card shape introduced meanwhile. Resolved conflicts in cardsWork and appWorks. p36 status: done, 27 tests pass.

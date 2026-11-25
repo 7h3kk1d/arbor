@@ -1,0 +1,8 @@
+text
+let s = {start with coins = 4} in
+let a = {s with season = 2} in
+[ expect cards/springFair.cost == {base = 2, perSeason = 0},
+  expect cards/springFair.name == "springFair",
+  expect playCard cards/springFair s == {s with coins = 5},
+  expect playCard cards/springFair a == {a with coins = 3},
+  expect playCard cards/springFair {start with coins = 1} == {start with coins = 1} ]

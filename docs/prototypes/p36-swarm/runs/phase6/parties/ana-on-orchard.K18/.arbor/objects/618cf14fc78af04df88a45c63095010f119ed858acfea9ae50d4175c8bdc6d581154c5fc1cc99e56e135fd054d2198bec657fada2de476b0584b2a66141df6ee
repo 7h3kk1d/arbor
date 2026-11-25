@@ -1,0 +1,8 @@
+text
+[ expect start.season == 0,
+  expect start.turn == 0,
+  expect start.trees == 3,
+  expect start.coins == 0,
+  -- a short game: seed, water, end turn, sell
+  expect (playCard cards/sell (endTurn (playCard cards/waterCan (playCard cards/seed start))))
+         == {start with coins = 2, turn = 1} ]

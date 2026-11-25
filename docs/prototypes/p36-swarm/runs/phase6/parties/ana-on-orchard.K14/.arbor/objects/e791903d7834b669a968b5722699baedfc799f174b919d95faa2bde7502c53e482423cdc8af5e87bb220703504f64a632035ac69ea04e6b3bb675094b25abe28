@@ -1,0 +1,2 @@
+commit d06d576426f8be702c74993e1ec75cd6a6f1d1f7fb59c8c0733de590bf77a5840b00090ff8393e903c8cc4df451bd09884e7263866ca64275cbb47921de1fe9c ana-on-orchard.K14-1 1 4355698ed77d35c4ee25985ba5b2c0371d6e3bef1935e8e497fefed5f1fedfb1daa77c606b1bd5928fd98487d8027161c2f3b94d05734ebfe8c729ff8f6482ce
+orchard: add the Well card (cost 3, +3 water), in cards/all, with a test; hand-size and card-name checks updated

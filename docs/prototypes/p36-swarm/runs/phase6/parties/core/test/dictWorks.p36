@@ -1,0 +1,14 @@
+let d = core/dict/insert 2 "two" (core/dict/insert 1 "one" (core/dict/empty @Text)) in
+[expect core/dict/get 1 d == core/Maybe.Just "one",
+ expect core/dict/get 2 d == core/Maybe.Just "two",
+ expect core/dict/get 3 d == core/Maybe.Nothing,
+ expect core/dict/get 1 (core/dict/empty @Int) == core/Maybe.Nothing,
+ expect core/dict/keys d == [1, 2],
+ expect core/dict/keys (core/dict/empty @Bool) == ([] : [Int]),
+ expect core/dict/get 1 (core/dict/insert 1 "uno" d) == core/Maybe.Just "uno",
+ expect core/dict/keys (core/dict/insert 1 "uno" d) == [1, 2],
+ expect core/dict/get 1 (core/dict/remove 1 d) == core/Maybe.Nothing,
+ expect core/dict/get 2 (core/dict/remove 1 d) == core/Maybe.Just "two",
+ expect core/dict/keys (core/dict/remove 1 d) == [2],
+ expect core/dict/keys (core/dict/remove 9 d) == [1, 2],
+ expect core/dict/get 5 (core/dict/insert 5 [1, 2] (core/dict/empty @[Int])) == core/Maybe.Just [1, 2]]

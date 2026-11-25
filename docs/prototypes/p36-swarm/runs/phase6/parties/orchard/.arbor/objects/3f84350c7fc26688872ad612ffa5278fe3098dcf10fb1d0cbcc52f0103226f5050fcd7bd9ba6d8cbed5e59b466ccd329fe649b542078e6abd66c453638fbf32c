@@ -1,0 +1,2 @@
+commit 5e6691c2dd9ca9dade78236e9edd574e87afb22fb21bacbdec14c01138d1c3b25603feba5efcbd885d0232a88c70f8cb65e3d1968bb6384273f25f70e44908d8 orchard-25 1 90f80ee13bffbef7c0e073e5c88c8dcef4f87c4c3f3def10d342fdb411e7f9d6533380d3c42953884059ae68f3d6cfe31a1620290ae1cb6fa653a5e1de1c0eae
+D9: a card cost is now {base, perSeason}; costOf c s = base + perSeason * season. playCard pays costOf, the app view shows the cost in the current season, every card perSeason 0, tests updated plus scaling checks in playCardWorks

@@ -1,0 +1,1 @@
+({name = "gardenersNotebook", cost = 1, play = \s: State. {s with water = s.water + 1, sun = s.sun + 1, blossoms = s.blossoms + 1}} : Card)

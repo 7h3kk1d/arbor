@@ -1,0 +1,6 @@
+let s = {start with coins = 2, water = 1} in
+[ expect cards/rainBarrel.cost == 1,
+  expect cards/rainBarrel.name == "rainBarrel",
+  expect (cards/rainBarrel.play s).water == 3,
+  expect playCard cards/rainBarrel s == {s with coins = 1, water = 3},
+  expect playCard cards/rainBarrel {start with coins = 0} == {start with coins = 0} ]

@@ -1,0 +1,2 @@
+commit 9e97ea2de234695c07d511b1815e519acb10992e977412541cb865bf35345513742db1bef9671a732d61f74387ce0280c4ecd45448595867ee1752c81b31f615 orchard-17 1 bceedf4f4d5aaae0a976f41e96d25d8733d6674ccafbcd9a1b8819f0fc6933378e2968b5fbdb2ec12397f26cf4fd338ea832424f743b2dc10000a23fb88191d8
+K13: merge the Market Day card from ben-on-orchard.K13. Resolved appWorks and cardsWork by keeping both sides: hand is now 16 cards, marketDay at index 15

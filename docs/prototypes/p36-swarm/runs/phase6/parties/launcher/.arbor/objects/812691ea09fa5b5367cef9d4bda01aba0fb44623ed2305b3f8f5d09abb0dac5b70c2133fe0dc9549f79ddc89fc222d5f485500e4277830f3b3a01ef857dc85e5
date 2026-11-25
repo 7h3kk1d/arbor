@@ -1,0 +1,2 @@
+commit 3c8ca5f1dd4751e5399af902598e3d9c6d9ca1b8e931a55fe994b71fd88f0504ada0a72ecb991c604ee221c92084e7632a9ff1bc2c0646c627797194efef61cd orchard-21 1 d2fb6d96b5fa5b18f761bc00e53395c25732b32fb3151c481030144866e282735e5971b91d5a0a7107724415a019bd2d20944eb39ba53da829407c5d556a4794
+K17: merge Orchard Dog card. Resolved appWorks (hand now 20, Play 19 is orchardDog, Play 20 out of range) and cardsWork (names list ends with orchardDog)

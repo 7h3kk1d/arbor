@@ -1,0 +1,9 @@
+let s = {start with coins = 2, fruit = 7} in
+[ expect cards/rootCellar.cost == 2,
+  expect cards/rootCellar.name == "rootCellar",
+  expect (cards/rootCellar.play s).coins == 4,
+  expect (cards/rootCellar.play s).fruit == 7,
+  expect (cards/rootCellar.play {s with fruit = 2}).coins == 2,
+  expect playCard cards/rootCellar s == {s with coins = 2},
+  expect playCard cards/rootCellar {s with coins = 5, fruit = 9} == {s with coins = 6, fruit = 9},
+  expect playCard cards/rootCellar {s with coins = 1} == {s with coins = 1} ]

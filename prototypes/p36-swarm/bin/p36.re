@@ -213,7 +213,10 @@ let event = (~code=0, c: co, ~cmd, ~args, ~before, ~snapshotted) => {
 /* ---- the other party ------------------------------------------------------------------ */
 
 /* SRC, or SRC@RELEASE (a tag the other party made with `p36 release`) */
-let other = (src: string): (Remote.party, Hash.t) => {
+/* ~settled: the source's last closed change, not its change in progress
+   (phase 6: contributors cloned orchard mid-merge, with its unresolved
+   conflict, and every proposal then carried a fix to it) */
+let other = (~settled=false, src: string): (Remote.party, Hash.t) => {
   let (dir, release) =
     switch (String.rindex_opt(src, '@')) {
     | Some(i) => (String.sub(src, 0, i), Some(String.sub(src, i + 1, String.length(src) - i - 1)))
@@ -226,7 +229,7 @@ let other = (src: string): (Remote.party, Hash.t) => {
     let (st, _) = Disk.load_store(dir);
     let head =
       switch (release) {
-      | None => s.head
+      | None => settled ? s.base : s.head
       | Some(r) =>
         let f = Filename.concat(Filename.concat(Disk.arbor(dir), "releases"), r);
         Sys.file_exists(f)
@@ -248,8 +251,8 @@ let roles = () =>
   | None => []
   };
 
-let fetch = (~at=?, c: co, src) => {
-  let (o, head) = other(src);
+let fetch = (~at=?, ~settled=false, c: co, src) => {
+  let (o, head) = other(~settled, src);
   let head = Option.value(at, ~default=head);
   let f = Remote.fetch(~into=c.p, ~from=[o], ~limits=Remote.full, head);
   (head, f);
@@ -822,7 +825,7 @@ let () = {
     event(c, ~cmd="init", ~args=rest, ~before=wt.head, ~snapshotted=snapped);
     print_endline("checkout " ++ name ++ " at " ++ Hash.short(c.wt.head));
   | ["clone", src, dest, ..._] =>
-    let (o, head) = other(src);
+    let (o, head) = other(~settled=true, src);
     let name = Filename.basename(dest);
     Disk.mkdirs(dest);
     let p = Remote.party(name);
@@ -1017,7 +1020,7 @@ let () = {
         };
         m.conflicts == [] ? 0 : 1;
       | ("rebase", [src, ..._]) =>
-        let (head, _) = fetch(c, src);
+        let (head, _) = fetch(~settled=true, c, src);
         extra := sides(c, ~ours=c.wt.head, ~theirs=head, ~src);
         let was = c.wt.head;
         let (wt, r) = Change.rebase_onto(c.p, c.wt, ~onto=head);

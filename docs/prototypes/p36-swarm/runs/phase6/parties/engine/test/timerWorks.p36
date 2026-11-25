@@ -1,0 +1,6 @@
+let rec run = \n: Int. \t: timer/Timer. \fires: Int. if n < 1 then fires else run (n - 1) (timer/step t) (if (timer/step t).fired then fires + 1 else fires) in
+[ expect (timer/step (timer/make 3)).fired == false,
+  expect (timer/step (timer/step (timer/make 3))).fired == false,
+  expect (timer/step (timer/step (timer/step (timer/make 3)))).fired,
+  expect (timer/step (timer/step (timer/step (timer/make 3)))).count == 0,
+  expect run 9 (timer/make 3) 0 == 3 ]

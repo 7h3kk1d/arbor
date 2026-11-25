@@ -1,0 +1,2 @@
+commit 4a7b5d367d4e19b9dff75b0e0f6f9e97ad351c1275d4dda078adf69dc3bc4b6526be2ffb984520c0c3ae9312e4e21ef6a06e07c0aa7db8012c6f64de98b40983 orchard-28 1 d92ea0ecd4c92324017e03599f545fe8bf27176dd5dcb3952fbbc04d875434bfe26b0857e128f956a45e2e8492efec8e2480dcb1d6970ea357407b50b58bbde4
+K23: merge Seed Swap. Resolved appWorks/cardsWork conflicts (our 25 cards plus seedSwap at index 25), and moved seedSwap cost to the new {base, perSeason} record form

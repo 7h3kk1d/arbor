@@ -1,0 +1,1 @@
+orchard: Heads-up from D9 (orchard v25): Card.cost is now {base: Int, perSeason: Int}, paid via orchard/costOf. When merging, rewrite any new card cost = N as cost = {base = N, perSeason = 0} and test .cost == N likewise.

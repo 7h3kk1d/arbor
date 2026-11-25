@@ -1,0 +1,8 @@
+text
+let s = {start with coins = 4, fruit = 2} in
+[ expect cards/windChimes.cost == {base = 1, perSeason = 0},
+  expect cards/windChimes.name == "windChimes",
+  expect (cards/windChimes.play s) == {s with coins = 5},
+  expect playCard cards/windChimes s == {s with coins = 4},
+  expect playCard cards/windChimes {start with coins = 1} == {start with coins = 1},
+  expect playCard cards/windChimes start == start ]

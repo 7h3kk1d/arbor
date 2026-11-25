@@ -1,0 +1,2 @@
+commit f2c96932b6b89d67d2b833da9af9e8751420312147874a41ac9cc28dc4e41993aa7b7f56623576cfb4efec5f4eeb1ccfe26aae062753c5bbd1deca89fd16824f dee-on-orchard.K16-1 1 4355698ed77d35c4ee25985ba5b2c0371d6e3bef1935e8e497fefed5f1fedfb1daa77c606b1bd5928fd98487d8027161c2f3b94d05734ebfe8c729ff8f6482ce
+orchard: add the Mulch card (cost 2: +1 water, -1 pests floored at 0), in cards/all, with tests; hand size test now 4

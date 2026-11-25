@@ -1,0 +1,6 @@
+text
+let bs = [{key = "w", input = Input.Key "up"}, {key = "space", input = Input.Tick}, {key = "w", input = Input.Key "other"}] in
+[ expect #show (keys/bind bs "w") == #show (deps/core/core/Maybe.Just (Input.Key "up")),
+  expect #show (keys/bind bs "space") == #show (deps/core/core/Maybe.Just Input.Tick),
+  expect #show (keys/bind bs "q") == #show (deps/core/core/Maybe.Nothing : deps/core/core/Maybe Input),
+  expect #show (keys/bind ([] : [{key: Text, input: Input}]) "w") == #show (deps/core/core/Maybe.Nothing : deps/core/core/Maybe Input) ]

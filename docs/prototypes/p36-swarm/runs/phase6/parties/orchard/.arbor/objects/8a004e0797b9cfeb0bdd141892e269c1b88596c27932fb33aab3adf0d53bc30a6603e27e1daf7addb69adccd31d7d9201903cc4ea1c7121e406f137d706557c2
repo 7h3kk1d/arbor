@@ -1,0 +1,3 @@
+text
+-- cost 3; in autumn (season 2) fruit doubles, in any other season nothing happens
+({name = "harvestMoon", cost = {base = 3, perSeason = 0}, play = \s: State. if s.season == 2 then {s with fruit = s.fruit * 2} else s} : Card)

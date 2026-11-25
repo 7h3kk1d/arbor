@@ -1,0 +1,15 @@
+-- a selectable list, from one record: t.tip (a tooltip, title on the list), t.labels, t.selected (the selected index),
+-- and t.msg i (the message sent when item i is clicked).
+-- every item is an li with class "item"; the selected one has class "item selected"
+/\msg. \(t: {tip: Text, labels: [Text], selected: Int, msg: Int -> msg}).
+  let rec go = \(i: Int) (ls: [Text]).
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest ->
+        deps/host/Node.El "li"
+          [ deps/host/Attr.Class (if i == t.selected then "item selected" else "item")
+          , deps/host/Attr.OnClick (t.msg i) ]
+          [ deps/host/Node.Txt l ]
+        :: go (i + 1) rest
+    } in
+  deps/host/Node.El "ul" [deps/host/Attr.Title t.tip, deps/host/Attr.Class "select-list"] (go 0 t.labels)

@@ -1,0 +1,2 @@
+commit 02fd7059b052ac0c31a55a508dab6df5628ade9cc8ab856cc1ff2ec96bb561a32223a6a0333fa31c7cc61a8ecbde172a9f2ad8da200f8f62e96d933c7c0fb434 orchard-10 1 312b034af870576f054bc72af76cb56cb8d8739109ecca402c69d9a6a901946116ad27db115589d404e6b4596d2dc36a5b05c9e86ea18424ea3df31559aa7ea8
+K08: merge Sunny Day card (cost 1, +2 sun). Resolved cardsWork conflict; appended sunnyDay at the end of cards/all so existing hand indices stay stable; appWorks updated for 11 cards and plays sunnyDay through the app.

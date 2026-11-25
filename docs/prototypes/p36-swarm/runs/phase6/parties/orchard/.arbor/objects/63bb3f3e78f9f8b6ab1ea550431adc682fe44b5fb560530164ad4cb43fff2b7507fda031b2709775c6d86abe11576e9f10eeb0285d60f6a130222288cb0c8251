@@ -1,0 +1,2 @@
+commit 29e20cf0d0dd033a1e0122cbdc773bc95b60267b9af9772e21e608e94a56471317168af1eb1f04e72fd73d2d6dae8ac8b76b65923a651585856c59a02e7640ee orchard-23 1 d27456228429044546cd4523ddbc82d9434c31781240400de816a1ec540a32eb7be4d188e36bfe8947fc7c1d65a5601b3c8548b4d03b1465d0a9a3eb26c5a5e2
+K19: merge Harvest Moon card. Resolved appWorks/cardsWork: kept all cards from both sides, hand is 22, Play 22 is out of range, Play 21 plays harvestMoon in autumn/summer/unaffordable

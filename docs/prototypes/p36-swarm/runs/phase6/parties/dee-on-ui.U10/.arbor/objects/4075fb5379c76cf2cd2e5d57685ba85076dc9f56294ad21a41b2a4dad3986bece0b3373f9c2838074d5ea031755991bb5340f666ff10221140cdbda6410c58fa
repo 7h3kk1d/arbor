@@ -1,0 +1,18 @@
+text
+-- children laid out in rows of `cols` each (the last row may be shorter): a column of rows,
+-- with a tooltip (title) on the grid and each row. cols below 1 counts as 1.
+/\msg. \(tip: Text) (cols: Int) (children: [deps/host/Node msg]).
+  let n = if cols < 1 then 1 else cols in
+  -- split off the first k children: {taken, rest}
+  let rec split = \k: Int. \ns: [deps/host/Node msg].
+    if k < 1 then {taken = ([] : [deps/host/Node msg]), rest = ns}
+    else case ns of {
+      [] -> {taken = ([] : [deps/host/Node msg]), rest = ([] : [deps/host/Node msg])}
+    | x :: more -> let s = split (k - 1) more in {taken = x :: s.taken, rest = s.rest}
+    } in
+  let rec rows = \ns: [deps/host/Node msg].
+    case ns of {
+      [] -> ([] : [deps/host/Node msg])
+    | x :: more -> let s = split n ns in row tip s.taken :: rows s.rest
+    } in
+  column tip (rows children)

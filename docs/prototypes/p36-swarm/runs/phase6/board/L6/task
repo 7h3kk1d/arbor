@@ -1,0 +1,2 @@
+launcher: orchard
+Add orchard to the launcher's menu, embedded with deps/host/mapNode like the other games (p36 graft deps/orchard /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase6/parties/orchard@vN), and achievements for its events ("harvest", "season"). Keep the scripted-run tests passing and no marks. Release.

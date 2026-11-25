@@ -1,0 +1,2 @@
+commit 3c8366627267ecace859aff614e006780447e80504c5d90c909b0301749abe81c263bd592ba70df796aa3cf2d91899580562e755d4d67cb5ab75c29d23a4f57d ana-on-orchard.K30-1 1 a9c07c6297955c64b3e348b0a1201e5146fca6491e67138584f1b53dc9ce0e30b9d76f6f0fa76afeba2d19d3e984cfafb59862b06d248fcd1802f2953c557c2b
+orchard: add the Gardeners Notebook card (cost 1: +1 water, +1 sun, +1 blossom) with a test; resolve the cardsWork conflict; fix appWorks hand size

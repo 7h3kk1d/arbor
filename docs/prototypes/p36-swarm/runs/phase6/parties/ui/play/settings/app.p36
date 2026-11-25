@@ -1,0 +1,24 @@
+-- a settings panel: volume and brightness sliders (0..100), a theme tab bar, and a reset button
+{ init = {volume = 50, brightness = 70, theme = 0}
+, update = \m: Msg. \model: {volume: Int, brightness: Int, theme: Int}.
+    case m of {
+      Volume n -> {model with volume = n}
+    | Brightness n -> {model with brightness = n}
+    | Theme i -> {model with theme = i}
+    | Reset -> {volume = 50, brightness = 70, theme = 0}
+    }
+, view = \model: {volume: Int, brightness: Int, theme: Int}.
+    ui/column "settings"
+      [ ui/text "heading" "Settings"
+      , ui/row "volume"
+          [ ui/text "label" "Volume"
+          , ui/slider "volume" 0 100 model.volume Msg.Volume
+          , ui/text "value" (#showInt model.volume) ]
+      , ui/row "brightness"
+          [ ui/text "label" "Brightness"
+          , ui/slider "brightness" 0 100 model.brightness Msg.Brightness
+          , ui/text "value" (#showInt model.brightness) ]
+      , ui/tabs {tip = "theme", labels = ["Light", "Dark"], selected = model.theme, msg = Msg.Theme}
+      , ui/button "restore the defaults" {label = "reset", msg = Msg.Reset} ]
+, subs = \model: {volume: Int, brightness: Int, theme: Int}. ([] : [deps/host/Sub Msg])
+}

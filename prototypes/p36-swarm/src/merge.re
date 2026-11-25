@@ -129,8 +129,18 @@ let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
   | None =>
     /* p36, after phase 5: two sides that only added items to one list
        merge without a conflict (Listmerge) */
-    switch (c) {
-    | {adds: [Some(x), Some(y)], removes: [Some(b)]} =>
+    /* ours first, theirs' new items after (phase 6: ordering the sides by
+       hash put a merged card in the middle of the list, shifting what came
+       after it, and a test that plays cards by position broke on every
+       merge). Merging is not symmetric anyway: the merge commit's parents
+       are ours first. */
+    let side = e =>
+      switch (e) {
+      | Some(Namespace.Term(h)) => Some(h)
+      | _ => None
+      };
+    switch (c, side(o), side(t)) {
+    | ({adds: [Some(_), Some(_)], removes: [Some(b)]}, Some(x), Some(y)) =>
       switch (text(b), text(x), text(y)) {
       | (Some(bs), Some(xs), Some(ys)) =>
         switch (Listmerge.texts(~base=bs, ~one=xs, ~other=ys)) {

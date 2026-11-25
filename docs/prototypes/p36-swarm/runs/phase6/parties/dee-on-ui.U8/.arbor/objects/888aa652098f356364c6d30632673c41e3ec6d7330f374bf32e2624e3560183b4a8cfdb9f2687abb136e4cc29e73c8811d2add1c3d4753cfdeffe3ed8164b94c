@@ -1,0 +1,2 @@
+commit 234e2a380b8603bafdbc196eb2a0c7ddc096517b37ab6161ef0745d376c1ae2f9bbeb0a5db808b0ea52f5b63be0eef7b8918feb89b1b86382dec7a7347a0c43a dee-on-ui.U10-1 1 333a117ee1c43328d0b0b0542995a25195971448fed73276516db30ac13f165ffcfbe5f48131c62f180a095b2094a8d1d1491f5c8911618b007c6a27d0551ee7
+ui/card: a playing card widget that sends msg when clicked, with test/cardWorks

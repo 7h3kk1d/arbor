@@ -1,0 +1,2 @@
+commit df315766b398854aa9147e95459421e8be186956de34e9b2c58b781f75976c22f7c39614cf927e634fd9246e9e18f906812a29cb4e4199130f6228b9d53accb4 orchard-27 1 0d54dabed5c1c0e74377caeb0ec5c19b6eda63658cab076f8b1750019a9f51b47b07095337706aee0a0d32e813a8afb2d68a772179d43283c6d3094e2c9cec33
+K22: merge the Bird Netting card; adapt its cost to the {base, perSeason} record, resolve appWorks and cardsWork test conflicts (hand is 25 cards, birdNetting at index 24)

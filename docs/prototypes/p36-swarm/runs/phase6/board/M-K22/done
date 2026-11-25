@@ -1,0 +1,1 @@
+merged K22 into orchard as v27: two test conflicts resolved (our side kept, birdNetting added to the cards/all name list, hand size 25, an app-level play of index 24), card and its test moved to the record cost shape. p36 status: done, 24 tests pass

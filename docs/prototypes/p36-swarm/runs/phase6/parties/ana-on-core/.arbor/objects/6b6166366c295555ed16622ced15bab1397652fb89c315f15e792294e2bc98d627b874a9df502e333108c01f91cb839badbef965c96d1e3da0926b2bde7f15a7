@@ -1,0 +1,2 @@
+text
+type alias Rect = {x: Int, y: Int, w: Int, h: Int}

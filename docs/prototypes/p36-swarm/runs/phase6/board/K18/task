@@ -1,0 +1,2 @@
+orchard: the Spring Fair card
+In orchard (your clone of it): add the card Spring Fair as orchard/cards/springFair: cost 2; when played: in spring (season 0): +3 coins; otherwise +1 coin. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

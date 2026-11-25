@@ -1,0 +1,2 @@
+commit 0fc2556ac1d56c2ab0c7e2d1a2266fd730a4f5deb19414aaee28a233a635e351b0db49046cb8930bbb969bf8f1a41f47f7f1819f909ebf4d115a896e6f61ddf8 dee-on-orchard.K23-1 1 ac45ee5549e4ecd5469266e022a3bf7b3d08182660c796d9ef94289b74e2f1981b0c97b6e8e54078bed8adff8bc4c39cb4bc6fa98152e00fbe4fd554c2276b15
+orchard: add the Seed Swap card (cost 0, +1 sun, -1 water not below 0), in cards/all, with tests

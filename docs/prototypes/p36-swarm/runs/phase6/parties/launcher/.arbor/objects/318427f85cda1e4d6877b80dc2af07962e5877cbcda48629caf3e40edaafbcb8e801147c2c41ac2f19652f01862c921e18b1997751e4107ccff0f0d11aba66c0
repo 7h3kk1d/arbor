@@ -1,0 +1,2 @@
+commit 27efd5fb955c6403920efc7cc987bbb9d9a91fb47e6b7c7a8e64ddef64fe19b85f71e62632b4f5cb465a3be53b1d8160a5a1be747a35bf7f307abb9314e479cb orchard-18 1 cb08d37ce973032093b321357cfb0caef46e6d08050eda0de24a382868f60f17224f6c9f9fc70b3338d821961ece055e00b049bfcf7f14c48ffd1743ca7050a9
+K14: merge the Well card (cost 3, +3 water). Moved well to the end of cards/all so existing Play indices stay stable; combined both sides of test/appWorks and test/cardsWork (hand now 17, Play 16 = well, Play 17 out of range).

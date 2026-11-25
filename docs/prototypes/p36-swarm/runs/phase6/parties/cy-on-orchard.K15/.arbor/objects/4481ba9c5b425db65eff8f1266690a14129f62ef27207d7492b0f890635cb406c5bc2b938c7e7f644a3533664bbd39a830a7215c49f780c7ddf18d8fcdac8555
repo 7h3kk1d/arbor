@@ -1,0 +1,2 @@
+commit 31d2da7d3decd3e3c5db6f2bb11ecb6d79327f50af03d5ce392659e951c52f70f8953ecda9f06f3bfd13d4e2a2d70083877ae5f62223382f90f4c998dc0fa14b cy-on-orchard.K15-1 1 e1192d84a010a3d81e9b5c7f8bfec78924439658cfc481072d2d6f6045f7c70bba3b6eb57fd1d33ebbf3d4011bee72294d8c54fe2a574574aa00232663623479
+orchard: add the Wind Chimes card (cost 1, +1 coin) to cards/all, with tests

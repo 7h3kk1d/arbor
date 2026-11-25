@@ -1,0 +1,2 @@
+commit 02aca6daf9d492f1d3642054455ac7af10eb5d61a8d5bcdd6e5e9edcadf16e322f4ba41ea38caa76857a69ac56293f1b043bb84d044f45faf8798e421ab61c3a ana-on-orchard.K18-1 1 5b6998816628f2a6aa58affd61f52b793ece4e10a8a1ede46d0e8165bcafb5286b0285abe71e7d107d5ccbe9376cb195c0e984c6cf67571f614493ddb8b169ea
+orchard: add the Spring Fair card (cost 2; +3 coins in spring, else +1), in cards/all, with a test

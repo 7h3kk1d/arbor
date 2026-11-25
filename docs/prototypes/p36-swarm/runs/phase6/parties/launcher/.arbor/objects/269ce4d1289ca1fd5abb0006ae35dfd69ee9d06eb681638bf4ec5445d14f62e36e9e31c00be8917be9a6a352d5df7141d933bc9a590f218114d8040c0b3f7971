@@ -1,0 +1,2 @@
+commit 0414adff8e18bd2b5349a645ffe2da63d7e7db8c0ef7bb6acad944bea1d4f0c25d8aca938ff4ccc7b315844d2e4a2526e5fa423d45839eb0b52027194997846f orchard-35 1 b78b531929da0abe63bcbbf743a89503a75ad9afc5172ad286bc3f6255ed315c410f0c66c58a276a15968b1fc68a05bf0cebb622eed3467e9bd2dcc2d17a9ab5
+K30: merge the Gardeners Notebook card. Its cost adapted to the record form {base, perSeason} used here since it branched. appWorks/cardsWork conflicts resolved: kept our checks, the card is index 32 in the hand of 33, and its name is appended to the names check.

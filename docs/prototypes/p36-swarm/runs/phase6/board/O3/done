@@ -1,0 +1,1 @@
+grafted ui v17; orchard/app view renders each card with deps/ui/ui/card (title, live cost, Play msg, tip) and a deps/ui/ui/progress season bar (turn % 4 of 4) after end turn; new test orchard/test/viewUsesUi 4/4; all 53 tests pass; released orchard v36

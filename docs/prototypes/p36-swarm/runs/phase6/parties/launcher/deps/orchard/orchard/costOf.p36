@@ -1,0 +1,2 @@
+-- what a card costs in coins in the state's season: base + perSeason times the season
+\c: Card. \s: State. c.cost.base + c.cost.perSeason * s.season

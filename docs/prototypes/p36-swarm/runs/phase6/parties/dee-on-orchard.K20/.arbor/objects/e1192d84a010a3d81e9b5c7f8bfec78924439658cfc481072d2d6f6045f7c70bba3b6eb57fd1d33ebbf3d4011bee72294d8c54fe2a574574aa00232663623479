@@ -1,0 +1,2 @@
+commit 316789bf4b0d831b3e3812cbee3a4bc4c6e83ee444abbe4b1ceac1f90ea68cc9bc71aaf38f80460ebc6847f5a7009b1d5a8696dc6bc52ea611dd2825a3240e1a orchard-2 1 f610192b7dd3558a74934508c806797bd696653319d359311849d7afb2d6bab3f38eab9cb51968adb9af32e42e6a529e029fa5d7b6c1ebbbcc09a1c8b3dc2899
+orchard/app: an embeddable app (state + events harvest/season, card buttons, end-turn), orchard/Msg, a play script and a scripted-run test; grafts deps/host at registry v2

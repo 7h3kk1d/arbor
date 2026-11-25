@@ -1,0 +1,1 @@
+({name = "beeHive", cost = {base = 3, perSeason = 0}, play = \s: State. {s with blossoms = s.blossoms + s.trees}} : Card)

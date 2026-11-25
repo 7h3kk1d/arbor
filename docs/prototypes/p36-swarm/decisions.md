@@ -292,3 +292,16 @@ server. It watches a run started by another process, so it attached to phase 5 m
 - **Exporting only what the head reaches** (320 objects instead of 2122 for the launcher) took
   the page from about 30 s to under a second.
 
+---
+
+### 2026-11-25 — During phase 6: clones take the last closed change; list merges put ours first — made alone (mid-run, as bugs)
+
+- **`clone` and `rebase` take the source's last closed change** (`state.base`), not its change
+  in progress. Contributors had cloned orchard mid-merge, with an unresolved conflict and a
+  failing test, and every proposal then carried a fix to those.
+- **A list merge puts ours first, then theirs' new items** (Merge.sum passes the sides in
+  order). The earlier choice, hash order, made the merge converge between two parties, but
+  put merged cards mid-list. That shifted later cards' positions and broke a test on most
+  merges. A maintainer merging proposals is the common case, and the merge commit already
+  orders its parents ours first.
+

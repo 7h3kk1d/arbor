@@ -1,0 +1,1 @@
+type alias Timer = {every: Int, count: Int, fired: Bool}

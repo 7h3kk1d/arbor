@@ -1,0 +1,8 @@
+text
+-- keys/bind bindings name: the Input the first binding for key `name` gives, or Nothing
+let rec go : [{key: Text, input: Input}] -> Text -> deps/core/core/Maybe Input =
+  \bs: [{key: Text, input: Input}]. \name: Text.
+    case bs of
+      { [] -> deps/core/core/Maybe.Nothing
+      | b :: rest -> if #compareText b.key name == 0 then deps/core/core/Maybe.Just b.input else go rest name }
+in go

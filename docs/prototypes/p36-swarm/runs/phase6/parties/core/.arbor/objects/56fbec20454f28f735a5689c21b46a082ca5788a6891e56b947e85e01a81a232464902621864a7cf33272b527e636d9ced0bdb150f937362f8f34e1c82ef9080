@@ -1,0 +1,2 @@
+commit f5adaaddf70bab32a5f799a4680495bc33ec32bd3ab37648109e856bc6d17627c32544b52396e2bee8d90c14da03f0a829e0195aeac0bcdbf32559dd20b4ed7f core-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+core/dict: Int-keyed association-list dict (empty, insert, get -> Maybe, remove, keys), generic values; test/dictWorks

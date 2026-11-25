@@ -1,0 +1,2 @@
+text
+type alias Achievement = {id: Text, title: Text}

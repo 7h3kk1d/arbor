@@ -1,0 +1,1 @@
+ui/grid tip cols children: a column of rows of cols children each, last row shorter, cols<1 counts as 1. test/gridWorks 5/5 checks pass: uneven, exact, cols 0, empty, cols>len. All 14 tests pass. Released ui v11.

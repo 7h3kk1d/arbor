@@ -1,0 +1,2 @@
+launcher: ui changed tabs
+ui's latest release changed ui/tabs to take a record. Decide whether the launcher follows (graft it, fix what breaks, release v2) or stays pinned, and record the reason with p36 describe. The launcher must still have no marks. In board done, say which and why.

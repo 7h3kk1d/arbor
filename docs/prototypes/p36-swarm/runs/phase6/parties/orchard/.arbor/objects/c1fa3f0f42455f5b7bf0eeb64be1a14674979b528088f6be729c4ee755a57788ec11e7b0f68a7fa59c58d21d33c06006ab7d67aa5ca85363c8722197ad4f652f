@@ -1,0 +1,2 @@
+commit b07ce8977c1995c98306dd7c38b256ce55de7b895b2bf140638783338d736b29834c1d9647cdbc66695bf373a3a6573b6a3e2e7c9353407e30f59eb9b8cdfacd orchard-33 1 465f0b89f54bef7c23ac27430d9a44c2cd3b1f78e07db74548132a6a103a0f3d601ce0e3e3ed91f67a7cb3f35d24bf7b4bd535a0a7d091dd3e6ac01fa0dbd3a9
+K28: merge the Rainstorm card. Adapted to cost = {base, perSeason}; resolved appWorks (hand 31, Play 30 rainstorm, Play 31 out of range) and cardsWork (names list + rainstorm)

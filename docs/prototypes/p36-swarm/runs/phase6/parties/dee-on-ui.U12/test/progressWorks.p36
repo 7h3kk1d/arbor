@@ -1,0 +1,26 @@
+-- the bar's width is the percentage of value out of max, clamped; the tooltip is the title
+let width = \n: deps/host/Node Int.
+  let rec style = \xs: [deps/host/Attr Int].
+    case xs of {
+      [] -> "none"
+    | a :: rest -> case a of { Style k v -> if k == "width" then v else style rest | _ -> style rest }
+    } in
+  let rec first = \ks: [deps/host/Node Int].
+    case ks of {
+      [] -> "none"
+    | k :: rest -> case k of { El tag attrs kids -> style attrs | _ -> first rest }
+    } in
+  case n of { El tag attrs kids -> first kids | _ -> "none" } in
+let title = \n: deps/host/Node Int.
+  case n of {
+    El tag attrs kids ->
+      case attrs of { [] -> "none" | a :: rest -> case a of { Title t -> t | _ -> "none" } }
+  | _ -> "none"
+  } in
+[ expect width (ui/progress "download" 3 10) == "30%"
+, expect width (ui/progress "download" 0 10) == "0%"
+, expect width (ui/progress "download" 10 10) == "100%"
+, expect width (ui/progress "download" 25 10) == "100%"
+, expect width (ui/progress "download" -4 10) == "0%"
+, expect width (ui/progress "download" 5 0) == "0%"
+, expect title (ui/progress "download" 1 2) == "download" ]

@@ -1,0 +1,7 @@
+text
+let rich = {start with coins = 5, water = 1} in
+[ expect cards/well.cost == 3,
+  expect cards/well.name == "well",
+  expect (cards/well.play rich).water == 4,
+  expect playCard cards/well rich == {rich with coins = 2, water = 4},
+  expect playCard cards/well {rich with coins = 2} == {rich with coins = 2} ]

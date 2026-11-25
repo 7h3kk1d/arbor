@@ -1,0 +1,12 @@
+text
+let s = {start with coins = 3, trees = 2, blossoms = 1} in
+let t = {s with trees = 1} in
+[ expect cards/trellis.cost == 2,
+  expect cards/trellis.name == "trellis",
+  expect (cards/trellis.play s).blossoms == 3,
+  expect (cards/trellis.play t).blossoms == 2,
+  expect (cards/trellis.play {s with trees = 5}).blossoms == 3,
+  expect (cards/trellis.play {s with trees = 0}).blossoms == 2,
+  expect playCard cards/trellis s == {s with coins = 1, blossoms = 3},
+  expect playCard cards/trellis t == {t with coins = 1, blossoms = 2},
+  expect playCard cards/trellis {s with coins = 1} == {s with coins = 1} ]

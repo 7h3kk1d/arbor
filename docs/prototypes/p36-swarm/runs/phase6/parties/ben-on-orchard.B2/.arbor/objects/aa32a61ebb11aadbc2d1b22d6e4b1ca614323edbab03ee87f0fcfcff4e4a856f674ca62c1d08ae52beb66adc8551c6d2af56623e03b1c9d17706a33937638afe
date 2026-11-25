@@ -1,0 +1,2 @@
+commit 8e642ef9ae0375bd54f899c685914fe909154a85c62cbb5fb55018018d8f4e4decc2f9e5192134c17b301b635e4ed3e436a624fa8c66507105dcc8745cb06491 orchard-9 1 696f2a8102d6f4b9b5ff1a591ddf2d941c6be81c0f127e5b32581c8fbe7d62030f3ad80ae7c7638d410eab307793cf29036bfc32f4c747c0023f8eb513c84faf
+K07: merge the Scarecrow card; combine both sides of test/cardsWork; appWorks counts 10 cards, Play 10 is out of range, Play 9 plays scarecrow

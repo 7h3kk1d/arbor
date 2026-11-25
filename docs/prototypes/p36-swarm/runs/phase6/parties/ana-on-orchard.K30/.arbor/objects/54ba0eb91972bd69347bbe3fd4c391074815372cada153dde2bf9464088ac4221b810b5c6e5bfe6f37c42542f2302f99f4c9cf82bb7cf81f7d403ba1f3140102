@@ -1,0 +1,2 @@
+text
+[Msg.Play 0, Msg.Play 1, Msg.EndTurn, Msg.EndTurn, Msg.EndTurn, Msg.EndTurn, Msg.Play 2]

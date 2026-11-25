@@ -1,0 +1,1 @@
+merged K07 (scarecrow, cost 2, pests to 0) as orchard v9: resolved test/cardsWork conflict by combining both sides, updated test/appWorks for the 10-card hand (Play 10 out of range, Play 9 plays scarecrow). p36 status: done, 9 tests pass

@@ -1,0 +1,2 @@
+-- spring, turn 0: three bare trees, nothing else
+({season = 0, turn = 0, water = 0, sun = 0, blossoms = 0, fruit = 0, trees = 3, pests = 0, coins = 0} : State)

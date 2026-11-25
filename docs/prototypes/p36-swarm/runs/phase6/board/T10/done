@@ -1,0 +1,1 @@
+no change needed: p36 status: deps/host registry v2 (the latest), deps/ui ui v17 (the latest); all 33 card terms are in orchard/cards/all; every term complete, 53 tests pass (exit 0); head already released as v36, so nothing to move or release

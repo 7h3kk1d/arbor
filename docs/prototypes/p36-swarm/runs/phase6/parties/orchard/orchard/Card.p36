@@ -1,0 +1,2 @@
+-- cost: what playing the card costs is cost.base + cost.perSeason * season (see costOf)
+type alias Card = {name: Text, cost: {base: Int, perSeason: Int}, play: State -> State}

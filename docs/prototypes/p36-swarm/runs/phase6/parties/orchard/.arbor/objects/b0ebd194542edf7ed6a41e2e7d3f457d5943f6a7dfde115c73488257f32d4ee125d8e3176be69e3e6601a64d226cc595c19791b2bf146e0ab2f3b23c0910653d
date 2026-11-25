@@ -1,0 +1,2 @@
+commit 2b234652a36afabaaad2dd0c67cef8a3b9dd8e2df649ca259a03c18f7586f5af575b553f24bcbf9896cd0f232a7db8d52b268644d32d423d75f14e9af356a671 orchard-6 1 09d92a0c1aa6647a710d003a7d2d4bf791f14b31c5471c2f97f370def708996657708cf42a50eaff931142c3d41770bf988c27916e0d1bbdb00e4c9d19c2fae9
+K04: merge the Compost card; resolve cardsWork (both sides checks, names list with all 7 cards); appWorks hand size 6 -> 7

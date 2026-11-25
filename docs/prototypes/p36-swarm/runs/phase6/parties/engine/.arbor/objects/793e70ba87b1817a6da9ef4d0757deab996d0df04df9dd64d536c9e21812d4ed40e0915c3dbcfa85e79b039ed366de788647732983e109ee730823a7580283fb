@@ -1,0 +1,2 @@
+text
+\n: Int. ({every = n, count = 0, fired = false} : Timer)

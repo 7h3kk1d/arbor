@@ -1,0 +1,1 @@
+merged K09 (Cider Press: cost 3, up to 3 fruit -> 2 coins each) as orchard v11. Resolved conflicts in test/appWorks and test/cardsWork by combining both sides; moved ciderPress to the end of cards/all so existing Play indices stay valid; added app checks for Play 11 (ciderPress) and hand size 12. p36 status: done, 11 tests pass.

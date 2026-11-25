@@ -289,7 +289,49 @@ The meta-analyzer's diagnosis: the shared lists turn every pair of proposals int
 conflict even when one contains the other, and long-lived clones turn a proposal into
 "everything this clone ever did".
 
-## Findings
+### Phase 6 (`runs/phase6`, 2026-11-25): phase 5 again, with the fixes
+
+The same config, from the same starting point (phase 4's end), with phase 5's fixes in.
+Three more fixes were made mid-run (recorded as `manual`):
+- **After the first checkpoint:** `clone` and `rebase` take the source's last closed change,
+  not its change in progress.
+- **After a look at why merges were slow:** a list merge puts ours first, then theirs' new
+  items.
+
+| | phase 5 | phase 6 |
+|---|---|---|
+| board entries done | 135 | 135 |
+| worker runs / wall time | 89 / 43 min | 89 / 49 min |
+| cost (orchard's maintainer) | $21.14 ($13.63) | $21.54 ($14.15) |
+| merges with conflicts | 23 of 37 | 32 of 37 |
+| rebases (failed) | 31 (17) | 3 (1) |
+| mean merge task | 55 s | 57 s |
+
+**The fixes made the run correct, not cheaper.** No unresolved conflict was carried in, no
+merge was empty, rebases nearly vanished, and `cards/all` never conflicted. Cost and time did
+not move, and conflicts went up. Every proposal is now its own task's work on an older base,
+and every one edits orchard's two tests in ways the list merge does not cover:
+- `cardsWork` adds checks and also edits a check that lists every card's name: two lists in
+  one term.
+- `appWorks` pins the hand size and plays cards by position.
+
+So every merge needed a hand rewrite of the same two tests, by one serial maintainer.
+Contributors sat idle for most of the run.
+
+**Where merge time goes** (M-K12, traced: 49 s, 24 turns):
+- about 10 turns of fixed protocol in a fresh session (task, README, claim, describe, release,
+  two closes, friction);
+- about 6 turns resolving the test conflict;
+- about 6 turns repairing a card that the list merge had placed by hash order (fixed mid-run).
+
+**What would cut it**, by the meta-analyzer's diagnosis and the traces:
+- merging proposals in batches, or more than one merging agent;
+- a merge below the term: combine edits to different parts of one term (the friction: "A git
+  line merge would have combined these cleanly");
+- tests shaped per card;
+- after a merge, type-checking terms added on one side, so a merged card written against
+  the old `cost: Int` is flagged.
+
 
 1. **The substrate held for a rename across two parties.**
    - core renamed with `p36 rename`, which rewrote its own test.

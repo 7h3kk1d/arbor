@@ -1,0 +1,12 @@
+let s = {start with coins = 5, season = 3, blossoms = 1, water = 4} in
+let o = {s with season = 1} in
+[ expect cards/frostCloth.name == "frostCloth",
+  expect cards/frostCloth.cost == {base = 2, perSeason = 0},
+  expect (cards/frostCloth.play s).blossoms == 3,
+  expect (cards/frostCloth.play s).water == 4,
+  expect (cards/frostCloth.play o).water == 5,
+  expect (cards/frostCloth.play o).blossoms == 1,
+  expect (playCard cards/frostCloth s).blossoms == 3,
+  expect (playCard cards/frostCloth s).coins == 3,
+  expect (playCard cards/frostCloth o).water == 5,
+  expect (playCard cards/frostCloth {s with coins = 1}) == {s with coins = 1} ]

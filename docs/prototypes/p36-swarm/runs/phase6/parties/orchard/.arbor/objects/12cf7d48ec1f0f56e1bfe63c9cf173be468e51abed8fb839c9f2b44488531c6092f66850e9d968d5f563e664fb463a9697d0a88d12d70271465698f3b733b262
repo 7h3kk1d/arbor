@@ -1,0 +1,40 @@
+text
+-- a scripted run: seed, water, end turn (harvest), then end turns until the season turns, then sell
+let rec run = \ms: [Msg]. \model: {state: State, events: [Text]}.
+  case ms of { [] -> model | m :: rest -> run rest (app.update m model) } in
+let afterHarvest = run [Msg.Play 0, Msg.Play 1, Msg.EndTurn] app.init in
+let afterSeason = run [Msg.EndTurn, Msg.EndTurn, Msg.EndTurn] afterHarvest in
+let rec len = \ns: [deps/host/Node Msg]. case ns of { [] -> 0 | n :: rest -> 1 + len rest } in
+-- the view's children are stats, hand, end-turn: count the hand's buttons
+let handSize = \v: deps/host/Node Msg. case v of {
+  El t a kids -> (case kids of { [] -> 0 | stats :: more -> (case more of {
+      [] -> 0 | hand :: _ -> (case hand of { El t2 a2 bs -> len bs | _ -> 0 }) }) })
+  | _ -> 0 } in
+let sold = run [Msg.Play 2] afterSeason in
+[ expect app.init.events == ([] : [Text]),
+  expect afterHarvest.state.fruit == 1,
+  expect afterHarvest.events == ["harvest"],
+  expect afterSeason.state.season == 1,
+  expect afterSeason.events == ["harvest", "season"],
+  expect sold.state.coins == 5,
+  expect sold.state.fruit == 0,
+  expect (run [Msg.Play 19] app.init).state == start,
+  expect handSize (app.view app.init) == 19,
+  expect (run [Msg.Play 18] {app.init with state = {start with coins = 2, pests = 2}}).state == {start with water = 1, pests = 1},
+  expect (run [Msg.Play 18] app.init).state == start,
+  expect (run [Msg.Play 17] {app.init with state = {start with coins = 3}}).state == {start with coins = 3},
+  expect (run [Msg.Play 17] app.init).state == start,
+  expect (run [Msg.Play 16] {app.init with state = {start with coins = 3}}).state == {start with water = 3},
+  expect (run [Msg.Play 15] {app.init with state = {start with fruit = 5}}).state == {start with fruit = 5, coins = 2},
+  expect (run [Msg.Play 14] {app.init with state = {start with coins = 4}}).state == {start with coins = 0, trees = 4, blossoms = 1},
+  expect (run [Msg.Play 13] {app.init with state = {start with coins = 1, pests = 3}}).state == {start with pests = 1},
+  expect (run [Msg.Play 12] {app.init with state = {start with coins = 2, season = 3}}).state == {start with season = 3, blossoms = 2},
+  expect (run [Msg.Play 12] {app.init with state = {start with coins = 2}}).state == {start with water = 1},
+  expect (run [Msg.Play 11] {app.init with state = {start with coins = 3, fruit = 4}}).state == {start with coins = 7, fruit = 1},
+  expect (run [Msg.Play 11] app.init).state == start,
+  expect (run [Msg.Play 10] {app.init with state = {start with coins = 1}}).state == {start with sun = 2},
+  expect (run [Msg.Play 9] {app.init with state = {start with coins = 2, pests = 3}}).state == {start with coins = 0, pests = 0},
+  expect (run [Msg.Play 8] {app.init with state = {start with coins = 4}}).state == {start with coins = 0, trees = 4},
+  expect (run [Msg.Play 7] {app.init with state = {start with coins = 2, fruit = 4}}).state == {start with coins = 4, fruit = 0},
+  expect (run [Msg.Play 4] {app.init with state = {start with coins = 1}}).state.water == 2,
+  expect (run [Msg.Play 3] {app.init with state = {start with coins = 3}}).state.blossoms == 3 ]

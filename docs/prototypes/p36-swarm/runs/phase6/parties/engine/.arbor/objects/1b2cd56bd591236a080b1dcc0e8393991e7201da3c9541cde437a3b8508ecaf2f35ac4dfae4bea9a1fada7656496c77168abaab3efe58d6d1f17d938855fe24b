@@ -1,0 +1,2 @@
+commit 02491c4e0b759922d480477be834aab5d897a1a2fe7f6d3f77d7e27676c3244d11bfeb6c0c7ab584c8c777231748291e971ee8d6856f3efee54df11c57bf6484 core-5 1 ee92d08914a99cc584abddd0203801dfa2bd6cd8a28033affd7a9360d5ab64af9224569104b37177b6c20d7c3d4e933952d50077e85075d6ed0a859cfdac8f52
+core/list/sortBy: stable sort by an Int key (insertion sort), with test/sortByWorks

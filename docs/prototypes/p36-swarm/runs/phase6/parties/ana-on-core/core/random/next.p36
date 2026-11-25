@@ -1,0 +1,2 @@
+-- one step of a linear congruential generator (32-bit wrapping): the next seed
+\s: Int. s * 1103515245 + 12345

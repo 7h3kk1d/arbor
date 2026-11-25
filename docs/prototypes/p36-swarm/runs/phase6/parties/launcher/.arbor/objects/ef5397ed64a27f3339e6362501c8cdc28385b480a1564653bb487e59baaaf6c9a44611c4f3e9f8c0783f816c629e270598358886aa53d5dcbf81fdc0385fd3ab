@@ -1,0 +1,2 @@
+commit c921326f97ba08d56c075c2d55f85811f26ca851f849c27731200bb9600e5980a67f5fa81df8ec64054539195f6498b47f84ddb90433d30fa0b2aed89ab46964 orchard-31 1 d962d5004fc9b7f2db88a5df439b1f556c7f71e876e14e27fb9238217c4fde89ef6b12b6a51d34e97cd6f266c58ab228a3b6de5dfa6e7a8cda3265d193fa9b91
+K26: merge Root Cellar card. Adapted to the cost record {base, perSeason} that orchard moved to meanwhile, resolved cardsWork and appWorks conflicts by keeping ours and adding rootCellar: names list, hand of 29, Play 28 rows

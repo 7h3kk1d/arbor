@@ -1,0 +1,2 @@
+commit 6f0bbd77b8aee94ae32eca4a724f1119c2204402d65a5d92a57af9f3205295098f99d194782cd8090a701c66338e9a89959c31bb194b21a297a0ecf12a87288c ana-on-orchard.K09-1 1 a17fbb7941d8d48864cc53be75101b328575e4cea1159964c3ea81b074ebef716e0e70f21fe5c7f362c90ad7309b4a63b320e0cec4ef8a83be26e3b21351f6d6
+add the Cider Press card (cost 3: up to 3 fruit into 2 coins each), in cards/all, with tests

@@ -1,0 +1,1 @@
+grafted lanterns v7->v8, ui v10->v17, orchard v2->v36 (prisms v3, host v2 already latest). Nothing broke: every term complete, no marks, 123 tests pass (launcher scriptedRun 35/35). Released launcher v7.

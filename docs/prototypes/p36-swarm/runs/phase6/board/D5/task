@@ -1,0 +1,2 @@
+engine: core renamed Vec
+core's latest release renamed core/geom/Vec to core/geom/V2. Decide whether engine follows (graft the new release and fix what breaks) or stays pinned, and record the decision and its reason with p36 describe. If you follow, release. In board done, say which and why.

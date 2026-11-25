@@ -1,0 +1,2 @@
+commit bcdddee7912251e1d5fd578b98e46e35b0f062fcfc9553cb9ece171f669ea623f27c98bff723b7ac7345f71b6738aaa9e19cd2d986bd1b30a8ee325f262f8d60 cy-on-orchard.K11-1 1 5fbc1ee2a4a6858d399037fc6d777faf0b008f8c999ab54e75eaf4a26abb4f35b182400c010079a27c15dac85dccb7d5fdc93a4592dfff665a5dc8c0540a07f0
+orchard: add the ladybugs card (cost 1, -2 pests, floor 0), in cards/all, with tests

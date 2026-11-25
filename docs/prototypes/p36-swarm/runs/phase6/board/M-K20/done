@@ -1,0 +1,1 @@
+merged dee-on-orchard.K20 (6e27102f) into orchard, released v24. trellis: cost 2, +2 blossoms with 2+ trees else +1, in cards/all. Conflicts in test/appWorks and test/cardsWork resolved by combining both sides with trellis at index 22. p36 status: done, 22 tests pass.

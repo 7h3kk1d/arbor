@@ -1,0 +1,1 @@
+merged B2 into orchard, released v15. 4 conflicts: sapling and saplingWorks kept B2 (cost 4, which beats the local change to 2). appWorks and cardsWork combine the local ladybugs and ciderPress changes with the B2 costs (beeHive 3, sapling 4). p36 status: done, 13 tests pass

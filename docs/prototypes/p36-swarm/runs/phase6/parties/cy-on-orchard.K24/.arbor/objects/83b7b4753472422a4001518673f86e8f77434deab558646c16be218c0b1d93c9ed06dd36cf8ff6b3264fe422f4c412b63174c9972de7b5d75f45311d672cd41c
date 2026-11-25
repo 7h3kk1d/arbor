@@ -1,0 +1,2 @@
+commit 48ac4591083253fb52265a7036f1484defc193365ba11c5396173dc5410e865975c1555a58caa5518908f6c89589807ac1b7d8e6b496f36eb10307f90bfa8ce4 cy-on-orchard.K24-1 1 ac58269ecc9451c6446fa230d177a929a94e3a139ebc8f2c844dc8991075374ad00548e3c93b5b67fa63e1843e63058c1d18fde8ac38a06a8cf393388a2bb76e
+orchard: add the Greenhouse card (cost 5: +1 tree, +2 sun), in cards/all, with a test; hand size test now 6

@@ -1,0 +1,2 @@
+commit ad3cd7fab7dab55b79950555b2e0f0a1f6441f81be10395e53340c0062a03a9880118cb9a8cdfc06b9b47f012abfbce339fbef2abeb32514f2f5084a121329d1 cy-on-orchard.K19-1 1 3af3ad14e8e00fd8f5c2cf01fc5f728afb1bb5bb393c8a0b27c3d3266d408481217918e03cbb3c331f9765267ad00deeb2ac830093ecf0b2e63f4c857301d191
+orchard: add the Harvest Moon card (cost 3; in autumn fruit doubles), in cards/all, with tests

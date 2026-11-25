@@ -1,0 +1,1 @@
+merged dee-on-orchard.K23 into orchard, released v28. Resolved test conflicts in appWorks and cardsWork by keeping our side and adding seedSwap (name list, hand size 26, Play 25 plays seedSwap, Play 26 is out of range). The proposal set cost = 0, but our side had changed Card.cost to {base, perSeason}, so I updated seedSwap and its test. All 25 tests pass, status exit 0.

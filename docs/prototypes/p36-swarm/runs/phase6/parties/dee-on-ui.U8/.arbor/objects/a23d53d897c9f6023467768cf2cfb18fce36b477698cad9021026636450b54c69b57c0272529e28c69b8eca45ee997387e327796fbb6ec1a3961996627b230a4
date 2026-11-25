@@ -1,0 +1,12 @@
+text
+-- a progress bar with a tooltip (title): value out of max, drawn as a track holding a filled bar
+-- whose width is the percentage. value is clamped to [0, max]; a max of 0 or less shows an empty bar
+/\msg. \(tip: Text) (value: Int) (max: Int).
+  let pct = if max < 1 then 0 else if value < 0 then 0 else if max < value then 100 else (value * 100) / max in
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title tip
+    , deps/host/Attr.Class "progress" ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Class "progress-bar"
+        , deps/host/Attr.Style "width" (#showInt pct ++ "%") ]
+        ([] : [deps/host/Node msg]) ]

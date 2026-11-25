@@ -1,0 +1,1 @@
+merged K15 into orchard as v19: windChimes card + test; resolved conflicts in test/appWorks (hand size 18, Play 18 out of range, Play 17 windChimes checks) and test/cardsWork (names list with all 18 cards); p36 status exit 0, 17 tests pass

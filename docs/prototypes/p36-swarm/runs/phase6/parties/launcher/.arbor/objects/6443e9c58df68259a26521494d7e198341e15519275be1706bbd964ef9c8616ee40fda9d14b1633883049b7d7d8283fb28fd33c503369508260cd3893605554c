@@ -1,0 +1,8 @@
+text
+let s = {start with coins = 5} in
+[ expect cards/sapling.cost == 2,
+  expect cards/sapling.name == "sapling",
+  expect (cards/sapling.play s).trees == s.trees + 1,
+  expect cards/sapling.play s == {s with trees = s.trees + 1},
+  expect playCard cards/sapling s == {s with coins = 3, trees = s.trees + 1},
+  expect playCard cards/sapling {start with coins = 1} == {start with coins = 1} ]

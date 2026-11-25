@@ -1,0 +1,2 @@
+commit 17ff65138e4ef6296d76cb2a5affcab9c78f79860c3cbf5ef25890745d663c04f2a8870b6ceb883082e3be19957ae811d531a4b781d5c1b17c57ae2a2d83b15e ben-on-orchard.K29-1 1 8469523e6f66c80d249a98324b279b40c251f0bf63fdcc843eff3b9e1f279fe1408cc39774837810abac2db675b7661749ac3d8efe83217f86ed2bbec7fe4b59
+orchard: add the Lantern Festival card (cost 4, +5 coins in winter else +2), in cards/all, with a test

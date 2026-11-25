@@ -1,0 +1,1 @@
+prisms app (init/update/view/subs via engine game on lanterns app) drawing red/blue/white light, events in model (lantern-lit, level-solved); prismsWork solves levelP by scripted run, 8/8 checks, status exit 0; released v2

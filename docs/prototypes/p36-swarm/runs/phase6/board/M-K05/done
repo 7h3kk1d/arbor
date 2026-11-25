@@ -1,0 +1,1 @@
+merged K05 (Ladder: cost 2, fruit to coins 1:1) as orchard v7. Conflict in test/cardsWork resolved by keeping both sides checks, names list now ends in ladder. test/appWorks hand size 7 to 8 since ladder joins the hand, plus a scripted Play 7 check. p36 status: all complete, 8/8 tests pass.

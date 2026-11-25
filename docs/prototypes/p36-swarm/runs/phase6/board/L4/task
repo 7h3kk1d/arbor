@@ -1,0 +1,2 @@
+lanterns: a game others can embed
+The launcher will show lanterns inside its own view with deps/host/mapNode (README.md, 'One app inside another'). Make sure lanterns exports its game as an app (init, update, view, subs) with its events in the model, that every test passes and p36 status reports done. Release.

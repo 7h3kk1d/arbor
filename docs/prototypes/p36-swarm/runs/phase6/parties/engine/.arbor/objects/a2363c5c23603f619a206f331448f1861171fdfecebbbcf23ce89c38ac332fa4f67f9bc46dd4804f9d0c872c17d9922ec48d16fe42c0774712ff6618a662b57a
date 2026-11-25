@@ -1,0 +1,2 @@
+text
+\t: Timer. let c = t.count + 1 in if c < t.every then {every = t.every, count = c, fired = false} else {every = t.every, count = 0, fired = true}

@@ -1,0 +1,1 @@
+merged dee-on-ui.U8 proposal (clean, 0 conflicts: +ui/modal +test/modalWorks); ui/modal takes tip, title, body Node, close msg, fixed full-screen backdrop z-index 1000; test/modalWorks 2/2; status done, 19 tests pass; released ui v16

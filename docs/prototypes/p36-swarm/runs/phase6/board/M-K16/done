@@ -1,0 +1,1 @@
+merged dee-on-orchard.K16 (mulch: cost 2, +1 water, -1 pests floored at 0) as orchard v20. Conflicts in test/cardsWork and test/appWorks resolved by combining sides: names list now ends with mulch, hand size 19, out-of-range play index 19, plus a mulch play check. p36 status: done, 18 tests pass.

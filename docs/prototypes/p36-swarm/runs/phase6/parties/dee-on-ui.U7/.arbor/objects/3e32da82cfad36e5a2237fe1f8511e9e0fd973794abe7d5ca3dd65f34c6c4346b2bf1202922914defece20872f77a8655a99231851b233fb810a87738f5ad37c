@@ -1,0 +1,9 @@
+text
+let card = ui/card {tip = "play it", title = "Bolt", cost = 2, text = "Deal 3", msg = 9} in
+[ expect #show card == #show (deps/host/Node.El "div"
+    [ deps/host/Attr.Title "play it", deps/host/Attr.Class "card", deps/host/Attr.OnClick 9 ]
+    [ deps/host/Node.El "span" [deps/host/Attr.Class "card-cost"] [deps/host/Node.Txt "2"]
+    , deps/host/Node.El "strong" [deps/host/Attr.Class "card-title"] [deps/host/Node.Txt "Bolt"]
+    , deps/host/Node.El "p" [deps/host/Attr.Class "card-text"] [deps/host/Node.Txt "Deal 3"] ])
+, expect case card of { El tag attrs kids -> (case attrs of { [] -> false | t :: r -> (case r of { [] -> false | c :: r2 -> (case r2 of { [] -> false | o :: r3 -> (case o of { OnClick m -> m == 9 | _ -> false }) }) }) }) | _ -> false }
+]

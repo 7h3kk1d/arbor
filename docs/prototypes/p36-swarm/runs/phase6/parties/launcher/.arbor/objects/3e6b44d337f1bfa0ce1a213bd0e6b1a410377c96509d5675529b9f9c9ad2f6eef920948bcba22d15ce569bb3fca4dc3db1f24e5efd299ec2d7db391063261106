@@ -1,0 +1,2 @@
+commit f120f0e4a440d23eb2738ad167e434bc54674eb5997afd533654c4ea0989e5e8ffb3e2bdd22eff7c35b9aab17cee937eb2fe1732e2536a75769a1c7c78a768c0 orchard-7 1 443a0e8daa4ea6959029fe8cd53b3b201c7c94b613065d3f005a4349bd93ed10fd2a85d7732b03302995c61ffe58bb9b08fb2d011ec5a87a95edece696c6a5b0
+K05: merge the Ladder card. Resolve cardsWork by keeping both sides checks (all now lists ladder last), app test hand size 7 to 8 plus a scripted Ladder play

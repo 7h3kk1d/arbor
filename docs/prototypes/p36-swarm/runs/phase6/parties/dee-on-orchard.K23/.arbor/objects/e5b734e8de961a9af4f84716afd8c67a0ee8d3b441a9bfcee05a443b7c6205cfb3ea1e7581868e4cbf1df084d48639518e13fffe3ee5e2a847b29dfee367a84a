@@ -1,0 +1,2 @@
+text
+({name = "seedSwap", cost = 0, play = \s: State. {s with sun = s.sun + 1, water = if s.water < 1 then 0 else s.water - 1}} : Card)

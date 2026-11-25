@@ -1,0 +1,1 @@
+merged K28 into orchard, released v33. Rainstorm cost moved to {base = 0, perSeason = 0} (Card changed meanwhile); conflicts in test/appWorks and test/cardsWork resolved by keeping our side plus rainstorm (hand 31, Play 30 checked, out-of-range moved to 31). p36 status: 30/30 tests pass, exit 0.

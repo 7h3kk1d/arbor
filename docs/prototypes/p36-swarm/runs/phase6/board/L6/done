@@ -1,0 +1,1 @@
+launcher v6: orchard v2 grafted at deps/orchard, third menu entry embedded via mapNode Msg.Orchard (subs via mapSub), its events logged in logs.orchard; achievements first-harvest (harvest) and first-season (season). scriptedRun 35/35 incl. harvest/season runs, unlockedWorks 12/12; p36 status: 65 tests pass, every term complete, no marks.

@@ -1,0 +1,1 @@
+merged K21 into orchard as v26: Sprinkler cost rewritten to {base = 3, perSeason = 0} per D9, appWorks/cardsWork conflicts resolved by combining both sides (hand size 24, Play 23 is Sprinkler, Play 24 out of range), all 23 tests pass

@@ -1,0 +1,7 @@
+text
+let s = {start with coins = 2, sun = 1} in
+[ expect cards/sunnyDay.cost == 1,
+  expect cards/sunnyDay.name == "sunnyDay",
+  expect (cards/sunnyDay.play s).sun == 3,
+  expect playCard cards/sunnyDay s == {s with coins = 1, sun = 3},
+  expect playCard cards/sunnyDay {s with coins = 0} == {s with coins = 0} ]

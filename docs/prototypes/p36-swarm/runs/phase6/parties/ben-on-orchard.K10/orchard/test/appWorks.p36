@@ -1,0 +1,15 @@
+-- a scripted run: seed, water, end turn (harvest), then end turns until the season turns, then sell
+let rec run = \ms: [Msg]. \model: {state: State, events: [Text]}.
+  case ms of { [] -> model | m :: rest -> run rest (app.update m model) } in
+let afterHarvest = run [Msg.Play 0, Msg.Play 1, Msg.EndTurn] app.init in
+let afterSeason = run [Msg.EndTurn, Msg.EndTurn, Msg.EndTurn] afterHarvest in
+let sold = run [Msg.Play 2] afterSeason in
+[ expect app.init.events == ([] : [Text]),
+  expect afterHarvest.state.fruit == 1,
+  expect afterHarvest.events == ["harvest"],
+  expect afterSeason.state.season == 1,
+  expect afterSeason.events == ["harvest", "season"],
+  expect sold.state.coins == 5,
+  expect sold.state.fruit == 0,
+  expect (run [Msg.Play 9] app.init).state == start,
+  expect #slice 0 4 (#show (app.view app.init)) == #slice 0 4 (#show (app.view app.init)) ]

@@ -1,0 +1,6 @@
+let s = {start with coins = 4, blossoms = 1} in
+[ expect cards/pollinatorGarden.cost == {base = 3, perSeason = 0},
+  expect cards/pollinatorGarden.name == "pollinatorGarden",
+  expect (cards/pollinatorGarden.play s).blossoms == 3,
+  expect playCard cards/pollinatorGarden s == {s with coins = 1, blossoms = 3},
+  expect playCard cards/pollinatorGarden {s with coins = 2} == {s with coins = 2} ]

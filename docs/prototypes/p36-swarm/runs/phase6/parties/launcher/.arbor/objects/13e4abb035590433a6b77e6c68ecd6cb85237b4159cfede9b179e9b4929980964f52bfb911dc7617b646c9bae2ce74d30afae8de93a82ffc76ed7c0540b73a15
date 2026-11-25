@@ -1,0 +1,8 @@
+text
+let s = {start with fruit = 5, coins = 2} in
+[ expect (cards/marketDay.play s).coins == 4,
+  expect (cards/marketDay.play s).fruit == 5,
+  expect (cards/marketDay.play {s with fruit = 1}).coins == 2,
+  expect (cards/marketDay.play start).coins == 0,
+  expect cards/marketDay.cost == {base = 0, perSeason = 0},
+  expect cards/marketDay.name == "marketDay" ]

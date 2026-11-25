@@ -1,0 +1,3 @@
+text
+-- pay the card's cost in coins (costOf: it scales with the season), then play it; a card that cannot be paid does nothing
+\c: Card. \s: State. let k = costOf c s in if s.coins < k then s else c.play {s with coins = s.coins - k}

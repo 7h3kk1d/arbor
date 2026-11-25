@@ -1,0 +1,19 @@
+let m = ui/modal {tip = "info", title = "Hello", body = deps/host/Node.Txt "inside", close = 7} in
+[ expect #show m == #show (deps/host/Node.El "div"
+    [ deps/host/Attr.Class "modal-backdrop"
+    , deps/host/Attr.Style "position" "fixed"
+    , deps/host/Attr.Style "top" "0"
+    , deps/host/Attr.Style "left" "0"
+    , deps/host/Attr.Style "width" "100%"
+    , deps/host/Attr.Style "height" "100%"
+    , deps/host/Attr.Style "z-index" "1000"
+    , deps/host/Attr.OnClick 7 ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Class "modal", deps/host/Attr.Title "info", deps/host/Attr.Style "z-index" "1001" ]
+        [ deps/host/Node.El "strong" [deps/host/Attr.Class "modal-title"] [deps/host/Node.Txt "Hello"]
+        , deps/host/Node.El "div" [deps/host/Attr.Class "modal-body"] [deps/host/Node.Txt "inside"]
+        , deps/host/Node.El "button" [deps/host/Attr.Class "modal-close", deps/host/Attr.OnClick 7] [deps/host/Node.Txt "Close"]
+        ]
+    ])
+, expect case m of { El tag attrs kids -> tag == "div" | _ -> false }
+]

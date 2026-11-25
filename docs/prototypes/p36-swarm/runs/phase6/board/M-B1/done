@@ -1,0 +1,1 @@
+merged B1 as orchard v14: sapling 2, ciderPress 2 (well, greenhouse do not exist). One conflict in test/appWorks resolved by combining: kept ladybugs checks (hand 14, Play 13/14) and took B1 new expectations (ciderPress coins 7, sapling coins 1). p36 status exit 0, 13 tests pass.

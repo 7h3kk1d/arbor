@@ -1,0 +1,2 @@
+commit 1eaa747033224228c4db23274645cd9b4bc399a49d603c18e892312aae07f9724a254263323823ce6219a139d9198dee20e0090c7e474fafedd5557a66fcb6e2 orchard-26 1 f75bbd3274e5972519a2848a1ed738ea950f3c7cf650d841e9c7fdefc85e5e21f227aa5880c9dfcc8499818be5c1ddaf72e6867b928c983aa027ec24871c2ddb
+K21: merge the Sprinkler card (cost 3, +1 water per tree); rewrote its cost to {base = 3, perSeason = 0} for D9, resolved appWorks/cardsWork by combining both sides (hand 24, Sprinkler plays from index 23)

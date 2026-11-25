@@ -1,0 +1,1 @@
+merged ana-on-orchard.K18 (springFair card + springFairWorks test); resolved conflicts in test/appWorks and test/cardsWork by combining both sides: hand size 21, out-of-range check moved to Play 21, added app-level springFair plays (spring +3, otherwise +1, unaffordable no-op), card name list includes springFair. p36 status exit 0, 20 tests pass. Released v22.

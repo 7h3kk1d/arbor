@@ -1,0 +1,2 @@
+commit baf58cc97f5ebbb57a054adf10c0b575634fb55597be253247b91a5dbec2748ea562619210386e484b6eab02a3dd51bed3905b5d6536a3e2f3bdf2d470baa538 ben-on-orchard.B2-1 1 7f397966225549cfd25b9d6f1761a746261ab303eaa62751dbdf0fc05f1363140ef14b257332d88ef58a0079b6ddd21e8d91de5891c6efa67f2bef0ebf71b77d
+QA balance pass: sapling 4, beeHive 3 (well and greenhouse do not exist yet); tests updated

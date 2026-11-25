@@ -1,0 +1,2 @@
+orchard: the Frost Cloth card
+In orchard (your clone of it): add the card Frost Cloth as orchard/cards/frostCloth: cost 2; when played: in winter (season 3): +2 blossoms; otherwise +1 water. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

@@ -1,0 +1,14 @@
+let pricey = ({name = "pricey", cost = {base = 3, perSeason = 0}, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let rising = ({name = "rising", cost = {base = 1, perSeason = 2}, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let rich = {start with coins = 5} in
+[ expect playCard cards/seed start == {start with blossoms = 1},
+  expect playCard pricey rich == {rich with coins = 2, trees = 4},
+  expect playCard pricey {start with coins = 3} == {start with coins = 0, trees = 4},
+  expect playCard pricey {start with coins = 2} == {start with coins = 2},
+  expect playCard pricey start == start,
+  expect costOf pricey {start with season = 3} == 3,
+  expect costOf rising start == 1,
+  expect costOf rising {start with season = 2} == 5,
+  expect playCard rising {start with coins = 5, season = 2} == {start with coins = 0, season = 2, trees = 4},
+  expect playCard rising {start with coins = 4, season = 2} == {start with coins = 4, season = 2},
+  expect playCard rising {start with coins = 4} == {start with coins = 3, trees = 4} ]

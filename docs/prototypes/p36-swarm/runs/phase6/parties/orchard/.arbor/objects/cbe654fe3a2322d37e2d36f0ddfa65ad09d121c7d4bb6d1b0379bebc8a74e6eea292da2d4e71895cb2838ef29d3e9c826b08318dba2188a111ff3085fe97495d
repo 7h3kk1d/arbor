@@ -1,0 +1,10 @@
+text
+let s = {start with coins = 3, pests = 2} in
+[ expect cards/orchardDog.cost == {base = 2, perSeason = 0},
+  expect cards/orchardDog.name == "orchardDog",
+  expect (cards/orchardDog.play s).pests == 1,
+  expect (cards/orchardDog.play s).coins == 4,
+  expect (cards/orchardDog.play {s with pests = 0}).pests == 0,
+  expect playCard cards/orchardDog s == {s with coins = 2, pests = 1},
+  expect playCard cards/orchardDog {s with pests = 0} == {s with coins = 2, pests = 0},
+  expect playCard cards/orchardDog {s with coins = 1} == {s with coins = 1} ]

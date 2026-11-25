@@ -1,0 +1,2 @@
+commit ccaa2a276c92f081f72d1bcc2a3e1c3811ea9901636a17915ea166fa8f42a3e8df8df435739cbe66fec6240502fb84f8fabc116c12a6a2cb28b4c2e733df58f3 ana-on-orchard.K28-1 1 681c40901e48cc0c10b351d901f69f87a2afbdaea0921a0e9dcbdd01a38c7ff4b7777bd02d187d531656788c84aac919a960ad2631a99209e0d85694e6cbbb7e
+orchard: add the Rainstorm card (cost 0, +3 water, +1 pests), in cards/all, with a test; appWorks hand size follows the card count

@@ -1,0 +1,15 @@
+text
+[ expect #show (ui/textInput "name" "Ann" (\t: Text. t))
+    == #show (deps/host/Node.El "input"
+         [ deps/host/Attr.Title "name"
+         , deps/host/Attr.Class "text-input"
+         , deps/host/Attr.Value "Ann"
+         , deps/host/Attr.OnInput (\t: Text. t) ]
+         ([] : [deps/host/Node Text]))
+, expect #show (ui/textInput "" "" (\t: Text. #length t))
+    == #show (deps/host/Node.El "input"
+         [ deps/host/Attr.Title ""
+         , deps/host/Attr.Class "text-input"
+         , deps/host/Attr.Value ""
+         , deps/host/Attr.OnInput (\t: Text. 0) ]
+         ([] : [deps/host/Node Int])) ]

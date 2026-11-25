@@ -1,0 +1,2 @@
+commit 44a5fbe3ac4f326cdfaab46a66acf6150171a3b428035ffd9e45b227da71795d4381e2076362955fccea28b487ded26e9b28b623a10aa170b4609ecce80adebf orchard-15 1 52ad56813e497e5e53d7144fc18dffc3cc3808a38e6b7bb909db1f0c16ca843096a60fcce92752eaa05add02ac631b1b1505b6f2b720857994a6b27b1e9019c6
+merge B2 (QA balance): sapling 4, beeHive 3; well and greenhouse do not exist. Resolved sapling for QA cost 4 over the local cut to 2; tests combine ladybugs/ciderPress with new costs

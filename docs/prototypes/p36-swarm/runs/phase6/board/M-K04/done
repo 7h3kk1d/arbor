@@ -1,0 +1,1 @@
+merged dee-on-orchard.K04 (compost: cost 1, +1 sun +1 water, in cards/all, tested). Resolved cardsWork conflict by combining both sides checks with names list of all 7 cards; updated appWorks hand size 6->7. p36 status: done, 8 tests pass. Released v6.

@@ -1,0 +1,2 @@
+orchard: the Cider Press card
+In orchard (your clone of it): add the card Cider Press as orchard/cards/ciderPress: cost 3; when played: turn up to 3 fruit into 2 coins each. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

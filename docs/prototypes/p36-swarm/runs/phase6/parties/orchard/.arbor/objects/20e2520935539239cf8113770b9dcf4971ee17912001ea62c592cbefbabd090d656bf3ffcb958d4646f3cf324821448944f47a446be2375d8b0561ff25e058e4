@@ -1,0 +1,2 @@
+commit fc8928e0e8fc00d4fc134f8a76906adb2fe7cfc69422a19931a182181679ee5a296980732c68c00e9b06744955eab444aa714aeb7a12c1197442b9b54aba4e62 orchard-24 1 2ec4b2fc0d24a963fd3a3bfe95ba116716bcb19d4e6e07a2aafccf6ea89b6d782417828a4a947d1d19abb8dccf7835622fb387b5c5a49aae4e9991e0ee784430
+K20: merge the Trellis card; resolve appWorks and cardsWork by keeping all 22 cards plus trellis at index 22 (hand size 23, out-of-range index 23, app-level trellis checks)

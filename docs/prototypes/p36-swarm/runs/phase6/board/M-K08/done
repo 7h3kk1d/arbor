@@ -1,0 +1,1 @@
+merged K08 into orchard, released v10. Resolved cardsWork conflict, moved sunnyDay to the end of cards/all so app hand indices are unchanged, updated appWorks for 11 cards plus a check that plays sunnyDay via the app. p36 status: done, 10/10 tests pass.

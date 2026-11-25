@@ -1,0 +1,2 @@
+commit c6753c82d4f584391ff9d0af72c8d72a174076471291c136ce898a71e9da264a84f4c87673cbe46dfcc096f19f88fb2fae74b26a7fb19a30cdabfdc003237f74 ben-on-orchard.K02-1 1 f6541bd720de8259ac46685b6c56e75aad3b6b7e6f24f8695ecf115bf8abec3d30399396a52b7f235ab63702f578654aa7e19f650f0999cb30a87d8f05b77aef
+orchard: add Bee Hive card (cost 2; +1 blossom per tree), in cards/all, with tests

@@ -1,0 +1,2 @@
+commit cf9a6d4c321cbae9994be1dcc2551b2d62606aee4176cbd781b7ea9a78db565dc778a4edf3981ae6952b0d14aab10603f625615d15d5db7b97cecd088b44033e ben-on-orchard.K13-1 1 12699f4072f319a922fc58b9e0b6396bae3213b1886de99110817b9c5555c68c2a5315c4b2896778d969094be98b2ae1fc8f5706d68b119361291de45d5d23d1
+orchard: add the Market Day card (cost 0, +1 coin per 2 fruit, fruit kept); cards/all and tests updated

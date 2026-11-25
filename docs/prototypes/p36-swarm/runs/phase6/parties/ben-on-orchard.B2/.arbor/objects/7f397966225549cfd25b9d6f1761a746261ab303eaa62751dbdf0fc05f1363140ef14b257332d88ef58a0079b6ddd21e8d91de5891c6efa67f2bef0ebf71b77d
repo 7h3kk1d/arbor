@@ -1,0 +1,2 @@
+commit 13e482ed577a125a2a7c503f855c4584e230ed99f78a0a00fd7aa3553397b9005e731231d7dcbd0bb0dbe90630d11fe72ca319c70a7006cb76fdd3b4ab529f2b orchard-12 1 e2d19a70e847487b30d1c0d8279afaf671f3c023d052dac4805fe1c21354482462751baf8b3cbc67831749dbfe53ece1f9a5fe8f3b231b17ff670784c8740587
+K10: merge Frost Cloth (cost 2, winter +2 blossoms, else +1 water). Resolved cardsWork conflict; appended frostCloth to the end of cards/all so app hand indices stay stable; appWorks: hand size 13, out-of-range index 13, Frost Cloth played via the app.

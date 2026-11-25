@@ -1,0 +1,10 @@
+text
+-- a playing card: c.tip (tooltip), c.title, c.cost (shown as a badge), c.text (the rules text).
+-- a div of class "card" that sends c.msg when clicked
+/\msg. \(c: {tip: Text, title: Text, cost: Int, text: Text, msg: msg}).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title c.tip, deps/host/Attr.Class "card", deps/host/Attr.OnClick c.msg ]
+    [ deps/host/Node.El "span" [deps/host/Attr.Class "card-cost"] [deps/host/Node.Txt (#showInt c.cost)]
+    , deps/host/Node.El "strong" [deps/host/Attr.Class "card-title"] [deps/host/Node.Txt c.title]
+    , deps/host/Node.El "p" [deps/host/Attr.Class "card-text"] [deps/host/Node.Txt c.text]
+    ]

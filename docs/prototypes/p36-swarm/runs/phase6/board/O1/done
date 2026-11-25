@@ -1,0 +1,1 @@
+orchard v1 (#f610192b): orchard/State, Card, start, playCard, endTurn, cards/seed, waterCan, sell, all. 4 tests, 40 checks pass. endTurn: ripened = min(blossoms, trees, water), each uses one water, pests eat 1 fruit each (floor 0), +1 coin, season advances every 4 turns mod 4.

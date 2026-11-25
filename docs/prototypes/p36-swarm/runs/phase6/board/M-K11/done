@@ -1,0 +1,1 @@
+merged cy-on-orchard.K11 into orchard, released v13. Resolved the orchard/test/cardsWork conflict by keeping both sides, with ladybugs last in the names list. Updated orchard/test/appWorks: hand size is now 14, the out-of-range play is now index 14, and a new check plays ladybugs (index 13). 13/13 tests pass.

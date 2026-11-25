@@ -1,0 +1,2 @@
+orchard: the Bird Netting card
+In orchard (your clone of it): add the card Bird Netting as orchard/cards/birdNetting: cost 2; when played: +1 fruit, -1 pests (not below 0). Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

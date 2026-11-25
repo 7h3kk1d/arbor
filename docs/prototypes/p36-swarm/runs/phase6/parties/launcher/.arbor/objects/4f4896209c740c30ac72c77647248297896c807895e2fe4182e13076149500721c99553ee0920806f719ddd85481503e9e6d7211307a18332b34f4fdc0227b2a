@@ -1,0 +1,2 @@
+commit f2512ceb1942dc6762875831ed4e93d669d665d08232c6fadc4083c1633cbd6ef5d54dc6b39edd6e60289a0a4f7cd1c713bb1f74f3e6f4c59323a81824dc12ba orchard-36 1 ef4a83e2a90c493d7beeef91bcc412173bfd38d8db719a8097fa9c97daf3e27fdc9701210cf8691355e118ff6f29e2a2b532f4bf6a6268ab69abb5e0dff4013f
+O3: show cards with ui/card and a season progress bar with ui/progress (graft ui v17); test viewUsesUi

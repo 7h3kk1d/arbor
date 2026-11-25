@@ -1,0 +1,25 @@
+let rec turns = \n: Int. \s: State. if n == 0 then s else turns (n - 1) (endTurn s) in
+[ -- an empty turn: just a coin and the turn
+  expect endTurn start == {start with coins = 1, turn = 1},
+  -- blossoms on watered trees ripen, one water each
+  expect endTurn {start with blossoms = 2, water = 5} == {start with blossoms = 0, water = 3, fruit = 2, coins = 1, turn = 1},
+  -- without water nothing ripens
+  expect (endTurn {start with blossoms = 2}).fruit == 0,
+  expect (endTurn {start with blossoms = 2}).blossoms == 2,
+  -- water limits ripening
+  expect (endTurn {start with blossoms = 3, water = 1}).fruit == 1,
+  -- trees limit ripening (3 trees)
+  expect (endTurn {start with blossoms = 5, water = 5}).fruit == 3,
+  expect (endTurn {start with blossoms = 5, water = 5}).water == 2,
+  -- pests eat one fruit each, never below zero
+  expect (endTurn {start with fruit = 4, pests = 1}).fruit == 3,
+  expect (endTurn {start with fruit = 1, pests = 3}).fruit == 0,
+  expect (endTurn {start with blossoms = 2, water = 2, pests = 1}).fruit == 1,
+  -- seasons: every 4 turns, spring 0 to winter 3, then spring again
+  expect (turns 3 start).season == 0,
+  expect (turns 4 start).season == 1,
+  expect (turns 8 start).season == 2,
+  expect (turns 12 start).season == 3,
+  expect (turns 16 start).season == 0,
+  expect (turns 16 start).turn == 16,
+  expect (turns 16 start).coins == 16 ]

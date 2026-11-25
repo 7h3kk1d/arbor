@@ -1,0 +1,2 @@
+commit 1a048c4942e5bab18df5f5485191cc34859d242397fc99fe7ebadebaa1e71e4e358a6e6144c59a6dab6610f5d8d03517785645d04ebd8310ef972c55d7d6183f orchard-34 1 359bce8b0d59f730b94c052775a17e1ff32cc65b64bfad2dbed70eaf059e9bad814ceea8c4a7ac77fba8763f29ff4b46adeb7854d68516bee15cd3bed6c618e4
+K29: merge Lantern Festival. Its card used the old Int cost: moved to cost = {base = 4, perSeason = 0}. Resolved test conflicts: cardsWork and appWorks keep our side plus lanternFestival (hand 32, Play 31 = lanternFestival, 32 out of range).

@@ -1,0 +1,1 @@
+merged K30 as orchard v35: gardenersNotebook cost moved to {base = 1, perSeason = 0} (Card changed since the clone branched), its test updated; appWorks and cardsWork conflicts resolved by keeping ours and adding the new card (hand 33, Play 32 checks, name in cards/all check). p36 status: done, 32 tests pass.

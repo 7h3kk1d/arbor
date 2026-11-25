@@ -1,0 +1,9 @@
+let s = {start with pests = 5, coins = 3} in
+[ expect cards/ladybugs.cost == 1,
+  expect cards/ladybugs.name == "ladybugs",
+  expect (cards/ladybugs.play s).pests == 3,
+  expect (playCard cards/ladybugs s).pests == 3,
+  expect (playCard cards/ladybugs s).coins == 2,
+  expect (playCard cards/ladybugs {s with pests = 1}).pests == 0,
+  expect (playCard cards/ladybugs {s with pests = 0}).pests == 0,
+  expect (playCard cards/ladybugs {s with coins = 0}) == {s with coins = 0} ]

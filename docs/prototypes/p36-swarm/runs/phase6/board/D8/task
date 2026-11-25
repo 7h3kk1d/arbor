@@ -1,0 +1,2 @@
+core: append becomes concat
+Rename core/list/append to core/list/concat with p36 rename. Run p36 dependents core/list first and say in board done who uses it. Release.

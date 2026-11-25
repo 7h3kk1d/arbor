@@ -1,0 +1,2 @@
+commit 26acb150ea3ef29c5f8dd8fe6af098941028b81742ec06277d0b6debf7297010cde9fa396a94a47f17b54ddda520f9c11817f19a52e8df3aef33ac02987771ab orchard-4 1 3517ab5fea6e382093526fab8210f8bdd45bbd91c4f03fd1b7c235bc1db6c5ae2d45f97a3da87fae29862af0b640d55a7e1c18539aa0ad994d422a3b6cce1c42
+K02: merge the Bee Hive card. Resolve cardsWork by keeping both sides (all lists beeHive then rainBarrel). Update appWorks for the 5-card hand: rainBarrel is now index 4, plus a check that plays beeHive through the app.

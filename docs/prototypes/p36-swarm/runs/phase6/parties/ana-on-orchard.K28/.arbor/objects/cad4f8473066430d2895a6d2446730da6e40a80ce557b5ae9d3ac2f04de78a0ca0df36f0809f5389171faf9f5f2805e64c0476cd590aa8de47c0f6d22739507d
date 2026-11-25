@@ -1,0 +1,7 @@
+text
+let s = {start with coins = 2, water = 1, pests = 2} in
+[ expect cards/rainstorm.cost == 0,
+  expect cards/rainstorm.name == "rainstorm",
+  expect (cards/rainstorm.play s).water == 4,
+  expect (cards/rainstorm.play s).pests == 3,
+  expect playCard cards/rainstorm s == {s with water = 4, pests = 3} ]

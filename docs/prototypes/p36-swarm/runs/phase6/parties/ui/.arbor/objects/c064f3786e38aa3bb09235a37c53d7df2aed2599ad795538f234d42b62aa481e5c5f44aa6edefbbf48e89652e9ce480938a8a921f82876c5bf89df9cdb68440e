@@ -1,0 +1,2 @@
+commit fd89cd0fb058724008d81dfd9eb37534ec4efad67c839f30933acb74cd62e450747460c86aa85c3e0b57eff9ffbff52403ef65b6b3b387c6ec0522c956f5d7fd ui-12 1 092ae56a57445c91d8cc4f2257baf50d79b0d94e99dbcd178021482e13e2b33399ea065f9022c5b9ee505cba841309ca6686a0f2c290dfe73328a9f2a7975b34
+release train: move deps/core v6 -> v7 (adds core/list/sortBy); nothing breaks, all tests pass

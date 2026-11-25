@@ -1,0 +1,2 @@
+commit af693f0e113afba632d55deb94137a4374c162e40d5765d5d1c647fd67c39906bf1949c2faa7722ee695b736ae1500cb258b34ed52e6e21e63e4d6d15b49808c ben-on-orchard.K10-1 1 a17fbb7941d8d48864cc53be75101b328575e4cea1159964c3ea81b074ebef716e0e70f21fe5c7f362c90ad7309b4a63b320e0cec4ef8a83be26e3b21351f6d6
+orchard: add the Frost Cloth card (cost 2; winter +2 blossoms, else +1 water), in cards/all, with tests

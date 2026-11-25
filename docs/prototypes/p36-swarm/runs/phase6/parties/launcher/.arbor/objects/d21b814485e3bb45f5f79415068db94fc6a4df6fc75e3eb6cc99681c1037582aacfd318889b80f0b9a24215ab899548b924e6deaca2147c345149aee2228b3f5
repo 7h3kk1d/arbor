@@ -1,0 +1,7 @@
+text
+let s = {start with coins = 2, water = 1, sun = 2, blossoms = 3} in
+[ expect cards/gardenersNotebook.cost == 1,
+  expect cards/gardenersNotebook.name == "gardenersNotebook",
+  expect cards/gardenersNotebook.play s == {s with water = 2, sun = 3, blossoms = 4},
+  expect playCard cards/gardenersNotebook s == {s with coins = 1, water = 2, sun = 3, blossoms = 4},
+  expect playCard cards/gardenersNotebook {start with coins = 0} == {start with coins = 0} ]

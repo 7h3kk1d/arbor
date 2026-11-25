@@ -1,0 +1,2 @@
+commit 8015c3da5a712240a48f06a9b4f104ce52bd7e1b87fbaf8ec123fe1b64cb4b1657ad2b81928ca150122d17dc84cf9cab110677dda2a47d3271df481eef1eeb07 ben-on-orchard.K07-1 1 f6541bd720de8259ac46685b6c56e75aad3b6b7e6f24f8695ecf115bf8abec3d30399396a52b7f235ab63702f578654aa7e19f650f0999cb30a87d8f05b77aef
+orchard: add the Scarecrow card (cost 2; pests become 0), in cards/all, with tests

@@ -1,0 +1,2 @@
+text
+deps/engine/game 160 160 10 {init = {cells = level, cur = 0}, step = step, draw = draw}

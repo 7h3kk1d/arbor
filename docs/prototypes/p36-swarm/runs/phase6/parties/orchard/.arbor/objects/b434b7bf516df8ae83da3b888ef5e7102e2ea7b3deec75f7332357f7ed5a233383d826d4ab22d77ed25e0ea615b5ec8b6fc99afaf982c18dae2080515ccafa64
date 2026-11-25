@@ -1,0 +1,2 @@
+commit 4187521dd771b8d1011c94b70e03f6e5586b31c3dbc226ba44a4200f68a937feab5604c65548d62450fb6b9bd290758689572896c90277926ede995fd315debb orchard-29 1 6a111ea7488dd057c7a4e272a5e29ac2f33adb1e998517b3a9335535ef74901737bbef8b00c28fb1dc49203465feeca9ff3e9f6451cd203e9912753d75e01e48
+K24: merge the Greenhouse card (cost 5: +1 tree, +2 sun). Adapted to the new cost record {base, perSeason}, resolved the cardsWork/appWorks conflicts (greenhouse is hand index 26, hand size 27)

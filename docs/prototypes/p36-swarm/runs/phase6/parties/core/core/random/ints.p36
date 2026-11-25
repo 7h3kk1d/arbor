@@ -1,0 +1,11 @@
+-- ints seed n bound: n pseudo-random numbers in [0, bound), from seed.
+-- Each number uses the high bits of the next state (the low bits of an LCG are weak).
+-- A bound below 1 gives zeros.
+\(seed: Int) (n: Int) (bound: Int).
+  let rec go : Int -> Int -> [Int] = \s. \k.
+    if k < 1 then ([] : [Int])
+    else
+      let s2 = next s in
+      let x = if bound < 1 then 0 else (s2 / 65536) % bound in
+      x :: go s2 (k - 1)
+  in go seed n

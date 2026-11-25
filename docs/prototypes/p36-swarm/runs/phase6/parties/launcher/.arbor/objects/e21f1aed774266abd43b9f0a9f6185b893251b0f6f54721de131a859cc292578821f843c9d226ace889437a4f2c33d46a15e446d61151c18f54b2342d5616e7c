@@ -1,0 +1,2 @@
+commit 8a517664a92cfdfe0abe92a807f8bc4a504596f1d4c30eb1c120a13329a681ee8e2395f85ff1a32c57d22e3958d08667155cd29f5db2d04a17761f7ddf2947fc launcher-6 1 95a1a244518623cc267c7a1337dacd8d69b6b3dde65819a3f74ff706983f3472a3a508b67ecd6c535ddfe995682dd96ecc485cd988cea322ad090b79ae084545
+L6: add orchard (v2) to the launcher menu, embedded with mapNode/mapSub, logged per game; achievements First Fruit (harvest) and Turn of the Season (season); scripted-run tests for both

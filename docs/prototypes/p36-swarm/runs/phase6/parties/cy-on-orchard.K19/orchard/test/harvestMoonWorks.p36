@@ -1,0 +1,8 @@
+let autumn = {start with season = 2, fruit = 4, coins = 5} in
+let summer = {start with season = 1, fruit = 4, coins = 5} in
+[ expect cards/harvestMoon.cost == 3,
+  expect cards/harvestMoon.name == "harvestMoon",
+  expect (cards/harvestMoon.play autumn).fruit == 8,
+  expect playCard cards/harvestMoon autumn == {autumn with coins = 2, fruit = 8},
+  expect playCard cards/harvestMoon summer == {summer with coins = 2},
+  expect playCard cards/harvestMoon {autumn with coins = 2} == {autumn with coins = 2} ]

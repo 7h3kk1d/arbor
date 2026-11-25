@@ -1,0 +1,11 @@
+text
+-- ui/grid chunks its children into rows; compare views as text
+let t = \s: Text. (ui/text s s : deps/host/Node Int) in
+let r = \(tip: Text) (kids: [deps/host/Node Int]). ui/row tip kids in
+let c = \(tip: Text) (kids: [deps/host/Node Int]). ui/column tip kids in
+[ expect #show (ui/grid "g" 2 [t "a", t "b", t "c", t "d", t "e"]) == #show (c "g" [r "g" [t "a", t "b"], r "g" [t "c", t "d"], r "g" [t "e"]])
+, expect #show (ui/grid "g" 3 [t "a", t "b", t "c"]) == #show (c "g" [r "g" [t "a", t "b", t "c"]])
+, expect #show (ui/grid "g" 0 [t "a", t "b"]) == #show (c "g" [r "g" [t "a"], r "g" [t "b"]])
+, expect #show (ui/grid "g" 4 ([] : [deps/host/Node Int])) == #show (c "g" [])
+, expect #show (ui/grid "g" 5 [t "a", t "b"]) == #show (c "g" [r "g" [t "a", t "b"]])
+]

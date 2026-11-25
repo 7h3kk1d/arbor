@@ -1,0 +1,2 @@
+orchard: the Lantern Festival card
+In orchard (your clone of it): add the card Lantern Festival as orchard/cards/lanternFestival: cost 4; when played: in winter (season 3): +5 coins; otherwise +2 coins. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to orchard/cards/all, and add a test that plays it from a known state. Every test passes. Propose it.

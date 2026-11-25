@@ -1,0 +1,1 @@
+merged K29 into orchard, released v34. Fixed the card cost to the record shape {base = 4, perSeason = 0}, resolved cardsWork and appWorks conflicts by combining both sides. p36 status: every term complete, 31 tests pass.

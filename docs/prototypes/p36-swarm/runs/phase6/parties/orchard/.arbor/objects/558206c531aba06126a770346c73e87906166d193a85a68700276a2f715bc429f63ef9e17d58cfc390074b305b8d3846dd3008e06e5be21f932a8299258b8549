@@ -1,0 +1,2 @@
+commit a47f57aeb3056612333f6831e11ce0ba0d587b782e6550561dd7667e460b6f37dd5784c544fd444e71ec9ec25f46292986ad7d10f2a58cbf6ee96be2162ac2b1 ben-on-orchard.K21-1 1 ac58269ecc9451c6446fa230d177a929a94e3a139ebc8f2c844dc8991075374ad00548e3c93b5b67fa63e1843e63058c1d18fde8ac38a06a8cf393388a2bb76e
+orchard: add the Sprinkler card (cost 3, +1 water per tree), resolve cardsWork conflict, fix stale appWorks indices

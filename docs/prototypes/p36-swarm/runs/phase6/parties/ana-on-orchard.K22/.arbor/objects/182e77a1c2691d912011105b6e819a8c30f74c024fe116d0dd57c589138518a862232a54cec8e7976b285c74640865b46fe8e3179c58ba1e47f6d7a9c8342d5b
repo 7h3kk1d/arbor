@@ -1,0 +1,2 @@
+commit 2dee33ce54e8a496126e3f43a0fd0632fd92c125d904a8e6ca7ada01fcc69fbd58cd58668c3c5b9c6f5c1717996216945dfb1b30dd46a42083db5b5e63bf5a9f ana-on-orchard.K22-1 1 3517ab5fea6e382093526fab8210f8bdd45bbd91c4f03fd1b7c235bc1db6c5ae2d45f97a3da87fae29862af0b640d55a7e1c18539aa0ad994d422a3b6cce1c42
+orchard: Bird Netting card (cost 2, +1 fruit, -1 pests floored at 0); resolve stale cardsWork conflict and appWorks indices

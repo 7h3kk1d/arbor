@@ -1,0 +1,2 @@
+commit 6b2f2e6696379e603d5c75d1a8ddafe3990aed9154ced94fe027186119b0f583cc3e08f30521a6874fe8bf7d02eab39fdff2a24613b4ff279740f2ebb0f5a2b0 ben-on-orchard.K25-1 1 ac45ee5549e4ecd5469266e022a3bf7b3d08182660c796d9ef94289b74e2f1981b0c97b6e8e54078bed8adff8bc4c39cb4bc6fa98152e00fbe4fd554c2276b15
+orchard: add the Old Almanac card (cost 1; +2 sun in summer, else +1), in cards/all, with tests

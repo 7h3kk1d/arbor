@@ -10,8 +10,9 @@
  * without trivia), and neither side removed an item the base had, the merge
  * is the first side's list with the other side's new items appended after
  * it, each with its own layout. Items are compared as written, without
- * trivia. Anything else stays a conflict. The first side is the one whose
- * hash sorts first, so two parties merging each other get the same text. */
+ * trivia. Anything else stays a conflict. The first side is ours (Merge.sum
+ * passes it): a merged item lands at the end, after everything we had
+ * (phase 6: hash order put a card mid-list and shifted the rest). */
 
 open Cst;
 

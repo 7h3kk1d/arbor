@@ -1,0 +1,2 @@
+core: Dict changes representation
+Change core/dict's representation to a list kept sorted by key, with the same functions and types for users. Keep every test passing. Release, and mark D1 done saying what changed for users (ideally nothing).

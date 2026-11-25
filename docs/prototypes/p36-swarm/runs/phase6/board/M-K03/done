@@ -1,0 +1,1 @@
+merged K03 (Pruning Shears: cost 1, -1 pests floored at 0, +1 blossom) as orchard v5. One conflict in test/cardsWork resolved by combining both sides; test/appWorks hand size 5->6 for the new card. p36 status: every term complete, 8/8 tests pass.

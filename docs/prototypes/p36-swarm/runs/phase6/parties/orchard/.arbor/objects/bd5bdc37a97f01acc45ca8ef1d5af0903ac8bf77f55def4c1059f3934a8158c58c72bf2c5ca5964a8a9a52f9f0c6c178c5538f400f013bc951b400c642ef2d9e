@@ -1,0 +1,2 @@
+commit aaaf13b817f5f51ef747e0756c9c868932b64899c066c6554a68e007a926da184c050e72f8f0c5ef2caf09af9715175ae43d0165e5d6d3a019fb82be99362e64 orchard-30 1 ac73ad588bd46c26296f2eccb834724dbb42cabe03b335d4f4f1b431344d0cedef9604e6f8f7b303aeb0bbb6c556012b87e720aafb22f52c0b38e5b0ad45f0b3
+K25: merge Old Almanac card. Adapted its cost to the new {base, perSeason} record. Resolved test conflicts: cardsWork and appWorks keep ours with oldAlmanac added, hand size 28, oldAlmanac at index 27 is checked in summer, in another season and when unaffordable, out-of-range index is now 28.

@@ -1,0 +1,2 @@
+commit 10f366106f40da55080d4d4eba538d982f2bc59bc9a6ffce6f673d280fa0459780ccfaff9e27913815e963a24d40583ae2d919730b5d70656186f2ea44c4b5bd orchard-16 1 5984997cc7b68414e265e8c2000b9c58b569f6d241bbc8d3951a7acac36c7a36c8116252740a96dad26464693bbb28b452307ec7be86fa1ebe8dee72d49b1cd1
+K12: merge Grafting Knife (cost 4, +1 tree +1 blossom); appended to the end of cards/all so existing Play indices hold; cardsWork and appWorks updated

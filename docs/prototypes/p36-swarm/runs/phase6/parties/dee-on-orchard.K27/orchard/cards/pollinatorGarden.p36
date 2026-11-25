@@ -1,0 +1,1 @@
+({name = "pollinatorGarden", cost = 3, play = \s: State. {s with blossoms = s.blossoms + 2}} : Card)

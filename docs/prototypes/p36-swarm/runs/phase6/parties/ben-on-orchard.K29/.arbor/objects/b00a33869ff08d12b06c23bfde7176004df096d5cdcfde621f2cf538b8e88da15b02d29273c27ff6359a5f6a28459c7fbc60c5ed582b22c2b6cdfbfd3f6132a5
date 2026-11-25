@@ -1,0 +1,2 @@
+commit e32fc2a6b68a8e2b9e5efea07df0d55a7683a1e7fe58cb19708ddb2d0977067360f90e2c03cbd4921d6f142d612fb5a65591d891b761e2eebf4c989adc1b6249 orchard-3 1 e27d238ffd153cd8dcd99b75c9a22ed81b43e1bda772c63834ba26c9e7897ed11d7f6befad8a25d00d456cbcd52bc09fcb34cb0a89d2e967560e53e15cd4ff50
+K01 merge follow-up: the app hand now shows 4 cards (rainBarrel added); appWorks checks that and plays Rain Barrel through the app
