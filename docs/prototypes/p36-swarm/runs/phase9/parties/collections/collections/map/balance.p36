@@ -1,0 +1,40 @@
+-- balance l key val r: a black node over l and r, rotating away a red child with a red child
+-- (Okasaki's four cases), and splitting when both children are red (Kahrs)
+/\k. /\v. \l: Tree k v. \key: k. \val: v. \r: Tree k v.
+  let plain = Tree.Node l key val r Color.Black in
+  let rightCases =
+    case r of {
+      Leaf -> plain
+    | Node rl rk rv rr rc ->
+        if isRed r then
+          if isRed rr then
+            Tree.Node (Tree.Node l key val rl Color.Black) rk rv (paint Color.Black rr) Color.Red
+          else
+            case rl of {
+              Leaf -> plain
+            | Node b y yv c cc ->
+                if isRed rl then
+                  Tree.Node (Tree.Node l key val b Color.Black) y yv (Tree.Node c rk rv rr Color.Black) Color.Red
+                else plain
+            }
+        else plain
+    }
+  in
+  case l of {
+    Leaf -> rightCases
+  | Node ll lk lv lr lc ->
+      if isRed l then
+        if isRed r then
+          Tree.Node (paint Color.Black l) key val (paint Color.Black r) Color.Red
+        else if isRed ll then
+          Tree.Node (paint Color.Black ll) lk lv (Tree.Node lr key val r Color.Black) Color.Red
+        else
+          case lr of {
+            Leaf -> rightCases
+          | Node b y yv c cc ->
+              if isRed lr then
+                Tree.Node (Tree.Node ll lk lv b Color.Black) y yv (Tree.Node c key val r Color.Black) Color.Red
+              else rightCases
+          }
+      else rightCases
+  }

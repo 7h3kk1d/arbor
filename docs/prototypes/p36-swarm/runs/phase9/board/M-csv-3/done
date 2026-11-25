@@ -1,0 +1,1 @@
+merged CSV04 (parseRows), CSV02 (quoted parse; conflict in csv/parse resolved by building parse on parseRows, tests combined), CSV05 (column), CSV06 (sortBy) as v4; also fixed print/tests that used "\r\n" (reads as r + newline) to use #fromCode 13; status done, 15 tests pass

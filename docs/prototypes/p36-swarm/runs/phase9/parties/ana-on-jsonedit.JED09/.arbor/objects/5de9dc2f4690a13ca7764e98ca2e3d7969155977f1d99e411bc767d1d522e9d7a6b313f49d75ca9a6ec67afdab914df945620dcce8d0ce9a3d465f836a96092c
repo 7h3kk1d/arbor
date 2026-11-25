@@ -1,0 +1,8 @@
+text
+let item = \s: Text.
+  deps/host/Node.El "span" [deps/host/Attr.Class "status-item"] [deps/host/Node.Txt s] in
+let bar = \(tip: Text) (kids: [deps/host/Node Int]).
+  deps/host/Node.El "div" [deps/host/Attr.Title tip, deps/host/Attr.Class "statusbar"] kids in
+[ expect #show (ui/statusBar @Int "status" ["ready", "3 items"]) == #show (bar "status" [item "ready", item "3 items"])
+, expect #show (ui/statusBar @Int "s" ["one"]) == #show (bar "s" [item "one"])
+, expect #show (ui/statusBar @Int "" ([] : [Text])) == #show (bar "" ([] : [deps/host/Node Int])) ]

@@ -1,0 +1,1 @@
+core v4->v6 and host (registry) v1->v2. Broke: play/app used core/list/append, renamed to core/list/concat in core v6; fixed. p36 test: 13/13 pass, status exit 0. Released ui v10.

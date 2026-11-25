@@ -1,0 +1,3 @@
+text
+-- a Table to JSON and back (a table fromJson cannot read back is returned as an empty Table)
+\t: deps/csv/csv/Table. case fromJson (toJson t) of { Just u -> u | Nothing -> {header = ([] : [Text]), rows = ([] : [[Text]])} }

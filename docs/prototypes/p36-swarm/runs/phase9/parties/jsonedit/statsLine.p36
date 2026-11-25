@@ -1,0 +1,11 @@
+-- the status-bar line for a text's stats (json/stats): counts of each kind of value and the depth.
+-- Text that does not parse gives "stats: (none)".
+\t: Text.
+  case deps/json/json/parse t of {
+    Ok j n ->
+      let s = deps/json/json/stats j in
+      "objects " ++ #showInt s.objs ++ ", arrays " ++ #showInt s.arrs ++ ", strings " ++ #showInt s.strs
+        ++ ", numbers " ++ #showInt s.nums ++ ", bools " ++ #showInt s.bools ++ ", nulls " ++ #showInt s.nulls
+        ++ ", depth " ++ #showInt s.depth
+  | Err m n -> "stats: (none)"
+  }

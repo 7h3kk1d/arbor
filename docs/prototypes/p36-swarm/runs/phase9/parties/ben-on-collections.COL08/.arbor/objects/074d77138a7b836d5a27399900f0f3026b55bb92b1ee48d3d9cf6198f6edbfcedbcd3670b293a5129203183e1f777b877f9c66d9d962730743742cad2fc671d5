@@ -1,0 +1,16 @@
+text
+let m = map/fromList compare/int [{key = 3, value = "c"}, {key = 1, value = "a"}, {key = 2, value = "b"}] in
+let d = map/fromList compare/int [{key = 1, value = "old"}, {key = 2, value = "b"}, {key = 1, value = "new"}] in
+let t = map/fromList compare/text [{key = "pear", value = 2}, {key = "apple", value = 1}] in
+let e = map/fromList compare/int ([] : [{key: Int, value: Text}]) in
+[ expect map/get 1 m == Maybe.Just "a",
+  expect map/get 2 m == Maybe.Just "b",
+  expect map/get 3 m == Maybe.Just "c",
+  expect map/get 4 m == Maybe.Nothing,
+  expect map/get 1 d == Maybe.Just "new",
+  expect map/get 2 d == Maybe.Just "b",
+  expect map/get "apple" t == Maybe.Just 1,
+  expect map/get "pear" t == Maybe.Just 2,
+  expect map/get "plum" t == Maybe.Nothing,
+  expect map/get 1 e == Maybe.Nothing
+]

@@ -1,0 +1,5 @@
+text
+-- setCell row col v rows: rows with the cell at (row, col) replaced by v; out of range leaves rows alone
+let rec setAt : Int -> Text -> [Text] -> [Text] = \i: Int. \v: Text. \xs: [Text]. case xs of { [] -> ([] : [Text]) | x :: rest -> if i == 0 then v :: rest else x :: setAt (i - 1) v rest } in
+let rec setRow : Int -> Int -> Text -> [[Text]] -> [[Text]] = \r: Int. \c: Int. \v: Text. \rows: [[Text]]. case rows of { [] -> ([] : [[Text]]) | x :: rest -> if r == 0 then setAt c v x :: rest else x :: setRow (r - 1) c v rest } in
+setRow

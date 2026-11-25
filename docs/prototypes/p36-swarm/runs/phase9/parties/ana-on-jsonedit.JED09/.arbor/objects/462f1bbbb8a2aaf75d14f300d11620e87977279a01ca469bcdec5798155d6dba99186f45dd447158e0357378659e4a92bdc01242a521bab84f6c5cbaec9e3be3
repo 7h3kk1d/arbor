@@ -1,0 +1,7 @@
+text
+let m = app.init in
+let c = commit m "[9]" ([] : [Int]) in
+[ expect c.text == "[9]",
+  expect c.past == [m.text],
+  expect commit m m.text [0] == {m with sel = [0]},
+  expect (commit (undo c) "[8]" ([] : [Int])).future == ([] : [Text]) ]

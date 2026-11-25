@@ -1,0 +1,2 @@
+commit ced68a6101d0b0ed8233fddd6e075557d6121d57b78e82f161bb4f829ae9abedcf58038cddf87ba084250e5a83388d8dd077cf183d19c66fbf14ddadb2320aed ana-on-collections.COL12-1 1 5e50721ec14f71fba71666f13ae235f4574024e6087e06bf3c4d7a063e5f6dc86e8920ff5fdf67db08fb053001b441367b61767b49aed77525eb28b602b00be3
+collections/map/min and max: smallest and largest entry as Maybe {key, value}, with tests

@@ -1,0 +1,11 @@
+let pre = "xyz" in
+let post = "uvw" in
+[expect text/indexOf "abc" (pre ++ "abc" ++ post) == deps/collections/collections/Maybe.Just (#length pre),
+ expect text/indexOf "abc" ("abc" ++ post) == deps/collections/collections/Maybe.Just 0,
+ expect text/indexOf "abc" (pre ++ "abc") == deps/collections/collections/Maybe.Just (#length pre),
+ expect text/indexOf "ab" (pre ++ "abab") == deps/collections/collections/Maybe.Just (#length pre),
+ expect text/indexOf "abc" (pre ++ post) == deps/collections/collections/Maybe.Nothing,
+ expect text/indexOf "abc" "ab" == deps/collections/collections/Maybe.Nothing,
+ expect text/indexOf "abc" "" == deps/collections/collections/Maybe.Nothing,
+ expect text/indexOf "" "" == deps/collections/collections/Maybe.Just 0,
+ expect text/indexOf "" (pre ++ post) == deps/collections/collections/Maybe.Just 0]

@@ -1,0 +1,37 @@
+-- ui/table, described as Text (Node holds functions, so no ==)
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ #showInt m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+let enc = \r: Int. \c: Int. r * 10 + c in
+let none = {row = -1, col = -1} in
+[ expect show (ui/table {tip = "T", header = ["a", "b"], rows = [["1", "2"], ["3", "4"]], onCell = enc, selected = none})
+    == "<table title=T;class=table;><thead ><tr ><th >'a'</><th >'b'</></></><tbody ><tr ><td click=0;>'1'</><td click=1;>'2'</></><tr ><td click=10;>'3'</><td click=11;>'4'</></></></>"
+, expect show (ui/table {tip = "T", header = ["a"], rows = ([] : [[Text]]), onCell = enc, selected = none})
+    == "<table title=T;class=table;><thead ><tr ><th >'a'</></></><tbody ></></>"
+, expect show (ui/table {tip = "T", header = ([] : [Text]), rows = ([] : [[Text]]), onCell = enc, selected = none})
+    == "<table title=T;class=table;><thead ><tr ></></><tbody ></></>"
+, expect show (ui/table {tip = "T", header = ["a", "b"], rows = [["x"], ([] : [Text])], onCell = enc, selected = none})
+    == "<table title=T;class=table;><thead ><tr ><th >'a'</><th >'b'</></></><tbody ><tr ><td click=0;>'x'</></><tr ></></></>"
+, expect show (ui/table {tip = "T", header = ["a", "b"], rows = [["1", "2"], ["3", "4"]], onCell = enc, selected = {row = 1, col = 0}})
+    == "<table title=T;class=table;><thead ><tr ><th >'a'</><th >'b'</></></><tbody ><tr ><td click=0;>'1'</><td click=1;>'2'</></><tr ><td class=selected;click=10;>'3'</><td click=11;>'4'</></></></>"
+, expect show (ui/table {tip = "T", header = ["a", "b"], rows = [["1", "2"]], onCell = enc, selected = {row = 0, col = 5}})
+    == "<table title=T;class=table;><thead ><tr ><th >'a'</><th >'b'</></></><tbody ><tr ><td click=0;>'1'</><td click=1;>'2'</></></></>"
+]

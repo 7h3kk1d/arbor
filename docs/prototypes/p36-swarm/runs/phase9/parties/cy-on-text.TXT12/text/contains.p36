@@ -1,0 +1,4 @@
+\needle: Text. \s: Text.
+  let n = #length needle in
+  let rec go : Int -> Bool = \i. if #length s < i + n then false else if #slice i n s == needle then true else go (i + 1) in
+  go 0

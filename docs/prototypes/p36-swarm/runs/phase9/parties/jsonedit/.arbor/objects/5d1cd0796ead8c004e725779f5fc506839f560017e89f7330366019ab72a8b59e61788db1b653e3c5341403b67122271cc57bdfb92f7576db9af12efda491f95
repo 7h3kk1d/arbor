@@ -1,0 +1,3 @@
+text
+-- push x q: q with x added at the back (it is popped after everything already in q)
+/\a. \x: a. \q: Queue a. {q with back = x :: q.back}

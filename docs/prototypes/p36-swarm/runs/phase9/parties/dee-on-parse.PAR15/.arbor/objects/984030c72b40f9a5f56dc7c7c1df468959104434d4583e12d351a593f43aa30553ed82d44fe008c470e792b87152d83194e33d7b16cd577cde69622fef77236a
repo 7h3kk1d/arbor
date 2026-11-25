@@ -1,0 +1,5 @@
+text
+[ expect parse/run parse/anyChar "z" == parse/Result.Ok (#code 0 "z") 1,
+  expect parse/run parse/anyChar "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run parse/anyChar "zz" == parse/Result.Err "unexpected input" 1,
+  expect parse/anyChar "xy" 1 == parse/Result.Ok (#code 0 "y") 2 ]

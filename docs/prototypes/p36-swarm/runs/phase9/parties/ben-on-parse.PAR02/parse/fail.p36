@@ -1,0 +1,2 @@
+-- fail msg: fail here with msg
+/\a. \msg: Text. (\t: Text. \i: Int. Result.Err msg i : Parser a)

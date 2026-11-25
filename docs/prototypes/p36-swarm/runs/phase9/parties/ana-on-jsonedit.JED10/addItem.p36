@@ -1,0 +1,30 @@
+-- append a null item to the array at path (child indices from the root); text unchanged
+-- when it does not parse or the path does not lead to an array
+\t: Text. \path: [Int].
+  let rec snoc = \xs: [deps/json/json/Json]. \x: deps/json/json/Json.
+    case xs of { [] -> [x] | y :: rest -> y :: snoc rest x }
+  and go = \j: deps/json/json/Json. \p: [Int].
+    case p of {
+      [] -> (case j of {
+               JArr xs -> deps/json/json/Json.JArr (snoc xs deps/json/json/Json.JNull)
+             | _ -> j })
+    | i :: rest -> (case j of {
+               JArr xs -> deps/json/json/Json.JArr (inItems xs i rest)
+             | JObj kvs -> deps/json/json/Json.JObj (inFields kvs i rest)
+             | _ -> j })
+    }
+  and inItems = \xs: [deps/json/json/Json]. \i: Int. \p: [Int].
+    case xs of {
+      [] -> ([] : [deps/json/json/Json])
+    | x :: rest -> (if i == 0 then go x p else x) :: inItems rest (i - 1) p
+    }
+  and inFields = \kvs: [{key: Text, value: deps/json/json/Json}]. \i: Int. \p: [Int].
+    case kvs of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | kv :: rest -> (if i == 0 then {kv with value = go kv.value p} else kv) :: inFields rest (i - 1) p
+    }
+  in
+  case deps/json/json/parse t of {
+    Ok j n -> deps/json/json/print (go j path)
+  | Err m n -> t
+  }

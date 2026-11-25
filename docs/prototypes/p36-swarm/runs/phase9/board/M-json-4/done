@@ -1,0 +1,1 @@
+merged JSN08 (round-trip test, now also generating nested arrays/objects), JSN07 (json/position, parse errors say expected WHAT at line L, column C, extended to arrays/objects), JSN09 (json/pretty, plus a pretty-then-parse check), JSN11 (json/set) as v5. Each proposal carried a stale json/parse: kept ours. 18 tests pass, status done.

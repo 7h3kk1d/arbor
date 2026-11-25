@@ -1,0 +1,5 @@
+let t = {header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]} in
+let u = csv/addColumn t "c" "z" in
+[ expect u == {header = ["a", "b", "c"], rows = [["1", "2", "z"], ["3", "4", "z"]]},
+  expect csv/addColumn {header = ["a"], rows = []} "n" "" == {header = ["a", "n"], rows = []},
+  expect csv/removeColumn u "c" == t ]

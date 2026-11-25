@@ -1,0 +1,12 @@
+text
+[ expect text/count "a" "banana" == 3,
+  expect text/count "an" "banana" == 2,
+  expect text/count "aa" "aaaa" == 2,
+  expect text/count "aa" "aaa" == 1,
+  expect text/count "x" "banana" == 0,
+  expect text/count "banana" "banana" == 1,
+  expect text/count "banana!" "banana" == 0,
+  expect text/count "a" "" == 0,
+  expect text/count "" "banana" == 0,
+  expect text/count "" "" == 0,
+  expect text/count "b" "banana" == 1 ]

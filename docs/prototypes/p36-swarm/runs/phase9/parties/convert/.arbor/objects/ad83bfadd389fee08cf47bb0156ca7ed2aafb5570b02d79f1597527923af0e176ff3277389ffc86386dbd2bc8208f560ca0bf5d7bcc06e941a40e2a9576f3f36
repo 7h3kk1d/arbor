@@ -1,0 +1,9 @@
+text
+-- string s: match exactly the text s at the current position; gives s. On a mismatch it is an Err at where it started, expecting s
+(\s: Text. \t: Text. \i: Int.
+  let n = #length s in
+  let err = Result.Err {message = "expected " ++ s, expected = [s]} i in
+  if #length t < i + n then err
+  else if #compareText (#slice i n t) s == 0 then Result.Ok s (i + n)
+  else err
+  : Text -> Parser Text)

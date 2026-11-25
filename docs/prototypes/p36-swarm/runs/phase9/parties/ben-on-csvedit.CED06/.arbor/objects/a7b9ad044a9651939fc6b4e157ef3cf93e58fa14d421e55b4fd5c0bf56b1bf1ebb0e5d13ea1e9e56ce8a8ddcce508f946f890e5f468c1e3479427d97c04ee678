@@ -1,0 +1,7 @@
+ns causal
+e csv C 2e8e0a67d418bc3a51e6781f3dc0f77051a0c69dca1fca4ecb1b7b535cb6e0b60d1f7a717af3bed61e048ff4fb3f1dce36ae74acc34ee2aacb5d215a0d06cd8f
+e deps C 55740eeac6067f9813499e46660e3d5a04f4fc9839ef07163270386865d773858495effdb9dc1ae53636ea3968740d90d4c0ef1093b3b18a51f755d38c7a241c
+w csv csv/Result to csv/Result
+w csv csv/numbers to csv/numbers
+w csv csv/parse to csv/parse
+w csv csv/print to csv/print

@@ -1,0 +1,37 @@
+text
+-- pretty text: the document re-printed with one item per line, indented two spaces per level;
+-- text unchanged when it is invalid. (json v4 has no pretty of its own: use it when it has.)
+\t: Text.
+let rec go = \j: deps/json/json/Json. \ind: Text.
+  let inner = ind ++ "  " in
+  case j of {
+    JArr xs ->
+      (case xs of {
+         [] -> deps/json/json/print j
+       | y :: ys -> "[\n" ++ items xs inner ++ "\n" ++ ind ++ "]"
+       })
+  | JObj kvs ->
+      (case kvs of {
+         [] -> deps/json/json/print j
+       | kv :: more -> "{\n" ++ fields kvs inner ++ "\n" ++ ind ++ "}"
+       })
+  | _ -> deps/json/json/print j
+  }
+and items = \xs: [deps/json/json/Json]. \ind: Text.
+  case xs of {
+    [] -> ""
+  | x :: more ->
+      ind ++ go x ind ++ (case more of { [] -> "" | m :: ms -> ",\n" ++ items more ind })
+  }
+and fields = \kvs: [{key: Text, value: deps/json/json/Json}]. \ind: Text.
+  case kvs of {
+    [] -> ""
+  | kv :: more ->
+      ind ++ deps/json/json/print (deps/json/json/Json.JStr kv.key) ++ ": " ++ go kv.value ind
+        ++ (case more of { [] -> "" | m :: ms -> ",\n" ++ fields more ind })
+  }
+in
+  case deps/json/json/parse t of {
+    Ok j n -> go j ""
+  | Err m n -> t
+  }

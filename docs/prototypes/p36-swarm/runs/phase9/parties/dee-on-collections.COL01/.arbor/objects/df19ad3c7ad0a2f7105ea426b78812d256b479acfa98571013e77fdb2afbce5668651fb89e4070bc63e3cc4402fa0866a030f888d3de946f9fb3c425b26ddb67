@@ -1,0 +1,30 @@
+text
+-- remove: values gone, others kept, absent key harmless, balance kept after many removals
+let rec fill = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else fill (i + 1) n (map/insert i (i * i) m) in
+let rec dropEvens = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else dropEvens (i + 2) n (map/remove i m) in
+let rec dropFirst = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else dropFirst (i + 1) n (map/remove i m) in
+let rec check = \i: Int. \n: Int. \m: map/Map Int Int. \wantEven: Bool.
+  if i == n then true
+  else if i % 2 == 0 then
+    (if map/get i m == (if wantEven then Maybe.Just (i * i) else Maybe.Nothing) then check (i + 1) n m wantEven else false)
+  else if map/get i m == Maybe.Just (i * i) then check (i + 1) n m wantEven
+  else false in
+let full = fill 0 200 (map/empty compare/int) in
+let odds = dropEvens 0 200 full in
+let tail = dropFirst 0 190 full in
+let small = map/insert 2 "b" (map/insert 1 "a" (map/insert 3 "c" (map/empty compare/int))) in
+[ expect check 0 200 odds false,
+  expect map/height odds.root <= 9,
+  expect map/get 150 tail == Maybe.Just (150 * 150),
+  expect map/get 5 tail == Maybe.Nothing,
+  expect map/height tail.root <= 4,
+  expect map/get 2 (map/remove 2 small) == Maybe.Nothing,
+  expect map/get 1 (map/remove 2 small) == Maybe.Just "a",
+  expect map/get 3 (map/remove 2 small) == Maybe.Just "c",
+  expect map/get 3 (map/remove 9 small) == Maybe.Just "c",
+  expect map/get 1 (map/remove 1 (map/remove 3 (map/remove 2 small))) == Maybe.Nothing,
+  expect map/get 1 (map/remove 1 (map/empty compare/int)) == Maybe.Nothing
+]

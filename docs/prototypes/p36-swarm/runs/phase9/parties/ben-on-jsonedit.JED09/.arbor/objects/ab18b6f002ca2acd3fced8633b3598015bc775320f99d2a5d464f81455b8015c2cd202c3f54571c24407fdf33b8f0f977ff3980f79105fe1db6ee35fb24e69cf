@@ -1,0 +1,35 @@
+text
+-- replace the scalar at path sel in document text doc with the JSON in val.
+-- Unchanged when doc or val does not parse, or sel is not a scalar.
+let rec setAt = \j: deps/json/json/Json. \p: [Int]. \new: deps/json/json/Json.
+  case p of {
+    [] -> (case j of { JArr xs -> j | JObj kvs -> j | _ -> new })
+  | i :: rest ->
+      case j of {
+        JArr xs -> deps/json/json/Json.JArr (items xs i rest new)
+      | JObj kvs -> deps/json/json/Json.JObj (fields kvs i rest new)
+      | _ -> j
+      }
+  }
+and items = \xs: [deps/json/json/Json]. \i: Int. \rest: [Int]. \new: deps/json/json/Json.
+  case xs of {
+    [] -> ([] : [deps/json/json/Json])
+  | x :: r -> if i == 0 then setAt x rest new :: r else x :: items r (i - 1) rest new
+  }
+and fields = \kvs: [{key: Text, value: deps/json/json/Json}]. \i: Int. \rest: [Int]. \new: deps/json/json/Json.
+  case kvs of {
+    [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+  | kv :: r ->
+      if i == 0 then {kv with value = setAt kv.value rest new} :: r
+      else kv :: fields r (i - 1) rest new
+  }
+in
+\doc: Text. \sel: [Int]. \val: Text.
+  case deps/json/json/parse doc of {
+    Err m n -> doc
+  | Ok d dn ->
+      case deps/json/json/parse val of {
+        Err m2 n2 -> doc
+      | Ok v vn -> deps/json/json/print (setAt d sel v)
+      }
+  }

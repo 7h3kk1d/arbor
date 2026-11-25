@@ -1,0 +1,8 @@
+-- label name p: p, but its error message becomes "expected NAME" and what it expects is just NAME
+/\a. \name: Text. \p: Parser a.
+  (\t: Text. \i: Int.
+    case p t i of {
+      Ok v n -> Result.Ok v n
+    | Err e n -> Result.Err {message = "expected " ++ name, expected = [name]} n
+    }
+    : Parser a)

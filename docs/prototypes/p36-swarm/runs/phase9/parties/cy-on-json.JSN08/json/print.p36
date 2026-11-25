@@ -1,0 +1,15 @@
+-- compact JSON text for a value: no spaces, object keys in their order
+let rec pr : Json -> Text = \j: Json.
+  case j of {
+    JNull -> "null"
+  | JBool b -> if b then "true" else "false"
+  | JNum x -> number x
+  | JStr s -> escape s
+  | JArr xs -> "[" ++ deps/text/text/join "," (items xs) ++ "]"
+  | JObj fs -> "{" ++ deps/text/text/join "," (fields fs) ++ "}"
+  }
+and items : [Json] -> [Text] = \xs: [Json].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> pr x :: items rest }
+and fields : [{key: Text, value: Json}] -> [Text] = \fs: [{key: Text, value: Json}].
+  case fs of { [] -> ([] : [Text]) | f :: rest -> (escape f.key ++ ":" ++ pr f.value) :: fields rest }
+in pr

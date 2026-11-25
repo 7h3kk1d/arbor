@@ -1,0 +1,47 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e list C 2700704addb0e00154dcb33507a265be9e41762cc8c9504365db81c6f3df2ef2b1a8335f9789acc3f6cc6f14534085f3d6a5e1be5cb3c51a370f51dce96a925a
+e map C b102d99685c8a14b0fa5c80c0566eaaac6ff000a25034534f77b6742acb75253c19fa2bd324561b513b9aca018d910500b606ede04729324191ca7235afc7a90
+e set C 73c061d8d23819999f90390ab011d3bf97e8d8567ec5106001ae85bf45f320e6b0c6bb43ccd077a04fbab74f91e45266a8c89c2e86b9327b3d4bfe36b0a991b5
+e test C 1581b7a1a051089031a21ef8b95bb59d4536ca4108cafdbff41cfd36ab22b41154bca696bf3dfcca245eb044541bcd974c3d2c0a602b24059d3bada1bfd206e6
+w list Maybe to Maybe
+w map Maybe to Maybe
+w set map/Map to map/Map
+w set map/empty to map/empty
+w set map/insert to map/insert
+w set map/keys to map/keys
+w set map/member to map/member
+w set map/remove to map/remove
+w set map/size to map/size
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test list/find to list/find
+w test list/partition to list/partition
+w test map/Map to map/Map
+w test map/Tree to map/Tree
+w test map/empty to map/empty
+w test map/filter to map/filter
+w test map/fold to map/fold
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/isBalanced to map/isBalanced
+w test map/keys to map/keys
+w test map/mapValues to map/mapValues
+w test map/member to map/member
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union
+w test map/update to map/update
+w test map/values to map/values
+w test set/empty to set/empty
+w test set/fromList to set/fromList
+w test set/insert to set/insert
+w test set/member to set/member
+w test set/remove to set/remove
+w test set/size to set/size
+w test set/toList to set/toList

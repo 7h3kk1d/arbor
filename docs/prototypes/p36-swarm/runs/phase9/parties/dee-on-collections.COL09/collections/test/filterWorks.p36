@@ -1,0 +1,25 @@
+-- filter: the predicate sees key and value; kept bindings keep their values and order; the result stays balanced
+let rec fill = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else fill (i + 1) n (map/insert i (i * i) m) in
+let rec check = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then true
+  else if i % 3 == 0 then
+    (if map/get i m == Maybe.Just (i * i) then check (i + 1) n m else false)
+  else if map/get i m == Maybe.Nothing then check (i + 1) n m
+  else false in
+let full = fill 0 200 (map/empty compare/int) in
+let thirds = map/filter (\k: Int. \v: Int. k % 3 == 0) full in
+let byValue = map/filter (\k: Int. \v: Int. v < 100) full in
+let none = map/filter (\k: Int. \v: Int. false) full in
+let all = map/filter (\k: Int. \v: Int. true) full in
+let small = map/insert 2 "b" (map/insert 1 "a" (map/insert 3 "c" (map/empty compare/int))) in
+[ expect check 0 200 thirds,
+  expect map/height thirds.root <= 8,
+  expect map/get 5 byValue == Maybe.Just 25,
+  expect map/get 10 byValue == Maybe.Nothing,
+  expect map/toList none == [],
+  expect map/toList all == map/toList full,
+  expect map/toList (map/filter (\k: Int. \v: Text. v == "b") small) == [{key = 2, value = "b"}],
+  expect map/toList (map/filter (\k: Int. \v: Text. 1 < k) small) == [{key = 2, value = "b"}, {key = 3, value = "c"}],
+  expect map/toList (map/filter (\k: Int. \v: Int. true) (map/empty compare/int)) == []
+]

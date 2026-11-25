@@ -1,0 +1,2 @@
+commit 8bc578021ee660713f67396137e34f1d567bfe429007a467e2ca240480695a39c3655906304f275236246fa27f6ad7f656d873bb984ff63250846010a26c89a6 json-2 1 49ab726b280465df663f8edbf013e5043b17905acc80f9f9bcc6f2120edbead287db370a7b7cee0f7b5226522cedf416b684f75e8fc13ad4db78bf565d34ca48
+merge JSN02: json/parse now reads numbers as well as null/true/false (both sides had added parse: combined into one scanner, literals now allow surrounding whitespace; both test sets kept)

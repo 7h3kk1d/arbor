@@ -1,0 +1,18 @@
+-- every path to a scalar (null, bool, number, string), in document order; a path is the object keys
+-- outermost first (as json/set takes), and an array element contributes its index as text.
+-- A scalar at the root has the path []; empty objects and arrays have no paths.
+let rec paths : Json -> [[Text]] = \j: Json.
+  case j of {
+    JObj fs -> objs fs
+  | JArr xs -> arrs 0 xs
+  | _ -> [([] : [Text])]
+  }
+and under : Text -> [[Text]] -> [[Text]] = \k: Text. \ps: [[Text]].
+  case ps of { [] -> ([] : [[Text]]) | p :: more -> (k :: p) :: under k more }
+and cat : [[Text]] -> [[Text]] -> [[Text]] = \a: [[Text]]. \b: [[Text]].
+  case a of { [] -> b | x :: more -> x :: cat more b }
+and objs : [{key: Text, value: Json}] -> [[Text]] = \fs: [{key: Text, value: Json}].
+  case fs of { [] -> ([] : [[Text]]) | f :: more -> cat (under f.key (paths f.value)) (objs more) }
+and arrs : Int -> [Json] -> [[Text]] = \i: Int. \xs: [Json].
+  case xs of { [] -> ([] : [[Text]]) | x :: more -> cat (under (#showInt i) (paths x)) (arrs (i + 1) more) }
+in paths

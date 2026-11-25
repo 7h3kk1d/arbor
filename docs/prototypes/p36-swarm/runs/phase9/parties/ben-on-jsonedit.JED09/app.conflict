@@ -1,0 +1,140 @@
+conflict 60b9c7ab5c566490b97a4d5d5aa32f9b74788bb95718cdc0c419caba3c822a1c173aa8f2c79c9fd2e79fbbc2c99b9cae1c2141d363f2576b2a44cb94a55788a8
+# A merge could not decide app: the sides below changed it differently.
+# Resolve it by writing app.p36 with the text you want (it may combine the
+# sides); this file then goes away. Or run `p36 rm` on it to remove the term.
+# Until then it is broken, and so is everything that uses it.
+
+==== side 1 ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | EditScalar v -> {model with text = setScalar model.text model.sel v}
+    | AddKey k -> {model with text = addKey k model.sel model.text}
+    | AddItem -> {model with text = addItem model.text model.sel}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/textInput "scalar" "" Msg.EditScalar,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value] ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }
+==== side 2 ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | AddKey k -> {model with text = addKey k model.sel model.text}
+    | AddItem -> {model with text = addItem model.text model.sel}
+    | EditScalar v -> {model with text = setScalar model.text model.sel v}
+    | Delete ->
+        (case deps/json/json/parse model.text of {
+          Ok j n -> {text = deps/json/json/print (deleteAt j model.sel), sel = ([] : [Int])}
+        | Err e n -> model
+        })
+    | Pretty -> {model with text = pretty model.text}
+    | Compact -> {model with text = compact model.text}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/toolbar "format" [{label = "Pretty", msg = Msg.Pretty}, {label = "Compact", msg = Msg.Compact}],
+        deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/textInput "scalar" "" Msg.EditScalar,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value] ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }
+==== side 3 ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text) ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }
+==== side 4 ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int]), past = ([] : [Text]), future = ([] : [Text])},
+  update = \m: Msg. \model: {text: Text, sel: [Int], past: [Text], future: [Text]}.
+    case m of {
+      Edit t -> commit model t ([] : [Int])
+    | Select p -> {model with sel = p}
+    | AddKey k -> commit model (addKey k model.sel model.text) model.sel
+    | Undo -> undo model
+    | Redo -> redo model
+    },
+  view = \model: {text: Text, sel: [Int], past: [Text], future: [Text]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value],
+        deps/ui/ui/button "undo" {label = "Undo", msg = Msg.Undo},
+        deps/ui/ui/button "redo" {label = "Redo", msg = Msg.Redo} ],
+  subs = \model: {text: Text, sel: [Int], past: [Text], future: [Text]}. ([] : [deps/host/Sub Msg]) }
+==== before (what both sides started from) ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | EditScalar v -> {model with text = setScalar model.text model.sel v}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/textInput "scalar" "" Msg.EditScalar,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text) ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }
+==== before (what both sides started from) ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | AddKey k -> {model with text = addKey k model.sel model.text}
+    | AddItem -> {model with text = addItem model.text model.sel}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value] ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }
+==== before (what both sides started from) ====
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | AddKey k -> {model with text = addKey k model.sel model.text}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value] ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }

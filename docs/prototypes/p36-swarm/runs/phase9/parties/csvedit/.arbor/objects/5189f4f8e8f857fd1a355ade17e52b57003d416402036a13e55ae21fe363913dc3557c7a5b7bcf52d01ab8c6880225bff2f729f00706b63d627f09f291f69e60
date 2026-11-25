@@ -1,0 +1,11 @@
+ns causal
+e csvedit C da1e79a61f09baf81bb84ada6a8ff8005ae1fd9e249e9fe68af1cab331b752ce07636901661c794431e614bbd204118686862d4a9c072afba0dd71c7c56639c7
+e deps C b17539e04ff780559e97f5641efdbdda96c5e7db6f99f53b715f0e6f6e4c4c02ed75e434b22e92b72c3dc1e56e6c60f04390a32d5c9cac3c488a03a2cc2108ae
+w csvedit csvedit/Msg to csvedit/Msg
+w csvedit csvedit/app to csvedit/app
+w csvedit deps/csv/csv/parse to deps/csv/csv/parse
+w csvedit deps/host/Sub to deps/host/Sub
+w csvedit deps/ui/ui/column to deps/ui/ui/column
+w csvedit deps/ui/ui/table to deps/ui/ui/table
+w csvedit deps/ui/ui/text to deps/ui/ui/text
+w csvedit deps/ui/ui/textArea to deps/ui/ui/textArea

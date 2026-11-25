@@ -1,0 +1,16 @@
+text
+-- drop: what take leaves; a long n gives []; a non-positive n changes nothing
+let rec range = \i: Int. \n: Int. if i < n then i :: range (i + 1) n else [] in
+let rec len = \xs: [Int]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let xs = range 0 37 in
+let n = len xs in
+let k = n / 3 in
+[ expect len (list/drop k xs) == n - k,
+  expect list/drop k xs == range k n,
+  expect list/drop n xs == [],
+  expect list/drop (n + 5) xs == [],
+  expect list/drop 0 xs == xs,
+  expect list/drop (0 - 4) xs == xs,
+  expect list/drop k ([] : [Int]) == [],
+  expect list/drop 1 ["a", "b", "c"] == ["b", "c"]
+]

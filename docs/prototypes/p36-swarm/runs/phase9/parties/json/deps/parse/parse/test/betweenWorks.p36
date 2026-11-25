@@ -1,0 +1,11 @@
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let paren = parse/between (parse/char 40) (parse/char 41) in
+let none = ([] : [Text]) in
+[ expect parse/run (paren digit) "(7)" == parse/Result.Ok 55 3,
+  expect parse/run (paren (parse/many digit)) "(123)" == parse/Result.Ok [49, 50, 51] 5,
+  expect parse/run (paren (parse/many digit)) "()" == parse/Result.Ok ([] : [Int]) 2,
+  expect parse/run (parse/between (parse/string "<<") (parse/string ">>") (parse/string "hi")) "<<hi>>" == parse/Result.Ok "hi" 6,
+  expect parse/run (paren digit) "(7" == parse/Result.Err {message = "unexpected end of input", expected = [")"]} 2,
+  expect parse/run (paren digit) "7)" == parse/Result.Err {message = "unexpected 7", expected = ["("]} 0,
+  expect parse/run (paren digit) "(x)" == parse/Result.Err {message = "unexpected x", expected = none} 1,
+  expect paren digit "z(4)" 1 == parse/Result.Ok 52 4 ]

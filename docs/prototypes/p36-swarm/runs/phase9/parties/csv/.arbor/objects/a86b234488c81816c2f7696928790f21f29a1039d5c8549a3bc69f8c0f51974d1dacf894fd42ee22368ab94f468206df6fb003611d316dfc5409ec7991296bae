@@ -1,0 +1,2 @@
+text
+/\a. \p: a -> Bool. let rec go : [a] -> [a] = \xs. case xs of { [] -> ([] : [a]) | x :: rest -> if p x then x :: go rest else go rest } in go

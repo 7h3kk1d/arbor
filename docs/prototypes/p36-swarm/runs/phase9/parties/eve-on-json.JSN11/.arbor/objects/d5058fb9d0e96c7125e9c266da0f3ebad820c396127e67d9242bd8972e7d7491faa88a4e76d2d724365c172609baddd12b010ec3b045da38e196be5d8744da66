@@ -1,0 +1,15 @@
+text
+let ok = \r: deps/parse/parse/Result json/Json. case r of { Ok v _ -> json/print v | Err _ _ -> "error" } in
+let bad = \r: deps/parse/parse/Result json/Json. case r of { Ok _ _ -> false | Err _ _ -> true } in
+let sp = #fromCode 32 in
+let tab = #fromCode 9 in
+let nl = #fromCode 10 in
+let cr = #fromCode 13 in
+[ expect ok (json/parse (sp ++ "null")) == "null",
+  expect ok (json/parse ("true" ++ sp)) == "true",
+  expect ok (json/parse (tab ++ nl ++ "false" ++ cr ++ nl ++ sp)) == "false",
+  expect ok (json/parse (sp ++ sp ++ sp ++ "null" ++ tab ++ tab)) == "null",
+  expect bad (json/parse (sp ++ nl)),
+  expect bad (json/parse (sp ++ "nul" ++ sp)),
+  expect bad (json/parse ("nu" ++ sp ++ "ll"))
+]

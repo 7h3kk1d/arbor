@@ -1,0 +1,17 @@
+text
+let rec has : [Text] -> [[Text]] -> Bool = \p: [Text]. \ps: [[Text]].
+  case ps of { [] -> false | x :: more -> if x == p then true else has p more } in
+let e = json/Json.JObj ([] : [{key: Text, value: json/Json}]) in
+let o = json/set ["a", "b", "c"] (json/Json.JBool true) (json/set ["z"] json/Json.JNull e) in
+[ expect json/paths json/Json.JNull == [([] : [Text])],
+  expect json/paths e == ([] : [[Text]]),
+  expect json/paths (json/Json.JArr ([] : [json/Json])) == ([] : [[Text]]),
+  expect has ["a", "b", "c"] (json/paths o),
+  expect has ["z"] (json/paths o),
+  expect has ["a"] (json/paths o) == false,
+  expect has ["a", "b"] (json/paths o) == false,
+  expect has ["k", "a", "b", "c"] (json/paths (json/set ["k"] o e)),
+  expect has ["w", "x"] (json/paths (json/set ["w", "x"] (json/Json.JStr "s") o)),
+  expect has ["w", "x"] (json/paths (json/set ["w", "x"] e o)) == false,
+  expect has ["l", "0", "a", "b", "c"] (json/paths (json/set ["l"] (json/Json.JArr [o]) e))
+]

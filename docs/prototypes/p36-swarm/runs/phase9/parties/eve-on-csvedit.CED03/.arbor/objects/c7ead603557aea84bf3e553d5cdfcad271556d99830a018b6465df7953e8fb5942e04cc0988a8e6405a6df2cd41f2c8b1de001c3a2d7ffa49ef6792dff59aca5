@@ -1,0 +1,26 @@
+text
+-- no header: every line is a row; quoted fields may hold , " and newlines ("" is a quote)
+let rec rev : [[Text]] -> [[Text]] -> [[Text]] = \xs. \acc.
+  case xs of { [] -> acc | x :: rest -> rev rest (x :: acc) } in
+let rec revT : [Text] -> [Text] -> [Text] = \xs. \acc.
+  case xs of { [] -> acc | x :: rest -> revT rest (x :: acc) } in
+let rec go : Text -> Int -> Bool -> Text -> [Text] -> [[Text]] -> [[Text]] = \s. \i. \inq. \f. \row. \out.
+  if #length s < i + 1 then
+    (if inq == false then
+       (case row of { [] -> (if f == "" then rev out [] else rev (revT (f :: row) [] :: out) []) | r :: more -> rev (revT (f :: row) [] :: out) [] })
+     else rev (revT (f :: row) [] :: out) [])
+  else
+    let c = #code i s in
+    if inq then
+      (if c == 34 then
+         (if #code (i + 1) s == 34 then go s (i + 2) true (f ++ "\"") row out
+          else go s (i + 1) false f row out)
+       else go s (i + 1) true (f ++ #slice i 1 s) row out)
+    else if c == 34 then go s (i + 1) true f row out
+    else if c == 44 then go s (i + 1) false "" (f :: row) out
+    else if c == 10 then go s (i + 1) false "" [] (revT (f :: row) [] :: out)
+    else if c == 13 then
+      (if #code (i + 1) s == 10 then go s (i + 2) false "" [] (revT (f :: row) [] :: out)
+       else go s (i + 1) false "" [] (revT (f :: row) [] :: out))
+    else go s (i + 1) false (f ++ #slice i 1 s) row out in
+\s: Text. go s 0 false "" [] []

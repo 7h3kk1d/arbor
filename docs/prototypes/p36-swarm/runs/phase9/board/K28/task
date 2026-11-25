@@ -1,0 +1,2 @@
+orchard: the Rainstorm card
+In orchard (your clone of it): add the card Rainstorm as orchard/cards/rainstorm: cost 0; when played: +3 water, +1 pests. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/rainstormWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it.

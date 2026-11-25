@@ -1,0 +1,2 @@
+orchard: a card's cost scales with the season
+Breaking change: a card's cost becomes a record {base: Int, perSeason: Int} (what it costs is base + perSeason times the season) instead of an Int. Change Card, playCard, every card in orchard/cards/ (perSeason 0 unless you see a reason), and the tests. Proposals from contributors that are still open will need the same change when you merge them. Release.

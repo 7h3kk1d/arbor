@@ -1,0 +1,42 @@
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int]), past = ([] : [Text]), future = ([] : [Text]), events = ([] : [Text])},
+  update = \m: Msg. \model: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+    let changed = \t: Text. \sel: [Int].
+      let n = commit model t sel in
+      {n with events = if t == model.text then n.events else unlock "edited" n.events} in
+    case m of {
+      Edit t ->
+        let n = commit model t ([] : [Int]) in
+        {n with events = if errorText t == "" then unlock "parsed" n.events else n.events}
+    | Select p -> {model with sel = p}
+    | AddKey k -> changed (addKey k model.sel model.text) model.sel
+    | AddItem -> changed (addItem model.text model.sel) model.sel
+    | EditScalar v -> changed (setScalar model.text model.sel v) model.sel
+    | Delete ->
+        (case deps/json/json/parse model.text of {
+          Ok j n -> commit model (deps/json/json/print (deleteAt j model.sel)) ([] : [Int])
+        | Err e n -> model
+        })
+    | Pretty ->
+        (case deps/json/json/parse model.text of {
+          Ok j n -> let c = commit model (pretty model.text) model.sel in {c with events = unlock "pretty" c.events}
+        | Err e n -> model
+        })
+    | Compact -> commit model (compact model.text) model.sel
+    | Undo -> undo model
+    | Redo -> redo model
+    },
+  view = \model: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/toolbar "format" [{label = "Pretty", msg = Msg.Pretty}, {label = "Compact", msg = Msg.Compact}],
+        deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/textInput "scalar" "" Msg.EditScalar,
+        deps/ui/ui/statusBar "stats" [statsLine model.text],
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value],
+        deps/ui/ui/statusBar "events" model.events,
+        deps/ui/ui/button "undo" {label = "Undo", msg = Msg.Undo},
+        deps/ui/ui/button "redo" {label = "Redo", msg = Msg.Redo} ],
+  subs = \model: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}. ([] : [deps/host/Sub Msg]) }

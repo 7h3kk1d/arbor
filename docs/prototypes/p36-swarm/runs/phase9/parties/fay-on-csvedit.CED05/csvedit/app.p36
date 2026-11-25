@@ -1,0 +1,12 @@
+let tableOf = \m: {text: Text, sel: {col: Int, row: Int}, filter: Text}. case deps/csv/csv/parse m.text of { Err e -> {header = ([] : [Text]), rows = ([] : [[Text]])} | Ok t -> t } in
+let errorOf = \m: {text: Text, sel: {col: Int, row: Int}, filter: Text}. case deps/csv/csv/parse m.text of { Err e -> e | Ok t -> "" } in
+{ init = {text = "", sel = {col = 0, row = 0}, filter = ""},
+  update = \msg: Msg. \m: {text: Text, sel: {col: Int, row: Int}, filter: Text}. case msg of { Edit t -> {text = t, sel = m.sel, filter = m.filter} | Pick r c -> {text = m.text, sel = {col = c, row = r}, filter = m.filter} | Filter f -> {text = m.text, sel = m.sel, filter = f} },
+  view = \m: {text: Text, sel: {col: Int, row: Int}, filter: Text}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 m.text Msg.Edit,
+      deps/ui/ui/textInput "filter" m.filter Msg.Filter,
+      deps/ui/ui/text "error" (errorOf m),
+      deps/ui/ui/table {tip = "grid", header = (tableOf m).header, rows = csvedit/filterRows m.sel.col m.filter (tableOf m).rows, selected = m.sel, onCell = Msg.Pick}
+    ],
+  subs = \m: {text: Text, sel: {col: Int, row: Int}, filter: Text}. ([] : [deps/host/Sub Msg]) }

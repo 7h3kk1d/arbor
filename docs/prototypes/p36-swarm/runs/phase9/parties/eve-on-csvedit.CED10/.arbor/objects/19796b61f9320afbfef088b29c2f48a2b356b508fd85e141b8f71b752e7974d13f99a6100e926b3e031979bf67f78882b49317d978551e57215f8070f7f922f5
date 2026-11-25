@@ -1,0 +1,7 @@
+text
+let t = {header = ["name", "age"], rows = [["ann", "30"], ["bob", "25"], ["cy", "30"], ["short"]]} in
+let isThirty = \s: Text. s == "30" in
+[ expect csv/filter "age" isThirty t == csv/Result.Ok {header = ["name", "age"], rows = [["ann", "30"], ["cy", "30"]]},
+  expect csv/filter "name" (\s: Text. #length s < 3) t == csv/Result.Ok {header = ["name", "age"], rows = [["cy", "30"]]},
+  expect csv/filter "age" (\s: Text. true) {header = ["age"], rows = []} == csv/Result.Ok {header = ["age"], rows = []},
+  expect csv/filter "zip" isThirty t == csv/Result.Err "no such column" ]

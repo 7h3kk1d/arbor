@@ -1,0 +1,2 @@
+commit 4fe0a21812611cc58d4b37a2595088e12f71cd9229121771775648678e4146644acfe1dc955af841fca5a7ac6c30dcf2579aff0fab340322dc6bfb60452a53e5 ui-6 1 27e07c315f1ba51e07a1a5284adc78e401eb9200202efc4901049ae0111b6d6f5c45b2150f6d6a23ec068c28aec5ae8e9772809b81af74ef46e178fab0c7adf9
+U6: move deps/core from an unreleased core commit to core v4. No ui term uses deps/core, so nothing needed fixing.

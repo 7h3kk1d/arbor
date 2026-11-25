@@ -1,0 +1,9 @@
+text
+let none = deps/collections/collections/Maybe.Nothing in
+let a = parse/optional (parse/char 97) in
+[ expect parse/run a "a" == parse/Result.Ok (deps/collections/collections/Maybe.Just 97) 1,
+  expect a "b" 0 == parse/Result.Ok none 0,
+  expect parse/run a "" == parse/Result.Ok none 0,
+  expect a "ba" 1 == parse/Result.Ok (deps/collections/collections/Maybe.Just 97) 2,
+  expect a "xb" 1 == parse/Result.Ok none 1,
+  expect parse/run a "b" == parse/Result.Err {message = "unexpected input", expected = ["end of input"]} 0 ]

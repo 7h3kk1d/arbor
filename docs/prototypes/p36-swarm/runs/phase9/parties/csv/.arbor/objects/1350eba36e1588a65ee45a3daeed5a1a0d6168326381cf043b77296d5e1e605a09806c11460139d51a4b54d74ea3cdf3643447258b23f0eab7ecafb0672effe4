@@ -1,0 +1,2 @@
+commit b691f70057eea51e29d114a29ad974ea903acc5a184df6fa5a99faa914eb672fd2746f2f0229fcdf4fa86561da7f0403a9a73238e3174aad7df18524219d8ce7 dee-on-collections.COL06-1 1 af0ed4baf97d97cda500ee04a659c60b392c8ad0da79cec2e81b342a33d0de4793c3622f8fce25ecd81c6fad9e5ff4b189980ef9d0698570a7dce94f71c93421
+collections: map/keys and map/values (in key order), with tests

@@ -1,0 +1,7 @@
+text
+-- a status bar with a tooltip (title): one line (a div of class "statusbar") holding one <span class="status-item"> per text
+/\msg. \(tip: Text) (items: [Text]).
+  (deps/host/Node.El "div" [deps/host/Attr.Title tip, deps/host/Attr.Class "statusbar"]
+    (deps/core/core/list/map
+      (\s: Text. deps/host/Node.El "span" [deps/host/Attr.Class "status-item"] [deps/host/Node.Txt s])
+      items) : deps/host/Node msg)

@@ -1,0 +1,61 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e heap C 271975b2750c20700ff54925692d61c294b7bf1a3c8b13ba28d6923b26fa8fc8d2df67a8676368d84f84cce51214054fd7523826bd8642fc47a1da662f7d765c
+e list C 64fa6c9622b1f4edb2e190114ae3c8110c4fb5ae2f6aecb54eedce934e61bbdd764cd9f9a90e490593e8d3043c5245ded863984438e767061814c7d1bdfb1780
+e map C 20630ff37fadc8a895bbeeb4f3b0012087a19b48f24b2a9f7f84e656dabc9728a8bedfb9fc148b06b4cc212d71b201ae1b379384f8d292dad68d3ce47ec6c051
+e set C 13c447175d28fe96d07d28091b82092b2890c1a56fbe8e33704f3fe38bb7fac766b8db1dbfbf226171b9a460684d753f370de39aaab2d12b2dfb4c02c6bdf3c4
+e test C 210cc591380336ac2ef2ce3497a91e14c144be6650bb22fcd588c7c7596550a5a7fa11214910bbefc7f1f043e889a900e4e6f4d24f48d15165d2d1dfc5be14eb
+w heap Maybe to Maybe
+w map Maybe to Maybe
+w set map/Map to map/Map
+w set map/empty to map/empty
+w set map/insert to map/insert
+w set map/keys to map/keys
+w set map/member to map/member
+w set map/remove to map/remove
+w set map/size to map/size
+w set map/toList to map/toList
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test heap/Heap to heap/Heap
+w test heap/Tree to heap/Tree
+w test heap/empty to heap/empty
+w test heap/insert to heap/insert
+w test heap/merge to heap/merge
+w test heap/peek to heap/peek
+w test heap/pop to heap/pop
+w test heap/sort to heap/sort
+w test list/uniq to list/uniq
+w test map/Map to map/Map
+w test map/Tree to map/Tree
+w test map/empty to map/empty
+w test map/filter to map/filter
+w test map/fold to map/fold
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/isBalanced to map/isBalanced
+w test map/keys to map/keys
+w test map/mapValues to map/mapValues
+w test map/max to map/max
+w test map/member to map/member
+w test map/min to map/min
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union
+w test map/update to map/update
+w test map/values to map/values
+w test set/difference to set/difference
+w test set/empty to set/empty
+w test set/fromList to set/fromList
+w test set/insert to set/insert
+w test set/intersect to set/intersect
+w test set/member to set/member
+w test set/remove to set/remove
+w test set/size to set/size
+w test set/toList to set/toList
+w test set/union to set/union

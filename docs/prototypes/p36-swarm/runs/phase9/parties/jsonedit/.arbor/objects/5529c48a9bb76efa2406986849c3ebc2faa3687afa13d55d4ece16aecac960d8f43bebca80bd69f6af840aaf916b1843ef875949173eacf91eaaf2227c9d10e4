@@ -1,0 +1,21 @@
+text
+-- oneOf ps: the first parser of ps that succeeds. If none does, the Err that got furthest: the message of
+-- the first of those, expecting everything that each of them expected there (in order)
+/\a. \ps: [Parser a].
+  (\t: Text. \i: Int.
+    let rec append : [Text] -> [Text] -> [Text] =
+      \xs: [Text]. \ys: [Text]. case xs of { [] -> ys | x :: rest -> x :: append rest ys } in
+    let rec go : [Parser a] -> Error -> Int -> Result a =
+      \qs: [Parser a]. \best: Error. \bn: Int.
+        case qs of {
+          [] -> if bn < 0 then Result.Err best i else Result.Err best bn
+        | q :: rest ->
+            case q t i of {
+              Ok v n -> Result.Ok v n
+            | Err e n ->
+                if bn < n then go rest e n
+                else if n == bn then go rest {best with expected = append best.expected e.expected} bn
+                else go rest best bn
+            }
+        }
+    in go ps {message = "no alternatives", expected = ([] : [Text])} (0 - 1) : Parser a)

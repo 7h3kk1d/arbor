@@ -1,0 +1,1 @@
+merged PAR11 (quoted), PAR15 (label), PAR14 (lineCol, explain), PAR13 (lazy): all clean, 0 conflicts, each checked against its task; annotated parse/lazy as Parser a; 71 tests pass, status done; released as v8

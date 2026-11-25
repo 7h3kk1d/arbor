@@ -1,0 +1,83 @@
+text
+-- parse JSON: null, true, false, strings and objects (no choice combinator in parse v1, so
+-- every choice reads one byte and dispatches on it; whitespace is skipped before each token).
+-- Arrays and numbers are not parsed yet.
+let rec lit : Text -> Int -> deps/parse/parse/Parser Int =
+  \s: Text. \i: Int.
+    if #length s < i + 1 then deps/parse/parse/succeed 0
+    else deps/parse/parse/andThen (\_c: Int. lit s (i + 1)) (deps/parse/parse/satisfy (\c: Int. c == #code i s))
+in
+-- the next byte that is not whitespace
+let rec tok : Int -> deps/parse/parse/Parser Int =
+  \_u: Int.
+    deps/parse/parse/andThen
+      (\c: Int. if (c == 32 || c == 9) || (c == 10 || c == 13) then tok 0 else deps/parse/parse/succeed c)
+      (deps/parse/parse/satisfy (\_c: Int. true))
+in
+let esc : Int -> Int =
+  \e: Int.
+    if e == 110 then 10 else if e == 116 then 9 else if e == 114 then 13
+    else if e == 98 then 8 else if e == 102 then 12 else e
+in
+-- a string's body, its opening quote already read
+let rec body : Int -> deps/parse/parse/Parser Text =
+  \_u: Int.
+    deps/parse/parse/andThen
+      (\c: Int.
+        if c == 34 then deps/parse/parse/succeed ""
+        else if c == 92 then
+          deps/parse/parse/andThen
+            (\e: Int. deps/parse/parse/map (\r: Text. #fromCode (esc e) ++ r) (body 0))
+            (deps/parse/parse/satisfy (\_c: Int. true))
+        else deps/parse/parse/map (\r: Text. #fromCode c ++ r) (body 0))
+      (deps/parse/parse/satisfy (\_c: Int. true))
+in
+-- a value whose first byte c has been read
+let rec value : Int -> deps/parse/parse/Parser json/Json =
+  \c: Int.
+    if c == 110 then deps/parse/parse/map (\_u: Int. json/Json.JNull) (lit "ull" 0)
+    else if c == 116 then deps/parse/parse/map (\_u: Int. json/Json.JBool true) (lit "rue" 0)
+    else if c == 102 then deps/parse/parse/map (\_u: Int. json/Json.JBool false) (lit "alse" 0)
+    else if c == 34 then deps/parse/parse/map (\s: Text. json/Json.JStr s) (body 0)
+    else if c == 123 then deps/parse/parse/andThen object (tok 0)
+    else deps/parse/parse/fail "unexpected character"
+-- an object's first token after the brace: } or the quote opening a key
+and object : Int -> deps/parse/parse/Parser json/Json =
+  \c: Int.
+    if c == 125 then deps/parse/parse/succeed (json/Json.JObj ([] : [{key: Text, value: json/Json}]))
+    else if c == 34 then deps/parse/parse/map (\fs: [{key: Text, value: json/Json}]. json/Json.JObj fs) (members 0)
+    else deps/parse/parse/fail "expected a key or }"
+-- members, the first key's opening quote already read
+and members : Int -> deps/parse/parse/Parser [{key: Text, value: json/Json}] =
+  \_u: Int.
+    deps/parse/parse/andThen
+      (\k: Text.
+        deps/parse/parse/andThen
+          (\colon: Int.
+            if colon == 58 then
+              deps/parse/parse/andThen
+                (\c: Int.
+                  deps/parse/parse/andThen
+                    (\v: json/Json.
+                      deps/parse/parse/andThen
+                        (\d: Int.
+                          if d == 125 then deps/parse/parse/succeed [{key = k, value = v}]
+                          else if d == 44 then
+                            deps/parse/parse/andThen
+                              (\q: Int.
+                                if q == 34 then
+                                  deps/parse/parse/map
+                                    (\rest: [{key: Text, value: json/Json}]. {key = k, value = v} :: rest)
+                                    (members 0)
+                                else deps/parse/parse/fail "expected a key")
+                              (tok 0)
+                          else deps/parse/parse/fail "expected , or }")
+                        (tok 0))
+                    (value c))
+                (tok 0)
+            else deps/parse/parse/fail "expected :")
+          (tok 0))
+      (body 0)
+in
+\t: Text.
+  deps/parse/parse/run (deps/parse/parse/andThen value (tok 0)) t

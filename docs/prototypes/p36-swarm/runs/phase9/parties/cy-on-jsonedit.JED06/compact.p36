@@ -1,0 +1,6 @@
+-- compact text: the document re-printed on one line; text unchanged when it is invalid
+\t: Text.
+case deps/json/json/parse t of {
+  Ok j n -> deps/json/json/print j
+| Err m n -> t
+}

@@ -1,0 +1,9 @@
+text
+-- difference a b: the bindings of a whose key is not in b
+/\k. /\v. \a: map/Map k v. \b: map/Map k v.
+  let rec drop : [{key: k, value: v}] -> map/Map k v -> map/Map k v = \bs: [{key: k, value: v}]. \acc: map/Map k v.
+    case bs of {
+      [] -> acc
+    | e :: rest -> drop rest (map/remove e.key acc)
+    }
+  in drop (map/toList b) a

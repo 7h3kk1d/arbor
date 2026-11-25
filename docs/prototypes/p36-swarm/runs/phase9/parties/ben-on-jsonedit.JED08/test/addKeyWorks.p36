@@ -1,0 +1,15 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let nested = run [Msg.Edit "{\"a\": {}}", Msg.Select [0], Msg.AddKey "b"] app.init in
+let root = run [Msg.Edit "{\"a\": 1}", Msg.Select ([] : [Int]), Msg.AddKey "b"] app.init in
+let notObj = run [Msg.Edit "[1]", Msg.Select ([] : [Int]), Msg.AddKey "b"] app.init in
+let bad = run [Msg.Edit "{", Msg.AddKey "b"] app.init in
+[ expect docTree nested.text == deps/ui/ui/TreeNode.TreeNode "object"
+    [deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape "a" ++ ": object")
+       [deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape "b" ++ ": null") []]],
+  expect docTree root.text == deps/ui/ui/TreeNode.TreeNode "object"
+    [deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape "a" ++ ": 1") [],
+     deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape "b" ++ ": null") []],
+  expect errorText nested.text == "",
+  expect docTree notObj.text == deps/ui/ui/TreeNode.TreeNode "array" [deps/ui/ui/TreeNode.TreeNode "1" []],
+  expect bad.text == "{" ]

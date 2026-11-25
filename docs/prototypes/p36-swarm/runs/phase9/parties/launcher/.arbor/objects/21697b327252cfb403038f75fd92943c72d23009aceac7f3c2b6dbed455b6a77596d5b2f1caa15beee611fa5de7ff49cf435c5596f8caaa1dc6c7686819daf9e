@@ -1,0 +1,17 @@
+text
+-- The values under header `name`, one per row; Nothing if there is no such header
+-- (or a row is too short to have it). The first matching header wins.
+let rec index : Text -> [Text] -> Int -> deps/core/core/Maybe Int = \name. \hs. \i.
+  case hs of { [] -> deps/core/core/Maybe.Nothing
+    | h :: rest -> if h == name then deps/core/core/Maybe.Just i else index name rest (i + 1) } in
+let rec nth : [Text] -> Int -> deps/core/core/Maybe Text = \r. \i.
+  case r of { [] -> deps/core/core/Maybe.Nothing
+    | x :: rest -> if i == 0 then deps/core/core/Maybe.Just x else nth rest (i - 1) } in
+let rec pick : [[Text]] -> Int -> deps/core/core/Maybe [Text] = \rs. \i.
+  case rs of { [] -> deps/core/core/Maybe.Just ([] : [Text])
+    | r :: rest -> (case nth r i of { Nothing -> deps/core/core/Maybe.Nothing
+        | Just v -> (case pick rest i of { Nothing -> deps/core/core/Maybe.Nothing
+            | Just vs -> deps/core/core/Maybe.Just (v :: vs) }) }) } in
+\name: Text. \t: csv/Table.
+  case index name t.header 0 of { Nothing -> deps/core/core/Maybe.Nothing
+    | Just i -> pick t.rows i }

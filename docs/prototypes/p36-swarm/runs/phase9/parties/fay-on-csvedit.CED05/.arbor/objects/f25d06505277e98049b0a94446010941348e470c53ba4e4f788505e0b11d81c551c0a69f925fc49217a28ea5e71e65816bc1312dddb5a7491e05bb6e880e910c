@@ -1,0 +1,8 @@
+text
+[ expect csvedit/contains "hello" "ell",
+  expect csvedit/contains "hello" "hello",
+  expect csvedit/contains "hello" "",
+  expect csvedit/contains "hello" "lo",
+  expect csvedit/contains "hello" "xyz" == false,
+  expect csvedit/contains "he" "hello" == false,
+  expect csvedit/contains "" "a" == false ]

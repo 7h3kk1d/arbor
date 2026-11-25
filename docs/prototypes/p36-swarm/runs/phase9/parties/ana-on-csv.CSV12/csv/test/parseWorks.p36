@@ -1,0 +1,6 @@
+let crlf = #fromCode 13 ++ "\n" in
+[ expect csv/parse "a,b\n1,2\n3,4\n" == csv/Result.Ok {header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]},
+  expect csv/parse ("x" ++ #fromCode 13 ++ "\ny") == csv/Result.Ok {header = ["x"], rows = [["y"]]},
+  expect csv/parse "a,b\n,\n" == csv/Result.Ok {header = ["a", "b"], rows = [["", ""]]},
+  expect csv/parse "" == csv/Result.Err "empty input",
+  expect (case csv/parse "h1,h2\nv1,v2" of { Ok t -> csv/print t == "h1,h2" ++ crlf ++ "v1,v2" ++ crlf | Err e -> false }) ]

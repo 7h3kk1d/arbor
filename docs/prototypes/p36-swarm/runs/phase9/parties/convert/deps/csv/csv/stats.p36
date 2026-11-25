@@ -1,0 +1,32 @@
+-- stats table column: count, sum, mean, min, max of a numeric column (values read as Float).
+-- Err when the column is missing, a row lacks it, a cell is not a number, or there are no rows.
+let rec index : [Text] -> Text -> Int -> Int = \hs. \name. \i.
+  case hs of { [] -> 0 - 1 | h :: rest -> if h == name then i else index rest name (i + 1) } in
+let rec nth : [Text] -> Int -> csv/Result Text Text = \r. \i.
+  case r of { [] -> csv/Result.Err "row too short"
+    | x :: rest -> if i == 0 then csv/Result.Ok x else nth rest (i - 1) } in
+let rec column : [[Text]] -> Int -> csv/Result Text [Float] = \rs. \i.
+  case rs of { [] -> csv/Result.Ok ([] : [Float])
+    | r :: more ->
+      (case nth r i of {
+        Err e -> csv/Result.Err e
+      | Ok cell ->
+        let p = #parseFloat cell in
+        if p.ok then
+          (case column more i of { Err e -> csv/Result.Err e | Ok vs -> csv/Result.Ok (p.value :: vs) })
+        else csv/Result.Err ("not a number: " ++ cell) }) } in
+let rec fold : [Float] -> {count: Int, sum: Float, min: Float, max: Float} -> {count: Int, sum: Float, min: Float, max: Float} = \vs. \a.
+  case vs of { [] -> a
+    | v :: rest -> fold rest {count = a.count + 1, sum = a.sum +. v,
+        min = if v <. a.min then v else a.min, max = if a.max <. v then v else a.max} } in
+\t: Table. \name: Text.
+  let i = index t.header name 0 in
+  if i < 0 then csv/Result.Err ("no such column: " ++ name)
+  else case column t.rows i of {
+    Err e -> csv/Result.Err e
+  | Ok vs ->
+    (case vs of {
+      [] -> csv/Result.Err "no values"
+    | v :: rest ->
+      let a = fold rest {count = 1, sum = v, min = v, max = v} in
+      csv/Result.Ok {count = a.count, sum = a.sum, mean = a.sum /. #toFloat a.count, min = a.min, max = a.max} }) }

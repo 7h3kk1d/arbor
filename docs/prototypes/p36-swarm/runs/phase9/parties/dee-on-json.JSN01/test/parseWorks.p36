@@ -1,0 +1,11 @@
+let ok = \r: deps/parse/parse/Result json/Json. case r of { Ok v _ -> json/print v | Err _ _ -> "error" } in
+let bad = \r: deps/parse/parse/Result json/Json. case r of { Ok _ _ -> false | Err _ _ -> true } in
+[ expect ok (json/parse "null") == "null",
+  expect ok (json/parse "true") == "true",
+  expect ok (json/parse "false") == "false",
+  expect bad (json/parse "nul"),
+  expect bad (json/parse "tru"),
+  expect bad (json/parse "fals"),
+  expect bad (json/parse "x"),
+  expect bad (json/parse "")
+]

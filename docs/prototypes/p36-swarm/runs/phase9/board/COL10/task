@@ -1,0 +1,2 @@
+collections: union
+In collections (your clone of it): write collections/map/union (the left map's value wins). Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

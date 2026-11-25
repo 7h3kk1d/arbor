@@ -1,0 +1,8 @@
+-- "" when the text parses, else the error with its line and column
+\t: Text.
+  case deps/json/json/parse t of {
+    Ok j n -> ""
+  | Err m n ->
+      let lc = lineCol t n in
+      m ++ " (line " ++ #showInt lc.line ++ ", column " ++ #showInt lc.col ++ ")"
+  }

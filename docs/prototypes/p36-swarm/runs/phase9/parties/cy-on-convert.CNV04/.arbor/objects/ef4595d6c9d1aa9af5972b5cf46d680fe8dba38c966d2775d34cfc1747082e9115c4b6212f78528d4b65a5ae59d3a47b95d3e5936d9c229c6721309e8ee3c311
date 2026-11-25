@@ -1,0 +1,11 @@
+text
+-- a JSON array of objects back to a Table (the inverse of toJson): the header is the first
+-- object's keys, each row the string values of one object. Anything else gives an empty Table.
+let keys = \o: deps/json/json/Json. case o of { JObj kvs -> (let rec ks : [{key: Text, value: deps/json/json/Json}] -> [Text] = \l. case l of { [] -> ([] : [Text]) | p :: r -> p.key :: ks r } in ks kvs) | _ -> ([] : [Text]) } in
+let vals = \o: deps/json/json/Json. case o of { JObj kvs -> (let rec vs : [{key: Text, value: deps/json/json/Json}] -> [Text] = \l. case l of { [] -> ([] : [Text]) | p :: r -> (case p.value of { JStr s -> s | _ -> "" }) :: vs r } in vs kvs) | _ -> ([] : [Text]) } in
+let rec rows : [deps/json/json/Json] -> [[Text]] = \l. case l of { [] -> ([] : [[Text]]) | o :: r -> vals o :: rows r } in
+\j: deps/json/json/Json. case j of {
+  JArr os -> (case os of {
+      [] -> {header = ([] : [Text]), rows = ([] : [[Text]])}
+    | o :: _ -> {header = keys o, rows = rows os} })
+| _ -> {header = ([] : [Text]), rows = ([] : [[Text]])} }

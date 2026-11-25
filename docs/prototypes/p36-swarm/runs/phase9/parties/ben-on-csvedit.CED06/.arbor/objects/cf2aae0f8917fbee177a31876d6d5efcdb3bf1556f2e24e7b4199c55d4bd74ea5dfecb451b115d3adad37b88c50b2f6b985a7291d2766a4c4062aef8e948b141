@@ -1,0 +1,2 @@
+commit de65dda4b5bf652c2558d25f97f22b57a75e73d3cebc802a47fb99ef766a510f03a51106e5a4af3f9d2a42b3d01af2682b484fa1f92df338206994fa086aca48 dee-on-ui.UI4-1 1 4d004686506494d457d32639e4158b6c220b0cf2811101abce10b7e518bb7356dca146a91d881cd0dc6cfba22e17a08156bf5fe8e77cdba78b6819640f96f692
+ui/toolbar: a row of buttons from a list of {label, msg}; test/toolbarWorks

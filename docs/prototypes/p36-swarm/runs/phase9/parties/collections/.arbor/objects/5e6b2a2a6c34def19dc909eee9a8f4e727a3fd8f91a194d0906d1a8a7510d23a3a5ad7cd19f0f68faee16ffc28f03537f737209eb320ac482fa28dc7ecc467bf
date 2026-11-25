@@ -1,0 +1,4 @@
+text
+-- splitAt n xs: {front = take n xs, back = drop n xs}
+/\a. \n: Int. \xs: [a].
+  {front = take n xs, back = drop n xs}

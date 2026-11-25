@@ -1,0 +1,6 @@
+-- "" when the text parses, else the parser's message (it carries line and column)
+\t: Text.
+  case deps/json/json/parse t of {
+    Ok j n -> ""
+  | Err e n -> e.message
+  }

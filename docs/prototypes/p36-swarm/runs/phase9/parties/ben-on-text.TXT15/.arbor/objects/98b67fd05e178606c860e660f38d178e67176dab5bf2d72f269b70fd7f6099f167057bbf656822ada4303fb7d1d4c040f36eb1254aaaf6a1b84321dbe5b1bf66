@@ -1,0 +1,2 @@
+commit 074cd333415ac24ea3eed5efd923b0bc8da8710e01bd67ca04a21a4d941752ba454668dd2100cdcf84b605e064624af5da84ebe7e3ac1f65531a1234408899bc cy-on-collections.COL14-1 1 67fd59dc6300e7a68f429be8ee4ba6c29cdf1f34a1c591521b2553d0067559b559141e99bee8dbd9d8ce45d9e3617f5118ba0cc179b699d8e81d44915198c0e9
+collections/set: Set alias over Map a {}, with empty, insert, member, remove, size, toList and a test for each

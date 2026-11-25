@@ -1,0 +1,78 @@
+text
+-- remove key m: m without key (unchanged if absent), kept a red-black tree (Kahrs' deletion)
+/\k. /\v. \key: k. \m: Map k v.
+  let cmp = m.cmp in
+  let isBlack = \t: Tree k v.
+    case t of { Leaf -> false | Node a x y b c -> isRed t == false } in
+  -- a node whose left side lost one black, rebuilt with its black height restored
+  let balLeft = \bl: Tree k v. \x: k. \xv: v. \r: Tree k v.
+    if isRed bl then Tree.Node (paint Color.Black bl) x xv r Color.Red
+    else if isBlack r then balance bl x xv (paint Color.Red r)
+    else
+      case r of {
+        Leaf -> Tree.Node bl x xv r Color.Black
+      | Node rl rk rv rr rc ->
+          case rl of {
+            Leaf -> Tree.Node bl x xv r Color.Black
+          | Node a y yv b bc ->
+              Tree.Node (Tree.Node bl x xv a Color.Black) y yv (balance b rk rv (paint Color.Red rr)) Color.Red
+          }
+      } in
+  -- the mirror image: the right side lost one black
+  let balRight = \l: Tree k v. \x: k. \xv: v. \br: Tree k v.
+    if isRed br then Tree.Node l x xv (paint Color.Black br) Color.Red
+    else if isBlack l then balance (paint Color.Red l) x xv br
+    else
+      case l of {
+        Leaf -> Tree.Node l x xv br Color.Black
+      | Node ll lk lv lr lc ->
+          case lr of {
+            Leaf -> Tree.Node l x xv br Color.Black
+          | Node b y yv c cc ->
+              Tree.Node (balance (paint Color.Red ll) lk lv b) y yv (Tree.Node c x xv br Color.Black) Color.Red
+          }
+      } in
+  -- join two trees of equal black height, every key of a below every key of b
+  let rec app : Tree k v -> Tree k v -> Tree k v = \a: Tree k v. \b: Tree k v.
+    case a of {
+      Leaf -> b
+    | Node al ak av ar ac ->
+        case b of {
+          Leaf -> a
+        | Node bl bk bv br bc ->
+            if isRed a then
+              if isRed b then
+                let mid = app ar bl in
+                case mid of {
+                  Leaf -> Tree.Node al ak av (Tree.Node mid bk bv br Color.Red) Color.Red
+                | Node m1 mk mv m2 mc ->
+                    if isRed mid then
+                      Tree.Node (Tree.Node al ak av m1 Color.Red) mk mv (Tree.Node m2 bk bv br Color.Red) Color.Red
+                    else Tree.Node al ak av (Tree.Node mid bk bv br Color.Red) Color.Red
+                }
+              else Tree.Node al ak av (app ar b) Color.Red
+            else if isRed b then Tree.Node (app a bl) bk bv br Color.Red
+            else
+              let mid = app ar bl in
+              case mid of {
+                Leaf -> balLeft al ak av (Tree.Node mid bk bv br Color.Black)
+              | Node m1 mk mv m2 mc ->
+                  if isRed mid then
+                    Tree.Node (Tree.Node al ak av m1 Color.Black) mk mv (Tree.Node m2 bk bv br Color.Black) Color.Red
+                  else balLeft al ak av (Tree.Node mid bk bv br Color.Black)
+              }
+        }
+    }
+  in
+  let rec del : Tree k v -> Tree k v = \t: Tree k v.
+    case t of {
+      Leaf -> Tree.Leaf
+    | Node a y yv b c ->
+        let o = cmp key y in
+        if o < 0 then
+          (if isBlack a then balLeft (del a) y yv b else Tree.Node (del a) y yv b Color.Red)
+        else if 0 < o then
+          (if isBlack b then balRight a y yv (del b) else Tree.Node a y yv (del b) Color.Red)
+        else app a b
+    }
+  in {m with root = paint Color.Black (del m.root)}

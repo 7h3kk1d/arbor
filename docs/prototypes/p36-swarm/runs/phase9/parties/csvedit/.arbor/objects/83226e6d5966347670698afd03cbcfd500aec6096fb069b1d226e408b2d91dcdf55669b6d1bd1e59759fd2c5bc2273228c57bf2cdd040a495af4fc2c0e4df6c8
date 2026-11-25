@@ -1,0 +1,10 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let even = run [csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let ragged = run [csvedit/Msg.Edit "a,b\n1,2\n3\n"] csvedit/app.init in
+let fixed = run [csvedit/Msg.Edit "a,b\n1,2\n3\n", csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let shown = \m: csvedit/Model. #show (csvedit/app.view m) in
+[ expect #compareText (shown ragged) (shown even) == 0 == false,
+  expect #compareText (shown fixed) (shown even) == 0,
+  expect #compareText (shown (run [csvedit/Msg.Pick 1 1] ragged)) (shown ragged) == 0 == false,
+  expect #compareText (shown ragged) (shown (run [csvedit/Msg.Edit "a,b\n1,2\n3\n4,5,6\n"] csvedit/app.init)) == 0 == false ]

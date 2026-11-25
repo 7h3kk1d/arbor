@@ -1,0 +1,1 @@
+ui/progress (tip, value, max) : Node msg, a div.progress with a div.progress-fill whose width is the clamped percent, title "tip: v/max"; test/progressWorks 5/5 (normal, rounding, over max, negative, max 0); all 15 tests pass; released ui v12

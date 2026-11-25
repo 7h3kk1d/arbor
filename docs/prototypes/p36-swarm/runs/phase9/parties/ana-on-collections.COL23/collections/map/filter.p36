@@ -1,0 +1,8 @@
+-- filter p m: the bindings of m for which p key value is true, same ordering, kept balanced
+/\k. /\v. \p: k -> v -> Bool. \m: Map k v.
+  let rec keep : [{key: k, value: v}] -> [{key: k, value: v}] = \xs: [{key: k, value: v}].
+    case xs of {
+      [] -> []
+    | x :: rest -> if p x.key x.value then x :: keep rest else keep rest
+    }
+  in fromList m.cmp (keep (toList m))

@@ -1,0 +1,2 @@
+commit 48a8d1c5cd5e65196c31c9217e879f6b0cdea1c7b696060b0b7dc8aa0b29e7f8a8f66637ac2f30f2e5bc033db48b5213d4b656ddcc6e07771f39e63befa3009f cy-on-csv.CSV11-1 1 35f11fa40fae2ccdf798eae076472e957e71ae279ac80c8ad2c1289c11321e3ca7edda801a4c56a3942e6ec72193c94bc831638dc08eef0cb6cc8dacf83c0971
+csv: roundTripWorks (print then parseRows gives the same Table); print emitted "r" for "\r" so it now uses #fromCode 13, tests updated

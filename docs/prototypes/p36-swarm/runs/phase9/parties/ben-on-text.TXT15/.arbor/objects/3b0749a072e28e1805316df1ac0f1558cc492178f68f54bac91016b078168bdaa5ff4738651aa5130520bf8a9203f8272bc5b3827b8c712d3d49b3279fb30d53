@@ -1,0 +1,18 @@
+text
+let e = map/empty compare/int in
+let m = map/insert 3 "c" (map/insert 1 "a" (map/insert 2 "b" e)) in
+let big = map/insert 9 "i" (map/insert 8 "h" (map/insert 7 "g" (map/insert 6 "f" (map/insert 5 "e" m)))) in
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec sorted : [Int] -> Bool = \xs: [Int].
+  case xs of { [] -> true | a :: rest -> case rest of { [] -> true | b :: more -> if a < b then sorted rest else false } } in
+let rec allBound : [Int] -> Bool = \xs: [Int].
+  case xs of { [] -> true | x :: rest -> case map/get x big of { Nothing -> false | Just v -> allBound rest } } in
+[ expect len (map/keys e) == map/size e,
+  expect len (map/keys m) == map/size m,
+  expect len (map/keys big) == map/size big,
+  expect sorted (map/keys m),
+  expect sorted (map/keys big),
+  expect allBound (map/keys big),
+  expect len (map/keys (map/insert 2 "B" m)) == len (map/keys m),
+  expect len (map/keys (map/insert 4 "d" m)) == len (map/keys m) + 1
+]

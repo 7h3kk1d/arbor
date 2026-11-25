@@ -1,0 +1,1 @@
+merged JED10 (events) as v5; app conflict resolved by combining undo/redo history with events (events field added to commit/undo/redo and tests; Pretty test expects indented pretty); status done, 54 tests pass

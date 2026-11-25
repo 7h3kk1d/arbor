@@ -1,0 +1,9 @@
+-- sort cmp xs: xs in ascending order by cmp (negative, zero or positive, like compare/int); heap sort with the leftist heap
+/\a. \cmp: a -> a -> Int. \xs: [a].
+  let rec build : [a] -> Tree a -> Tree a = \ys: [a]. \t: Tree a.
+    case ys of { [] -> t | y :: rest -> build rest (merge cmp (Tree.Node Tree.Leaf y Tree.Leaf 1) t) }
+  in
+  let rec drain : Tree a -> [a] = \t: Tree a.
+    case t of { Leaf -> [] | Node l x r n -> x :: drain (merge cmp l r) }
+  in
+  drain (build xs Tree.Leaf)

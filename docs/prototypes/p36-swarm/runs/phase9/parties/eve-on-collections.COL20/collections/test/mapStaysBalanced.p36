@@ -1,0 +1,18 @@
+-- 200 keys inserted in order (and in reverse): an AVL tree of 200 keys has height at most 10
+let rec fill = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else fill (i + 1) n (map/insert i (i * i) m) in
+let rec fillDown = \i: Int. \m: map/Map Int Int.
+  if i == 0 then m else fillDown (i - 1) (map/insert i i m) in
+let rec allThere = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then true
+  else if map/get i m == Maybe.Just (i * i) then allThere (i + 1) n m
+  else false in
+let up = fill 0 200 (map/empty compare/int) in
+let down = fillDown 200 (map/empty compare/int) in
+[ expect map/height up.root <= 10,
+  expect 7 < map/height up.root,
+  expect map/height down.root <= 10,
+  expect allThere 0 200 up,
+  expect map/get 200 up == Maybe.Nothing,
+  expect map/get 200 down == Maybe.Just 200
+]

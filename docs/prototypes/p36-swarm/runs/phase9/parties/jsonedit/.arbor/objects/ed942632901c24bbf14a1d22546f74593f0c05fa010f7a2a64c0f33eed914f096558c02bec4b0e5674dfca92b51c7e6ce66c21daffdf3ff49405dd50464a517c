@@ -1,0 +1,16 @@
+text
+-- merge: both trees' values survive, the smaller root wins, a leaf is the identity
+let cmp = compare/int in
+let one = \x: Int. heap/Tree.Node heap/Tree.Leaf x heap/Tree.Leaf 1 in
+let a = heap/merge cmp (one 4) (one 9) in
+let b = heap/merge cmp (one 6) (one 2) in
+let top = \t: heap/Tree Int. case t of { Leaf -> -1 | Node l x r n -> x } in
+let rec count = \t: heap/Tree Int. case t of { Leaf -> 0 | Node l x r n -> count l + 1 + count r } in
+let both = heap/merge cmp a b in
+[ expect top both == 2,
+  expect top (heap/merge cmp b a) == 2,
+  expect count both == count a + count b,
+  expect top (heap/merge cmp heap/Tree.Leaf a) == top a,
+  expect top (heap/merge cmp a heap/Tree.Leaf) == top a,
+  expect count (heap/merge cmp heap/Tree.Leaf heap/Tree.Leaf) == 0
+]

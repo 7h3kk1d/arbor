@@ -1,0 +1,16 @@
+-- parse JSON literals: null, true, false (no choice combinator in parse v1, so the
+-- first letter picks the word and the rest is matched byte by byte)
+let rec lit : Text -> Int -> deps/parse/parse/Parser Int =
+  \s: Text. \i: Int.
+    if #length s < i + 1 then deps/parse/parse/succeed 0
+    else deps/parse/parse/andThen (\_c: Int. lit s (i + 1)) (deps/parse/parse/satisfy (\c: Int. c == #code i s))
+in
+\t: Text.
+  deps/parse/parse/run
+    (deps/parse/parse/andThen
+      (\c: Int.
+        if c == 110 then deps/parse/parse/map (\_u: Int. json/Json.JNull) (lit "ull" 0)
+        else if c == 116 then deps/parse/parse/map (\_u: Int. json/Json.JBool true) (lit "rue" 0)
+        else deps/parse/parse/map (\_u: Int. json/Json.JBool false) (lit "alse" 0))
+      (deps/parse/parse/satisfy (\c: Int. (c == 110 || c == 116) || c == 102)))
+    t

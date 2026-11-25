@@ -1,0 +1,2 @@
+core: release train
+The last stop before the release train: make sure core is complete, every test passes, and its latest state is released (release if anything is unreleased; otherwise p36 board done T6 --no-change 'WHY').

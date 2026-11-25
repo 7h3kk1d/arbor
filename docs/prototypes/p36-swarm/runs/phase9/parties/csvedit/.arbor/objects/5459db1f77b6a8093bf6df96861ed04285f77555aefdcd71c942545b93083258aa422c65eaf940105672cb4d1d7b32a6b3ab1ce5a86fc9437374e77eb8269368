@@ -1,0 +1,13 @@
+text
+-- property: for every well-formed Table (distinct header names, at least one row, each row as long as the header),
+-- going to JSON and back gives the same Table. Checked over a list of generated tables.
+let rec rep : Int -> Text -> [Text] = \n. \s. if n < 1 then ([] : [Text]) else s :: rep (n - 1) s in
+let rec names : Int -> [Text] = \n. if n < 1 then ([] : [Text]) else ("h" ++ #showInt n) :: names (n - 1) in
+let rec mk : Int -> {header: [Text], rows: [[Text]]} = \n.
+  {header = names (n + 1), rows = [rep (n + 1) "x", rep (n + 1) "a b", rep (n + 1) ""]} in
+let rec tables : Int -> [{header: [Text], rows: [[Text]]}] = \n. if n < 0 then ([] : [{header: [Text], rows: [[Text]]}]) else mk n :: tables (n - 1) in
+let rec all : [{header: [Text], rows: [[Text]]}] -> Bool = \ts.
+  case ts of { [] -> true | t :: rest -> if roundTrip t == t then all rest else false } in
+[ expect all (tables 6),
+  expect roundTrip {header = ["name", "age"], rows = [["Ann", "30"], ["Bob", "4"]]} == {header = ["name", "age"], rows = [["Ann", "30"], ["Bob", "4"]]},
+  expect roundTrip {header = ["q"], rows = [["he said \"hi\"\n"]]} == {header = ["q"], rows = [["he said \"hi\"\n"]]} ]

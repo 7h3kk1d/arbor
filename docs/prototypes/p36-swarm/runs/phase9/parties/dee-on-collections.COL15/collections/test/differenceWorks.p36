@@ -1,0 +1,12 @@
+let e = map/empty compare/int in
+let a = map/fromList compare/int [{key = 1, value = "a1"}, {key = 2, value = "a2"}, {key = 4, value = "a4"}] in
+let b = map/fromList compare/int [{key = 2, value = "b2"}, {key = 3, value = "b3"}] in
+let d = set/difference a b in
+[ expect map/keys d == [1, 4],
+  expect map/get 1 d == collections/Maybe.Just "a1",
+  expect map/member 2 d == false,
+  expect map/member 3 d == false,
+  expect map/keys (set/difference a e) == map/keys a,
+  expect map/keys (set/difference e b) == [],
+  expect map/keys (set/difference a a) == []
+]

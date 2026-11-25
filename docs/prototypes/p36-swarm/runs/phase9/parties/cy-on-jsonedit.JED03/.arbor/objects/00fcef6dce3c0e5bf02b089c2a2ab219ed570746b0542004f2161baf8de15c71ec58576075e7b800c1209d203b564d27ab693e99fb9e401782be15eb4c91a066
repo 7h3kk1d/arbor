@@ -1,0 +1,2 @@
+commit 98dfd54cc9b0234cadbb8991f95cec9b6e1efa44f3bfa8cac1cacbb49e80c2fed7e4c0b45e6af9d4c540a9b8e2a60d46624256237af53942cf216fedb6ff10ae ui-15 1 54f21f65f4a2dc64aaad0654f15b7b1ff48752adec0012281fc64f8dc743337997e0c062934fe78a85166710fa9b2d424841582857443287c7e6be2cf4ebea5f
+ui/table takes selected: {row, col}; the selected td gets class "selected" (row -1 for none). tableWorks updated, highlight checked.

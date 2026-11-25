@@ -1,0 +1,9 @@
+text
+-- size m: how many keys the map binds
+/\k. /\v. \m: Map k v.
+  let rec go : Tree k v -> Int = \t: Tree k v.
+    case t of {
+      Leaf -> 0
+    | Node l key val r h -> go l + 1 + go r
+    }
+  in go m.root

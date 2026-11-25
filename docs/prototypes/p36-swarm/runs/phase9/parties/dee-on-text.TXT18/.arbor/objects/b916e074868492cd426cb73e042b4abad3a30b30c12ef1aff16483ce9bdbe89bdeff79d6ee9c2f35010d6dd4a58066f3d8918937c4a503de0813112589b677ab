@@ -1,0 +1,9 @@
+text
+-- union a b: every member of a or of b, ordered by a's comparison
+/\a. \s: Set a. \t: Set a.
+  let rec add : [a] -> Set a -> Set a = \xs: [a]. \acc: Set a.
+    case xs of {
+      [] -> acc
+    | x :: rest -> add rest (insert x acc)
+    }
+  in add (toList t) s

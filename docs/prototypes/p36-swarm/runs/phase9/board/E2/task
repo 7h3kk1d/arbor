@@ -1,0 +1,2 @@
+engine: a game loop adapter
+engine/game: turn {init, step : Input -> state -> state, draw : state -> [Shape]} into an app (Every ticks, Keys). Input is a declared type (Tick | Key Text). A tiny demo game with a scripted-run test. Release v2.

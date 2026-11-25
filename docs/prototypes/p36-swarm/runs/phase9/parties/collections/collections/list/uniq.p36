@@ -1,0 +1,14 @@
+-- uniq cmp xs: xs without repeats, keeping the first of items cmp calls equal (cmp a b == 0), in order
+/\a. \cmp: a -> a -> Int. \xs: [a].
+  let rec has : [a] -> a -> Bool = \seen: [a]. \x: a.
+    case seen of {
+      [] -> false
+    | s :: rest -> if cmp s x == 0 then true else has rest x
+    }
+  in
+  let rec go : [a] -> [a] -> [a] = \seen: [a]. \ys: [a].
+    case ys of {
+      [] -> []
+    | y :: rest -> if has seen y then go seen rest else y :: go (y :: seen) rest
+    }
+  in go [] xs

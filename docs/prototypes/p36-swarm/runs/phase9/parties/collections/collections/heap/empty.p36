@@ -1,0 +1,2 @@
+-- an empty heap ordered by cmp (smallest first)
+/\a. \cmp: a -> a -> Int. ({cmp = cmp, root = Tree.Leaf} : Heap a)

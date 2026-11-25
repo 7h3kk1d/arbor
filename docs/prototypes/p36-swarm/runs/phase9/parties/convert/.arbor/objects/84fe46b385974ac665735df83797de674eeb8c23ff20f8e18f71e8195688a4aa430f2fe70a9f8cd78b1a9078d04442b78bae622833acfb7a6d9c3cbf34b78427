@@ -1,0 +1,12 @@
+text
+-- groupBy cmp key items: a map ordered by cmp from each key (key x) to the items with it, in their original order
+/\a. /\k. \cmp: k -> k -> Int. \key: a -> k. \items: [a].
+  let rec go : [a] -> map/Map k [a] =\xs: [a].
+    case xs of {
+      [] -> map/empty cmp
+    | x :: rest ->
+        map/update (key x)
+          (\o: Maybe [a]. case o of { Nothing -> Maybe.Just [x] | Just ys -> Maybe.Just (x :: ys) })
+          (go rest)
+    }
+  in go items

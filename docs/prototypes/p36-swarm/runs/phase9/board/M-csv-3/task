@@ -1,0 +1,7 @@
+merge 4 proposal(s) into csv
+Merge these proposals into csv, one after another:
+  CSV04 (csv: noHeader), by eve-on-csv.CSV04: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-csv.CSV04 'CSV04: WHY'
+  CSV02 (csv: quoted), by ben-on-csv.CSV02: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-csv.CSV02 'CSV02: WHY'
+  CSV05 (csv: column), by fay-on-csv.CSV05: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/fay-on-csv.CSV05 'CSV05: WHY'
+  CSV06 (csv: sortBy), by cy-on-csv.CSV06: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-csv.CSV06 'CSV06: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-csv-3 'merged … as vN'. The board closes each proposal that is in csv when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

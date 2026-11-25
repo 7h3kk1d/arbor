@@ -1,0 +1,2 @@
+commit dbaec076d9eb5e8eed4a8ddaedb91edcb5a0da7a7818f5d374cd7445622677027c51140af28b782a5edbb2d243439eea7b6d4ac283eac3efb1b72a604c1a9da9 dee-on-jsonedit.JED07-1 1 d5b112b87de18ac16179e0b47d4ab602cb28c5a0912f874b2a39cd0b1579088cede0aaa648a22a295895b54f466338c179e36bbcb9e596e0ed873763108cddb3
+undo/redo: history of documents (past/future in the model), Msg Undo|Redo, buttons

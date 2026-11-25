@@ -1,0 +1,10 @@
+text
+let a = #code 0 "a" in
+let b = #code 0 "b" in
+let err = \m: Text. \x: [Text]. \n: Int. (parse/Result.Err {message = m, expected = x} n : parse/Result Int) in
+[ expect parse/run (parse/char a) "a" == parse/Result.Ok a 1,
+  expect parse/run (parse/char a) "b" == err "unexpected b" ["a"] 0,
+  expect parse/run (parse/char a) "" == err "unexpected end of input" ["a"] 0,
+  expect parse/run (parse/char a) "ab" == err "unexpected input" ["end of input"] 1,
+  expect parse/char a "ab" 1 == err "unexpected b" ["a"] 1,
+  expect parse/char b "ab" 1 == parse/Result.Ok b 2 ]

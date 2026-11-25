@@ -1,0 +1,6 @@
+test Maybe -> Maybe
+test deps/csv/csv/Table -> deps/csv/csv/Table
+test deps/json/json/Json -> deps/json/json/Json
+test deps/json/json/print -> deps/json/json/print
+test fromJson -> fromJson
+test toJson -> toJson

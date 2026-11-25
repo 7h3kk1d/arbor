@@ -1,0 +1,9 @@
+text
+-- how many lanterns lie on the light's path
+\g: {w: Int, h: Int, cells: [[Int]]}.
+  let lit = path g in
+  let rec cnt : Int -> Int = \i: Int.
+    if g.w * g.h < i + 1 then 0
+    else if nth g (i % g.w) (i / g.w) == 4 then (if mem i lit then 1 + cnt (i + 1) else cnt (i + 1))
+    else cnt (i + 1)
+  in cnt 0

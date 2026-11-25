@@ -1,0 +1,8 @@
+text
+-- optional p: Just what p parses, or Nothing (consuming nothing) if p fails. Never fails.
+/\a. \p: Parser a.
+  (\t: Text. \i: Int.
+    case p t i of {
+      Ok v n -> Result.Ok (deps/collections/collections/Maybe.Just v) n
+    | Err m n -> Result.Ok deps/collections/collections/Maybe.Nothing i
+    } : Parser (deps/collections/collections/Maybe a))

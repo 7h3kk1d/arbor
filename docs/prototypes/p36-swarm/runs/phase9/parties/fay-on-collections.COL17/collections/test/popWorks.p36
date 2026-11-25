@@ -1,0 +1,20 @@
+-- pop: values come out smallest first, duplicates kept, the rest is the heap minus that value
+let rec fill = \i: Int. \n: Int. \h: heap/Heap Int.
+  if i == n then h else fill (i + 1) n (heap/insert ((i * 7) % 11) h) in
+let rec drain = \h: heap/Heap Int. \fuel: Int.
+  if fuel == 0 then ([] : [Int])
+  else case heap/pop h of { Nothing -> ([] : [Int]) | Just p -> p.value :: drain p.rest (fuel - 1) } in
+let rec sorted = \xs: [Int].
+  case xs of { [] -> true | x :: rest -> case rest of { [] -> true | y :: more -> if y < x then false else sorted rest } } in
+let rec len = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let n = 100 in
+let big = fill 0 n (heap/empty compare/int) in
+let out = drain big 1000 in
+let rev = heap/insert 1 (heap/insert 3 (heap/insert 2 (heap/empty (\a: Int. \b: Int. compare/int b a)))) in
+[ expect sorted out,
+  expect len out == n,
+  expect drain (heap/insert 5 (heap/insert 5 (heap/empty compare/int))) 10 == [5, 5],
+  expect drain rev 10 == [3, 2, 1],
+  expect drain (heap/insert 2 (heap/insert 1 (heap/empty compare/int))) 10 == [1, 2],
+  expect (case heap/pop (heap/empty compare/int) of { Nothing -> true | Just p -> false })
+]

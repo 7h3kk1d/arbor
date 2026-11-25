@@ -1,0 +1,2 @@
+commit d8bcb41e946fdf12904b9ead771621d79c5f58072aea5f4c7609d95b7298f8e7328e9df55d75e5e6818f15c43fe4a886ea8a3958ee40544779e794260044f070 json-6 1 dd59e9e91eda059d7f66f242b1eb3a6af6ea633acc01891bb685503716d88d2fed6fee9302db096377a8ff29abe7803dd36d75250b819ed841af93010184bcd8
+merge JSN05: objects (keys in order, nested) in json/parse, keys read by the string reader

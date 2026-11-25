@@ -1,0 +1,6 @@
+-- pop h: Just {value, rest} with the smallest value and the heap without it, or Nothing when empty
+/\a. \h: Heap a.
+  case h.root of {
+    Leaf -> Maybe.Nothing
+  | Node l x r n -> Maybe.Just {value = x, rest = {h with root = merge h.cmp l r}}
+  }

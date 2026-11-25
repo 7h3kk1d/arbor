@@ -1,0 +1,13 @@
+-- filter name pred table: keep the rows whose field under header `name` satisfies pred.
+-- Err "no such column" if the header lacks name; a row too short to have the field is dropped.
+let rec index : [Text] -> Text -> Int -> Int = \h. \name. \i.
+  case h of { [] -> 0 - 1 | x :: rest -> if x == name then i else index rest name (i + 1) } in
+let rec at : [Text] -> Int -> Text -> (Text -> Bool) -> Bool = \r. \i. \dflt. \p.
+  case r of { [] -> false | x :: rest -> if i == 0 then p x else at rest (i - 1) dflt p } in
+let rec keep : [[Text]] -> Int -> (Text -> Bool) -> [[Text]] = \rs. \i. \p.
+  case rs of { [] -> ([] : [[Text]])
+    | r :: rest -> if at r i "" p then r :: keep rest i p else keep rest i p } in
+\name: Text. \p: Text -> Bool. \t: Table.
+  let i = index t.header name 0 in
+  if i < 0 then csv/Result.Err "no such column"
+  else csv/Result.Ok {header = t.header, rows = keep t.rows i p}

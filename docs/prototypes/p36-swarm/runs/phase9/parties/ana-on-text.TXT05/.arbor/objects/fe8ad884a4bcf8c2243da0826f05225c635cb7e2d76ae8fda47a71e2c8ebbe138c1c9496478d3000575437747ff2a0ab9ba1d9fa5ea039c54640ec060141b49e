@@ -1,0 +1,26 @@
+text
+-- sort cmp xs: xs in ascending order by cmp (negative, zero or positive, like compare/int); heap sort with a leftist heap
+/\a. \cmp: a -> a -> Int. \xs: [a].
+  let rank = \h: Heap a. case h of { Empty -> 0 | Node r x l rt -> r } in
+  let make = \x: a. \p: Heap a. \q: Heap a.
+    if rank p < rank q then Heap.Node (rank p + 1) x q p
+    else Heap.Node (rank q + 1) x p q in
+  let rec merge : Heap a -> Heap a -> Heap a = \h1: Heap a. \h2: Heap a.
+    case h1 of {
+      Empty -> h2
+    | Node r1 x1 l1 rt1 ->
+        case h2 of {
+          Empty -> h1
+        | Node r2 x2 l2 rt2 ->
+            if cmp x2 x1 < 0 then make x2 l2 (merge h1 rt2)
+            else make x1 l1 (merge rt1 h2)
+        }
+    }
+  in
+  let rec build : [a] -> Heap a -> Heap a = \ys: [a]. \h: Heap a.
+    case ys of { [] -> h | y :: rest -> build rest (merge (Heap.Node 1 y Heap.Empty Heap.Empty) h) }
+  in
+  let rec drain : Heap a -> [a] = \h: Heap a.
+    case h of { Empty -> [] | Node r x l rt -> x :: drain (merge l rt) }
+  in
+  drain (build xs Heap.Empty)

@@ -1,0 +1,7 @@
+text
+let err = \i: Int. (parse/Result.Err {message = "unexpected input", expected = ["end of input"]} i : parse/Result Int) in
+[ expect parse/run parse/end "" == parse/Result.Ok 0 0,
+  expect parse/run parse/end "a" == err 0,
+  expect parse/end "ab" 2 == parse/Result.Ok 0 2,
+  expect parse/end "ab" 1 == err 1,
+  expect parse/run (parse/andThen (\c: Int. parse/map (\e: Int. c) parse/end) parse/anyChar) "q" == parse/Result.Ok (#code 0 "q") 1 ]

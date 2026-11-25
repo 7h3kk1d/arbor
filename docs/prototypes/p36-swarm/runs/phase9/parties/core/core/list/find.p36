@@ -1,0 +1,1 @@
+/\a. \p: a -> Bool. let rec go : [a] -> Maybe a = \xs. case xs of { [] -> Maybe.Nothing | x :: rest -> if p x then Maybe.Just x else go rest } in go

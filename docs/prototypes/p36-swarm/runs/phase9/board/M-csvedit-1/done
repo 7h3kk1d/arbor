@@ -1,0 +1,1 @@
+merged CED02 (addRow), CED01 (editCell), CED03 (addColumn) as v2; Msg and app conflicts resolved by combining all variants and update arms; status done, 55 tests pass

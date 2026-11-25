@@ -1,0 +1,2 @@
+commit f4c855f54e38f18d71dca541faf8fc7b3ca53b86a2cf9a995e1004796b3a47a4e6be22db3a32ae66415fd7d4b6fb4d965f138f1c61fcf16d69504d9a4035f875 ana-on-ui.UI1-1 1 4d004686506494d457d32639e4158b6c220b0cf2811101abce10b7e518bb7356dca146a91d881cd0dc6cfba22e17a08156bf5fe8e77cdba78b6819640f96f692
+ui/table: a grid whose cells send their row and column when clicked; test/tableWorks

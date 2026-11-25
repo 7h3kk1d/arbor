@@ -1,0 +1,7 @@
+text
+-- csv text -> Table (first row is the header), or Err "empty input".
+-- Quoted fields may hold commas, newlines and "" for a quote; lines end at \n or \r\n.
+\s: Text.
+  case csv/parseRows s of {
+    [] -> csv/Result.Err "empty input"
+  | h :: rows -> csv/Result.Ok {header = h, rows = rows} }

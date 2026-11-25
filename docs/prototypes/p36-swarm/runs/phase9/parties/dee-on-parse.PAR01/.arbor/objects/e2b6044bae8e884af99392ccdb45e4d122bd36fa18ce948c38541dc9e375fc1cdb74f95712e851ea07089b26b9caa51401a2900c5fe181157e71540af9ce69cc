@@ -1,0 +1,10 @@
+ns causal
+e parse C bc4315850b79f7495bcda39b95a98dd5c54b755fd791828b5b1f8da18be98418f9bda1332c4456897fb006619d08070306d49e0e49e72312be15aa008123fbaf
+e test C 611ac7019a76c9c5fcf239811a516bdc1fa87cb1400f9ac0d0de166c10dce2572a1004195e35ea10e7afee1633861475f563db86dd57489e34effe8374647aad
+w test parse/Result to parse/Result
+w test parse/andThen to parse/andThen
+w test parse/fail to parse/fail
+w test parse/map to parse/map
+w test parse/run to parse/run
+w test parse/satisfy to parse/satisfy
+w test parse/succeed to parse/succeed

@@ -1,0 +1,30 @@
+text
+let rec append = \a: [deps/json/json/Json]. \b: [deps/json/json/Json].
+  case a of { [] -> b | x :: r -> x :: append r b } in
+let rec len = \a: [deps/json/json/Json]. case a of { [] -> 0 | x :: r -> 1 + len r } in
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let J = deps/json/json/Json in
+let before = [J.JNum 1.5, J.JStr "a"] in
+let after = [J.JNull, J.JBool true] in
+let target = J.JStr "gone" in
+let whole = J.JArr (append before (target :: after)) in
+let expected = J.JArr (append before after) in
+let at = len before in
+let inner = J.JArr (append before (J.JArr (target :: after) :: after)) in
+let innerExpected = J.JArr (append before (J.JArr after :: after)) in
+let obj = J.JObj [{key = "k", value = whole}] in
+let objExpected = J.JObj [{key = "k", value = expected}] in
+let s1 = run [Msg.Edit (deps/json/json/print whole), Msg.Select [at], Msg.Delete] app.init in
+let s2 = run [Msg.Edit (deps/json/json/print inner), Msg.Select [at, 0], Msg.Delete] app.init in
+let s3 = run [Msg.Edit (deps/json/json/print obj), Msg.Select [0, at], Msg.Delete] app.init in
+let s4 = run [Msg.Edit (deps/json/json/print whole), Msg.Select [at + len after + len before + 1], Msg.Delete] app.init in
+let s5 = run [Msg.Edit (deps/json/json/print whole), Msg.Delete] app.init in
+let s6 = run [Msg.Edit "[1", Msg.Select [0], Msg.Delete] app.init in
+[ expect s1.text == deps/json/json/print expected,
+  expect s1.sel == ([] : [Int]),
+  expect s2.text == deps/json/json/print innerExpected,
+  expect s3.text == deps/json/json/print objExpected,
+  expect s4.text == deps/json/json/print whole,
+  expect s5.text == deps/json/json/print whole,
+  expect s6.text == "[1" ]

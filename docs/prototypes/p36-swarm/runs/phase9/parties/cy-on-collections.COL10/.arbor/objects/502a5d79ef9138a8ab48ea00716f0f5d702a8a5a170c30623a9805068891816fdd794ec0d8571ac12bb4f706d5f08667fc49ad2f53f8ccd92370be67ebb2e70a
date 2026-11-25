@@ -1,0 +1,20 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e map C 029b8444f61be669a07d3da26f6796790461d6b12458240dcf837bd2d8a2625ba8843e67d191e2cb88cff15b39535c699f0d9fd47100f9e72bde7670dcd61dd9
+e test C 8ccc8ade66a5b3b05cc011da1f9e12b0fb942b362fdbaf8b0f82049df43d4308300309e038cae767c6af07ca7f4e11a9eb6d33ae61379281321614ac31899f43
+w map Maybe to Maybe
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test map/Map to map/Map
+w test map/empty to map/empty
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/member to map/member
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union

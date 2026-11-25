@@ -1,0 +1,2 @@
+commit 7aab04b9805faff8a99d832c794b53fc5dd2c341f2f7766a831e5bbe0d2079fcd2737bc759f3ef7a2aeff54b85d73ee55906eb52623c3ed550003ee8c20b887f json-5 1 8c0425364a419d8beeb96e5d6368ef380f6232fec78f8b626954760c87a9f1962c54e47cc25da0dd44562c0c32db6c3b4924efcca791dcd9ca6a3f75cf232ee5
+merge JSN04: arrays (nested, whitespace between tokens) in json/parse by mutual recursion, deps/parse at v3 from the proposal

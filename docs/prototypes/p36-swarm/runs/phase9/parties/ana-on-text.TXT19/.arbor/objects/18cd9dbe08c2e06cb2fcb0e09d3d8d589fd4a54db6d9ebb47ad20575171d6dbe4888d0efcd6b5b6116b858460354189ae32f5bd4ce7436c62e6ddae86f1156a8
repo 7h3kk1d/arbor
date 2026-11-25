@@ -1,0 +1,9 @@
+text
+[expect text/replace "a" "b" "banana" == "bbnbnb",
+ expect text/replace "an" "" "banana" == "ba",
+ expect text/replace "x" "y" "abc" == "abc",
+ expect text/replace "x" "y" "" == "",
+ expect text/replace "" "y" "abc" == "abc",
+ expect text/replace "aa" "a" "aaaa" == "aa",
+ expect text/replace ", " ";" "x, y, z" == "x;y;z",
+ expect text/replace "a" "aa" "aba" == "aabaa"]

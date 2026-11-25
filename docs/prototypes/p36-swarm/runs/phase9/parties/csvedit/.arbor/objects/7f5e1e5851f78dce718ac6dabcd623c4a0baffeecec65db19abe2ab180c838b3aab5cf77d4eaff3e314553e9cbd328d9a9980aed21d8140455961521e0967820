@@ -1,0 +1,2 @@
+commit 55fc89deea25011a5681bb1140984e110a811e736637c598afe86681658a0879ad1ecdc011c590f2de75e018a6668f57cdec6eeb298b82ed38b0adbfa98257c4 dee-on-csvedit.CED08-1 1 e7d33ef28c02d43d4efeeaeb3862635f41ffbd95cb84792c7eb68edd213c9cbcde0c76c88587865ba1de2f4353c9d47a89bbbc656dc6c0afe9e8753429949732
+CED08: undo and redo (history in Model); resolves the Msg/app merge conflict combining AddRow, DeleteRow and EditCell

@@ -1,0 +1,15 @@
+text
+let e = map/empty compare/int in
+let a = map/insert 3 "ccc" (map/insert 1 "a" (map/insert 2 "bb" e)) in
+let t = map/insert "pear" 2 (map/insert "apple" 1 (map/empty compare/text)) in
+let len = \s: Text. #length s in
+let inc = \n: Int. n + 1 in
+[ expect map/toList (map/mapValues len a) == [{key = 1, value = 1}, {key = 2, value = 2}, {key = 3, value = 3}],
+  expect map/size (map/mapValues len a) == map/size a,
+  expect map/get 2 (map/mapValues len a) == Maybe.Just 2,
+  expect map/get 9 (map/mapValues len a) == Maybe.Nothing,
+  expect map/toList (map/mapValues len e) == ([] : [{key: Int, value: Int}]),
+  expect map/toList (map/mapValues inc t) == [{key = "apple", value = 2}, {key = "pear", value = 3}],
+  expect map/toList (map/mapValues inc (map/mapValues len a)) == map/toList (map/mapValues (\s: Text. #length s + 1) a),
+  expect map/toList (map/insert 4 7 (map/mapValues len a)) == [{key = 1, value = 1}, {key = 2, value = 2}, {key = 3, value = 3}, {key = 4, value = 7}]
+]

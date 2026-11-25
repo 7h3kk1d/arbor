@@ -1,0 +1,12 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let s = run [Msg.Edit "{\"name\": 1, \"b\": {\"rename\": [{\"x\": 2}], \"c\": 3}}"] app.init in
+let u = run [Msg.Edit "{\"a\": 1}", Msg.AddKey "ab"] app.init in
+let hits = searchKeys s.text "name" in
+[ expect hits == ["$.\"name\"", "$.\"b\".\"rename\""],
+  expect searchKeys s.text "zzz" == ([] : [Text]),
+  expect searchKeys s.text "" == ([] : [Text]),
+  expect searchKeys "{\"a\"" "a" == ([] : [Text]),
+  expect searchKeys "[1, {\"k\": 2}]" "k" == ["$[1].\"k\""],
+  expect searchKeys s.text "x" == ["$.\"b\".\"rename\"[0].\"x\""] ,
+  expect searchKeys u.text "a" == ["$.\"a\"", "$.\"ab\""] ]

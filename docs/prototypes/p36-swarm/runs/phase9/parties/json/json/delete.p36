@@ -1,0 +1,32 @@
+-- delete the value at a path: a list of segments, each an object key or an array index in
+-- decimal text (json/delete path value). A path that leads nowhere (or an empty one) leaves the value as it is.
+let rec del : Json -> [Text] -> Json = \j: Json. \p: [Text].
+  case p of {
+    [] -> j
+  | seg :: rest ->
+      case j of {
+        JArr xs -> Json.JArr (delItems xs 0 seg rest)
+      | JObj fs -> Json.JObj (delFields fs seg rest)
+      | _ -> j
+      }
+  }
+and delItems : [Json] -> Int -> Text -> [Text] -> [Json] =
+  \xs: [Json]. \i: Int. \seg: Text. \rest: [Text].
+  case xs of {
+    [] -> ([] : [Json])
+  | x :: tl ->
+      if #showInt i == seg then
+        (case rest of { [] -> tl | r :: rs -> del x rest :: tl })
+      else x :: delItems tl (i + 1) seg rest
+  }
+and delFields : [{key: Text, value: Json}] -> Text -> [Text] -> [{key: Text, value: Json}] =
+  \fs: [{key: Text, value: Json}]. \seg: Text. \rest: [Text].
+  case fs of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | f :: tl ->
+      if f.key == seg then
+        (case rest of { [] -> tl | r :: rs -> {f with value = del f.value rest} :: tl })
+      else f :: delFields tl seg rest
+  }
+-- path first, like json/set
+in \p: [Text]. \j: Json. del j p

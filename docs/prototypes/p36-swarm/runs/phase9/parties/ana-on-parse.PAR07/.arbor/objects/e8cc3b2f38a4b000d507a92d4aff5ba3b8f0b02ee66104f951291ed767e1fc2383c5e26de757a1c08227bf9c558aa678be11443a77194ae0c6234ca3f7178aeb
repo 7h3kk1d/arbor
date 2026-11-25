@@ -1,0 +1,3 @@
+text
+-- a parse error: what went wrong, and everything that would have been accepted at its position
+type alias Error = {message: Text, expected: [Text]}

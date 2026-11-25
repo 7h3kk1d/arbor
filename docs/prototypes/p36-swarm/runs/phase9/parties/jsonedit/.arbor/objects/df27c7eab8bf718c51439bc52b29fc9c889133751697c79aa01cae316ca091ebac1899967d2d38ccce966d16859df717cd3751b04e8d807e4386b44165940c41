@@ -1,0 +1,26 @@
+text
+-- counts of each kind of value (every value, nested ones included, the root too) and the depth:
+-- a scalar has depth 0, an array or object 1 more than its deepest member (an empty one has depth 1)
+let rec stats : Json -> {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int} = \j: Json.
+  let z = {nulls = 0, bools = 0, nums = 0, strs = 0, arrs = 0, objs = 0, depth = 0} in
+  case j of {
+    JNull -> {z with nulls = 1}
+  | JBool b -> {z with bools = 1}
+  | JNum n -> {z with nums = 1}
+  | JStr s -> {z with strs = 1}
+  | JArr xs -> let r = many xs in {r with arrs = r.arrs + 1, depth = r.depth + 1}
+  | JObj fs -> let r = many (vals fs) in {r with objs = r.objs + 1, depth = r.depth + 1}
+  }
+and many : [Json] -> {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int} = \xs: [Json].
+  case xs of {
+    [] -> {nulls = 0, bools = 0, nums = 0, strs = 0, arrs = 0, objs = 0, depth = 0}
+  | x :: rest ->
+      let a = stats x in
+      let b = many rest in
+      { nulls = a.nulls + b.nulls, bools = a.bools + b.bools, nums = a.nums + b.nums,
+        strs = a.strs + b.strs, arrs = a.arrs + b.arrs, objs = a.objs + b.objs,
+        depth = if a.depth < b.depth then b.depth else a.depth }
+  }
+and vals : [{key: Text, value: Json}] -> [Json] = \fs: [{key: Text, value: Json}].
+  case fs of { [] -> ([] : [Json]) | f :: rest -> f.value :: vals rest }
+in stats

@@ -1,0 +1,23 @@
+ns causal
+e deps C 35360b84ccebe1feff41e8742dc519b42756467b132634c8a2a7aa8722b17818a2cc3c8ca534d1932ddd676155dc63af86fea97e4be600187874001810dcf993
+e test C cf1cd587da697d39abde4be2e70b4ff80323fc31656fb0a2b8bda474d0a5bb6b960ab419140ed7f8bd760311b3fee8267b96ed7bd6c6b41393be900bff79679c
+e text C 0f8445955754a338ada8293984e234071e0daba6c752f7a6803d22ae9abc03a3c0d0f8dd5ac2c696e2ac514f8efbd0431679e3feefad78d506b239287cd809f5
+w test deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test text/chars to text/chars
+w test text/concat to text/concat
+w test text/indexOf to text/indexOf
+w test text/isAlpha to text/isAlpha
+w test text/isDigit to text/isDigit
+w test text/isSpace to text/isSpace
+w test text/join to text/join
+w text deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w text text/chars to text/chars
+w text text/contains to text/contains
+w text text/endsWith to text/endsWith
+w text text/isSpace to text/isSpace
+w text text/join to text/join
+w text text/split to text/split
+w text text/startsWith to text/startsWith
+w text text/trim to text/trim
+w text text/trimEnd to text/trimEnd
+w text text/trimStart to text/trimStart

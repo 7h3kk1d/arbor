@@ -1,0 +1,28 @@
+-- the document without the node at a path (indices into arrays or objects); the root and bad paths change nothing
+let rec go = \j: deps/json/json/Json. \p: [Int].
+  case p of {
+    [] -> j
+  | i :: rest ->
+      case j of {
+        JArr xs -> deps/json/json/Json.JArr (inArr xs i rest)
+      | JObj kvs -> deps/json/json/Json.JObj (inObj kvs i rest)
+      | _ -> j
+      }
+  }
+and inArr = \xs: [deps/json/json/Json]. \i: Int. \rest: [Int].
+  case xs of {
+    [] -> xs
+  | x :: t ->
+      if i == 0
+      then (case rest of { [] -> t | r :: rs -> go x rest :: t })
+      else x :: inArr t (i - 1) rest
+  }
+and inObj = \kvs: [{key: Text, value: deps/json/json/Json}]. \i: Int. \rest: [Int].
+  case kvs of {
+    [] -> kvs
+  | kv :: t ->
+      if i == 0
+      then (case rest of { [] -> t | r :: rs -> {kv with value = go kv.value rest} :: t })
+      else kv :: inObj t (i - 1) rest
+  }
+in go

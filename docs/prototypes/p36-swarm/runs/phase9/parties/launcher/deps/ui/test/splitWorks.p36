@@ -1,0 +1,13 @@
+let pane = \(tip: Text) (l: Text) (r: Text) (lw: Text) (rw: Text).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title tip, deps/host/Attr.Class "split"
+    , deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "row" ]
+    [ deps/host/Node.El "div" [ deps/host/Attr.Class "split-left", deps/host/Attr.Style "width" lw ]
+        [ deps/host/Node.Txt l ]
+    , deps/host/Node.El "div" [ deps/host/Attr.Class "split-right", deps/host/Attr.Style "width" rw ]
+        [ deps/host/Node.Txt r ] ] in
+let t = \(s: Text). (deps/host/Node.Txt s : deps/host/Node Int) in
+[ expect #show (ui/split @Int "main" 30 (t "a") (t "b")) == #show (pane "main" "a" "b" "30%" "70%")
+, expect #show (ui/split @Int "half" 50 (t "a") (t "b")) == #show (pane "half" "a" "b" "50%" "50%")
+, expect #show (ui/split @Int "big" 150 (t "a") (t "b")) == #show (pane "big" "a" "b" "100%" "0%")
+, expect #show (ui/split @Int "neg" -5 (t "a") (t "b")) == #show (pane "neg" "a" "b" "0%" "100%") ]

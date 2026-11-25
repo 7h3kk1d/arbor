@@ -1,0 +1,9 @@
+text
+-- union a b: every key of a or b (a set is a map; on a shared key a's value wins), ordered by a's comparison
+/\k. /\v. \a: map/Map k v. \b: map/Map k v.
+  let rec add : [{key: k, value: v}] -> map/Map k v -> map/Map k v = \bs: [{key: k, value: v}]. \acc: map/Map k v.
+    case bs of {
+      [] -> acc
+    | e :: rest -> add rest (if map/member e.key acc then acc else map/insert e.key e.value acc)
+    }
+  in add (map/toList b) a

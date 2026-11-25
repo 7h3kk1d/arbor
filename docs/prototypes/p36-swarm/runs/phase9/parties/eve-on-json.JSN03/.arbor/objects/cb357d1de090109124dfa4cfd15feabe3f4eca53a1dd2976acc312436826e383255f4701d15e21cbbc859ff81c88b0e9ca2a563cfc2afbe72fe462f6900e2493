@@ -1,0 +1,31 @@
+text
+let str = \t: Text. (json/parse t).value in
+let ok = \t: Text. (json/parse t).ok in
+[ expect str "\"hi\"" == json/Json.JStr "hi",
+  expect str "\"\"" == json/Json.JStr "",
+  expect ok "\"hi\"",
+  expect (json/parse "\"hi\" rest").next == 4,
+  expect (json/parse "\"\"").next == 2,
+  expect str "\"a\\\"b\\\\c\\/d\"" == json/Json.JStr "a\"b\\c/d",
+  expect str "\"x\\ny\\tz\\r\"" == json/Json.JStr ("x" ++ #fromCode 10 ++ "y" ++ #fromCode 9 ++ "z" ++ #fromCode 13),
+  expect str "\"\\b\\f\"" == json/Json.JStr (#fromCode 8 ++ #fromCode 12),
+  expect str "\"\\u0041\"" == json/Json.JStr "A",
+  expect str "\"\\u001f\"" == json/Json.JStr (#fromCode 31),
+  expect str "\"\\u00e9\"" == json/Json.JStr (#fromCode 195 ++ #fromCode 169),
+  expect str "\"\\u20ac\"" == json/Json.JStr (#fromCode 226 ++ #fromCode 130 ++ #fromCode 172),
+  expect str "\"\\ud83d\\ude00\"" == json/Json.JStr (#fromCode 240 ++ #fromCode 159 ++ #fromCode 152 ++ #fromCode 128),
+  expect str ("\"" ++ #fromCode 195 ++ #fromCode 169 ++ "\"") == json/Json.JStr (#fromCode 195 ++ #fromCode 169),
+  expect json/parse (json/escape "q\"\\\n\t") == json/parse (json/escape "q\"\\\n\t"),
+  expect str (json/escape "q\"\\\n\t" ++ "") == json/Json.JStr "q\"\\\n\t",
+  expect str (json/escape (#fromCode 1 ++ "z")) == json/Json.JStr (#fromCode 1 ++ "z"),
+  expect ok "abc" == false,
+  expect ok "" == false,
+  expect ok "\"abc" == false,
+  expect ok "\"a\\" == false,
+  expect ok "\"a\\qb\"" == false,
+  expect ok "\"\\u12\"" == false,
+  expect ok "\"\\u12g4\"" == false,
+  expect ok ("\"a" ++ #fromCode 10 ++ "\"") == false,
+  expect ok "\"\\ud83d\"" == false,
+  expect ok "\"\\ude00\"" == false
+]

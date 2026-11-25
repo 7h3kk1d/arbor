@@ -1,0 +1,3 @@
+text
+-- size s: how many members s has
+/\a. \s: Set a. map/size s

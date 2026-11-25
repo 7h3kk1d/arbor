@@ -1,0 +1,2 @@
+-- a dict is a list of {key, value} records kept sorted by key, at most one entry per key
+/\v. ([] : [{key: Int, value: v}])

@@ -1,0 +1,3 @@
+text
+-- empty: a queue holding nothing
+/\a. ({front = [], back = []} : Queue a)

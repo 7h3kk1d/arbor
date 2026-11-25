@@ -1,0 +1,12 @@
+-- Rows whose field count differs from the header's, as {line, fields}: line counts records
+-- from 1 (the header is line 1). Empty input has no ragged rows.
+let rec len : [Text] -> Int = \xs. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec go : [[Text]] -> Int -> Int -> [{line: Int, fields: Int}] = \rs. \n. \want.
+  case rs of { [] -> ([] : [{line: Int, fields: Int}])
+    | r :: rest ->
+        (if len r == want then go rest (n + 1) want
+         else {line = n, fields = len r} :: go rest (n + 1) want) } in
+\s: Text.
+  case csv/parseRows s of {
+    [] -> ([] : [{line: Int, fields: Int}])
+  | h :: rows -> go rows 2 (len h) }

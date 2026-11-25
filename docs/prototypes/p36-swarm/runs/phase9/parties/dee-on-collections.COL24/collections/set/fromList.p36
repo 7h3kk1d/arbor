@@ -1,0 +1,8 @@
+-- fromList cmp items: a set ordered by cmp holding each item once (a set is a map from item to true)
+/\k. \cmp: k -> k -> Int. \items: [k].
+  let rec go : Set k -> [k] -> Set k = \acc: Set k. \xs: [k].
+    case xs of {
+      [] -> acc
+    | x :: rest -> go (map/insert x true acc) rest
+    }
+  in go (map/empty cmp) items

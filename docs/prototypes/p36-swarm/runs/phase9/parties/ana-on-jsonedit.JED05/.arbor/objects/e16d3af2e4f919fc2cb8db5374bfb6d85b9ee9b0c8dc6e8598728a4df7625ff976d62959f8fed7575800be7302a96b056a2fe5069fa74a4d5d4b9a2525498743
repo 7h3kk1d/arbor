@@ -1,0 +1,2 @@
+commit 0e297a6fa5bcde950a88a9260dc5ca66f72e0069dd8d3d1f0c25985ac5ea2710aec52f925d41e1d5946cf2600b7f158ccd1f1afc6f69d21d3ae8253b56440a06 json-4 1 8ccfa8fbd471cf2d35a3c8d2af5c8db96b97828f2e867edb71eb0f2e5b3d0ee629e31320e56ec41c0c4adbd975807beed005ba4d6cd12198020fc4d55198c8c7
+merge JSN06: JSON whitespace (space, tab, LF, CR only) around values, via the existing parser

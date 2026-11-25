@@ -1,0 +1,2 @@
+text
+\text: Text. case deps/csv/csv/parse text of { Err e -> "" | Ok t -> deps/convert/deps/json/json/print (deps/convert/toJson t) }

@@ -1,0 +1,15 @@
+let obj = json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JArr [json/Json.JNull, json/Json.JStr "x", json/Json.JBool true]}, {key = "c", value = json/Json.JObj [{key = "d", value = json/Json.JNum 2.0}]}] in
+let show = \j: json/Json. json/print j in
+[ expect show (json/delete obj ["a"]) == "{\"b\":[null,\"x\",true],\"c\":{\"d\":2}}"
+, expect show (json/delete obj ["c", "d"]) == "{\"a\":1,\"b\":[null,\"x\",true],\"c\":{}}"
+, expect show (json/delete obj ["b", "1"]) == "{\"a\":1,\"b\":[null,true],\"c\":{\"d\":2}}"
+, expect show (json/delete obj ["b", "0"]) == "{\"a\":1,\"b\":[\"x\",true],\"c\":{\"d\":2}}"
+, expect show (json/delete obj ["zz"]) == show obj
+, expect show (json/delete obj ["b", "9"]) == show obj
+, expect show (json/delete obj ["a", "q"]) == show obj
+, expect show (json/delete obj ["c", "zz", "d"]) == show obj
+, expect show (json/delete obj ([] : [Text])) == show obj
+, expect show (json/delete json/Json.JNull ["a"]) == "null"
+, expect show (json/delete (json/Json.JArr [json/Json.JNull]) ["0"]) == "[]"
+, expect show (json/delete (json/delete obj ["a"]) ["a"]) == show (json/delete obj ["a"])
+]

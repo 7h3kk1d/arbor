@@ -1,0 +1,13 @@
+-- a progress bar with a tooltip (title): value out of max, drawn as a track (class "progress")
+-- holding a fill (class "progress-fill") whose width is the percentage. The value is clamped
+-- to [0, max]; a max of 0 or less draws an empty bar. The tooltip also says "value/max".
+/\msg. \(tip: Text) (value: Int) (max: Int).
+  let v = if value < 0 then 0 else if max < value then max else value in
+  let pct = if max < 1 then 0 else (v * 100) / max in
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title (tip ++ ": " ++ #showInt v ++ "/" ++ #showInt max)
+    , deps/host/Attr.Class "progress" ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Class "progress-fill"
+        , deps/host/Attr.Style "width" (#showInt pct ++ "%") ]
+        ([] : [deps/host/Node msg]) ]

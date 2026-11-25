@@ -1,0 +1,6 @@
+let t = {header = ["n", "ok", "e", "s"], rows = [["30", "true", "", "Ann"], ["-2.5", "false", "", "x1"]]} in
+[ expect deps/json/json/print (toJsonTyped t) == "[{\"n\":30,\"ok\":true,\"e\":null,\"s\":\"Ann\"},{\"n\":-2.5,\"ok\":false,\"e\":null,\"s\":\"x1\"}]",
+  expect toJsonTyped {header = ["a", "b"], rows = [["1", "yes"]]} == deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JNum 1.0}, {key = "b", value = deps/json/json/Json.JStr "yes"}]],
+  expect toJsonTyped {header = ["a", "b"], rows = [["", "false"]]} == deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JNull}, {key = "b", value = deps/json/json/Json.JBool false}]],
+  expect toJsonTyped {header = ["a", "b"], rows = [["true"]]} == deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JBool true}]],
+  expect toJsonTyped {header = ["a"], rows = ([] : [[Text]])} == deps/json/json/Json.JArr ([] : [deps/json/json/Json]) ]

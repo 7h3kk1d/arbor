@@ -1,0 +1,53 @@
+text
+-- quoted: a double-quoted text with JSON's escapes (\" \\ \/ \n \t \r \b \f, and \uXXXX for codes below 128);
+-- gives the text without the quotes. Other bytes are taken as they are. An Err sits where the problem is:
+-- a missing opening quote expects ", an unterminated text expects " at the end of input
+(\t: Text. \i: Int.
+  let n = #length t in
+  let none = ([] : [Text]) in
+  let hex = \c: Int.
+    if c < 48 then 0 - 1 else if c < 58 then c - 48 else if c < 65 then 0 - 1
+    else if c < 71 then c - 55 else if c < 97 then 0 - 1 else if c < 103 then c - 87 else 0 - 1 in
+  let eof = \j: Int. Result.Err {message = "unexpected end of input", expected = ["\""]} j in
+  let bad = \j: Int. \msg: Text. Result.Err {message = msg, expected = none} j in
+  let rec go : Text -> Int -> Result Text =
+    \acc: Text. \j: Int.
+      if n < j + 1 then eof j
+      else
+        (let c = #code j t in
+         if c == 34 then Result.Ok acc (j + 1)
+         else if c == 92 then
+           (if n < j + 2 then eof (j + 1)
+            else
+              (let e = #code (j + 1) t in
+               if e == 117 then
+                 (if n < j + 6 then eof n
+                  else
+                    (let a = hex (#code (j + 2) t) in
+                     let b = hex (#code (j + 3) t) in
+                     let c2 = hex (#code (j + 4) t) in
+                     let d = hex (#code (j + 5) t) in
+                     if a < 0 then bad (j + 2) "bad \\u escape"
+                     else if b < 0 then bad (j + 3) "bad \\u escape"
+                     else if c2 < 0 then bad (j + 4) "bad \\u escape"
+                     else if d < 0 then bad (j + 5) "bad \\u escape"
+                     else
+                       (let v = a * 4096 + b * 256 + c2 * 16 + d in
+                        if v < 128 then go (acc ++ #fromCode v) (j + 6)
+                        else bad j "\\u escape above 127")))
+               else if e == 34 then go (acc ++ "\"") (j + 2)
+               else if e == 92 then go (acc ++ "\\") (j + 2)
+               else if e == 47 then go (acc ++ "/") (j + 2)
+               else if e == 110 then go (acc ++ "\n") (j + 2)
+               else if e == 116 then go (acc ++ "\t") (j + 2)
+               else if e == 114 then go (acc ++ "\r") (j + 2)
+               else if e == 98 then go (acc ++ "\b") (j + 2)
+               else if e == 102 then go (acc ++ "\f") (j + 2)
+               else bad (j + 1) ("bad escape " ++ #slice (j + 1) 1 t)))
+         else go (acc ++ #fromCode c) (j + 1))
+  in
+  if i < n then
+    (if #code i t == 34 then go "" (i + 1)
+     else Result.Err {message = "unexpected " ++ #slice i 1 t, expected = ["\""]} i)
+  else Result.Err {message = "unexpected end of input", expected = ["\""]} i
+  : Parser Text)

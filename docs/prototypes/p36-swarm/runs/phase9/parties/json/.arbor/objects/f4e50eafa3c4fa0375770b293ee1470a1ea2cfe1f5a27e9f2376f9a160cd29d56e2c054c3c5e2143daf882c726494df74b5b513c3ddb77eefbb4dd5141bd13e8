@@ -1,0 +1,3 @@
+text
+-- end: succeeds (giving 0) only at the end of the text, consuming nothing
+(\t: Text. \i: Int. if i == #length t then Result.Ok 0 i else Result.Err {message = "unexpected input", expected = ["end of input"]} i : Parser Int)

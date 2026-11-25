@@ -1,0 +1,9 @@
+text
+-- find p xs: Just the first item for which p is true, or Nothing
+/\a. \p: a -> Bool. \xs: [a].
+  let rec go : [a] -> Maybe a = \ys: [a].
+    case ys of {
+      [] -> Maybe.Nothing
+    | y :: rest -> if p y then Maybe.Just y else go rest
+    }
+  in go xs

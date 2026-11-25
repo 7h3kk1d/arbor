@@ -1,0 +1,14 @@
+-- merge cmp s t: one leftist tree holding both, smallest (by cmp) at the root
+/\a. \cmp: a -> a -> Int. \s: Tree a. \t: Tree a.
+  let rec go : Tree a -> Tree a -> Tree a = \p: Tree a. \q: Tree a.
+    case p of {
+      Leaf -> q
+    | Node pl px pr pn ->
+        case q of {
+          Leaf -> p
+        | Node ql qx qr qn ->
+            if cmp qx px < 0 then make qx ql (go p qr)
+            else make px pl (go pr q)
+        }
+    }
+  in go s t

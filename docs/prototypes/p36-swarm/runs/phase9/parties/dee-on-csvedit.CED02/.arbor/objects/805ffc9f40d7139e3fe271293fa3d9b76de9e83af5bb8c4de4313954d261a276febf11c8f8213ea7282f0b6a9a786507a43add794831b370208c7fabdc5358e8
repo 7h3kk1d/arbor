@@ -1,0 +1,2 @@
+commit 1742210fecac104d018d5934128ba33c81921b5fe31aead35f36cbde7a0314b2c2fdc7f54fe0f9e27233e95fbc624c635e26f44a7c53d57d65ef598800c2d14b ben-on-ui.UI2-1 1 e3894e3a2f9478574ea225b43576889ec27068ab617ba4e77ec389e3cfa95d9dfe75bcb5b47dacabd2b3248450f899d346fefc77e9630642c3a4cb392ef2cf27
+ui/treeView: a generic indented tree (ui/TreeNode) whose nodes send their path when clicked

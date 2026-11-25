@@ -1,0 +1,6 @@
+text
+let e = #fromCode 13 ++ "\n" in
+[ expect csv/print {header = ["a", "b"], rows = [["1", "2"]]} == "a,b" ++ e ++ "1,2" ++ e,
+  expect csv/print {header = ["a,b", "c"], rows = []} == "\"a,b\",c" ++ e,
+  expect csv/print {header = ["x"], rows = [["say \"hi\""], ["l1\nl2"], [""]]} == "x" ++ e ++ "\"say \"\"hi\"\"\"" ++ e ++ "\"l1\nl2\"" ++ e ++ e,
+  expect csv/print {header = [" a", "b ", "c d"], rows = [[" "]]} == "\" a\",\"b \",c d" ++ e ++ "\" \"" ++ e ]

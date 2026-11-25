@@ -1,0 +1,1 @@
+text/isDigit isAlpha isSpace chars join concat added; test/textWorks 18/18 pass, all terms complete; released v1. concat takes a [Text].

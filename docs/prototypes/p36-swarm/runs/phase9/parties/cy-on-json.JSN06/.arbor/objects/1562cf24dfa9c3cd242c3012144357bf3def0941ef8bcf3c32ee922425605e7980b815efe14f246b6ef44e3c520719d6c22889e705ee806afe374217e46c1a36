@@ -1,0 +1,2 @@
+commit 0f63e7b580cdd9a0eb1e8225c5ace3d4bc1eb5f15f840c7c3be040d1abafeb1c34924320822e84c33e911def6976e858f597e04b512ea84f76185644beacf895 json-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+json: the Json type (ordered objects), json/print compact printer with string escaping and whole numbers without .0; tests

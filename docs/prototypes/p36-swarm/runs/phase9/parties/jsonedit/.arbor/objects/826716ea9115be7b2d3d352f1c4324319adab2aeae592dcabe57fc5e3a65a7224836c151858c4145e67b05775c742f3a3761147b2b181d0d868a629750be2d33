@@ -1,0 +1,17 @@
+text
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let src = "{\"a\": [1, true, null], \"b\": {}}" in
+let mk = \t: Text. {text = t, sel = ([] : [Int]), past = ([] : [Text]), future = ([] : [Text])} in
+let p = run [Msg.Pretty] (mk src) in
+let c = run [Msg.Pretty, Msg.Compact] (mk src) in
+[ expect p.text == "{\n  \"a\": [\n    1,\n    true,\n    null\n  ],\n  \"b\": {}\n}",
+  expect pretty "[]" == "[]",
+  expect pretty "[1" == "[1",
+  expect compact "[ 1 , 2 ]" == compact "[1,2]",
+  expect #length (compact "[ 1 , 2 ]") < #length "[ 1 , 2 ]",
+  expect c.text == compact src,
+  expect compact p.text == compact src,
+  expect compact (compact src) == compact src,
+  expect (run [Msg.Compact, Msg.Pretty] (mk src)).text == p.text,
+  expect (run [Msg.Pretty] (mk "oops")).text == "oops" ]

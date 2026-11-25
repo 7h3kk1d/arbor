@@ -1,0 +1,5 @@
+text
+-- cellAt row col rows: the text of that cell, "" when there is none
+let rec nth : Int -> [Text] -> Text = \i: Int. \xs: [Text]. case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+let rec rowAt : Int -> Int -> [[Text]] -> Text = \r: Int. \c: Int. \rows: [[Text]]. case rows of { [] -> "" | x :: rest -> if r == 0 then nth c x else rowAt (r - 1) c rest } in
+rowAt

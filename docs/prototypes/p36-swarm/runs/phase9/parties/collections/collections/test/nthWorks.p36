@@ -1,0 +1,11 @@
+let rec build : Int -> Int -> [Int] = \i: Int. \n: Int. if n < i + 1 then [] else i :: build (i + 1) n in
+let n = 6 in
+let xs = build 0 n in
+let rec allHit : Int -> Bool = \i: Int. if n < i + 1 then true else if list/nth i xs == Maybe.Just i then allHit (i + 1) else false in
+[ expect allHit 0,
+  expect list/nth 0 ([] : [Int]) == Maybe.Nothing,
+  expect list/nth -1 xs == Maybe.Nothing,
+  expect list/nth n xs == Maybe.Nothing,
+  expect list/nth (n + 100) xs == Maybe.Nothing,
+  expect list/nth 0 (map/keys (map/insert "k" 1 (map/empty compare/text))) == Maybe.Just "k"
+]

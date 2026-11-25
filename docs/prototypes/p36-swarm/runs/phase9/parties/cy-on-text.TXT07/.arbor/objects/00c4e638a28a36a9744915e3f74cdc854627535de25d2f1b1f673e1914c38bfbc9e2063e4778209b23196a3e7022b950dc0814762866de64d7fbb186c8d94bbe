@@ -1,0 +1,5 @@
+text
+[expect text/trim "  hi there \t\n" == "hi there",
+ expect text/trim "" == "",
+ expect text/trim " \t\n " == "",
+ expect text/trim "abc" == "abc"]

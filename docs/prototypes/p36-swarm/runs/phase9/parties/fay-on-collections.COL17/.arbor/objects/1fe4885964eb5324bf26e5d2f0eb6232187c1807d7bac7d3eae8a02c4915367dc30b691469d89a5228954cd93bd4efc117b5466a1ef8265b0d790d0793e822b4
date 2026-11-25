@@ -1,0 +1,4 @@
+text
+-- peek h: Just the smallest value, or Nothing when empty
+/\a. \h: Heap a.
+  case h.root of { Leaf -> Maybe.Nothing | Node l x r n -> Maybe.Just x }

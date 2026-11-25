@@ -1,0 +1,20 @@
+conflict e0dad7acd9f8e7486fad5b3ef7d70bf5dd82c327606b7866220b62e09a666afaa81de3dcf76543ba4238f7b1ea3814350e900dc671f94745120ca0046c563ddf
+# A merge could not decide Msg: the sides below changed it differently.
+# Resolve it by writing Msg.p36 with the text you want (it may combine the
+# sides); this file then goes away. Or run `p36 rm` on it to remove the term.
+# Until then it is broken, and so is everything that uses it.
+
+==== side 1 ====
+type Msg = Edit Text | Select [Int] | AddKey Text | AddItem | EditScalar Text | Delete | Pretty | Compact
+==== side 2 ====
+type Msg = Edit Text | Select [Int]
+==== side 3 ====
+type Msg = Edit Text | Select [Int] | EditScalar Text | AddKey Text | AddItem
+==== side 4 ====
+type Msg = Edit Text | Select [Int] | AddKey Text | Undo | Redo
+==== before (what both sides started from) ====
+type Msg = Edit Text | Select [Int] | EditScalar Text
+==== before (what both sides started from) ====
+type Msg = Edit Text | Select [Int] | AddKey Text | AddItem
+==== before (what both sides started from) ====
+type Msg = Edit Text | Select [Int] | AddKey Text

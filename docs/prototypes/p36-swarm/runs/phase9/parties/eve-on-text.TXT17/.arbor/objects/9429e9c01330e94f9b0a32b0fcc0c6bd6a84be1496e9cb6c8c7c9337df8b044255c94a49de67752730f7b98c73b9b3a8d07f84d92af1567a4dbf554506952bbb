@@ -1,0 +1,2 @@
+commit f7a6c76d7102a1248da3c1046da5a8d5accde018dc4bfc4b54ebfcad5df649d535166c8a2a520be135e1c8f3c1ad3fb22a123fe375f56a4b59e99f8eb911e332 collections-5 1 8dcf82e6c9ee2ce959f8e618ba04f945861bc679c9a73701db15418f7700c6e5d041f865faa4d023d2dce9648c47382454ffb4678d630cc0d5d30352c3cfb606
+COL17 merged: Heap conflict resolved to the proposal alias {cmp, root: Tree a}; heap/sort rewritten on heap/merge and Tree

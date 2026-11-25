@@ -1,0 +1,6 @@
+merge 3 proposal(s) into ui
+Merge these proposals into ui, one after another:
+  UI2 (ui: a tree view), by ben-on-ui.UI2: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-ui.UI2 'UI2: WHY'
+  UI1 (ui: a table widget), by ana-on-ui.UI1: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-ui.UI1 'UI1: WHY'
+  UI6 (ui: a split pane), by cy-on-ui.UI6: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-ui.UI6 'UI6: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-ui-5 'merged … as vN'. The board closes each proposal that is in ui when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

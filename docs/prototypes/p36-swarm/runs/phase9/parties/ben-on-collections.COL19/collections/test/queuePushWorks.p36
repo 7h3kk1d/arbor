@@ -1,0 +1,10 @@
+let e = (queue/empty : queue/Queue Int) in
+let q = queue/push 2 (queue/push 1 e) in
+[ expect queue/size (queue/push 3 q) == queue/size q + 1,
+  expect queue/size (queue/push 3 e) == queue/size e + 1,
+  -- pushing does not change which item is oldest
+  expect (case queue/pop (queue/push 3 q) of { Nothing -> 0 | Just r -> r.value })
+         == (case queue/pop q of { Nothing -> 0 | Just r -> r.value }),
+  -- into an empty queue, the pushed item is the one popped
+  expect (case queue/pop (queue/push 7 e) of { Nothing -> 0 | Just r -> r.value }) == 7
+]

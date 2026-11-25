@@ -1,0 +1,19 @@
+let e = map/empty compare/int in
+let a = map/insert 3 "c" (map/insert 1 "a" (map/insert 2 "b" e)) in
+let b = map/insert 2 "b" (map/insert 3 "c" (map/insert 1 "a" e)) in
+let big = map/insert 9 "i" (map/insert 8 "h" (map/insert 7 "g" (map/insert 6 "f" (map/insert 5 "e" a)))) in
+let vals = \m: map/Map Int Text. map/fold (\k: Int. \v: Text. \acc: Text. acc ++ v) "" m in
+let keys = \m: map/Map Int Text. map/fold (\k: Int. \v: Text. \acc: [Int]. k :: acc) ([] : [Int]) m in
+let count = \m: map/Map Int Text. map/fold (\k: Int. \v: Text. \n: Int. n + 1) 0 m in
+let t = map/insert "pear" 2 (map/insert "apple" 1 (map/empty compare/text)) in
+[ expect map/fold (\k: Int. \v: Text. \n: Int. n + 1) 7 e == 7,
+  expect vals a == "abc",
+  expect vals a == vals b,
+  expect vals big == "abc" ++ "efghi",
+  expect count big == map/size big,
+  expect count a == map/size a,
+  expect count (map/insert 4 "d" a) == count a + 1,
+  expect keys a == [3, 2, 1],
+  expect map/fold (\k: Text. \v: Int. \n: Int. n + v) 0 t == 3,
+  expect map/fold (\k: Text. \v: Int. \s: Text. s ++ k) "" t == "applepear"
+]

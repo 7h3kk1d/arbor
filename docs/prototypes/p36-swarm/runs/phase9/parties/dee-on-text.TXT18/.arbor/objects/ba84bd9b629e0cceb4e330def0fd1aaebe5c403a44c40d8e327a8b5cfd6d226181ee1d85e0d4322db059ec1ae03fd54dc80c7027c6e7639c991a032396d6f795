@@ -1,0 +1,2 @@
+text
+type Color = Red | Black

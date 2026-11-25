@@ -1,0 +1,13 @@
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec lenT : [Text] -> Int = \xs: [Text]. case xs of { [] -> 0 | x :: rest -> 1 + lenT rest } in
+let xs = [4, 5, 6, 7] in
+let ys = ["a", "b", "c", "d"] in
+let u = list/unzip (list/zip xs ys) in
+let e = list/unzip (list/zip ([] : [Int]) ([] : [Text])) in
+[ expect u.fst == xs,
+  expect u.snd == ys,
+  expect len u.fst == lenT u.snd,
+  expect len e.fst == 0,
+  expect lenT e.snd == 0,
+  expect list/unzip (list/zip u.fst u.snd) == u
+]

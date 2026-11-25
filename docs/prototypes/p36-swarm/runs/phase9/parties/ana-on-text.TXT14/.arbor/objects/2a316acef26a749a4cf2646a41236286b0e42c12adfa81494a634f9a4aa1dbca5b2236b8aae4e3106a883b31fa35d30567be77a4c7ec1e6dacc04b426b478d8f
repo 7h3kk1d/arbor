@@ -1,0 +1,8 @@
+text
+[expect text/escape "abc" == "abc",
+ expect text/escape "" == "",
+ expect text/escape "a\"b" == "a\\\"b",
+ expect text/escape "a\\b" == "a\\\\b",
+ expect text/escape "l1\nl2" == "l1\\nl2",
+ expect text/escape "a\tb\r" == "a\\tb\\r",
+ expect #length (text/escape "\n") == 2]

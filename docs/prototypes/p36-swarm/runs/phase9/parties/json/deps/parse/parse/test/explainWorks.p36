@@ -1,0 +1,7 @@
+let t = "let\nlex" in
+let w = "let" in
+[ expect parse/explain t (parse/run (parse/string w) t) == "line 1, col 4: unexpected input",
+  expect parse/explain "lex" (parse/run (parse/string w) "lex") == "line 1, col 1: expected let",
+  expect parse/explain "x\nlex" (parse/string w "x\nlex" 2) == "line 2, col 1: expected let",
+  expect parse/explain "x\nlet" (parse/run (parse/string w) "x\nlet") == "line 1, col 1: expected let",
+  expect parse/explain w (parse/run (parse/string w) w) == "line 1, col " ++ #showInt (#length w + 1) ++ ": ok" ]

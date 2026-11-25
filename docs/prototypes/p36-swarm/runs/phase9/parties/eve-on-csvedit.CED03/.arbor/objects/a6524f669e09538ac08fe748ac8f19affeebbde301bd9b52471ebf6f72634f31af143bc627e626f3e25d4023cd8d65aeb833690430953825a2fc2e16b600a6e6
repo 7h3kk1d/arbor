@@ -1,0 +1,7 @@
+text
+let e = #fromCode 13 ++ "\n" in
+let ends = \t: Text. #slice (#length t - 2) 2 t == e in
+[ expect ends (csv/print {header = ["a"], rows = []}),
+  expect ends (csv/print {header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]}),
+  expect ends (csv/print {header = ["a"], rows = [["x\ny"]]}),
+  expect csv/print {header = ["h"], rows = [["v"]]} == "h" ++ e ++ "v" ++ e ]

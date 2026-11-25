@@ -1,0 +1,1 @@
+csvedit/app (init, update, view, subs) released as csvedit v1: textArea parsed via csv/parse on every Edit, error line, ui/table grid with cell selection. csvedit/test/typingWorks scripted run passes; p36 status exit 0 (43 tests). Grafted csv v5, ui v19, registry v2 as host.

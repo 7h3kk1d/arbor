@@ -1,0 +1,29 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let kids = \t: deps/ui/ui/TreeNode. case t of { TreeNode l cs -> cs } in
+let null = deps/ui/ui/TreeNode.TreeNode "null" [] in
+let rec snoc = \xs: [deps/ui/ui/TreeNode]. \x: deps/ui/ui/TreeNode.
+  case xs of { [] -> [x] | y :: rest -> y :: snoc rest x } in
+let base = "[1, [true], {\"k\": [2]}]" in
+let root = run [Msg.Edit base, Msg.AddItem] app.init in
+let inner = run [Msg.Edit base, Msg.Select [1], Msg.AddItem] app.init in
+let viaObj = run [Msg.Edit base, Msg.Select [2, 0], Msg.AddItem] app.init in
+let bad = run [Msg.Edit "[1", Msg.AddItem] app.init in
+let scalar = run [Msg.Edit base, Msg.Select [0], Msg.AddItem] app.init in
+let twice = run [Msg.Edit base, Msg.AddItem, Msg.AddItem] app.init in
+let before = kids (docTree base) in
+[ -- root array grows by one null item, at the end, the rest untouched
+  expect kids (docTree root.text) == snoc before null,
+  expect errorText root.text == "",
+  -- a nested array: the item lands inside it
+  expect (case docTree inner.text of { TreeNode l cs -> #show (cs) }) == #show (case docTree base of { TreeNode l cs -> (case cs of { [] -> ([] : [deps/ui/ui/TreeNode]) | a :: rest -> a :: (case rest of { [] -> rest | b :: more -> (case b of { TreeNode bl bc -> deps/ui/ui/TreeNode.TreeNode bl (snoc bc null) }) :: more }) }) }),
+  -- an array reached through an object field
+  expect errorText viaObj.text == "",
+  expect docTree viaObj.text == (case docTree base of { TreeNode l cs -> deps/ui/ui/TreeNode.TreeNode l (case cs of { [] -> cs | a :: r -> a :: (case r of { [] -> r | b :: r2 -> b :: (case r2 of { [] -> r2 | c :: r3 -> (case c of { TreeNode cl cc -> deps/ui/ui/TreeNode.TreeNode cl (case cc of { [] -> cc | d :: more -> (case d of { TreeNode dl dc -> deps/ui/ui/TreeNode.TreeNode dl (snoc dc null) }) :: more }) }) :: r3 }) }) }) }),
+  -- selection stays where it was
+  expect inner.sel == [1],
+  -- nothing to append to: text unchanged
+  expect bad.text == "[1",
+  expect docTree scalar.text == docTree base,
+  -- two appends add two items
+  expect kids (docTree twice.text) == snoc (snoc before null) null ]

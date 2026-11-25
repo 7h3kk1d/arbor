@@ -1,0 +1,9 @@
+text
+\sep: Text. \s: Text.
+  let n = #length sep in
+  if n == 0 then chars s else
+  let rec go : Int -> Int -> [Text] = \start. \i.
+    if #length s < i + n then [#slice start (#length s - start) s]
+    else if #compareText (#slice i n s) sep == 0 then #slice start (i - start) s :: go (i + n) (i + n)
+    else go start (i + 1) in
+  go 0 0

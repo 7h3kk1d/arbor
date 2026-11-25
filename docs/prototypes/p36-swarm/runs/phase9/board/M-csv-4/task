@@ -1,0 +1,9 @@
+merge 6 proposal(s) into csv
+Merge these proposals into csv, one after another:
+  CSV07 (csv: filter), by dee-on-csv.CSV07: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-csv.CSV07 'CSV07: WHY'
+  CSV08 (csv: addColumn), by ben-on-csv.CSV08: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-csv.CSV08 'CSV08: WHY'
+  CSV10 (csv: stats), by fay-on-csv.CSV10: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/fay-on-csv.CSV10 'CSV10: WHY'
+  CSV09 (csv: numbers), by eve-on-csv.CSV09: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-csv.CSV09 'CSV09: WHY'
+  CSV11 (csv: roundTrip), by cy-on-csv.CSV11: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-csv.CSV11 'CSV11: WHY'
+  CSV12 (csv: ragged), by ana-on-csv.CSV12: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-csv.CSV12 'CSV12: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-csv-4 'merged … as vN'. The board closes each proposal that is in csv when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

@@ -1,0 +1,7 @@
+let t = {header = ["name", "n"], rows = [["a", "4"], ["b", "1.5"], ["c", "-2"], ["d", "4.5"]]} in
+[ expect csv/stats t "n" == csv/Result.Ok {count = 4, sum = 8.0, mean = 2.0, min = -2.0, max = 4.5},
+  expect csv/stats t "name" == csv/Result.Err "not a number: a",
+  expect csv/stats t "zip" == csv/Result.Err "no such column: zip",
+  expect csv/stats {header = ["n"], rows = []} "n" == csv/Result.Err "no values",
+  expect csv/stats {header = ["x", "n"], rows = [["1"]]} "n" == csv/Result.Err "row too short",
+  expect csv/stats {header = ["n"], rows = [["7"]]} "n" == csv/Result.Ok {count = 1, sum = 7.0, mean = 7.0, min = 7.0, max = 7.0} ]

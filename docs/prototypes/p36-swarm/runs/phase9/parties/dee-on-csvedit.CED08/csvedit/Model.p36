@@ -1,0 +1,1 @@
+type alias Model = {text: Text, sel: {col: Int, row: Int}, past: [Text], future: [Text]}

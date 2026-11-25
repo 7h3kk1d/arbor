@@ -1,0 +1,13 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let csv = "name,color\napple,red\nbanana,yellow\ngrape,red\n" in
+let all = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let red = run [csvedit/Msg.Edit csv, csvedit/Msg.Pick 0 1, csvedit/Msg.Filter "red"] csvedit/app.init in
+let cleared = run [csvedit/Msg.Edit csv, csvedit/Msg.Pick 0 1, csvedit/Msg.Filter "red", csvedit/Msg.Filter ""] csvedit/app.init in
+let shown = \m: csvedit/Model. #show (csvedit/app.view m) in
+[ expect red.filter == "red",
+  expect red.text == csv,
+  expect red.sel == {col = 1, row = 0},
+  expect #compareText (shown red) (shown all) == 0 == false,
+  expect #compareText (shown cleared) (shown (run [csvedit/Msg.Edit csv, csvedit/Msg.Pick 0 1] csvedit/app.init)) == 0,
+  expect #length (shown red) < #length (shown all) ]

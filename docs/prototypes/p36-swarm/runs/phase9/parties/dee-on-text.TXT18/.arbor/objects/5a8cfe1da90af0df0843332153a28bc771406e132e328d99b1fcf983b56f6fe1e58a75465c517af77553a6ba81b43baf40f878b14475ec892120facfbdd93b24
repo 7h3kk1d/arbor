@@ -1,0 +1,16 @@
+text
+-- take: the first n items in order; a short list is returned whole; a non-positive n gives []
+let rec range = \i: Int. \n: Int. if i < n then i :: range (i + 1) n else [] in
+let rec len = \xs: [Int]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let xs = range 0 37 in
+let n = len xs in
+let k = n / 3 in
+[ expect len (list/take k xs) == k,
+  expect list/take k xs == range 0 k,
+  expect list/take n xs == xs,
+  expect list/take (n + 5) xs == xs,
+  expect list/take 0 xs == [],
+  expect list/take (0 - 4) xs == [],
+  expect list/take k ([] : [Int]) == [],
+  expect list/take 2 ["a", "b", "c"] == ["a", "b"]
+]

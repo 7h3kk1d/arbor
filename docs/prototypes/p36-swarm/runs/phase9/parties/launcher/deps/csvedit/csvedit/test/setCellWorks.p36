@@ -1,0 +1,6 @@
+[ expect csvedit/setCell 1 1 "x" [["a", "b"], ["c", "d"]] == [["a", "b"], ["c", "x"]],
+  expect csvedit/setCell 0 0 "x" [["a", "b"], ["c", "d"]] == [["x", "b"], ["c", "d"]],
+  expect csvedit/setCell 5 0 "x" [["a"]] == [["a"]],
+  expect csvedit/setCell 0 5 "x" [["a"]] == [["a"]],
+  expect csvedit/cellAt 1 0 [["a", "b"], ["c", "d"]] == "c",
+  expect csvedit/cellAt 9 9 [["a"]] == "" ]

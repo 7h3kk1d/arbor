@@ -1,0 +1,28 @@
+text
+let a = json/Json.JNum 1.0 in
+let b = json/Json.JStr "s" in
+let c = json/Json.JNull in
+let d = json/Json.JBool true in
+let arr = json/Json.JArr [a, b, c] in
+let obj = json/Json.JObj [{key = "k", value = arr}, {key = "j", value = d}] in
+let wrapped = json/Json.JArr [obj, a] in
+[ expect (json/stats a).nums == 1,
+  expect (json/stats a).depth == (json/stats b).depth,
+  expect (json/stats c).nulls == 1,
+  expect (json/stats d).bools == 1,
+  expect (json/stats b).strs == 1,
+  expect (json/stats arr).arrs == 1,
+  expect (json/stats arr).nums == (json/stats a).nums + (json/stats b).nums + (json/stats c).nums,
+  expect (json/stats arr).strs == (json/stats b).strs,
+  expect (json/stats arr).nulls == (json/stats c).nulls,
+  expect (json/stats arr).depth == (json/stats a).depth + 1,
+  expect (json/stats obj).objs == 1,
+  expect (json/stats obj).arrs == (json/stats arr).arrs,
+  expect (json/stats obj).bools == (json/stats d).bools,
+  expect (json/stats obj).depth == (json/stats arr).depth + 1,
+  expect (json/stats wrapped).depth == (json/stats obj).depth + 1,
+  expect (json/stats wrapped).nums == (json/stats obj).nums + (json/stats a).nums,
+  expect (json/stats wrapped).objs == (json/stats obj).objs,
+  expect (json/stats (json/Json.JArr ([] : [json/Json]))).depth == (json/stats a).depth + 1,
+  expect (json/stats (json/Json.JObj ([] : [{key: Text, value: json/Json}]))).objs == 1
+]

@@ -1,0 +1,7 @@
+text
+-- paint c t: t with its root coloured c (a leaf stays a leaf)
+/\k. /\v. \c: Color. \t: Tree k v.
+  case t of {
+    Leaf -> t
+  | Node l key val r old -> Tree.Node l key val r c
+  }

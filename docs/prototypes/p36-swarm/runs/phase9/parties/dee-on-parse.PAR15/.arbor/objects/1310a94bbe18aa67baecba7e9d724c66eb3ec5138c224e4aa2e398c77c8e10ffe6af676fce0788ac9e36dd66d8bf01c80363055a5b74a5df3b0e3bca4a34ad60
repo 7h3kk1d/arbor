@@ -1,0 +1,6 @@
+text
+let a = parse/token (parse/char 97) in
+[ expect a "a" 0 == parse/Result.Ok 97 1,
+  expect a "a \n b" 0 == parse/Result.Ok 97 4,
+  expect (case a " a" 0 of { Ok v n -> false | Err m n -> n == 0 }),
+  expect parse/run (parse/many a) "a a\n a " == parse/Result.Ok [97, 97, 97] 7 ]

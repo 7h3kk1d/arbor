@@ -1,0 +1,7 @@
+\s: Text.
+  let rec go : [Text] -> [Text] = \xs. case xs of {
+    [] -> []
+    | x :: rest ->
+      let n = #length x in
+      (if 0 < n then (if #code (n - 1) x == 13 then #slice 0 (n - 1) x else x) else x) :: go rest } in
+  go (text/split "\n" s)

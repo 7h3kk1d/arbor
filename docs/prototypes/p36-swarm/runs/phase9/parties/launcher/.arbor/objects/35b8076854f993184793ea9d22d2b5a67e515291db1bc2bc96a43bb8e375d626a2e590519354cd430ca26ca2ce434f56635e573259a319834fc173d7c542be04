@@ -1,0 +1,47 @@
+text
+-- orchard as an app others can embed (mapNode / mapSub).
+-- Model: state, events = what the last message caused ("harvest" when fruit ripened,
+-- "season" when the season changed), history = every event so far, newest first.
+-- Msg.Play NAME plays the card of cards/all with that name (unknown names do nothing);
+-- Msg.EndTurn ends the turn.
+let withEvents = \m: Model. \s: State. \evs: [Text].
+  ({state = s, events = evs, history = deps/core/core/list/concat (deps/core/core/list/reverse evs) m.history} : Model) in
+let play = \n: Text. \m: Model.
+  case deps/core/core/list/filter (\c: Card. c.name == n) cards/all of {
+    [] -> withEvents m m.state ([] : [Text])
+  | c :: rest -> withEvents m (playCard c m.state) ([] : [Text]) } in
+let finish = \m: Model.
+  let s = endTurn m.state in
+  let ripened = s.blossoms < m.state.blossoms in
+  let harvest = if ripened then ["harvest"] else ([] : [Text]) in
+  let season = if s.season == m.state.season then ([] : [Text]) else ["season"] in
+  withEvents m s (deps/core/core/list/concat harvest season) in
+let stat = \label: Text. \v: Int.
+  deps/host/Node.El "span" [deps/host/Attr.Class "stat"] [deps/host/Node.Txt (label ++ " " ++ #showInt v)] in
+let seasonName = \n: Int.
+  if n == 0 then "spring" else if n == 1 then "summer" else if n == 2 then "autumn" else "winter" in
+let cardButton = \season: Int. \c: Card.
+  let change = c.cost.perSeason in
+  let text = if change == 0 then "same cost all year"
+             else if 0 < change then "+" ++ #showInt change ++ " per season"
+             else #showInt change ++ " per season" in
+  deps/ui/ui/card {cost = costIn c season, msg = Msg.Play c.name, text = text,
+                   tip = "play " ++ c.name, title = c.name} in
+{ init = ({state = start, events = ([] : [Text]), history = ([] : [Text])} : Model),
+  update = \msg: Msg. \m: Model.
+    case msg of { Play n -> play n m | EndTurn -> finish m },
+  view = \m: Model.
+    let s = m.state in
+    deps/host/Node.El "div" [deps/host/Attr.Class "orchard"]
+      [ deps/host/Node.El "div" [deps/host/Attr.Class "stats"]
+          [ deps/host/Node.Txt (seasonName s.season),
+            stat "turn" s.turn, stat "coins" s.coins, stat "water" s.water, stat "sun" s.sun,
+            stat "trees" s.trees, stat "blossoms" s.blossoms, stat "fruit" s.fruit, stat "pests" s.pests ],
+        -- a season lasts 4 turns (endTurn)
+        deps/ui/ui/progress (seasonName s.season) (s.turn % 4) 4,
+        deps/host/Node.El "div" [deps/host/Attr.Class "cards"] (deps/core/core/list/map (cardButton s.season) cards/all),
+        deps/host/Node.El "button" [deps/host/Attr.Class "end-turn", deps/host/Attr.OnClick Msg.EndTurn]
+          [deps/host/Node.Txt "end turn"],
+        deps/host/Node.El "div" [deps/host/Attr.Class "events"]
+          (deps/core/core/list/map (\e: Text. deps/host/Node.Txt e) m.events) ],
+  subs = \m: Model. ([] : [deps/host/Sub Msg]) }

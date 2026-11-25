@@ -1,0 +1,42 @@
+let parsed = \t: Text. deps/csv/csv/parse t in
+let tableOf = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of { Err e -> {header = ([] : [Text]), rows = ([] : [[Text]])} | Ok t -> t } in
+let errorOf = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of { Err e -> e | Ok t -> "" } in
+let rec len = \xs: [[Text]]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec blanks = \h: [Text]. case h of { [] -> ([] : [Text]) | x :: rest -> "" :: blanks rest } in
+let rec dropAt = \i: Int. \xs: [[Text]]. case xs of { [] -> ([] : [[Text]]) | x :: rest -> if i < 1 then rest else x :: dropAt (i - 1) rest } in
+let rec append = \xs: [[Text]]. \y: [Text]. case xs of { [] -> [y] | x :: rest -> x :: append rest y } in
+let rec appendText = \xs: [Text]. \y: Text. case xs of { [] -> [y] | x :: rest -> x :: appendText rest y } in
+-- an achievement is recorded once: a name already in events is not added again
+let rec has = \xs: [Text]. \y: Text. case xs of { [] -> false | x :: rest -> if x == y then true else has rest y } in
+let award = \name: Text. \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. if has m.events name then m else {text = m.text, sel = m.sel, events = appendText m.events name} in
+let addRow = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of {
+  Err e -> m
+  | Ok t -> award "edited" {text = deps/csv/csv/print {header = t.header, rows = append t.rows (blanks t.header)}, sel = {col = m.sel.col, row = len t.rows}, events = m.events} } in
+let deleteRow = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of {
+  Err e -> m
+  | Ok t ->
+    if m.sel.row < 0 then m else if len t.rows < m.sel.row + 1 then m else
+    let rows = dropAt m.sel.row t.rows in
+    let n = len rows in
+    award "edited" {text = deps/csv/csv/print {header = t.header, rows = rows},
+     sel = {col = m.sel.col, row = if n < m.sel.row + 1 then (if n < 1 then 0 else n - 1) else m.sel.row}, events = m.events} } in
+let editCell = \v: Text. \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of { Err e -> m | Ok t -> award "edited" {text = deps/csv/csv/print {header = t.header, rows = setCell m.sel.row m.sel.col v t.rows}, sel = m.sel, events = m.events} } in
+let sortRows = \name: Text. \asc: Bool. \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of { Err e -> m | Ok t -> award "sorted" {text = deps/csv/csv/print (deps/csv/csv/sortBy name asc t), sel = m.sel, events = m.events} } in
+{ init = {text = "", sel = {col = 0, row = 0}, events = ([] : [Text])},
+  update = \msg: Msg. \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case msg of {
+    Edit t -> (case deps/csv/csv/parse t of { Err e -> {text = t, sel = m.sel, events = m.events} | Ok p -> award "parsed" {text = t, sel = m.sel, events = m.events} })
+  | Pick r c -> {text = m.text, sel = {col = c, row = r}, events = m.events}
+  | AddColumn name -> case deps/csv/csv/parse m.text of { Err e -> m | Ok t -> award "edited" {text = deps/csv/csv/print (deps/csv/csv/addColumn t name ""), sel = m.sel, events = m.events} }
+  | RemoveColumn name -> case deps/csv/csv/parse m.text of { Err e -> m | Ok t -> award "edited" {text = deps/csv/csv/print (deps/csv/csv/removeColumn t name), sel = m.sel, events = m.events} }
+  | AddRow -> addRow m
+  | DeleteRow -> deleteRow m
+  | EditCell v -> editCell v m
+  | Sort name asc -> sortRows name asc m },
+  view = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 m.text Msg.Edit,
+      deps/ui/ui/text "error" (errorOf m),
+      deps/ui/ui/table {tip = "grid", header = (tableOf m).header, rows = (tableOf m).rows, selected = m.sel, onCell = Msg.Pick},
+      deps/ui/ui/textInput "cell" (cellAt m.sel.row m.sel.col (tableOf m).rows) Msg.EditCell
+    ],
+  subs = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. ([] : [deps/host/Sub Msg]) }

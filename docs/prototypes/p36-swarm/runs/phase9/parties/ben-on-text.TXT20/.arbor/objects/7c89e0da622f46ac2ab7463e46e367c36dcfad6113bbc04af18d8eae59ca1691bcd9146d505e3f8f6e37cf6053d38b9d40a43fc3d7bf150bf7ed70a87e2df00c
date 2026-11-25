@@ -1,0 +1,15 @@
+text
+let e = set/empty compare/int in
+let a = set/fromList compare/int [1, 2, 4] in
+let b = set/fromList compare/int [2, 3, 4] in
+let i = set/intersect a b in
+[ expect set/member 2 i,
+  expect set/member 4 i,
+  expect set/member 1 i == false,
+  expect set/member 3 i == false,
+  expect set/toList i == set/toList (set/fromList compare/int [4, 2]),
+  expect set/size (set/intersect a e) == 0,
+  expect set/size (set/intersect e b) == 0,
+  expect set/toList (set/intersect a a) == set/toList a,
+  expect set/toList (set/intersect a b) == set/toList (set/intersect b a)
+]

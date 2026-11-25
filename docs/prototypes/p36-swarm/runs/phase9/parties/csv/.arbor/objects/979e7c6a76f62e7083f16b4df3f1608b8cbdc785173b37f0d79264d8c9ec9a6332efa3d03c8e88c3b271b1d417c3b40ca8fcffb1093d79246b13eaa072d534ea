@@ -1,0 +1,4 @@
+text
+\s: Text.
+  let rec go : Int -> Text -> Text = \i. \acc. if i < #length s then go (i + 1) (#slice i 1 s ++ acc) else acc in
+  go 0 ""

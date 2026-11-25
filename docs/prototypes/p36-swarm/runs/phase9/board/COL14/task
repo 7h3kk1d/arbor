@@ -1,0 +1,2 @@
+collections: setCore
+In collections (your clone of it): write collections/set/: `type alias Set a = Map a {}`, with empty, insert, member, remove, size, toList. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

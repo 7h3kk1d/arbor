@@ -1,0 +1,19 @@
+let e = map/empty compare/int in
+let m = map/insert 3 "c" (map/insert 1 "a" (map/insert 2 "b" e)) in
+let big = map/insert 9 "i" (map/insert 8 "h" (map/insert 7 "g" (map/insert 6 "f" (map/insert 5 "e" m)))) in
+let rec len : [Text] -> Int = \xs: [Text]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec matches : [Int] -> [Text] -> Bool = \ks: [Int]. \vs: [Text].
+  case ks of {
+    [] -> (case vs of { [] -> true | v :: vr -> false })
+  | k :: kr -> case vs of {
+      [] -> false
+    | v :: vr -> case map/get k big of { Nothing -> false | Just w -> if w == v then matches kr vr else false }
+    }
+  } in
+[ expect len (map/values e) == map/size e,
+  expect len (map/values big) == map/size big,
+  expect matches (map/keys big) (map/values big),
+  expect matches (map/keys m) (map/values m),
+  expect matches (map/keys e) (map/values e),
+  expect len (map/values (map/insert 2 "B" m)) == len (map/values m)
+]

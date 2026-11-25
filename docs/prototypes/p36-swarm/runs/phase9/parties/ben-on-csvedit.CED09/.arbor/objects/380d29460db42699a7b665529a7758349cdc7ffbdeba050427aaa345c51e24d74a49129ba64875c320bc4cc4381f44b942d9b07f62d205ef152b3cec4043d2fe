@@ -1,0 +1,26 @@
+text
+-- feed text to the slider's OnInput handler: values are clamped, junk keeps the current value
+let fire = \(t: Text) (n: deps/host/Node Int).
+  let rec find = \xs: [deps/host/Attr Int].
+    case xs of {
+      [] -> -999
+    | a :: rest ->
+        case a of {
+          OnInput f -> f t
+        | Class c -> find rest
+        | Style k v -> find rest
+        | OnClick m -> find rest
+        | Value v -> find rest
+        | Title v -> find rest
+        }
+    } in
+  case n of {
+    El tag attrs kids -> find attrs
+  | Txt s -> -999
+  | Canvas w h shapes -> -999
+  } in
+let s = ui/slider 0 10 3 (\n: Int. n) in
+[ expect fire "7" s == 7
+, expect fire "42" s == 10
+, expect fire "-5" s == 0
+, expect fire "abc" s == 3 ]

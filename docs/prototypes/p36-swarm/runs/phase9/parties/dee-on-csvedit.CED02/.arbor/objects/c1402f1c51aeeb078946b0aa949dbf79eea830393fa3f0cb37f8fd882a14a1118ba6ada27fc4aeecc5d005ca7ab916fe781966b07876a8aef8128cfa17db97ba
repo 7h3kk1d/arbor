@@ -1,0 +1,10 @@
+text
+let t = {header = ["a", "b", "c"], rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]]} in
+let short = {header = ["a", "b"], rows = [["1", "2"], ["3"]]} in
+let none = {header = ["a", "b"], rows = ([] : [[Text]])} in
+[ expect csv/column "b" t == deps/core/core/Maybe.Just ["2", "5", "8"],
+  expect csv/column "a" t == deps/core/core/Maybe.Just ["1", "4", "7"],
+  expect csv/column "z" t == deps/core/core/Maybe.Nothing,
+  expect csv/column "b" short == deps/core/core/Maybe.Nothing,
+  expect csv/column "a" short == deps/core/core/Maybe.Just ["1", "3"],
+  expect csv/column "a" none == deps/core/core/Maybe.Just ([] : [Text]) ]

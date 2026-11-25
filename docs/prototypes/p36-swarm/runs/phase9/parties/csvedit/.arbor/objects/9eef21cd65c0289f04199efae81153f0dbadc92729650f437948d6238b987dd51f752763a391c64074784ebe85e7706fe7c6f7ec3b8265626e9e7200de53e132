@@ -1,0 +1,13 @@
+text
+-- max m: the entry with the largest key, as Just {key, value}, or Nothing when m is empty
+/\k. /\v. \m: Map k v.
+  let rec go : Tree k v -> Maybe {key: k, value: v} = \t: Tree k v.
+    case t of {
+      Leaf -> Maybe.Nothing
+    | Node l k2 v2 r h ->
+        case r of {
+          Leaf -> Maybe.Just {key = k2, value = v2}
+        | _ -> go r
+        }
+    }
+  in go m.root

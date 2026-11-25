@@ -1,0 +1,2 @@
+commit 6b63df7b41e395535818cafcbf9a50d541ab6afc3aedf1ca1fc901022aa030e2a1d85f673d67a5ab04f76514fa87baa04fd297199cc38ea9d6acdfcee4fb34c9 ana-on-jsonedit.JED10-1 1 e3cbf2301ac3329b874cc28070d15c46e89d0f584a33d9be3ac2e6b7ac2602176194f3d33097356ef86d67a873103bdb49bf047f160bd5538c8226fb04586426
+model gains events: parsed/edited/pretty achievements (Msg.Pretty, unlock), with tests

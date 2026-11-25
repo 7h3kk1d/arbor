@@ -1,0 +1,21 @@
+let rec build : Int -> Int -> [Int] = \i: Int. \n: Int. if n < i + 1 then [] else i :: build (i + 1) n in
+let n = 6 in
+let xs = build 0 n in
+let rec append : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | h :: t -> h :: append t b } in
+let eq =\a: Int. \b: Int. a == b in
+let rec each : (Int -> Bool) -> Int -> Bool = \p: Int -> Bool. \i: Int. if n < i + 1 then true else if p i then each p (i + 1) else false in
+[ -- every item is found where it sits (the items are distinct)
+  expect each (\i: Int. list/indexOf eq i xs == Maybe.Just i) 0,
+  -- with duplicates the first one wins
+  expect each (\i: Int. list/indexOf eq i (append xs xs) == Maybe.Just i) 0,
+  -- what indexOf finds, nth returns
+  expect each (\i: Int. case list/indexOf eq i xs of { Nothing -> false | Just j -> list/nth j xs == Maybe.Just i }) 0,
+  -- absent items
+  expect list/indexOf eq n xs == Maybe.Nothing,
+  expect list/indexOf eq -1 xs == Maybe.Nothing,
+  expect list/indexOf eq 0 ([] : [Int]) == Maybe.Nothing,
+  -- a coarser equality: items equal modulo 3 first meet at i % 3
+  expect each (\i: Int. list/indexOf (\a: Int. \b: Int. a % 3 == b % 3) i xs == Maybe.Just (i % 3)) 0,
+  -- text items
+  expect list/indexOf (\a: Text. \b: Text. a == b) "x" ["x", "y"] == Maybe.Just 0
+]

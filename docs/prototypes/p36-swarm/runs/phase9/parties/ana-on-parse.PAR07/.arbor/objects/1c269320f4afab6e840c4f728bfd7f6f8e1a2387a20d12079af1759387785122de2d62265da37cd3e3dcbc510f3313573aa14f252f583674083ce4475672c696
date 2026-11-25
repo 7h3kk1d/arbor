@@ -1,0 +1,17 @@
+text
+-- insert key val m: m with key bound to val (replacing any old value), kept a red-black tree
+/\k. /\v. \key: k. \val: v. \m: Map k v.
+  let cmp = m.cmp in
+  let rec go : Tree k v -> Tree k v = \t: Tree k v.
+    case t of {
+      Leaf -> Tree.Node Tree.Leaf key val Tree.Leaf Color.Red
+    | Node l k2 v2 r col ->
+        let o = cmp key k2 in
+        if o == 0 then Tree.Node l key val r col
+        else
+          case col of {
+            Black -> if o < 0 then balance (go l) k2 v2 r else balance l k2 v2 (go r)
+          | Red -> if o < 0 then Tree.Node (go l) k2 v2 r Color.Red else Tree.Node l k2 v2 (go r) Color.Red
+          }
+    }
+  in {m with root = paint Color.Black (go m.root)}

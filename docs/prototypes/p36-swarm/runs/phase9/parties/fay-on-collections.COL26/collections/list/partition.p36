@@ -1,0 +1,10 @@
+-- partition p xs: {yes, no}: the items for which p is true and those for which it is false, each in the original order
+/\a. \p: a -> Bool. \xs: [a].
+  let rec go : [a] -> {yes: [a], no: [a]} = \ys: [a].
+    case ys of {
+      [] -> {yes = [], no = []}
+    | y :: rest ->
+        let r = go rest in
+        if p y then {yes = y :: r.yes, no = r.no} else {yes = r.yes, no = y :: r.no}
+    }
+  in go xs

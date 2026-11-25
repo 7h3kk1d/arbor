@@ -1,0 +1,13 @@
+let a = json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull] in
+let o = json/Json.JObj [{key = "b", value = a}, {key = "e", value = json/Json.JObj ([] : [{key: Text, value: json/Json}])}] in
+[ expect json/pretty 2 json/Json.JNull == "null",
+  expect json/pretty 2 (json/Json.JStr "a\"b") == json/print (json/Json.JStr "a\"b"),
+  expect json/pretty 2 (json/Json.JNum 1.5) == "1.5",
+  expect json/pretty 2 (json/Json.JArr ([] : [json/Json])) == "[]",
+  expect json/pretty 4 (json/Json.JObj ([] : [{key: Text, value: json/Json}])) == "{}",
+  expect json/pretty 2 a == "[\n  1,\n  null\n]",
+  expect json/pretty 4 a == "[\n    1,\n    null\n]",
+  expect json/pretty 0 a == "[\n1,\nnull\n]",
+  expect json/pretty 2 (json/Json.JObj [{key = "k", value = json/Json.JBool true}]) == "{\n  \"k\": true\n}",
+  expect json/pretty 2 o == "{\n  \"b\": [\n    1,\n    null\n  ],\n  \"e\": {}\n}"
+]

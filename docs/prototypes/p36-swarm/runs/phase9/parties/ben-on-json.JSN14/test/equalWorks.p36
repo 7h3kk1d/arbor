@@ -1,0 +1,29 @@
+let n = json/Json.JNull in
+let num = \x: Float. json/Json.JNum x in
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+let ab = obj [{key = "a", value = num 1.0}, {key = "b", value = json/Json.JArr [n, json/Json.JStr "x"]}] in
+let ba = obj [{key = "b", value = json/Json.JArr [n, json/Json.JStr "x"]}, {key = "a", value = num 1.0}] in
+[ expect json/equal n n,
+  expect json/equal (json/Json.JBool true) (json/Json.JBool true),
+  expect json/equal (json/Json.JBool true) (json/Json.JBool false) == false,
+  expect json/equal (num 1.5) (num 1.5),
+  expect json/equal (num 1.5) (num 2.5) == false,
+  expect json/equal (json/Json.JStr "a") (json/Json.JStr "a"),
+  expect json/equal (json/Json.JStr "a") (json/Json.JStr "b") == false,
+  expect json/equal n (json/Json.JBool false) == false,
+  expect json/equal (num 0.0) n == false,
+  expect json/equal ab ab,
+  expect json/equal ab ba,
+  expect json/equal ba ab,
+  expect json/equal ab (obj [{key = "a", value = num 1.0}]) == false,
+  expect json/equal (obj [{key = "a", value = num 1.0}]) ab == false,
+  expect json/equal ab (obj [{key = "a", value = num 1.0}, {key = "b", value = n}]) == false,
+  expect json/equal ab (obj [{key = "a", value = num 1.0}, {key = "c", value = json/Json.JArr [n, json/Json.JStr "x"]}]) == false,
+  expect json/equal (obj ([] : [{key: Text, value: json/Json}])) (obj ([] : [{key: Text, value: json/Json}])),
+  expect json/equal (json/Json.JArr [ab, n]) (json/Json.JArr [ba, n]),
+  expect json/equal (json/Json.JArr [n, num 1.0]) (json/Json.JArr [num 1.0, n]) == false,
+  expect json/equal (json/Json.JArr [n]) (json/Json.JArr [n, n]) == false,
+  expect json/equal (json/Json.JArr ([] : [json/Json])) (json/Json.JArr ([] : [json/Json])),
+  expect json/equal (json/Json.JArr ([] : [json/Json])) (obj ([] : [{key: Text, value: json/Json}])) == false,
+  expect json/equal (obj [{key = "o", value = ab}]) (obj [{key = "o", value = ba}])
+]

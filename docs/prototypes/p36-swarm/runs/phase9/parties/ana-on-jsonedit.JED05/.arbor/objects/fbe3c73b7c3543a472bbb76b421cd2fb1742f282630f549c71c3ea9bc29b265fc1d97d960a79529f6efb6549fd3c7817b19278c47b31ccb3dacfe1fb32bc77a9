@@ -1,0 +1,2 @@
+commit 502301a5d9a3bf6ea2bc9fa6dd5a012a2be8a0f2832613ddfc581c00cbec98c175a7f12ef033d94f9201bcbec88d6aa2dd229f6b9d985a0e6631c6efe492d283 ben-on-json.JSN02-1 1 fbc7c97db6d44222751fd41cb9ea73006b76fce3c5f4fc665878cc72d9660ef55947bca050bcea4f90853a0131397ddedf7fe1698ab9bc91687c51998d254ebc
+json/parse: parse a JSON number into JNum (Ok with Json, Err with message and position); test/parseWorks

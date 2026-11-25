@@ -1,0 +1,1 @@
+toJson: csv Table -> JSON array of objects (keys from header, values JStr; short rows get fewer keys). 3 checks in test/toJsonWorks pass; status exit 0; released convert v1

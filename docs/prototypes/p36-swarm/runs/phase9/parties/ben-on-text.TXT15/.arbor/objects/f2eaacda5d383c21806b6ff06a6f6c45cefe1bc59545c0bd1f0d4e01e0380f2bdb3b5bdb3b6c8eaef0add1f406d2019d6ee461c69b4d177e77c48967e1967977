@@ -1,0 +1,6 @@
+text
+-- build a node, computing its height from its children
+/\k. /\v. \l: Tree k v. \key: k. \val: v. \r: Tree k v.
+  let hl = height l in
+  let hr = height r in
+  Tree.Node l key val r (if hl < hr then hr + 1 else hl + 1)

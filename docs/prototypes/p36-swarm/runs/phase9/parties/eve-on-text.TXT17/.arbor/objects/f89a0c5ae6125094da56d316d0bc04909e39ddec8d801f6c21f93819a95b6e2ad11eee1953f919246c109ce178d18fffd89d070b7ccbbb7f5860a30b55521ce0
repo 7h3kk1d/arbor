@@ -1,0 +1,7 @@
+text
+[expect text/endsWith "bc" "abc" == true,
+ expect text/endsWith "" "abc" == true,
+ expect text/endsWith "abc" "abc" == true,
+ expect text/endsWith "ab" "abc" == false,
+ expect text/endsWith "xabc" "abc" == false,
+ expect text/endsWith "a" "" == false]

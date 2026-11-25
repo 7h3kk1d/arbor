@@ -1,0 +1,1 @@
+type Heap a = Empty | Node Int a (Heap a) (Heap a)

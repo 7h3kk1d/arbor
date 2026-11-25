@@ -1,0 +1,4 @@
+-- record a new document text in the history; an unchanged text records nothing
+\model: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}. \t: Text. \sel: [Int].
+  if t == model.text then {model with sel = sel}
+  else {text = t, sel = sel, past = model.text :: model.past, future = ([] : [Text]), events = model.events}

@@ -1,0 +1,2 @@
+commit 991b4dd119d7e9a403d3506150e64a7d15d2d48637f7be0159686754a42ca2749cc178207f585a775f2e81a79f58199a3cfae02b867128d67dee595814877894 ben-on-csvedit.CED09-1 1 e7d33ef28c02d43d4efeeaeb3862635f41ffbd95cb84792c7eb68edd213c9cbcde0c76c88587865ba1de2f4353c9d47a89bbbc656dc6c0afe9e8753429949732
+csvedit: view lists ragged rows via csv/check (grafted csv v6); resolved Msg/app conflicts keeping AddRow, DeleteRow, EditCell

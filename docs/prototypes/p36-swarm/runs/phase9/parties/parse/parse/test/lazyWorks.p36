@@ -1,0 +1,22 @@
+-- let rec needs a function, so each grammar is a function from {}; lazy depth ties the knot
+let rec depthG : {} -> parse/Parser Int = \_u: {}.
+  parse/oneOf [
+    parse/between (parse/char 40) (parse/char 41)
+      (parse/map (\n: Int. n + 1) (parse/lazy depthG)),
+    parse/succeed 0 ] in
+let depth = depthG {} in
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let rec sumG : {} -> parse/Parser Int = \_u: {}.
+  parse/oneOf [
+    parse/map (\c: Int. c - 48) digit,
+    parse/between (parse/char 91) (parse/char 93)
+      (parse/map (\xs: [Int]. let rec add = \l: [Int]. case l of { [] -> 0 | x :: r -> x + add r } in add xs)
+        (parse/many (parse/lazy sumG))) ] in
+let sumTree = sumG {} in
+[ expect parse/run depth "" == parse/Result.Ok 0 0,
+  expect parse/run depth "(())" == parse/Result.Ok 2 4,
+  expect parse/run depth "((((()))))" == parse/Result.Ok 5 10,
+  expect parse/run sumTree "7" == parse/Result.Ok 7 1,
+  expect parse/run sumTree "[1[23]4]" == parse/Result.Ok 10 8,
+  expect parse/run sumTree "[]" == parse/Result.Ok 0 2,
+  expect parse/lazy (\_u: {}. parse/succeed 5) "xyz" 1 == parse/Result.Ok 5 1 ]

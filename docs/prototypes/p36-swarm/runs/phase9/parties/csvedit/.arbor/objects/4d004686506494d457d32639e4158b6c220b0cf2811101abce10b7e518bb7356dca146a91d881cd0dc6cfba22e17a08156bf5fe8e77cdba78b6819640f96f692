@@ -1,0 +1,2 @@
+commit c1747328b04acb86f9d44242e67b92a0b7f860f1755032c68049d32d4c0859aface41c8cd06d959770e399c3469c9d219ca4b83e90e6ee6f25104feafcebd4e4 dee-on-ui.U8-1 1 bc75bbed2d8c8de8c39e19125fbd544fb9f42bb3e41646db66b7de9befe28760d93d284c14549a54626134f1c18cb352bc920c59d135529b8c84ffb55d348051
+ui/modal: overlay (fixed, z-index 1000) with tooltip, title, body Node and close message; test/modalWorks

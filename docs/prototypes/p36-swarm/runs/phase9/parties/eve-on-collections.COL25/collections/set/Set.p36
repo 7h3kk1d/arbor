@@ -1,0 +1,1 @@
+type alias Set k = map/Map k Bool

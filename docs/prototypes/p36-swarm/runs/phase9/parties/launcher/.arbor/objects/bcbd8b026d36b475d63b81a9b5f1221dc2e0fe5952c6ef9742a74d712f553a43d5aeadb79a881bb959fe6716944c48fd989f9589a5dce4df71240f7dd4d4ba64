@@ -1,0 +1,5 @@
+text
+[expect text/toLower "Hello, World 42!" == "hello, world 42!",
+ expect text/toLower "" == "",
+ expect text/toLower "abc" == "abc",
+ expect text/toLower "A{`@[Z" == "a{`@[z"]

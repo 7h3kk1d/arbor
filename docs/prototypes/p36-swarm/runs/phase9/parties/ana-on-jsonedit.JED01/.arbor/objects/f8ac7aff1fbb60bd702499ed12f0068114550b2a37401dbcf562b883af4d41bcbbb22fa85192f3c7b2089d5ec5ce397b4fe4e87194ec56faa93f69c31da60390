@@ -1,0 +1,16 @@
+text
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let digitVal = parse/map (\c: Int. c - 48) digit in
+let two = parse/andThen (\a: Int. parse/map (\b: Int. a * 10 + b) digitVal) digitVal in
+[ expect parse/run digit "7" == parse/Result.Ok 55 1,
+  expect parse/run digit "x" == parse/Result.Err "unexpected x" 0,
+  expect parse/run digit "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run digit "77" == parse/Result.Err "unexpected input" 1,
+  expect parse/run digitVal "4" == parse/Result.Ok 4 1,
+  expect parse/run two "42" == parse/Result.Ok 42 2,
+  expect parse/run two "4x" == parse/Result.Err "unexpected x" 1,
+  expect parse/run (parse/succeed 9) "" == parse/Result.Ok 9 0,
+  expect parse/run (parse/succeed 9) "a" == parse/Result.Err "unexpected input" 0,
+  expect parse/run (parse/fail @Int "nope") "abc" == parse/Result.Err "nope" 0,
+  expect parse/succeed 1 "abc" 2 == parse/Result.Ok 1 2,
+  expect parse/andThen (\c: Int. parse/fail @Int "after") digit "5" 0 == parse/Result.Err "after" 1 ]

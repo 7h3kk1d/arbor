@@ -1,0 +1,2 @@
+commit 9dfa50e81de1b52119368bae020e856ad707056f168f1536f66baa094780779c85ac84a4f7126b1f3554a035f0e12145d5d003ed358f9f2073a76fb31cbe8905 ana-on-csv.CSV12-1 1 c98a588f9d26fc1304ce5fb47ccedb0d14ce896c757fdde99f7838ee9b8f4b0f6167ba619c5e2fa014f7cf0d2292afb3b62865556fda85ec350fb71b61d5a921
+csv/check: ragged rows with line numbers; print emits a real CR (the "\r" literal was an r)

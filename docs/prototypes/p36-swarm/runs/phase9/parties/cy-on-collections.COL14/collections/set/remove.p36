@@ -1,0 +1,2 @@
+-- remove x s: s without x
+/\a. \x: a. \s: Set a. map/remove x s

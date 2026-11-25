@@ -1,0 +1,9 @@
+text
+-- fold f acc m: f key val acc for each binding, smallest key first (acc starts as given)
+/\k. /\v. /\a. \f: k -> v -> a -> a. \acc: a. \m: Map k v.
+  let rec go : Tree k v -> a -> a = \t: Tree k v. \z: a.
+    case t of {
+      Leaf -> z
+    | Node l key val r h -> go r (f key val (go l z))
+    }
+  in go m.root acc

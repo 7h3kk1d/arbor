@@ -1,0 +1,8 @@
+text
+-- char b: exactly the byte with code b; gives that code. Its errors expect that byte
+(\b: Int. \t: Text. \i: Int.
+  case satisfy (\c: Int. c == b) t i of {
+    Ok v n -> Result.Ok v n
+  | Err e n -> Result.Err {e with expected = [#fromCode b]} n
+  }
+  : Int -> Parser Int)

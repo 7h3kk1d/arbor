@@ -1,0 +1,10 @@
+let e = json/Json.JObj ([] : [{key: Text, value: json/Json}]) in
+[ expect json/print (json/set [] (json/Json.JNum 1.0) json/Json.JNull) == "1",
+  expect json/print (json/set ["a"] (json/Json.JNum 1.0) e) == "{\"a\":1}",
+  expect json/print (json/set ["a", "b", "c"] (json/Json.JBool true) e) == "{\"a\":{\"b\":{\"c\":true}}}",
+  expect json/print (json/set ["a"] (json/Json.JNum 2.0) (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "z", value = json/Json.JNull}])) == "{\"a\":2,\"z\":null}",
+  expect json/print (json/set ["n"] json/Json.JNull (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}])) == "{\"a\":1,\"n\":null}",
+  expect json/print (json/set ["a", "x"] (json/Json.JNum 5.0) (json/Json.JObj [{key = "a", value = json/Json.JObj [{key = "y", value = json/Json.JNum 1.0}]}])) == "{\"a\":{\"y\":1,\"x\":5}}",
+  expect json/print (json/set ["a", "x"] (json/Json.JNum 5.0) (json/Json.JObj [{key = "a", value = json/Json.JStr "s"}])) == "{\"a\":{\"x\":5}}",
+  expect json/print (json/set ["a"] (json/Json.JNum 5.0) (json/Json.JNum 0.0)) == "{\"a\":5}"
+]

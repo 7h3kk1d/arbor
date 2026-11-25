@@ -1,0 +1,20 @@
+text
+-- splitAt: front and back are take and drop; putting them back together gives the list again
+let rec range = \i: Int. \n: Int. if i < n then i :: range (i + 1) n else [] in
+let rec len = \xs: [Int]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let rec append = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: r -> x :: append r b } in
+let xs = range 0 37 in
+let n = len xs in
+let k = n / 2 in
+let s = list/splitAt k xs in
+[ expect s.front == list/take k xs,
+  expect s.back == list/drop k xs,
+  expect append s.front s.back == xs,
+  expect len s.front == k,
+  expect len s.back == n - k,
+  expect (list/splitAt 0 xs).front == [],
+  expect (list/splitAt 0 xs).back == xs,
+  expect (list/splitAt (n + 3) xs).front == xs,
+  expect (list/splitAt (n + 3) xs).back == [],
+  expect list/splitAt 1 ["a", "b"] == {front = ["a"], back = ["b"]}
+]

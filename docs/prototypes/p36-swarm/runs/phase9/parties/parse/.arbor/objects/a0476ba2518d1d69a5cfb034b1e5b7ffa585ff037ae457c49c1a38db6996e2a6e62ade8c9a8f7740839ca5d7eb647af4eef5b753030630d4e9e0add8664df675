@@ -1,0 +1,12 @@
+text
+let e = map/empty compare/int in
+let a = map/fromList compare/int [{key = 1, value = "a1"}, {key = 2, value = "a2"}] in
+let b = map/fromList compare/int [{key = 2, value = "b2"}, {key = 3, value = "b3"}] in
+let u = set/union a b in
+[ expect map/keys u == [1, 2, 3],
+  expect map/get 2 u == collections/Maybe.Just "a2",
+  expect map/get 3 u == collections/Maybe.Just "b3",
+  expect map/keys (set/union a e) == map/keys a,
+  expect map/keys (set/union e b) == map/keys b,
+  expect map/keys (set/union a a) == map/keys a
+]

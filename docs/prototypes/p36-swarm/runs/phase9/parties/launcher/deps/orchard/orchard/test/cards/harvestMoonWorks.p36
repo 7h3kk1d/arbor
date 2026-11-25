@@ -1,0 +1,10 @@
+let c = test/cardNamed "harvestMoon" in
+let s = {start with season = 2, fruit = 4, coins = 5} in
+[ expect c.name == "harvestMoon",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "harvestMoon") cards/all) == 1,
+  expect c.cost == {base = 3, perSeason = 0},
+  expect (c.play s).fruit == 8,
+  expect (c.play s) == {s with fruit = 8},
+  expect (c.play {s with season = 1}).fruit == 4,
+  expect (playCard c s).coins == 2,
+  expect (playCard c s).fruit == 8 ]

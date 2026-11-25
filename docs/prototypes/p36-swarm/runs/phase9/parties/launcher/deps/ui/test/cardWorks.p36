@@ -1,0 +1,8 @@
+let v = ui/card {tip = "play it", title = "Fireball", cost = 3, text = "Deal 4", msg = 7} in
+let w = ui/card {tip = "play it", title = "Fireball", cost = 3, text = "Deal 4", msg = 8} in
+[ expect #show v == #show (deps/host/Node.El "div"
+    [deps/host/Attr.Title "play it", deps/host/Attr.Class "card", deps/host/Attr.OnClick 7]
+    [ deps/host/Node.El "span" [deps/host/Attr.Class "card-cost"] [deps/host/Node.Txt "3"]
+    , deps/host/Node.El "span" [deps/host/Attr.Class "card-title"] [deps/host/Node.Txt "Fireball"]
+    , deps/host/Node.El "span" [deps/host/Attr.Class "card-text"] [deps/host/Node.Txt "Deal 4"] ])
+, expect #compareText (#show v) (#show w) == 0 == false ]

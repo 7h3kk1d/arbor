@@ -1,0 +1,4 @@
+text
+-- insert x h: h with x added (duplicates kept)
+/\a. \x: a. \h: Heap a.
+  {h with root = merge h.cmp (Tree.Node Tree.Leaf x Tree.Leaf 1) h.root}

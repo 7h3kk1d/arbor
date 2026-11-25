@@ -1,0 +1,8 @@
+-- fromList cmp items: a map ordered by cmp holding each {key, value}; a later item replaces an earlier one with the same key
+/\k. /\v. \cmp: k -> k -> Int. \items: [{key: k, value: v}].
+  let rec go : Map k v -> [{key: k, value: v}] -> Map k v = \acc: Map k v. \xs: [{key: k, value: v}].
+    case xs of {
+      [] -> acc
+    | x :: rest -> go (insert x.key x.value acc) rest
+    }
+  in go (empty cmp) items

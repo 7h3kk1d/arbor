@@ -1,0 +1,3 @@
+text
+-- an empty map ordered by cmp
+/\k. /\v. \cmp: k -> k -> Int. ({cmp = cmp, root = Tree.Leaf} : Map k v)

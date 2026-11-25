@@ -1,0 +1,34 @@
+text
+-- deep merge of two values: two objects merge key by key (a key in both merges its two
+-- values the same way); anything else, the right wins. Left's keys keep their order,
+-- keys only the right has follow.
+let rec mg : Json -> Json -> Json = \a: Json. \b: Json.
+  case a of {
+    JObj fa -> (case b of { JObj fb -> Json.JObj (mgFields fa fb) | _ -> b })
+  | _ -> b
+  }
+and mgFields : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \fa: [{key: Text, value: Json}]. \fb: [{key: Text, value: Json}].
+  app (update fa fb) (extra fa fb)
+and app : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \xs: [{key: Text, value: Json}]. \ys: [{key: Text, value: Json}].
+  case xs of { [] -> ys | x :: rest -> x :: app rest ys }
+-- left's fields, each merged with the right's value for its key if there is one
+and update : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \fa: [{key: Text, value: Json}]. \fb: [{key: Text, value: Json}].
+  case fa of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | f :: rest -> (if has f.key fb then {key = f.key, value = mg f.value (get f.key fb)} else f) :: update rest fb
+  }
+-- the right's fields whose key the left lacks
+and extra : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \fa: [{key: Text, value: Json}]. \fb: [{key: Text, value: Json}].
+  case fb of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | f :: rest -> if has f.key fa then extra fa rest else f :: extra fa rest
+  }
+and has : Text -> [{key: Text, value: Json}] -> Bool = \k: Text. \fs: [{key: Text, value: Json}].
+  case fs of { [] -> false | f :: rest -> if f.key == k then true else has k rest }
+and get : Text -> [{key: Text, value: Json}] -> Json = \k: Text. \fs: [{key: Text, value: Json}].
+  case fs of { [] -> Json.JNull | f :: rest -> if f.key == k then f.value else get k rest }
+in mg

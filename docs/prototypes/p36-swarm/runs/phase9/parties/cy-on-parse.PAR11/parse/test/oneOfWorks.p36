@@ -1,0 +1,22 @@
+let ch = \k: Int. parse/satisfy (\c: Int. c == k) in
+let ab = parse/andThen (\x: Int. ch 98) (ch 97) in
+let ac = parse/andThen (\x: Int. ch 99) (ch 97) in
+let none = ([] : [Text]) in
+let err = \m: Text. \x: [Text]. \n: Int. (parse/Result.Err {message = m, expected = x} n : parse/Result Int) in
+let kw = \s: Text. parse/map (\t: Text. #length t) (parse/string s) in
+[ expect parse/run (parse/oneOf [ch 97, ch 98]) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/oneOf [ch 97, ch 98]) "b" == parse/Result.Ok 98 1,
+  expect parse/run (parse/oneOf [ch 97, parse/succeed 0]) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/oneOf [ch 97, ch 98]) "c" == err "unexpected c" none 0,
+  expect parse/run (parse/oneOf [ch 97, ch 98]) "" == err "unexpected end of input" none 0,
+  expect parse/run (parse/oneOf ([] : [parse/Parser Int])) "a" == err "no alternatives" none 0,
+  expect parse/run (parse/oneOf [ab, ac]) "ac" == parse/Result.Ok 99 2,
+  expect parse/run (parse/oneOf [ab, ac]) "ab" == parse/Result.Ok 98 2,
+  expect parse/run (parse/oneOf [ab, ac]) "ax" == err "unexpected x" none 1,
+  expect parse/run (parse/oneOf [ch 98, ab]) "ax" == err "unexpected x" none 1,
+  expect parse/run (parse/oneOf [parse/fail @Int "first", parse/fail @Int "second"]) "a" == err "first" none 0,
+  -- everything expected at the furthest position is gathered, in order
+  expect parse/run (parse/oneOf [parse/char 97, parse/char 98, parse/char 99]) "x" == err "unexpected x" ["a", "b", "c"] 0,
+  expect parse/run (parse/oneOf [kw "true", kw "false", kw "null"]) "nope" == err "expected true" ["true", "false", "null"] 0,
+  -- an alternative that failed earlier does not add what it expected
+  expect parse/run (parse/oneOf [parse/char 98, parse/andThen (\x: Int. parse/char 99) (parse/char 97), parse/andThen (\x: Int. parse/char 100) (parse/char 97)]) "ax" == err "unexpected x" ["c", "d"] 1 ]

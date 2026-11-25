@@ -1,0 +1,22 @@
+text
+-- sortBy: orders by the comparator, is stable, keeps duplicates, handles empty and one item, and a reversed comparator reverses
+let rec build = \i: Int. \n: Int. if i == n then ([] : [Int]) else ((i * 37) % 101) :: build (i + 1) n in
+let rec sorted = \xs: [Int]. case xs of { [] -> true | x :: rest -> case rest of { [] -> true | y :: more -> if y < x then false else sorted rest } } in
+let rec count = \xs: [Int]. case xs of { [] -> 0 | x :: r -> 1 + count r } in
+let rec sum = \xs: [Int]. case xs of { [] -> 0 | x :: r -> x + sum r } in
+let big = build 0 150 in
+let byFirst = \p: {k: Int, tag: Text}. \q: {k: Int, tag: Text}. compare/int p.k q.k in
+let recs = [{k = 2, tag = "a"}, {k = 1, tag = "b"}, {k = 2, tag = "c"}, {k = 1, tag = "d"}, {k = 0, tag = "e"}, {k = 2, tag = "f"}] in
+let rec tags = \xs: [{k: Int, tag: Text}]. case xs of { [] -> "" | x :: r -> x.tag ++ tags r } in
+[ expect sorted (list/sortBy compare/int big),
+  expect count (list/sortBy compare/int big) == count big,
+  expect sum (list/sortBy compare/int big) == sum big,
+  expect list/sortBy compare/int [3, 1, 2] == [1, 2, 3],
+  expect list/sortBy compare/int [2, 1, 2, 1] == [1, 1, 2, 2],
+  expect list/sortBy compare/int ([] : [Int]) == [],
+  expect list/sortBy compare/int [7] == [7],
+  expect list/sortBy compare/int [1, 2, 3, 4] == [1, 2, 3, 4],
+  expect list/sortBy (\a: Int. \b: Int. compare/int b a) [1, 3, 2] == [3, 2, 1],
+  expect list/sortBy compare/text ["pear", "apple", "fig"] == ["apple", "fig", "pear"],
+  expect tags (list/sortBy byFirst recs) == "ebdacf"
+]

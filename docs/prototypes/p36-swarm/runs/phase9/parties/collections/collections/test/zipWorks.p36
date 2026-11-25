@@ -1,0 +1,17 @@
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec lenT : [Text] -> Int = \xs: [Text]. case xs of { [] -> 0 | x :: rest -> 1 + lenT rest } in
+let rec lenP : [{fst: Int, snd: Text}] -> Int = \xs: [{fst: Int, snd: Text}]. case xs of { [] -> 0 | x :: rest -> 1 + lenP rest } in
+let rec lenQ : [{fst: Text, snd: Int}] -> Int = \xs: [{fst: Text, snd: Int}]. case xs of { [] -> 0 | x :: rest -> 1 + lenQ rest } in
+let xs = [4, 5, 6, 7] in
+let ys = ["a", "b", "c"] in
+let z = list/zip xs ys in
+let rec firsts : [{fst: Int, snd: Text}] -> [Int] = \ps: [{fst: Int, snd: Text}].
+  case ps of { [] -> [] | p :: rest -> p.fst :: firsts rest } in
+let rec prefixOf : [Int] -> [Int] -> Bool = \a: [Int]. \b: [Int].
+  case a of { [] -> true | x :: ar -> case b of { [] -> false | y :: br -> if x == y then prefixOf ar br else false } } in
+[ expect lenP z == (if len xs < lenT ys then len xs else lenT ys),
+  expect lenQ (list/zip ys xs) == lenP z,
+  expect prefixOf (firsts z) xs,
+  expect lenP (list/zip ([] : [Int]) ys) == 0,
+  expect lenP (list/zip xs ([] : [Text])) == 0
+]

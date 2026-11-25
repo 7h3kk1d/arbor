@@ -1,0 +1,40 @@
+-- isBalanced: true for maps built by insert and remove (random mixes, checked after every step),
+-- false for hand-built trees that break a red-black rule (red root, red under red, unequal black heights)
+let rec next = \s: Int. s * 1103515245 + 12345 in
+-- apply n random inserts or removes (keys 0..49), checking after each; false at the first imbalance
+let rec run = \i: Int. \n: Int. \seed: Int. \m: map/Map Int Int.
+  if i == n then true
+  else
+    let s1 = next seed in
+    let s2 = next s1 in
+    let key = (s1 / 65536) % 50 in
+    let m2 = (if (s2 / 65536) % 3 == 0 then map/remove key m else map/insert key i m) in
+    if map/isBalanced m2 then run (i + 1) n s2 m2 else false in
+let rec fill = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else fill (i + 1) n (map/insert i i m) in
+let rec drop = \i: Int. \n: Int. \m: map/Map Int Int.
+  if i == n then m else drop (i + 1) n (map/remove i m) in
+let leaf = (map/Tree.Leaf : map/Tree Int Int) in
+let red = map/Color.Red in
+let black = map/Color.Black in
+let oneB = map/Tree.Node leaf 1 1 leaf black in
+let oneR = map/Tree.Node leaf 1 1 leaf red in
+let threeR = map/Tree.Node leaf 3 3 leaf red in
+let cmp = compare/int in
+[ expect map/isBalanced (map/empty cmp),
+  expect map/isBalanced (map/insert 1 1 (map/empty cmp)),
+  expect run 0 400 7 (map/empty cmp),
+  expect run 0 400 12345 (map/empty cmp),
+  expect map/isBalanced (fill 0 100 (map/empty cmp)),
+  expect map/isBalanced (drop 0 80 (fill 0 100 (map/empty cmp))),
+  expect map/isBalanced (drop 0 100 (fill 0 100 (map/empty cmp))),
+  expect map/isBalanced {cmp = cmp, root = oneB},
+  expect map/isBalanced {cmp = cmp, root = map/Tree.Node oneR 2 2 threeR black},
+  -- a red root
+  expect map/isBalanced {cmp = cmp, root = oneR} == false,
+  -- a red node with a red child
+  expect map/isBalanced {cmp = cmp, root = map/Tree.Node (map/Tree.Node oneR 2 2 leaf red) 3 3 leaf black} == false,
+  -- unequal black heights
+  expect map/isBalanced {cmp = cmp, root = map/Tree.Node oneB 2 2 leaf black} == false,
+  expect map/isBalanced {cmp = cmp, root = map/Tree.Node leaf 2 2 (map/Tree.Node leaf 3 3 oneB red) black} == false
+]

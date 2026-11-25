@@ -1,0 +1,19 @@
+-- the parsed document as a tree of labelled nodes
+let rec go = \j: deps/json/json/Json.
+  case j of {
+    JNull -> deps/ui/ui/TreeNode.TreeNode "null" []
+  | JBool b -> deps/ui/ui/TreeNode.TreeNode (if b then "true" else "false") []
+  | JNum n -> deps/ui/ui/TreeNode.TreeNode (deps/json/json/number n) []
+  | JStr s -> deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape s) []
+  | JArr xs -> deps/ui/ui/TreeNode.TreeNode "array" (items xs)
+  | JObj kvs -> deps/ui/ui/TreeNode.TreeNode "object" (fields kvs)
+  }
+and items = \xs: [deps/json/json/Json].
+  case xs of { [] -> ([] : [deps/ui/ui/TreeNode]) | x :: rest -> go x :: items rest }
+and fields = \kvs: [{key: Text, value: deps/json/json/Json}].
+  case kvs of {
+    [] -> ([] : [deps/ui/ui/TreeNode])
+  | kv :: rest ->
+      (case go kv.value of { TreeNode l cs -> deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape kv.key ++ ": " ++ l) cs }) :: fields rest
+  }
+in go

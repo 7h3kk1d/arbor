@@ -1,0 +1,20 @@
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int]), past = ([] : [Text]), future = ([] : [Text])},
+  update = \m: Msg. \model: {text: Text, sel: [Int], past: [Text], future: [Text]}.
+    case m of {
+      Edit t -> commit model t ([] : [Int])
+    | Select p -> {model with sel = p}
+    | AddKey k -> commit model (addKey k model.sel model.text) model.sel
+    | Undo -> undo model
+    | Redo -> redo model
+    },
+  view = \model: {text: Text, sel: [Int], past: [Text], future: [Text]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value],
+        deps/ui/ui/button "undo" {label = "Undo", msg = Msg.Undo},
+        deps/ui/ui/button "redo" {label = "Redo", msg = Msg.Redo} ],
+  subs = \model: {text: Text, sel: [Int], past: [Text], future: [Text]}. ([] : [deps/host/Sub Msg]) }

@@ -1,0 +1,14 @@
+text
+-- a row of buttons (class "toolbar" on the div, with a tooltip as its title), one per item: its label, sending its msg when clicked.
+-- every button has class "tool"
+/\msg. \(tip: Text) (items: [{label: Text, msg: msg}]).
+  let rec go = \(is: [{label: Text, msg: msg}]).
+    case is of {
+      [] -> ([] : [deps/host/Node msg])
+    | i :: rest ->
+        deps/host/Node.El "button"
+          [ deps/host/Attr.Class "tool", deps/host/Attr.OnClick i.msg ]
+          [ deps/host/Node.Txt i.label ]
+        :: go rest
+    } in
+  deps/host/Node.El "div" [deps/host/Attr.Title tip, deps/host/Attr.Class "toolbar"] (go items)

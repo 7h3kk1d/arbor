@@ -1,0 +1,10 @@
+text
+let s = "ab" in
+let n = 3 in
+[expect text/repeat 0 s == "",
+ expect text/repeat -2 s == "",
+ expect text/repeat n "" == "",
+ expect text/repeat 1 s == s,
+ expect #length (text/repeat n s) == n * #length s,
+ expect text/repeat (n + 1) s == s ++ text/repeat n s,
+ expect text/repeat 2 "x" == "x" ++ "x"]

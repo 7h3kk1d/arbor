@@ -1,0 +1,8 @@
+text
+-- The status bar text for the selected column: its name and the stats of its numbers, or why there are none.
+let rec nth = \i: Int. \xs: [Text]. case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+\t: deps/csv/csv/Table. \col: Int.
+  let name = nth col t.header in
+  case deps/csv/csv/stats t name of {
+    Err e -> name ++ ": " ++ e
+  | Ok s -> name ++ ": n=" ++ #showInt s.count ++ " sum=" ++ #showFloat s.sum ++ " mean=" ++ #showFloat s.mean ++ " min=" ++ #showFloat s.min ++ " max=" ++ #showFloat s.max }

@@ -1,0 +1,2 @@
+commit 44aee856d9ec06076fbd4ffdc2940dc1948b83fd5171015ffa71419ff9466eed98169a95393a25834ee994c2c77944f1ba6cb0dcecb89d2edd973e6662b30a1b launcher-8 1 1bd406747392fac1a00e651565449ecd6adf15b9a6807168c481950d2933c34b116a17e25818e4912aa6bb5afa253783a476c23a9003eaa2db29126ec7506002
+launcher: JSON Editor and CSV Editor in the menu (jsonedit v5, csvedit v4), their events as achievements, scripted-run tests

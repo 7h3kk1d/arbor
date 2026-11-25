@@ -1,0 +1,2 @@
+commit 0d5680e51170d57ce42560c071c8b82e8742e71751ae6b36c663b36e9b55d2797fa174d2fb0665e0f38543661f85ee38bde1e8a4dd18ea01d8fdf0099badb31e fay-on-csvedit.CED05-1 1 b20346f8e44421b985ac5edaac8b5674939c76f04db1ecce0d11715e1465b3a193091ae02f4245985c70adfddf958ad0d760af949f81cb71f1b0539c1956338c
+filter box: rows whose field in the selected column contains the filter text; contains, filterRows, scripted-run tests

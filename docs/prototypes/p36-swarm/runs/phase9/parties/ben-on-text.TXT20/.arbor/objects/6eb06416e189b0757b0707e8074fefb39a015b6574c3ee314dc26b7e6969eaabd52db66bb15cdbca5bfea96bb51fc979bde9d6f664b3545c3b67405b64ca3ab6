@@ -1,0 +1,10 @@
+text
+let e = (queue/empty : queue/Queue Int) in
+let q = queue/push 2 (queue/push 1 e) in
+let after = case queue/pop q of { Nothing -> e | Just r -> r.rest } in
+[ expect queue/size e < queue/size q,
+  expect queue/size (queue/push 5 q) == queue/size q + 1,
+  expect queue/size after + 1 == queue/size q,
+  expect queue/size (queue/push 5 (queue/push 6 q)) == queue/size q + 2,
+  expect queue/size (queue/push "a" (queue/empty : queue/Queue Text)) == queue/size e + 1
+]

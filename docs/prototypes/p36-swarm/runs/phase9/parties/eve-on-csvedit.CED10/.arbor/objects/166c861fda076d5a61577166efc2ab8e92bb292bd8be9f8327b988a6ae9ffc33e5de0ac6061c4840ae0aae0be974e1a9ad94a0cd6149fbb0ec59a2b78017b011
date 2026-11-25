@@ -1,0 +1,29 @@
+text
+-- numbers table name: the column called name as Floats, or the error
+-- {found, bad}: found = false when no header is called name (bad is then empty),
+-- else bad lists the 0-based indices of the rows whose cell is missing or not a number.
+let rec indexOf : [Text] -> Text -> Int -> Int = \hs. \name. \i.
+  case hs of { [] -> 0 - 1
+    | h :: rest -> if h == name then i else indexOf rest name (i + 1) } in
+-- the cell at k as a list of zero or one texts
+let rec nth : [Text] -> Int -> [Text] = \r. \k.
+  case r of { [] -> ([] : [Text])
+    | x :: rest -> if k == 0 then [x] else nth rest (k - 1) } in
+let rec go : [[Text]] -> Int -> Int -> [Float] -> [Int] -> {fs: [Float], bad: [Int]} = \rows. \col. \i. \fs. \bad.
+  case rows of { [] -> {fs = fs, bad = bad}
+    | r :: rest ->
+      (case nth r col of {
+         [] -> go rest col (i + 1) fs (i :: bad)
+       | c :: none ->
+           let p = #parseFloat c in
+           if p.ok then go rest col (i + 1) (p.value :: fs) bad else go rest col (i + 1) fs (i :: bad) }) } in
+let rec revF : [Float] -> [Float] -> [Float] = \xs. \acc.
+  case xs of { [] -> acc | x :: rest -> revF rest (x :: acc) } in
+let rec revI : [Int] -> [Int] -> [Int] = \xs. \acc.
+  case xs of { [] -> acc | x :: rest -> revI rest (x :: acc) } in
+\t: Table. \name: Text.
+  let col = indexOf t.header name 0 in
+  if col < 0 then csv/Result.Err {found = false, bad = ([] : [Int])}
+  else let r = go t.rows col 0 ([] : [Float]) ([] : [Int]) in
+    (case r.bad of { [] -> csv/Result.Ok (revF r.fs ([] : [Float]))
+      | b :: more -> csv/Result.Err {found = true, bad = revI r.bad ([] : [Int])} })

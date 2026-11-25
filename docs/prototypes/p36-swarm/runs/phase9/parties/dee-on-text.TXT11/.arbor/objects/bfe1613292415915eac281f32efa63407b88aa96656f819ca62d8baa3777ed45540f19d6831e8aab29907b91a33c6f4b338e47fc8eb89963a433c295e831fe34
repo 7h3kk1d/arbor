@@ -1,0 +1,13 @@
+text
+-- showFixed x n: x with n decimals, rounded half to even (n <= 0 gives no decimal point).
+-- Limit: x scaled by 10^n must fit in a 32-bit Int.
+\x: Float. \n: Int.
+  let rec pow10 : Int -> Int = \k. if k < 1 then 1 else 10 * pow10 (k - 1) in
+  let rec pad : Int -> Text -> Text = \k. \s. if #length s < k then pad k ("0" ++ s) else s in
+  let neg = x <. 0.0 in
+  let ax = if neg then 0.0 -. x else x in
+  let p = pow10 n in
+  let r = #round (ax *. #toFloat p) in
+  let sign = if neg then (if r == 0 then "" else "-") else "" in
+  if n < 1 then sign ++ #showInt r
+  else sign ++ #showInt (r / p) ++ "." ++ pad n (#showInt (r % p))

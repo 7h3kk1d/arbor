@@ -1,0 +1,12 @@
+let rec run = \ms: [csvedit/Msg]. \n: {text: Text, sel: {col: Int, row: Int}}. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let rec len = \xs: [[Text]]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rowsOf = \m: {text: Text, sel: {col: Int, row: Int}}. case deps/csv/csv/parse m.text of { Err e -> ([] : [[Text]]) | Ok t -> t.rows } in
+let base = run [csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let deleted = run [csvedit/Msg.Pick 0 0, csvedit/Msg.DeleteRow] base in
+let last = run [csvedit/Msg.AddRow, csvedit/Msg.DeleteRow] base in
+[ expect len (rowsOf deleted) + 1 == len (rowsOf base),
+  expect (rowsOf deleted) == [["3", "4"]],
+  expect (rowsOf last) == rowsOf base,
+  expect last.sel.row + 1 == len (rowsOf last),
+  expect (run [csvedit/Msg.DeleteRow] csvedit/app.init).text == "",
+  expect (run [csvedit/Msg.Pick 99 0, csvedit/Msg.DeleteRow] base).text == base.text ]

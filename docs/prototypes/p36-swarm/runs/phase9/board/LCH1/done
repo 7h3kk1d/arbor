@@ -1,0 +1,1 @@
+JSON Editor and CSV Editor added to the launcher menu (jsonedit v5, csvedit v4 grafted; each shown via mapNode, own Msg wrappers Json/Csv, logs per editor). Four new achievements for their events (parsed, edited, pretty, sorted). Scripted-run tests open each editor, edit, and check logs, achievements and view. No marks, 264 tests pass. Released v8.

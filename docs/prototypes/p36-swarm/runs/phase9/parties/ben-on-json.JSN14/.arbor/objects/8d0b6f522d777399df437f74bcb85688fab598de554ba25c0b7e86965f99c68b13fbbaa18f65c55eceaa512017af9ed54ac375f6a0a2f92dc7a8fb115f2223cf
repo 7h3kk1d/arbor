@@ -1,0 +1,2 @@
+commit 3193e630baad5dbf6f72114d2dad0939c39b52b7dec9cb5d2c15cd73d1d392521e47dff27a9e12791103037a1e2ff0680335c5398bd67f845bd29e1afdea7a4a cy-on-json.JSN08-1 1 8ccfa8fbd471cf2d35a3c8d2af5c8db96b97828f2e867edb71eb0f2e5b3d0ee629e31320e56ec41c0c4adbd975807beed005ba4d6cd12198020fc4d55198c8c7
+json: roundTrip property test (parse (print j) == j on 300 generated scalars); resolves the json/parse conflict by taking the numbers-and-strings side

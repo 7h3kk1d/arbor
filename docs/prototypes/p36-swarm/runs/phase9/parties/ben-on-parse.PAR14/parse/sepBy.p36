@@ -1,0 +1,3 @@
+-- sepBy p sep: p separated by sep, zero or more times (zero is fine); gives the values of p in order.
+/\a. /\b. \p: Parser a. \sep: Parser b.
+  oneOf [sepBy1 p sep, succeed ([] : [a])]

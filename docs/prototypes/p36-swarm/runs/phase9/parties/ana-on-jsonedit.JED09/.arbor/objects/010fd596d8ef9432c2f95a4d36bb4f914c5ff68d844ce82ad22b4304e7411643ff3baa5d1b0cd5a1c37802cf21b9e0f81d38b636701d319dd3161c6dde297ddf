@@ -1,0 +1,11 @@
+text
+let n = \x: Float. json/Json.JNum x in
+let o = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+let show = \js: [json/Json]. json/print (json/Json.JArr js) in
+[ expect show (json/findAll "a" json/Json.JNull) == "[]",
+  expect show (json/findAll "a" (o [{key = "a", value = n 1.0}])) == "[1]",
+  expect show (json/findAll "a" (o [{key = "b", value = n 1.0}])) == "[]",
+  expect show (json/findAll "a" (o [{key = "x", value = o [{key = "a", value = n 1.0}]}, {key = "a", value = n 2.0}])) == "[1,2]",
+  expect show (json/findAll "a" (json/Json.JArr [o [{key = "a", value = n 1.0}], n 3.0, o [{key = "q", value = json/Json.JArr [o [{key = "a", value = n 2.0}]]}]])) == "[1,2]",
+  expect show (json/findAll "a" (o [{key = "a", value = o [{key = "a", value = n 1.0}]}])) == "[{\"a\":1},1]"
+]

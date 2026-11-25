@@ -1,0 +1,13 @@
+-- a Table to a JSON array of objects, one per row; keys from the header, every value a string.
+-- A row shorter than the header gets only the keys it has values for; extra cells are dropped.
+let rec zip : [Text] -> [Text] -> [{key: Text, value: deps/json/json/Json}] = \hs. \cs.
+  case hs of {
+    [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+  | h :: hrest -> (case cs of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | c :: crest -> {key = h, value = deps/json/json/Json.JStr c} :: zip hrest crest }) } in
+let rec rows : [Text] -> [[Text]] -> [deps/json/json/Json] = \h. \rs.
+  case rs of {
+    [] -> ([] : [deps/json/json/Json])
+  | r :: rest -> deps/json/json/Json.JObj (zip h r) :: rows h rest } in
+\t: deps/csv/csv/Table. deps/json/json/Json.JArr (rows t.header t.rows)

@@ -1,0 +1,33 @@
+-- the paths (as selection prints them) of every object key in a text that contains q, in document order.
+-- Text that does not parse, or an empty q, gives no paths.
+\t: Text. \q: Text.
+  let qn = #length q in
+  let rec has = \k: Text. \i: Int.
+    if #length k < i + qn then false
+    else if #compareText (#slice i qn k) q == 0 then true
+    else has k (i + 1) in
+  let rec snoc = \xs: [Text]. \x: Text.
+    case xs of { [] -> [x] | y :: r -> y :: snoc r x } in
+  let rec go =\j: deps/json/json/Json. \path: Text. \acc: [Text].
+    case j of {
+      JArr xs ->
+        (let rec arr = \ys: [deps/json/json/Json]. \i: Int. \a: [Text].
+           case ys of { [] -> a | y :: more -> arr more (i + 1) (go y (path ++ "[" ++ #showInt i ++ "]") a) } in
+         arr xs 0 acc)
+    | JObj kvs ->
+        (let rec obj = \ps: [{key: Text, value: deps/json/json/Json}]. \a: [Text].
+           case ps of {
+             [] -> a
+           | kv :: more ->
+               let p = path ++ "." ++ deps/json/json/escape kv.key in
+               let a1 = if has kv.key 0 then snoc a p else a in
+               obj more (go kv.value p a1)
+           } in
+         obj kvs acc)
+    | _ -> acc
+    } in
+  if qn < 1 then ([] : [Text]) else
+  case deps/json/json/parse t of {
+    Ok j n -> go j "$" ([] : [Text])
+  | Err m n -> ([] : [Text])
+  }

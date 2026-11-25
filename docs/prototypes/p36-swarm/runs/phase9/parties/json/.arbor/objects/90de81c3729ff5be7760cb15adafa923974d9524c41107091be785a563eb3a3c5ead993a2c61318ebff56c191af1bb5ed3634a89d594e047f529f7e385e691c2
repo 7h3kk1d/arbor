@@ -1,0 +1,2 @@
+commit 45e61f126947bec06d181385f2e9341fef5df4e2ae1dfeabc843d293f81856e7ee686090b7bd2765dfe9217e90c3264914c99a370c4e24c0c8b6d3b31811f450 json-15 1 0a6b3840c05aca2d8fb17b8f55f291e1b8817f70fee5da96441649d9fdceda2a25c8c1ab67aee6bf2ca49df71c51bef2e7500e2d6fe6235c02577113c2b28ad9
+release train: parse v3->v8, text v1->v8. parse v8 Result.Err carries an Error record {message, expected} instead of Text: json/parse builds it, tests read .message

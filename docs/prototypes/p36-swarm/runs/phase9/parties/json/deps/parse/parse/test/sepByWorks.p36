@@ -1,0 +1,10 @@
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let comma = parse/char 44 in
+let list = parse/sepBy digit comma in
+[ expect parse/run list "" == parse/Result.Ok ([] : [Int]) 0,
+  expect parse/run list "7" == parse/Result.Ok [55] 1,
+  expect parse/run list "1,2,3" == parse/Result.Ok [49, 50, 51] 5,
+  expect list "x" 0 == parse/Result.Ok ([] : [Int]) 0,
+  expect list "1,2," 0 == parse/Result.Ok [49, 50] 3,
+  expect list "1,2;" 0 == parse/Result.Ok [49, 50] 3,
+  expect list "a1,2" 1 == parse/Result.Ok [49, 50] 4 ]

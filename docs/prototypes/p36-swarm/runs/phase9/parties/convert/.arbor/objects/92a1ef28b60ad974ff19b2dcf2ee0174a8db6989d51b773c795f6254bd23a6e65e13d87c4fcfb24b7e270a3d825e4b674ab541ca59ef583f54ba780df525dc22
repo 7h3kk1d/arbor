@@ -1,0 +1,9 @@
+text
+-- keys m: the keys of the map, in key order
+/\k. /\v. \m: Map k v.
+  let rec go : Tree k v -> [k] -> [k] = \t: Tree k v. \acc: [k].
+    case t of {
+      Leaf -> acc
+    | Node l key val r h -> go l (key :: go r acc)
+    }
+  in go m.root []

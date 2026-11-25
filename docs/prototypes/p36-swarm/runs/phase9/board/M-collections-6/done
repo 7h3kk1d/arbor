@@ -1,0 +1,1 @@
+merged COL13, COL16, COL14, COL15, COL12, COL18 as v7. Set kept as Map a {} per COL14. Set fromList and the set ops were rewritten on the set API. The set union test clashed with the map unionWorks, so its tests are now setUnionWorks, setIntersectWorks and setDifferenceWorks, with membership checks instead of hard-coded key lists. 28 tests pass.

@@ -1,0 +1,7 @@
+text
+[expect text/splitKeep "," "a,b,c" == ["a", "b", "c"],
+ expect text/splitKeep "," "a,,b," == ["a", "", "b", ""],
+ expect text/splitKeep "," "" == [""],
+ expect text/splitKeep "," "abc" == ["abc"],
+ expect text/splitKeep "" "abc" == text/chars "abc",
+ expect text/splitKeep "ab" "ababab" == ["", "", "", ""]]

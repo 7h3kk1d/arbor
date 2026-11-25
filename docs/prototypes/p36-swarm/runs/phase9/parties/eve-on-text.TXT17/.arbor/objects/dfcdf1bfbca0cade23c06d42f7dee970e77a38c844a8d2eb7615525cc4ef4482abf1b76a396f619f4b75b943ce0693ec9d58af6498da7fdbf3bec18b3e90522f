@@ -1,0 +1,14 @@
+text
+let e = set/empty compare/int in
+let a = set/fromList compare/int [1, 2, 4] in
+let b = set/fromList compare/int [2, 3] in
+let d = set/difference a b in
+[ expect set/member 1 d,
+  expect set/member 4 d,
+  expect set/member 2 d == false,
+  expect set/member 3 d == false,
+  expect set/toList d == set/toList (set/fromList compare/int [4, 1]),
+  expect set/toList (set/difference a e) == set/toList a,
+  expect set/size (set/difference e b) == 0,
+  expect set/size (set/difference a a) == 0
+]

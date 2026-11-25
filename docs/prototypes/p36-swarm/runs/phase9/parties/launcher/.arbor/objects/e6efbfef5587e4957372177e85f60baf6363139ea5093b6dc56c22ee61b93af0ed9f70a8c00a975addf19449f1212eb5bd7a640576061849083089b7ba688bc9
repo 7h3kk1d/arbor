@@ -1,0 +1,2 @@
+commit f16a587c91fa92add7f9f296e82c11ffd0ad1e2752192ae7f66e4b01e55d3d8b2efd9fc0a3aa7cce01ae0268b868d637abe31ed744971b8657de93d551d590d4 eve-on-json.JSN16-1 1 5b55b429adacb8e7c7d5007088b791ec1fcf48c50cce1053ccad384dcefc1f0a43385853b1d359570a13660f5319a5821974bc0ca4ef6457a5736d0fb2b68694
+json/stats: counts of each kind of value and the depth, with test/statsWorks

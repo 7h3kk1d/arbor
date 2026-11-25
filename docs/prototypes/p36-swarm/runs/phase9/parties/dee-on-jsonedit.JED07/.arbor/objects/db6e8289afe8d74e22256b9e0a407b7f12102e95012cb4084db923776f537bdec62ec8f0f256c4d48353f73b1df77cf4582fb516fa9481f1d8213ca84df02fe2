@@ -1,0 +1,2 @@
+commit bf530bf6d33cda757c296b7e0afe171cd50e54bb0e80dee2b2849c850d2e31cbd949159ee25dd46545c543a09fa35c1dad4b31dbf85b1496c8b265508746d6fc ui-12 1 4e817269438c131e07eb37ae4f763a3d75a881e0f108c692a3e5ab48c0a0a497b0bed3cd1d7012ae45455e053ca816d63ef08de22cbff364003527634b8bd10b
+UI5: merge ui/statusBar; add the tooltip first argument (Attr.Title) per the every-widget-takes-a-tooltip convention, test updated

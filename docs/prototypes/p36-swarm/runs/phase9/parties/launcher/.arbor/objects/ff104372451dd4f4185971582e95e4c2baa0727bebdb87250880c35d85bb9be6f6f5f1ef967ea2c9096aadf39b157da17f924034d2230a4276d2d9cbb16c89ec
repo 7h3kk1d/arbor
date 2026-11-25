@@ -1,0 +1,10 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let good = run [csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let bad = run [csvedit/Msg.Edit "a,b", csvedit/Msg.Edit ""] csvedit/app.init in
+[ expect good.text == "a,b\n1,2\n3,4\n",
+  expect (run [csvedit/Msg.Edit "a,b\n1,2\n", csvedit/Msg.Pick 0 1] csvedit/app.init).sel == {col = 1, row = 0},
+  expect (case deps/csv/csv/parse good.text of { Err e -> false | Ok t -> t.rows == [["1", "2"], ["3", "4"]] }),
+  expect (case deps/csv/csv/parse bad.text of { Err e -> true | Ok t -> false }),
+  expect #compareText (#show (csvedit/app.view bad)) (#show (csvedit/app.view good)) == 0 == false,
+  expect #length (#show (csvedit/app.view good)) < 100000 ]

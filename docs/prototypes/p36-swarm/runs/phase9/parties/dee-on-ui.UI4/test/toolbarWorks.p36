@@ -1,0 +1,26 @@
+-- ui/toolbar, described as Text (Node holds functions, so no ==)
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ #showInt m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+[ expect show (ui/toolbar [{label = "New", msg = 1}, {label = "Open", msg = 2}]) == "<div class=toolbar;><button class=tool;click=1;>'New'</><button class=tool;click=2;>'Open'</></>"
+, expect show (ui/toolbar [{label = "Save", msg = 7}]) == "<div class=toolbar;><button class=tool;click=7;>'Save'</></>"
+, expect show (ui/toolbar ([] : [{label: Text, msg: Int}])) == "<div class=toolbar;></>"
+]

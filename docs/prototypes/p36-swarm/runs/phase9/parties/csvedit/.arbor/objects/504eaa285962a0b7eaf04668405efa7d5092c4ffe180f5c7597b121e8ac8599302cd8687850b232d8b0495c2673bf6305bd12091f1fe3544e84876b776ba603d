@@ -1,0 +1,15 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}, filter: Text}. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let base = run [csvedit/Msg.Edit "a,b\n1,2\n"] csvedit/app.init in
+let edited = run [csvedit/Msg.EditCell "X"] base in
+let contains = \needle: Text. \hay: Text.
+  let rec go = \i: Int. if #length hay < i + #length needle then false else if #compareText (#slice i (#length needle) hay) needle == 0 then true else go (i + 1) in
+  go 0 in
+[ expect csvedit/exportJson "a,b\n1,2\n" == deps/convert/deps/json/json/print (deps/convert/toJson {header = ["a", "b"], rows = [["1", "2"]]}),
+  expect csvedit/exportJson "" == "",
+  expect contains "\"a\"" (csvedit/exportJson base.text),
+  expect contains "\"b\"" (csvedit/exportJson base.text),
+  expect (contains "X" (csvedit/exportJson base.text)) == false,
+  expect contains "X" (csvedit/exportJson edited.text),
+  expect #compareText (#show (csvedit/app.view edited)) (#show (csvedit/app.view base)) == 0 == false,
+  expect (run [csvedit/Msg.Edit "a,b\n1,2\n", csvedit/Msg.EditCell "X"] csvedit/app.init).text == edited.text ]

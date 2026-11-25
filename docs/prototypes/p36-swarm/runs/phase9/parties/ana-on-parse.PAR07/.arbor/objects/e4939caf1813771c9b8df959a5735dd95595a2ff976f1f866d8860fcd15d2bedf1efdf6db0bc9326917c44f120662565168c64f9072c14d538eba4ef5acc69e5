@@ -1,0 +1,32 @@
+ns causal
+e deps C b8a27a00a3a5202beb314a6ac10a3feef436e6e02a3cb4a4990ad9f4c1585d6233df96e001fb93ad9379dce314712b44b8e11be8038aa68fcff9b9ed6d57849d
+e parse C da1982a70ce71e815b05a743137fdb4b989cb7126795192b9bffdbadbd023d79c5d3e684edfc6ccf8067a11fa9f0111e97ca37906ec4674c73553b816d9fd694
+e test C 5f136dfb5123828178034184d4c116084daafb56048b237ce44a9a9198f59ecca4c5aeb361dbaec0e22939b3242995df1ee3a4d93ebfa8ed90711685423c0397
+w parse deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w parse parse/Parser to parse/Parser
+w parse parse/Result to parse/Result
+w parse parse/andThen to parse/andThen
+w parse parse/anyChar to parse/anyChar
+w parse parse/char to parse/char
+w parse parse/fail to parse/fail
+w parse parse/many to parse/many
+w parse parse/many1 to parse/many1
+w parse parse/map to parse/map
+w parse parse/oneOf to parse/oneOf
+w parse parse/optional to parse/optional
+w parse parse/run to parse/run
+w parse parse/satisfy to parse/satisfy
+w parse parse/string to parse/string
+w parse parse/succeed to parse/succeed
+w test parse/Parser to parse/Parser
+w test parse/Result to parse/Result
+w test parse/andThen to parse/andThen
+w test parse/fail to parse/fail
+w test parse/many to parse/many
+w test parse/many1 to parse/many1
+w test parse/map to parse/map
+w test parse/oneOf to parse/oneOf
+w test parse/run to parse/run
+w test parse/satisfy to parse/satisfy
+w test parse/string to parse/string
+w test parse/succeed to parse/succeed

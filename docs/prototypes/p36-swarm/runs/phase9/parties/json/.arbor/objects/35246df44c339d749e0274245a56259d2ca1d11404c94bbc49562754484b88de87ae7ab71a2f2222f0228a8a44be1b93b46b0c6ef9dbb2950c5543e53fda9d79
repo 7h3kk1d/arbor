@@ -1,0 +1,4 @@
+text
+\n: Int. \s: Text.
+  let rec go : Int -> Text = \k. if k < 1 then "" else s ++ go (k - 1) in
+  go n

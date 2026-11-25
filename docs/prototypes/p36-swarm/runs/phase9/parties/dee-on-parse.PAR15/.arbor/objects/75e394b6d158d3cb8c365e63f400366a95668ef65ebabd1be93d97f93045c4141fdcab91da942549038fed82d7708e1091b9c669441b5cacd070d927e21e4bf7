@@ -1,0 +1,3 @@
+text
+-- char b: exactly the byte with code b; gives that code
+(\b: Int. satisfy (\c: Int. c == b) : Int -> Parser Int)

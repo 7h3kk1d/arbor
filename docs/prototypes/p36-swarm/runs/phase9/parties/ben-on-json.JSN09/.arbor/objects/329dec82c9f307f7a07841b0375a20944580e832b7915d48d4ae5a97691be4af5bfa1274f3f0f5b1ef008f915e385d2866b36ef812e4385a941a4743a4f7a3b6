@@ -1,0 +1,26 @@
+text
+-- indented JSON text: one key or item per line, w spaces per nesting level; empty arrays and objects stay [] and {}
+\w: Int.
+  let rec pad : Int -> Text = \n: Int. if n < 1 then "" else " " ++ pad (n - 1) in
+  let rec pr : Int -> Json -> Text = \d: Int. \j: Json.
+    case j of {
+      JNull -> "null"
+    | JBool b -> if b then "true" else "false"
+    | JNum x -> number x
+    | JStr s -> escape s
+    | JArr xs ->
+        (case xs of {
+          [] -> "[]"
+        | _ -> "[\n" ++ deps/text/text/join ",\n" (items d xs) ++ "\n" ++ pad (d * w) ++ "]"
+        })
+    | JObj fs ->
+        (case fs of {
+          [] -> "{}"
+        | _ -> "{\n" ++ deps/text/text/join ",\n" (fields d fs) ++ "\n" ++ pad (d * w) ++ "}"
+        })
+    }
+  and items : Int -> [Json] -> [Text] = \d: Int. \xs: [Json].
+    case xs of { [] -> ([] : [Text]) | x :: rest -> (pad ((d + 1) * w) ++ pr (d + 1) x) :: items d rest }
+  and fields : Int -> [{key: Text, value: Json}] -> [Text] = \d: Int. \fs: [{key: Text, value: Json}].
+    case fs of { [] -> ([] : [Text]) | f :: rest -> (pad ((d + 1) * w) ++ escape f.key ++ ": " ++ pr (d + 1) f.value) :: fields d rest }
+  in pr 0

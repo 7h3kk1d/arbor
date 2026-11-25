@@ -1,0 +1,9 @@
+text
+-- difference a b: the members of a that are not in b
+/\a. \s: Set a. \t: Set a.
+  let rec drop : [a] -> Set a -> Set a = \xs: [a]. \acc: Set a.
+    case xs of {
+      [] -> acc
+    | x :: rest -> drop rest (remove x acc)
+    }
+  in drop (toList t) s

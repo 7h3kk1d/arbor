@@ -1,0 +1,21 @@
+-- follow a path of object keys and array indices; Nothing when a step does not fit
+let rec nth : [Json] -> Int -> Maybe Json = \xs: [Json]. \i: Int.
+  case xs of {
+    [] -> Maybe.Nothing
+  | x :: rest -> if i < 0 then Maybe.Nothing else if i == 0 then Maybe.Just x else nth rest (i - 1)
+  }
+and field : [{key: Text, value: Json}] -> Text -> Maybe Json = \fs: [{key: Text, value: Json}]. \k: Text.
+  case fs of {
+    [] -> Maybe.Nothing
+  | f :: rest -> if f.key == k then Maybe.Just f.value else field rest k
+  }
+and go : [Step] -> Json -> Maybe Json = \path: [Step]. \j: Json.
+  case path of {
+    [] -> Maybe.Just j
+  | s :: rest ->
+      case s of {
+        Key k -> (case j of { JObj fs -> (case field fs k of { Nothing -> Maybe.Nothing | Just v -> go rest v }) | _ -> Maybe.Nothing })
+      | Index i -> (case j of { JArr xs -> (case nth xs i of { Nothing -> Maybe.Nothing | Just v -> go rest v }) | _ -> Maybe.Nothing })
+      }
+  }
+in go

@@ -1,0 +1,4 @@
+-- unlock e evs: the achievement list with e added at the end, once (unchanged when already there)
+let rec add : Text -> [Text] -> [Text] = \e: Text. \evs: [Text].
+  case evs of { [] -> [e] | x :: rest -> if x == e then evs else x :: add e rest } in
+add

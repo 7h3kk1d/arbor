@@ -1,0 +1,16 @@
+-- Unquoted fields only: lines end at \n (a trailing \r is dropped), fields at commas.
+let rec split : Int -> Text -> Int -> Int -> [Text] = \sep. \s. \i. \start.
+  if #length s < i + 1 then [#slice start (i - start) s]
+  else if #code i s == sep then #slice start (i - start) s :: split sep s (i + 1) (i + 1)
+  else split sep s (i + 1) start in
+let chomp = \s: Text.
+  let n = #length s in
+  if n < 1 then s else if #code (n - 1) s == 13 then #slice 0 (n - 1) s else s in
+let rec lines : [Text] -> [[Text]] = \ls.
+  case ls of { [] -> ([] : [[Text]])
+    | l :: rest -> (case rest of { [] -> (if #length l < 1 then ([] : [[Text]]) else [split 44 (chomp l) 0 0])
+        | m :: more -> split 44 (chomp l) 0 0 :: lines rest }) } in
+\s: Text.
+  case lines (split 10 s 0 0) of {
+    [] -> csv/Result.Err "empty input"
+  | h :: rows -> csv/Result.Ok {header = h, rows = rows} }

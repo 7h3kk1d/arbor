@@ -1,0 +1,2 @@
+commit 1eefb7220a8b9cc2a5de278762195602aa65cdd14f486e5c0bc22f18aeec73ecad5c5b892dc032c103c499d8ae92535a20f2dbd51487b8c1bb298a7d0085faa0 ana-on-ui-1 1 a9d9a898f737a5b4555b64bb2b4392109438765ba0067081cc61f748dc4d6afe9f9120110c494aaaa448caad7090278071ed294b78e4b2b8fbfb3789951e0b9e
+ui: every widget takes a tooltip (first argument, shown as a Title attribute); tests and play app updated

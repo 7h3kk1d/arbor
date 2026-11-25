@@ -1,0 +1,10 @@
+text
+-- sepBy1 p sep: p, then (sep, p) as often as that succeeds; gives the values of p in order.
+-- Fails with p's error if the first p fails. A separator not followed by p is left unconsumed.
+/\a. \b. \p: Parser a. \sep: Parser b.
+  (\t: Text. \i: Int.
+    case p t i of {
+      Ok v n ->
+        (case many (andThen (\s: b. p) sep) t n of { Ok vs e -> Result.Ok (v :: vs) e | Err m e -> Result.Err m e })
+    | Err m n -> Result.Err m n
+    } : Parser [a])

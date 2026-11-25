@@ -1,0 +1,8 @@
+\s: Text.
+  let n = #length s in
+  let rec go : Int -> Text = \i.
+    if i < n then
+      (let c = #code i s in
+       (if (97 <= c) && (c <= 122) then #fromCode (c - 32) else #slice i 1 s) ++ go (i + 1))
+    else "" in
+  go 0

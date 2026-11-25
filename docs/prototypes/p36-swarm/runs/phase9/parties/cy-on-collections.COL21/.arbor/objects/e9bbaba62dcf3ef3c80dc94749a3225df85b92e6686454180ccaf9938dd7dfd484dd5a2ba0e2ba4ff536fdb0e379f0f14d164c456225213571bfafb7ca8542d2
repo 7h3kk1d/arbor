@@ -1,0 +1,17 @@
+text
+-- groupBy: items land under their key in original order; every item is kept; no items give an empty map
+let items = [11, 2, 13, 4, 21, 6, 5] in
+let count = \xs: [Int]. let rec c : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | _ :: r -> 1 + c r } in c xs in
+let g = list/groupBy compare/int (\n: Int. n % 10) items in
+let sumLens = map/fold (\k: Int. \v: [Int]. \acc: Int. acc + count v) 0 g in
+let one = list/groupBy compare/int (\n: Int. 0) items in
+let each = list/groupBy compare/int (\n: Int. n) items in
+[ expect map/get 1 g == Maybe.Just [11, 21],
+  expect map/get 2 g == Maybe.Just [2],
+  expect map/get 9 g == Maybe.Nothing,
+  expect sumLens == count items,
+  expect map/size one == 1,
+  expect map/get 0 one == Maybe.Just items,
+  expect map/size each == count items,
+  expect map/size (list/groupBy compare/int (\n: Int. n) ([] : [Int])) == 0
+]

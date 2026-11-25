@@ -1,0 +1,4 @@
+\col: Int. \needle: Text. \rows: [[Text]].
+  let rec nth = \i: Int. \r: [Text]. case r of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+  let rec go = \rs: [[Text]]. case rs of { [] -> ([] : [[Text]]) | r :: rest -> if csvedit/contains (nth col r) needle then r :: go rest else go rest } in
+  go rows

@@ -1,0 +1,11 @@
+let e = set/empty compare/int in
+let s = set/insert 3 (set/insert 1 (set/insert 2 e)) in
+let t = set/insert "pear" (set/insert "apple" (set/empty compare/text)) in
+[ expect set/member 1 s == true,
+  expect set/member 2 s == true,
+  expect set/member 3 s == true,
+  expect set/member 4 s == false,
+  expect set/member 4 (set/insert 4 s) == true,
+  expect set/member "apple" t == true,
+  expect set/member "plum" t == false
+]

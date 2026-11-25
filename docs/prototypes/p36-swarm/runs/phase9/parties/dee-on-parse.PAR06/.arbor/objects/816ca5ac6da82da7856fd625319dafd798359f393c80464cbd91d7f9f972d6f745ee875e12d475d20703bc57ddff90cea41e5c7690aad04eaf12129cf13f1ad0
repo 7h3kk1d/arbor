@@ -1,0 +1,11 @@
+text
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let digits = parse/many digit in
+let noProgress = parse/many (parse/succeed 1) in
+[ expect parse/run digits "" == parse/Result.Ok ([] : [Int]) 0,
+  expect parse/run digits "4" == parse/Result.Ok [52] 1,
+  expect parse/run digits "123" == parse/Result.Ok [49, 50, 51] 3,
+  expect parse/run digits "12x" == parse/Result.Err {message = "unexpected input", expected = ["end of input"]} 2,
+  expect digits "x1" 0 == parse/Result.Ok ([] : [Int]) 0,
+  expect digits "12x" 0 == parse/Result.Ok [49, 50] 2,
+  expect noProgress "abc" 1 == parse/Result.Ok ([] : [Int]) 1 ]

@@ -1,0 +1,19 @@
+text
+-- a split pane with a tooltip (title): two nodes side by side (a flex row, class "split"). The
+-- left pane (class "split-left") is `ratio` percent wide, the right (class "split-right") the
+-- rest. The ratio is clamped to [0, 100].
+/\msg. \(tip: Text) (ratio: Int) (left: deps/host/Node msg) (right: deps/host/Node msg).
+  let r = if ratio < 0 then 0 else if 100 < ratio then 100 else ratio in
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title tip
+    , deps/host/Attr.Class "split"
+    , deps/host/Attr.Style "display" "flex"
+    , deps/host/Attr.Style "flex-direction" "row" ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Class "split-left"
+        , deps/host/Attr.Style "width" (#showInt r ++ "%") ]
+        [left]
+    , deps/host/Node.El "div"
+        [ deps/host/Attr.Class "split-right"
+        , deps/host/Attr.Style "width" (#showInt (100 - r) ++ "%") ]
+        [right] ]

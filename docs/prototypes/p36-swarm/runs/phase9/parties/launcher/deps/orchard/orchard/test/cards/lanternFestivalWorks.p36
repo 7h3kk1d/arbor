@@ -1,0 +1,12 @@
+let c = test/cardNamed "lanternFestival" in
+let s = {start with coins = 6} in
+let winter = {s with season = 3} in
+let spring = {s with season = 0} in
+[ expect c.name == "lanternFestival",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "lanternFestival") cards/all) == 1,
+  expect c.cost == {base = 4, perSeason = 0},
+  expect (c.play winter) == {winter with coins = 11},
+  expect (c.play spring) == {spring with coins = 8},
+  expect (playCard c winter) == {winter with coins = 7},
+  expect (playCard c spring) == {spring with coins = 4},
+  expect (playCard c start) == start ]

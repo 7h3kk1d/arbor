@@ -1,0 +1,8 @@
+text
+[ expect csv/parse "a,b\n1,2\n" == {header = ["a", "b"], rows = [["1", "2"]]},
+  expect csv/parse "\"a,b\",c\n" == {header = ["a,b", "c"], rows = []},
+  expect csv/parse "x\n\"say \"\"hi\"\"\"\n\"l1\nl2\"\n\n" == {header = ["x"], rows = [["say \"hi\""], ["l1\nl2"], [""]]},
+  expect csv/parse "a,b\r\n1,\"\"\r\n" == {header = ["a", "b"], rows = [["1", ""]]},
+  expect csv/parse "a,b" == {header = ["a", "b"], rows = []},
+  expect csv/parse "" == {header = ([] : [Text]), rows = ([] : [[Text]])},
+  expect csv/parse (csv/print {header = ["h,1", "h\"2"], rows = [["a\nb", ""], ["c", "d,\"e\""]]}) == {header = ["h,1", "h\"2"], rows = [["a\nb", ""], ["c", "d,\"e\""]]} ]

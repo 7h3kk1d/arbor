@@ -1,0 +1,1 @@
+type Msg = Edit Text | Pick Int Int | AddRow | DeleteRow

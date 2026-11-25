@@ -1,0 +1,28 @@
+-- parse JSON literals: null, true, false (no choice combinator in parse v1, so the
+-- first letter picks the word and the rest is matched byte by byte)
+let rec lit : Text -> Int -> deps/parse/parse/Parser Int =
+  \s: Text. \i: Int.
+    if #length s < i + 1 then deps/parse/parse/succeed 0
+    else deps/parse/parse/andThen (\_c: Int. lit s (i + 1)) (deps/parse/parse/satisfy (\c: Int. c == #code i s))
+in
+-- JSON whitespace: space, tab, newline, carriage return. There is no choice combinator, so
+-- the whitespace around the value is skipped by index before the parser runs.
+let isWs = \c: Int. ((c == 32 || c == 9) || c == 10) || c == 13 in
+let rec skipFront : Text -> Int -> Int =
+  \s: Text. \i: Int. if i < #length s then (if isWs (#code i s) then skipFront s (i + 1) else i) else i
+in
+let rec skipBack : Text -> Int -> Int =
+  \s: Text. \j: Int. if 0 < j then (if isWs (#code (j - 1) s) then skipBack s (j - 1) else j) else j
+in
+\raw: Text.
+  let a = skipFront raw 0 in
+  let b = skipBack raw (#length raw) in
+  let t = if a < b then #slice a (b - a) raw else "" in
+  deps/parse/parse/run
+    (deps/parse/parse/andThen
+      (\c: Int.
+        if c == 110 then deps/parse/parse/map (\_u: Int. json/Json.JNull) (lit "ull" 0)
+        else if c == 116 then deps/parse/parse/map (\_u: Int. json/Json.JBool true) (lit "rue" 0)
+        else deps/parse/parse/map (\_u: Int. json/Json.JBool false) (lit "alse" 0))
+      (deps/parse/parse/satisfy (\c: Int. (c == 110 || c == 116) || c == 102)))
+    t

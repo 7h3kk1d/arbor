@@ -1,0 +1,2 @@
+-- the height stored at a tree's root (0 for a leaf)
+/\k. /\v. \t: Tree k v. case t of { Leaf -> 0 | Node l key val r h -> h }

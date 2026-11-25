@@ -1,0 +1,6 @@
+-- addColumn t name fill: a new last column headed name, holding fill in every row
+let rec snoc : [Text] -> Text -> [Text] = \xs. \x.
+  case xs of { [] -> [x] | y :: rest -> y :: snoc rest x } in
+let rec each : [[Text]] -> Text -> [[Text]] = \rs. \fill.
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> snoc r fill :: each rest fill } in
+\t: Table. \name: Text. \fill: Text. {header = snoc t.header name, rows = each t.rows fill}

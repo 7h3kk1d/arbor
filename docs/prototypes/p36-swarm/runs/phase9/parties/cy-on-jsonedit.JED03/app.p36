@@ -1,0 +1,14 @@
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | AddKey k -> {model with text = addKey k model.sel model.text}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text) ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }

@@ -1,0 +1,13 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let s = run [Msg.Edit "{\"a\": [1, true, null]}", Msg.Select [0, 1]] app.init in
+let t = run [Msg.Edit "[1, 2]", Msg.Select [1], Msg.Edit "[3]"] app.init in
+[ expect s.sel == [0, 1],
+  expect selection s.text s.sel == {path = "$.\"a\"[1]", value = "true"},
+  expect (selection s.text ([] : [Int])).path == "$",
+  expect (selection s.text [0]).path == "$.\"a\"",
+  expect (selection s.text [5]).value == "(none)",
+  expect (selection s.text [0, -1]).value == "(none)",
+  expect (selection "[1" [0]).value == "(none)",
+  expect t.sel == ([] : [Int]),
+  expect (selection t.text [0]).value == "3" ]

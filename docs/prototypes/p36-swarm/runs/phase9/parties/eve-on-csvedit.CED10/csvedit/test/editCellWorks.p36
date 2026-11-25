@@ -1,0 +1,13 @@
+let rec run = \ms: [csvedit/Msg]. \n: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let base = run [csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let edited = run [csvedit/Msg.Pick 1 0, csvedit/Msg.EditCell "X"] base in
+let cells = \m: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case deps/csv/csv/parse m.text of { Err e -> ([] : [[Text]]) | Ok t -> t.rows } in
+let broken = run [csvedit/Msg.Edit "", csvedit/Msg.EditCell "X"] csvedit/app.init in
+[ expect cells edited == [["1", "2"], ["X", "4"]],
+  expect edited.sel == {col = 0, row = 1},
+  expect cells (run [csvedit/Msg.Pick 0 1, csvedit/Msg.EditCell "Y"] base) == [["1", "Y"], ["3", "4"]],
+  expect cells (run [csvedit/Msg.EditCell "Z"] base) == [["Z", "2"], ["3", "4"]],
+  expect cells (run [csvedit/Msg.Pick 1 0, csvedit/Msg.EditCell "X", csvedit/Msg.EditCell "W"] base) == [["1", "2"], ["W", "4"]],
+  expect cells (run [csvedit/Msg.Pick 50 50, csvedit/Msg.EditCell "Q"] base) == cells base,
+  expect broken.text == "",
+  expect #compareText (#show (csvedit/app.view edited)) (#show (csvedit/app.view base)) == 0 == false ]

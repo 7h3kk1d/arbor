@@ -1,0 +1,32 @@
+text
+-- the selected node of a text: its path ("$[1]", "$[0].a") and its value printed as JSON.
+-- A path that leads nowhere (or text that does not parse) gives the value "(none)".
+\t: Text. \sel: [Int].
+  let none = "(none)" in
+  let rec drop = \n: Int. \xs: [deps/json/json/Json].
+    if n < 1 then xs else case xs of { [] -> xs | x :: rest -> drop (n - 1) rest } in
+  let rec dropF = \n: Int. \kvs: [{key: Text, value: deps/json/json/Json}].
+    if n < 1 then kvs else case kvs of { [] -> kvs | x :: rest -> dropF (n - 1) rest } in
+  let rec go = \j: deps/json/json/Json. \p: [Int]. \path: Text.
+    case p of {
+      [] -> {path = path, value = deps/json/json/print j}
+    | i :: rest ->
+        if i < 0 then {path = path, value = none} else
+        case j of {
+          JArr xs ->
+            (case drop i xs of {
+               [] -> {path = path, value = none}
+             | x :: more -> go x rest (path ++ "[" ++ #showInt i ++ "]")
+             })
+        | JObj kvs ->
+            (case dropF i kvs of {
+               [] -> {path = path, value = none}
+             | kv :: more -> go kv.value rest (path ++ "." ++ deps/json/json/escape kv.key)
+             })
+        | _ -> {path = path, value = none}
+        }
+    } in
+  case deps/json/json/parse t of {
+    Ok j n -> go j sel "$"
+  | Err m n -> {path = "$", value = none}
+  }

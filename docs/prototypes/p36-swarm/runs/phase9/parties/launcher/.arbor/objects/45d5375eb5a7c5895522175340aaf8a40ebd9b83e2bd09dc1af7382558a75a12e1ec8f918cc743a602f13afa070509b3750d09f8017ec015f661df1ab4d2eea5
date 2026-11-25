@@ -1,0 +1,4 @@
+text
+-- between open close inner: open, then inner, then close; gives inner's value
+/\a. /\b. /\c. \o: Parser a. \cl: Parser b. \p: Parser c.
+  andThen (\_x: a. andThen (\v: c. map (\_y: b. v) cl) p) o

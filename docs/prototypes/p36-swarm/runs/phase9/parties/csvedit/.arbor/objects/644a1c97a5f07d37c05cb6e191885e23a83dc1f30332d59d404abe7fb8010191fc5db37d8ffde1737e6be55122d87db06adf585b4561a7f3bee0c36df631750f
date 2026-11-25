@@ -1,0 +1,13 @@
+text
+-- pop q: Just {value, rest} for the oldest item, or Nothing when q is empty
+/\a. \q: Queue a.
+  let rec rev : [a] -> [a] -> [a] = \xs: [a]. \acc: [a].
+    case xs of { [] -> acc | y :: ys -> rev ys (y :: acc) }
+  in
+  let front = case q.front of { [] -> rev q.back ([] : [a]) | y :: ys -> q.front } in
+  case front of {
+    [] -> Maybe.Nothing
+  | y :: ys ->
+      let back = case q.front of { [] -> ([] : [a]) | z :: zs -> q.back } in
+      Maybe.Just {value = y, rest = {front = ys, back = back}}
+  }

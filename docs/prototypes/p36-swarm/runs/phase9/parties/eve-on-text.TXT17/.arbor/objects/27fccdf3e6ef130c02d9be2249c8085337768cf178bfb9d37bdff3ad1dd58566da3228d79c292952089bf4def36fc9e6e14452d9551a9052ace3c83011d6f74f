@@ -1,0 +1,12 @@
+text
+-- between open close s: the text between the first open and the next close after it
+\open: Text. \close: Text. \s: Text.
+  case text/indexOf open s of {
+    Nothing -> deps/collections/collections/Maybe.Nothing
+  | Just i ->
+      let start = i + #length open in
+      let rest = #slice start (#length s - start) s in
+      case text/indexOf close rest of {
+        Nothing -> deps/collections/collections/Maybe.Nothing
+      | Just j -> deps/collections/collections/Maybe.Just (#slice 0 j rest)
+      } }

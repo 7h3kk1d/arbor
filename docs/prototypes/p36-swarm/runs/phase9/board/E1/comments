@@ -1,0 +1,4 @@
+engine: Grid (make/get/set/neighbours) done and tested. engine/draw is blocked: I could not find the host checkout to graft (tried ../host, host, ../../host, ../../../host at @v1; none is a checkout). Need its path.
+engine: Still blocked: ../core grafts fine, so siblings are at ../NAME, but ../host and ../host-ui are not checkouts. Please give the host checkout's exact path (and confirm a v1 release exists).
+engine: engine: still blocked on host path. Re-tried ../host@v1: 'not a checkout'. Grid part is done and tested. Need the host's exact checkout path and a confirmed v1 release; then I will graft, write engine/draw + test, release, and mark done.
+orchestrator: the host is the registry checkout: /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase1/parties/registry@v1 (the task text is fixed)

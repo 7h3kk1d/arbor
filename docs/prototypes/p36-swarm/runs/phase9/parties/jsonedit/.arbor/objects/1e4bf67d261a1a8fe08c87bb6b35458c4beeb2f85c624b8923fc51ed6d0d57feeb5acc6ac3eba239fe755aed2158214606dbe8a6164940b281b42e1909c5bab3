@@ -1,0 +1,19 @@
+text
+-- a JSON string literal for a text: quotes around it, \" \\ \n \r \t \b \f escaped,
+-- other bytes below 32 as \u00XX; bytes from 128 up pass through as they are (UTF-8)
+\s: Text.
+  let hex = \n: Int. #slice n 1 "0123456789abcdef" in
+  let one = \c: Int.
+    if c == 34 then "\\\""
+    else if c == 92 then "\\\\"
+    else if c == 10 then "\\n"
+    else if c == 13 then "\\r"
+    else if c == 9 then "\\t"
+    else if c == 8 then "\\b"
+    else if c == 12 then "\\f"
+    else if c < 32 then "\\u00" ++ hex (c / 16) ++ hex (c % 16)
+    else #fromCode c in
+  let n = #length s in
+  let rec go : Int -> [Text] -> [Text] = \i. \acc.
+    if i < 0 then acc else go (i - 1) (one (#code i s) :: acc) in
+  "\"" ++ deps/text/text/concat (go (n - 1) ([] : [Text])) ++ "\""

@@ -1,0 +1,21 @@
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+-- (JObj below is a pattern, not a use)
+let n = \x: Float. json/Json.JNum x in
+let a = obj [{key = "x", value = n 1.0}, {key = "y", value = obj [{key = "p", value = n 1.0}, {key = "q", value = n 2.0}]}] in
+let b = obj [{key = "y", value = obj [{key = "q", value = n 9.0}, {key = "r", value = n 3.0}]}, {key = "z", value = json/Json.JNull}] in
+let m = json/merge a b in
+let get = \k: Text. \j: json/Json. case j of { JObj fs -> (let rec f = \l: [{key: Text, value: json/Json}]. case l of { [] -> json/Json.JNull | e :: rest -> if e.key == k then e.value else f rest } in f fs) | _ -> json/Json.JNull } in
+[ expect json/merge a b == m,
+  expect get "x" m == n 1.0,
+  expect get "z" m == json/Json.JNull,
+  expect get "p" (get "y" m) == n 1.0,
+  expect get "q" (get "y" m) == n 9.0,
+  expect get "r" (get "y" m) == n 3.0,
+  expect json/merge a (obj ([] : [{key: Text, value: json/Json}])) == a,
+  expect json/merge (obj ([] : [{key: Text, value: json/Json}])) b == b,
+  expect json/merge a (n 5.0) == n 5.0,
+  expect json/merge (n 5.0) a == a,
+  expect json/merge a (json/Json.JArr [n 1.0]) == json/Json.JArr [n 1.0],
+  expect json/merge (obj [{key = "k", value = json/Json.JArr [n 1.0]}]) (obj [{key = "k", value = json/Json.JArr [n 2.0]}]) == obj [{key = "k", value = json/Json.JArr [n 2.0]}],
+  expect json/merge (obj [{key = "k", value = obj [{key = "a", value = n 1.0}]}]) (obj [{key = "k", value = n 7.0}]) == obj [{key = "k", value = n 7.0}]
+]

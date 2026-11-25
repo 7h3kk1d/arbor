@@ -1,0 +1,17 @@
+let q = parse/quoted in
+let none = ([] : [Text]) in
+[ expect parse/run q "\"hi\"" == parse/Result.Ok "hi" 4,
+  expect parse/run q "\"\"" == parse/Result.Ok "" 2,
+  expect parse/run q "\"a\\\"b\\\\c\\/d\"" == parse/Result.Ok "a\"b\\c/d" 12,
+  expect parse/run q "\"x\\ny\\tz\\r\\b\\f\"" == parse/Result.Ok "x\ny\tz\r\b\f" 15,
+  expect parse/run q "\"\\u0041\\u007a\\u0000\"" == parse/Result.Ok "Az\0" 20,
+  expect parse/run q "\"é\"" == parse/Result.Ok "é" 4,
+  expect q "ab\"cd\"e" 2 == parse/Result.Ok "cd" 6,
+  expect parse/run (parse/many q) "\"a\"\"b\"" == parse/Result.Ok ["a", "b"] 6,
+  expect parse/run q "hi" == parse/Result.Err {message = "unexpected h", expected = ["\""]} 0,
+  expect parse/run q "" == parse/Result.Err {message = "unexpected end of input", expected = ["\""]} 0,
+  expect parse/run q "\"abc" == parse/Result.Err {message = "unexpected end of input", expected = ["\""]} 4,
+  expect parse/run q "\"a\\" == parse/Result.Err {message = "unexpected end of input", expected = ["\""]} 3,
+  expect parse/run q "\"\\q\"" == parse/Result.Err {message = "bad escape q", expected = none} 2,
+  expect parse/run q "\"\\u00zz\"" == parse/Result.Err {message = "bad \\u escape", expected = none} 5,
+  expect parse/run q "\"\\u00e9\"" == parse/Result.Err {message = "\\u escape above 127", expected = none} 1 ]

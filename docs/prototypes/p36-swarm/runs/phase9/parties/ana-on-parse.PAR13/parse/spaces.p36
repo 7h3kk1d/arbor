@@ -1,0 +1,2 @@
+-- spaces: zero or more spaces, tabs, newlines (and carriage returns); gives their codes. Never fails
+(many (satisfy (\c: Int. c == 32 || c == 9 || c == 10 || c == 13)) : Parser [Int])

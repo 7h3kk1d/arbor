@@ -1,0 +1,11 @@
+-- the height of a tree: the longest path from its root to a leaf (0 for a leaf)
+/\k. /\v. \t: Tree k v.
+  let rec go : Tree k v -> Int = \t: Tree k v.
+    case t of {
+      Leaf -> 0
+    | Node l key val r c ->
+        let hl = go l in
+        let hr = go r in
+        if hl < hr then hr + 1 else hl + 1
+    }
+  in go t

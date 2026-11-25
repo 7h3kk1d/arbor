@@ -1,0 +1,2 @@
+-- insert x s: s with x as a member (no change if already there)
+/\a. \x: a. \s: Set a. map/insert x {} s

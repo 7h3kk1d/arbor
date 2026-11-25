@@ -1,0 +1,10 @@
+text
+-- take n xs: the first n items of xs (all of xs if it is shorter; [] if n is not positive)
+/\a. \n: Int. \xs: [a].
+  let rec go : Int -> [a] -> [a] = \i: Int. \ys: [a].
+    if i < 1 then []
+    else case ys of {
+      [] -> []
+    | y :: rest -> y :: go (i - 1) rest
+    }
+  in go n xs

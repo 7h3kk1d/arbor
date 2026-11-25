@@ -1,0 +1,2 @@
+commit b5345ff993f51aed431d63ce993cc6d158e57a325c0db2626395ccb931979f451080a465c3a08850dc204d3c8e6856f1ff50b48cbc7e0d3f9f21bf772a73b82d cy-on-csvedit.CED07-1 1 081c3cd424822663d7b95370332ad3f804188ecb8c6916e2fea2b2972671e0d476620fff6bc7b439680d7f2398026f50f9e2c364519f182c3bb7503ca1f3b262
+CED07: export the table as JSON text (exportJson via convert); resolves the Msg/app merge conflicts from CED01/CED02; view shows json

@@ -1,0 +1,14 @@
+text
+let o = json/Json.JObj [{key = "a", value = json/Json.JArr [json/Json.JNum 1.0, json/Json.JObj [{key = "b", value = json/Json.JStr "x"}]]}, {key = "d", value = json/Json.JNull}, {key = "d", value = json/Json.JBool true}] in
+let show = \m: json/Maybe json/Json. case m of { Nothing -> "none" | Just v -> json/print v } in
+[ expect show (json/get [] json/Json.JNull) == "null",
+  expect show (json/get [json/Step.Key "d"] o) == "null",
+  expect show (json/get [json/Step.Key "zz"] o) == "none",
+  expect show (json/get [json/Step.Key "a", json/Step.Index 0] o) == "1",
+  expect show (json/get [json/Step.Key "a", json/Step.Index 1, json/Step.Key "b"] o) == "\"x\"",
+  expect show (json/get [json/Step.Key "a", json/Step.Index 2] o) == "none",
+  expect show (json/get [json/Step.Key "a", json/Step.Index (0 - 1)] o) == "none",
+  expect show (json/get [json/Step.Index 0] o) == "none",
+  expect show (json/get [json/Step.Key "a", json/Step.Key "b"] o) == "none",
+  expect show (json/get [json/Step.Key "a", json/Step.Index 0, json/Step.Key "b"] o) == "none"
+]

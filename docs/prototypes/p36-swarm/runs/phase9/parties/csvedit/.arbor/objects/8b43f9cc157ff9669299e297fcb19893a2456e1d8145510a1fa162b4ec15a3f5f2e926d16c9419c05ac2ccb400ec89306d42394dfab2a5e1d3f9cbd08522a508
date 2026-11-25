@@ -1,0 +1,3 @@
+text
+-- a Table to JSON and back
+\t: deps/csv/csv/Table. fromJson (toJson t)

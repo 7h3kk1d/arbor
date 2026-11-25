@@ -1,0 +1,52 @@
+text
+-- a JSON array of flat objects to a Table; Nothing if it is not an array of objects, or a value is nested.
+-- The header is every key, in first-seen order; a missing key is "", null is "", numbers and bools print as JSON does.
+let rec has : [Text] -> Text -> Bool = \ks. \k.
+  case ks of { [] -> false | x :: rest -> if x == k then true else has rest k } in
+let rec append : [Text] -> [Text] -> [Text] = \a. \b.
+  case a of { [] -> b | x :: rest -> x :: append rest b } in
+let rec keysOf : [{key: Text, value: deps/json/json/Json}] -> [Text] -> [Text] = \o. \acc.
+  case o of {
+    [] -> acc
+  | kv :: rest -> keysOf rest (if has acc kv.key then acc else append acc [kv.key]) } in
+let rec header : [deps/json/json/Json] -> [Text] -> [Text] = \js. \acc.
+  case js of {
+    [] -> acc
+  | j :: rest -> (case j of {
+      JObj o -> header rest (keysOf o acc)
+    | _ -> header rest acc }) } in
+let cell : deps/json/json/Json -> Maybe Text = \v.
+  case v of {
+    JStr s -> Maybe.Just s
+  | JNum n -> Maybe.Just (deps/json/json/number n)
+  | JBool b -> Maybe.Just (if b then "true" else "false")
+  | JNull -> Maybe.Just ""
+  | _ -> Maybe.Nothing } in
+let rec lookup : [{key: Text, value: deps/json/json/Json}] -> Text -> Maybe Text = \o. \k.
+  case o of {
+    [] -> Maybe.Just ""
+  | kv :: rest -> if kv.key == k then cell kv.value else lookup rest k } in
+let rec row : [Text] -> [{key: Text, value: deps/json/json/Json}] -> Maybe [Text] = \h. \o.
+  case h of {
+    [] -> Maybe.Just ([] : [Text])
+  | k :: hrest -> (case lookup o k of {
+      Nothing -> Maybe.Nothing
+    | Just c -> (case row hrest o of {
+        Nothing -> Maybe.Nothing
+      | Just cs -> Maybe.Just (c :: cs) }) }) } in
+let rec rows : [Text] -> [deps/json/json/Json] -> Maybe [[Text]] = \h. \js.
+  case js of {
+    [] -> Maybe.Just ([] : [[Text]])
+  | j :: rest -> (case j of {
+      JObj o -> (case row h o of {
+        Nothing -> Maybe.Nothing
+      | Just r -> (case rows h rest of {
+          Nothing -> Maybe.Nothing
+        | Just rs -> Maybe.Just (r :: rs) }) })
+    | _ -> Maybe.Nothing }) } in
+\j: deps/json/json/Json.
+  case j of {
+    JArr js -> (case rows (header js ([] : [Text])) js of {
+      Nothing -> (Maybe.Nothing : Maybe deps/csv/csv/Table)
+    | Just rs -> Maybe.Just {header = header js ([] : [Text]), rows = rs} })
+  | _ -> (Maybe.Nothing : Maybe deps/csv/csv/Table) }

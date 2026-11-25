@@ -1,0 +1,1 @@
+merged COL01 (map/remove), COL04 (map/fromList), COL05 (map/toList), all clean, no conflicts; reviewed each against its task; status done, 7 tests pass; released as v4

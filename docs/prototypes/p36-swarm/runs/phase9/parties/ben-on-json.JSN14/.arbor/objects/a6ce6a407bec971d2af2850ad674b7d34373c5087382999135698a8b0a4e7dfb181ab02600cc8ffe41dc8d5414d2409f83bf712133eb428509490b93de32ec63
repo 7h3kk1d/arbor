@@ -1,0 +1,3 @@
+text
+-- anyChar: any one byte; gives its code
+(satisfy (\c: Int. true) : Parser Int)

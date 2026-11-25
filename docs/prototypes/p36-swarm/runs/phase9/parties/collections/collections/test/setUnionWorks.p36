@@ -1,0 +1,14 @@
+let e = set/empty compare/int in
+let a = set/fromList compare/int [1, 2] in
+let b = set/fromList compare/int [2, 3] in
+let u = set/union a b in
+[ expect set/member 1 u,
+  expect set/member 2 u,
+  expect set/member 3 u,
+  expect set/member 4 u == false,
+  expect set/toList u == set/toList (set/fromList compare/int [3, 2, 1]),
+  expect set/toList (set/union a e) == set/toList a,
+  expect set/toList (set/union e b) == set/toList b,
+  expect set/toList (set/union a a) == set/toList a,
+  expect set/toList (set/union a b) == set/toList (set/union b a)
+]

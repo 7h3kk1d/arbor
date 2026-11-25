@@ -1,0 +1,31 @@
+text
+-- get a path (a list of Key / Index steps, outermost first) from a Json; Nothing when a step does not fit
+-- (missing key, index out of range or negative, or a step on the wrong kind of value); the first of duplicate keys wins
+let rec get : [Step] -> Json -> Maybe Json = \path: [Step]. \j: Json.
+  case path of {
+    [] -> Maybe.Just j
+  | s :: rest ->
+      case s of {
+        Key k ->
+          (case j of {
+            JObj fs -> (case field k fs of { Nothing -> Maybe.Nothing | Just v -> get rest v })
+          | _ -> Maybe.Nothing
+          })
+      | Index i ->
+          (case j of {
+            JArr xs -> (case nth i xs of { Nothing -> Maybe.Nothing | Just v -> get rest v })
+          | _ -> Maybe.Nothing
+          })
+      }
+  }
+and field : Text -> [{key: Text, value: Json}] -> Maybe Json = \k: Text. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> Maybe.Nothing
+  | f :: more -> if f.key == k then Maybe.Just f.value else field k more
+  }
+and nth : Int -> [Json] -> Maybe Json = \i: Int. \xs: [Json].
+  case xs of {
+    [] -> Maybe.Nothing
+  | x :: more -> if i == 0 then Maybe.Just x else if i < 0 then Maybe.Nothing else nth (i - 1) more
+  }
+in get

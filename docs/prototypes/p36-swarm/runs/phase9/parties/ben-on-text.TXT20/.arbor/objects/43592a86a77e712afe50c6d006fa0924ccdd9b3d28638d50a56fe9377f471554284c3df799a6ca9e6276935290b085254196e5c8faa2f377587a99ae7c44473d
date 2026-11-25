@@ -1,0 +1,12 @@
+text
+-- empty: nothing to peek or pop, whichever comparator; inserting makes it non-empty
+let e = heap/empty compare/int in
+let t = heap/empty compare/text in
+let isNone = \h: heap/Heap Int. case heap/pop h of { Nothing -> true | Just p -> false } in
+[ expect heap/peek e == Maybe.Nothing,
+  expect heap/peek t == Maybe.Nothing,
+  expect isNone e,
+  expect isNone (heap/empty (\a: Int. \b: Int. compare/int b a)),
+  expect isNone (heap/insert 1 e) == false,
+  expect heap/peek (heap/insert "b" (heap/insert "a" t)) == Maybe.Just "a"
+]

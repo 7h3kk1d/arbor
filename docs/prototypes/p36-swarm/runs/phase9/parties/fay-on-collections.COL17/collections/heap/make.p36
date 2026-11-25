@@ -1,0 +1,4 @@
+-- make x a b: a node holding x over a and b, the lower-rank one on the right (leftist)
+/\a. \x: a. \l: Tree a. \r: Tree a.
+  if rank r < rank l then Tree.Node l x r (rank r + 1)
+  else Tree.Node r x l (rank l + 1)

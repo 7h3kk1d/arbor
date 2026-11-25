@@ -1,0 +1,9 @@
+-- the keys of an object, in order; anything that is not an object has none
+\j: Json.
+  case j of {
+    JObj fs ->
+      (let rec go : [{key: Text, value: Json}] -> [Text] = \l: [{key: Text, value: Json}].
+         case l of { [] -> ([] : [Text]) | f :: more -> f.key :: go more }
+       in go fs)
+  | _ -> ([] : [Text])
+  }

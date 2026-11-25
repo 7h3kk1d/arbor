@@ -1,0 +1,10 @@
+-- a view whose messages are passed through f: how one app shows another's view inside its own
+/\a. /\b. \f: a -> b.
+  let rec ats = \xs: [Attr a]. case xs of { [] -> ([] : [Attr b]) | x :: rest -> mapAttr f x :: ats rest } in
+  let rec go = \n: Node a. case n of {
+    Txt t -> Node.Txt t
+  | El tag xs ks ->
+      let rec gos = \ys: [Node a]. case ys of { [] -> ([] : [Node b]) | y :: more -> go y :: gos more } in
+      Node.El tag (ats xs) (gos ks)
+  | Canvas w h ss -> Node.Canvas w h ss
+  } in go

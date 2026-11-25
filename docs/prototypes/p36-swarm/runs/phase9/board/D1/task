@@ -1,0 +1,2 @@
+collections: Map becomes a red-black tree
+Change collections' Map to a red-black tree behind the same functions (Tree's shape changes: colours instead of heights). Run p36 dependents collections/map first and say in board done who uses Tree directly. Keep every test passing (isBalanced checks the red-black rules now). Release.

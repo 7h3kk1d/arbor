@@ -1,0 +1,9 @@
+merge 6 proposal(s) into collections
+Merge these proposals into collections, one after another:
+  COL13 (collections: balanced), by eve-on-collections.COL13: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-collections.COL13 'COL13: WHY'
+  COL16 (collections: setFromList), by ben-on-collections.COL16: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-collections.COL16 'COL16: WHY'
+  COL14 (collections: setCore), by cy-on-collections.COL14: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-collections.COL14 'COL14: WHY'
+  COL15 (collections: setOps), by dee-on-collections.COL15: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-collections.COL15 'COL15: WHY'
+  COL12 (collections: minmax), by ana-on-collections.COL12: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-collections.COL12 'COL12: WHY'
+  COL18 (collections: heapSort), by ana-on-collections.COL18: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-collections.COL18 'COL18: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-collections-6 'merged … as vN'. The board closes each proposal that is in collections when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

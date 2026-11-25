@@ -1,0 +1,1 @@
+collections v1: collections/map/{Tree,Map,empty,insert,get} (AVL, plus helpers height/node/balance), collections/Maybe, collections/compare/{int,text}. p36 status exit 0, tests 2/2 pass (19 checks), incl. mapStaysBalanced: 200 ascending and 200 descending inserts keep height in 8..10, all keys found.

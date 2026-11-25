@@ -1,0 +1,12 @@
+let e = map/empty compare/int in
+let m = map/insert 3 "c" (map/insert 1 "a" (map/insert 2 "b" e)) in
+let t = map/insert "pear" 2 (map/insert "apple" 1 (map/empty compare/text)) in
+[ expect map/member 1 m == true,
+  expect map/member 2 m == true,
+  expect map/member 3 m == true,
+  expect map/member 4 m == false,
+  expect map/member 0 e == false,
+  expect map/member 2 (map/insert 2 "B" m) == true,
+  expect map/member "apple" t == true,
+  expect map/member "plum" t == false
+]

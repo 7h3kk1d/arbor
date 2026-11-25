@@ -1,0 +1,14 @@
+text
+-- printing then parsing (parseRows, which handles quoting) gives the same Table back:
+-- the first row is the header, the rest are the rows.
+let rt = \t: Table.
+  case csv/parseRows (csv/print t) of {
+    [] -> false
+  | h :: rows -> {header = h, rows = rows} == t } in
+[ expect rt {header = ["a"], rows = []},
+  expect rt {header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]},
+  expect rt {header = ["p,q", "r"], rows = [["s\"t", "u\nv"]]},
+  expect rt {header = ["x"], rows = [["say \"hi\""], ["l1\nl2"], ["a,b"]]},
+  expect rt {header = ["a", "b"], rows = [["", "x"], ["y", ""]]},
+  expect rt {header = ["a b", " c "], rows = [["  ", "\"\""], [",", "\n"]]},
+  expect rt {header = ["h"], rows = [["1"], ["2"], ["3"], ["4"], ["5"], ["6"]]} ]

@@ -1,0 +1,16 @@
+let rec run = \ms: [csvedit/Msg]. \n: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "n,s\n10,b\n9,c\n100,a\n" in
+let up = run [data, csvedit/Msg.Sort 0] csvedit/app.init in
+let down = run [data, csvedit/Msg.Sort 0, csvedit/Msg.Sort 0] csvedit/app.init in
+let byS = run [data, csvedit/Msg.Sort 1] csvedit/app.init in
+let unsorted = run [data] csvedit/app.init in
+let v = \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. #show (csvedit/app.view m) in
+let same = \a: Text. \b: Text. #compareText a b == 0 in
+[ expect up.sort == {col = 0, asc = true},
+  expect down.sort == {col = 0, asc = false},
+  expect up.text == unsorted.text,
+  expect (run [data, csvedit/Msg.Sort 0, csvedit/Msg.Sort 1] csvedit/app.init).sort == {col = 1, asc = true},
+  expect (same (v up) (v unsorted)) == false,
+  expect (same (v up) (v down)) == false,
+  expect (same (v byS) (v up)) == false,
+  expect (same (v (run [data, csvedit/Msg.Sort 0, csvedit/Msg.Sort 0, csvedit/Msg.Sort 0] csvedit/app.init)) (v up)) ]

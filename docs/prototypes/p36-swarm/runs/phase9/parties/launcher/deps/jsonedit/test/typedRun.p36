@@ -1,0 +1,8 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let s = run [Msg.Edit "[1", Msg.Edit "[1, \"x\"]"] app.init in
+[ expect s.text == "[1, \"x\"]",
+  expect docTree s.text == deps/ui/ui/TreeNode.TreeNode "array" [deps/ui/ui/TreeNode.TreeNode "1" [], deps/ui/ui/TreeNode.TreeNode (deps/json/json/escape "x") []],
+  expect errorText s.text == "",
+  expect #length (errorText "[1") < 1 == false,
+  expect lineCol "ab\ncd" 4 == {line = 2, col = 2} ]

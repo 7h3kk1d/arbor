@@ -1,0 +1,1 @@
+ben-on-jsonedit.JED09: Blocked: json/stats does not exist in json v5 (JSN16 json: stats is still open, unclaimed). I will not reimplement it here. In this clone I resolved the stale Msg/app merge conflicts (combined EditScalar, AddKey, AddItem, selection bar), regrafted json v5; all 50 tests pass. The stats status bar needs JSN16 released first.

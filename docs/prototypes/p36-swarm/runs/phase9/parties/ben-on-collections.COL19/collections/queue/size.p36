@@ -1,0 +1,4 @@
+-- size q: how many items the queue holds
+/\a. \q: Queue a.
+  let rec len : [a] -> Int = \xs: [a]. case xs of { [] -> 0 | y :: ys -> 1 + len ys }
+  in len q.front + len q.back

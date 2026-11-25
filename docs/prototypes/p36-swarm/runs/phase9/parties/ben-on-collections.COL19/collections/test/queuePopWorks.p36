@@ -1,0 +1,16 @@
+let e = (queue/empty : queue/Queue Int) in
+let q = queue/push 30 (queue/push 20 (queue/push 10 e)) in
+let first = case queue/pop q of { Nothing -> e | Just r -> r.rest } in
+let second = case queue/pop first of { Nothing -> e | Just r -> r.rest } in
+-- pop after the front list ran out and after more pushes: still first in, first out
+let mixed = queue/push 40 first in
+[ expect queue/pop e == Maybe.Nothing,
+  expect (case queue/pop q of { Nothing -> 0 | Just r -> r.value }) == 10,
+  expect (case queue/pop first of { Nothing -> 0 | Just r -> r.value }) == 20,
+  expect (case queue/pop second of { Nothing -> 0 | Just r -> r.value }) == 30,
+  expect queue/size first + 1 == queue/size q,
+  expect queue/size second + 1 == queue/size first,
+  expect (case queue/pop (queue/push 40 second) of { Nothing -> 0 | Just r -> r.value }) == 30,
+  expect (case queue/pop mixed of { Nothing -> 0 | Just r -> r.value }) == 20,
+  expect queue/pop (case queue/pop second of { Nothing -> e | Just r -> r.rest }) == Maybe.Nothing
+]

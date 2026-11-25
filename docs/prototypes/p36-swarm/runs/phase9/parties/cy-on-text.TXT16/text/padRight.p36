@@ -1,0 +1,6 @@
+-- padRight width fill s: s with fill repeated on the right, cut to exactly width bytes in total;
+-- s unchanged when already at least width long or when fill is empty.
+\w: Int. \fill: Text. \s: Text.
+  let missing = w - #length s in
+  let rec rep : Text -> Text = \acc. if #length acc < missing then rep (acc ++ fill) else acc in
+  if #length fill < 1 then s else if missing < 1 then s else s ++ #slice 0 missing (rep "")

@@ -1,0 +1,2 @@
+commit 63cf028e4d7e6c27df901270ded8a1b1a51f4912c0e5efc52cdaefd3d71d8f2a93e35a510cca9d1910390f16584c15edb81385003e7f71f09619a5d31101d3a7 cy-on-json.JSN12-1 1 48a669138c8417afd9369e815e2a609f5c8cb6e68073949efbf4a5b046c1c99cfc67dd70ba6a9c96190d5746668a623d8d527a25fcc75a3e4bf98d88d543465c
+json/delete: remove the value at a path (object keys, array indices as text); test/deleteWorks

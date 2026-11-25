@@ -1,0 +1,1 @@
+ui/table record gains selected: {row: Int, col: Int}; selected td gets class "selected" (row -1 = none). dependents: launcher uses nothing under ui/table. test/tableWorks updated + 2 new checks (highlight, out-of-range), 26/26 tests pass. Released ui v19.

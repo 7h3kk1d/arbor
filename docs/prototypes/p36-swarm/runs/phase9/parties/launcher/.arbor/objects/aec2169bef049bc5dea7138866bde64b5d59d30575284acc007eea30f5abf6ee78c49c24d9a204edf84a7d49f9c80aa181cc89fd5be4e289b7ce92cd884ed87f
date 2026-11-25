@@ -1,0 +1,11 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let tableOf = \m: csvedit/Model. case deps/csv/csv/parse m.text of { Err e -> {header = ([] : [Text]), rows = ([] : [[Text]])} | Ok t -> t } in
+let numeric = run [csvedit/Msg.Edit "name,n\nx,1\ny,3\n", csvedit/Msg.Pick 0 1] csvedit/app.init in
+let words = run [csvedit/Msg.Edit "name,n\nx,1\ny,3\n", csvedit/Msg.Pick 0 0] csvedit/app.init in
+let other = run [csvedit/Msg.Edit "name,n\nx,1\ny,3\n", csvedit/Msg.Pick 1 1] csvedit/app.init in
+[ expect csvedit/statusText (tableOf numeric) numeric.sel.col == (case deps/csv/csv/stats (tableOf numeric) "n" of { Err e -> "n: " ++ e | Ok s -> "n: n=" ++ #showInt s.count ++ " sum=" ++ #showFloat s.sum ++ " mean=" ++ #showFloat s.mean ++ " min=" ++ #showFloat s.min ++ " max=" ++ #showFloat s.max }),
+  expect (case deps/csv/csv/stats (tableOf numeric) "n" of { Err e -> false | Ok s -> s.mean == 2.0 }),
+  expect (case deps/csv/csv/stats (tableOf words) "name" of { Err e -> csvedit/statusText (tableOf words) words.sel.col == "name: " ++ e | Ok s -> false }),
+  expect #compareText (#show (csvedit/app.view numeric)) (#show (csvedit/app.view words)) == 0 == false,
+  expect csvedit/statusText (tableOf other) other.sel.col == csvedit/statusText (tableOf numeric) numeric.sel.col ]

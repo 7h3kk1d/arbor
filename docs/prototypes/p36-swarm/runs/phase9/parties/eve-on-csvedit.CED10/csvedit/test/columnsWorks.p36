@@ -1,0 +1,13 @@
+let rec run = \ms: [csvedit/Msg]. \n: {text: Text, sel: {col: Int, row: Int}, events: [Text]}. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = run [csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let added = run [csvedit/Msg.AddColumn "c"] start in
+let removed = run [csvedit/Msg.RemoveColumn "a"] start in
+let back = run [csvedit/Msg.AddColumn "c", csvedit/Msg.RemoveColumn "c"] start in
+let same = run [csvedit/Msg.RemoveColumn "zzz"] start in
+let broken = run [csvedit/Msg.Edit "", csvedit/Msg.AddColumn "c"] csvedit/app.init in
+[ expect (case deps/csv/csv/parse added.text of { Err e -> false | Ok t -> t.header == ["a", "b", "c"] && t.rows == [["1", "2", ""], ["3", "4", ""]] }),
+  expect (case deps/csv/csv/parse removed.text of { Err e -> false | Ok t -> t.header == ["b"] && t.rows == [["2"], ["4"]] }),
+  expect (deps/csv/csv/parse back.text == deps/csv/csv/parse start.text),
+  expect (deps/csv/csv/parse same.text == deps/csv/csv/parse start.text),
+  expect (run [csvedit/Msg.Pick 1 1, csvedit/Msg.AddColumn "c"] start).sel == {col = 1, row = 1},
+  expect broken.text == "" ]

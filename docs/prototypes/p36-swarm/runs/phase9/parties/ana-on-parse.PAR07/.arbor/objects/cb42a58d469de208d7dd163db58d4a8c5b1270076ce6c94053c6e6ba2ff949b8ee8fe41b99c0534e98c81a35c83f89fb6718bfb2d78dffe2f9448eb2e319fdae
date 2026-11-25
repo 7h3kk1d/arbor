@@ -1,0 +1,84 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e heap C 271975b2750c20700ff54925692d61c294b7bf1a3c8b13ba28d6923b26fa8fc8d2df67a8676368d84f84cce51214054fd7523826bd8642fc47a1da662f7d765c
+e list C 018e563a38c45570bf24ee1dfa5fab1fa9bb45057ef919451fcca19a285c10f0ce8c6ac7c803b9f267043c19421f6a04070f4c62383ea2ee9d552d3a0d371e8d
+e map C 20630ff37fadc8a895bbeeb4f3b0012087a19b48f24b2a9f7f84e656dabc9728a8bedfb9fc148b06b4cc212d71b201ae1b379384f8d292dad68d3ce47ec6c051
+e queue C 1c4d3f7d538b5c5e9a990a65e42756fbeb745fdfb62ca4bc1a03d912637f4bfbab4fa0858a11de587be586603773b771ecc19f91a045b830d154ccd44ef234c0
+e set C dcc556d6e451e38f8ef9932ec19d40e7bb42db0e44ba2d2af4b21a0ef73671a2d9818aa02dfa90dda98ad086756ca0e7cc887bda77ba416e62dfb4ada9521ea7
+e test C 93ae63c05f78856abc78e09bfc5fc04c7d62cf3b34467666c99032ce7300f2de388c2074f63c8333dacaa18403abfce427c69afcf0057e8d689b0ae7c8b8377a
+w heap Maybe to Maybe
+w list Maybe to Maybe
+w list map/Map to map/Map
+w list map/empty to map/empty
+w list map/update to map/update
+w map Maybe to Maybe
+w queue Maybe to Maybe
+w set map/Map to map/Map
+w set map/empty to map/empty
+w set map/insert to map/insert
+w set map/keys to map/keys
+w set map/member to map/member
+w set map/remove to map/remove
+w set map/size to map/size
+w set map/toList to map/toList
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test heap/Heap to heap/Heap
+w test heap/Tree to heap/Tree
+w test heap/empty to heap/empty
+w test heap/insert to heap/insert
+w test heap/merge to heap/merge
+w test heap/peek to heap/peek
+w test heap/pop to heap/pop
+w test heap/sort to heap/sort
+w test list/drop to list/drop
+w test list/find to list/find
+w test list/groupBy to list/groupBy
+w test list/indexOf to list/indexOf
+w test list/nth to list/nth
+w test list/partition to list/partition
+w test list/range to list/range
+w test list/sortBy to list/sortBy
+w test list/splitAt to list/splitAt
+w test list/take to list/take
+w test list/uniq to list/uniq
+w test list/unzip to list/unzip
+w test list/zip to list/zip
+w test map/Map to map/Map
+w test map/Tree to map/Tree
+w test map/empty to map/empty
+w test map/filter to map/filter
+w test map/fold to map/fold
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/isBalanced to map/isBalanced
+w test map/keys to map/keys
+w test map/mapValues to map/mapValues
+w test map/max to map/max
+w test map/member to map/member
+w test map/min to map/min
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union
+w test map/update to map/update
+w test map/values to map/values
+w test queue/Queue to queue/Queue
+w test queue/empty to queue/empty
+w test queue/pop to queue/pop
+w test queue/push to queue/push
+w test queue/size to queue/size
+w test set/difference to set/difference
+w test set/empty to set/empty
+w test set/fromList to set/fromList
+w test set/insert to set/insert
+w test set/intersect to set/intersect
+w test set/member to set/member
+w test set/remove to set/remove
+w test set/size to set/size
+w test set/toList to set/toList
+w test set/union to set/union

@@ -1,0 +1,2 @@
+text
+/\a. \xs: [a]. foldl (\acc: [a]. \x: a. x :: acc) ([] : [a]) xs

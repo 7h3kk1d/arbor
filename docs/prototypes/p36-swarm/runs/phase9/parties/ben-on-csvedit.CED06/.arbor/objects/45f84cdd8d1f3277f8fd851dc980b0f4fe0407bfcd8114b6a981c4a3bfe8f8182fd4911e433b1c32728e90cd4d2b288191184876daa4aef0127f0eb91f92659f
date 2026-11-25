@@ -1,0 +1,2 @@
+commit 377b713e306ed40506f94505b52b145a229ebfa25cca3ef643640f632ea920b7712268b23e4897e96b90bd99e787ae1380ea255834d5ce7d3c711bc57f5e813e ben-on-csv.CSV08-1 1 e80d1866180682e2d5c97b2bee0508cffe1f2f166a1ce36d575661ee5b0069a2fb843d7d28ac4a7a68f47b08d0e4a2cd929b142d456ca42a89421e7e98d4ceaa
+csv: addColumn, removeColumn (by header name), with tests; parseWorks expects CRLF like print

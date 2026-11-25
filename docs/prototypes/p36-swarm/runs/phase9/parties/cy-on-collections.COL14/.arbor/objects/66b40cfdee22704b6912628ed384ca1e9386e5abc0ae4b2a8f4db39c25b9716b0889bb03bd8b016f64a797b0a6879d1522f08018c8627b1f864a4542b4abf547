@@ -1,0 +1,35 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e map C 07080c819a5cede08e8c4007f4e57b164972a5d379b679d29d2b8ce1bcf6c6f9e0413217f2f0a94f93f9493e6865ab47818146e45055f10f15f3bc852ace0999
+e set C 995119fec20a953ab997ae08e45e4065f45af64b0ba94e08cacfa9073e69bc900efe2e55e89e1686a3e8e7f6357dbdcb00ee0dddf9e7e0cc18a90e1348b74d3e
+e test C de3d715d57b00878ba4410be5a36046f13350f7a20d4296ed55de67764d739d1cf57961ca0c36a326ab3206df8cae4d9339f46fc91118bb5c1c44a4599ffd483
+w map Maybe to Maybe
+w set map/Map to map/Map
+w set map/empty to map/empty
+w set map/insert to map/insert
+w set map/keys to map/keys
+w set map/member to map/member
+w set map/remove to map/remove
+w set map/size to map/size
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test map/Map to map/Map
+w test map/empty to map/empty
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/keys to map/keys
+w test map/member to map/member
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/values to map/values
+w test set/empty to set/empty
+w test set/insert to set/insert
+w test set/member to set/member
+w test set/remove to set/remove
+w test set/size to set/size
+w test set/toList to set/toList

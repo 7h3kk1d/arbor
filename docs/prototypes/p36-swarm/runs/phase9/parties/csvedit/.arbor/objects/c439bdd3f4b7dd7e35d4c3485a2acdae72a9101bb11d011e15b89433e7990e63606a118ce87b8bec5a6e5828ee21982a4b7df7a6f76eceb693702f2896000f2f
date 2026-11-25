@@ -1,0 +1,2 @@
+text
+type alias Model = {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}, filter: Text, past: [Text], future: [Text], events: [Text]}

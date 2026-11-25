@@ -1,0 +1,13 @@
+let s = set/fromList compare/int [3, 1, 2, 1, 3] in
+let t = set/fromList compare/text ["pear", "apple"] in
+let e = set/fromList compare/int ([] : [Int]) in
+[ expect map/member 1 s,
+  expect map/member 2 s,
+  expect map/member 3 s,
+  expect map/member 4 s == false,
+  expect map/size s == map/size (set/fromList compare/int [1, 2, 3]),
+  expect map/member "apple" t,
+  expect map/member "plum" t == false,
+  expect map/size e == 0,
+  expect map/member 1 e == false
+]

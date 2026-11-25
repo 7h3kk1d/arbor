@@ -1,0 +1,2 @@
+commit 475452637edaa4778a2da9f50b2ff88214dd14efa3a2b452435847a64b041e2446992f5cf2000c50569a4bfaa4c2b2a9d69695b1cb3b7c1779fb4f21abf13c64 parse-3 1 61d52c5764ce84930f8d0cbfe73de81f34248c24441baf9a72481b967d90f5c17a1ba228c12a68e695fd076a103532f7c19593a67be3db6c19f89c13da2b93fc
+D2: Err carries an Error record {message: Text, expected: [Text]} (new alias parse/Error) instead of Text. char and string fill expected, run expects end of input on leftover, oneOf gathers expected from every alternative that failed at the furthest position. Breaking change.

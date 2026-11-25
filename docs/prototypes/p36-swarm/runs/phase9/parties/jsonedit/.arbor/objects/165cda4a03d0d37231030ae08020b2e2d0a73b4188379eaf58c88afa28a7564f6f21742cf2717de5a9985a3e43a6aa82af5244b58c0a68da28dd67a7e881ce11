@@ -1,0 +1,2 @@
+text
+\a: Text. \b: Text. text/compareIgnoreCase a b == 0

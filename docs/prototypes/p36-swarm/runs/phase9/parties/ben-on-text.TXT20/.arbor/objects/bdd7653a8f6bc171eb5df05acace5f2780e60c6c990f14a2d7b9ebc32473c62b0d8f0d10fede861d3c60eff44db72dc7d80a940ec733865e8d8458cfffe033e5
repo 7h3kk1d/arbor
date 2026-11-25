@@ -1,0 +1,49 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e map C 20630ff37fadc8a895bbeeb4f3b0012087a19b48f24b2a9f7f84e656dabc9728a8bedfb9fc148b06b4cc212d71b201ae1b379384f8d292dad68d3ce47ec6c051
+e set C 13c447175d28fe96d07d28091b82092b2890c1a56fbe8e33704f3fe38bb7fac766b8db1dbfbf226171b9a460684d753f370de39aaab2d12b2dfb4c02c6bdf3c4
+e test C cc4aa975978139d6abe16cdc36fa5428409dca6d4b3613fc37980101359c7064016a160e891438e3efb631b01d6ecdea1f0ce1c7eb131ea9805dced9cbeb62a2
+w map Maybe to Maybe
+w set map/Map to map/Map
+w set map/empty to map/empty
+w set map/insert to map/insert
+w set map/keys to map/keys
+w set map/member to map/member
+w set map/remove to map/remove
+w set map/size to map/size
+w set map/toList to map/toList
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test map/Map to map/Map
+w test map/Tree to map/Tree
+w test map/empty to map/empty
+w test map/filter to map/filter
+w test map/fold to map/fold
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/isBalanced to map/isBalanced
+w test map/keys to map/keys
+w test map/mapValues to map/mapValues
+w test map/max to map/max
+w test map/member to map/member
+w test map/min to map/min
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union
+w test map/update to map/update
+w test map/values to map/values
+w test set/difference to set/difference
+w test set/empty to set/empty
+w test set/fromList to set/fromList
+w test set/insert to set/insert
+w test set/intersect to set/intersect
+w test set/member to set/member
+w test set/remove to set/remove
+w test set/size to set/size
+w test set/toList to set/toList
+w test set/union to set/union

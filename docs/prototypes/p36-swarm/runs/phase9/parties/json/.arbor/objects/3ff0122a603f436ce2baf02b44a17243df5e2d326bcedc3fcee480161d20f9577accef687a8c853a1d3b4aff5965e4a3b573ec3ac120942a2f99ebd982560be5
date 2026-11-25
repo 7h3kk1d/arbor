@@ -1,0 +1,2 @@
+commit cd6188d3be0123f8b2a85075701685b094aee1c730f8d6aaffa519a1fc970e0561c913a3f91793c537e129a5034ccc33c248a38393680000af290e92e5a26c86 ana-on-json.JSN07-1 1 a24c7a55f4105334e6dbf3f02b02d1a5e682456c212b7ada15e830b567f58768dbfc708ea98da3ec72385136c92fda9efcfa04f4b3c036a2424a008406f98faf
+json/parse: errors say what was expected and where (line, column); resolves the literal/number/string parse conflict; adds json/position

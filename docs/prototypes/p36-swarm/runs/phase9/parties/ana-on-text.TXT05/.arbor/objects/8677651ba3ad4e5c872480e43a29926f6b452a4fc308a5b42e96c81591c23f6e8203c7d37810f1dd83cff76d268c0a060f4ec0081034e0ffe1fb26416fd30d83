@@ -1,0 +1,2 @@
+commit 71df0c99139c830c51294cf7bc56eac4a96445c2b255e0107eac61abda25a6d0b270d27802620295e153cda015ec74aea23c0961b76cadd55f97a2d3f574424b ben-on-collections.COL19-1 1 cdef14095cd098649ebb8730cbab11c25674aa57312b8ee4ef8430a9377b24e1d7a246ec85e71ffdf9e42be6ed04f96e071f83f56156e0b5c0d80e66ec0d1254
+collections/queue: two-list FIFO queue (empty, push, pop, size) with tests

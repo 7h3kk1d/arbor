@@ -1,0 +1,3 @@
+text
+-- keys d: d's keys, in ascending order
+/\v. let rec go : [{key: Int, value: v}] -> [Int] = \d. case d of { [] -> ([] : [Int]) | e :: rest -> e.key :: go rest } in go

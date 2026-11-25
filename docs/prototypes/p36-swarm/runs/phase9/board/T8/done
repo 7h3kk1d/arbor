@@ -1,0 +1,1 @@
+grafted json v8 (parse errors are now {expected, message}); errorText returns e.message, which already carries line/column; all tests pass, no marks; released v7

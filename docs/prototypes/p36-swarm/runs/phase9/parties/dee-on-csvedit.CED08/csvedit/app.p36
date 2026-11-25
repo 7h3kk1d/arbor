@@ -1,0 +1,40 @@
+let tableOf = \m: Model. case deps/csv/csv/parse m.text of { Err e -> {header = ([] : [Text]), rows = ([] : [[Text]])} | Ok t -> t } in
+let errorOf = \m: Model. case deps/csv/csv/parse m.text of { Err e -> e | Ok t -> "" } in
+let rec len = \xs: [[Text]]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec blanks = \h: [Text]. case h of { [] -> ([] : [Text]) | x :: rest -> "" :: blanks rest } in
+let rec dropAt = \i: Int. \xs: [[Text]]. case xs of { [] -> ([] : [[Text]]) | x :: rest -> if i < 1 then rest else x :: dropAt (i - 1) rest } in
+let rec append = \xs: [[Text]]. \y: [Text]. case xs of { [] -> [y] | x :: rest -> x :: append rest y } in
+let addRow = \m: Model. case deps/csv/csv/parse m.text of {
+  Err e -> m
+  | Ok t -> {{m with text = deps/csv/csv/print {header = t.header, rows = append t.rows (blanks t.header)}} with sel = {col = m.sel.col, row = len t.rows}} } in
+let deleteRow = \m: Model. case deps/csv/csv/parse m.text of {
+  Err e -> m
+  | Ok t ->
+    if m.sel.row < 0 then m else if len t.rows < m.sel.row + 1 then m else
+    let rows = dropAt m.sel.row t.rows in
+    let n = len rows in
+    {{m with text = deps/csv/csv/print {header = t.header, rows = rows}} with
+     sel = {col = m.sel.col, row = if n < m.sel.row + 1 then (if n < 1 then 0 else n - 1) else m.sel.row}} } in
+let editCell = \v: Text. \m: Model. case deps/csv/csv/parse m.text of { Err e -> m | Ok t -> {m with text = deps/csv/csv/print {header = t.header, rows = setCell m.sel.row m.sel.col v t.rows}} } in
+let step = \msg: Msg. \m: Model. case msg of {
+  Edit t -> {m with text = t}
+  | Pick r c -> {m with sel = {col = c, row = r}}
+  | AddRow -> addRow m
+  | DeleteRow -> deleteRow m
+  | EditCell v -> editCell v m
+  | Undo -> m
+  | Redo -> m } in
+let undoFull = \m: Model. case m.past of { [] -> m | p :: rest -> {{{m with text = p} with past = rest} with future = m.text :: m.future} } in
+let redo = \m: Model. case m.future of { [] -> m | f :: rest -> {{{m with text = f} with future = rest} with past = m.text :: m.past} } in
+let record = \old: Model. \n: Model. if n.text == old.text then n else {{n with past = old.text :: old.past} with future = ([] : [Text])} in
+{ init = {text = "", sel = {col = 0, row = 0}, past = ([] : [Text]), future = ([] : [Text])},
+  update = \msg: Msg. \m: Model. case msg of { Undo -> undoFull m | Redo -> redo m | _ -> record m (step msg m) },
+  view = \m: Model.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 m.text Msg.Edit,
+      deps/ui/ui/text "error" (errorOf m),
+      deps/ui/ui/table {tip = "grid", header = (tableOf m).header, rows = (tableOf m).rows, selected = m.sel, onCell = Msg.Pick},
+      deps/ui/ui/textInput "cell" (cellAt m.sel.row m.sel.col (tableOf m).rows) Msg.EditCell,
+      deps/ui/ui/toolbar "history" [{label = "undo", msg = Msg.Undo}, {label = "redo", msg = Msg.Redo}]
+    ],
+  subs = \m: Model. ([] : [deps/host/Sub Msg]) }

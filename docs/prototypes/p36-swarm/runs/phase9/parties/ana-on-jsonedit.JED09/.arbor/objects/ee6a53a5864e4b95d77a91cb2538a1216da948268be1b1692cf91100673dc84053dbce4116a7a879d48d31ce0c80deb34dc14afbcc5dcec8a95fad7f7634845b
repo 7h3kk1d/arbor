@@ -1,0 +1,2 @@
+commit a680723f08c39a307173d1ba849f60b43b47e9c6f790fdf68b370f9da25c28a4ab4671c7d6c9df00082fb7d653e7dc45d3870d82c2a14a045a3631411419f991 eve-on-json.JSN11-1 1 efe0ea90c7c7e4e8638c6df287f50c8fa0c38a91f6be9ce500501aad5f06fd2e28bf2223adf748662a85f495054e2b9174cc9859c79f491478af199b33f8b1c7
+json/set: set a path of object keys to a value, creating objects along the way; test/setWorks

@@ -1,0 +1,1 @@
+json v1: json/Json type (JObj keeps key order), json/print compact (escape: quotes, backslash, \n \r \t \b \f, other control bytes as \u00XX; numbers via json/number: whole numbers in Int range as ints, else #showFloat, NaN/inf as null). test/printWorks 19/19 checks pass; p36 status exit 0. Grafted parse v1, text v1.

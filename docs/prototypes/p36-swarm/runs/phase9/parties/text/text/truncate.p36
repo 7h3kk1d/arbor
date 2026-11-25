@@ -1,0 +1,8 @@
+-- truncate n s: s unchanged when at most n bytes long; otherwise cut to exactly n bytes in total,
+-- ending with … (3 bytes in UTF-8). When n is under 3 there is no room for …: s is cut to n bytes
+-- (none when n is negative).
+\n: Int. \s: Text.
+  let ell = "\xE2\x80\xA6" in
+  if #length s < n + 1 then s
+  else if n < #length ell then #slice 0 (if n < 0 then 0 else n) s
+  else #slice 0 (n - #length ell) s ++ ell

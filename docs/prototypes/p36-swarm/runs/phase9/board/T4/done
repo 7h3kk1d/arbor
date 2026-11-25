@@ -1,0 +1,1 @@
+parse v3->v8 and text v1->v8 grafted. parse v8 Result.Err now carries Error {message, expected}: json/parse builds that record, test/duplicateKeysWork and test/parseWorks read .message. 171 tests pass, every term complete, no marks. Released json v8. Note for dependents: json/parse Err payload is now a record, not Text.

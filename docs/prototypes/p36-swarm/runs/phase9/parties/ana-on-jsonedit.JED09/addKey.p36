@@ -1,0 +1,39 @@
+-- addKey key path text: add `key` (with value null) to the object the tree path selects;
+-- text unchanged when it is invalid or the path selects something that is not an object
+\key: Text. \p0: [Int]. \t: Text.
+let rec go = \p: [Int]. \j: deps/json/json/Json.
+  case p of {
+    [] ->
+      (case j of {
+         JObj kvs -> deps/json/json/Json.JObj (snoc kvs)
+       | _ -> j
+       })
+  | i :: rest ->
+      (case j of {
+         JArr xs -> deps/json/json/Json.JArr (inItems i rest xs)
+       | JObj kvs -> deps/json/json/Json.JObj (inFields i rest kvs)
+       | _ -> j
+       })
+  }
+and snoc = \kvs: [{key: Text, value: deps/json/json/Json}].
+  case kvs of {
+    [] -> [{key = key, value = deps/json/json/Json.JNull}]
+  | kv :: more -> kv :: snoc more
+  }
+and inItems = \i: Int. \rest: [Int]. \xs: [deps/json/json/Json].
+  case xs of {
+    [] -> xs
+  | x :: more -> if i == 0 then go rest x :: more else x :: inItems (i - 1) rest more
+  }
+and inFields = \i: Int. \rest: [Int]. \kvs: [{key: Text, value: deps/json/json/Json}].
+  case kvs of {
+    [] -> kvs
+  | kv :: more ->
+      if i == 0 then {kv with value = go rest kv.value} :: more
+      else kv :: inFields (i - 1) rest more
+  }
+in
+  case deps/json/json/parse t of {
+    Ok j n -> deps/json/json/print (go p0 j)
+  | Err m n -> t
+  }

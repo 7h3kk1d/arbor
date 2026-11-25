@@ -1,0 +1,20 @@
+text
+-- a generic tree, shown indented as nested <ul class="tree"> lists. treeView tip msg t: the tooltip is
+-- the outer list's Attr.Title (every widget takes a tooltip first). Each node is an <li>
+-- holding a <div class="treenode"> with its label; clicking it sends msg path, where path is the
+-- list of child indexes from the root (the root's path is []).
+/\msg. \(tip: Text) (f: [Int] -> msg) (t: ui/TreeNode).
+  let rec node = \(mk: [Int] -> [Int]) (n: ui/TreeNode).
+    case n of {
+      TreeNode label kids ->
+        deps/host/Node.El "li" ([] : [deps/host/Attr msg])
+          [ deps/host/Node.El "div" [deps/host/Attr.Class "treenode", deps/host/Attr.OnClick (f (mk []))]
+              [ deps/host/Node.Txt label ]
+          , deps/host/Node.El "ul" [deps/host/Attr.Class "tree"] (children mk 0 kids) ]
+    }
+  and children = \(mk: [Int] -> [Int]) (i: Int) (ns: [ui/TreeNode]).
+    case ns of {
+      [] -> ([] : [deps/host/Node msg])
+    | c :: rest -> node (\r: [Int]. mk (i :: r)) c :: children mk (i + 1) rest
+    } in
+  deps/host/Node.El "ul" [deps/host/Attr.Title tip, deps/host/Attr.Class "tree"] [node (\r: [Int]. r) t]

@@ -1,0 +1,22 @@
+-- every value stored under the given key, anywhere in the document, in document order
+-- (an object's own match comes before matches inside it; values inside a match are searched too)
+let rec findAll : Text -> Json -> [Json] = \k: Text. \j: Json.
+  case j of {
+    JObj fs -> inFields k fs
+  | JArr xs -> inItems k xs
+  | _ -> ([] : [Json])
+  }
+and inFields : Text -> [{key: Text, value: Json}] -> [Json] = \k: Text. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> ([] : [Json])
+  | f :: more ->
+      cat (if f.key == k then f.value :: findAll k f.value else findAll k f.value) (inFields k more)
+  }
+and inItems : Text -> [Json] -> [Json] = \k: Text. \xs: [Json].
+  case xs of {
+    [] -> ([] : [Json])
+  | x :: more -> cat (findAll k x) (inItems k more)
+  }
+and cat : [Json] -> [Json] -> [Json] = \a: [Json]. \b: [Json].
+  case a of { [] -> b | x :: r -> x :: cat r b }
+in findAll

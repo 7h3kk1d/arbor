@@ -1,0 +1,7 @@
+-- many1 p: p one or more times; fails with p's error if the first try fails
+/\a. \p: Parser a.
+  (\t: Text. \i: Int.
+    case p t i of {
+      Ok v n -> (case many p t n of { Ok vs e -> Result.Ok (v :: vs) e | Err m e -> Result.Err m e })
+    | Err m n -> Result.Err m n
+    } : Parser [a])

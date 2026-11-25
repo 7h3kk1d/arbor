@@ -1,0 +1,2 @@
+orchard: the designer's balance pass
+In orchard (your clone of it, rebased on orchard's latest): a balance pass from the designer. Costs: sapling 2, well 2, greenhouse 4, ciderPress 2 (only those that exist yet; say which did not). Keep every test passing (fix each changed card's own test). Propose it.

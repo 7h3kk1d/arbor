@@ -1,0 +1,15 @@
+text
+let nl = #fromCode 10 in
+let l1 = "abc" in
+let l2 = "de" in
+let t = l1 ++ nl ++ l2 in
+[ expect json/position "" 0 == "line 1, column 1",
+  expect json/position t 0 == "line 1, column 1",
+  expect json/position t 1 == "line 1, column 2",
+  expect json/position t (#length l1) == "line 1, column " ++ #showInt (#length l1 + 1),
+  expect json/position t (#length l1 + 1) == "line 2, column 1",
+  expect json/position t (#length l1 + 2) == "line 2, column 2",
+  expect json/position t (#length t) == "line 2, column " ++ #showInt (#length l2 + 1),
+  expect json/position t (#length t + 5) == json/position t (#length t),
+  expect json/position (t ++ nl ++ t) (#length t + 1) == "line 3, column 1"
+]

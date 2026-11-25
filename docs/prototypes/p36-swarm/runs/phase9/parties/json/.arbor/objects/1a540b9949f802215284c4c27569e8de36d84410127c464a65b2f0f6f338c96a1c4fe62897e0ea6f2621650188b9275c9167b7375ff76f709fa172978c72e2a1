@@ -1,0 +1,11 @@
+text
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let comma = parse/char 44 in
+let list1 = parse/sepBy1 digit comma in
+let none = ([] : [Text]) in
+[ expect parse/run list1 "1,2,3" == parse/Result.Ok [49, 50, 51] 5,
+  expect parse/run list1 "4" == parse/Result.Ok [52] 1,
+  expect list1 "5,6," 0 ==parse/Result.Ok [53, 54] 3,
+  expect parse/run list1 "" == parse/Result.Err {message = "unexpected end of input", expected = none} 0,
+  expect parse/run list1 "x,1" == parse/Result.Err {message = "unexpected x", expected = none} 0,
+  expect list1 "a1,2" 1 == parse/Result.Ok [49, 50] 4 ]

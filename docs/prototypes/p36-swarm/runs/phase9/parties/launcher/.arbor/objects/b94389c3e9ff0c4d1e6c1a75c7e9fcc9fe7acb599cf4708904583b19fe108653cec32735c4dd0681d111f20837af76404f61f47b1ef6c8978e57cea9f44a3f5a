@@ -1,0 +1,35 @@
+text
+-- the games tab: a menu button per game, then the chosen game's board (arrows move, space turns a mirror).
+-- the board is lanterns' drawing, with prisms' pieces (5 prism, 6..8 coloured lanterns) labelled on top
+\model: Model.
+  let append = deps/ui/deps/core/core/list/append in
+  let rec menu : Int -> [{name: Text, level: {w: Int, h: Int, cells: [[Int]]}}] -> [deps/ui/deps/host/Node Msg] =
+    \i: Int. \gs: [{name: Text, level: {w: Int, h: Int, cells: [[Int]]}}].
+      case gs of {
+        [] -> ([] : [deps/ui/deps/host/Node Msg])
+      | g :: rest ->
+          deps/ui/ui/button ("play " ++ g.name) {label = (if i == model.game then "> " else "") ++ g.name, msg = Msg.Choose i}
+          :: menu (i + 1) rest } in
+  let g = model.board.cells in
+  let rec extras : Int -> [deps/ui/deps/host/Shape] = \i: Int.
+    if g.w * g.h < i + 1 then ([] : [deps/ui/deps/host/Shape]) else
+    let x = i % g.w in
+    let y = i / g.w in
+    let c = deps/lanterns/nth g x y in
+    let mark = if c == 5 then ["P", "#e06060"] else if c == 6 then ["o", "#ffffff"]
+      else if c == 7 then ["o", "#e06060"] else if c == 8 then ["o", "#6090e0"] else ([] : [Text]) in
+    case mark of {
+      [] -> extras (i + 1)
+    | t :: colour ->
+        case colour of {
+          [] -> extras (i + 1)
+        | col :: more -> deps/ui/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) t col :: extras (i + 1) } } in
+  let rec nameOf : Int -> [{name: Text, level: {w: Int, h: Int, cells: [[Int]]}}] -> Text =
+    \i: Int. \gs: [{name: Text, level: {w: Int, h: Int, cells: [[Int]]}}].
+      case gs of { [] -> "" | x :: rest -> if i == 0 then x.name else nameOf (i - 1) rest } in
+  deps/ui/ui/column "games"
+    (deps/ui/ui/row "menu" (menu 0 games)
+     :: (if model.game < 0
+         then [deps/ui/ui/text "hint" "Choose a game"]
+         else [ deps/ui/ui/text "playing" (nameOf model.game games)
+              , deps/ui/deps/host/Node.Canvas (g.w * 40) (g.h * 40) (append (deps/lanterns/draw model.board) (extras 0)) ]))

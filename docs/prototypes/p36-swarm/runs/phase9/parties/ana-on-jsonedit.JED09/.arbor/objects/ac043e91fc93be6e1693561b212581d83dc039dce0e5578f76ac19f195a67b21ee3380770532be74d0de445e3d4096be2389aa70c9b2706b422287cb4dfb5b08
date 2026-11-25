@@ -1,0 +1,19 @@
+text
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let a = run [Msg.Edit "[1, 2]"] app.init in
+let b = run [Msg.Edit "[1, 2]", Msg.Select ([] : [Int]), Msg.AddItem] app.init in
+let c = run [Msg.Edit "[1"] app.init in
+let st = \t: Text. case deps/json/json/parse t of {
+  Ok j n -> deps/json/json/stats j
+| Err m n -> {arrs = 0 - 1, bools = 0, depth = 0, nulls = 0, nums = 0, objs = 0, strs = 0} } in
+[ expect statsLine a.text == statsLine "[1, 2]",
+  expect statsLine a.text == statsLine "[ 1 ,\n 2 ]",
+  expect statsLine a.text == statsLine "[3, 4]",
+  expect (statsLine a.text == statsLine "[1, true]") == false,
+  expect (statsLine a.text == statsLine "[[1, 2]]") == false,
+  expect (st b.text).nums == (st a.text).nums + 1,
+  expect statsLine b.text == statsLine "[1, 2, 0]",
+  expect statsLine c.text == "stats: (none)",
+  expect statsLine "" == "stats: (none)",
+  expect (statsLine "{\"a\": [null]}") == (statsLine "{\"b\": [null]}") ]

@@ -1,0 +1,14 @@
+-- many p: p as often as it succeeds (zero times is fine); gives the values in order.
+-- It stops, without failing, where p fails or stops advancing.
+/\a. \p: Parser a.
+  (\t: Text. \i: Int.
+    let rec go : Int -> Result [a] =
+      \j: Int.
+        case p t j of {
+          Ok v n ->
+            if j < n then
+              (case go n of { Ok vs e -> Result.Ok (v :: vs) e | Err m e -> Result.Err m e })
+            else Result.Ok ([] : [a]) j
+        | Err m n -> Result.Ok ([] : [a]) j
+        }
+    in go i : Parser [a])

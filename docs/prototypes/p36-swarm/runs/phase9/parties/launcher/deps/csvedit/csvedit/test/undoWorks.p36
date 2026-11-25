@@ -1,0 +1,15 @@
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let base = run [csvedit/Msg.Edit "a,b\n1,2\n3,4\n"] csvedit/app.init in
+let edited = run [csvedit/Msg.Pick 1 0, csvedit/Msg.EditCell "X"] base in
+let added = run [csvedit/Msg.AddRow] base in
+[ expect (run [csvedit/Msg.Undo] edited).text == (run [csvedit/Msg.Pick 1 0] base).text,
+  expect (run [csvedit/Msg.Undo, csvedit/Msg.Redo] edited).text == edited.text,
+  expect (run [csvedit/Msg.Undo] added).text == base.text,
+  expect (run [csvedit/Msg.Undo, csvedit/Msg.Undo] edited).text == (run [csvedit/Msg.Undo] base).text,
+  expect (run [csvedit/Msg.Undo, csvedit/Msg.Undo, csvedit/Msg.Redo, csvedit/Msg.Redo] edited).text == edited.text,
+  expect (run [csvedit/Msg.Undo] csvedit/app.init).text == "",
+  expect (run [csvedit/Msg.Redo] edited).text == edited.text,
+  expect (run [csvedit/Msg.Undo, csvedit/Msg.Edit "z\n"] edited).future == ([] : [Text]),
+  expect (run [csvedit/Msg.Undo, csvedit/Msg.Edit "z\n", csvedit/Msg.Redo] edited).text == "z\n",
+  expect (run [csvedit/Msg.Pick 0 1, csvedit/Msg.Undo] base).text == (run [csvedit/Msg.Undo] base).text,
+  expect (run [csvedit/Msg.Pick 0 1] base).past == base.past ]

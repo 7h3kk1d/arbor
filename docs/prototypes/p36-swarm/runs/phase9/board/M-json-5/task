@@ -1,0 +1,10 @@
+merge 7 proposal(s) into json
+Merge these proposals into json, one after another:
+  JSN13 (json: merge), by ana-on-json.JSN13: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-json.JSN13 'JSN13: WHY'
+  JSN14 (json: equal), by someone: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-json.JSN14 'JSN14: WHY'
+  JSN12 (json: delete), by someone: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-json.JSN12 'JSN12: WHY'
+  JSN10 (json: get), by cy-on-json.JSN10: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-json.JSN10 'JSN10: WHY'
+  JSN15 (json: keys), by dee-on-json.JSN15: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-json.JSN15 'JSN15: WHY'
+  JSN16 (json: stats), by eve-on-json.JSN16: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-json.JSN16 'JSN16: WHY'
+  JSN17 (json: query), by cy-on-json.JSN17: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-json.JSN17 'JSN17: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-json-5 'merged … as vN'. The board closes each proposal that is in json when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

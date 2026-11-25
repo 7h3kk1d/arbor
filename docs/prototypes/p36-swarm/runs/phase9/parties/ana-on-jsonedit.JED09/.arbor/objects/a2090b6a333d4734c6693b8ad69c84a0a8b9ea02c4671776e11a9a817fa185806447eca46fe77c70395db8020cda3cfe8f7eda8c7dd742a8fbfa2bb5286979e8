@@ -1,0 +1,2 @@
+commit b77a85c042083e0e092e97c7908dafbe3dc968922ae1ad642083be43bb4387858ca0d36932b00ffad9d465002f906c6fa3b79d2a11db529962b14709a0c8844c json-11 1 889a13dd641278fb77bacc50e5666e57b60784ef8b29891d9f65451d8aae30e9f0bf1f4bb06dab4ae122c37fd37cc61759df6ffc3ffceae591a5fe5274ebb58a
+D6: duplicate keys. json/parse rejects an object holding a key twice (error at the repeated key quote, naming the key); json/set replaces an existing key in place and drops any later copies, never appends. test/duplicateKeysWork; roundTripWorks generates distinct keys per object.

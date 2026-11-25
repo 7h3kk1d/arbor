@@ -1,0 +1,7 @@
+let none = ([] : [{line: Int, fields: Int}]) in
+[ expect csv/check "a,b\n1,2\n3,4\n" == none,
+  expect csv/check "" == none,
+  expect csv/check "a,b\n1\n3,4\n5,6,7\n" == [{line = 2, fields = 1}, {line = 4, fields = 3}],
+  expect csv/check "a,b\n\"x,y\",z\n" == none,
+  expect csv/check "a,b\n\"x\ny\"\n" == [{line = 2, fields = 1}],
+  expect csv/check "a,b,c\n1,2\n" == [{line = 2, fields = 2}] ]

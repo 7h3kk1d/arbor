@@ -1,0 +1,1 @@
+type alias Heap a = {cmp: a -> a -> Int, root: Tree a}

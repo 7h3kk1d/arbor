@@ -1,0 +1,21 @@
+text
+-- set a path (object keys, outermost first) to a value; objects are created along the way
+-- (a non-object on the way is replaced by one); an existing key keeps its place, a new key goes last
+let rec set : [Text] -> Json -> Json -> Json = \path: [Text]. \v: Json. \j: Json.
+  case path of {
+    [] -> v
+  | k :: rest ->
+      case j of {
+        JObj fs -> Json.JObj (upd k rest v fs)
+      | _ -> Json.JObj [{key = k, value = set rest v (Json.JObj ([] : [{key: Text, value: Json}]))}]
+      }
+  }
+and upd : Text -> [Text] -> Json -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \k: Text. \rest: [Text]. \v: Json. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> [{key = k, value = set rest v (Json.JObj ([] : [{key: Text, value: Json}]))}]
+  | f :: more ->
+      if f.key == k then {key = k, value = set rest v f.value} :: more
+      else f :: upd k rest v more
+  }
+in set

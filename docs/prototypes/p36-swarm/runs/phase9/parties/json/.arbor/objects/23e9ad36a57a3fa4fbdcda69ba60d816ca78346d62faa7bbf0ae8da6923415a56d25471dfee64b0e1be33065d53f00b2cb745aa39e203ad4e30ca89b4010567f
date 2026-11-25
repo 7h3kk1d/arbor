@@ -1,0 +1,7 @@
+text
+let sp = parse/spaces in
+[ expect parse/run sp "" == parse/Result.Ok ([] : [Int]) 0,
+  expect sp "x" 0 == parse/Result.Ok ([] : [Int]) 0,
+  expect (case sp " \t\n x" 0 of { Ok v n -> n == 4 | Err m n -> false }),
+  expect (case sp "ab  c" 2 of { Ok v n -> n == 4 | Err m n -> false }),
+  expect (case parse/run sp "  \n\t" of { Ok v n -> n == 4 | Err m n -> false }) ]

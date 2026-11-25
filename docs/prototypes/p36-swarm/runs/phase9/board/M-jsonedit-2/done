@@ -1,0 +1,1 @@
+merged JED04 (addItem) and JED02 (setScalar/EditScalar) as v3. Both conflicted on Msg and the second also on app. I resolved them by keeping all constructors (AddKey, AddItem, EditScalar) and all update arms and view widgets. p36 status is done with 46 tests passing.

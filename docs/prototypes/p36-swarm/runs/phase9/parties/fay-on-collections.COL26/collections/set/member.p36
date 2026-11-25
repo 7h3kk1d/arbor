@@ -1,0 +1,2 @@
+-- member x s: true when x is in s
+/\a. \x: a. \s: Set a. map/member x s

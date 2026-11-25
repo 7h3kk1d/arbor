@@ -1,0 +1,1 @@
+merged JED08 (search), JED05 (delete), JED06 (pretty), JED07 (undo) as v4. Msg and app conflicts resolved by combining all variants and routing every edit through commit (so undo covers them). Updated 5 tests to the new model shape (past/future). status: done, 52 checks pass.

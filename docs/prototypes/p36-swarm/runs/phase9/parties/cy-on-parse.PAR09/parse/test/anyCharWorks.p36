@@ -1,0 +1,6 @@
+let none = ([] : [Text]) in
+let err = \m: Text. \x: [Text]. \n: Int. (parse/Result.Err {message = m, expected = x} n : parse/Result Int) in
+[ expect parse/run parse/anyChar "z" == parse/Result.Ok (#code 0 "z") 1,
+  expect parse/run parse/anyChar "" == err "unexpected end of input" none 0,
+  expect parse/run parse/anyChar "zz" == err "unexpected input" ["end of input"] 1,
+  expect parse/anyChar "xy" 1 == parse/Result.Ok (#code 0 "y") 2 ]

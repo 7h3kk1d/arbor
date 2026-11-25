@@ -1,0 +1,8 @@
+let a = #code 0 "a" in
+let b = #code 0 "b" in
+[ expect parse/run (parse/char a) "a" == parse/Result.Ok a 1,
+  expect parse/run (parse/char a) "b" == parse/Result.Err "unexpected b" 0,
+  expect parse/run (parse/char a) "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run (parse/char a) "ab" == parse/Result.Err "unexpected input" 1,
+  expect parse/char a "ab" 1 == parse/Result.Err "unexpected b" 1,
+  expect parse/char b "ab" 1 == parse/Result.Ok b 2 ]

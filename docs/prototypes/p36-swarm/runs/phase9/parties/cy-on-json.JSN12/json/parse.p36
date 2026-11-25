@@ -1,0 +1,158 @@
+-- parse JSON text holding a literal (null, true, false), a number, a string, an array or an
+-- object (nested; whitespace allowed around every value and between tokens). Numbers: -? (0 | 1-9 digits) (. digits)? ((e|E) (+|-)? digits)?
+-- Strings: escapes \" \\ \/ \n \r \t \b \f and \uXXXX (a surrogate pair becomes one
+-- character) are decoded to UTF-8; a raw byte below 32, an unknown escape, a bad \u or a
+-- missing closing quote is an error.
+-- Ok carries the Json and the text's length; Err says what was expected and where
+\t: Text.
+  let n = #length t in
+  let at = \i: Int. if i < n then #code i t else 0 - 1 in
+  let isDig = \i: Int. let c = at i in if 47 < c then c < 58 else false in
+  let rec digits : Int -> Int = \i: Int. if isDig i then digits (i + 1) else i in
+  -- JSON whitespace is exactly space, tab, newline and carriage return
+  let isWs = \c: Int. ((c == 32 || c == 9) || c == 10) || c == 13 in
+  let rec spaces : Int -> Int = \i: Int. if i < n then (if isWs (at i) then spaces (i + 1) else i) else i in
+  let bad = \msg: Text. \i: Int. (deps/parse/parse/Result.Err msg i : deps/parse/parse/Result json/Json) in
+  let ok = \j: json/Json. \i: Int. (deps/parse/parse/Result.Ok j i : deps/parse/parse/Result json/Json) in
+  let rec match : Text -> Int -> Int -> Int = \w: Text. \k: Int. \i: Int.
+    if #length w < k + 1 then i
+    else if at i == #code k w then match w (k + 1) (i + 1)
+    else 0 - 1 - i in
+  let word = \w: Text. \j: json/Json. \i: Int.
+    let r = match w 0 i in
+    if r < 0 then bad ("expected " ++ w) (0 - 1 - r) else ok j r in
+  let number = \start: Int.
+    let a = if at start == 45 then start + 1 else start in
+    if isDig a == false then bad "digit expected" a
+    else
+      let b = if at a == 48 then a + 1 else digits a in
+      let fracOk = if at b == 46 then isDig (b + 1) else true in
+      if fracOk == false then bad "digit expected after ." (b + 1)
+      else
+        let c = if at b == 46 then digits (b + 1) else b in
+        let hasExp = if at c == 101 then true else at c == 69 in
+        let s = if hasExp then (if at (c + 1) == 43 then c + 2 else if at (c + 1) == 45 then c + 2 else c + 1) else c in
+        if hasExp then
+          (if isDig s == false then bad "digit expected in exponent" s
+           else
+             let d = digits s in
+             ok (json/Json.JNum (#parseFloat (#slice start (d - start) t)).value) d)
+        else ok (json/Json.JNum (#parseFloat (#slice start (c - start) t)).value) c in
+  let hexv = \c: Int.
+    if c < 48 then 0 - 1
+    else if c < 58 then c - 48
+    else if c < 65 then 0 - 1
+    else if c < 71 then c - 55
+    else if c < 97 then 0 - 1
+    else if c < 103 then c - 87
+    else 0 - 1 in
+  let hex4 = \i: Int.
+    if n < i + 4 then 0 - 1
+    else
+      let a = hexv (at i) in
+      let b = hexv (at (i + 1)) in
+      let c = hexv (at (i + 2)) in
+      let d = hexv (at (i + 3)) in
+      if a < 0 then 0 - 1 else if b < 0 then 0 - 1 else if c < 0 then 0 - 1 else if d < 0 then 0 - 1
+      else ((a * 16 + b) * 16 + c) * 16 + d in
+  let utf8 = \cp: Int.
+    if cp < 128 then #fromCode cp
+    else if cp < 2048 then #fromCode (192 + cp / 64) ++ #fromCode (128 + cp % 64)
+    else if cp < 65536 then #fromCode (224 + cp / 4096) ++ #fromCode (128 + (cp / 64) % 64) ++ #fromCode (128 + cp % 64)
+    else #fromCode (240 + cp / 262144) ++ #fromCode (128 + (cp / 4096) % 64) ++ #fromCode (128 + (cp / 64) % 64) ++ #fromCode (128 + cp % 64) in
+  -- a string whose opening quote is at i0; Ok gives the position after the closing quote
+  let rec go : Int -> Text -> deps/parse/parse/Result json/Json = \i: Int. \acc: Text.
+    if n < i + 1 then bad "closing quote expected" i
+    else
+      let c = at i in
+      if c == 34 then ok (json/Json.JStr acc) (i + 1)
+      else if c < 32 then bad "control character in string" i
+      else if c == 92 then
+        if n < i + 2 then bad "escape expected" (i + 1)
+        else
+          let e = at (i + 1) in
+          if e == 34 then go (i + 2) (acc ++ "\"")
+          else if e == 92 then go (i + 2) (acc ++ "\\")
+          else if e == 47 then go (i + 2) (acc ++ "/")
+          else if e == 110 then go (i + 2) (acc ++ #fromCode 10)
+          else if e == 114 then go (i + 2) (acc ++ #fromCode 13)
+          else if e == 116 then go (i + 2) (acc ++ #fromCode 9)
+          else if e == 98 then go (i + 2) (acc ++ #fromCode 8)
+          else if e == 102 then go (i + 2) (acc ++ #fromCode 12)
+          else if e == 117 then
+            let cp = hex4 (i + 2) in
+            if cp < 0 then bad "four hex digits expected" (i + 2)
+            else if cp < 55296 then go (i + 6) (acc ++ utf8 cp)
+            else if cp < 56320 then
+              (if at (i + 6) == 92 then
+                (if at (i + 7) == 117 then
+                  let lo = hex4 (i + 8) in
+                  if lo < 56320 then bad "low surrogate expected" (i + 6)
+                  else if lo < 57344 then go (i + 12) (acc ++ utf8 (65536 + (cp - 55296) * 1024 + (lo - 56320)))
+                  else bad "low surrogate expected" (i + 6)
+                 else bad "low surrogate expected" (i + 6))
+               else bad "low surrogate expected" (i + 6))
+            else if cp < 57344 then bad "unpaired low surrogate" i
+            else go (i + 6) (acc ++ utf8 cp)
+          else bad "unknown escape" i
+      else go (i + 1) (acc ++ #fromCode c) in
+  let rec rev : [json/Json] -> [json/Json] -> [json/Json] = \xs: [json/Json]. \acc: [json/Json].
+    case xs of { [] -> acc | x :: rest -> rev rest (x :: acc) } in
+  let rec revFields : [{key: Text, value: json/Json}] -> [{key: Text, value: json/Json}] -> [{key: Text, value: json/Json}] =
+    \xs: [{key: Text, value: json/Json}]. \acc: [{key: Text, value: json/Json}].
+    case xs of { [] -> acc | x :: rest -> revFields rest (x :: acc) } in
+  let textOf = \j: json/Json. case j of { JStr s -> s | _ -> "" } in
+  -- a value starting at i (no leading whitespace); Ok gives the position just after it
+  let rec value : Int -> deps/parse/parse/Result json/Json = \i: Int.
+    let c = at i in
+    if c == 110 then word "null" json/Json.JNull i
+    else if c == 116 then word "true" (json/Json.JBool true) i
+    else if c == 102 then word "false" (json/Json.JBool false) i
+    else if c == 34 then go (i + 1) ""
+    else if c == 91 then arr (spaces (i + 1))
+    else if c == 123 then obj (spaces (i + 1))
+    else number i
+  -- an object's contents from i (just after { and its whitespace)
+  and obj : Int -> deps/parse/parse/Result json/Json = \i: Int.
+    if at i == 125 then ok (json/Json.JObj ([] : [{key: Text, value: json/Json}])) (i + 1)
+    else members i ([] : [{key: Text, value: json/Json}])
+  -- the members from i (where a key's quote should be), acc holding those before, last first;
+  -- keys keep their order, and a repeated key is kept as it is
+  and members : Int -> [{key: Text, value: json/Json}] -> deps/parse/parse/Result json/Json =
+    \i: Int. \acc: [{key: Text, value: json/Json}].
+    if at i == 34 then
+      (case go (i + 1) "" of {
+        Ok kj k ->
+          let m = spaces k in
+          if at m == 58 then
+            (case value (spaces (m + 1)) of {
+              Ok v e ->
+                let d = spaces e in
+                let acc2 = {key = textOf kj, value = v} :: acc in
+                if at d == 44 then members (spaces (d + 1)) acc2
+                else if at d == 125 then ok (json/Json.JObj (revFields acc2 ([] : [{key: Text, value: json/Json}]))) (d + 1)
+                else bad ", or } expected" d
+            | Err x p -> bad x p
+            })
+          else bad ": expected" m
+      | Err x p -> bad x p
+      })
+    else bad "key expected" i
+  -- an array's contents from i (just after [ and its whitespace)
+  and arr : Int -> deps/parse/parse/Result json/Json = \i: Int.
+    if at i == 93 then ok (json/Json.JArr ([] : [json/Json])) (i + 1)
+    else elems i ([] : [json/Json])
+  -- the elements from i (a value's start), acc holding those before it, last first
+  and elems : Int -> [json/Json] -> deps/parse/parse/Result json/Json = \i: Int. \acc: [json/Json].
+    case value i of {
+      Ok v k ->
+        let m = spaces k in
+        if at m == 44 then elems (spaces (m + 1)) (v :: acc)
+        else if at m == 93 then ok (json/Json.JArr (rev (v :: acc) ([] : [json/Json]))) (m + 1)
+        else bad ", or ] expected" m
+    | Err e p -> bad e p
+    } in
+  case value (spaces 0) of {
+    Ok j i -> let e = spaces i in if e == n then ok j e else bad "unexpected character" e
+  | Err m p -> bad m p
+  }

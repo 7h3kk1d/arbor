@@ -1,0 +1,11 @@
+text
+-- where a byte offset sits in a text, as "line L, column C" (both counted from 1; a newline
+-- starts the next line). An offset past the end is the position just after the last byte
+\t: Text. \i: Int.
+  let n = #length t in
+  let rec go : Int -> Int -> Int -> Text = \k: Int. \line: Int. \col: Int.
+    if i < k + 1 then "line " ++ #showInt line ++ ", column " ++ #showInt col
+    else if n < k + 1 then "line " ++ #showInt line ++ ", column " ++ #showInt col
+    else if #code k t == 10 then go (k + 1) (line + 1) 1
+    else go (k + 1) line (col + 1) in
+  go 0 1 1

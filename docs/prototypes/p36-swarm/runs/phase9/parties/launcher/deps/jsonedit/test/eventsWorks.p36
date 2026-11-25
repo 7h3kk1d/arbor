@@ -1,0 +1,16 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let none = ([] : [Text]) in
+let a = run [Msg.Edit "[1"] app.init in
+let b = run [Msg.Edit "[1", Msg.Edit "[1, 2]"] app.init in
+let c = run [Msg.Edit "[3]", Msg.AddItem] app.init in
+let d = run [Msg.Edit "[ 1,  2 ]", Msg.Pretty] app.init in
+let e = run [Msg.Edit "[1", Msg.Pretty] app.init in
+[ expect app.init.events == none,
+  expect a.events == none,
+  expect b.events == ["parsed"],
+  expect c.events == unlock "edited" (unlock "parsed" none),
+  expect d.events == unlock "pretty" (unlock "parsed" none),
+  expect d.text == pretty "[ 1,  2 ]",
+  expect e.events == none,
+  expect e.text == "[1" ]

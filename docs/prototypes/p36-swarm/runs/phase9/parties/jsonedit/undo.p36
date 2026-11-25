@@ -1,0 +1,6 @@
+-- step back to the previous document; nothing to undo leaves the model as it is
+\model: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+  case model.past of {
+    [] -> model
+  | t :: rest -> {text = t, sel = ([] : [Int]), past = rest, future = model.text :: model.future, events = model.events}
+  }

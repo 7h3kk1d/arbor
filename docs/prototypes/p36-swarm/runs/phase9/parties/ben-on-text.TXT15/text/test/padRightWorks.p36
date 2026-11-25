@@ -1,0 +1,6 @@
+[expect text/padRight 5 "0" "42" == "42000",
+ expect text/padRight 5 "ab" "42" == "42aba",
+ expect text/padRight 2 "0" "hello" == "hello",
+ expect text/padRight 3 "" "x" == "x",
+ expect text/padRight 4 " " "" == "    ",
+ expect #length (text/padRight 9 "xy" "abc") == 9]

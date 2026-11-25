@@ -1,0 +1,12 @@
+text
+let e = set/empty compare/int in
+let s = set/insert 3 (set/insert 1 (set/insert 2 (set/insert 1 e))) in
+let rec sorted : [Int] -> Bool = \xs: [Int].
+  case xs of { [] -> true | x :: rest ->
+    case rest of { [] -> true | y :: more -> if x < y then sorted rest else false } } in
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+[ expect sorted (set/toList s),
+  expect len (set/toList s) == set/size s,
+  expect sorted (set/toList (set/insert 0 s)),
+  expect len (set/toList (set/insert 0 s)) == set/size s + 1
+]

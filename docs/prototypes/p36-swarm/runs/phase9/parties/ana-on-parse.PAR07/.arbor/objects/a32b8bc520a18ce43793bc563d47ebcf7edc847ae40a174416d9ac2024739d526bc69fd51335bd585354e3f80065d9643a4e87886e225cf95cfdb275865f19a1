@@ -1,0 +1,9 @@
+text
+-- unzip ps: the pair list split into {fst = firsts, snd = seconds}, same order
+/\a. /\b. \ps: [{fst: a, snd: b}].
+  let rec go : [{fst: a, snd: b}] -> {fst: [a], snd: [b]} = \ps: [{fst: a, snd: b}].
+    case ps of {
+      [] -> {fst = ([] : [a]), snd = ([] : [b])}
+    | p :: rest -> let r = go rest in {fst = p.fst :: r.fst, snd = p.snd :: r.snd}
+    }
+  in go ps

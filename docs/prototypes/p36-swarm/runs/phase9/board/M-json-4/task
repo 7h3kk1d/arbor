@@ -1,0 +1,7 @@
+merge 4 proposal(s) into json
+Merge these proposals into json, one after another:
+  JSN08 (json: roundTrip), by cy-on-json.JSN08: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-json.JSN08 'JSN08: WHY'
+  JSN07 (json: errors), by ana-on-json.JSN07: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-json.JSN07 'JSN07: WHY'
+  JSN09 (json: pretty), by ben-on-json.JSN09: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-json.JSN09 'JSN09: WHY'
+  JSN11 (json: set), by eve-on-json.JSN11: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-json.JSN11 'JSN11: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-json-4 'merged … as vN'. The board closes each proposal that is in json when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

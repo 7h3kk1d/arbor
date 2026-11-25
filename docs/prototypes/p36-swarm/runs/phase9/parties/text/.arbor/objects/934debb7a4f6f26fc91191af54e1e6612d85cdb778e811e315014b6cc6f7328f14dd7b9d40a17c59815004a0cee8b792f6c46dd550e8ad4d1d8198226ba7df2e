@@ -1,0 +1,10 @@
+text
+[expect text/wrap 5 "aa bb cc" == ["aa bb", "cc"],
+ expect text/wrap 80 "aa bb cc" == ["aa bb cc"],
+ expect text/wrap 1 "a b c" == ["a", "b", "c"],
+ expect text/wrap 3 "abcdef gh" == ["abcdef", "gh"],
+ expect text/wrap 10 "" == ([] : [Text]),
+ expect text/wrap 10 "   " == ([] : [Text]),
+ expect text/wrap 5 "  aa   bb  " == ["aa bb"],
+ expect text/wrap 4 "aa bb cc" == ["aa", "bb", "cc"],
+ expect text/join " " (text/wrap 7 "the quick brown fox jumps") == "the quick brown fox jumps"]

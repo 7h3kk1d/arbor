@@ -1,0 +1,1 @@
+type alias Map k v = {cmp: k -> k -> Int, root: Tree k v}

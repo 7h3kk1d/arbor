@@ -1,0 +1,18 @@
+text
+-- float: JSON's number syntax (-? int frac? exp?) read as a Float with #parseFloat. On a mismatch it is an Err at where it started, expecting a number
+(\t: Text. \i: Int.
+  let len = #length t in
+  let isDigit = \j: Int. if j < len then (if #code j t < 48 then false else #code j t < 58) else false in
+  let rec skip : Int -> Int = \j. if isDigit j then skip (j + 1) else j in
+  let err = Result.Err {message = "expected number", expected = ["number"]} i in
+  let a = if i < len then (if #code i t == 45 then i + 1 else i) else i in
+  if isDigit a == false then err
+  else
+    let b = if #code a t == 48 then a + 1 else skip a in
+    let c = if b < len then (if #code b t == 46 then (if isDigit (b + 1) then skip (b + 1) else b) else b) else b in
+    let isE = if c < len then (if #code c t == 101 then true else #code c t == 69) else false in
+    let d = if isE then (if c + 1 < len then (if #code (c + 1) t == 43 then c + 2 else if #code (c + 1) t == 45 then c + 2 else c + 1) else c + 1) else c in
+    let e = if isE then (if isDigit d then skip d else c) else c in
+    let r = #parseFloat (#slice i (e - i) t) in
+    if r.ok then Result.Ok r.value e else err
+  : Text -> Parser Float)

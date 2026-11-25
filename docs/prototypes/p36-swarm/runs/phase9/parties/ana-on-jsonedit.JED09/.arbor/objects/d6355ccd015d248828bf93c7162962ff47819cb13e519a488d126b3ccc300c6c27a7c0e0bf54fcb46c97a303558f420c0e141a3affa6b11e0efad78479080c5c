@@ -1,0 +1,28 @@
+text
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int])},
+  update = \m: Msg. \model: {text: Text, sel: [Int]}.
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int])}
+    | Select p -> {model with sel = p}
+    | AddKey k -> {model with text = addKey k model.sel model.text}
+    | AddItem -> {model with text = addItem model.text model.sel}
+    | EditScalar v -> {model with text = setScalar model.text model.sel v}
+    | Delete ->
+        (case deps/json/json/parse model.text of {
+          Ok j n -> {text = deps/json/json/print (deleteAt j model.sel), sel = ([] : [Int])}
+        | Err e n -> model
+        })
+    | Pretty -> {model with text = pretty model.text}
+    | Compact -> {model with text = compact model.text}
+    },
+  view = \model: {text: Text, sel: [Int]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/toolbar "format" [{label = "Pretty", msg = Msg.Pretty}, {label = "Compact", msg = Msg.Compact}],
+        deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/textInput "scalar" "" Msg.EditScalar,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value] ],
+  subs = \model: {text: Text, sel: [Int]}. ([] : [deps/host/Sub Msg]) }

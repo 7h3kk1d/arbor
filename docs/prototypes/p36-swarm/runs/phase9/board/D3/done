@@ -1,0 +1,1 @@
+text/split drops empty pieces; new text/splitKeep keeps the old behaviour. dependents: no checkout uses text/split (all graft text v1 and use nothing under it). In-package users lines and replace moved to splitKeep (words unchanged, it already filters). splitWorks updated, splitKeepWorks added; 80 tests pass. Released v7.

@@ -1,0 +1,12 @@
+[expect text/parseInt "123" == {ok = true, value = 123},
+ expect text/parseInt "-45" == {ok = true, value = -45},
+ expect text/parseInt "+7" == {ok = true, value = 7},
+ expect text/parseInt "0" == {ok = true, value = 0},
+ expect text/parseInt "007" == {ok = true, value = 7},
+ expect (text/parseInt "").ok == false,
+ expect (text/parseInt "-").ok == false,
+ expect (text/parseInt "+").ok == false,
+ expect (text/parseInt "12a").ok == false,
+ expect (text/parseInt "a12").ok == false,
+ expect (text/parseInt "1 2").ok == false,
+ expect (text/parseInt "--1").ok == false]

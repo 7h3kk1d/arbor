@@ -1,0 +1,9 @@
+-- a JSON number: whole numbers in Int range without a fraction (3, not 3.0),
+-- the rest with #showFloat; NaN and infinities (which JSON lacks) print as null
+\x: Float.
+  if (x == x) == false then "null"
+  else if x -. x == 0.0 then
+    (if (x <. 2147483648.0) && (-2147483649.0 <. x) && (#toFloat (#truncate x) == x)
+     then #showInt (#truncate x)
+     else #showFloat x)
+  else "null"

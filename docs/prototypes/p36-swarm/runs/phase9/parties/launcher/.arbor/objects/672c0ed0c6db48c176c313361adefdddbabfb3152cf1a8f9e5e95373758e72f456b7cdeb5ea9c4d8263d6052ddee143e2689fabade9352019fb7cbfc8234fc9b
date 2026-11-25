@@ -1,0 +1,5 @@
+text
+let t = {header = ["name", "age"], rows = [["Ann", "30"], ["Bob", "4"]]} in
+[ expect deps/json/json/print (toJson t) == "[{\"name\":\"Ann\",\"age\":\"30\"},{\"name\":\"Bob\",\"age\":\"4\"}]",
+  expect deps/json/json/print (toJson {header = ["a"], rows = ([] : [[Text]])}) == "[]",
+  expect toJson {header = ["a", "b"], rows = [["x"]]} == deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JStr "x"}]] ]

@@ -1,0 +1,42 @@
+-- parse JSON: null, true, false and arrays (nested, spaces allowed between tokens).
+-- The grammar refers to itself through let rec ... and ...; each recursive parser
+-- takes a dummy Int so that building it is delayed until it is used.
+let ws : deps/parse/parse/Parser [Int] =
+  deps/parse/parse/many (deps/parse/parse/oneOf [deps/parse/parse/char 32, deps/parse/parse/char 10, deps/parse/parse/char 9, deps/parse/parse/char 13])
+in
+let rec value : Int -> deps/parse/parse/Parser json/Json =
+  \u: Int.
+    deps/parse/parse/oneOf
+      [ deps/parse/parse/map (\_t: Text. json/Json.JNull) (deps/parse/parse/string "null"),
+        deps/parse/parse/map (\_t: Text. json/Json.JBool true) (deps/parse/parse/string "true"),
+        deps/parse/parse/map (\_t: Text. json/Json.JBool false) (deps/parse/parse/string "false"),
+        arr 0 ]
+and arr : Int -> deps/parse/parse/Parser json/Json =
+  \u: Int.
+    deps/parse/parse/andThen
+      (\_o: Int.
+        deps/parse/parse/andThen
+          (\_w: [Int].
+            deps/parse/parse/oneOf
+              [ deps/parse/parse/map (\_c: Int. json/Json.JArr []) (deps/parse/parse/char 93),
+                deps/parse/parse/andThen
+                  (\first: json/Json.
+                    deps/parse/parse/andThen
+                      (\rest: [json/Json].
+                        deps/parse/parse/andThen
+                          (\_w2: [Int]. deps/parse/parse/map (\_c: Int. json/Json.JArr (first :: rest)) (deps/parse/parse/char 93))
+                          ws)
+                      (deps/parse/parse/many (item 0)))
+                  (value 0) ])
+          ws)
+      (deps/parse/parse/char 91)
+and item : Int -> deps/parse/parse/Parser json/Json =
+  \u: Int.
+    deps/parse/parse/andThen
+      (\_w: [Int].
+        deps/parse/parse/andThen
+          (\_c: Int. deps/parse/parse/andThen (\_w2: [Int]. value 0) ws)
+          (deps/parse/parse/char 44))
+      ws
+in
+\t: Text. deps/parse/parse/run (value 0) t

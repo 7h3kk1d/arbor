@@ -1,0 +1,13 @@
+let a = map/fromList compare/int [{key = 1, value = "a1"}, {key = 2, value = "a2"}] in
+let b = map/fromList compare/int [{key = 2, value = "b2"}, {key = 3, value = "b3"}] in
+let e = map/fromList compare/int ([] : [{key: Int, value: Text}]) in
+let u = map/union a b in
+[ expect map/get 1 u == Maybe.Just "a1",
+  expect map/get 2 u == Maybe.Just "a2",
+  expect map/get 3 u == Maybe.Just "b3",
+  expect map/get 4 u == Maybe.Nothing,
+  expect map/size u == map/size (map/fromList compare/int [{key = 1, value = ""}, {key = 2, value = ""}, {key = 3, value = ""}]),
+  expect map/toList (map/union a e) == map/toList a,
+  expect map/toList (map/union e b) == map/toList b,
+  expect map/get 2 (map/union b a) == Maybe.Just "b2"
+]

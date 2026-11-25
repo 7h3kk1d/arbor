@@ -1,0 +1,16 @@
+text
+-- a JSON object with nested objects to one flat object with dotted keys: {"a":{"b":1}} -> {"a.b":1}.
+-- Arrays and scalars are leaves, kept as they are. An empty nested object has no leaves, so it vanishes.
+-- Anything that is not an object comes back unchanged.
+let rec app : [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \xs. \ys.
+  case xs of { [] -> ys | x :: rest -> x :: app rest ys } in
+let rec go : Text -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \p. \kvs.
+  case kvs of {
+    [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+  | kv :: rest ->
+      app (case kv.value of {
+             JObj inner -> go (p ++ kv.key ++ ".") inner
+           | _ -> [{key = p ++ kv.key, value = kv.value}] })
+          (go p rest) } in
+\j: deps/json/json/Json.
+  case j of { JObj kvs -> deps/json/json/Json.JObj (go "" kvs) | _ -> j }

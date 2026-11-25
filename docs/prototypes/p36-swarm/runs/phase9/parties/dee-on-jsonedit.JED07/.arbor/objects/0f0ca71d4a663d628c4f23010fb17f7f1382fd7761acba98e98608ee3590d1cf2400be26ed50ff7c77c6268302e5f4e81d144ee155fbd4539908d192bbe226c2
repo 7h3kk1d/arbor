@@ -1,0 +1,6 @@
+text
+-- step forward again after an undo; nothing to redo leaves the model as it is
+\model: {text: Text, sel: [Int], past: [Text], future: [Text]}.
+  case model.future of
+    [] -> model
+  | t :: rest -> {text = t, sel = ([] : [Int]), past = model.text :: model.past, future = rest}

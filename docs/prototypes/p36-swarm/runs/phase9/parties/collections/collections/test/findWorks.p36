@@ -1,0 +1,9 @@
+-- find: the first match, or Nothing
+let rec range = \i: Int. \n: Int. if i == n then [] else i :: range (i + 1) n in
+let xs = range 0 40 in
+[ expect list/find (\x: Int. 10 < x) xs == Maybe.Just 11,
+  expect list/find (\x: Int. x < 0) xs == Maybe.Nothing,
+  expect list/find (\x: Int. true) [7, 8] == Maybe.Just 7,
+  expect list/find (\x: Int. true) ([] : [Int]) == Maybe.Nothing,
+  expect list/find (\s: Text. s == "b") ["a", "b", "c"] == Maybe.Just "b"
+]

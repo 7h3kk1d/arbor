@@ -1,0 +1,13 @@
+text
+let t = "ab\ncd\n\nef" in
+let at = \n: Int. parse/lineCol t n in
+[ expect at 0 == {line = 1, col = 1},
+  expect at 2 == {line = 1, col = 3},
+  expect at 3 == {line = 2, col = 1},
+  expect at 4 == {line = 2, col = 2},
+  expect at 6 == {line = 3, col = 1},
+  expect at 7 == {line = 4, col = 1},
+  expect at (#length t) == {line = 4, col = 3},
+  expect at (#length t + 5) == at (#length t),
+  expect parse/lineCol "" 0 == {line = 1, col = 1},
+  expect parse/lineCol "abc" 2 == {line = 1, col = 3} ]

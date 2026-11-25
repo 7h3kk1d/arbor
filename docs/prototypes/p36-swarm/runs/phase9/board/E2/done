@@ -1,0 +1,1 @@
+game w h fps {init,step,draw} -> app with Every/Keys subs; Input = Tick | Key Text; demo/dot + test/gameWorks (3 checks) pass; p36 run demo/dot demo/script works; all terms complete; released engine #f7d12c50

@@ -1,0 +1,12 @@
+text
+[ expect #show (ui/textArea "notes" 3 "hi" (\t: Text. t))
+    == #show (deps/host/Node.El "textarea"
+         [ deps/host/Attr.Title "notes"
+         , deps/host/Attr.Class "text-area"
+         , deps/host/Attr.Style "height" "72px"
+         , deps/host/Attr.Value "hi"
+         , deps/host/Attr.OnInput (\t: Text. t) ]
+         ([] : [deps/host/Node Text]))
+, expect if #compareText (#show (ui/textArea "notes" 3 "hi" (\t: Text. t))) (#show (ui/textArea "notes" 4 "hi" (\t: Text. t))) == 0 then false else true
+, expect if #compareText (#show (ui/textArea "notes" 3 "hi" (\t: Text. t))) (#show (ui/textArea "notes" 3 "hey" (\t: Text. t))) == 0 then false else true
+, expect if #compareText (#show (ui/textArea "notes" 3 "hi" (\t: Text. t))) (#show (ui/textArea "other" 3 "hi" (\t: Text. t))) == 0 then false else true ]

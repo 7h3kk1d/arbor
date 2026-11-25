@@ -1,0 +1,9 @@
+text
+-- intersect a b: the members of a that are also in b
+/\a. \s: Set a. \t: Set a.
+  let rec drop : [a] -> Set a -> Set a = \xs: [a]. \acc: Set a.
+    case xs of {
+      [] -> acc
+    | x :: rest -> drop rest (if member x t then acc else remove x acc)
+    }
+  in drop (toList s) s

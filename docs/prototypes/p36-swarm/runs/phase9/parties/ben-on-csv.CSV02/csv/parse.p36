@@ -1,0 +1,33 @@
+-- csv text -> Table (first row is the header). Quoted fields may hold commas, newlines and "" for a quote.
+\s: Text.
+  let n = #length s in
+  let term = \acc: Text. \k: Int.
+    if n < k + 1 then {val = acc, next = k, last = true}
+    else let c = #code k s in
+      if c == 44 then {val = acc, next = k + 1, last = false}
+      else if c == 10 then {val = acc, next = k + 1, last = true}
+      else if c == 13 then {val = acc, next = (if #code (k + 1) s == 10 then k + 2 else k + 1), last = true}
+      else {val = acc, next = k, last = true} in
+  let rec unq : Text -> Int -> {val: Text, next: Int, last: Bool} = \acc. \k.
+    if n < k + 1 then {val = acc, next = k, last = true}
+    else let c = #code k s in
+      if c == 44 then term acc k else if c == 10 then term acc k else if c == 13 then term acc k
+      else unq (acc ++ #slice k 1 s) (k + 1) in
+  let rec quo : Text -> Int -> {val: Text, next: Int, last: Bool} = \acc. \k.
+    if n < k + 1 then {val = acc, next = k, last = true}
+    else if #code k s == 34 then
+      (if n < k + 2 then term acc (k + 1)
+       else if #code (k + 1) s == 34 then quo (acc ++ "\"") (k + 2)
+       else unq acc (k + 1))
+    else quo (acc ++ #slice k 1 s) (k + 1) in
+  let field = \i: Int.
+    if n < i + 1 then {val = "", next = i, last = true}
+    else if #code i s == 34 then quo "" (i + 1) else unq "" i in
+  let rec row : Int -> {r: [Text], next: Int} = \i.
+    let f = field i in
+    if f.last then {r = [f.val], next = f.next}
+    else let rest = row f.next in {r = f.val :: rest.r, next = rest.next} in
+  let rec rows : Int -> [[Text]] = \i.
+    if n < i + 1 then []
+    else let r = row i in r.r :: rows r.next in
+  case rows 0 of { [] -> {header = ([] : [Text]), rows = ([] : [[Text]])} | h :: t -> {header = h, rows = t} }

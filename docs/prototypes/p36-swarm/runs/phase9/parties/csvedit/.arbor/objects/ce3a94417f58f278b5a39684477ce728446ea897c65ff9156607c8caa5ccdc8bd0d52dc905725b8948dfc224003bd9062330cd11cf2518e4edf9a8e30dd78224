@@ -1,0 +1,2 @@
+commit c5474e125259d7eacca875d618e78bcaf93165bd84f3a918b0948c4380b124edf5f97ff45a11fd0953e8037d318105c81708ac52fcccb3904a9b6bf33c4b89e9 ben-on-convert.CNV02-1 1 37af8970b51041e86665d343b4cc8b84d0ccb9d7cd492a3ade408df026c031395a6373bf3c234d24d85c81832c931ef5d455da81e4dcd629c1db730cbf112a87
+convert: fromJson (array of flat objects to Maybe Table), with a Maybe type and tests

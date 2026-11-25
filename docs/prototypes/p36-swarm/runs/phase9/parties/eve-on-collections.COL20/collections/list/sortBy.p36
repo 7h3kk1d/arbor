@@ -1,0 +1,19 @@
+-- sortBy cmp xs: xs in ascending order by cmp (negative, zero, positive like compare/int); stable: items cmp calls equal keep their order
+/\a. \cmp: a -> a -> Int. \xs: [a].
+  let rec len : [a] -> Int = \l: [a]. case l of { [] -> 0 | x :: r -> 1 + len r } in
+  let rec take : Int -> [a] -> [a] = \n: Int. \l: [a].
+    if n < 1 then [] else case l of { [] -> [] | x :: r -> x :: take (n - 1) r } in
+  let rec drop : Int -> [a] -> [a] = \n: Int. \l: [a].
+    if n < 1 then l else case l of { [] -> [] | x :: r -> drop (n - 1) r } in
+  let rec merge : [a] -> [a] -> [a] = \l: [a]. \r: [a].
+    case l of {
+      [] -> r
+    | x :: lt -> case r of {
+        [] -> l
+      | y :: rt -> if cmp y x < 0 then y :: merge l rt else x :: merge lt r
+      }
+    } in
+  let rec sort : Int -> [a] -> [a] = \n: Int. \l: [a].
+    if n < 2 then l
+    else let h = n / 2 in merge (sort h (take h l)) (sort (n - h) (drop h l)) in
+  sort (len xs) xs

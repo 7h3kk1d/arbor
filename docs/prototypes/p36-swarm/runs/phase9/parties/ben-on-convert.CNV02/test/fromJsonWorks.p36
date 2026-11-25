@@ -1,0 +1,12 @@
+let s = \k: Text. \v: Text. {key = k, value = deps/json/json/Json.JStr v} in
+let ok = \m: Maybe deps/csv/csv/Table. case m of { Just t -> t | Nothing -> {header = ["FAIL"], rows = ([] : [[Text]])} } in
+let t = ok (fromJson (deps/json/json/Json.JArr [
+  deps/json/json/Json.JObj [s "a" "1", s "b" "2"],
+  deps/json/json/Json.JObj [s "c" "3", s "a" "4"] ])) in
+[ expect t.header == ["a", "b", "c"],
+  expect t.rows == [["1", "2", ""], ["4", "", "3"]],
+  expect fromJson (deps/json/json/Json.JArr ([] : [deps/json/json/Json])) == Maybe.Just {header = ([] : [Text]), rows = ([] : [[Text]])},
+  expect fromJson deps/json/json/Json.JNull == Maybe.Nothing,
+  expect fromJson (deps/json/json/Json.JArr [deps/json/json/Json.JNull]) == Maybe.Nothing,
+  expect fromJson (deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JArr ([] : [deps/json/json/Json])}]]) == Maybe.Nothing,
+  expect (ok (fromJson (deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JNull}, {key = "b", value = deps/json/json/Json.JBool true}]]))).rows == [["", "true"]] ]

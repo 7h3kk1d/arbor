@@ -1,0 +1,10 @@
+-- explain t r: the result of parsing t shown as "line L, col C: message" (an Ok says "ok")
+/\a. \t: Text. \r: Result a.
+  let show = \n: Int. \m: Text.
+    let lc = lineCol t n in
+    "line " ++ #showInt lc.line ++ ", col " ++ #showInt lc.col ++ ": " ++ m
+  in
+  case r of {
+    Ok v n -> show n "ok"
+  | Err e n -> show n e.message
+  }

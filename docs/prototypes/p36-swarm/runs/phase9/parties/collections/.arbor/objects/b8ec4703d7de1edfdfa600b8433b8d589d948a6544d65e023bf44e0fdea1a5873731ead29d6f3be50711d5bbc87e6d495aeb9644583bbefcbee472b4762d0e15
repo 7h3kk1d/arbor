@@ -1,0 +1,7 @@
+text
+-- update key f m: f applied to key's current value (Nothing if absent); Just v binds key to v, Nothing removes it
+/\k. /\v. \key: k. \f: Maybe v -> Maybe v. \m: Map k v.
+  case f (get key m) of {
+    Nothing -> remove key m
+  | Just nv -> insert key nv m
+  }

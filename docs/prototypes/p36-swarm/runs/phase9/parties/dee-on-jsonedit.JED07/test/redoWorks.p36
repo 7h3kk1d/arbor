@@ -1,0 +1,8 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], past: [Text], future: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let back = run [Msg.Edit "[1]", Msg.Edit "[2]", Msg.Undo] app.init in
+let fwd = redo back in
+[ expect fwd.text == "[2]",
+  expect undo fwd == back,
+  expect redo fwd == fwd,
+  expect redo app.init == app.init ]

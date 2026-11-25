@@ -1,0 +1,10 @@
+text
+[expect text/unescape "abc" == "abc",
+ expect text/unescape "" == "",
+ expect text/unescape "a\\\"b" == "a\"b",
+ expect text/unescape "a\\\\b" == "a\\b",
+ expect text/unescape "l1\\nl2" == "l1\nl2",
+ expect text/unescape "a\\tb\\r" == "a\tb\r",
+ expect text/unescape "\\\\n" == "\\n",
+ expect text/unescape (text/escape "q\"\\\n\t\r end") == "q\"\\\n\t\r end",
+ expect text/escape (text/unescape "x\\ny\\\\") == "x\\ny\\\\"]

@@ -1,0 +1,2 @@
+commit 950e0fa19857979acca980d539544948f51714705a0b7ee19cb3ab06b58b426cb251aba043272ef6ddb4f45af6210da090f8709d9a5a9c7f2f81fcaf46cbd5ed fay-on-csv.CSV05-1 1 739d1881eaf42e0efd9f8b42269fec4e12b7d652de7c23ace2017fa7f228bcafd225430e782e545c96f5bb54f2afd9618a71acf74c783f5a30efc7e1537a6cbb
+csv/column: a header name to its column values, as a Maybe (grafts core v7 for Maybe)

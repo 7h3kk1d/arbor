@@ -1,0 +1,6 @@
+merge 3 proposal(s) into csvedit
+Merge these proposals into csvedit, one after another:
+  CED09 (csvedit: check), by ben-on-csvedit.CED09: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-csvedit.CED09 'CED09: WHY'
+  CED08 (csvedit: undo), by dee-on-csvedit.CED08: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-csvedit.CED08 'CED08: WHY'
+  CED10 (csvedit: events), by eve-on-csvedit.CED10: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-csvedit.CED10 'CED10: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-csvedit-3 'merged … as vN'. The board closes each proposal that is in csvedit when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

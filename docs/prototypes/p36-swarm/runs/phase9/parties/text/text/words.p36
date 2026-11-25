@@ -1,0 +1,5 @@
+\s: Text.
+  let rec go : [Text] -> [Text] = \xs. case xs of {
+    [] -> []
+    | x :: rest -> if #length x == 0 then go rest else x :: go rest } in
+  go (text/split " " s)

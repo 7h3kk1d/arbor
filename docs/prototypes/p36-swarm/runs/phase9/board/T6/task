@@ -1,0 +1,2 @@
+convert: release train
+Bring the package up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T6 --no-change 'WHY').

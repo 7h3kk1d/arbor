@@ -1,0 +1,22 @@
+text
+let ok = \r: deps/parse/parse/Result json/Json. case r of { Ok v _ -> json/print v | Err _ _ -> "error" } in
+let bad = \r: deps/parse/parse/Result json/Json. case r of { Ok _ _ -> false | Err _ _ -> true } in
+let roundTrip = \t: Text. ok (json/parse t) == t in
+[ expect roundTrip "[]",
+  expect roundTrip "[null]",
+  expect roundTrip "[true,false,null]",
+  expect roundTrip "[[]]",
+  expect roundTrip "[[true],[null,[false]],[]]",
+  expect ok (json/parse "[ true , [ null ] ]") == ok (json/parse "[true,[null]]"),
+  expect ok (json/parse "[ ]") == "[]",
+  expect bad (json/parse "["),
+  expect bad (json/parse "[true"),
+  expect bad (json/parse "[true,]"),
+  expect bad (json/parse "[,true]"),
+  expect bad (json/parse "[[null]"),
+  expect roundTrip "[1,-2.5,\"a\",[\"b\"]]",
+  expect ok (json/parse "[ 1 ,\n2 ]") == "[1,2]",
+  expect bad (json/parse "[1 2]"),
+  expect bad (json/parse "[] []"),
+  expect bad (json/parse "]")
+]

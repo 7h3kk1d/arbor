@@ -1,0 +1,2 @@
+commit ef89ec21c7d894b6db70e4b3c0c14776abc860876bf261b9204d4f03c039203c2b646ffacb7fdaea52f1169b6cfda8ff619d9416ff34be56764e2a67273974a9 eve-on-json.JSN03-1 1 fbc7c97db6d44222751fd41cb9ea73006b76fce3c5f4fc665878cc72d9660ef55947bca050bcea4f90853a0131397ddedf7fe1698ab9bc91687c51998d254ebc
+json/parse: read a string literal with escapes (\u and surrogate pairs); test/parseWorks

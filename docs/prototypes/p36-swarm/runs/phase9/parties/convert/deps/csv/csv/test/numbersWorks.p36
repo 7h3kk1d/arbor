@@ -1,0 +1,7 @@
+let tbl = \s: Text. case csv/parse s of { Ok t -> t | Err e -> {header = ([] : [Text]), rows = ([] : [[Text]])} } in
+[ expect csv/numbers (tbl "a,b\n1,x\n2.5,y\n") "a" == csv/Result.Ok [1.0, 2.5],
+  expect csv/numbers (tbl "a,b\n1,x\n2.5,y\n") "b" == csv/Result.Err {found = true, bad = [0, 1]},
+  expect csv/numbers (tbl "a,b\n1,2\nz,3\n4,5\n") "a" == csv/Result.Err {found = true, bad = [1]},
+  expect csv/numbers (tbl "a,b\n1\n2,3\n") "b" == csv/Result.Err {found = true, bad = [0]},
+  expect csv/numbers (tbl "a,b\n1,2\n") "c" == csv/Result.Err {found = false, bad = ([] : [Int])},
+  expect csv/numbers (tbl "a\n") "a" == csv/Result.Ok ([] : [Float]) ]

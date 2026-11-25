@@ -1,0 +1,16 @@
+text
+let rec has : Text -> [Text] -> Bool = \k: Text. \ks: [Text].
+  case ks of { [] -> false | x :: more -> if x == k then true else has k more } in
+let e = json/Json.JObj ([] : [{key: Text, value: json/Json}]) in
+let o = json/set ["b"] json/Json.JNull (json/set ["a", "x"] (json/Json.JNum 1.0) e) in
+[ expect has "a" (json/keys o),
+  expect has "b" (json/keys o),
+  expect has "x" (json/keys o) == false,
+  expect has "x" (json/keys (json/set ["a"] json/Json.JNull o)) == false,
+  expect has "x" (json/keys (json/set ["a", "x"] json/Json.JNull o)) == false,
+  expect has "x" (json/keys (json/set ["x"] json/Json.JNull o)),
+  expect json/keys e == ([] : [Text]),
+  expect json/keys (json/Json.JNum 1.0) == ([] : [Text]),
+  expect json/keys (json/Json.JArr [o]) == ([] : [Text]),
+  expect json/keys (json/Json.JObj [{key = "q", value = o}]) == ["q"]
+]

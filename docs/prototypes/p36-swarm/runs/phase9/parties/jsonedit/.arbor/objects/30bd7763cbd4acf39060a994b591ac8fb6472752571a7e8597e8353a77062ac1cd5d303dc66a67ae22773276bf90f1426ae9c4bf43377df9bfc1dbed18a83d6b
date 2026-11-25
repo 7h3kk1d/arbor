@@ -1,0 +1,7 @@
+text
+-- the tree for a text: the parsed document, or a single "(invalid)" node
+\t: Text.
+  case deps/json/json/parse t of {
+    Ok j n -> toTree j
+  | Err m n -> deps/ui/ui/TreeNode.TreeNode "(invalid)" []
+  }

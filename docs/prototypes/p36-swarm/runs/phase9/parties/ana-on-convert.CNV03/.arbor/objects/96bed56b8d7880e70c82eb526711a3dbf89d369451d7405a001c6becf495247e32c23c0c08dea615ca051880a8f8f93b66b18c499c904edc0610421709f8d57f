@@ -1,0 +1,28 @@
+text
+-- the inverse of flatten: a flat object with dotted keys to nested objects: {"a.b":1} -> {"a":{"b":1}}.
+-- Keys sharing a prefix share the nested object. If one key is a prefix of another ("a" and "a.b"),
+-- the later one wins where they collide. Anything that is not an object comes back unchanged.
+let rec split : Text -> Int -> Int -> [Text] = \s. \start. \i.
+  if #length s < i + 1 then [#slice start (i - start) s]
+  else if #slice i 1 s == "." then #slice start (i - start) s :: split s (i + 1) (i + 1)
+  else split s start (i + 1) in
+let rec set : [Text] -> deps/json/json/Json -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \path. \v. \kvs.
+  case path of {
+    [] -> kvs
+  | k :: rest ->
+      (case kvs of {
+         [] -> [{key = k, value = (case rest of { [] -> v | _ :: _ -> deps/json/json/Json.JObj (set rest v ([] : [{key: Text, value: deps/json/json/Json}])) })}]
+       | kv :: more ->
+           if kv.key == k
+           then {key = k, value = (case rest of {
+                  [] -> v
+                | _ :: _ -> (case kv.value of {
+                          JObj inner -> deps/json/json/Json.JObj (set rest v inner)
+                        | _ -> deps/json/json/Json.JObj (set rest v ([] : [{key: Text, value: deps/json/json/Json}])) }) })} :: more
+           else kv :: set path v more }) } in
+let rec go : [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \kvs. \acc.
+  case kvs of {
+    [] -> acc
+  | kv :: rest -> go rest (set (split kv.key 0 0) kv.value acc) } in
+\j: deps/json/json/Json.
+  case j of { JObj kvs -> deps/json/json/Json.JObj (go kvs ([] : [{key: Text, value: deps/json/json/Json}])) | _ -> j }

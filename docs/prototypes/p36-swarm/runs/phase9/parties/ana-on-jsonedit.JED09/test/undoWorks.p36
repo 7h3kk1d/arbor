@@ -1,0 +1,22 @@
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let a = "[1]" in
+let b = "[1, 2]" in
+let edited = run [Msg.Edit a, Msg.Edit b] app.init in
+let undone = run [Msg.Edit a, Msg.Edit b, Msg.Undo] app.init in
+let twice = run [Msg.Edit a, Msg.Edit b, Msg.Undo, Msg.Undo] app.init in
+let redone = run [Msg.Edit a, Msg.Edit b, Msg.Undo, Msg.Undo, Msg.Redo] app.init in
+let cleared = run [Msg.Edit a, Msg.Edit b, Msg.Undo, Msg.Edit "[3]", Msg.Redo] app.init in
+let empty = run [Msg.Undo, Msg.Redo] app.init in
+let same = run [Msg.Edit a, Msg.Edit a, Msg.Undo] app.init in
+let keyed = run [Msg.Edit "{}", Msg.Select ([] : [Int]), Msg.AddKey "k", Msg.Undo] app.init in
+[ expect edited.text == b,
+  expect undone.text == a,
+  expect twice.text == app.init.text,
+  expect redone.text == a,
+  expect cleared.text == "[3]",
+  expect empty == app.init,
+  expect same.text == app.init.text,
+  expect keyed.text == "{}",
+  expect (run [Msg.Redo] undone).text == b,
+  expect undo app.init == app.init ]

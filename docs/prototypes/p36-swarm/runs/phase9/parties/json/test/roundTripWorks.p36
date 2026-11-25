@@ -1,0 +1,46 @@
+-- property: parse (print j) == Ok j for generated values. A small linear congruential
+-- generator makes the values from a seed; the number of cases is a parameter of the loop.
+-- Generated: null, booleans, numbers (whole and with binary fractions, either sign) and
+-- strings over bytes 0..127 (quotes, backslashes and control characters included), and
+-- arrays and objects of those (distinct keys within an object), nested up to three levels.
+let next = \s: Int. (s * 75 + 74) % 65537 in
+let rec str : Int -> Int -> Text = \k: Int. \s: Int.
+  if k < 1 then ""
+  else let s2 = next s in #fromCode (s2 % 128) ++ str (k - 1) s2 in
+let rec gen : Int -> Int -> json/Json = \depth: Int. \seed: Int.
+  let s1 = next seed in
+  let s2 = next s1 in
+  let s3 = next s2 in
+  let kind = if depth < 1 then s1 % 3 else s1 % 5 in
+  if kind == 0 then (if s2 % 2 == 0 then json/Json.JNull else json/Json.JBool (s3 % 2 == 0))
+  else if kind == 1 then
+    json/Json.JNum (#toFloat (s2 - 32768) +. (#toFloat (s3 % 64) /. 8.0) *. (if s1 % 3 == 0 then -1.0 else 1.0))
+  else if kind == 2 then json/Json.JStr (str (s2 % 9) s3)
+  else if kind == 3 then json/Json.JArr (items (depth - 1) (s2 % 4) s3)
+  else json/Json.JObj (fields (depth - 1) (s2 % 4) s3)
+and items : Int -> Int -> Int -> [json/Json] = \depth: Int. \k: Int. \s: Int.
+  if k < 1 then ([] : [json/Json])
+  else gen depth s :: items depth (k - 1) (next (next (next (next s))))
+and fields : Int -> Int -> Int -> [{key: Text, value: json/Json}] = \depth: Int. \k: Int. \s: Int.
+  if k < 1 then ([] : [{key: Text, value: json/Json}])
+  -- keys within one object are distinct (a repeated key does not parse): each starts with its
+  -- countdown index and a separator byte outside the random range
+  else {key = #showInt k ++ #fromCode 200 ++ str (s % 5) (next s), value = gen depth s} :: fields depth (k - 1) (next (next (next (next s)))) in
+let ok = \j: json/Json. \r: deps/parse/parse/Result json/Json.
+  case r of { Ok v _ -> v == j | Err _ _ -> false } in
+let rec allOk : Int -> Bool = \k: Int.
+  if k < 1 then true
+  else let j = gen 3 (k * 7919) in
+    if ok j (json/parse (json/print j)) then allOk (k - 1) else false in
+let rec failing : Int -> [json/Json] = \k: Int.
+  if k < 1 then ([] : [json/Json])
+  else let j = gen 3 (k * 7919) in
+    if ok j (json/parse (json/print j)) then failing (k - 1) else j :: failing (k - 1) in
+let rec some : (json/Json -> Bool) -> Int -> Bool = \p: json/Json -> Bool. \k: Int.
+  if k < 1 then false else if p (gen 3 (k * 7919)) then true else some p (k - 1) in
+let isArr = \j: json/Json. case j of { JArr _ -> true | _ -> false } in
+let isObj = \j: json/Json. case j of { JObj _ -> true | _ -> false } in
+[ expect some isArr 300,
+  expect some isObj 300,
+  expect allOk 300,
+  expect #show (failing 300) == "[]" ]

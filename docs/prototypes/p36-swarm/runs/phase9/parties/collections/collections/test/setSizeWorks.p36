@@ -1,0 +1,7 @@
+let e = set/empty compare/int in
+let s = set/insert 7 (set/insert 4 e) in
+[ expect set/size e == 0,
+  expect set/size (set/insert 5 s) == set/size s + 1,
+  expect set/size (set/insert 7 s) == set/size s,
+  expect set/size (set/remove 7 s) + 1 == set/size s
+]

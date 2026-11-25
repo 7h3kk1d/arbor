@@ -1,0 +1,5 @@
+let ends = \t: Text. #slice (#length t - 2) 2 t == "\r\n" in
+[ expect ends (csv/print {header = ["a"], rows = []}),
+  expect ends (csv/print {header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]}),
+  expect ends (csv/print {header = ["a"], rows = [["x\ny"]]}),
+  expect csv/print {header = ["h"], rows = [["v"]]} == "h" ++ "\r\n" ++ "v" ++ "\r\n" ]

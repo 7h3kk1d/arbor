@@ -1,0 +1,8 @@
+text
+\needle: Text. \s: Text.
+  let n = #length needle in
+  let rec go : Int -> deps/collections/collections/Maybe Int = \i.
+    if #length s < i + n then deps/collections/collections/Maybe.Nothing
+    else if #compareText (#slice i n s) needle == 0 then deps/collections/collections/Maybe.Just i
+    else go (i + 1) in
+  go 0

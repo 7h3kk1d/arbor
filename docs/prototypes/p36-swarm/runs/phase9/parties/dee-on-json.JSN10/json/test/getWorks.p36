@@ -1,0 +1,22 @@
+let doc = json/Json.JObj [
+    {key = "a", value = json/Json.JArr [json/Json.JNum 1.0, json/Json.JStr "two", json/Json.JObj [{key = "deep", value = json/Json.JBool true}]]},
+    {key = "b", value = json/Json.JNull},
+    {key = "a", value = json/Json.JNum 9.0}
+  ] in
+let k = \s: Text. json/Step.Key s in
+let i = \n: Int. json/Step.Index n in
+let show = \m: json/Maybe json/Json. case m of { Nothing -> "none" | Just v -> json/print v } in
+[ expect show (json/get ([] : [json/Step]) doc) == json/print doc,
+  expect show (json/get [k "b"] doc) == "null",
+  expect show (json/get [k "a", i 1] doc) == "\"two\"",
+  expect show (json/get [k "a", i 2, k "deep"] doc) == "true",
+  expect show (json/get [k "a", i 0] doc) == "1",
+  expect show (json/get [k "zzz"] doc) == "none",
+  expect show (json/get [k "a", i 3] doc) == "none",
+  expect show (json/get [k "a", i -1] doc) == "none",
+  expect show (json/get [i 0] doc) == "none",
+  expect show (json/get [k "b", k "x"] doc) == "none",
+  expect show (json/get [k "a", k "x"] doc) == "none",
+  expect show (json/get [i 0] (json/Json.JArr ([] : [json/Json]))) == "none",
+  expect show (json/get [i 0, i 0] (json/Json.JArr [json/Json.JArr [json/Json.JNull]])) == "null"
+]

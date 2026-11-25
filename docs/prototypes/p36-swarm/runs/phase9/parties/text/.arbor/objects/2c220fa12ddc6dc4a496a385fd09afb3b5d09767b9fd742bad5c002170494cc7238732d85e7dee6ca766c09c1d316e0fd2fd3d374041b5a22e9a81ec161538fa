@@ -1,0 +1,21 @@
+text
+-- isBalanced m: the red-black rules hold: the root is black, no red node has a red child,
+-- and every path from the root to a leaf passes the same number of black nodes
+/\k. /\v. \m: Map k v.
+  -- the black height of a tree, or -1 if some node in it breaks a rule
+  let rec check : Tree k v -> Int = \t: Tree k v.
+    case t of {
+      Leaf -> 1
+    | Node l key val r c ->
+        let bl = check l in
+        let br = check r in
+        if bl < 0 then -1
+        else if br < 0 then -1
+        else if bl == br then
+          case c of {
+            Black -> bl + 1
+          | Red -> if isRed l then -1 else if isRed r then -1 else bl
+          }
+        else -1
+    }
+  in if isRed m.root then false else -1 < check m.root

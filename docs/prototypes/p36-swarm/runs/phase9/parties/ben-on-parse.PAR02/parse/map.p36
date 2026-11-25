@@ -1,0 +1,4 @@
+-- map f p: p, with f applied to its value
+/\a. /\b. \f: a -> b. \p: Parser a.
+  (\t: Text. \i: Int.
+    case p t i of { Ok v n -> Result.Ok (f v) n | Err m n -> Result.Err m n } : Parser b)

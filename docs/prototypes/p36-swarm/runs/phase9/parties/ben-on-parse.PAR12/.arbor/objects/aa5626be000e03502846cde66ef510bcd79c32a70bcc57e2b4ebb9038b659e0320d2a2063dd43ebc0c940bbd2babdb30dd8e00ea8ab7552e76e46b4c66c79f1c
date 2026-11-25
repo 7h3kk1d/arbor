@@ -1,0 +1,9 @@
+text
+let digit = parse/satisfy (\c: Int. 48 <= c && c <= 57) in
+let digits = parse/many1 digit in
+[ expect parse/run digits "4" == parse/Result.Ok [52] 1,
+  expect parse/run digits "123" == parse/Result.Ok [49, 50, 51] 3,
+  expect parse/run digits "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run digits "x1" == parse/Result.Err "unexpected x" 0,
+  expect digits "12x" 0 == parse/Result.Ok [49, 50] 2,
+  expect digits "a12" 1 == parse/Result.Ok [49, 50] 3 ]

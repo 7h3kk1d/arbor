@@ -1,0 +1,4 @@
+-- andThen f p: run p, then the parser f makes from its value, from where p stopped
+/\a. /\b. \f: a -> Parser b. \p: Parser a.
+  (\t: Text. \i: Int.
+    case p t i of { Ok v n -> f v t n | Err m n -> Result.Err m n } : Parser b)

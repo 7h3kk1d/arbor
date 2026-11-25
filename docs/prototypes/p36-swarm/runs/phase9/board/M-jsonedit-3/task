@@ -1,0 +1,7 @@
+merge 4 proposal(s) into jsonedit
+Merge these proposals into jsonedit, one after another:
+  JED08 (jsonedit: search), by ben-on-jsonedit.JED08: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-jsonedit.JED08 'JED08: WHY'
+  JED05 (jsonedit: delete), by ana-on-jsonedit.JED05: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-jsonedit.JED05 'JED05: WHY'
+  JED06 (jsonedit: pretty), by cy-on-jsonedit.JED06: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-jsonedit.JED06 'JED06: WHY'
+  JED07 (jsonedit: undo), by dee-on-jsonedit.JED07: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-jsonedit.JED07 'JED07: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-jsonedit-3 'merged … as vN'. The board closes each proposal that is in jsonedit when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

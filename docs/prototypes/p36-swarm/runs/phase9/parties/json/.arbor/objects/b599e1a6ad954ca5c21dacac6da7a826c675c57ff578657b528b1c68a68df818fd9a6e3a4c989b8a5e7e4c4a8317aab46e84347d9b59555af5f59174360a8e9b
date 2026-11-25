@@ -1,0 +1,2 @@
+text
+type Tree a = Leaf | Node (Tree a) a (Tree a) Int

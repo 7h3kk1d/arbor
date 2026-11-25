@@ -1,0 +1,13 @@
+ns causal
+e deps C 35360b84ccebe1feff41e8742dc519b42756467b132634c8a2a7aa8722b17818a2cc3c8ca534d1932ddd676155dc63af86fea97e4be600187874001810dcf993
+e test C cf1cd587da697d39abde4be2e70b4ff80323fc31656fb0a2b8bda474d0a5bb6b960ab419140ed7f8bd760311b3fee8267b96ed7bd6c6b41393be900bff79679c
+e text C 01bd967ba35aa5cca1e636030a83d523b640865d19c7fbe5acf32c06195ea8a123b6f4fa3add71304dbd545be1f9d02c24b4e2225ddda62d5aaf090085626ecb
+w test deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test text/chars to text/chars
+w test text/concat to text/concat
+w test text/indexOf to text/indexOf
+w test text/isAlpha to text/isAlpha
+w test text/isDigit to text/isDigit
+w test text/isSpace to text/isSpace
+w test text/join to text/join
+w text deps/collections/collections/Maybe to deps/collections/collections/Maybe

@@ -1,0 +1,2 @@
+-- succeed v: consume nothing, give v
+/\a. \v: a. (\t: Text. \i: Int. Result.Ok v i : Parser a)

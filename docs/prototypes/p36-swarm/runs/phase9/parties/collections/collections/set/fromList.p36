@@ -1,0 +1,8 @@
+-- fromList cmp items: a set ordered by cmp holding each item once
+/\k. \cmp: k -> k -> Int. \items: [k].
+  let rec go : Set k -> [k] -> Set k = \acc: Set k. \xs: [k].
+    case xs of {
+      [] -> acc
+    | x :: rest -> go (insert x acc) rest
+    }
+  in go (empty cmp) items

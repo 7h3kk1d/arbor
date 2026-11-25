@@ -1,0 +1,8 @@
+[ expect parse/run parse/int "42" == parse/Result.Ok 42 2,
+  expect parse/run parse/int "-7" == parse/Result.Ok (0 - 7) 2,
+  expect parse/run parse/int "0" == parse/Result.Ok 0 1,
+  expect parse/int "12x" 0 == parse/Result.Ok 12 2,
+  expect parse/int "a-15" 1 == parse/Result.Ok (0 - 15) 4,
+  expect (case parse/run parse/int "" of { Err e n -> true | Ok v n -> false }),
+  expect (case parse/run parse/int "-" of { Err e n -> true | Ok v n -> false }),
+  expect (case parse/run parse/int "x1" of { Err e n -> true | Ok v n -> false }) ]

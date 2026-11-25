@@ -1,0 +1,10 @@
+text
+[ expect text/contains "ell" "hello",
+  expect text/contains "hello" "hello",
+  expect text/contains "" "hello",
+  expect text/contains "" "",
+  expect text/contains "lo" "hello",
+  expect text/contains "he" "hello",
+  expect text/contains "world" "hello" == false,
+  expect text/contains "hello!" "hello" == false,
+  expect text/contains "a" "" == false ]

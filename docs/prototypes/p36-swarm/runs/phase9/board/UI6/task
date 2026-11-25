@@ -1,0 +1,2 @@
+ui: a split pane
+In ui (your clone of it): ui/split (two Node msg side by side, with a width ratio in percent). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it.

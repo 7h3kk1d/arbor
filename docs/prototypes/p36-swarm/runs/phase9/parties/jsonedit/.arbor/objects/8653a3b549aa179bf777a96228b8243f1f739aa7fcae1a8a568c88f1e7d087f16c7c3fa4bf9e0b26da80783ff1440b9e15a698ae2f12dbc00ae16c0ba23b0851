@@ -1,0 +1,29 @@
+text
+{ init = {text = "{\"a\": [1, true, null]}", sel = ([] : [Int]), events = ([] : [Text])},
+  update = \m: Msg. \model: {text: Text, sel: [Int], events: [Text]}.
+    let changed = \t: Text.
+      {model with text = t, events = if t == model.text then model.events else unlock "edited" model.events} in
+    case m of {
+      Edit t -> {text = t, sel = ([] : [Int]),
+                 events = if errorText t == "" then unlock "parsed" model.events else model.events}
+    | Select p -> {model with sel = p}
+    | AddKey k -> changed (addKey k model.sel model.text)
+    | AddItem -> changed (addItem model.text model.sel)
+    | EditScalar v -> changed (setScalar model.text model.sel v)
+    | Pretty ->
+        case deps/json/json/parse model.text of {
+          Ok j n -> {model with text = deps/json/json/print j, events = unlock "pretty" model.events}
+        | Err e n -> model
+        }
+    },
+  view = \model: {text: Text, sel: [Int], events: [Text]}.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/textArea "raw" 12 model.text Msg.Edit,
+        deps/ui/ui/textInput "scalar" "" Msg.EditScalar,
+        deps/ui/ui/statusBar "status"
+          [if errorText model.text == "" then "ok" else errorText model.text],
+        deps/ui/ui/treeView "tree" Msg.Select (docTree model.text),
+        deps/ui/ui/statusBar "selection"
+          [(selection model.text model.sel).path, (selection model.text model.sel).value],
+        deps/ui/ui/statusBar "events" model.events ],
+  subs = \model: {text: Text, sel: [Int], events: [Text]}. ([] : [deps/host/Sub Msg]) }

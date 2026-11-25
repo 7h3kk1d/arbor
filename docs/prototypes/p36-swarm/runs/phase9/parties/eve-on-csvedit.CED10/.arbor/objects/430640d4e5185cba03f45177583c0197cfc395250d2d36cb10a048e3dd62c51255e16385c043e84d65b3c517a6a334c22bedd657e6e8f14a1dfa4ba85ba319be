@@ -1,0 +1,2 @@
+commit 42597121d056b163cdfc07717933f651f4a22dac0871f1e8f295bcba863a3dddf2223e05b42c9830b092006cd78b4dad1675c60260ad7613576c535b9657d732 cy-on-csvedit.CED01-1 1 37a9e3a8d9d3be191eed887a375c5090e6f2a88c098b04a6af86407dee7812b1e640b5a12ff226a353bd91ea1767aebb263280ffc4a17e343b444271240aea00
+csvedit: EditCell msg rewrites the selected cell in the raw text (setCell, cellAt helpers, cell input in view)

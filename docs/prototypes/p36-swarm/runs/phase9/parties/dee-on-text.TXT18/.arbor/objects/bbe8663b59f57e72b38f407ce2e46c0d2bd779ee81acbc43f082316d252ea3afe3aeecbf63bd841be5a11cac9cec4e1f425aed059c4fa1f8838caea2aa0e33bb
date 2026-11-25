@@ -1,0 +1,2 @@
+commit 2909980f180426ed04aae31acf05fc2524e7c591533e1b469fec5b9edd9ade8a4cb2cf59f2ffc771f38a173cccd27112594b8623fd419d8864691bcdbbc6e118 dee-on-text.TXT18-1 1 8c70be7ec44dab6376889b4cf825a87eeecbc45dd1939e236c3c2dc362c0d9b6aa3e176120bc804904b8b24e692e8619b84169c95274f856cb5e009a58cd85a3
+text/truncate: cut to n bytes ending with …, plus truncateWorks test

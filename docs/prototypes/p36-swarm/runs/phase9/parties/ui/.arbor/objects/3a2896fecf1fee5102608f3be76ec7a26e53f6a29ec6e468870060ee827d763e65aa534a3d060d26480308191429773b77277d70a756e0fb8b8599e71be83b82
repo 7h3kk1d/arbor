@@ -1,0 +1,10 @@
+text
+-- a multi-line text area: a tooltip, the number of rows (the host has no rows attribute, so the height is rows * 24px), the text, and change (the message sent with the new text)
+/\msg. \(tip: Text) (rows: Int) (value: Text) (change: Text -> msg).
+  deps/host/Node.El "textarea"
+    [ deps/host/Attr.Title tip
+    , deps/host/Attr.Class "text-area"
+    , deps/host/Attr.Style "height" (#showInt (rows * 24) ++ "px")
+    , deps/host/Attr.Value value
+    , deps/host/Attr.OnInput change ]
+    ([] : [deps/host/Node msg])

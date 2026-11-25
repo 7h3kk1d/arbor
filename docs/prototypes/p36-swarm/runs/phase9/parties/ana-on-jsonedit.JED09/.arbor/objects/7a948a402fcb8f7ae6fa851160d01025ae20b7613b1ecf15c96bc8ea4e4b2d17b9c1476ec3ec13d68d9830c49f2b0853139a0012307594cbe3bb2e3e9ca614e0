@@ -1,0 +1,2 @@
+commit d8c483d54e0fb58aff2ad7b777a8b69e8d3c9b8915c200d803ee97a2f571fb8a7b40f6cdf49efc808300d073be9fc8aeb0596138105d343c1f3d79a37602eeec eve-on-ui.UI5-1 1 e61694ff2d711d90c6cd1c702b137877c3dc79a07503fcd9cb1a3a6d657dbdf46e8438150c8aa9d0dd7525c9ff4ce94791b45f45310faa2f7981edc515ea5855
+ui/statusBar: a list of texts shown in one line, with test/statusBarWorks

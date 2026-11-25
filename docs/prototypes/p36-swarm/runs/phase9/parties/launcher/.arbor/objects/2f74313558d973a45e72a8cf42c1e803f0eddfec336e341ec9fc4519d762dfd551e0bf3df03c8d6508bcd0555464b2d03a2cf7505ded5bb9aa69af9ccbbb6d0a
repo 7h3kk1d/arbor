@@ -1,0 +1,21 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model. case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let rec has = \xs: [Text]. \y: Text. case xs of { [] -> false | x :: rest -> if x == y then true else has rest y } in
+let rec count = \xs: [Text]. \y: Text. case xs of { [] -> 0 | x :: rest -> (if x == y then 1 else 0) + count rest y } in
+let csv = "a,b\n1,2\n3,4\n" in
+let parsed = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let edited = run [csvedit/Msg.Edit csv, csvedit/Msg.EditCell "X"] csvedit/app.init in
+let sorted = run [csvedit/Msg.Edit csv, csvedit/Msg.Sort 0] csvedit/app.init in
+let twice = run [csvedit/Msg.Edit csv, csvedit/Msg.EditCell "X", csvedit/Msg.EditCell "Y", csvedit/Msg.Edit csv] csvedit/app.init in
+[ expect (has csvedit/app.init.events "parsed") == false,
+  expect has parsed.events "parsed",
+  expect (has parsed.events "edited") == false,
+  expect (has parsed.events "sorted") == false,
+  expect has edited.events "edited",
+  expect (has edited.events "sorted") == false,
+  expect has sorted.events "sorted",
+  expect (has sorted.events "edited") == false,
+  expect count twice.events "edited" == 1,
+  expect count twice.events "parsed" == 1,
+  expect (has (run [csvedit/Msg.Edit "", csvedit/Msg.EditCell "X", csvedit/Msg.Sort 0] csvedit/app.init).events "edited") == false,
+  expect (has (run [csvedit/Msg.Edit "a,b\n1\n"] csvedit/app.init).events "parsed") == (case deps/csv/csv/parse "a,b\n1\n" of { Err e -> false | Ok t -> true }) ]

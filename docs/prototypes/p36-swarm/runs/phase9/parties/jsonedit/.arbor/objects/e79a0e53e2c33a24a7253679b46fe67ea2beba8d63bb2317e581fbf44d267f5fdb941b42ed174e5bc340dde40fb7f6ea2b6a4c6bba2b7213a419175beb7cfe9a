@@ -1,0 +1,32 @@
+ns causal
+e Maybe T e454a872b1a0ef1ce3199a8e559133e856f0a886ee43a1b254e31d4e4739a69c51f9fc0fd5640c0a0cee643a38c90149471e1336f89ccefae379dacd39c0a00a
+e compare C e67bfff966a262574058a58740a4cf0da06ea2922f86c2434e9987ce989d21dec1887cc62e375c37173fe38297ca23b74c53511413219de18c7ca532b9877029
+e list C d02a7445866eb9b0d35c229ad351acbd1a5911959977dba2179a9cd870d034ffe83f5d8a8a71372f9e5d30f67e5b01897ce32805d638b06f659c985ffc0865f4
+e map C 0e5ff831c9617342b12804d38dc00523dd1b8b25b71d8a18eb78144f396ccf4cfdfb36e29cff8d518363cc51570d3356f29d64361ea692065f75353cbd7bdbc8
+e test C 3153b07133e468ee24dc726244c2ea152a4d98b634165f661ab8f69051137c40f657a5cb3d9b54eed197e80104afae3832b1f9635c78b1f5fce07792d1f97df9
+w list Maybe to Maybe
+w list map/Map to map/Map
+w list map/empty to map/empty
+w list map/update to map/update
+w map Maybe to Maybe
+w test Maybe to Maybe
+w test compare/int to compare/int
+w test compare/text to compare/text
+w test list/groupBy to list/groupBy
+w test map/Map to map/Map
+w test map/empty to map/empty
+w test map/filter to map/filter
+w test map/fold to map/fold
+w test map/fromList to map/fromList
+w test map/get to map/get
+w test map/height to map/height
+w test map/insert to map/insert
+w test map/keys to map/keys
+w test map/mapValues to map/mapValues
+w test map/member to map/member
+w test map/remove to map/remove
+w test map/size to map/size
+w test map/toList to map/toList
+w test map/union to map/union
+w test map/update to map/update
+w test map/values to map/values

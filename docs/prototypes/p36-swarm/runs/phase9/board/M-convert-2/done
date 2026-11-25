@@ -1,0 +1,1 @@
+merged CNV04 (roundTrip) and CNV02 (fromJson) as v3. fromJson conflicted (both added it): kept CNV02 version (returns Maybe Table, handles ragged keys/null/bool/num); adapted roundTrip to unwrap the Maybe (empty Table on Nothing) and made roundTripWorks use distinct header names (fromJson merges duplicate keys). status done, 10 tests pass.

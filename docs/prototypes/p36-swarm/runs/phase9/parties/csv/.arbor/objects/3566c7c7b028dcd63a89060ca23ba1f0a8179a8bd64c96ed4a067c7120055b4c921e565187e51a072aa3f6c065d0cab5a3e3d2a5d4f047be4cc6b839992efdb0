@@ -1,0 +1,6 @@
+text
+-- range from to: the Ints in [from, to), ascending; empty when to <= from
+\from: Int. \to: Int.
+  let rec go : Int -> [Int] = \i: Int.
+    if i < to then i :: go (i + 1) else ([] : [Int])
+  in go from

@@ -406,6 +406,55 @@ then closed them with the wrong note ("already in orchard"); the outcome was rig
   grafted);
 - merge cannot see that two proposals contradict each other, only each one against the head.
 
+### Phase 9 (`runs/phase9`, 2026-11-25): a standard library and its applications
+
+**What was built:** 10 maintainers and 6 contributors, 140 tasks and 6 disruptions, made:
+- **libraries:** collections (an AVL map that became a red-black tree, sets, a heap, a queue,
+  list helpers), text, parser combinators, JSON (parser, printers, paths), CSV, and conversion
+  between them;
+- **ui:** table, tree-view, text-area, toolbar, status-bar and split widgets;
+- **applications:** a JSON editor and a CSV editor, both in the launcher's menu.
+
+**Outcome:**
+- **Everything done.** Every board entry, in 27 minutes, $35.62 over 194 worker runs.
+- **Healthy at the end.** Each of the 10 packages ends complete, with every test passing and
+  no dependency behind its latest release. Counting dependencies' tests, there are 50 in
+  collections and 915 in the launcher.
+- **Merging:** 121 merges, 36 with conflicts and 38 that the merge reported as breaking
+  something. The most-conflicted terms are the ones many proposals touched:
+  - `json/parse`, one term holding the whole grammar (12 conflicts);
+  - csvedit's `app` and `Msg`, where every feature adds a message constructor and a case arm
+    (17 between them).
+- **Cost split:** contributors $17.29, merge sessions $12.07, maintainers' own tasks $6.26.
+
+**Fixed mid-run** (four `manual` entries):
+- **The seeded board's colliding ids:** phase 8's finished D1–D9 and T1–T11 made two
+  disruptions fire as old tasks and dropped the release train. Moved aside, and setup now does
+  it.
+- **Text escapes:** `"\r"` was `"r"`, and csv's printer and tests agreed on it. Swapped in
+  atomically, built elsewhere.
+- **Clones inheriting a merge's conflicts:** a merge closes its change at once, so clones now
+  skip conflicted changes.
+- **A blocked task:** JED09 was unblocked once the dependency its generated text had not
+  declared was released.
+
+**What the run says**, from the checkpoints and the final entry:
+- **Merging below the term does not save one term that many edit.** A grammar in one term,
+  or a message type plus its case, conflicts whenever two proposals extend it. Stale copies of
+  `json/parse` in proposals made the JSON merges the most expensive.
+- **Contributors pick tasks in id order, so leaf packages starve.** text and parse tasks waited
+  about 12 minutes behind other packages' ready work. The orchestrator should spread
+  contributors across packages.
+- **Batches change after being claimed**, so the record of what a batch merged disagrees with
+  its text. Nothing is lost, because re-batching catches it, but it was reported at every
+  checkpoint.
+- **Integration tasks start too early.** `after` lists only a package's foundation task, so
+  integration tasks start before the functions they use exist.
+- **Command cost grows with the dependency closure:** `status` and `test` evaluate every
+  grafted test on every command. The launcher, with the largest closure, is the slowest.
+- **Floats, `#code`, `&&`/`||` and `let rec … and …` were all used**, including by the JSON
+  number parser and the grammar's recursion.
+
 ## Findings
 
 1. **The substrate held for a rename across two parties.**

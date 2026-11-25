@@ -1,0 +1,8 @@
+text
+[ expect csv/parseRows "a,b\n1,2\n" == [["a", "b"], ["1", "2"]],
+  expect csv/parseRows ("a,b" ++ #fromCode 13 ++ "\n1,2") == [["a", "b"], ["1", "2"]],
+  expect csv/parseRows "" == ([] : [[Text]]),
+  expect csv/parseRows "\"a,b\",c\n" == [["a,b", "c"]],
+  expect csv/parseRows "x\n\"say \"\"hi\"\"\"\n\"l1\nl2\"\n\n" == [["x"], ["say \"hi\""], ["l1\nl2"], [""]],
+  expect csv/parseRows "a,,b\n" == [["a", "", "b"]],
+  expect csv/parseRows (csv/print {header = ["p,q", "r"], rows = [["s\"t", "u\nv"]]}) == [["p,q", "r"], ["s\"t", "u\nv"]] ]

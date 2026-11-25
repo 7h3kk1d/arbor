@@ -1,0 +1,2 @@
+commit 2459cfc43082bec42a2a0088f81bce98b18e558bb8ad100fbbcc4b7870f3f2e399595d8ad106e5fb91d95fffa9317e19c59cef8bb30799f22ce150e0d399f39e cy-on-jsonedit.JED06-1 1 b7854b0151e0e187d836d1e06e1781a477b95a302d970a308966efe1d63732ef72b61a9aaf1c32913e6202eb3562c4a59ee7cf7147d59457cf4750440fffb597
+jsonedit: Pretty and Compact toolbar (local pretty/compact; json v4 has no pretty)

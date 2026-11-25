@@ -1,0 +1,21 @@
+text
+-- update: insert when absent, change when present, remove on Nothing, no-op on absent Nothing
+let inc = \o: Maybe Int. case o of { Nothing -> Maybe.Just 1 | Just x -> Maybe.Just (x + 1) } in
+let gone = \o: Maybe Int. (Maybe.Nothing : Maybe Int) in
+let base = map/insert 2 20 (map/insert 1 10 (map/insert 3 30 (map/empty compare/int))) in
+let ins = map/update 7 inc base in
+let chg = map/update 2 inc base in
+let rem = map/update 2 gone base in
+let noop = map/update 9 gone base in
+[ expect map/get 7 ins == Maybe.Just 1,
+  expect map/get 1 ins == Maybe.Just 10,
+  expect map/get 2 chg == Maybe.Just 21,
+  expect map/get 3 chg == Maybe.Just 30,
+  expect map/get 2 rem == Maybe.Nothing,
+  expect map/get 1 rem == Maybe.Just 10,
+  expect map/get 9 noop == Maybe.Nothing,
+  expect map/toList noop == map/toList base,
+  expect map/size rem + 1 == map/size base,
+  expect map/size ins == map/size base + 1,
+  expect map/size chg == map/size base
+]

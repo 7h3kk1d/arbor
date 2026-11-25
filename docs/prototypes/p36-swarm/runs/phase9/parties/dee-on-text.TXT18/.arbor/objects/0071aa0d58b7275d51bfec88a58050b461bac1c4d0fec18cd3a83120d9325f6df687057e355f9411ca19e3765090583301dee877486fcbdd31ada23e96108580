@@ -1,0 +1,3 @@
+text
+-- compare two Texts byte-wise: -1, 0 or 1
+\a: Text. \b: Text. #compareText a b

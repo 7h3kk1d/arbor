@@ -1,0 +1,6 @@
+merge 3 proposal(s) into parse
+Merge these proposals into parse, one after another:
+  PAR07 (parse: optional), by ana-on-parse.PAR07: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-parse.PAR07 'PAR07: WHY'
+  PAR10 (parse: float), by dee-on-parse.PAR10: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-parse.PAR10 'PAR10: WHY'
+  PAR12 (parse: end), by ben-on-parse.PAR12: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-parse.PAR12 'PAR12: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-parse-5 'merged … as vN'. The board closes each proposal that is in parse when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

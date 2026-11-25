@@ -1,0 +1,7 @@
+text
+-- isRed t: true when t is a red node (a leaf counts as black)
+/\k. /\v. \t: Tree k v.
+  case t of {
+    Leaf -> false
+  | Node l key val r c -> case c of { Red -> true | Black -> false }
+  }

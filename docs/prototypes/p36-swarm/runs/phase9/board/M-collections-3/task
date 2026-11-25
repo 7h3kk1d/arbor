@@ -1,0 +1,6 @@
+merge 3 proposal(s) into collections
+Merge these proposals into collections, one after another:
+  COL01 (collections: remove), by dee-on-collections.COL01: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-collections.COL01 'COL01: WHY'
+  COL04 (collections: fromList), by ana-on-collections.COL04: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-collections.COL04 'COL04: WHY'
+  COL05 (collections: toList), by cy-on-collections.COL05: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-collections.COL05 'COL05: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-collections-3 'merged … as vN'. The board closes each proposal that is in collections when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

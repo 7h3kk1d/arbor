@@ -1,0 +1,2 @@
+-- rank t: length of t's right spine (0 for a leaf)
+/\a. \t: Tree a. case t of { Leaf -> 0 | Node l x r n -> n }

@@ -1,0 +1,12 @@
+let just = \t: Text. deps/collections/collections/Maybe.Just t in
+let none = (deps/collections/collections/Maybe.Nothing : deps/collections/collections/Maybe Text) in
+[ expect text/between "(" ")" "f(x)y" == just "x",
+  expect text/between "[" "]" "a[bc]d[ef]" == just "bc",
+  expect text/between "<<" ">>" "z<<hi>>z" == just "hi",
+  expect text/between "(" ")" "()" == just "",
+  expect text/between "(" ")" "(abc" == none,
+  expect text/between "(" ")" "abc)" == none,
+  expect text/between "(" ")" ")x(" == none,
+  expect text/between "(" ")" "" == none,
+  expect text/between "'" "'" "say 'hi' ok" == just "hi",
+  expect text/between "" ")" "ab)c" == just "ab" ]

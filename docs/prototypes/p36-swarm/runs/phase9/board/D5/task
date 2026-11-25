@@ -1,0 +1,2 @@
+ui: table takes a selected cell
+ui/table's record gains `selected: {row: Int, col: Int}` (shown highlighted). Run p36 dependents ui/table first. Update ui's own uses. Release.

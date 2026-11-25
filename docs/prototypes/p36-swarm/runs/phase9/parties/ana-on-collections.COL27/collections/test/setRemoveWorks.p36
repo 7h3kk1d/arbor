@@ -1,0 +1,9 @@
+let e = set/empty compare/int in
+let s = set/insert 3 (set/insert 1 (set/insert 2 e)) in
+[ expect set/member 2 (set/remove 2 s) == false,
+  expect set/member 1 (set/remove 2 s) == true,
+  expect set/member 3 (set/remove 2 s) == true,
+  expect set/size (set/remove 2 s) + 1 == set/size s,
+  expect set/size (set/remove 9 s) == set/size s,
+  expect set/member 9 (set/remove 9 (set/insert 9 s)) == false
+]

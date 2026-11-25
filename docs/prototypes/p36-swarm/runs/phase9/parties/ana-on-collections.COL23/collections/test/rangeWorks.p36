@@ -1,0 +1,16 @@
+let len = let rec go : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + go rest } in go in
+let sum = let rec go : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> x + go rest } in go in
+let head = \d: Int. \xs: [Int]. case xs of { [] -> d | x :: rest -> x } in
+let last = let rec go : Int -> [Int] -> Int = \d: Int. \xs: [Int]. case xs of { [] -> d | x :: rest -> go x rest } in go in
+let ascending = let rec go : [Int] -> Bool = \xs: [Int]. case xs of { [] -> true | x :: rest -> case rest of { [] -> true | y :: more -> if x + 1 == y then go rest else false } } in go in
+[ expect len (list/range 4 4) == 0,
+  expect len (list/range 5 2) == 0,
+  expect len (list/range 2 9) == 9 - 2,
+  expect len (list/range -3 6) == 6 - -3,
+  expect head 99 (list/range 7 20) == 7,
+  expect last 99 (list/range 7 20) == 20 - 1,
+  expect ascending (list/range -4 11),
+  expect sum (list/range 0 10) == 10 * (10 - 1) / 2,
+  expect list/range 3 3 == ([] : [Int]),
+  expect list/range 3 4 == [3]
+]

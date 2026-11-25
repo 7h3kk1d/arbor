@@ -1,0 +1,15 @@
+-- partition: both sides keep the original order, nothing is lost or duplicated
+let rec range = \i: Int. \n: Int. if i == n then [] else i :: range (i + 1) n in
+let rec len = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let xs = range 0 50 in
+let r = list/partition (\x: Int. x % 3 == 0) xs in
+let rec allMatch = \ys: [Int]. case ys of { [] -> true | y :: rest -> if y % 3 == 0 then allMatch rest else false } in
+let rec noneMatch = \ys: [Int]. case ys of { [] -> true | y :: rest -> if y % 3 == 0 then false else noneMatch rest } in
+[ expect allMatch r.yes,
+  expect noneMatch r.no,
+  expect len r.yes + len r.no == len xs,
+  expect (list/partition (\x: Int. x < 3) [5, 1, 4, 2, 3, 0]) == {yes = [1, 2, 0], no = [5, 4, 3]},
+  expect (list/partition (\x: Int. true) [1, 2]) == {yes = [1, 2], no = ([] : [Int])},
+  expect (list/partition (\x: Int. false) [1, 2]) == {yes = ([] : [Int]), no = [1, 2]},
+  expect (list/partition (\x: Int. true) ([] : [Int])) == {yes = ([] : [Int]), no = ([] : [Int])}
+]

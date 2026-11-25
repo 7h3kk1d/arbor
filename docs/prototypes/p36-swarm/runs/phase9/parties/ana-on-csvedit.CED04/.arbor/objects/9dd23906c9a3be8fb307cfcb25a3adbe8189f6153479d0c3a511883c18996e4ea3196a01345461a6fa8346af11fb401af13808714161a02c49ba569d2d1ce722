@@ -1,0 +1,15 @@
+text
+let tableOf = \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. case deps/csv/csv/parse m.text of { Err e -> {header = ([] : [Text]), rows = ([] : [[Text]])} | Ok t -> t } in
+let errorOf = \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. case deps/csv/csv/parse m.text of { Err e -> e | Ok t -> "" } in
+let rec nameAt : Int -> [Text] -> Text = \i: Int. \hs: [Text]. case hs of { [] -> "" | h :: r -> if i == 0 then h else nameAt (i - 1) r } in
+let sortedOf = \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. if m.sort.col < 0 then tableOf m else deps/csv/csv/sortBy (nameAt m.sort.col (tableOf m).header) m.sort.asc (tableOf m) in
+{ init = {text = "", sel = {col = 0, row = 0}, sort = {col = -1, asc = true}},
+  update = \msg: Msg. \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. case msg of { Edit t -> {text = t, sel = m.sel, sort = m.sort} | Pick r c -> {text = m.text, sel = {col = c, row = r}, sort = m.sort} | Sort c -> {text = m.text, sel = m.sel, sort = {col = c, asc = if m.sort.col == c then (if m.sort.asc then false else true) else true}} },
+  view = \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/textArea "csv text" 8 m.text Msg.Edit,
+      deps/ui/ui/text "error" (errorOf m),
+      deps/ui/ui/toolbar "sort by" (let rec hs = \k: Int. \xs: [Text]. case xs of { [] -> ([] : [{label: Text, msg: Msg}]) | x :: r -> {label = x, msg = Msg.Sort k} :: hs (k + 1) r } in hs 0 (tableOf m).header),
+      deps/ui/ui/table {tip = "grid", header = (tableOf m).header, rows = (sortedOf m).rows, selected = m.sel, onCell = Msg.Pick}
+    ],
+  subs = \m: {text: Text, sel: {col: Int, row: Int}, sort: {col: Int, asc: Bool}}. ([] : [deps/host/Sub Msg]) }

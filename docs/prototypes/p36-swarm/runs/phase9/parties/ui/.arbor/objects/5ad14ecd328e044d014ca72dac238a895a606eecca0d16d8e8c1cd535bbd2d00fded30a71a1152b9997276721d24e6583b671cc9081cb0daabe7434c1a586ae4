@@ -1,0 +1,2 @@
+commit eeb2b2ef25c1f2922d7a83fa5a7c37fe234ccb99b6e156fbf0d65ef0c7ca822d83db048d59e19550abd1a6463e7bd1fa2b8590562b7a82118d1c0df1eb27aa6f ui-3 1 0faf941cdd1381dc0f7f79f1586b5cb72f0b9cfe9c811fc12a35c867082b5d82f8e248192406e3f0482a31d87c88e03f207499a0942edc43ce18fa64848607e9
+Merge U4 (ana-on-ui: every widget takes a tooltip as its first argument, rendered as Attr.Title); extend it to ui/slider, which arrived concurrently via U3 and was missed, and update slider tests

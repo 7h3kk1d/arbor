@@ -1,0 +1,2 @@
+commit c33fdd883fe18b1ca88a17ec70a5c39efe4f6f3ad1616befba76465561b6c03014a7b65f0a55c4b16bd624cec3d33e7fb8c5c815dceeaae092701d2b6dab43ec eve-on-csvedit.CED10-1 1 dd617b8a7e5a030ee2592a79adc4bb562b21e29910e7b279a8c1edea239c9a59655a2c4ff492a203ef5793a2c3b28c48d2f90c1e4d372bc0db9e825ab2419624
+csvedit: achievement events (parsed, edited, sorted) in the model; resolves the Msg/app merge conflicts; adds Sort msg

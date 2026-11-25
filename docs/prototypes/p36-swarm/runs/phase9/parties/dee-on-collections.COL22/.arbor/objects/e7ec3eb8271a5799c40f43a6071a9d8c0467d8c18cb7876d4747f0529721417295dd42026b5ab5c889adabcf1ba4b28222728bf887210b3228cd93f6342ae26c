@@ -1,0 +1,14 @@
+text
+-- insert key val m: m with key bound to val (replacing any old value), kept balanced
+/\k. /\v. \key: k. \val: v. \m: Map k v.
+  let cmp = m.cmp in
+  let rec go : Tree k v -> Tree k v = \t: Tree k v.
+    case t of {
+      Leaf -> Tree.Node Tree.Leaf key val Tree.Leaf 1
+    | Node l k2 v2 r h ->
+        let c = cmp key k2 in
+        if c < 0 then balance (go l) k2 v2 r
+        else if 0 < c then balance l k2 v2 (go r)
+        else Tree.Node l key val r h
+    }
+  in {m with root = go m.root}

@@ -1,0 +1,7 @@
+-- run p t: parse all of t from position 0; leftover input is an Err at where it starts, expecting the end of input
+/\a. \p: Parser a. \t: Text.
+  case p t 0 of {
+    Ok v n -> if n == #length t then Result.Ok v n
+              else Result.Err {message = "unexpected input", expected = ["end of input"]} n
+  | Err e n -> Result.Err e n
+  }

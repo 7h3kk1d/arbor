@@ -1,0 +1,2 @@
+commit 30c083db75c445f876a8ef7d11ed60652a8d00a53cb68187699a2a99af8a4cd6522e7fe727852d475449b59e141f8bd141479700b9faea0d11a5f91ad6e2532d ui-13 1 ebfe901d7ef313580d321f6c612d92a6320bc5481ec1119c00f3d6f53d2ce8d4e26a995d0971b30f53c7d5a909651b0fd6978fcb3a69b16928fb82598de68492
+UI4: merge ui/toolbar; add the tooltip first argument (Attr.Title on the toolbar div) per the every-widget-takes-a-tooltip convention, test updated

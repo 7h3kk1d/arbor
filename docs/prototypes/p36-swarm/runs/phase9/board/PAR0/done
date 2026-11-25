@@ -1,0 +1,1 @@
+parse v1: parse/Result (Ok a Int | Err Text Int), parse/Parser alias, run (Err "unexpected input" at leftover), succeed, fail, map, andThen, satisfy (gives byte code). test/parserBasics 12/12 pass, every term complete.

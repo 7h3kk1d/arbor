@@ -1,0 +1,16 @@
+text
+let rec needs : Text -> Int -> Bool = \s. \i.
+  if #length s < i + 1 then false
+  else let c = #code i s in
+    if c == 44 then true else if c == 34 then true else if c == 10 then true else if c == 13 then true
+    else needs s (i + 1) in
+let rec dbl : Text -> Int -> Text = \s. \i.
+  if #length s < i + 1 then ""
+  else let c = #slice i 1 s in
+    (if c == "\"" then "\"\"" else c) ++ dbl s (i + 1) in
+let field = \s: Text. if needs s 0 then "\"" ++ dbl s 0 ++ "\"" else s in
+let rec row : [Text] -> Text = \r.
+  case r of { [] -> "" | f :: rest -> (case rest of { [] -> field f | g :: more -> field f ++ "," ++ row rest }) } in
+let rec rows : [[Text]] -> Text = \rs.
+  case rs of { [] -> "" | r :: rest -> row r ++ "\r\n" ++ rows rest } in
+\t: Table. rows (t.header :: t.rows)

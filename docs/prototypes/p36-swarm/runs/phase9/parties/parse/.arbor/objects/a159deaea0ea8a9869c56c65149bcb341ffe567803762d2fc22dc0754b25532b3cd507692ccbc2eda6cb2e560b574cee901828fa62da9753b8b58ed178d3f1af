@@ -1,0 +1,3 @@
+text
+-- empty cmp: the set with no members, ordered by cmp
+/\a. \cmp: a -> a -> Int. (map/empty cmp : Set a)

@@ -1,0 +1,2 @@
+text
+type Tree k v = Leaf | Node (Tree k v) k v (Tree k v) Color

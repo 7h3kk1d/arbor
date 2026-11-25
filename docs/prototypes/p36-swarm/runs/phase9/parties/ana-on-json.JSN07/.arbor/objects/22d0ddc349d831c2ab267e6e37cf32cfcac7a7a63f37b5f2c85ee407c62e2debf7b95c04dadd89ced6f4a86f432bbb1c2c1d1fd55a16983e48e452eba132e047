@@ -1,0 +1,33 @@
+text
+-- parse JSON text holding a number (surrounding whitespace allowed) into a JNum:
+-- -? (0 | 1-9 digits) (. digits)? ((e|E) (+|-)? digits)?
+-- Ok carries the Json and the text's length; Err says what was expected and where
+\t: Text.
+  let n = #length t in
+  let at = \i: Int. if i < n then #code i t else 0 - 1 in
+  let isDig = \i: Int. let c = at i in if 47 < c then c < 58 else false in
+  let rec digits : Int -> Int = \i: Int. if isDig i then digits (i + 1) else i in
+  let rec spaces : Int -> Int = \i: Int. if i < n then (if deps/text/text/isSpace (at i) then spaces (i + 1) else i) else i in
+  let bad = \msg: Text. \i: Int. deps/parse/parse/Result.Err msg i in
+  let start = spaces 0 in
+  let a = if at start == 45 then start + 1 else start in
+  if isDig a == false then bad "digit expected" a
+  else
+    let b = if at a == 48 then a + 1 else digits a in
+    let fracOk = if at b == 46 then isDig (b + 1) else true in
+    if fracOk == false then bad "digit expected after ." (b + 1)
+    else
+      let c = if at b == 46 then digits (b + 1) else b in
+      let hasExp = if at c == 101 then true else at c == 69 in
+      let s = if hasExp then (if at (c + 1) == 43 then c + 2 else if at (c + 1) == 45 then c + 2 else c + 1) else c in
+      if hasExp then
+        (if isDig s == false then bad "digit expected in exponent" s
+         else
+           let d = digits s in
+           let e = spaces d in
+           if e == n then deps/parse/parse/Result.Ok (json/Json.JNum (#parseFloat (#slice start (d - start) t)).value) e
+           else bad "unexpected character" e)
+      else
+        (let e = spaces c in
+         if e == n then deps/parse/parse/Result.Ok (json/Json.JNum (#parseFloat (#slice start (c - start) t)).value) e
+         else bad "unexpected character" e)

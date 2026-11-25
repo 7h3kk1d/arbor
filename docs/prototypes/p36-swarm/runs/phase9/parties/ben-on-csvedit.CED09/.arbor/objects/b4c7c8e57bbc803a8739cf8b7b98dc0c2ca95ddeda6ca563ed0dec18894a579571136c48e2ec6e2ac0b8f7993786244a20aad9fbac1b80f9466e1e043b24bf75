@@ -1,0 +1,14 @@
+text
+let t = {header = ["name", "n"], rows = [["b", "10"], ["a", "9"], ["c", "-2"], ["d", "9"], ["e", "10"]]} in
+[ -- numeric: 10 sorts after 9 and -2 first; ties keep input order (a before d, b before e)
+  expect csv/sortBy "n" true t == {header = ["name", "n"], rows = [["c", "-2"], ["a", "9"], ["d", "9"], ["b", "10"], ["e", "10"]]},
+  -- text: "10" sorts before "9"; ties keep input order
+  expect (csv/sortBy "n" false t).rows == [["c", "-2"], ["b", "10"], ["e", "10"], ["a", "9"], ["d", "9"]],
+  -- by the other column, as text
+  expect (csv/sortBy "name" false t).rows == [["a", "9"], ["b", "10"], ["c", "-2"], ["d", "9"], ["e", "10"]],
+  -- unknown header: unchanged
+  expect csv/sortBy "zzz" true t == t,
+  -- no rows
+  expect (csv/sortBy "n" true {header = ["n"], rows = ([] : [[Text]])}).rows == ([] : [[Text]]),
+  -- sorting keeps the rows (printing is order-insensitive in length)
+  expect #length (csv/print (csv/sortBy "n" true t)) == #length (csv/print t) ]

@@ -1,0 +1,1 @@
+merged PAR02 (string), PAR03 (oneOf), PAR04 (many, many1) cleanly, 0 conflicts, nothing broken. Moved their tests from test/ to parse/test/NAMEWorks as the tasks asked. 7 tests pass, status done. Released as v3

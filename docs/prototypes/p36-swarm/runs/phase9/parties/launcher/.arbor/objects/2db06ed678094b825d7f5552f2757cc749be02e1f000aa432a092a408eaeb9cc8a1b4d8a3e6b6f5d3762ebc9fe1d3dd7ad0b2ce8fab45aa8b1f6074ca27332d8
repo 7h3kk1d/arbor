@@ -1,0 +1,2 @@
+commit 6007da91cfed6e2373828e45541e9be2d2bbb79d52ed8272dc62ca92a9bbeff0d83472a0b8a96a7d31b20bf0d5c360ff5988594be74fb445fcd3249a49b5f82f ben-on-collections.COL16-1 1 67fd59dc6300e7a68f429be8ee4ba6c29cdf1f34a1c591521b2553d0067559b559141e99bee8dbd9d8ce45d9e3617f5118ba0cc179b699d8e81d44915198c0e9
+collections: set/Set and set/fromList (a set is a map from item to true), with test

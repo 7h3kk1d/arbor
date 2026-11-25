@@ -1,0 +1,4 @@
+let crlf = #fromCode 13 ++ "\n" in
+[ expect csv/print {header = ["a", "b"], rows = [["1", "2"]]} == "a,b" ++ crlf ++ "1,2" ++ crlf,
+  expect csv/print {header = ["a,b", "c"], rows = []} == "\"a,b\",c" ++ crlf,
+  expect csv/print {header = ["x"], rows = [["say \"hi\""], ["l1\nl2"], [""]]} == "x" ++ crlf ++ "\"say \"\"hi\"\"\"" ++ crlf ++ "\"l1\nl2\"" ++ crlf ++ crlf ]

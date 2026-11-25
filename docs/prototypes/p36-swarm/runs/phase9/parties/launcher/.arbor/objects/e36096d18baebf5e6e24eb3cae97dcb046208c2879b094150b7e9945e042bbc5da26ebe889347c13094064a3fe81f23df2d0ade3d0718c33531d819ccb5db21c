@@ -1,0 +1,20 @@
+text
+let ok = \s: Text. \v: Float. parse/run parse/float s == (parse/Result.Ok v (#length s) : parse/Result Float) in
+let err = \i: Int. (parse/Result.Err {message = "expected number", expected = ["number"]} i : parse/Result Float) in
+[ expect ok "0" 0.0,
+  expect ok "12" 12.0,
+  expect ok "-7" -7.0,
+  expect ok "1.5" 1.5,
+  expect ok "-0.25" -0.25,
+  expect ok "2.5e3" 2500.0,
+  expect ok "2E+2" 200.0,
+  expect ok "5e-1" 0.5,
+  expect parse/run parse/float "" == err 0,
+  expect parse/run parse/float "-" == err 0,
+  expect parse/run parse/float "abc" == err 0,
+  expect parse/run parse/float ".5" == err 0,
+  expect parse/float "x1.5" 1 == (parse/Result.Ok 1.5 4 : parse/Result Float),
+  expect parse/float "1.x" 0 == (parse/Result.Ok 1.0 1 : parse/Result Float),
+  expect parse/float "1ex" 0 == (parse/Result.Ok 1.0 1 : parse/Result Float),
+  expect parse/float "01" 0 == (parse/Result.Ok 0.0 1 : parse/Result Float),
+  expect parse/run (parse/map (\x: Float. x +. 1.0) parse/float) "1.5" == (parse/Result.Ok 2.5 3 : parse/Result Float) ]

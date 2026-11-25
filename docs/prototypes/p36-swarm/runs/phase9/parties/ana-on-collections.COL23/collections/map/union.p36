@@ -1,0 +1,8 @@
+-- union a b: a map (ordered as a is) with every binding of a and of b; where both have a key, a's value wins
+/\k. /\v. \a: Map k v. \b: Map k v.
+  let rec go : Map k v -> [{key: k, value: v}] -> Map k v = \acc: Map k v. \xs: [{key: k, value: v}].
+    case xs of {
+      [] -> acc
+    | x :: rest -> go (if member x.key acc then acc else insert x.key x.value acc) rest
+    }
+  in go a (toList b)

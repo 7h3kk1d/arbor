@@ -1,0 +1,15 @@
+-- a row of tab buttons, from one record: t.tip (a tooltip, title on the row), t.labels, t.selected (the selected index),
+-- and t.msg i (the message sent when tab i is clicked).
+-- every tab has class "tab"; the selected one has class "tab selected"
+/\msg. \(t: {tip: Text, labels: [Text], selected: Int, msg: Int -> msg}).
+  let rec go = \(i: Int) (ls: [Text]).
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest ->
+        deps/host/Node.El "button"
+          [ deps/host/Attr.Class (if i == t.selected then "tab selected" else "tab")
+          , deps/host/Attr.OnClick (t.msg i) ]
+          [ deps/host/Node.Txt l ]
+        :: go (i + 1) rest
+    } in
+  deps/host/Node.El "div" [deps/host/Attr.Title t.tip, deps/host/Attr.Class "tabs"] (go 0 t.labels)

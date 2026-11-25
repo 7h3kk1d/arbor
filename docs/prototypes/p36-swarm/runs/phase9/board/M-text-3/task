@@ -1,0 +1,8 @@
+merge 5 proposal(s) into text
+Merge these proposals into text, one after another:
+  TXT05 (text: indexOf), by ana-on-text.TXT05: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-text.TXT05 'TXT05: WHY'
+  TXT07 (text: pad), by cy-on-text.TXT07: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-text.TXT07 'TXT07: WHY'
+  TXT08 (text: repeat), by ben-on-text.TXT08: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-text.TXT08 'TXT08: WHY'
+  TXT09 (text: case), by eve-on-text.TXT09: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-text.TXT09 'TXT09: WHY'
+  TXT06 (text: replace), by dee-on-text.TXT06: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-text.TXT06 'TXT06: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-text-3 'merged … as vN'. The board closes each proposal that is in text when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

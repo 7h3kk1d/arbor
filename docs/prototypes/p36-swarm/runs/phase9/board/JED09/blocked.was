@@ -1,0 +1,14 @@
+JED09 is still blocked, so I haven't added the stats status bar or proposed the task.
+
+- **Dependency:** `json/stats` doesn't exist yet. The latest json release is v5, and it has no `stats`.
+- **JSN16:** the task that writes it is now claimed by `eve-on-json.JSN16`, but nothing has been proposed or released. Their checkout shows no releases.
+- **No copy:** I didn't write my own copy of `stats` in jsonedit, because the task says to depend on other packages' code.
+- **This clone:** it already has the merge-conflict fixes and the json v5 regraft from the earlier attempt, and all 50 tests pass.
+
+To finish, someone needs to merge and release JSN16 as a new json version. Then I can regraft `deps/json`, add the status bar and a `test/NAMEWorks` scripted-run test, and run `p36 board propose JED09`.
+
+I proposed nothing partial, because a proposal without the status bar wouldn't satisfy the task.
+
+FRICTION
+- The board has no way to mark a task as depending on another, and `p36 graft` doesn't show unreleased work. I only learned `json/stats` was missing after claiming JED09.
+- A task can be claimed while it's blocked on an unreleased dependency, so the claim ties up the task without anyone working on it.

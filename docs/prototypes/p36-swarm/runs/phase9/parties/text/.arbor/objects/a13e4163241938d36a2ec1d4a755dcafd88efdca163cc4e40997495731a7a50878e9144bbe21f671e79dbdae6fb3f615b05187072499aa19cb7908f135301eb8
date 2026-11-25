@@ -1,0 +1,6 @@
+text
+let e = queue/empty in
+[ expect queue/size (e : queue/Queue Int) == queue/size (e : queue/Queue Text),
+  expect queue/pop (e : queue/Queue Int) == Maybe.Nothing,
+  expect queue/size (queue/push 1 e) == queue/size e + 1
+]

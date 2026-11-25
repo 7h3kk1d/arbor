@@ -1,0 +1,1 @@
+merged CED09 (ragged check), CED08 (undo/redo), CED10 (events) as v4; conflicts in Msg/app and tests resolved with a shared csvedit/Model alias (sort, filter, past, future, events); p36 status: done, 76 tests pass

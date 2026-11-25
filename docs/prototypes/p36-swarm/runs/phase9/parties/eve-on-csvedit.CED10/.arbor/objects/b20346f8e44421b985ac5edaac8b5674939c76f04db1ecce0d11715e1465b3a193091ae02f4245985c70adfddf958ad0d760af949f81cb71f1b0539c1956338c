@@ -1,0 +1,2 @@
+commit 56e3f961e57a3c34e2ae8e76c84c2cac740a152d41be56ddb137aa5360dc2cfe5ede12e5d229dcf9124620c164d4984e40769afaeec038bfc7fadaf655c3932d csvedit-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+csvedit app: textArea parsed on every change, error line, ui/table grid; scripted-run test

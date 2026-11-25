@@ -1,0 +1,6 @@
+-- int: an optional minus sign, then one or more digits, as an Int
+let digit = satisfy (\c: Int. 48 <= c && c <= 57) in
+let sign = oneOf [map (\c: Int. 0 - 1) (char 45), succeed 1] in
+let rec fold : [Int] -> Int -> Int =
+  \ds: [Int]. \acc: Int. case ds of { [] -> acc | d :: rest -> fold rest (acc * 10 + (d - 48)) } in
+andThen (\s: Int. map (\ds: [Int]. s * fold ds 0) (many1 digit)) sign

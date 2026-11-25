@@ -1,0 +1,2 @@
+collections: balanced
+In collections (your clone of it): write collections/map/isBalanced (checks the AVL invariant and stored heights) and a property test that random inserts and removes keep it. Read collections/ first and follow what is there. Add its own test term at collections/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

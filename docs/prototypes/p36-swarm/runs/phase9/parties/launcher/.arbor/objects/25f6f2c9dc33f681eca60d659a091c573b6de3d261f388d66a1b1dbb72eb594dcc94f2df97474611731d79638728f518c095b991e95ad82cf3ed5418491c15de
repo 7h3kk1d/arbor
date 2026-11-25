@@ -1,0 +1,15 @@
+text
+-- insert: the new value is found when smallest, ignored when not, duplicates kept, original unchanged
+let h = heap/insert 5 (heap/empty compare/int) in
+let isJust = \m: Maybe Int. case m of { Nothing -> false | Just x -> true } in
+let popped = \h: heap/Heap Int. case heap/pop h of { Nothing -> -1 | Just p -> p.value } in
+let twice = \h: heap/Heap Int. case heap/pop h of { Nothing -> -1 | Just p -> popped p.rest } in
+[ expect heap/peek h == Maybe.Just 5,
+  expect heap/peek (heap/insert 2 h) == Maybe.Just 2,
+  expect heap/peek (heap/insert 8 h) == Maybe.Just 5,
+  expect twice (heap/insert 5 h) == 5,
+  expect twice (heap/insert 8 h) == 8,
+  expect twice (heap/insert 2 h) == 5,
+  expect isJust (heap/peek (heap/insert 0 (heap/empty compare/int))),
+  expect heap/peek (heap/empty compare/int) == Maybe.Nothing
+]

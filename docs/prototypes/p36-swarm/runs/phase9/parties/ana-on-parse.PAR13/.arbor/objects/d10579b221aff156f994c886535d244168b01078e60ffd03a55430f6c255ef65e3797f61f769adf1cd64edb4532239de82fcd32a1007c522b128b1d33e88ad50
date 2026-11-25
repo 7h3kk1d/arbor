@@ -1,0 +1,2 @@
+commit 43ec59b9a8d97f24b53d35dc0c9cadef17e78706011febc5478a5c2664222c478a197de63725f96bb25e940020f40ff6e8d0ae2f7e3ab7fc7017349ee4e2d5ba ana-on-parse.PAR13-1 1 a877b0e9130e8c6e0c8faee12c17383a8f788486a29fa2ae7e2f55de4edbd4d7e3fc114e7494916eaa81cc761a24648f20bbcac7e7775297c93b3395e4b6c0a2
+parse/lazy: defer a parser so a grammar can refer to itself, with recursive-grammar tests

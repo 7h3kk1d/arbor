@@ -1,0 +1,12 @@
+text
+-- between a b s: the text between the first a and the next b after it
+\a: Text. \b: Text. \s: Text.
+  case text/indexOf a s of {
+    Nothing -> deps/collections/collections/Maybe.Nothing
+  | Just i ->
+      let start = i + #length a in
+      let rest = #slice start (#length s - start) s in
+      case text/indexOf b rest of {
+        Nothing -> deps/collections/collections/Maybe.Nothing
+      | Just j -> deps/collections/collections/Maybe.Just (#slice 0 j rest)
+      } }

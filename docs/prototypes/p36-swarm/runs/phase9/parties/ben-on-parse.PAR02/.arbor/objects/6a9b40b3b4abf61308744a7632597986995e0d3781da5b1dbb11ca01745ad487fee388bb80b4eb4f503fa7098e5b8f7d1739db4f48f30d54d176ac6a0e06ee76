@@ -1,0 +1,8 @@
+text
+-- satisfy ok: one byte whose code ok accepts; gives that code
+(\ok: Int -> Bool. \t: Text. \i: Int.
+  if i < #length t then
+    (let c = #code i t in
+     if ok c then Result.Ok c (i + 1) else Result.Err ("unexpected " ++ #slice i 1 t) i)
+  else Result.Err "unexpected end of input" i
+  : (Int -> Bool) -> Parser Int)

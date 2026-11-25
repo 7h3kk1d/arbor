@@ -1,0 +1,1 @@
+merged UI2 (treeView, fixed to take a tooltip first arg per the widget convention, test updated), UI1 (table, clean) and UI6 (split, clean) as v18; 26 tests pass, status done

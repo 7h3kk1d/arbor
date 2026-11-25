@@ -1,0 +1,19 @@
+text
+-- oneOf ps: the first parser of ps that succeeds; if none does, the Err that got furthest (the first of equals)
+/\a. \ps: [Parser a].
+  (\t: Text. \i: Int.
+    let rec go : [Parser a] -> Result a -> Result a =
+      \qs: [Parser a]. \best: Result a.
+        case qs of {
+          [] -> case best of { Ok bv bn -> best | Err bm bn -> if bn < 0 then Result.Err bm i else best }
+        | q :: rest ->
+            case q t i of {
+              Ok v n -> Result.Ok v n
+            | Err m n ->
+                case best of {
+                  Ok bv bn -> Result.Err m n
+                | Err bm bn -> if bn < n then go rest (Result.Err m n) else go rest best
+                }
+            }
+        }
+    in go ps (Result.Err "no alternatives" (0 - 1)) : Parser a)

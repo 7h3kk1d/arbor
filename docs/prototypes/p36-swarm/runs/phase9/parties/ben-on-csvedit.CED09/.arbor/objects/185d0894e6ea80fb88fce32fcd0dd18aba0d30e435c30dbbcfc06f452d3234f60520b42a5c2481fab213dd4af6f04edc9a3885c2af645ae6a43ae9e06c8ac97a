@@ -1,0 +1,11 @@
+text
+-- removeColumn t name: drops the first column headed name (t unchanged if there is none)
+let rec indexOf : [Text] -> Text -> Int -> Int = \xs. \name. \i.
+  case xs of { [] -> 0 - 1 | x :: rest -> if x == name then i else indexOf rest name (i + 1) } in
+let rec dropAt : [Text] -> Int -> [Text] = \xs. \i.
+  case xs of { [] -> ([] : [Text]) | x :: rest -> if i == 0 then rest else x :: dropAt rest (i - 1) } in
+let rec each : [[Text]] -> Int -> [[Text]] = \rs. \i.
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> dropAt r i :: each rest i } in
+\t: Table. \name: Text.
+  let i = indexOf t.header name 0 in
+  {header = dropAt t.header i, rows = each t.rows i}

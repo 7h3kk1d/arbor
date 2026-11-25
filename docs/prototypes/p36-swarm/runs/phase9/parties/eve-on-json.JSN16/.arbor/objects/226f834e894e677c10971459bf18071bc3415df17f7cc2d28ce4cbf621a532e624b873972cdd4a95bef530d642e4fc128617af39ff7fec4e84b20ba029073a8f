@@ -1,0 +1,2 @@
+commit 5310edd4fbb0bf7a4a8a60ed8a296359f5414460cd266344dd8c20540a405a751b17f6a35fb9043655ce856c2591f724c8ef02cd3318bd3d7b98bce3c7948255 json-3 1 9f62c5e9954a5b96c15b31e23a729127f2de19905d8f42b535bf14f65f0d5b8ffa2b1532e750d4cb4c7f374f16c6b7f41696fbaa273e661c047f38bf63611568
+merge JSN03: string literals in json/parse (escapes, \uXXXX, surrogate pairs) folded into the existing parser, tests in test/parseStringsWork

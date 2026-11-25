@@ -1,0 +1,6 @@
+text
+let cr = #fromCode 13 in
+let nl = cr ++ "\n" in
+[ expect csv/print {header = ["a", "b"], rows = [["1", "2"]]} == "a,b" ++ nl ++ "1,2" ++ nl,
+  expect csv/print {header = ["a,b", "c"], rows = []} == "\"a,b\",c" ++ nl,
+  expect csv/print {header = ["x"], rows = [["say \"hi\""], ["l1\nl2"], [""]]} == "x" ++ nl ++ "\"say \"\"hi\"\"\"" ++ nl ++ "\"l1\nl2\"" ++ nl ++ nl ]

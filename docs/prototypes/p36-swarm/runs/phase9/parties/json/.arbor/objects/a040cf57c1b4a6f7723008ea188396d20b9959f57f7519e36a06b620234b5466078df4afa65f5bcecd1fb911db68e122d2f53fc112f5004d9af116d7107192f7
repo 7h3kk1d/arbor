@@ -1,0 +1,8 @@
+text
+\needle: Text. \s: Text.
+  let n = #length needle in
+  let rec go : Int -> Int = \i.
+    if #length s < i + n then 0
+    else if #compareText (#slice i n s) needle == 0 then 1 + go (i + n)
+    else go (i + 1) in
+  if n == 0 then 0 else go 0

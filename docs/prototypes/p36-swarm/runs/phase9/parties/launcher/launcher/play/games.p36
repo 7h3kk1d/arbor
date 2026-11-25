@@ -1,0 +1,2 @@
+-- the apps the launcher offers, by index (0 lanterns, 1 prisms, 2 orchard, 3 jsonedit, 4 csvedit)
+["Lanterns", "Prisms", "Orchard", "JSON Editor", "CSV Editor"]

@@ -1,0 +1,1 @@
+merged UI5, UI3, UI4 (all clean) as v17. UI3 textArea followed the tooltip convention as-is. UI5 statusBar and UI4 toolbar lacked the tooltip-first-argument (Attr.Title) every ui widget takes: added it and updated their tests. status: 23 tests pass, done.

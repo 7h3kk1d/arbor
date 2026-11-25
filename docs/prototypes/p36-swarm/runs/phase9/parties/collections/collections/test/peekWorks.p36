@@ -1,0 +1,14 @@
+-- peek: the smallest value by the comparator, Nothing when empty, heap unchanged
+let rec fill = \i: Int. \n: Int. \h: heap/Heap Int.
+  if i == n then h else fill (i + 1) n (heap/insert (50 + (i * 7) % 13) h) in
+let h = heap/insert 3 (heap/insert 9 (heap/insert 4 (heap/empty compare/int))) in
+let rev = heap/insert 3 (heap/insert 9 (heap/insert 4 (heap/empty (\a: Int. \b: Int. compare/int b a)))) in
+[ expect heap/peek (heap/empty compare/int) == Maybe.Nothing,
+  expect heap/peek h == Maybe.Just 3,
+  expect heap/peek h == heap/peek h,
+  expect heap/peek rev == Maybe.Just 9,
+  expect heap/peek (heap/insert 1 h) == Maybe.Just 1,
+  expect heap/peek (heap/insert 100 h) == Maybe.Just 3,
+  expect heap/peek (heap/insert 7 (fill 0 40 (heap/empty compare/int))) == Maybe.Just 7,
+  expect heap/peek (fill 0 40 (heap/insert 49 (heap/empty compare/int))) == Maybe.Just 49
+]

@@ -1,0 +1,2 @@
+commit fe2ba191569066d010bce1ba8adbe6712acebf128fdb655422b6156b60371410dcbf0fa9688123e67ffb63da57d3508fe70fc6774eaf506992c89c08fe1faade ana-on-orchard.K17-1 1 d2807eb1d302d00d631b6f91fd4a8eda5c9c5fd7cf8998d73f974b0238dedb33475da35d882f4192e1e2fa78278e9ff92fc731ac7c2305a89f2b484b0fb549b7
+orchard: add the Orchard Dog card (cost 2: -1 pests not below 0, +1 coin) with its test

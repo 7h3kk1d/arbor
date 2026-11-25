@@ -1,0 +1,14 @@
+text
+let ok = \r: deps/parse/parse/Result json/Json. case r of { Ok v _ -> json/print v | Err _ _ -> "error" } in
+let err = \r: deps/parse/parse/Result json/Json. case r of { Ok _ _ -> "ok" | Err m p -> #showInt p ++ ": " ++ m } in
+let two = json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JNull}, {key = "a", value = json/Json.JNum 3.0}] in
+[ expect err (json/parse "{\"a\":1,\"a\":2}") == "7: expected a key not already in the object (\"a\" is repeated) at line 1, column 8",
+  expect err (json/parse "{\"a\":1,\"b\":2,\"a\":3}") == "13: expected a key not already in the object (\"a\" is repeated) at line 1, column 14",
+  expect err (json/parse "[{\"x\":{\"k\":1, \"k\":1}}]") == "14: expected a key not already in the object (\"k\" is repeated) at line 1, column 15",
+  expect ok (json/parse "{\"a\":{\"a\":1},\"b\":{\"a\":2}}") == "{\"a\":{\"a\":1},\"b\":{\"a\":2}}",
+  expect ok (json/parse "[{\"a\":1},{\"a\":2}]") == "[{\"a\":1},{\"a\":2}]",
+  expect ok (json/parse "{\"a\":1,\"A\":2}") == "{\"a\":1,\"A\":2}",
+  expect json/print (json/set ["a"] (json/Json.JNum 2.0) (json/set ["a"] (json/Json.JNum 1.0) (json/Json.JObj ([] : [{key: Text, value: json/Json}])))) == "{\"a\":2}",
+  expect json/print (json/set ["a"] (json/Json.JNum 9.0) two) == "{\"a\":9,\"b\":null}",
+  expect json/print (json/set ["b"] (json/Json.JNum 9.0) two) == "{\"a\":1,\"b\":9,\"a\":3}"
+]

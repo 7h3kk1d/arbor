@@ -1,0 +1,9 @@
+text
+-- toList m: the bindings of m in key order, as {key, value} records
+/\k. /\v. \m: Map k v.
+  let rec go : Tree k v -> [{key: k, value: v}] -> [{key: k, value: v}] = \t: Tree k v. \acc: [{key: k, value: v}].
+    case t of {
+      Leaf -> acc
+    | Node l k2 v2 r h -> go l ({key = k2, value = v2} :: go r acc)
+    }
+  in go m.root []

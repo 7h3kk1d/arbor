@@ -1,0 +1,2 @@
+commit ebff2729aecafcd954a7fa461fa5d4d23d545089ccf6fcb7d976fb3807872359e2e5fa29ab30bd61b0bccf8192ad59c7334f964e5cbab2455356d7acdb42fec2 dee-on-csv.CSV07-1 1 73088cdabc733f031f085237762b6a25efe01af25d075e6849bd325660e54c3b55a40817eca80c133ada7425a59716b337e3557dfcade68257bb2605836bc0d7
+csv/filter: keep rows whose field under a header satisfies a predicate; Err on unknown column

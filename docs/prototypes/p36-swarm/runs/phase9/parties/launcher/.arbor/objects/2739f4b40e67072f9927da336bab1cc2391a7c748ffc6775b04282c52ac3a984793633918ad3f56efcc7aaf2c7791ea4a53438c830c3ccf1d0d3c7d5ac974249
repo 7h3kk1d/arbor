@@ -1,0 +1,15 @@
+text
+-- tab: 0 games, 1 settings, 2 achievements. game: -1 none chosen, 0 lanterns, 1 prisms, 2 orchard,
+-- 3 jsonedit, 4 csvedit.
+-- lanterns, prisms, orchard, json, csv: each embedded app's own model. logs: every event each
+-- has emitted, oldest first, across restarts.
+type alias Model =
+  { tab: Int
+  , game: Int
+  , lanterns: deps/lanterns/Model
+  , prisms: deps/lanterns/Model
+  , orchard: deps/orchard/orchard/Model
+  , json: {text: Text, sel: [Int], past: [Text], future: [Text], events: [Text]}
+  , csv: deps/csvedit/csvedit/Model
+  , settings: {volume: Int, brightness: Int, theme: Int}
+  , logs: {lanterns: [Text], prisms: [Text], orchard: [Text], json: [Text], csv: [Text]} }

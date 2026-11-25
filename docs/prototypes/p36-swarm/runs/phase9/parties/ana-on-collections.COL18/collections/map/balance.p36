@@ -1,0 +1,27 @@
+-- build a node from children whose heights differ by at most 2, rotating to restore AVL balance
+/\k. /\v. \l: Tree k v. \key: k. \val: v. \r: Tree k v.
+  let hl = height l in
+  let hr = height r in
+  if hr + 1 < hl then
+    case l of {
+      Leaf -> node l key val r
+    | Node ll lk lv lr lh ->
+        if height ll < height lr then
+          case lr of {
+            Leaf -> node l key val r
+          | Node lrl lrk lrv lrr lrh -> node (node ll lk lv lrl) lrk lrv (node lrr key val r)
+          }
+        else node ll lk lv (node lr key val r)
+    }
+  else if hl + 1 < hr then
+    case r of {
+      Leaf -> node l key val r
+    | Node rl rk rv rr rh ->
+        if height rr < height rl then
+          case rl of {
+            Leaf -> node l key val r
+          | Node rll rlk rlv rlr rlh -> node (node l key val rll) rlk rlv (node rlr rk rv rr)
+          }
+        else node (node l key val rl) rk rv rr
+    }
+  else node l key val r

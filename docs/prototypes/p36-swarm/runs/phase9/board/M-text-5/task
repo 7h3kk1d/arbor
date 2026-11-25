@@ -1,0 +1,9 @@
+merge 6 proposal(s) into text
+Merge these proposals into text, one after another:
+  TXT16 (text: count), by cy-on-text.TXT16: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/cy-on-text.TXT16 'TXT16: WHY'
+  TXT15 (text: compare), by ben-on-text.TXT15: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-text.TXT15 'TXT15: WHY'
+  TXT18 (text: truncate), by dee-on-text.TXT18: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/dee-on-text.TXT18 'TXT18: WHY'
+  TXT19 (text: isBlank), by ana-on-text.TXT19: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ana-on-text.TXT19 'TXT19: WHY'
+  TXT17 (text: between), by eve-on-text.TXT17: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/eve-on-text.TXT17 'TXT17: WHY'
+  TXT20 (text: wrap), by ben-on-text.TXT20: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/ben-on-text.TXT20 'TXT20: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-text-5 'merged … as vN'. The board closes each proposal that is in text when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

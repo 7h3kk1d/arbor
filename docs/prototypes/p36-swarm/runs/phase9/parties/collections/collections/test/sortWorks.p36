@@ -1,0 +1,15 @@
+let desc = \a: Int. \b: Int. compare/int b a in
+let xs = [5, 3, 9, 1, 3, 7, -2, 0] in
+let sorted = heap/sort compare/int xs in
+let rec ordered : [Int] -> Bool = \l: [Int].
+  case l of { [] -> true | a :: rest -> case rest of { [] -> true | b :: more -> if b < a then false else ordered rest } } in
+let rec total : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | a :: rest -> a + total rest } in
+[ expect heap/sort compare/int ([] : [Int]) == [],
+  expect heap/sort compare/int [4] == [4],
+  expect ordered sorted,
+  expect heap/sort compare/int sorted == sorted,
+  expect total sorted == total xs,
+  expect ordered (heap/sort desc xs) == false,
+  expect heap/sort desc (heap/sort compare/int xs) == heap/sort desc xs,
+  expect heap/sort compare/text ["pear", "apple", "fig"] == ["apple", "fig", "pear"]
+]

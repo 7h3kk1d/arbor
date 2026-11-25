@@ -1,0 +1,20 @@
+text
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int], events: [Text]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let doc = "{\"a\": [1, true, null], \"b\": \"x\"}" in
+let base = run [Msg.Edit doc] app.init in
+let edit = \p: [Int]. \v: Text. (run [Msg.Select p, Msg.EditScalar v] base).text in
+[ -- a scalar replaced by a number, string, bool
+  expect docTree (edit [0, 0] "3") == docTree "{\"a\": [3, true, null], \"b\": \"x\"}",
+  expect docTree (edit [0, 0] "\"s\"") == docTree "{\"a\": [\"s\", true, null], \"b\": \"x\"}",
+  expect docTree (edit [0, 1] "false") == docTree "{\"a\": [1, false, null], \"b\": \"x\"}",
+  expect docTree (edit [1] "7") == docTree "{\"a\": [1, true, null], \"b\": 7}",
+  -- the other values stay as they were
+  expect docTree (edit [0, 2] "null") == docTree doc,
+  -- not a scalar, not a path, or not JSON: the document is unchanged
+  expect docTree (edit [0] "3") == docTree doc,
+  expect docTree (edit [] "3") == docTree doc,
+  expect docTree (edit [5] "3") == docTree doc,
+  expect docTree (edit [0, 0, 0] "3") == docTree doc,
+  expect edit [0, 0] "{" == base.text,
+  expect errorText (edit [0, 0] "3") == "" ]

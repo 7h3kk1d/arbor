@@ -1,0 +1,2 @@
+csv: the Table and a printer
+csv is CSV. Graft its libraries: p36 graft deps/parse /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/parse@vN and p36 graft deps/text /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase9/parties/text@vN. Fix the shape: `type alias Table = {header: [Text], rows: [[Text]]}` in csv/Table. Write csv/print (commas, \n line endings, quoting fields that hold a comma, a quote or a newline, with quotes doubled). Tests. Release.

@@ -1,0 +1,14 @@
+text
+let rec run = \ms: [Msg]. \s: {text: Text, sel: [Int]}.
+  case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let src = "{\"a\": [1, true, null], \"b\": {}}" in
+let p = run [Msg.Pretty] {text = src, sel = ([] : [Int])} in
+let c = run [Msg.Pretty, Msg.Compact] {text = src, sel = ([] : [Int])} in
+[ expect p.text == "{\n  \"a\": [\n    1,\n    true,\n    null\n  ],\n  \"b\": {}\n}",
+  expect pretty "[]" == "[]",
+  expect pretty "[1" == "[1",
+  expect compact "[ 1 , 2 ]" == "[1, 2]" || compact "[ 1 , 2 ]" == "[1,2]",
+  expect c.text == compact src,
+  expect deps/json/json/parse p.text == deps/json/json/parse src,
+  expect (run [Msg.Compact, Msg.Pretty] {text = src, sel = ([] : [Int])}).text == p.text,
+  expect (run [Msg.Pretty] {text = "oops", sel = ([] : [Int])}).text == "oops" ]

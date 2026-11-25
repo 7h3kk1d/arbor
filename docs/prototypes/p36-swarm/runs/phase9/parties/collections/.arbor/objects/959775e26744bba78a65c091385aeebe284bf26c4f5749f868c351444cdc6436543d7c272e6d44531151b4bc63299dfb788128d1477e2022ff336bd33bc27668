@@ -1,0 +1,2 @@
+commit e79a0e53e2c33a24a7253679b46fe67ea2beba8d63bb2317e581fbf44d267f5fdb941b42ed174e5bc340dde40fb7f6ea2b6a4c6bba2b7213a419175beb7cfe9a cy-on-collections.COL21-1 1 cdef14095cd098649ebb8730cbab11c25674aa57312b8ee4ef8430a9377b24e1d7a246ec85e71ffdf9e42be6ed04f96e071f83f56156e0b5c0d80e66ec0d1254
+collections/list/groupBy cmp key items: Map from key to its items in order, with groupByWorks

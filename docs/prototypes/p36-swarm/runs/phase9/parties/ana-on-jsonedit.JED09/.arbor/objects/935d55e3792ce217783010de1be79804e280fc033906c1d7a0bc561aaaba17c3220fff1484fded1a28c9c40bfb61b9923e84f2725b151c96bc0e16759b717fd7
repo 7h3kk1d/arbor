@@ -1,0 +1,5 @@
+text
+[ expect unlock "x" [] == ["x"],
+  expect unlock "x" ["y"] == ["y", "x"],
+  expect unlock "x" (unlock "x" ["y"]) == unlock "x" ["y"],
+  expect unlock "y" (unlock "x" ["y"]) == ["y", "x"] ]

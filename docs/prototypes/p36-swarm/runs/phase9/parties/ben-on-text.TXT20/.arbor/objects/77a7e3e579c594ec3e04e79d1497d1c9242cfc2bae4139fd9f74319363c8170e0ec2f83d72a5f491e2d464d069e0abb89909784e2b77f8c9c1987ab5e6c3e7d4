@@ -1,0 +1,10 @@
+text
+let e = map/empty compare/int in
+let m = map/insert 3 "c" (map/insert 1 "a" (map/insert 2 "b" e)) in
+let big = map/fromList compare/int [{key = 5, value = "e"}, {key = 9, value = "i"}, {key = 7, value = "g"}, {key = 4, value = "d"}, {key = 8, value = "h"}, {key = 6, value = "f"}] in
+[ expect map/min m == Maybe.Just {key = 1, value = "a"},
+  expect map/min e == (Maybe.Nothing : Maybe {key: Int, value: Text}),
+  expect map/min (map/insert 0 "z" m) == Maybe.Just {key = 0, value = "z"},
+  expect map/min (map/remove 1 m) == Maybe.Just {key = 2, value = "b"},
+  expect map/min big == Maybe.Just {key = 4, value = "d"}
+]

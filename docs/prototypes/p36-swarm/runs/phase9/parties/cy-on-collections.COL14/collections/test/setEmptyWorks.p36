@@ -1,0 +1,6 @@
+let e = set/empty compare/int in
+[ expect set/member 1 e == false,
+  expect set/member 0 e == false,
+  expect set/size e == 0,
+  expect set/toList e == ([] : [Int])
+]

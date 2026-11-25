@@ -1,0 +1,2 @@
+commit 7e54dda8698a1ed8a53de470106b10a9f87f8047905d36f368746cc173f92555c0814aea0843b329ff76f3a0b2075a5cd631499cac06792dd5daa11a0a69ade9 collections-6 1 381a6570c1a1eaf16048849c5899016698ecbc1346f9ff29d270b75603b2decf8010856a61068f34aec0cef60b07755979501c8e4f0ae710f9245c16910e50f2
+COL26 merged: set/fromList conflict kept ours (both sides had made a set a map to {}); proposal carried an older copy of that fix

@@ -1,0 +1,2 @@
+text
+#show (case deps/json/json/parse "{" of { Ok j n -> "" | Err m n -> m })

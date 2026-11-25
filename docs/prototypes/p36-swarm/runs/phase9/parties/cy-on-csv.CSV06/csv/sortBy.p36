@@ -1,0 +1,27 @@
+-- sortBy name numeric table: rows stable-sorted by the column headed `name`
+-- (numerically if numeric, else by text). Unknown header: table unchanged.
+-- A cell that is not an integer counts as 0 when numeric; a short row's missing cell as "".
+let rec index : [Text] -> Text -> Int -> Int = \h. \n. \i.
+  case h of { [] -> 0 - 1 | x :: rest -> if x == n then i else index rest n (i + 1) } in
+let rec nth : [Text] -> Int -> Text = \r. \i.
+  case r of { [] -> "" | x :: rest -> if i == 0 then x else nth rest (i - 1) } in
+let rec digits : Text -> Int -> Int -> Int = \s. \i. \acc.
+  if #length s < i + 1 then acc
+  else let c = #code i s in
+    if c < 48 then 0 else if 57 < c then 0 else digits s (i + 1) (acc * 10 + (c - 48)) in
+let num = \s: Text.
+  if #length s < 1 then 0
+  else if #code 0 s == 45 then 0 - digits s 1 0
+  else digits s 0 0 in
+-- compare keys: true when a is strictly greater than b
+let greater = \numeric: Bool. \a: Text. \b: Text.
+  if numeric then num b < num a else #compareText a b == 1 in
+let rec insert : Bool -> Int -> [Text] -> [[Text]] -> [[Text]] = \numeric. \k. \r. \sorted.
+  case sorted of {
+    [] -> [r]
+  | y :: rest -> if greater numeric (nth r k) (nth y k) then y :: insert numeric k r rest else r :: sorted } in
+let rec sort : Bool -> Int -> [[Text]] -> [[Text]] = \numeric. \k. \rs.
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> insert numeric k r (sort numeric k rest) } in
+\name: Text. \numeric: Bool. \t: Table.
+  let k = index t.header name 0 in
+  if k < 0 then t else {header = t.header, rows = sort numeric k t.rows}

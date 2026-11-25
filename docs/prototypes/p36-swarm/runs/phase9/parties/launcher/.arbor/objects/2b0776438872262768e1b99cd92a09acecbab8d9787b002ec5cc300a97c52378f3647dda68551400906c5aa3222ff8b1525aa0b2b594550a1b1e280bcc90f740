@@ -1,0 +1,4 @@
+text
+-- token p: p, then any spaces after it; gives p's value
+/\a. \p: Parser a.
+  (andThen (\v: a. map (\s: [Int]. v) spaces) p : Parser a)

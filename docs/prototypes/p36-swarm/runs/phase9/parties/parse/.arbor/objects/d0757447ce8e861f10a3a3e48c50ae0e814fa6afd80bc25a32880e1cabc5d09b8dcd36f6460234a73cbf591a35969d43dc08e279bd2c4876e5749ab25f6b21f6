@@ -1,0 +1,3 @@
+text
+-- lazy f: the parser f {} gives, built only when it runs; lets a grammar refer to itself
+/\a. \f: {} -> Parser a. (\t: Text. \i: Int. f {} t i : Parser a)

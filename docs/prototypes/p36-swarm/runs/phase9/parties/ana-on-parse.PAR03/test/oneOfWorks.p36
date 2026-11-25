@@ -1,0 +1,14 @@
+let ch = \k: Int. parse/satisfy (\c: Int. c == k) in
+let ab = parse/andThen (\x: Int. ch 98) (ch 97) in
+let ac = parse/andThen (\x: Int. ch 99) (ch 97) in
+[ expect parse/run (parse/oneOf [ch 97, ch 98]) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/oneOf [ch 97, ch 98]) "b" == parse/Result.Ok 98 1,
+  expect parse/run (parse/oneOf [ch 97, parse/succeed 0]) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/oneOf [ch 97, ch 98]) "c" == parse/Result.Err "unexpected c" 0,
+  expect parse/run (parse/oneOf [ch 97, ch 98]) "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run (parse/oneOf ([] : [parse/Parser Int])) "a" == parse/Result.Err "no alternatives" 0,
+  expect parse/run (parse/oneOf [ab, ac]) "ac" == parse/Result.Ok 99 2,
+  expect parse/run (parse/oneOf [ab, ac]) "ab" == parse/Result.Ok 98 2,
+  expect parse/run (parse/oneOf [ab, ac]) "ax" == parse/Result.Err "unexpected x" 1,
+  expect parse/run (parse/oneOf [ch 98, ab]) "ax" == parse/Result.Err "unexpected x" 1,
+  expect parse/run (parse/oneOf [parse/fail @Int "first", parse/fail @Int "second"]) "a" == parse/Result.Err "first" 0 ]

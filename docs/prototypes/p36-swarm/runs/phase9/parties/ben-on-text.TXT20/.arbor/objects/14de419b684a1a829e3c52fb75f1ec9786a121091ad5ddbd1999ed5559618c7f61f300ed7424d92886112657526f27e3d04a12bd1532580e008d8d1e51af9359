@@ -1,0 +1,9 @@
+text
+-- mapValues f m: the same keys, each value passed through f (shape and order unchanged)
+/\k. /\v. /\w. \f: v -> w. \m: Map k v.
+  let rec go : Tree k v -> Tree k w = \t: Tree k v.
+    case t of {
+      Leaf -> Tree.Leaf
+    | Node l key val r h -> Tree.Node (go l) key (f val) (go r) h
+    }
+  in {cmp = m.cmp, root = go m.root}

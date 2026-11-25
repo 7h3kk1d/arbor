@@ -1,0 +1,19 @@
+text
+let ok = \r: deps/parse/parse/Result json/Json. case r of { Ok v _ -> json/print v | Err _ _ -> "error" } in
+let bad = \r: deps/parse/parse/Result json/Json. case r of { Ok _ _ -> false | Err _ _ -> true } in
+[ expect ok (json/parse "{}") == "{}",
+  expect ok (json/parse " { }") == "{}",
+  expect ok (json/parse "{\"a\":null}") == "{\"a\":null}",
+  expect ok (json/parse "{ \"a\" : true , \"b\" : false }") == "{\"a\":true,\"b\":false}",
+  expect ok (json/parse "{\"k\":\"v\"}") == "{\"k\":\"v\"}",
+  expect ok (json/parse "{\"a\":{\"b\":{}},\"c\":null}") == "{\"a\":{\"b\":{}},\"c\":null}",
+  expect ok (json/parse "{\"a\\nb\":\"x\\\"y\"}") == json/print (json/Json.JObj [{key = "a\nb", value = json/Json.JStr "x\"y"}]),
+  expect ok (json/parse "{\"z\":null,\"a\":null}") == "{\"z\":null,\"a\":null}",
+  expect bad (json/parse "{"),
+  expect bad (json/parse "{\"a\"}"),
+  expect bad (json/parse "{\"a\":}"),
+  expect bad (json/parse "{\"a\":null,}"),
+  expect bad (json/parse "{\"a\":null \"b\":null}"),
+  expect bad (json/parse "{a:null}"),
+  expect bad (json/parse "{\"a\":null")
+]
