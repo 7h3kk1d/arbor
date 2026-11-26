@@ -126,6 +126,54 @@ with every test passing (launcher 895, csvedit 542, …).
   - Additions of constructors and `case` arms still conflict.
   - After a breaking type change, every queued proposal merges cleanly and then breaks.
 
+## Phase 11 (`runs/phase11`, 2026-11-25): the apps keep their state in sealed maps
+
+Seeded from phase 10's packages, with the fixes made after it:
+- a name may hold a term and a directory;
+- a text merge that does not check is a conflict;
+- constructors and case arms merge by name;
+- `rewrite type`;
+- the rebase-after-breaking-change orchestrator.
+
+52 tasks put state in collections' sealed modules across text, json, csv, convert and both
+editors (word counts, key indexes, group-by, joins, undo history, selections, filters). Three
+disruptions: the map becomes a weight-balanced tree (sealed), the Queue keeps its size
+(sealed), and `csv/Table` gains `name` (a transparent record alias, the control). The
+release trains waited for all three, so each says what they forced. 78 worker runs,
+$17.42, 36 minutes; every task done.
+
+| what a train found | sealed map + queue (DM, DQ) | transparent `Table` field (DT) |
+|---|---|---|
+| json, csv, text, jsonedit | nothing to change | (do not build tables) |
+| convert | nothing | 6 tests broke: `name` added to 5 test tables and `convert/fromJson` (190 s, 46 turns) |
+| csvedit | nothing | `name = ""` in 7 terms and 3 tests (450 s, 57 turns, with the skew below) |
+| launcher | nothing | (indirectly) its copy of csvedit's model rewritten |
+
+- **Sealing held across packages.** Five packages that keep state in collections' maps,
+  sets and queue moved from collections v11 to v13 through both representation changes
+  without editing a term. Phase 10 could not show this: no package used the maps then.
+- **Version skew shows up as a type error.** An abstract type is a path through its
+  module's hash, so two releases of collections define two `TextMap.map` types. When json
+  (on v13) handed jsonedit (on v11) a map, jsonedit's terms were marked until it moved to
+  v13 too. csvedit met the same through csv bundled inside convert, and fixed it by grafting
+  csv directly, after about 15 probes. Phase 9's "copies need not agree" holds until a
+  sealed value crosses between them. The message names the types but not the graft paths.
+- **Merges after the post-phase-10 fixes:**
+  - jsonedit's `Model` conflicts were in the alias's one-line doc comment, which every
+    proposal extended. The fields themselves merged.
+  - csvedit's model is an unnamed 11-field record, so every proposal rewrote it whole
+    (`rewrite type` on the whole record). Its merges were the costliest: $1.22 over 3
+    merges, up to 50 turns.
+  - The launcher's two renames of one function (to `step` and to `advance`, each
+    wrapping it) were combined by hand into a chain.
+- **What workers still fix by hand:**
+  - a field added to a record type: `rewrite type` changes the annotations, but every
+    record literal needs the new field (DT: about 20 files in csv, and more in each
+    dependent);
+  - whole-value `==` once a model holds a sealed map;
+  - `status` output of 100–500 KB, mostly dependencies' tests;
+  - a dependency app's model type can't be named, so the launcher copies it.
+
 ## Limits
 
 - A functor applied in place, `(MakeBox M).unwrap`, cannot expose the result's abstract types:

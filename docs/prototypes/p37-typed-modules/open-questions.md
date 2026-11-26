@@ -37,3 +37,16 @@ Running list. Resolved entries are struck through in place with a date.
   Too many fields is marked. Desugaring drops the count, so it would have to travel to the
   checker in the case arm, which changes the named-level hash of every case term. That is
   allowed: only text is stored.
+- **Adding a field to a record type everywhere (phase 11).** `rewrite type` fixes annotations;
+  record literals of the type still lack the field. `rewrite add-field TYPE FIELD DEFAULT`
+  would add `FIELD = DEFAULT` to every literal whose type is TYPE (or its alias). It needs
+  types, not text: which literals are of TYPE is for the checker to say.
+- **Version skew between grafts (phase 11).** Two releases of a sealed module are two types,
+  so a map from `deps/convert/deps/csv`'s collections is not one from `deps/collections`.
+  Should a mismatch name both graft paths and versions? Should a graft offer to unify a
+  bundled copy with the direct dependency?
+- **Status output size (phases 10–11).** `status` prints every dependency's tests (up to
+  500 KB). Should it lead with the result and the dependencies that are behind, with detail
+  on request?
+- **Comments merge as tokens' layout.** Two proposals extending one doc comment conflict,
+  as two edits to one line would in git. Merge comment lines, or leave it?
