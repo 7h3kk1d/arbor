@@ -67,6 +67,27 @@ let test_run = () => {
   };
 };
 
+/* p37, after phase 11: using an app as a person does */
+let test_use = () => {
+  let st = Store.create();
+  let w = Working.create(st, ~id="t", ~name="t");
+  let form =
+    "{ init = {n = 0, name = \"\"},\n"
+    ++ "  update = \\m: Msg2. \\s: {n: Int, name: Text}. case m of { Add -> {s with n = s.n + 1} | Name t -> {s with name = t} },\n"
+    ++ "  view = \\s: {n: Int, name: Text}. host/Node.El \"div\" [] [host/Node.Txt (\"count \" ++ #showInt s.n), "
+    ++ "host/Node.El \"button\" [host/Attr.OnClick Msg2.Add] [host/Node.Txt \"Add one\"], "
+    ++ "host/Node.El \"input\" [host/Attr.Title \"your name\", host/Attr.Value s.name, host/Attr.OnInput (\\t: Text. Msg2.Name t)] [], "
+    ++ "host/Node.Txt (\"hello \" ++ s.name)] }";
+  let wt = tree(st, w, [("Msg2", t("type Msg2 = Add | Name Text")), ("form", t(form))]);
+  let a = Result.get_ok(Host.load(st, typed(st, wt.head, "form")));
+  let o = Use.run(st, a, ["click Add", "click add one", "type name Ada", "expect count 2", "expect hello Ada", "expect-no count 3"]);
+  check_int("every gesture worked", 0, o.failed);
+  check_str("the view as a user sees it", "count 2  [Add one]  ⟨1 your name: Ada⟩  hello Ada", Use.show(Host.node(Host.view_value(st, a, o.model))));
+  let o = Use.run(st, a, ["click Remove", "type 2 x", "expect count 9"]);
+  check_int("a button, a box and a check that are not there", 3, o.failed);
+  check_bool("…saying what there is", true, List.exists(l => Use.contains(l, "the buttons are: [Add one]"), o.said));
+};
+
 let test_reload = () => {
   let st = Store.create();
   let w = Working.create(st, ~id="t", ~name="t");
@@ -137,6 +158,7 @@ let suites = [
     [
       Alcotest.test_case("an app is recognised by type", `Quick, test_recognise),
       Alcotest.test_case("run, view, click", `Quick, test_run),
+      Alcotest.test_case("p37: use an app as a person does", `Quick, test_use),
       Alcotest.test_case("an edit keeps the model when its type is unchanged", `Quick, test_reload),
       Alcotest.test_case("the demo's seed catcher", `Quick, test_demo_apps),
       Alcotest.test_case("deep and long recursion", `Quick, test_deep_recursion),

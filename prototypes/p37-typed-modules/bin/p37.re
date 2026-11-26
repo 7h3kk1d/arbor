@@ -730,6 +730,12 @@ let test = (c: co, rest) => {
   Testing.gate(tests) && unbuilt == [] ? 0 : 1;
 };
 
+let contains_sub = (s, sub) => {
+  let (n, k) = (String.length(s), String.length(sub));
+  let rec go = i => i + k <= n && (String.sub(s, i, k) == sub || go(i + 1));
+  go(0);
+};
+
 let run_app = (c: co, rest) => {
   let views = List.mem("--views", rest);
   switch (drop_flags(rest)) {
@@ -940,6 +946,9 @@ let usage = {|usage: p37 [-C DIR] COMMAND
   describe MESSAGE | new | undo   (MESSAGE: quoted, or -F FILE, here and for the board)
   rm PATH                      remove a term or a directory (files cannot be deleted otherwise)
   resolve --ours|--theirs [PATH…]   keep one side of each conflict (or of those named) as it is
+  qa [PATH…]                       run the usage checks: terms under qa/ whose value is {app = "path/app", steps = ["click …", "expect …"]}
+  board bug PKG TITLE TEXT|-F FILE  file a bug against PKG (the steps that show it, what you expected, what you got)
+  use APP GESTURE…                 use an app as a person does: show, click LABEL, type N|TITLE TEXT, key K, tick, model (-F FILE: one a line)
   rewrite FIELD TEMPLATE [PATH…]    every record field FIELD = e becomes FIELD = TEMPLATE (_ is e); says what it fixed and broke
   rewrite type OLD NEW [PATH…]      every type written as OLD (record fields in any order) becomes NEW
   rewrite add-field TYPE F E [PATH…]  every record with exactly TYPE's other fields gains F = E
@@ -1123,6 +1132,93 @@ let () = {
       | ("status", _) => status(c, rest)
       | ("test", _) => test(c, rest)
       | ("run", _) => run_app(c, rest)
+      /* p37, after phase 11: run the usage checks (terms under qa/ whose
+         value is {app, steps}: gestures with expects) */
+      | ("qa", paths) =>
+        let st = c.p.st;
+        let under = (p: list(string)) =>
+          List.mem("qa", p) && !(List.length(p) > 0 && List.hd(p) == "deps")
+          && (paths == [] || List.exists(q => Refactor.is_prefix(path(q), p), paths));
+        let checks = List.filter(((dt, k, _)) => under(dt @ [k]), Refactor.terms(c.wt.draft));
+        let failed = ref(0);
+        let ran = ref(0);
+        List.iter(
+          ((dt, k, _)) => {
+            let p = String.concat("/", dt @ [k]);
+            switch (
+              Option.bind(Translate.term_at(st, Translate.at(st, Store.L_value, c.wt.head), dt @ [k]), Store.get(st))
+            ) {
+            | Some(Store.Value(v)) =>
+              switch (Use.check_of(v)) {
+              | Some((app, steps)) =>
+                incr(ran);
+                switch (Option.map(Host.load(st), Translate.term_at(st, Translate.at(st, Store.L_typed, c.wt.head), path(app)))) {
+                | Some(Ok(a)) =>
+                  let o = Use.run(st, a, steps);
+                  if (o.failed == 0) {
+                    print_endline(p ++ "  ✓ (" ++ string_of_int(List.length(steps)) ++ " steps on " ++ app ++ ")");
+                  } else {
+                    incr(failed);
+                    print_endline(p ++ "  ✗ on " ++ app);
+                    List.iter(
+                      l => print_endline("    " ++ String.concat(" ⏎ ", String.split_on_char('\n', l))),
+                      List.filter(l => contains_sub(l, "✗"), o.said),
+                    );
+                  };
+                | _ =>
+                  incr(failed);
+                  print_endline(p ++ "  ✗ no app " ++ app);
+                };
+              | None => ()
+              }
+            | _ => ()
+            };
+          },
+          checks,
+        );
+        Printf.printf("usage checks: %d run, %d failing\n", ran^, failed^);
+        failed^ == 0 ? 0 : 1;
+      /* p37, after phase 11: a QA agent files a bug as a task on the board */
+      | ("board", ["bug", pkg, title, ...words]) =>
+        let b = board();
+        let rec fresh = n => {
+          let id = "BUG-" ++ string_of_int(n);
+          switch (Sys.mkdir(Filename.concat(b, id), 0o755)) {
+          | () => id
+          | exception (Sys_error(_)) => fresh(n + 1)
+          };
+        };
+        let id = fresh(1);
+        let body =
+          text_of(c.root, words)
+          ++ "\n\nFiled by " ++ c.wt.name ++ ". Fix it in " ++ pkg ++ " (your clone of it): see it first with p37 use, make the "
+          ++ "usage check the report names pass (p37 qa), keep every test passing, and propose it.";
+        Board.add(b, ~id, ~title=pkg ++ ": " ++ title, ~body, ~role="contributor");
+        Disk.write_file(Filename.concat(Filename.concat(b, id), "package"), pkg);
+        Disk.write_file(Filename.concat(Filename.concat(b, id), "filed-by"), c.wt.name);
+        extra := [("bug", js(id))];
+        print_endline("filed " ++ id ++ ": " ++ pkg ++ ": " ++ title);
+        0;
+      /* p37, after phase 11: use an app as a person does (Use) */
+      | ("use", [app, ...gestures]) =>
+        let st = c.p.st;
+        let gestures =
+          switch (gestures) {
+          | ["-F", f, ..._] => List.filter(l => String.trim(l) != "" && !String.starts_with(~prefix="--", String.trim(l)), String.split_on_char('\n', Disk.read_file(f)))
+          | gs => gs
+          };
+        switch (Option.map(Host.load(st), Translate.term_at(st, Translate.at(st, Store.L_typed, c.wt.head), path(app)))) {
+        | None => fail("no term " ++ app)
+        | Some(Error(why)) => fail(app ++ ": " ++ why)
+        | Some(Ok(a)) =>
+          let o = Use.run(st, a, gestures);
+          List.iter(print_endline, o.said);
+          if (!List.exists(g => String.trim(g) == "show", gestures)) {
+            print_endline("> show (the view at the end)");
+            print_endline(Use.show(Host.node(Host.view_value(st, a, o.model))));
+          };
+          o.failed == 0 ? 0 : 1;
+        };
       | ("log", _) => log(c)
       | ("diff", _) => diff(c)
       | ("head", _) =>
