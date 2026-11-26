@@ -1,0 +1,29 @@
+-- ui/treeView, described as Text (Node holds functions, so no ==); a click shows its path as digits
+let rec showPath = \p: [Int]. case p of { [] -> "" | i :: rest -> #showInt i ++ showPath rest } in
+let rec showAttrs = \attrs: [deps/host/Attr Text].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Text.
+  let rec showAll = \ns: [deps/host/Node Text].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+let msg = \p: [Int]. "p" ++ showPath p in
+let leaf = \s: Text. ui/TreeNode.TreeNode s ([] : [ui/TreeNode]) in
+[ expect show (ui/treeView "T" msg (leaf "a")) == "<ul title=T;class=tree;><li class=node;><span class=label;click=p;>'a'</></></>"
+, expect show (ui/treeView "T" msg (ui/TreeNode.TreeNode "r" [leaf "x", ui/TreeNode.TreeNode "y" [leaf "z"]]))
+    == "<ul title=T;class=tree;><li class=node;><span class=label;click=p;>'r'</><ul class=children;><li class=node;><span class=label;click=p0;>'x'</></><li class=node;><span class=label;click=p1;>'y'</><ul class=children;><li class=node;><span class=label;click=p10;>'z'</></></></></></></>"
+]

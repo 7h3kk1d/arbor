@@ -1,0 +1,17 @@
+text
+-- parse then print: no test fixes a count or position
+let rt = \t: Text. case json/parse t of { Ok v j -> json/print v | Err m j -> "ERR " ++ m } in
+let isErr = \t: Text. case json/parse t of { Ok v j -> false | Err m j -> true } in
+[ expect rt "[]" == "[]"
+, expect rt "[1]" == "[1]"
+, expect rt "[1,null,\"x\"]" == "[1,null,\"x\"]"
+, expect rt "[true,false,-2.5]" == "[true,false,-2.5]"
+, expect rt "[[],[[1]],[2,[3,[4]]]]" == "[[],[[1]],[2,[3,[4]]]]"
+, expect rt "[1,2,3,4,5,6,7,8,9,10,11,12]" == "[1,2,3,4,5,6,7,8,9,10,11,12]"
+, expect (case json/parse "[3,[4]]" of { Ok v j -> v == json/Json.JArr [json/Json.JNum 3.0, json/Json.JArr [json/Json.JNum 4.0]] | Err m j -> false })
+, expect isErr "["
+, expect isErr "[1,"
+, expect isErr "[1 2]"
+, expect isErr "[1,]"
+, expect isErr "[1]x"
+]

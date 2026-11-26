@@ -1,0 +1,2 @@
+commit 287ae7367da64c83fbb54222a9ad76556c586bc145e20a208967c09fa03bad6279643998dee3adbd0871528aeaa7cc3ec770ba63c67a7506e7c380c750953a94 engine-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+engine/game: game-loop adapter (Input type, game w h fps {init,step,draw}), demo/dot with scripted-run test

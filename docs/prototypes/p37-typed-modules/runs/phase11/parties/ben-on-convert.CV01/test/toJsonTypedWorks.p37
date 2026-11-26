@@ -1,0 +1,5 @@
+[ expect deps/json/json/print (convert/toJsonTyped {header = ["n", "b", "c", "e", "s"], rows = [["1", "true", "false", "", "x"]]})
+    == "[{\"n\":1,\"b\":true,\"c\":false,\"e\":null,\"s\":\"x\"}]",
+  expect deps/json/json/print (convert/toJsonTyped {header = ["a", "b"], rows = [["2.5", "abc"], ["", "7"]]})
+    == "[{\"a\":2.5,\"b\":\"abc\"},{\"a\":null,\"b\":7}]",
+  expect deps/json/json/print (convert/toJsonTyped {header = ["a"], rows = ([] : [[Text]])}) == "[]" ]

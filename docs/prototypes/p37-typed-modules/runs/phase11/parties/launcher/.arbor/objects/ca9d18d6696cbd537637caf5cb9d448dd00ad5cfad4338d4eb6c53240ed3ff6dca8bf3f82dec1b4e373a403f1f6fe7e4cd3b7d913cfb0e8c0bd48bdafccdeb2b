@@ -1,0 +1,31 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let rec len = \xs: [[Text]]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let rec width = \xs: [Text]. case xs of { [] -> 0 | x :: rest -> 1 + width rest } in
+let rec last = \xs: [[Text]]. \d: [Text]. case xs of { [] -> d | x :: rest -> last rest x } in
+let start = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n"] csvedit/app.init in
+let added = run [csvedit/Msg.AddRow] start in
+let addedTwice = run [csvedit/Msg.AddRow, csvedit/Msg.AddRow] start in
+let deleted = run [csvedit/Msg.Pick 0 1, csvedit/Msg.DeleteRow] start in
+let deletedLast = run [csvedit/Msg.Pick (len start.rows - 1) 0, csvedit/Msg.DeleteRow] start in
+let roundTrip = run [csvedit/Msg.Edit added.raw] csvedit/app.init in
+let none = run [csvedit/Msg.Pick -1 -1, csvedit/Msg.DeleteRow] start in
+let bad = run [csvedit/Msg.Edit "", csvedit/Msg.AddRow, csvedit/Msg.DeleteRow] csvedit/app.init in
+[ expect len added.rows == len start.rows + 1
+, expect len addedTwice.rows == len start.rows + 2
+, expect last added.rows ["?"] == ["", ""]
+, expect width (last added.rows ["?"]) == width start.header
+, expect added.header == start.header
+, expect added.err == ""
+, expect len roundTrip.rows == len added.rows
+, expect len deleted.rows == len start.rows - 1
+, expect deleted.rows == [["3", "4"]]
+, expect deleted.sel == {row = -1, col = -1}
+, expect deleted.err == ""
+, expect len deletedLast.rows == len start.rows - 1
+, expect deletedLast.rows == [["1", "2"]]
+, expect len none.rows == len start.rows
+, expect bad.err == "error at 0: no header line"
+, expect len bad.rows == 0
+]

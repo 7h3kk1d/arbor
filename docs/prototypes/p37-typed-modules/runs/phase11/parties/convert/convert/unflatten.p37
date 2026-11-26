@@ -1,0 +1,23 @@
+\j: deps/json/json/Json.
+  let rec ins : [Text] -> deps/json/json/Json -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \path: [Text]. \v: deps/json/json/Json. \es: [{key: Text, value: deps/json/json/Json}].
+    case path of {
+      [] -> es
+    | k :: prest ->
+        let newVal = \old: deps/json/json/Json.
+          case prest of {
+            [] -> v
+          | p :: pp -> case old of {
+              JObj sub -> deps/json/json/Json.JObj (ins prest v sub)
+            | _ -> deps/json/json/Json.JObj (ins prest v ([] : [{key: Text, value: deps/json/json/Json}])) } } in
+        case es of {
+          [] -> [{key = k, value = newVal deps/json/json/Json.JNull}]
+        | e :: rest ->
+            if e.key == k then {key = k, value = newVal e.value} :: rest
+            else e :: ins path v rest } } in
+  let rec each : [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \acc: [{key: Text, value: deps/json/json/Json}]. \es: [{key: Text, value: deps/json/json/Json}].
+    case es of {
+      [] -> acc
+    | e :: rest -> each (ins (deps/json/deps/text/text/split "." e.key) e.value acc) rest } in
+  case j of {
+    JObj es -> deps/json/json/Json.JObj (each ([] : [{key: Text, value: deps/json/json/Json}]) es)
+  | _ -> j }

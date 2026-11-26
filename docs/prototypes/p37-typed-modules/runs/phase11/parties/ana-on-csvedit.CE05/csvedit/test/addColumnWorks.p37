@@ -1,0 +1,20 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let rec len = \xs: [Text]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let rec count = \rs: [[Text]]. case rs of { [] -> 0 | r :: rest -> 1 + count rest } in
+let rec allEq = \t: Text. \xs: [Text]. case xs of { [] -> true | x :: r -> if x == t then allEq t r else false } in
+let rec lens = \rs: [[Text]]. case rs of { [] -> ([] : [Int]) | r :: rest -> len r :: lens rest } in
+let rec plus = \k: Int. \ns: [Int]. case ns of { [] -> ([] : [Int]) | n :: rest -> (n + k) :: plus k rest } in
+let before = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n"] csvedit/app.init in
+let after = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n", csvedit/Msg.AddColumn "z" "0"] csvedit/app.init in
+let col = \m: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}}. \name: Text.
+  deps/csv/csv/column name {header = m.header, rows = m.rows} in
+let zs = case col after "z" of { Just xs -> xs | Nothing -> ["missing"] } in
+[ expect len after.header == len before.header + 1
+, expect after.err == ""
+, expect lens after.rows == plus 1 (lens before.rows)
+, expect allEq "0" zs
+, expect len zs == count before.rows
+, expect #show (col after "x") == #show (col before "x")
+, expect #show (col after "y") == #show (col before "y")
+]

@@ -1,0 +1,13 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let doc = "{\"a\":[1,true],\"b\":null}" in
+let deep = run [Msg.Edit doc, Msg.Select [0, 1]] app.init in
+let top = run [Msg.Edit doc, Msg.Select [1]] app.init in
+let whole = run [Msg.Edit doc, Msg.Select ([] : [Int])] app.init in
+let missing = run [Msg.Edit doc, Msg.Select [7]] app.init in
+let stale = run [Msg.Edit doc, Msg.Select [0], Msg.Edit "[1"] app.init in
+[ expect selected deep.text deep.sel == "/0/1 = true"
+, expect selected top.text top.sel == "/1 = null"
+, expect selected whole.text whole.sel == "/ = " ++ deps/json/json/print (case deps/json/json/parse doc of { Err m o -> deps/json/json/Json.JNull| Ok j n -> j })
+, expect selected missing.text missing.sel == "nothing selected"
+, expect selected stale.text stale.sel == "nothing selected"
+, expect deep.sel == [0, 1] ]

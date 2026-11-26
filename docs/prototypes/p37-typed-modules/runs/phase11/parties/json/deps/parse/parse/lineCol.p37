@@ -1,0 +1,10 @@
+-- the line and column (both from 1) of byte position pos in t; a newline starts the next line;
+-- a pos past the end counts as the end
+\t: Text. \pos: Int.
+  let stop = if #length t < pos then #length t else pos in
+  let rec go : Int -> Int -> Int -> {line: Int, col: Int} =
+    \i: Int. \line: Int. \col: Int.
+      if i < stop
+      then (if #code i t == 10 then go (i + 1) (line + 1) 1 else go (i + 1) line (col + 1))
+      else {line = line, col = col}
+  in go 0 1 1

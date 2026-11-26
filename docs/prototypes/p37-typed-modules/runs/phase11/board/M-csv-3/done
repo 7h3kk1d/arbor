@@ -1,0 +1,1 @@
+merged CSV02 (quoted fields) as v4; csv/parse conflicted with the CRLF change, resolved by keeping the quote-aware scanner and adding unquoted-\r-before-newline handling; status done, all 6 tests-terms pass

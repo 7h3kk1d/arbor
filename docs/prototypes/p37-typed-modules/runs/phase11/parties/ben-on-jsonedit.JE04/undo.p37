@@ -1,0 +1,7 @@
+-- step back to the previous version's document; nothing to undo leaves the model as it is
+\model: Model.
+  if model.cur < 1 then model
+  else case deps/collections/collections/IntMap.get (model.cur - 1) model.hist of {
+    Nothing -> model
+  | Just p -> {model with text = p, sel = ([] : [Int]), cur = model.cur - 1}
+  }

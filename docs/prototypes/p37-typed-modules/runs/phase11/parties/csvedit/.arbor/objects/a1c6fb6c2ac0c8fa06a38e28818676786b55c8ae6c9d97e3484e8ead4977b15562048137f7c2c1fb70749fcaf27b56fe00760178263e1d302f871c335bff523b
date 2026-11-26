@@ -1,0 +1,2 @@
+commit 417c6a343e2204327b59031fc375a1fbb5e7aaed3bd216afd551cdf1abea9c3a3feabbb22d0d9ad3f1e097ecedfa51140beb4624d55b3bf62e54686eca2ee23b dee-on-csv.CS04-1 1 32e43d3107a2dfbc987d679c8d2e43024927f37814ecb5535aad6dbeb661cb80bf038cb600be935c2ad936f0637c4151f0b1e14dd75315b0daf6e9ec232c8993
+csv/join: inner join of two tables on a named column, via a TextMap of the second table rows

@@ -1,0 +1,1 @@
+type alias Table = {name: Text, header: [Text], rows: [[Text]]}

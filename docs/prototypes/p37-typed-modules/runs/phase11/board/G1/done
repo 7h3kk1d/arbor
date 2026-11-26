@@ -1,0 +1,1 @@
+lanterns v1 (#26933378): 4x4 level as data (level), keys move cursor/space rotates, view shows lit path; solveWorks scripted-run test solves it (5 tests pass, status exit 0); p36 run app script ends 'Every lantern is lit!'. Built without engine: engine has no release (v1/v2 graft failed).

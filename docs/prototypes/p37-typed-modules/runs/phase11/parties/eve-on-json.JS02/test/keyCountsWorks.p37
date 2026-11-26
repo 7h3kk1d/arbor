@@ -1,0 +1,12 @@
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+let n = json/Json.JNull in
+let one = \k: Text. \v: json/Json. {key = k, value = v} in
+let show = \j: json/Json. json/print (json/keyCounts j) in
+[ expect show n == "{}"
+, expect show (json/Json.JNum 1.0) == "{}"
+, expect show (obj []) == "{}"
+, expect show (json/Json.JArr [n, n]) == "{}"
+, expect show (obj [one "b" n, one "a" n]) == "{\"a\":1,\"b\":1}"
+, expect show (obj [one "a" (obj [one "a" n, one "b" n])]) == "{\"a\":2,\"b\":1}"
+, expect show (json/Json.JArr [obj [one "x" n], obj [one "x" n, one "y" n], obj [one "z" (json/Json.JArr [obj [one "x" n]])]]) == "{\"x\":3,\"y\":1,\"z\":1}"
+]

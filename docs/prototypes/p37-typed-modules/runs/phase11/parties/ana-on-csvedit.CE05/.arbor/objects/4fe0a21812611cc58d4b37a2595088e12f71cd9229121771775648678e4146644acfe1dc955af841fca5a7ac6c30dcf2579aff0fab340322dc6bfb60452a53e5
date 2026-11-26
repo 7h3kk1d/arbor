@@ -1,0 +1,30 @@
+ns causal
+e deps C ef4e7422e48ee911a6ceadb66ef3e71e515d274178b1d840c0f37b57e52540cd44a007da9e9211a9adf784485398d85968d7d06cbd2d5d7ba31a7a4ec21675b4
+e play C 9f83bfe0c2debee12888ca74b3dd76364aa95b32e6e9d35b676c24da7782338ac3eb75e21aecaf8c70537c0f651a33b5569fb32a7ed4c312be25caa0dae13dce
+e test C ae09419b0f1fc592e7a2ea6bcbc6525c01cf331094157f64684294913330332978d18391fbda9b96706f369a6790fa0cdc67e0576bc5a6a1a2d1da9dc63942ff
+e ui C 49fa29f262df3328467647e8322492451cf0a3bb05b38a2b6c49e5629aa2cfce699fc82e7da070b351bf7b98df75844ce8ce2ac6f6ee87a559383c4073a51264
+w play deps/core/core/list/append to deps/core/core/list/append
+w play deps/core/core/list/length to deps/core/core/list/length
+w play deps/host/Sub to deps/host/Sub
+w play ui/button to ui/button
+w play ui/column to ui/column
+w play ui/list to ui/list
+w play ui/row to ui/row
+w play ui/slider to ui/slider
+w play ui/tabs to ui/tabs
+w play ui/text to ui/text
+w test deps/host/Attr to deps/host/Attr
+w test deps/host/Node to deps/host/Node
+w test ui/button to ui/button
+w test ui/column to ui/column
+w test ui/div to ui/div
+w test ui/list to ui/list
+w test ui/parseInt to ui/parseInt
+w test ui/row to ui/row
+w test ui/slider to ui/slider
+w test ui/tabs to ui/tabs
+w test ui/text to ui/text
+w ui deps/core/core/list/map to deps/core/core/list/map
+w ui deps/host/Attr to deps/host/Attr
+w ui deps/host/Node to deps/host/Node
+w ui ui/parseInt to ui/parseInt

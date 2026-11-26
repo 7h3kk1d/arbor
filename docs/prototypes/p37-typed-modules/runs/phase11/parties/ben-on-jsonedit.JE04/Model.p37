@@ -1,0 +1,2 @@
+-- hist maps version number to the document text at that version; cur is the version shown, top the newest one (undo moves cur down, redo up, an edit makes cur + 1 the new top); marks maps a bookmark's name to the path it names
+type alias Model = {text: Text, sel: [Int], hist: deps/collections/collections/IntMap.map Text, cur: Int, top: Int, events: [Text], marks: deps/collections/collections/TextMap.map [Int]}

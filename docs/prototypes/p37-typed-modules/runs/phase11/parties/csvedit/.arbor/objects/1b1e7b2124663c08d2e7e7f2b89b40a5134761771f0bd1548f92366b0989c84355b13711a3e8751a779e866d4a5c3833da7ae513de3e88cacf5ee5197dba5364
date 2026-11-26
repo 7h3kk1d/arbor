@@ -1,0 +1,13 @@
+text
+-- zip pairs by position and stops at the shorter list
+let xs = [4, 8, 15, 16, 23] in
+let ys = ["a", "b", "c", "d", "e"] in
+let rec len : [{fst: Int, snd: Text}] -> Int = \l: [{fst: Int, snd: Text}]. case l of { [] -> 0 | p :: r -> 1 + len r } in
+let rec lenI : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | p :: r -> 1 + lenI r } in
+let z = list/zip xs ys in
+[ expect len z == lenI xs,
+  expect list/unzip z == {fst = xs, snd = ys},
+  expect len (list/zip (0 :: xs) ys) == len z,
+  expect len (list/zip xs ("z" :: ys)) == len z,
+  expect len (list/zip ([] : [Int]) ys) == 0,
+  expect len (list/zip xs ([] : [Text])) == 0 ]

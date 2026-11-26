@@ -1,0 +1,2 @@
+commit 35dfa84cf33b781116f549fa2fd98f802211a59a3d1c211105475c6d5ec3cc1f4db5a7b2ab6a2f444a8d3242ebc84094733761ce0d0474aafc77101d33960369 eve-on-csvedit.CE01-1 1 a27ea5c5c97b6a2959322fd8ad8dfd81eeb35d72d48dd7c4f0eecf2eab9c0f0df888999ffd71d24c9104119e4db9845946d7658b2bf4099ff62c6a1c469cf34e
+csvedit: find a column by header with csv/columnIndex (columnOf, Msg.FilterBy); graft csv v12

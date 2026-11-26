@@ -1,0 +1,28 @@
+text
+-- the kinds found at each path (printed a/b/0, the root is ""), for every node including arrays and
+-- objects: null, bool, number, string, array, object. Repeated object keys share a path, so a path
+-- can carry several kinds.
+open deps/collections/collections/TextMap as M in
+let S = deps/collections/collections/TextSet in
+let add = \p: Text. \k: Text. \m: M.map S.set.
+  case M.get p m of {
+    Nothing -> M.insert p (S.insert k S.empty) m
+  | Just s -> M.insert p (S.insert k s) m
+  } in
+let join = \p: Text. \s: Text. if #length p == 0 then s else p ++ "/" ++ s in
+let rec go : Text -> Json -> M.map S.set -> M.map S.set = \p: Text. \j: Json. \m: M.map S.set.
+  case j of {
+    JNull -> add p "null" m
+  | JBool b -> add p "bool" m
+  | JNum n -> add p "number" m
+  | JStr s -> add p "string" m
+  | JArr xs -> goList p 0 xs (add p "array" m)
+  | JObj fs -> goFields p fs (add p "object" m)
+  }
+and goList : Text -> Int -> [Json] -> M.map S.set -> M.map S.set =
+  \p: Text. \i: Int. \xs: [Json]. \m: M.map S.set.
+    case xs of { [] -> m | x :: rest -> goList p (i + 1) rest (go (join p (#showInt i)) x m) }
+and goFields : Text -> [{key: Text, value: Json}] -> M.map S.set -> M.map S.set =
+  \p: Text. \fs: [{key: Text, value: Json}]. \m: M.map S.set.
+    case fs of { [] -> m | f :: rest -> goFields p rest (go (join p f.key) f.value m) }
+in \j: Json. go "" j (M.empty : M.map S.set)

@@ -1,0 +1,10 @@
+text
+let Q = deps/collections/collections/Queue in
+let rec fill = \(n: Int) (q: Q.queue Text). if n < 1 then q else fill (n - 1) (recentPush (#showInt n) q) in
+let full = fill 10 Q.empty in
+let over = recentPush "new" full in
+[ expect Q.size (recentPush "a" Q.empty) == 1
+, expect Q.size full == 10
+, expect Q.size over == 10
+, expect recentList over == ["9", "8", "7", "6", "5", "4", "3", "2", "1", "new"]
+, expect recentList (recentPush "b" (recentPush "a" Q.empty)) == ["a", "b"] ]

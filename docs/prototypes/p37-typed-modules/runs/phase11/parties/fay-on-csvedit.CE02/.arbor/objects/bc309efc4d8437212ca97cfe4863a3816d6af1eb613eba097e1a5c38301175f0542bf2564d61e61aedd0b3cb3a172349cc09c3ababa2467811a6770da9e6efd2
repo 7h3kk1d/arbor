@@ -1,0 +1,108 @@
+text
+-- model: the raw text, its parse (header, rows, error text; error is "" when fine), the selected cell
+-- (a row index among the visible rows), and the filter: text to find (ftext) in column fcol
+-- events: the achievements reached so far ("parsed", "edited", "sorted"), each recorded once, in order
+let rec addEvent = \e: Text. \es: [Text].
+  case es of { [] -> [e] | x :: rest -> if x == e then es else x :: addEvent e rest }
+in
+-- undo history: past and future hold earlier and later raw texts (nearest first)
+let parseModel = \raw: Text. \sel: {row: Int, col: Int}. \ftext: Text. \fcol: Int. \events: [Text]. \past: [Text]. \future: [Text].
+  case deps/csv/csv/parse raw of {
+    Ok t pos -> {raw = raw, header = t.header, rows = t.rows, err = "", sel = sel, ftext = ftext, fcol = fcol, events = addEvent "parsed" events, past = past, future = future}
+  | Err msg pos -> {raw = raw, header = ([] : [Text]), rows = ([] : [[Text]]), err = "error at " ++ #showInt pos ++ ": " ++ msg.message, sel = sel, ftext = ftext, fcol = fcol, events = events, past = past, future = future}
+  }
+in
+-- a new raw text becomes the current one: the old one goes to the past and the future is dropped
+-- (the same text again changes nothing)
+let commitSel = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}. \t: Text. \sel: {row: Int, col: Int}.
+  if t == model.raw then model
+  else parseModel t sel model.ftext model.fcol model.events (model.raw :: model.past) ([] : [Text])
+in
+-- the text at position i of a list, "" when there is none
+let rec nth = \i: Int. \xs: [Text].
+  case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest }
+in
+-- the list with position i replaced (unchanged when i is out of range)
+let rec setAt = \i: Int. \v: Text. \xs: [Text].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> if i == 0 then v :: rest else x :: setAt (i - 1) v rest }
+in
+let rec setRow = \i: Int. \f: [Text] -> [Text]. \rs: [[Text]].
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> if i == 0 then f r :: rest else r :: setRow (i - 1) f rest }
+in
+-- the index in model.rows of the k-th visible (filtered) row; -1 when there is none
+let realIdx = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}.
+  let rec go = \i: Int. \k: Int. \rs: [[Text]].
+    case rs of {
+      [] -> -1
+    | r :: rest ->
+        case csvedit/filterRows model.fcol model.ftext [r] of {
+          [] -> go (i + 1) k rest
+        | y :: ys -> if k == 0 then i else go (i + 1) (k - 1) rest
+        }
+    } in
+  go 0 model.sel.row model.rows
+in
+-- the text of the selected cell ("" when nothing is selected)
+let cellText = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}.
+  let rec row = \i: Int. \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> if i == 0 then r else row (i - 1) rest } in
+  nth model.sel.col (row (realIdx model) model.rows)
+in
+-- a row of empty cells, one per header column
+let blanks = \header: [Text].
+  let rec go = \h: [Text]. case h of { [] -> ([] : [Text]) | x :: rest -> "" :: go rest } in go header
+in
+let rec append = \rows: [[Text]]. \r: [Text]. case rows of { [] -> [r] | x :: rest -> x :: append rest r } in
+-- the rows without the one at index i (unchanged when i is out of range)
+let rec dropAt = \i: Int. \rows: [[Text]]. case rows of { [] -> ([] : [[Text]]) | x :: rest -> if i == 0 then rest else x :: dropAt (i - 1) rest } in
+-- re-print the table into the raw text, so the text area follows the grid
+let reprint = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}. \header: [Text]. \rows: [[Text]]. \sel: {row: Int, col: Int}.
+  commitSel model (deps/csv/csv/print {header = header, rows = rows}) sel
+in
+{ init = parseModel "a,b\n1,2\n" {row = -1, col = -1} "" 0 ([] : [Text]) ([] : [Text]) ([] : [Text])
+, update = \m: csvedit/Msg. \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}.
+    case m of {
+      Edit t -> commitSel model t model.sel
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    | Undo -> case model.past of {
+        [] -> model
+      | p :: rest -> parseModel p model.sel model.ftext model.fcol model.events rest (model.raw :: model.future)
+      }
+    | Redo -> case model.future of {
+        [] -> model
+      | f :: rest -> parseModel f model.sel model.ftext model.fcol model.events (model.raw :: model.past) rest
+      }
+    | SetCell t ->
+        let rows = setRow (realIdx model) (setAt model.sel.col t) model.rows in
+        let next = commitSel model (deps/csv/csv/print {header = model.header, rows = rows}) model.sel in
+        {next with events = addEvent "edited" next.events}
+    | AddRow -> if model.err == "" then reprint model model.header (append model.rows (blanks model.header)) model.sel else model
+    | DeleteRow -> if model.err == "" then reprint model model.header (dropAt (realIdx model) model.rows) {row = -1, col = -1} else model
+    | Sort c -> {model with rows = csvedit/sortRows c model.rows, events = addEvent "sorted" model.events}
+    | AddColumn name d ->
+        if model.err == "" then
+          commitSel model (deps/csv/csv/print (deps/csv/csv/addColumn {header = model.header, rows = model.rows} name d)) model.sel
+        else model
+    | RemoveColumn name ->
+        if model.err == "" then
+          commitSel model (deps/csv/csv/print (deps/csv/csv/removeColumn {header = model.header, rows = model.rows} name)) model.sel
+        else model
+    | Filter t -> {model with ftext = t, sel = {row = -1, col = -1}}
+    | FilterCol c -> {model with fcol = c, sel = {row = -1, col = -1}}
+    }
+, view = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+      deps/ui/ui/textArea "csv text" 8 model.raw csvedit/Msg.Edit,
+      deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete row", msg = csvedit/Msg.DeleteRow}],
+      deps/ui/ui/text "error" model.err,
+      deps/ui/ui/text "ragged" (csvedit/raggedNote model),
+      deps/ui/ui/row "sort" (let rec heads = \i: Int. \hs: [Text]. case hs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | h :: rest -> deps/ui/ui/button "sort" {label = h, msg = csvedit/Msg.Sort i} :: heads (i + 1) rest } in heads 0 model.header),
+      deps/ui/ui/tabs {tip = "filter column", labels = model.header, selected = model.fcol, msg = csvedit/Msg.FilterCol},
+      deps/ui/ui/textInput "filter" model.ftext csvedit/Msg.Filter,
+      deps/ui/ui/table {tip = "grid", header = model.header, rows = csvedit/filterRows model.fcol model.ftext model.rows, selected = model.sel, onCell = csvedit/Msg.Pick},
+      deps/ui/ui/textInput "cell" (cellText model) csvedit/Msg.SetCell,
+      deps/ui/ui/text "stats" (csvedit/statusBar model)
+    ]
+, subs = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}. ([] : [deps/host/Sub csvedit/Msg])
+}

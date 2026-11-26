@@ -1,0 +1,2 @@
+text: split drops empty pieces
+text/split now drops empty pieces ("a,,b" gives ["a", "b"]); add text/splitKeep for the old behaviour. Run p37 dependents text/split first and say who uses it. Release.

@@ -1,0 +1,11 @@
+-- showFixed n x: x with n decimals (n < 1 gives none), rounded half to even
+\n: Int. \x: Float.
+  let neg = x <. 0.0 in
+  let a = if neg then 0.0 -. x else x in
+  let rec pow : Int -> Float = \k: Int. if k < 1 then 1.0 else 10.0 *. pow (k - 1) in
+  let d = if n < 1 then 0 else n in
+  let r = #round (a *. pow d) in
+  let s = text/padLeft (d + 1) "0" (#showInt r) in
+  let len = #length s in
+  let body = if d < 1 then s else #slice 0 (len - d) s ++ "." ++ #slice (len - d) d s in
+  if neg then (if r < 1 then body else "-" ++ body) else body

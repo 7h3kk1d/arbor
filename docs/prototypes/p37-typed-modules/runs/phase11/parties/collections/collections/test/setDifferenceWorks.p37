@@ -1,0 +1,17 @@
+-- set difference keeps the left elements not in the right; works for IntSet and TextSet
+let a = IntSet.insert 1 (IntSet.insert 2 IntSet.empty) in
+let b = IntSet.insert 2 (IntSet.insert 3 IntSet.empty) in
+let d = set/difference IntSet a b in
+let e = set/difference IntSet b a in
+let ta = TextSet.insert "x" (TextSet.insert "y" TextSet.empty) in
+let tb = TextSet.insert "y" TextSet.empty in
+let td = set/difference TextSet ta tb in
+[ expect IntSet.member 1 d,
+  expect IntSet.member 2 d == false,
+  expect IntSet.member 3 d == false,
+  expect IntSet.member 3 e,
+  expect IntSet.member 1 e == false,
+  expect IntSet.member 1 (set/difference IntSet a IntSet.empty),
+  expect IntSet.member 1 (set/difference IntSet IntSet.empty a) == false,
+  expect TextSet.member "x" td,
+  expect TextSet.member "y" td == false ]

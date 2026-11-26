@@ -1,0 +1,59 @@
+text
+-- model: the raw text, its parse (header, rows, error text; error is "" when fine), the selected cell,
+-- and the undo history: past and future hold earlier and later raw texts (nearest first)
+let parseModel = \raw: Text. \sel: {row: Int, col: Int}. \past: [Text]. \future: [Text].
+  case deps/csv/csv/parse raw of {
+    Ok t pos -> {raw = raw, header = t.header, rows = t.rows, err = "", sel = sel, past = past, future = future}
+  | Err msg pos -> {raw = raw, header = ([] : [Text]), rows = ([] : [[Text]]), err = "error at " ++ #showInt pos ++ ": " ++ msg, sel = sel, past = past, future = future}
+  }
+in
+-- a new raw text becomes the current one: the old one goes to the past and the future is dropped
+-- (the same text again changes nothing)
+let commit = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, past: [Text], future: [Text]}. \t: Text.
+  if t == model.raw then model
+  else parseModel t model.sel (model.raw :: model.past) ([] : [Text])
+in
+-- the text at position i of a list, "" when there is none
+let rec nth = \i: Int. \xs: [Text].
+  case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest }
+in
+-- the list with position i replaced (unchanged when i is out of range)
+let rec setAt = \i: Int. \v: Text. \xs: [Text].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> if i == 0 then v :: rest else x :: setAt (i - 1) v rest }
+in
+let rec setRow = \i: Int. \f: [Text] -> [Text]. \rs: [[Text]].
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> if i == 0 then f r :: rest else r :: setRow (i - 1) f rest }
+in
+-- the text of the selected cell ("" when nothing is selected)
+let cellText = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, past: [Text], future: [Text]}.
+  let rec row = \i: Int. \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> if i == 0 then r else row (i - 1) rest } in
+  nth model.sel.col (row model.sel.row model.rows)
+in
+{ init = parseModel "a,b\n1,2\n" {row = -1, col = -1} ([] : [Text]) ([] : [Text])
+, update = \m: csvedit/Msg. \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, past: [Text], future: [Text]}.
+    case m of {
+      Edit t -> commit model t
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    | SetCell t ->
+        let rows = setRow model.sel.row (setAt model.sel.col t) model.rows in
+        commit model (deps/csv/csv/print {header = model.header, rows = rows})
+    | Undo -> case model.past of {
+        [] -> model
+      | p :: rest -> parseModel p model.sel rest (model.raw :: model.future)
+      }
+    | Redo -> case model.future of {
+        [] -> model
+      | f :: rest -> parseModel f model.sel (model.raw :: model.past) rest
+      }
+    }
+, view = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, past: [Text], future: [Text]}.
+    deps/ui/ui/column "csvedit" [
+      deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+      deps/ui/ui/textArea "csv text" 8 model.raw csvedit/Msg.Edit,
+      deps/ui/ui/text "error" model.err,
+      deps/ui/ui/table {tip = "grid", header = model.header, rows = model.rows, selected = model.sel, onCell = csvedit/Msg.Pick},
+      deps/ui/ui/textInput "cell" (cellText model) csvedit/Msg.SetCell
+    ]
+, subs = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, past: [Text], future: [Text]}. ([] : [deps/host/Sub csvedit/Msg])
+}

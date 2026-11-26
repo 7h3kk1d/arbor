@@ -1,0 +1,10 @@
+let T = deps/collections/collections/TextMap in
+let o = json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "z", value = json/Json.JNull}] in
+let unsorted = json/Json.JObj [{key = "z", value = json/Json.JNull}, {key = "a", value = json/Json.JNum 1.0}] in
+[ expect json/equal (json/fromMap (json/toMap o)) o
+, expect json/keys (json/fromMap (json/toMap unsorted)) == ["a", "z"]
+, expect json/fromMap (T.empty @json/Json) == json/Json.JObj ([] : [{key: Text, value: json/Json}])
+, expect json/keys (json/fromMap (T.insert "k" json/Json.JNull (T.empty @json/Json))) == ["k"]
+, expect json/print (json/fromMap (json/toMap (json/Json.JNum 3.0))) == "{}"
+, expect json/print (json/fromMap (json/toMap o)) == "{\"a\":1,\"z\":null}"
+]

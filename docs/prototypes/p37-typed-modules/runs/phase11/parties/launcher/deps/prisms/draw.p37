@@ -1,0 +1,27 @@
+-- one 40px tile per cell: light glows in its colour, prisms are R/B squares, lanterns are circles
+-- (their own colour when lit), the cursor is a bright frame
+\model: deps/lanterns/Model.
+  let g = model.cells in
+  let lit = trace g in
+  let nth = deps/lanterns/nth in
+  let mem = deps/lanterns/mem in
+  let rec tiles : Int -> [deps/lanterns/deps/engine/deps/host/Shape] = \i: Int.
+    if g.w * g.h < i + 1 then ([] : [deps/lanterns/deps/engine/deps/host/Shape]) else
+    let x = i % g.w in
+    let y = i / g.w in
+    let c = nth g x y in
+    let tint = if mem (i * 3 + 1) lit then "#7a2f2f" else if mem (i * 3 + 2) lit then "#2f3f8a"
+      else if mem (i * 3) lit then "#3a5f4a" else "#222222" in
+    let back = deps/lanterns/deps/engine/deps/host/Shape.Rect (x * 40 + 1) (y * 40 + 1) 38 38 tint in
+    let top = if c == 1 then [deps/lanterns/deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "/" "#ffffff"]
+      else if c == 2 then [deps/lanterns/deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "\\" "#ffffff"]
+      else if c == 3 then [deps/lanterns/deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "L" "#ffffff"]
+      else if c == 5 then [deps/lanterns/deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "R" "#ff6b6b"]
+      else if c == 6 then [deps/lanterns/deps/engine/deps/host/Shape.Label (x * 40 + 14) (y * 40 + 28) "B" "#6b8bff"]
+      else if c == 4 then [deps/lanterns/deps/engine/deps/host/Shape.Circle (x * 40 + 20) (y * 40 + 20) 9 (if mem (i * 3) lit then "#f6d76b" else "#7a6a30")]
+      else if c == 7 then [deps/lanterns/deps/engine/deps/host/Shape.Circle (x * 40 + 20) (y * 40 + 20) 9 (if mem (i * 3 + 1) lit then "#ff4040" else "#7a3030")]
+      else if c == 8 then [deps/lanterns/deps/engine/deps/host/Shape.Circle (x * 40 + 20) (y * 40 + 20) 9 (if mem (i * 3 + 2) lit then "#4060ff" else "#30307a")]
+      else ([] : [deps/lanterns/deps/engine/deps/host/Shape]) in
+    let frame = if i == model.cur then [deps/lanterns/deps/engine/deps/host/Shape.Rect (x * 40) (y * 40) 40 40 "#ffffff"] else ([] : [deps/lanterns/deps/engine/deps/host/Shape]) in
+    deps/lanterns/deps/engine/deps/core/core/list/concat frame (deps/lanterns/deps/engine/deps/core/core/list/concat (back :: top) (tiles (i + 1))) in
+  tiles 0

@@ -1,0 +1,17 @@
+-- Coloured light on a lanterns grid (cells stay Ints: 0 empty, 1 '/', 2 '\', 3 lamp, 4 white lantern,
+-- and new here: 5 red prism, 6 blue prism, 7 red lantern, 8 blue lantern).
+-- Returns the visited cells as (y*w+x)*3 + colour, colour 0 white, 1 red, 2 blue.
+-- The lamp at (0,0) shines white, heading east; a prism sets the colour and lets light straight through.
+\g: {w: Int, h: Int, cells: [[Int]]}.
+  let rec go : Int -> Int -> Int -> Int -> Int -> [Int] -> [Int] =
+    \x: Int. \y: Int. \d: Int. \col: Int. \fuel: Int. \acc: [Int].
+      if fuel < 1 then acc else
+      let nx = if d == 0 then x + 1 else if d == 2 then x - 1 else x in
+      let ny = if d == 1 then y + 1 else if d == 3 then y - 1 else y in
+      if nx < 0 then acc else if g.w < nx + 1 then acc else if ny < 0 then acc else if g.h < ny + 1 then acc else
+      let c = deps/lanterns/nth g nx ny in
+      if c == 3 then acc else
+      let nd = if c == 1 then 3 - d else if c == 2 then (if d % 2 == 0 then d + 1 else d - 1) else d in
+      let ncol = if c == 5 then 1 else if c == 6 then 2 else col in
+      go nx ny nd ncol (fuel - 1) (((ny * g.w + nx) * 3 + ncol) :: acc)
+  in go 0 0 0 0 40 [0]

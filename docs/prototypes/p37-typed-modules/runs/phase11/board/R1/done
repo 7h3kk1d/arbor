@@ -1,0 +1,1 @@
+no change needed: collections grafts no dependencies (no deps/, no .sealed files; p37 status lists none behind). Changed nothing because of any dependency. Head is already released as v11, every term complete, no marks, 48/48 tests pass (status exit 0).

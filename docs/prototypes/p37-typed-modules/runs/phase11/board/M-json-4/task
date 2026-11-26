@@ -1,0 +1,14 @@
+merge 11 proposal(s) into json
+Merge these proposals into json, one after another:
+  JSN06 (json: whitespace), by ben-on-json.JSN06: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-json.JSN06 'JSN06: WHY'
+  JSN09 (json: pretty), by dee-on-json.JSN09: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-json.JSN09 'JSN09: WHY'
+  JSN07 (json: errors), by ana-on-json.JSN07: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-json.JSN07 'JSN07: WHY'
+  JSN10 (json: get), by eve-on-json.JSN10: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-json.JSN10 'JSN10: WHY'
+  JSN11 (json: set), by cy-on-json.JSN11: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-json.JSN11 'JSN11: WHY'
+  JSN14 (json: equal), by ana-on-json.JSN14: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-json.JSN14 'JSN14: WHY'
+  JSN15 (json: keys), by eve-on-json.JSN15: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-json.JSN15 'JSN15: WHY'
+  JSN13 (json: merge), by dee-on-json.JSN13: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-json.JSN13 'JSN13: WHY'
+  JSN12 (json: delete), by ben-on-json.JSN12: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-json.JSN12 'JSN12: WHY'
+  JSN16 (json: stats), by cy-on-json.JSN16: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-json.JSN16 'JSN16: WHY'
+  JSN17 (json: query), by ana-on-json.JSN17: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-json.JSN17 'JSN17: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-json-4 'merged … as vN'. The board closes each proposal that is in json when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

@@ -1,0 +1,2 @@
+commit 82ff43ba97a0e32cf40a51c7f4021ab23dfba23c3f56148b50c0053bcb1c439498c7f0b1ec1bed977e7cd7e5002fd7ee4586e849669c3d9687408d56b6fd692b ui-12 1 d8dfe397f22d0bf0bdfd4e4f19f6f1ec73d8f1eaa3825f9cd443353e391aacbcb82d38a5e3e4af8d7f0868b33f1c41cbb781b9dc4763dec33b0ba761e63055ff
+test/textAreaWorks: also fire the OnInput handler and check it sends the new text (after merging UI4, UI5, UI1, UI3)

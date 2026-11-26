@@ -1,0 +1,2 @@
+text: the basics
+text is the standard library's strings (bytes, as the built-ins: #length, #slice, #code, #fromCode). Write text/isDigit, text/isAlpha, text/isSpace (each on a byte code, an Int), text/chars (a text as its one-byte texts), text/join (a separator and a list) and text/concat. Tests. Release.

@@ -1,0 +1,2 @@
+commit 16932920a7147b42e12868b6c82bdadac063f353ee71c743887daf1f8f9e90a75a58bd914fbcbf0435ed7b9cd8b4c7c7f2efd98eabd7a424e16f38128b84a028 ben-on-collections.COL12-1 1 394112e6db49f10ff798465e4fdb2e96776a82507ccfea9cfebfee52e7e2f8760ab85bf295773a42e2a580540a6150f32563914c41c83bc3ce5e1c5be0f62c63
+collections/test/balancedWorks: random insert/remove property test on IntMap (isBalanced at every step, get matches a model)

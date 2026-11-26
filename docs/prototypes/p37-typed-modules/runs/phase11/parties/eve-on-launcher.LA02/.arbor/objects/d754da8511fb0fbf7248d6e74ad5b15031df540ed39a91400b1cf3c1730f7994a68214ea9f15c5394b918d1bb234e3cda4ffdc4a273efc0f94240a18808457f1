@@ -1,0 +1,21 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text]}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = csvedit/Msg.Edit "x,y\n1,2\n3,4\n" in
+let edited = run [start, csvedit/Msg.Pick 1 1, csvedit/Msg.SetCell "9"] csvedit/app.init in
+let typed = run [start, csvedit/Msg.Pick 0 0, csvedit/Msg.SetCell "h", csvedit/Msg.SetCell "hi"] csvedit/app.init in
+let quoted = run [start, csvedit/Msg.Pick 0 1, csvedit/Msg.SetCell "a,b"] csvedit/app.init in
+let none = run [start, csvedit/Msg.SetCell "z"] csvedit/app.init in
+let off = run [start, csvedit/Msg.Pick 7 7, csvedit/Msg.SetCell "z"] csvedit/app.init in
+[ expect edited.rows == [["1", "2"], ["3", "9"]]
+, expect edited.header == ["x", "y"]
+, expect edited.err == ""
+, expect edited.sel == {row = 1, col = 1}
+, expect typed.rows == [["hi", "2"], ["3", "4"]]
+, expect quoted.rows == [["1", "a,b"], ["3", "4"]]
+, expect quoted.err == ""
+, expect none.rows == [["1", "2"], ["3", "4"]]
+, expect off.rows == [["1", "2"], ["3", "4"]]
+, expect #show (csvedit/app.view edited)
+    == #show (csvedit/app.view (run [csvedit/Msg.Edit edited.raw, csvedit/Msg.Pick 1 1] csvedit/app.init))
+]

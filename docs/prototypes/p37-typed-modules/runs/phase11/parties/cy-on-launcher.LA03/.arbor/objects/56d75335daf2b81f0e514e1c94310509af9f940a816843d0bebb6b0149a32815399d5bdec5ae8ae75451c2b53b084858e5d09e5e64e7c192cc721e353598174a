@@ -1,0 +1,2 @@
+text
+({name = "sunnyDay", cost = {base = 1, perSeason = 0}, play = \s: State. {s with sun = s.sun + 2}} : Card)

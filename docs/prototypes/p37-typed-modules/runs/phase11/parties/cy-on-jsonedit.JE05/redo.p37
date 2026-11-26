@@ -1,0 +1,8 @@
+-- step forward again after an undo; nothing to redo leaves the model as it is
+\model: Model.
+  if model.cur < model.top then
+    (case deps/collections/collections/IntMap.get (model.cur + 1) model.hist of {
+      Nothing -> model
+    | Just f -> {model with text = f, sel = ([] : [Int]), cur = model.cur + 1}
+    })
+  else model

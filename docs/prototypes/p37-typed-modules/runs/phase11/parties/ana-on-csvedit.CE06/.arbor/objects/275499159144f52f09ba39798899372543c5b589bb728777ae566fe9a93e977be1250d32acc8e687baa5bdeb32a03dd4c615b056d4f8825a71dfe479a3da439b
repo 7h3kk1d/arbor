@@ -1,0 +1,2 @@
+commit acd115467e958e527df86ef0427097db6d4b30b96fe35a22a4afa51b009c8661fe79d74b3ee2e36aed8a44134214ea5c11329f621e3376fa4d2079adb68d005a cy-on-csvedit.CED10-1 1 150d8ba8d640e3099fe3a4d0559f5b164680e89b30d52b79073b2af97acd952abbcce80d21d5f1070bfb4d60da0d285cd993c3fb7742313dd07ea05d8ce40d4d
+csvedit: events in the model (parsed, edited, sorted), a Sort message, eventsWorks scripted-run test

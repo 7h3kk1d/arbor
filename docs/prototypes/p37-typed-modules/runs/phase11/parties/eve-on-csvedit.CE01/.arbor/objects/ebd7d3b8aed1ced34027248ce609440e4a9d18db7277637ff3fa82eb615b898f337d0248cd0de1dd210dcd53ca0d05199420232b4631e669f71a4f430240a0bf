@@ -1,0 +1,54 @@
+text
+-- a double-quoted text; its value is the text between the quotes with the escapes decoded:
+-- \" \\ \/ \n \t \r \b \f, and \uXXXX (four hex digits) for codes below 128.
+-- A missing opening or closing quote expects "\""; a bad escape expects nothing in particular
+(\t: Text. \i: Int.
+   let n = #length t in
+   let bad = \m: Text. \e: [Text]. \k: Int. (Result.Err {message = m, expected = e} k : Result Text) in
+   let quote = ["\""] in
+   let none = ([] : [Text]) in
+   let hex = \c: Int.
+     if c < 48 then -1 else if c < 58 then c - 48 else if c < 65 then -1
+     else if c < 71 then c - 55 else if c < 97 then -1 else if c < 103 then c - 87 else -1 in
+   let rec go : Int -> Text -> Result Text =
+     \k: Int. \acc: Text.
+       if k < n then
+         (let c = #code k t in
+          if c == 34 then Result.Ok acc (k + 1)
+          else if c == 92 then esc k acc
+          else go (k + 1) (acc ++ #fromCode c))
+       else bad "unexpected end of input" quote k
+   and esc : Int -> Text -> Result Text =
+     \k: Int. \acc: Text.
+       let p = k + 1 in
+       if p < n then
+         (let e = #code p t in
+          if e == 34 then go (p + 1) (acc ++ #fromCode 34)
+          else if e == 92 then go (p + 1) (acc ++ #fromCode 92)
+          else if e == 47 then go (p + 1) (acc ++ #fromCode 47)
+          else if e == 110 then go (p + 1) (acc ++ #fromCode 10)
+          else if e == 116 then go (p + 1) (acc ++ #fromCode 9)
+          else if e == 114 then go (p + 1) (acc ++ #fromCode 13)
+          else if e == 98 then go (p + 1) (acc ++ #fromCode 8)
+          else if e == 102 then go (p + 1) (acc ++ #fromCode 12)
+          else if e == 117 then
+            (if p + 4 < n then
+               (let d1 = hex (#code (p + 1) t) in
+                let d2 = hex (#code (p + 2) t) in
+                let d3 = hex (#code (p + 3) t) in
+                let d4 = hex (#code (p + 4) t) in
+                if d1 < 0 then bad "bad \\u escape" none p
+                else if d2 < 0 then bad "bad \\u escape" none p
+                else if d3 < 0 then bad "bad \\u escape" none p
+                else if d4 < 0 then bad "bad \\u escape" none p
+                else
+                  (let v = ((d1 * 16 + d2) * 16 + d3) * 16 + d4 in
+                   if v < 128 then go (p + 5) (acc ++ #fromCode v)
+                   else bad "\\u code out of range" none p))
+             else bad "unexpected end of input" none p)
+          else bad "unknown escape" none p)
+       else bad "unexpected end of input" none p
+   in if i < n then
+        (if #code i t == 34 then go (i + 1) "" else bad "expected a quote" quote i)
+      else bad "unexpected end of input" quote i
+ : Parser Text)

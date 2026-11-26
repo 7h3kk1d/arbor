@@ -1,0 +1,5 @@
+\name: Text. \t: csv/Table.
+  case csv/column name t of {
+    Nothing -> csv/Maybe.Nothing
+  | Just vs -> csv/Maybe.Just (deps/collections/collections/set/fromList deps/collections/collections/TextSet vs)
+  }

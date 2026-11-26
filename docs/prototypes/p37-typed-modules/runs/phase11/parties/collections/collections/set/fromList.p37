@@ -1,0 +1,6 @@
+-- fromList S xs: a set holding every element of xs (duplicates collapse). Works for any Set module.
+\S: Set. \xs: [S.elem].
+  let rec go : [S.elem] -> S.set -> S.set =
+    \l: [S.elem]. \s: S.set.
+      case l of { [] -> s | x :: rest -> go rest (S.insert x s) }
+  in go xs S.empty

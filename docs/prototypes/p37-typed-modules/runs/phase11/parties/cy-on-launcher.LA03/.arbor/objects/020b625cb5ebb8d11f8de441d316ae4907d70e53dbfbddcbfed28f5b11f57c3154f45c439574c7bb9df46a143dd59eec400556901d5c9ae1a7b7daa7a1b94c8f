@@ -1,0 +1,9 @@
+text
+-- fold app.update over a script of messages
+let rec run = \ms: [Msg]. \model: {tab: Int, left: [Int], right: [Int]}.
+  case ms of { [] -> model | m :: rest -> run rest (app.update m model) } in
+[ expect run script app.init == {tab = 0, left = [1, 2, 3], right = [1, 2]}
+, expect (run [Msg.Pick 1] app.init).tab == 1
+, expect run [Msg.Pick 1, Msg.Add] app.init == {tab = 1, left = [1, 2], right = [1]}
+, expect run ([] : [Msg]) app.init == app.init
+]

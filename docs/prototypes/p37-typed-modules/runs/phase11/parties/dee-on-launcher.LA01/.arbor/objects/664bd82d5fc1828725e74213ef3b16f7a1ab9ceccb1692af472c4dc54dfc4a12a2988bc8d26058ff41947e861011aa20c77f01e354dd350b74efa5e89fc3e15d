@@ -1,0 +1,2 @@
+commit 61674f1571a3dae14b184aa4d720c32fa3195f9e034b7522c50cabf62b394dd09254cfc784ab7224fcfb0a77ff54d517993419af8d74ac2cec21777ed3c56b7b orchard-12 1 737031859dfd75d81480f75014708860dfd508dacfb4a0dc2732fadc095fedf878ed6e11f62350d2782a1612ef46f1f596d96871017820c4ca9bbbfdca727fb7
+O3: show cards with ui/card and the season with ui/progress (graft ui v16); appWorks checks both

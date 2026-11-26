@@ -1,0 +1,1 @@
+merged JS03 (clean: toMap/fromMap, tests pass) and JS02 (clean, then fixed: keyCounts now returns the sealed TextMap Int the task asks for instead of a JObj, and counts an object once per duplicate key, test updated) as v10. 225 tests pass, status done.

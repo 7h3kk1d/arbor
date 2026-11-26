@@ -1,0 +1,12 @@
+text
+-- size counts pushes less pops
+let q = Queue.push "c" (Queue.push "b" (Queue.push "a" (Queue.empty : Queue.queue Text))) in
+let popped = case Queue.pop q of { Nothing -> q | Just r -> r.rest } in
+let refilled = Queue.push "d" popped in
+let popped2 = case Queue.pop popped of { Nothing -> popped | Just r -> r.rest } in
+let drained = case Queue.pop popped2 of { Nothing -> popped2 | Just r -> r.rest } in
+[ expect Queue.size q == Queue.size (Queue.empty : Queue.queue Text) + 3,
+  expect Queue.size popped + 1 == Queue.size q,
+  expect Queue.size refilled == Queue.size q,
+  expect Queue.size popped2 == 1,
+  expect Queue.size drained == 0 ]

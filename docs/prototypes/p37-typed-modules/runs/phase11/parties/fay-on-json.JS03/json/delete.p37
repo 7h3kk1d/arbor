@@ -1,0 +1,41 @@
+-- delete the value at a path of steps (json/Step, as json/get takes): Key removes an object's
+-- fields of that name, Index an array's item (from 0). A path that leads nowhere, or the empty
+-- path, leaves the value unchanged.
+let rec del : [Step] -> Json -> Json = \path: [Step]. \j: Json.
+  case path of {
+    [] -> j
+  | step :: rest ->
+      case step of {
+        Key k ->
+          (case j of {
+            JObj fs -> Json.JObj (delFields k rest fs)
+          | _ -> j })
+      | Index i ->
+          (case j of {
+            JArr xs -> Json.JArr (delItems i rest 0 xs)
+          | _ -> j })
+      }
+  }
+and delFields : Text -> [Step] -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \k: Text. \rest: [Step]. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> ([] : [{key: Text, value: Json}])
+  | f :: more ->
+      if f.key == k then
+        (case rest of {
+          [] -> delFields k rest more
+        | r1 :: r2 -> {key = f.key, value = del rest f.value} :: delFields k rest more })
+      else f :: delFields k rest more
+  }
+and delItems : Int -> [Step] -> Int -> [Json] -> [Json] =
+  \target: Int. \rest: [Step]. \i: Int. \xs: [Json].
+  case xs of {
+    [] -> ([] : [Json])
+  | x :: more ->
+      if i == target then
+        (case rest of {
+          [] -> more
+        | r1 :: r2 -> del rest x :: more })
+      else x :: delItems target rest (i + 1) more
+  }
+in del

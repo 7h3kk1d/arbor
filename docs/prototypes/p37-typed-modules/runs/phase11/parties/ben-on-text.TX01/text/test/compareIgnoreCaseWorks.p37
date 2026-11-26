@@ -1,0 +1,6 @@
+[ expect text/compareIgnoreCase "abc" "ABC" == 0,
+  expect text/compareIgnoreCase "apple" "Banana" == -1,
+  expect text/compareIgnoreCase "Banana" "apple" == 1,
+  expect text/compareIgnoreCase "" "" == 0,
+  expect text/compareIgnoreCase "" "a" == -1,
+  expect text/compareIgnoreCase "abc" "abcd" == -1 ]

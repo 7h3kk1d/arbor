@@ -1,0 +1,8 @@
+-- the parse status line for a text: "ok", or the error with its line and column
+\t: Text.
+  case deps/json/json/parse t of {
+    Err msg off ->
+      let p = position t off in
+      "error at line " ++ #showInt p.line ++ ", column " ++ #showInt p.col ++ ": " ++ msg.message
+  | Ok j n -> "ok"
+  }

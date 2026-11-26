@@ -1,0 +1,30 @@
+text
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let a = parse/satisfy (\c: Int. c == 97) in
+let two = parse/andThen (\x: Int. parse/map (\y: Int. y) digit) digit in
+let aThenDigit = parse/andThen (\x: Int. digit) a in
+let none = ([] : [Text]) in
+let err = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Int) in
+let errT = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Text) in
+[ expect parse/run (parse/oneOf [a, digit]) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/oneOf [a, digit]) "5" == parse/Result.Ok 53 1,
+  -- the first that succeeds wins, even if a later one would too
+  expect parse/run (parse/oneOf [parse/succeed 1, parse/succeed 2]) "" == parse/Result.Ok 1 0,
+  -- a failure does not stop the search
+  expect parse/run (parse/oneOf [parse/fail @Int "no", parse/succeed 2]) "" == parse/Result.Ok 2 0,
+  -- no one succeeds: the error that got furthest
+  expect parse/run (parse/oneOf [digit, aThenDigit]) "ax" == err "unexpected x" none 1,
+  expect parse/run (parse/oneOf [aThenDigit, digit]) "ax" == err "unexpected x" none 1,
+  -- a tie: the first one's message
+  expect parse/run (parse/oneOf [parse/fail @Int "one" , parse/fail @Int "two"]) "" == err "one" none 0,
+  expect parse/run (parse/oneOf [a, digit]) "x" == err "unexpected x" none 0,
+  -- a tie: everything the tied ones expected, in order
+  expect parse/run (parse/oneOf [parse/char 97, parse/char 98, parse/char 99]) "x" == err "unexpected x" ["a", "b", "c"] 0,
+  expect parse/run (parse/oneOf [parse/string "true", parse/string "false"]) "x" == errT "expected true" ["true", "false"] 0,
+  -- only the furthest ones' expectations count
+  expect parse/run (parse/oneOf [parse/string "ab", parse/string "x", parse/string "ac"]) "ad" == errT "expected ab" ["ab", "ac"] 1,
+  -- nothing to try
+  expect parse/run (parse/oneOf ([] : [parse/Parser Int])) "" == err "no alternatives" none 0,
+  -- runs from where it is given
+  expect parse/oneOf [a, digit] "x5" 1 == parse/Result.Ok 53 2
+]

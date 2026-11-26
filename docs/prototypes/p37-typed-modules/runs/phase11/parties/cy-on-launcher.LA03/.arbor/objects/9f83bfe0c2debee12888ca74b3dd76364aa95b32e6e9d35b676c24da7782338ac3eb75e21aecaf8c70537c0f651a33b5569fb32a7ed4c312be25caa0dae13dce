@@ -1,0 +1,2 @@
+commit 4c7ca3917a0a191922abf9dbe78ae67762835a05d521083615040ffc487f5b58ac67ff64bd0cc23132d30a634a241e504960156ebdb30caa164a55582d39d7ea ui-5 1 40807bd9d9ae5dd47c5268cf69c0b57131b62795a01ae59c135b62c322fb0c385cf2efc9279540e3bd66048b5c968ecd0463a471078c6f78c32b8bb04b7dc477
+D2: ui/button takes its label and message as one record {label: Text, msg: msg} (breaking); the tooltip stays the first argument per U4's every-widget-takes-a-tooltip convention. Updated play/app, play/settings/app and the tests.

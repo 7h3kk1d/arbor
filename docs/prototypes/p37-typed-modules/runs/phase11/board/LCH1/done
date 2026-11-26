@@ -1,0 +1,1 @@
+jsonedit v6 and csvedit v4 grafted; menu entries 3/4 (JSON editor, CSV editor) shown via mapNode/mapSub; 5 new achievements (json-edited, parsed/edited/sorted); scriptedRun opens and edits each (52 checks), unlockedWorks extended; p37 status exit 0, 284 tests pass, no marks; released v8

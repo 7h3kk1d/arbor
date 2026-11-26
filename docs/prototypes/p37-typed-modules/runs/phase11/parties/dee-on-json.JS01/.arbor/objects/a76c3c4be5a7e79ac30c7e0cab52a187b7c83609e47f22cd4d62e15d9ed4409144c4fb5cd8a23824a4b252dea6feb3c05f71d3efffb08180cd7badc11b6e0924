@@ -1,0 +1,8 @@
+text
+-- toList S s: the elements of s in ascending order. Works for any Set module.
+\S: Set. \s: S.set.
+  let rev = S.fold (\acc: [S.elem]. \x: S.elem. x :: acc) ([] : [S.elem]) s in
+  let rec back : [S.elem] -> [S.elem] -> [S.elem] =
+    \xs: [S.elem]. \out: [S.elem].
+      case xs of { [] -> out | x :: rest -> back rest (x :: out) } in
+  back rev ([] : [S.elem])

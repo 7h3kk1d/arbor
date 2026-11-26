@@ -1,0 +1,2 @@
+text
+type NumResult = Floats [Float] | NoColumn | BadRows [Int]

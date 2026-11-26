@@ -1,0 +1,6 @@
+-- add the ids of the achievements earned by these events to a set of achieved ids (a set: each once)
+\achieved: deps/collections/collections/TextSet.set. \events: [Text].
+  let rec go : [Achievement] -> deps/collections/collections/TextSet.set -> deps/collections/collections/TextSet.set =
+    \xs: [Achievement]. \s: deps/collections/collections/TextSet.set.
+      case xs of { [] -> s | a :: rest -> go rest (deps/collections/collections/TextSet.insert a.id s) } in
+  go (unlocked events) achieved

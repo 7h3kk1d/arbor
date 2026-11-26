@@ -1,0 +1,7 @@
+let toL = \m: deps/collections/collections/TextMap.map Int.
+  deps/collections/collections/map/toList deps/collections/collections/TextMap m in
+[ expect toL (text/wordCounts "a b a c a b") == [{key = "a", value = 3}, {key = "b", value = 2}, {key = "c", value = 1}],
+  expect toL (text/wordCounts "") == ([] : [{key: Text, value: Int}]),
+  expect toL (text/wordCounts "  x   x ") == [{key = "x", value = 2}],
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap (text/wordCounts "one two one") == 2,
+  expect deps/collections/collections/TextMap.get "A" (text/wordCounts "a") == deps/collections/collections/Maybe.Nothing ]

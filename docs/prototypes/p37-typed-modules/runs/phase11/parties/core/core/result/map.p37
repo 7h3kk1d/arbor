@@ -1,0 +1,1 @@
+/\e. /\a. /\b. \f: a -> b. \r: Result e a. case r of { Err x -> Result.Err x | Ok x -> Result.Ok (f x) }

@@ -1,0 +1,20 @@
+text
+let doc = json/Json.JObj [
+    {key = "a", value = json/Json.JArr [json/Json.JNum 1.0, json/Json.JObj [{key = "b", value = json/Json.JStr "deep"}], json/Json.JNull]},
+    {key = "dup", value = json/Json.JBool true},
+    {key = "dup", value = json/Json.JBool false}
+  ] in
+let a = json/Json.JArr [json/Json.JNum 1.0, json/Json.JObj [{key = "b", value = json/Json.JStr "deep"}], json/Json.JNull] in
+[ expect json/get ([] : [json/Step]) doc == deps/core/core/Maybe.Just doc
+, expect json/get [json/Step.Key "a"] doc == deps/core/core/Maybe.Just a
+, expect json/get [json/Step.Key "a", json/Step.Index 1, json/Step.Key "b"] doc == deps/core/core/Maybe.Just (json/Json.JStr "deep")
+, expect json/get [json/Step.Key "a", json/Step.Index 0] doc == deps/core/core/Maybe.Just (json/Json.JNum 1.0)
+, expect json/get [json/Step.Key "a", json/Step.Index 2] doc == deps/core/core/Maybe.Just json/Json.JNull
+, expect json/get [json/Step.Key "dup"] doc == deps/core/core/Maybe.Just (json/Json.JBool true)
+, expect json/get [json/Step.Key "missing"] doc == deps/core/core/Maybe.Nothing
+, expect json/get [json/Step.Key "a", json/Step.Index 3] doc == deps/core/core/Maybe.Nothing
+, expect json/get [json/Step.Key "a", json/Step.Index -1] doc == deps/core/core/Maybe.Nothing
+, expect json/get [json/Step.Index 0] doc == deps/core/core/Maybe.Nothing
+, expect json/get [json/Step.Key "a", json/Step.Key "b"] doc == deps/core/core/Maybe.Nothing
+, expect json/get [json/Step.Key "dup", json/Step.Key "x"] doc == deps/core/core/Maybe.Nothing
+]

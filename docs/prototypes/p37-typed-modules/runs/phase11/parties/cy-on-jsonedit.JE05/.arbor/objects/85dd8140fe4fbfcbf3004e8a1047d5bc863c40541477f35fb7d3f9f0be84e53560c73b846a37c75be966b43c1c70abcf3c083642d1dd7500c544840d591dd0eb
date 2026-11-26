@@ -1,0 +1,19 @@
+text
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let a = parse/char 97 in
+[ expect parse/run (parse/many a) "" == parse/Result.Ok ([] : [Int]) 0,
+  expect parse/run (parse/many a) "a" == parse/Result.Ok [97] 1,
+  expect parse/run (parse/many a) "aaa" == parse/Result.Ok [97, 97, 97] 3,
+  -- values come in input order
+  expect parse/run (parse/many digit) "135" == parse/Result.Ok [49, 51, 53] 3,
+  -- no match is not an error; it stops where it began
+  expect parse/many a "xa" 0 == parse/Result.Ok ([] : [Int]) 0,
+  -- stops at the first failure, from where it is given
+  expect parse/many a "baab" 1 == parse/Result.Ok [97, 97] 3,
+  -- leftover input is for run to reject
+  expect parse/run (parse/many a) "aab" == parse/Result.Err {message = "unexpected input left over", expected = ["end of input"]} 2,
+  -- a parser that consumes nothing does not loop
+  expect parse/run (parse/many (parse/succeed 1)) "" == parse/Result.Ok ([] : [Int]) 0,
+  -- a longer parser as the item
+  expect parse/run (parse/many (parse/string "ab")) "ababab" == parse/Result.Ok ["ab", "ab", "ab"] 6
+]

@@ -1,0 +1,2 @@
+-- csvedit's own model (its app's), named here so the launcher can hold one
+type alias CsvModel = {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text]}

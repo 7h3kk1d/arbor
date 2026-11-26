@@ -1,0 +1,2 @@
+commit d5ceff67a2431fec7657ca8ea31a8eb86a75678d1e3b9fbb5cdd2c040d9ce0db123385273f85a099024667a5b3fbf4f1098f69739d5f91486ae8cb95f7fb5278 fay-on-csvedit.CED09-1 1 0cb53ce501f7244f011c3e8184e76e501f6584dc8454475ef37a5bbf6bbdd94b223976bd5c7ad0046aa7051730ebbec9812f7511c1b70a268ca5d4343ed748e0
+csvedit: highlight ragged rows via csv/check (raggedLines, raggedNote, view note), scripted-run test; csv grafted at v7

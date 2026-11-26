@@ -1,0 +1,4 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let s = run [Msg.Bookmark "b", Msg.Bookmark "a"] app.init in
+[ expect bookmarkButtons app.init == ([] : [{label: Text, msg: Msg}])
+, expect bookmarkButtons s == [{label = "a", msg = Msg.Jump "a"}, {label = "b", msg = Msg.Jump "b"}] ]

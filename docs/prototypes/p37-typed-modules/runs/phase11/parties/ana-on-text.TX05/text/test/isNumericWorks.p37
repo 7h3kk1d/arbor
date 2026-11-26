@@ -1,0 +1,7 @@
+[ expect text/isNumeric "0",
+  expect text/isNumeric "12345",
+  expect text/isNumeric "" == false,
+  expect text/isNumeric "12a" == false,
+  expect text/isNumeric "a12" == false,
+  expect text/isNumeric "-5" == false,
+  expect text/isNumeric "1 2" == false ]

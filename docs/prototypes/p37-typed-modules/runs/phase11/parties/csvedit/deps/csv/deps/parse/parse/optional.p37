@@ -1,0 +1,8 @@
+-- try p: Just what it parses, or Nothing (consuming nothing) if it fails; never fails
+/\a. \p: Parser a.
+  (\t: Text. \i: Int.
+     case p t i of {
+       Ok x j -> Result.Ok (deps/collections/collections/Maybe.Just x) j
+     | Err m j -> Result.Ok (deps/collections/collections/Maybe.Nothing) i
+     }
+   : Parser (deps/collections/collections/Maybe a))

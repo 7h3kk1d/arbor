@@ -1,0 +1,2 @@
+text
+({name = "marketDay", cost = 0, play = \s: State. {s with coins = s.coins + s.fruit / 2}} : Card)

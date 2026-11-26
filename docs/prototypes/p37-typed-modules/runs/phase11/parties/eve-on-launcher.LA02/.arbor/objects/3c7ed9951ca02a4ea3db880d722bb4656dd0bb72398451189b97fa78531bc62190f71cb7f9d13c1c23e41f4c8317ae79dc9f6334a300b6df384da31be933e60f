@@ -1,0 +1,9 @@
+text
+[ expect csvedit/contains "an" "banana"
+, expect csvedit/contains "banana" "banana"
+, expect csvedit/contains "" "x"
+, expect csvedit/contains "" ""
+, expect csvedit/contains "na" "ban" == false
+, expect csvedit/contains "bananas" "banana" == false
+, expect csvedit/contains "x" "" == false
+]

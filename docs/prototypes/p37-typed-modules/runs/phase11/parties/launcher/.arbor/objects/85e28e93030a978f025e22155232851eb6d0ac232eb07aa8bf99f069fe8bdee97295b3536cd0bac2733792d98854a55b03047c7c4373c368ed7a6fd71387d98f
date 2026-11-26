@@ -1,0 +1,12 @@
+text
+let g = grid/set (grid/make 3 2 0) 1 1 7 in
+[ expect g.w == 3,
+  expect g.h == 2,
+  expect g.cells == [[0, 0, 0], [0, 7, 0]],
+  expect grid/get g 1 1 == deps/core/core/Maybe.Just 7,
+  expect grid/get g 0 0 == deps/core/core/Maybe.Just 0,
+  expect grid/get g 3 0 == deps/core/core/Maybe.Nothing,
+  expect grid/get g 0 (0 - 1) == deps/core/core/Maybe.Nothing,
+  expect grid/set g 9 9 1 == g,
+  expect grid/neighbours g 1 0 == [7, 0, 0],
+  expect grid/neighbours g 0 0 == [0, 0] ]

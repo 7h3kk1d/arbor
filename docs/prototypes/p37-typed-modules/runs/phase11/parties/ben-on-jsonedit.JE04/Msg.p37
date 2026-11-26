@@ -1,0 +1,1 @@
+type Msg = Edit Text | Select [Int] | AddKey Text | EditScalar Text | AddItem | Delete | Pretty | Compact | Undo | Redo | Bookmark Text | Jump Text

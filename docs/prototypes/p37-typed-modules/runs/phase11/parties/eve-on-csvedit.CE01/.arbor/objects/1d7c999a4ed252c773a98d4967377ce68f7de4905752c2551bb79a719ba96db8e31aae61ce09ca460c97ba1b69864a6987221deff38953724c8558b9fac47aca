@@ -1,0 +1,15 @@
+text
+[ expect parse/run parse/int "0" == parse/Result.Ok 0 1,
+  expect parse/run parse/int "42" == parse/Result.Ok 42 2,
+  expect parse/run parse/int "-7" == parse/Result.Ok -7 2,
+  expect parse/run parse/int "-0" == parse/Result.Ok 0 2,
+  expect parse/run parse/int "1305" == parse/Result.Ok 1305 4,
+  -- stops after the digits, from where it is given
+  expect parse/int "x-12y" 1 == parse/Result.Ok -12 4,
+  expect parse/run parse/int "12a" == parse/Result.Err "unexpected input left over" 2,
+  -- no digits is an error
+  expect parse/run parse/int "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run parse/int "a" == parse/Result.Err "unexpected a" 0,
+  expect parse/run parse/int "-" == parse/Result.Err "unexpected end of input" 1,
+  expect parse/run parse/int "--1" == parse/Result.Err "unexpected -" 1
+]

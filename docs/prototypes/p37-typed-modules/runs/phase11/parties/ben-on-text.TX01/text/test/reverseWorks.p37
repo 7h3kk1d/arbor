@@ -1,0 +1,6 @@
+[ expect text/reverse "abc" == "cba",
+  expect text/reverse "" == "",
+  expect text/reverse "x" == "x",
+  expect text/reverse "ab cd" == "dc ba",
+  expect text/reverse (text/reverse "hello") == "hello",
+  expect #length (text/reverse "abcdef") == #length "abcdef" ]

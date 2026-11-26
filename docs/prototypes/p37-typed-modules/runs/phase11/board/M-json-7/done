@@ -1,0 +1,1 @@
+merged JS05 (json/uniqueScalars + test/uniqueScalarsWorks) and JS06 (json/shape + test/shapeWorks), both clean with 0 conflicts and nothing broken; status done, 227 tests passing; released as v11

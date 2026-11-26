@@ -1,0 +1,22 @@
+[ expect (json/lex/string "\"hi\"" 0).ok
+, expect (json/lex/string "\"hi\"" 0).value == "hi"
+, expect (json/lex/string "\"hi\"" 0).next == #length "\"hi\""
+, expect (json/lex/string "x\"hi\" tail" 1).value == "hi"
+, expect (json/lex/string "x\"hi\" tail" 1).next == #length "x\"hi\""
+, expect (json/lex/string "\"\"" 0).value == ""
+, expect (json/lex/string "\"a\\\"b\\\\c\\/d\"" 0).value == "a\"b\\c/d"
+, expect (json/lex/string "\"\\n\\t\\r\\b\\f\"" 0).value == "\n\t\r\b\f"
+, expect (json/lex/string "\"\\u0041\\u00e9\"" 0).value == "A\xc3\xa9"
+, expect (json/lex/string "\"\\u20AC\"" 0).value == "\xe2\x82\xac"
+, expect (json/lex/string "\"\\ud83d\\ude00\"" 0).value == "\xf0\x9f\x98\x80"
+, expect (json/lex/string "\"\xc3\xa9\"" 0).value == "\xc3\xa9"
+, expect json/print (json/Json.JStr (json/lex/string (json/escape "a\"b\\c\nd\x01") 0).value) == json/escape "a\"b\\c\nd\x01"
+, expect (json/lex/string "hi" 0).ok == false
+, expect (json/lex/string "\"hi" 0).ok == false
+, expect (json/lex/string "\"a\\qb\"" 0).ok == false
+, expect (json/lex/string "\"\\u12\"" 0).ok == false
+, expect (json/lex/string "\"\\ud83d\"" 0).ok == false
+, expect (json/lex/string "\"\\ude00\"" 0).ok == false
+, expect (json/lex/string "\"a\nb\"" 0).ok == false
+, expect (json/lex/string "" 0).ok == false
+]

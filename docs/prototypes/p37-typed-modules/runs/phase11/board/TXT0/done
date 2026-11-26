@@ -1,0 +1,1 @@
+text/isDigit, isAlpha, isSpace (Int byte codes), chars (Text -> [Text]), join (sep, list), concat ([Text] -> Text) added; test/basics 25/25 pass; status clean; released v1

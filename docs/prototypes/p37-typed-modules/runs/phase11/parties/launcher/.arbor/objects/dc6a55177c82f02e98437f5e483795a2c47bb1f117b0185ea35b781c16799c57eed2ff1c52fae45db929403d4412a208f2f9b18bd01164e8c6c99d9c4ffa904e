@@ -1,0 +1,2 @@
+commit bcd4c6e77dfb3df79005e9dc44346fdafd03f45c08b26874a3ca0f06580aeeae5c8a6d4034902bdbc705c6aa3025179c5188e85395d64b8bbc5a39f0185b0c9f cy-on-orchard.K23-1 1 5aa3d2e5c7a017543add2479f513ea8b7d1c35308e451533b2fea9c5f94dcd87b079cff451b29b1a45271d47c278504daa2e4d79670615cc448dc063e6bc88f0
+orchard: add the Seed Swap card (cost 0, +1 sun, -1 water floored at 0), last in cards/all, with its test

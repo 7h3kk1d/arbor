@@ -1,0 +1,11 @@
+[ expect text/indexOf "b" "abc" == deps/collections/collections/Maybe.Just 1,
+  expect text/indexOf "a" "abc" == deps/collections/collections/Maybe.Just 0,
+  expect text/indexOf "c" "abc" == deps/collections/collections/Maybe.Just 2,
+  expect text/indexOf "abc" "abc" == deps/collections/collections/Maybe.Just 0,
+  expect text/indexOf "" "abc" == deps/collections/collections/Maybe.Just 0,
+  expect text/indexOf "" "" == deps/collections/collections/Maybe.Just 0,
+  expect text/indexOf "ba" "abab" == deps/collections/collections/Maybe.Just 1,
+  expect text/indexOf "ab" "abab" == deps/collections/collections/Maybe.Just 0,
+  expect text/indexOf "x" "abc" == deps/collections/collections/Maybe.Nothing,
+  expect text/indexOf "abcd" "abc" == deps/collections/collections/Maybe.Nothing,
+  expect text/indexOf "x" "" == deps/collections/collections/Maybe.Nothing ]

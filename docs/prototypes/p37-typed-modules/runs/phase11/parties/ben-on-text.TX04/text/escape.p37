@@ -1,0 +1,12 @@
+\s: Text.
+  let rec go : Int -> Text = \i: Int.
+    if i < #length s then
+      let c = #slice i 1 s in
+      (if c == "\"" then "\\\""
+       else if c == "\\" then "\\\\"
+       else if c == "\n" then "\\n"
+       else if c == "\t" then "\\t"
+       else if c == "\r" then "\\r"
+       else c) ++ go (i + 1)
+    else ""
+  in go 0

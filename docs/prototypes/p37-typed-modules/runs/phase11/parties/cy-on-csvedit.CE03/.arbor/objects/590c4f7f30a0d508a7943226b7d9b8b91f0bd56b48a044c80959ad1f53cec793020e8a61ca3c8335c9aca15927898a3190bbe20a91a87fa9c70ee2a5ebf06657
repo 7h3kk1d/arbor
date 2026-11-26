@@ -1,0 +1,12 @@
+text
+-- fold visits keys in order
+type alias Map = sig {
+  type key,
+  type map v,
+  empty: forall v. map v,
+  insert: forall v. key -> v -> map v -> map v,
+  remove: forall v. key -> map v -> map v,
+  get: forall v. key -> map v -> Maybe v,
+  fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a,
+  isBalanced: forall v. map v -> Bool
+}

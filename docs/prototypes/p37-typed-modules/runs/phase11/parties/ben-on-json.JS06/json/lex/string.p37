@@ -1,0 +1,62 @@
+-- parse a JSON string literal in t whose opening quote is at byte i. ok: the unescaped text in
+-- value, and next, the position just after the closing quote. Not ok: value is "" and next is i
+-- (no opening quote, unterminated, raw control byte, bad escape, unpaired surrogate).
+-- Handles \" \\ \/ \b \f \n \r \t and \uXXXX (surrogate pairs too), written out as UTF-8.
+\t: Text. \i: Int.
+  let n = #length t in
+  let fail = {ok = false, value = "", next = i} in
+  let hexv = \c: Int.
+    if 47 < c && c < 58 then c - 48
+    else if 64 < c && c < 71 then c - 55
+    else if 96 < c && c < 103 then c - 87
+    else -1 in
+  -- the four hex digits at p, or -1
+  let hex4 = \p: Int.
+    if n < p + 4 then -1
+    else
+      let a = hexv (#code p t) in
+      let b = hexv (#code (p + 1) t) in
+      let c = hexv (#code (p + 2) t) in
+      let d = hexv (#code (p + 3) t) in
+      if a < 0 || b < 0 || c < 0 || d < 0 then -1 else ((a * 16 + b) * 16 + c) * 16 + d in
+  let utf8 = \cp: Int.
+    if cp < 128 then #fromCode cp
+    else if cp < 2048 then #fromCode (192 + cp / 64) ++ #fromCode (128 + cp % 64)
+    else if cp < 65536 then #fromCode (224 + cp / 4096) ++ #fromCode (128 + (cp / 64) % 64) ++ #fromCode (128 + cp % 64)
+    else #fromCode (240 + cp / 262144) ++ #fromCode (128 + (cp / 4096) % 64) ++ #fromCode (128 + (cp / 64) % 64) ++ #fromCode (128 + cp % 64) in
+  let rec go : Int -> Text -> {ok: Bool, value: Text, next: Int} = \p. \acc.
+    if n < p + 1 then fail
+    else
+      let c = #code p t in
+      if c == 34 then {ok = true, value = acc, next = p + 1}
+      else if c < 32 then fail
+      else if c == 92 then
+        if n < p + 2 then fail
+        else
+          let e = #code (p + 1) t in
+          if e == 34 then go (p + 2) (acc ++ "\"")
+          else if e == 92 then go (p + 2) (acc ++ "\\")
+          else if e == 47 then go (p + 2) (acc ++ "/")
+          else if e == 98 then go (p + 2) (acc ++ #fromCode 8)
+          else if e == 102 then go (p + 2) (acc ++ #fromCode 12)
+          else if e == 110 then go (p + 2) (acc ++ #fromCode 10)
+          else if e == 114 then go (p + 2) (acc ++ #fromCode 13)
+          else if e == 116 then go (p + 2) (acc ++ #fromCode 9)
+          else if e == 117 then
+            let h = hex4 (p + 2) in
+            if h < 0 then fail
+            else if 55295 < h && h < 56320 then
+              if n < p + 12 then fail
+              else if #code (p + 6) t == 92 && #code (p + 7) t == 117 then
+                let lo = hex4 (p + 8) in
+                if 56319 < lo && lo < 57344
+                then go (p + 12) (acc ++ utf8 (65536 + (h - 55296) * 1024 + (lo - 56320)))
+                else fail
+              else fail
+            else if 56319 < h && h < 57344 then fail
+            else go (p + 6) (acc ++ utf8 h)
+          else fail
+      else go (p + 1) (acc ++ #fromCode c) in
+  if n < i + 1 then fail
+  else if #code i t == 34 then go (i + 1) ""
+  else fail

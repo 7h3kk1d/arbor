@@ -1,0 +1,6 @@
+[ expect text/escape "a\"b" == "a\\\"b",
+  expect text/escape "a\\b" == "a\\\\b",
+  expect text/escape "a\nb" == "a\\nb",
+  expect text/escape "a\tb\r" == "a\\tb\\r",
+  expect text/escape "plain" == "plain",
+  expect text/escape "" == "" ]

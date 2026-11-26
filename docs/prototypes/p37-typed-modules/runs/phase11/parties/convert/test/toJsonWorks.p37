@@ -1,0 +1,3 @@
+[ expect deps/json/json/print (convert/toJson {header = ["a", "b"], name = "t", rows = [["1", "x"], ["2", "y"]]})
+    == "[{\"a\":\"1\",\"b\":\"x\"},{\"a\":\"2\",\"b\":\"y\"}]",
+  expect deps/json/json/print (convert/toJson {header = ["a"], name = "t", rows = ([] : [[Text]])}) == "[]" ]

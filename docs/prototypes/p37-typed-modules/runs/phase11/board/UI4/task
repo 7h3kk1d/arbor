@@ -1,0 +1,2 @@
+ui: a toolbar
+In ui (your clone of it): ui/toolbar (a list of {label: Text, msg: msg}). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it.

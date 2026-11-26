@@ -1,0 +1,2 @@
+convert: fromJson
+In convert (your clone of it): write convert/fromJson (an array of flat objects to a Table: the header is every key, in first-seen order; a Maybe). Read convert/ first and follow what is there. Add its own test term at convert/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

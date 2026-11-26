@@ -1,0 +1,29 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set, gcol: Int}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+-- where a header sits is looked up, not assumed
+let rec index : [Text] -> Text -> Int -> Int = \hs: [Text]. \h: Text. \i: Int.
+  case hs of { [] -> 0 - 1 | x :: rest -> if x == h then i else index rest h (i + 1) } in
+let csv = "name,n,m\na,4,x\nb,-2,y\nc,10,z\nd,0,w\n" in
+let loaded = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let pickCol = \h: Text. run [csvedit/Msg.Pick 0 (index loaded.header h 0)] loaded in
+let numeric = pickCol "n" in
+let text = pickCol "name" in
+let moved = run [csvedit/Msg.Pick 0 (index loaded.header "n" 0), csvedit/Msg.Edit "k\n5\n7\n"] csvedit/app.init in
+[ expect csvedit/statusBar loaded == ""
+, expect csvedit/statusBar numeric == "n: count 4, sum 12, mean 3.0, min -2, max 10"
+, expect #show (csvedit/app.view numeric)
+    == #show (deps/ui/ui/column "csvedit" [
+         deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+         deps/ui/ui/textArea "csv text" 8 csv csvedit/Msg.Edit,
+         deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete row", msg = csvedit/Msg.DeleteRow}],
+         deps/ui/ui/text "error" "",
+         deps/ui/ui/text "ragged" "",
+         deps/ui/ui/row "sort" [deps/ui/ui/button "sort" {label = "name", msg = csvedit/Msg.Sort 0}, deps/ui/ui/button "sort" {label = "n", msg = csvedit/Msg.Sort 1}, deps/ui/ui/button "sort" {label = "m", msg = csvedit/Msg.Sort 2}],
+         deps/ui/ui/tabs {tip = "filter column", labels = loaded.header, selected = 0, msg = csvedit/Msg.FilterCol},
+         deps/ui/ui/textInput "filter" "" csvedit/Msg.Filter,
+         deps/ui/ui/table {tip = "grid", header = loaded.header, rows = loaded.rows, selected = numeric.sel, onCell = csvedit/Msg.Pick},
+         deps/ui/ui/textInput "cell" "4" csvedit/Msg.SetCell,
+         deps/ui/ui/text "stats" "n: count 4, sum 12, mean 3.0, min -2, max 10"])
+, expect csvedit/statusBar text == "name: not a number in column name"
+, expect csvedit/statusBar moved == ""
+]

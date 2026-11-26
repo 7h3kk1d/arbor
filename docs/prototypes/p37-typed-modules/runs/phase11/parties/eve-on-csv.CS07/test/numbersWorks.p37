@@ -1,0 +1,8 @@
+let t = {header = ["name", "score"], rows = [["a", "1.5"], ["b", "2"], ["c", "-0.25"]]} in
+let bad = {header = ["name", "score"], rows = [["a", "1.5"], ["b", "x"], ["c"], ["d", "4"]]} in
+let short = {header = ["score"], rows = ([] : [[Text]])} in
+[ expect csv/numbers "score" t == csv/NumResult.Floats [1.5, 2.0, -0.25],
+  expect csv/numbers "name" t == csv/NumResult.BadRows [0, 1, 2],
+  expect csv/numbers "score" bad == csv/NumResult.BadRows [1, 2],
+  expect csv/numbers "nope" t == csv/NumResult.NoColumn,
+  expect csv/numbers "score" short == csv/NumResult.Floats ([] : [Float]) ]

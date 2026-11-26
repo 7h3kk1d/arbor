@@ -1,0 +1,37 @@
+-- relations between a value's stats and its parts' stats; no literal counts
+let a = json/Json.JNull in
+let b = json/Json.JNum 2.0 in
+let c = json/Json.JArr [json/Json.JStr "x", json/Json.JBool true] in
+let d = json/Json.JObj [{key = "k", value = c}, {key = "j", value = a}] in
+let arr = json/Json.JArr [a, b, c, d] in
+let obj = json/Json.JObj [{key = "p", value = d}, {key = "q", value = b}] in
+let sa = json/stats a in
+let sb = json/stats b in
+let sc = json/stats c in
+let sd = json/stats d in
+let sr = json/stats arr in
+let so = json/stats obj in
+let total = \s: {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int}.
+  s.nulls + s.bools + s.nums + s.strs + s.arrs + s.objs in
+[ expect sa.nulls == sb.nums
+, expect sa.depth == sb.depth
+, expect total sa == total sb
+, expect sa.bools + sa.strs + sa.arrs + sa.objs == 0
+, expect sr.arrs == 1 + sa.arrs + sb.arrs + sc.arrs + sd.arrs
+, expect sr.nulls == sa.nulls + sb.nulls + sc.nulls + sd.nulls
+, expect sr.nums == sa.nums + sb.nums + sc.nums + sd.nums
+, expect sr.strs == sc.strs + sd.strs
+, expect sr.bools == sc.bools + sd.bools
+, expect sr.objs == sd.objs
+, expect total sr == 1 + total sa + total sb + total sc + total sd
+, expect so.objs == 1 + sd.objs + sb.objs
+, expect so.arrs == sd.arrs + sb.arrs
+, expect total so == 1 + total sd + total sb
+, expect sc.depth == 1 + sa.depth
+, expect sd.depth == 1 + sc.depth
+, expect sr.depth == 1 + sd.depth
+, expect so.depth == 1 + sd.depth
+, expect (json/stats (json/Json.JArr ([] : [json/Json]))).depth == sa.depth
+, expect (json/stats (json/Json.JObj ([] : [{key: Text, value: json/Json}]))).depth == sa.depth
+, expect (json/stats (json/Json.JArr ([] : [json/Json]))).arrs == 1
+]

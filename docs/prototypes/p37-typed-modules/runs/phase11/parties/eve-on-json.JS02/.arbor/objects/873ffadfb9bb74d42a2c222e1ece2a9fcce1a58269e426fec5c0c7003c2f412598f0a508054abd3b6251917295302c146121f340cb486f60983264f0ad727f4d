@@ -1,0 +1,20 @@
+text
+-- a JObj from each object key to how many objects (at any depth) have it, as a JNum; keys sorted
+open deps/collections/collections/TextMap as M in
+let bump = \k: Text. \m: M.map Int.
+  M.insert k (case M.get k m of { Just n -> n + 1 | Nothing -> 1 }) m in
+let rec go : Json -> M.map Int -> M.map Int = \j: Json. \m: M.map Int.
+  case j of {
+    JArr xs -> goList xs m
+  | JObj fs -> goFields fs m
+  | _ -> m
+  }
+and goList : [Json] -> M.map Int -> M.map Int = \xs: [Json]. \m: M.map Int.
+  case xs of { [] -> m | x :: rest -> goList rest (go x m) }
+and goFields : [{key: Text, value: Json}] -> M.map Int -> M.map Int = \fs: [{key: Text, value: Json}]. \m: M.map Int.
+  case fs of { [] -> m | f :: rest -> goFields rest (go f.value (bump f.key m)) }
+in
+let rec out : [{key: Text, value: Int}] -> [{key: Text, value: Json}] = \es: [{key: Text, value: Int}].
+  case es of { [] -> ([] : [{key: Text, value: Json}]) | e :: rest -> {key = e.key, value = JNum (#toFloat e.value)} :: out rest }
+in
+\j: Json. JObj (out (deps/collections/collections/map/toList deps/collections/collections/TextMap (go j (M.empty @Int))))

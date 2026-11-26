@@ -1,0 +1,2 @@
+collections: Queue keeps its size
+Change collections/Queue's representation to keep its size alongside the two lists (size becomes O(1)), behind the same functions. Run p37 dependents collections/Queue first and say who uses it. Keep every test passing. Release.

@@ -1,0 +1,19 @@
+let before = \a: {key: Text, value: Int}. \b: {key: Text, value: Int}.
+  if b.value < a.value then true
+  else if a.value < b.value then false
+  else #compareText a.key b.key < 0 in
+let rec insert : {key: Text, value: Int} -> [{key: Text, value: Int}] -> [{key: Text, value: Int}] =
+  \x: {key: Text, value: Int}. \xs: [{key: Text, value: Int}].
+    case xs of {
+      [] -> [x]
+    | y :: rest -> if before x y then x :: xs else y :: insert x rest
+    } in
+let rec sort : [{key: Text, value: Int}] -> [{key: Text, value: Int}] =
+  \xs: [{key: Text, value: Int}].
+    case xs of { [] -> xs | y :: rest -> insert y (sort rest) } in
+let rec take : Int -> [{key: Text, value: Int}] -> [{key: Text, value: Int}] =
+  \k: Int. \xs: [{key: Text, value: Int}].
+    if k < 1 then ([] : [{key: Text, value: Int}])
+    else case xs of { [] -> xs | y :: rest -> y :: take (k - 1) rest } in
+\n: Int. \s: Text.
+  take n (sort (deps/collections/collections/map/toList deps/collections/collections/TextMap (text/wordCounts s)))

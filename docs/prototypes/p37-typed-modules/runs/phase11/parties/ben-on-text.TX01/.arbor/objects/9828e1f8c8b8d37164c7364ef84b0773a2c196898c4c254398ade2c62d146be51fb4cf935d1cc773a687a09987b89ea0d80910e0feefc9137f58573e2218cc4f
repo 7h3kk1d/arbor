@@ -1,0 +1,46 @@
+ns causal
+e deps C 1af3eff993ad8f185560e7735db32e1f43655751881213824d7f68a2bfdd4584bc136a8c52dbbc9a61beeab24f2750c1f582c329ef6afa865c168c393932d1c4
+e test C cc304e172a73bc2f95e24c4d14a02cd9a90cdafd4707f2a4b089a119d13a84fd173c6fd1bce746a9fbf5e938a8bbffbe1573c6f0f19e3c31cb8799ae41033e25
+e text C c4d8fe62fcf6d0064e3b9cb2fc1df28ab4f4f0efaa881b2b3060c5856a8a2ec44c741944c37f648ce638c2c5a969ca79131ff5c18a131f105f73f0095c7cba2c
+w test text/chars to text/chars
+w test text/concat to text/concat
+w test text/isAlpha to text/isAlpha
+w test text/isDigit to text/isDigit
+w test text/isSpace to text/isSpace
+w test text/join to text/join
+w test text/split to text/split
+w test text/splitKeep to text/splitKeep
+w text deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w text text/between to text/between
+w text text/compareIgnoreCase to text/compareIgnoreCase
+w text text/contains to text/contains
+w text text/count to text/count
+w text text/endsWith to text/endsWith
+w text text/equalsIgnoreCase to text/equalsIgnoreCase
+w text text/escape to text/escape
+w text text/indexOf to text/indexOf
+w text text/isBlank to text/isBlank
+w text text/isDigit to text/isDigit
+w text text/isNumeric to text/isNumeric
+w text text/isSpace to text/isSpace
+w text text/join to text/join
+w text text/lines to text/lines
+w text text/padLeft to text/padLeft
+w text text/padRight to text/padRight
+w text text/parseInt to text/parseInt
+w text text/repeat to text/repeat
+w text text/replace to text/replace
+w text text/reverse to text/reverse
+w text text/showFixed to text/showFixed
+w text text/split to text/split
+w text text/splitKeep to text/splitKeep
+w text text/startsWith to text/startsWith
+w text text/toLower to text/toLower
+w text text/toUpper to text/toUpper
+w text text/trim to text/trim
+w text text/trimEnd to text/trimEnd
+w text text/trimStart to text/trimStart
+w text text/truncate to text/truncate
+w text text/unescape to text/unescape
+w text text/words to text/words
+w text text/wrap to text/wrap

@@ -1,0 +1,37 @@
+ns causal
+e csv C a3f4fd61b19d26333f31c182e95341c0484f447b85bf9408900845b079120875becd1741c939f5d4c41be2de39c0d21433b43165f08eeb9f380d8fb4f427e1bb
+e deps C 59580726c6dbf312dff86b1787dee297ffb0a720847512153f0ab0ce202d06d86f93c718d5808e34fae3d2ea5edb817613b7a396c8dc55b16b8bf9aaf571b562
+e test C d0f5b5d416b0df6b55eda37640d458d59905eda537de5f28bb42f7b98ed7da1ec1ae1500e77d2f1ccdd222e4759204b9a8c033b9f66fa65e2af87b57943cc70d
+w csv csv/Maybe to csv/Maybe
+w csv csv/NumResult to csv/NumResult
+w csv csv/Table to csv/Table
+w csv csv/parse to csv/parse
+w csv csv/print to csv/print
+w csv deps/collections/collections/TextMap to deps/collections/collections/TextMap
+w csv deps/parse/parse/Error to deps/parse/parse/Error
+w csv deps/parse/parse/Result to deps/parse/parse/Result
+w csv deps/parse/parse/fail to deps/parse/parse/fail
+w csv deps/parse/parse/run to deps/parse/parse/run
+w csv deps/text/text/chars to deps/text/text/chars
+w csv deps/text/text/concat to deps/text/text/concat
+w csv deps/text/text/join to deps/text/text/join
+w test csv/Maybe to csv/Maybe
+w test csv/NumResult to csv/NumResult
+w test csv/Table to csv/Table
+w test csv/addColumn to csv/addColumn
+w test csv/check to csv/check
+w test csv/column to csv/column
+w test csv/columnIndex to csv/columnIndex
+w test csv/filter to csv/filter
+w test csv/numbers to csv/numbers
+w test csv/parse to csv/parse
+w test csv/parseRows to csv/parseRows
+w test csv/print to csv/print
+w test csv/removeColumn to csv/removeColumn
+w test csv/sortBy to csv/sortBy
+w test csv/stats to csv/stats
+w test deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test deps/collections/collections/TextMap to deps/collections/collections/TextMap
+w test deps/collections/collections/map/size to deps/collections/collections/map/size
+w test deps/collections/collections/map/toList to deps/collections/collections/map/toList
+w test deps/parse/parse/Result to deps/parse/parse/Result

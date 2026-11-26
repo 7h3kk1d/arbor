@@ -1,0 +1,14 @@
+let t = {header = ["a", "b", "c"], rows = [["1", "2", "3"], ["4", "5", "6"]]} in
+let rec len : [Text] -> Int = \xs: [Text]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let rec rect : Int -> [[Text]] -> Bool = \n: Int. \rs: [[Text]].
+  case rs of { [] -> true | r :: rest -> if len r == n then rect n rest else false } in
+let rec rowCount : [[Text]] -> Int = \rs: [[Text]]. case rs of { [] -> 0 | r :: rest -> 1 + rowCount rest } in
+let rec has : Text -> [Text] -> Bool = \n: Text. \xs: [Text].
+  case xs of { [] -> false | x :: r -> if x == n then true else has n r } in
+let v = csv/removeColumn t "b" in
+[ expect len v.header + 1 == len t.header,
+  expect rowCount v.rows == rowCount t.rows,
+  expect rect (len v.header) v.rows,
+  expect has "b" v.header == false,
+  expect csv/removeColumn t "nope" == t,
+  expect csv/removeColumn (csv/addColumn t "q" "w") "q" == t ]

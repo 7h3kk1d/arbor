@@ -1,0 +1,7 @@
+-- step (the chosen game's own update), then the chosen game's high score is brought up to date
+-- from its log (a message to another game's app changes nothing, so nothing is recorded)
+\m: Msg. \model: Model.
+  let after = step m model in
+  case deps/collections/collections/list/nth after.game launcher/play/games of {
+    Just name -> {after with scores = launcher/scores/record after.scores name (eventsOf after)}
+  | Nothing -> after }

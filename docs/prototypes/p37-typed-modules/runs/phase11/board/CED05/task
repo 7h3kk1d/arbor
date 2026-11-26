@@ -1,0 +1,2 @@
+csvedit: filter
+In csvedit (your clone of it): add a filter box: rows whose field in the chosen column contains a text, with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

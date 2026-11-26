@@ -1,0 +1,13 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set, gcol: Int}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let rec len = \xs: [[Text]]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let fine = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n"] csvedit/app.init in
+let ragged = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n5\n"] csvedit/app.init in
+let fixed = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n5\n", csvedit/Msg.Edit "x,y\n1,2\n3,4\n5,6\n"] csvedit/app.init in
+[ expect csvedit/raggedLines fine == ([] : [Int])
+, expect csvedit/raggedNote fine == ""
+, expect csvedit/raggedLines ragged == [1 + len ragged.rows]
+, expect csvedit/raggedNote ragged == "ragged rows: lines " ++ #showInt (1 + len ragged.rows)
+, expect csvedit/raggedLines fixed == ([] : [Int])
+, expect (#show (csvedit/app.view ragged) == #show (csvedit/app.view fine)) == false
+]

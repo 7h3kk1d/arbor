@@ -1,0 +1,2 @@
+\a: Text. \b: Text.
+  #compareText (text/toLower a) (text/toLower b)

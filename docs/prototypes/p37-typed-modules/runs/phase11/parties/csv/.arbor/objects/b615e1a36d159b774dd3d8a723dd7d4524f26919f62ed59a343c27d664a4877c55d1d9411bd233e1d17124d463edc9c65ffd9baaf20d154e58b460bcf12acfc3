@@ -1,0 +1,2 @@
+commit df26dfd2caf84d0010af982e35a14d902550195cb6358710e68b3c5230e30fcb53aab0252c0c1077c76ac70a7ace07ad082c228e84912ff0d6e15b731c9042d5 collections-7 1 46bdc9867c1e0869f68052426723e34fc8fa4781d0ad87e734447972578cc9798156b63d066123e81c7aae2900b7184d450473bd37302a56c447658019ae4ae8
+Queue keeps its size alongside the two lists: size is O(1), same sig. queueSizeWorks also checks both pop branches down to empty.

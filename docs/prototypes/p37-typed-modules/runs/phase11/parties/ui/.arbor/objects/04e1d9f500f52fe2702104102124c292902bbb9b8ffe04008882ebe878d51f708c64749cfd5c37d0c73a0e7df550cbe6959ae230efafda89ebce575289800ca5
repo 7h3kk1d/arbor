@@ -1,0 +1,22 @@
+text
+-- fold app.update over a script of messages; the view uses ui/slider for both settings
+let rec run = \ms: [Msg]. \model: {volume: Int, brightness: Int, theme: Int}.
+  case ms of { [] -> model | m :: rest -> run rest (app.update m model) } in
+[ expect run script app.init == {volume = 10, brightness = 20, theme = 1}
+, expect run [Msg.Volume 80, Msg.Theme 1, Msg.Reset] app.init == app.init
+, expect run ([] : [Msg]) app.init == app.init
+, expect (run [Msg.Theme 1, Msg.Theme 0] app.init).theme == 0
+, expect #show (app.view (run script app.init))
+    == #show (ui/column "settings"
+      [ ui/text "heading" "Settings"
+      , ui/row "volume"
+          [ ui/text "label" "Volume"
+          , ui/slider "volume" 0 100 10 Msg.Volume
+          , ui/text "value" "10" ]
+      , ui/row "brightness"
+          [ ui/text "label" "Brightness"
+          , ui/slider "brightness" 0 100 20 Msg.Brightness
+          , ui/text "value" "20" ]
+      , ui/tabs "theme" ["Light", "Dark"] 1 Msg.Theme
+      , ui/button "restore the defaults" "reset" Msg.Reset ])
+]

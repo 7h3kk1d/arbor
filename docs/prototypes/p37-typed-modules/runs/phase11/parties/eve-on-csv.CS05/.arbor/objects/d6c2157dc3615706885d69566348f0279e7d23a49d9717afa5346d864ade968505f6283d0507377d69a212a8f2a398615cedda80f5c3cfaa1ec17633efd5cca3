@@ -1,0 +1,14 @@
+text
+[ expect text/showFixed 2 3.14159 == "3.14",
+  expect text/showFixed 2 3.0 == "3.00",
+  expect text/showFixed 0 2.5 == "2",
+  expect text/showFixed 0 3.5 == "4",
+  expect text/showFixed 2 0.125 == "0.12",
+  expect text/showFixed 2 0.375 == "0.38",
+  expect text/showFixed 1 0.15 == "0.2",
+  expect text/showFixed 3 0.5 == "0.500",
+  expect text/showFixed 2 0.007 == "0.01",
+  expect text/showFixed 2 -1.5 == "-1.50",
+  expect text/showFixed 1 -0.01 == "0.0",
+  expect text/showFixed 0 7.0 == "7",
+  expect text/showFixed -1 7.6 == "8" ]

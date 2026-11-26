@@ -1,0 +1,45 @@
+-- set path value doc: doc with the value at the path of steps (json/Step, as json/get takes).
+-- An empty path replaces doc. A Key step through a missing key or a non-object makes an
+-- object there; an existing key is replaced, never appended: it keeps its place (its first
+-- field of that name) and any later fields of that name are dropped, so the result holds the key
+-- once. A new key goes last. An Index step replaces an existing array item; one outside the array, or into a
+-- non-array, leaves doc unchanged (there is nothing to fill the gap with).
+let rec set : [Step] -> Json -> Json -> Json = \path: [Step]. \v: Json. \doc: Json.
+  case path of {
+    [] -> v
+  | s :: rest ->
+      case s of {
+        Key k ->
+          (case doc of {
+            JObj fs -> Json.JObj (setField k rest v fs)
+          | _ -> Json.JObj (setField k rest v ([] : [{key: Text, value: Json}]))
+          })
+      | Index i ->
+          (case doc of {
+            JArr xs -> Json.JArr (setItem i rest v 0 xs)
+          | _ -> doc
+          })
+      }
+  }
+and setField : Text -> [Step] -> Json -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \k: Text. \rest: [Step]. \v: Json. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> [{key = k, value = set rest v Json.JNull}]
+  | f :: more ->
+      if f.key == k
+      then {key = k, value = set rest v f.value} :: dropKey k more
+      else f :: setField k rest v more
+  }
+and dropKey : Text -> [{key: Text, value: Json}] -> [{key: Text, value: Json}] =
+  \k: Text. \fs: [{key: Text, value: Json}].
+  case fs of {
+    [] -> fs
+  | f :: more -> if f.key == k then dropKey k more else f :: dropKey k more
+  }
+and setItem : Int -> [Step] -> Json -> Int -> [Json] -> [Json] =
+  \target: Int. \rest: [Step]. \v: Json. \i: Int. \xs: [Json].
+  case xs of {
+    [] -> ([] : [Json])
+  | x :: more -> if i == target then set rest v x :: more else x :: setItem target rest v (i + 1) more
+  }
+in set

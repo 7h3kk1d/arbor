@@ -1,0 +1,31 @@
+text
+-- every object key of the value, with the paths (as steps from the root, ending in that key's Key
+-- step) of the fields that carry it, in document order. Keys inside values that matched count too.
+let M = deps/collections/collections/TextMap in
+let rec rev : [Step] -> [Step] -> [Step] = \acc: [Step]. \xs: [Step].
+  case xs of { [] -> acc | x :: r -> rev (x :: acc) r } in
+let rec app : [[Step]] -> [[Step]] -> [[Step]] = \a: [[Step]]. \b: [[Step]].
+  case a of { [] -> b | x :: r -> x :: app r b } in
+let add = \k: Text. \p: [Step]. \m: M.map [[Step]].
+  case M.get k m of {
+    Nothing -> M.insert k [p] m
+  | Just ps -> M.insert k (app ps [p]) m
+  } in
+let rec go : [Step] -> Json -> M.map [[Step]] -> M.map [[Step]] = \rp: [Step]. \j: Json. \m: M.map [[Step]].
+  case j of {
+    JArr xs -> goList rp 0 xs m
+  | JObj fs -> goFields rp fs m
+  | _ -> m
+  }
+and goList : [Step] -> Int -> [Json] -> M.map [[Step]] -> M.map [[Step]] =
+  \rp: [Step]. \i: Int. \xs: [Json]. \m: M.map [[Step]].
+    case xs of { [] -> m | x :: rest -> goList rp (i + 1) rest (go (Step.Index i :: rp) x m) }
+and goFields : [Step] -> [{key: Text, value: Json}] -> M.map [[Step]] -> M.map [[Step]] =
+  \rp: [Step]. \fs: [{key: Text, value: Json}]. \m: M.map [[Step]].
+    case fs of {
+      [] -> m
+    | f :: rest ->
+        let rp2 = Step.Key f.key :: rp in
+        goFields rp rest (go rp2 f.value (add f.key (rev ([] : [Step]) rp2) m))
+    }
+in \j: Json. go ([] : [Step]) j (M.empty : M.map [[Step]])

@@ -1,0 +1,9 @@
+text
+-- exactly the given byte; its value is the code; an error expects that byte
+\b: Int.
+  (\t: Text. \i: Int.
+     case satisfy (\c: Int. c == b) t i of {
+       Ok x j -> Result.Ok x j
+     | Err e j -> Result.Err {e with expected = [#fromCode b]} j
+     }
+   : Parser Int)

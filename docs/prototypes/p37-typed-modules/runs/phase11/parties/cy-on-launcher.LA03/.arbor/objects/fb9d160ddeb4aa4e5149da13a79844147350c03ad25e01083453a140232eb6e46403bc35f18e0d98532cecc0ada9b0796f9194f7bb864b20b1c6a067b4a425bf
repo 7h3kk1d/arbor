@@ -1,0 +1,4 @@
+text
+-- the table as JSON text (header and rows of the model; "[]" when the text did not parse)
+\model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}}.
+  deps/convert/deps/json/json/print (deps/convert/convert/toJson {header = model.header, rows = model.rows})

@@ -1,0 +1,11 @@
+name launcher
+base c8263551506464da3008efc2dd2e30b3a6d746e4e236df57eecfd2fbe379944d1460f77bf42d0e6965d7307ae5593980f4e7da2a8e63f235e787f27fb2bc639b
+head c8263551506464da3008efc2dd2e30b3a6d746e4e236df57eecfd2fbe379944d1460f77bf42d0e6965d7307ae5593980f4e7da2a8e63f235e787f27fb2bc639b
+change -
+opened deps/lanterns
+opened deps/prisms
+opened deps/ui
+opened deps/orchard
+opened deps/jsonedit
+opened deps/csvedit
+msg 

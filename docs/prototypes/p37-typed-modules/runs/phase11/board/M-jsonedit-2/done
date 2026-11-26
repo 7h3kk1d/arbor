@@ -1,0 +1,1 @@
+merged JED03 (addKey) cleanly, then JED02 (editScalar) with conflicts in Msg and app resolved by combining both sides (Msg has AddKey and EditScalar; app update handles both, view keeps the textInput and the selected term). p37 status done, 45 tests pass; released as v3

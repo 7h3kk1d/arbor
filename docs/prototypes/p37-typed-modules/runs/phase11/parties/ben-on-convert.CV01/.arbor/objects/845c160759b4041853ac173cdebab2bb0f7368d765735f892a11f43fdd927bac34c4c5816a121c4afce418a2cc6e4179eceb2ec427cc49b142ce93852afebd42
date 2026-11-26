@@ -1,0 +1,2 @@
+commit 9d9dcc1328e957cb70a57f1de4c1cb8017c368c02bd3108192524672b66ea073c99cf425c917b13bbd7bcea7d52823e12bec8d79cbbf703fac839166d89e67f3 ben-on-json.JSN12-1 1 95c81b38a8da11a58ca82288f582142b1e6e17f7f67d781b3f23c6d7d84ae1b20573a4058d0927cd916ad15bd7c5771de487717f29dc3c26b43172bf6a18ec06
+json/delete: remove the value at a path of keys (array positions as text); unknown path leaves value unchanged

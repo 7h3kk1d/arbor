@@ -1,0 +1,1 @@
+merged U8 (ui/modal + test/modalWorks, clean, 0 conflicts, nothing broken; modal has tip/title/body/close, fixed overlay z-index 1000) as v15; status done, 19 tests pass

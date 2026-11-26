@@ -1,0 +1,4 @@
+[ expect text/equalsIgnoreCase "Hello" "hELLO",
+  expect text/equalsIgnoreCase "" "",
+  expect text/equalsIgnoreCase "abc" "abd" == false,
+  expect text/equalsIgnoreCase "abc" "abcd" == false ]

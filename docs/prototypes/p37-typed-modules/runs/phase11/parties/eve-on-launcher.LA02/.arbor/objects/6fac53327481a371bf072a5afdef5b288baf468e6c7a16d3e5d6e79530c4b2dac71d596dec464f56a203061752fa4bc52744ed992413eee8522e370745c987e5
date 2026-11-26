@@ -1,0 +1,2 @@
+commit 88faa620808fe6d43cc286a92b4c662002c5f172ff4c55aba49c902c96e4ed27c0b9d9e155108f13c83b2d4b9048d85274a204a502e5ba20153c2f2e7440a784 launcher-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+launcher/achievements: Achievement type, rules (event tag + count per achievement), all, unlocked, tests

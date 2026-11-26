@@ -1,0 +1,18 @@
+text
+-- the distinct scalars (null, bool, number, string) of a document, each as print shows it, as a JArr of
+-- JStr in text order (the contents of a TextSet)
+let S = deps/collections/collections/TextSet in
+let rec go : S.set -> Json -> S.set = \acc: S.set. \j: Json.
+  case j of {
+    JArr xs -> goList acc xs
+  | JObj fs -> goFields acc fs
+  | _ -> S.insert (print j) acc
+  }
+and goList : S.set -> [Json] -> S.set = \acc: S.set. \xs: [Json].
+  case xs of { [] -> acc | x :: rest -> goList (go acc x) rest }
+and goFields : S.set -> [{key: Text, value: Json}] -> S.set = \acc: S.set. \fs: [{key: Text, value: Json}].
+  case fs of { [] -> acc | f :: rest -> goFields (go acc f.value) rest }
+in
+let rec wrap : [Text] -> [Json] = \ts: [Text].
+  case ts of { [] -> ([] : [Json]) | t :: rest -> Json.JStr t :: wrap rest } in
+\j: Json. Json.JArr (wrap (deps/collections/collections/set/toList S (go S.empty j)))

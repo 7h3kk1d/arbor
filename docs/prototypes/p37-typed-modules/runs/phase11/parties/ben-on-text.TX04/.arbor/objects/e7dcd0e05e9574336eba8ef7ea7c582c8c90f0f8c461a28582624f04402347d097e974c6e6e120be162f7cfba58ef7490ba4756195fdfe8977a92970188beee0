@@ -1,0 +1,5 @@
+text
+-- IntMap and TextMap both match the Map interface
+let size = \M: Map. /\v. \m: M.map v. M.fold (\n: Int. \k: M.key. \x: v. n + 1) 0 m in
+[ expect size IntMap (IntMap.insert 1 "a" (IntMap.insert 2 "b" IntMap.empty)) == 2,
+  expect size TextMap (TextMap.insert "x" 1 TextMap.empty) == 1 ]

@@ -1,0 +1,7 @@
+let xs = [5, 2, 8, 1, 9, 4] in
+let r = list/partition (\n: Int. n < 5) xs in
+let e = list/partition (\n: Int. n < 5) ([] : [Int]) in
+[ expect r.yes == [2, 1, 4],
+  expect r.no == [5, 8, 9],
+  expect e.yes == ([] : [Int]),
+  expect e.no == ([] : [Int]) ]

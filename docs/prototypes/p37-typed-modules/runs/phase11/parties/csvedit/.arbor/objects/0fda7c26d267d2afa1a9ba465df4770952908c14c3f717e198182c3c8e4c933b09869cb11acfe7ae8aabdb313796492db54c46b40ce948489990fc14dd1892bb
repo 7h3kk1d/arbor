@@ -1,0 +1,8 @@
+text
+[ expect text/words "a b c" == ["a", "b", "c"],
+  expect text/words "  a   b  " == ["a", "b"],
+  expect text/words "abc" == ["abc"],
+  expect text/words "" == ([] : [Text]),
+  expect text/words "   " == ([] : [Text]),
+  expect text/words "a\tb c" == ["a\tb", "c"],
+  expect text/join "-" (text/words " x  y z ") == "x-y-z" ]

@@ -1,0 +1,2 @@
+text
+\x: Int. \y: Int. {x = x, y = y}

@@ -1,0 +1,4 @@
+text
+-- member M k m: does m hold key k? Works for any Map module.
+\M: Map. /\v. \k: M.key. \m: M.map v.
+  case M.get k m of { Nothing -> false | Just x -> true }

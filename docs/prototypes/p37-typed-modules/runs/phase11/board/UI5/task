@@ -1,0 +1,2 @@
+ui: a status bar
+In ui (your clone of it): ui/statusBar (a list of texts, shown in one line). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it.

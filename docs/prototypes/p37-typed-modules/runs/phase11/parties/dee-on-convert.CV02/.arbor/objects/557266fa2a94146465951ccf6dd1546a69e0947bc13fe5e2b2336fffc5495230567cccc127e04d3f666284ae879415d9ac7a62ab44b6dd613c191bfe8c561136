@@ -1,0 +1,4 @@
+text
+\t: Text.
+  let rec go : Int -> Int = \k: Int. if 0 < k then (if text/isSpace (#code (k - 1) t) then go (k - 1) else k) else 0 in
+  #slice 0 (go (#length t)) t

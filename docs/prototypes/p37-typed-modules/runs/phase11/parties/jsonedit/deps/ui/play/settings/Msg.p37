@@ -1,0 +1,1 @@
+type Msg = Volume Int | Brightness Int | Theme Int | Reset

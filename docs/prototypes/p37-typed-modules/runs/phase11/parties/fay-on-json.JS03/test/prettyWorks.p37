@@ -1,0 +1,11 @@
+[ expect json/pretty 2 json/Json.JNull == "null"
+, expect json/pretty 2 (json/Json.JStr "a\"b") == json/print (json/Json.JStr "a\"b")
+, expect json/pretty 4 (json/Json.JArr ([] : [json/Json])) == "[]"
+, expect json/pretty 4 (json/Json.JObj ([] : [{key: Text, value: json/Json}])) == "{}"
+, expect json/pretty 2 (json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull]) == "[\n  1,\n  null\n]"
+, expect json/pretty 4 (json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull]) == "[\n    1,\n    null\n]"
+, expect json/pretty 0 (json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull]) == "[\n1,\nnull\n]"
+, expect json/pretty 2 (json/Json.JObj [{key = "z", value = json/Json.JNum 1.0}, {key = "a", value = json/Json.JBool true}]) == "{\n  \"z\": 1,\n  \"a\": true\n}"
+, expect json/pretty 2 (json/Json.JObj [{key = "k", value = json/Json.JArr [json/Json.JObj [{key = "n", value = json/Json.JNull}], json/Json.JArr ([] : [json/Json])]}]) == "{\n  \"k\": [\n    {\n      \"n\": null\n    },\n    []\n  ]\n}"
+, expect (case json/parse (json/pretty 2 (json/Json.JObj [{key = "k", value = json/Json.JArr [json/Json.JNum 1.5, json/Json.JStr "x"]}])) of { Ok v n -> v | Err m p -> json/Json.JNull }) == json/Json.JObj [{key = "k", value = json/Json.JArr [json/Json.JNum 1.5, json/Json.JStr "x"]}]
+]

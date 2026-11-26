@@ -1,0 +1,2 @@
+commit 6552c15ec3263e5c77fc12a135a6d85ced81217e1469fb302ed689a9a18f548f9ebfd1ae2a7a7fc7ba7f5936c69659d1499be3cb50bc01436943633700dfe9b5 cy-on-parse.PAR14-1 1 46ec78e53be9090059a2c23442d04c391dba10bd7a60f921d34ae2a900eff29ba161be788b5f14d1113ac1ed1d4a2d32dbdb90ed415c454fca3b46f84a7979b2
+parse: lineCol (text, pos -> {line, col} from 1) and explain (text, Result -> "line L, col C: message")

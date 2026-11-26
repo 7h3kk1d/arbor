@@ -1,0 +1,2 @@
+commit 7fadc53624ec27dbe8d6b98eec3a3754dd5afcfa30c5ba0276711c7050c4ebf9d8da0b1981b65f14b72f06661570beae6360beeab8152ca0410942a66defc927 eve-on-json.JSN10-1 1 7faf390ef93322cafd0a0e7551f677b94eb8311860b65820e028fd619359ec1aefea2f2d3be55daf354fdf725c43796de56a63b5fe22ee59efbb28ac7f51c195
+json/get: follow a path of Key/Index steps; json/Step; test/getWorks

@@ -1,0 +1,2 @@
+commit ccbf3a16d23571ca4a66d852625d40a10c7a2883b4c3d4edd24660756e3a069635df0a5080b4376d6ff2d9b4dff48f5a992909aa8625b8bceec0439cc3df363b ben-on-json.JSN06-1 1 320a98f324a41fdf8f22fe26e219b683f15aafa008980cb57b45999b19332e7239fff99baa353f803e1f8f680642029c6ba6beac1ff69df764a13bd3b309d0d1
+json/parse: whitespace around the value (json/lex/ws), test/wsWorks

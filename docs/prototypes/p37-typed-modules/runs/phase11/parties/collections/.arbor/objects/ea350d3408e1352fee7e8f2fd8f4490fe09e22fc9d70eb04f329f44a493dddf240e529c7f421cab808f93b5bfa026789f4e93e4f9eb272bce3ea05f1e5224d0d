@@ -1,0 +1,14 @@
+text
+-- fromList works for IntMap and TextMap
+let mi = map/fromList IntMap [{key = 5, value = "five"}, {key = 2, value = "two"}, {key = 9, value = "nine"}] in
+let md = map/fromList IntMap [{key = 1, value = "a"}, {key = 1, value = "b"}] in
+let mt = map/fromList TextMap [{key = "x", value = 1}, {key = "y", value = 2}] in
+[ expect IntMap.get 5 mi == Maybe.Just "five",
+  expect IntMap.get 2 mi == Maybe.Just "two",
+  expect IntMap.get 9 mi == Maybe.Just "nine",
+  expect IntMap.get 3 mi == Maybe.Nothing,
+  expect IntMap.isBalanced mi,
+  expect IntMap.get 1 md == Maybe.Just "b",
+  expect IntMap.fold (\n: Int. \k: Int. \x: Text. n + 1) 0 (map/fromList IntMap ([] : [{key: Int, value: Text}])) == 0,
+  expect TextMap.get "y" mt == Maybe.Just 2,
+  expect TextMap.get "z" mt == Maybe.Nothing ]

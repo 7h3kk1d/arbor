@@ -1,0 +1,13 @@
+-- a parsed document as a ui tree: a prefix ("" or "key: ") labels the node
+let rec tree = \(prefix: Text) (j: deps/json/json/Json).
+  let kids = \(js: [deps/json/json/Json]). deps/ui/deps/core/core/list/map (tree "") js in
+  case j of {
+    JNull -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "null") ([] : [deps/ui/ui/TreeNode])
+  | JBool b -> deps/ui/ui/TreeNode.TreeNode (prefix ++ (if b then "true" else "false")) ([] : [deps/ui/ui/TreeNode])
+  | JNum n -> deps/ui/ui/TreeNode.TreeNode (prefix ++ deps/json/json/number n) ([] : [deps/ui/ui/TreeNode])
+  | JStr s -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "\"" ++ deps/json/json/escape s ++ "\"") ([] : [deps/ui/ui/TreeNode])
+  | JArr xs -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "array (" ++ #showInt (deps/ui/deps/core/core/list/length xs) ++ ")") (kids xs)
+  | JObj kvs -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "object (" ++ #showInt (deps/ui/deps/core/core/list/length kvs) ++ ")")
+      (deps/ui/deps/core/core/list/map (\kv: {key: Text, value: deps/json/json/Json}. tree (kv.key ++ ": ") kv.value) kvs)
+  }
+in tree

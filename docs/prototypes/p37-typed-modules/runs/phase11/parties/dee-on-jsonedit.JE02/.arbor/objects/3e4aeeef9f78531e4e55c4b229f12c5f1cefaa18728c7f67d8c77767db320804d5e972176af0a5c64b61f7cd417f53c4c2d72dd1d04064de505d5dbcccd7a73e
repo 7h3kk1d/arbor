@@ -1,0 +1,19 @@
+text
+-- nested parentheses: nest = "(" nest ")" | nothing; its value is the depth
+let rec nest : {} -> parse/Parser Int =
+  \u: {}.
+    parse/oneOf
+      [ parse/andThen (\o: Int.
+          parse/andThen (\n: Int.
+            parse/map (\c: Int. n + 1) (parse/char 41))
+            (parse/lazy nest))
+          (parse/char 40),
+        parse/succeed 0 ]
+in
+let depth = nest {} in
+[ expect parse/run depth "" == parse/Result.Ok 0 0,
+  expect parse/run depth "()" == parse/Result.Ok 1 2,
+  expect parse/run depth "((()))" == parse/Result.Ok 3 6,
+  expect parse/run depth "(()" == parse/Result.Err "unexpected input left over" 0,
+  expect parse/lazy (\u: {}. parse/succeed 5) "x" 0 == parse/Result.Ok 5 0
+]

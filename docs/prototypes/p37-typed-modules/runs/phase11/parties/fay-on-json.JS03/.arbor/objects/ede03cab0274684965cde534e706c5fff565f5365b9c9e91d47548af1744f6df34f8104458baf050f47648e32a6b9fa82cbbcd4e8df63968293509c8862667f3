@@ -1,0 +1,2 @@
+commit 96fbf83dafd775595be55c7912e22384a81774dcf47ea092784e074164ecd79a29a8ebfa74ce0a5f1c954f2e292d6f395403801fc3a6a0ddca65d4fc27bddb2c collections-3 1 1b0ead59a4b9f66cde653429754e43b924164678a725b74ce10c2436126348dbd6ee4a72778d83a2566d4968b91e6edc049cf2d8817d1db5ae612268f5092df8
+D1: MakeMap is a red-black tree (Okasaki insert) behind the same Map sig; map/Tree carries a map/Color instead of a height; isBalanced checks the red-black rules (black root, no red-red, equal black heights); intMapWorks depth bound moved from the AVL 10 to the red-black 2 log2(n+1) = under 16

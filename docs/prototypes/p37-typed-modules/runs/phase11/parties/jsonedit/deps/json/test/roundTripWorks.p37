@@ -1,0 +1,23 @@
+-- property: parse (print v) gives back v, over generated values.
+-- json/parse reads every kind of value (no whitespace), so the generator builds scalars,
+-- strings with escapes, and arrays and objects nested over them.
+let rec map = \f: json/Json -> Test. \xs: [json/Json].
+  case xs of { [] -> ([] : [Test]) | x :: rest -> f x :: map f rest } in
+let scalars =
+  [ json/Json.JNull, json/Json.JBool true, json/Json.JBool false
+  , json/Json.JNum 0.0, json/Json.JNum -42.0, json/Json.JNum 1.5, json/Json.JNum -0.25, json/Json.JNum 1.0e10
+  , json/Json.JStr "", json/Json.JStr "hi", json/Json.JStr "a\"b\\c\nd\te\x01", json/Json.JStr "\xc3\xa9/" ] in
+let gen =
+  [ json/Json.JNull, json/Json.JBool true, json/Json.JBool false
+  , json/Json.JNum 0.0, json/Json.JNum -42.0, json/Json.JNum 1.5, json/Json.JNum -0.25, json/Json.JNum 1.0e10
+  , json/Json.JStr "", json/Json.JStr "hi", json/Json.JStr "a\"b\\c\nd\te\x01", json/Json.JStr "\xc3\xa9/"
+  , json/Json.JArr ([] : [json/Json])
+  , json/Json.JObj ([] : [{key: Text, value: json/Json}])
+  , json/Json.JArr scalars
+  , json/Json.JObj [{key = "z", value = json/Json.JArr scalars}, {key = "k\"", value = json/Json.JNull}, {key = "y", value = json/Json.JNum 2.0}]
+  , json/Json.JArr [json/Json.JArr [json/Json.JObj [{key = "", value = json/Json.JArr ([] : [json/Json])}]], json/Json.JStr "x"] ] in
+let back = \v: json/Json.
+  case json/parse (json/print v) of
+    { deps/parse/parse/Result.Ok w n -> w
+    | deps/parse/parse/Result.Err m p -> json/Json.JStr "parse failed" } in
+map (\v: json/Json. expect back v == v) gen

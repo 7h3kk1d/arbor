@@ -1,0 +1,9 @@
+let u = json/uniqueScalars in
+[ expect json/print (u json/Json.JNull) == "[\"null\"]"
+, expect json/print (u (json/Json.JArr ([] : [json/Json]))) == "[]"
+, expect json/print (u (json/Json.JObj ([] : [{key: Text, value: json/Json}]))) == "[]"
+, expect json/print (u (json/Json.JArr [json/Json.JNull, json/Json.JNull, json/Json.JBool true, json/Json.JBool true])) == "[\"null\",\"true\"]"
+, expect json/print (u (json/Json.JArr [json/Json.JStr "b", json/Json.JStr "a", json/Json.JStr "b"])) == "[\"\\\"a\\\"\",\"\\\"b\\\"\"]"
+, expect json/print (u (json/Json.JObj [{key = "k", value = json/Json.JNum 1.0}, {key = "j", value = json/Json.JArr [json/Json.JNum 1.0, json/Json.JNum 2.0]}])) == "[\"1\",\"2\"]"
+, expect json/print (u (json/Json.JStr "1")) == "[\"\\\"1\\\"\"]"
+]

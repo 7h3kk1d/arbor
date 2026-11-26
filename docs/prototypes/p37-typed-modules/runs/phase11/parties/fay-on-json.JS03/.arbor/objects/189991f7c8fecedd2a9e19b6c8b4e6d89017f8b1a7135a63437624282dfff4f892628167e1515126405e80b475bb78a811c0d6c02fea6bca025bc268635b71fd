@@ -1,0 +1,4 @@
+text
+-- a map as an object, its fields in key order
+\m: deps/collections/collections/TextMap.map Json.
+  JObj (deps/collections/collections/map/toList deps/collections/collections/TextMap m)

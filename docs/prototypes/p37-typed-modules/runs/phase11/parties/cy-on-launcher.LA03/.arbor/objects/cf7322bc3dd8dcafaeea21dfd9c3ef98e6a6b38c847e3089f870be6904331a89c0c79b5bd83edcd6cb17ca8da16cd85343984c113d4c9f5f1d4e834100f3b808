@@ -1,0 +1,2 @@
+commit ad0a29734a001af8689a4d5a2f9de0180e348ae30cbd4250429465467f820a6d45a59e18d9b636b5785fee2bb115d2319d28e6cda84188c90a648a3d2d424b63 parse-13 1 aa6ecb2803ab7f0b2557c9e6ad340a6e6126b44662b0086c18212808a240380c9d44a0766a6c0c77304b4d18efa0dbff5c7b011193d4870ad8a2d301b977a969
+merged PAR05-PAR15; each adapted to the structured parse/Error {message, expected}: tests compare records, end/float/quoted/label build Error records, explain shows e.message, label expects [NAME]

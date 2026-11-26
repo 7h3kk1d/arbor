@@ -1,0 +1,5 @@
+let inner = Node.El "button" [Attr.OnClick 3, Attr.Title "t"] [Node.Txt "go"] in
+let outer = mapNode (\n: Int. n * 10) inner in
+[ expect (case outer of { El tag ats ks -> case ats of { [] -> 0 | a :: rest -> case a of { OnClick m -> m | _ -> 0 } } | _ -> 0 }) == 30
+, expect (case mapSub (\n: Int. n + 1) (Sub.Every 5 1) of { Every n m -> m | _ -> 0 }) == 2
+]

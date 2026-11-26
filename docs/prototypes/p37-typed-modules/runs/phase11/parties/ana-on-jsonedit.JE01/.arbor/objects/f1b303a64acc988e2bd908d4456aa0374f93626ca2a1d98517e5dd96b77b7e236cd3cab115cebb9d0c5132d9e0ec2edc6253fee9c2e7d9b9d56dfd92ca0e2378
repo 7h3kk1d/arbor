@@ -1,0 +1,2 @@
+commit bac4a9264e2ca5a638fb7ec8e280ea11445b8e171bf05efbb9902e52fa67aa14bedc6c0f4293451db425c8c5d8794f654a06f9cee13595fd3659d4c032c1a266 dee-on-json.JSN03-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+json/parse/string: parse a JSON string literal with escapes (incl. \u and surrogate pairs); test/stringWorks

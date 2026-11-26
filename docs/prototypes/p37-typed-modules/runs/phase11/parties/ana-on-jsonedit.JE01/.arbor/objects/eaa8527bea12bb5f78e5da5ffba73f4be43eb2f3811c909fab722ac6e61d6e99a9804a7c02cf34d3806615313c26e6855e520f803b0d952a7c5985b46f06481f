@@ -1,0 +1,11 @@
+text
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let s = run [Msg.Edit "{\"a\":[1,2]}", Msg.Select [0], Msg.Bookmark "first", Msg.Select [0, 1], Msg.Bookmark "second", Msg.Select ([] : [Int])] app.init in
+[ expect (run [Msg.Jump "first"] s).sel == [0]
+, expect (run [Msg.Jump "second"] s).sel == [0, 1]
+, expect (run [Msg.Jump "first", Msg.Jump "second"] s).sel == [0, 1]
+, expect (run [Msg.Jump "nope"] s).sel == ([] : [Int])
+, expect (run [Msg.Jump "first"] s).text == s.text
+, expect (run [Msg.Jump "first"] s).cur == s.cur
+, expect bookmarkNames (run [Msg.Jump "first"] s) == ["first", "second"]
+, expect (run [Msg.Jump "first"] app.init).sel == ([] : [Int]) ]

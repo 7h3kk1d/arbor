@@ -1,0 +1,8 @@
+text
+-- toList M m: the entries of m in key order, as {key, value} records. Works for any Map module.
+\M: Map. /\v. \m: M.map v.
+  let rev = M.fold (\acc: [{key: M.key, value: v}]. \k: M.key. \x: v. {key = k, value = x} :: acc) ([] : [{key: M.key, value: v}]) m in
+  let rec back : [{key: M.key, value: v}] -> [{key: M.key, value: v}] -> [{key: M.key, value: v}] =
+    \xs: [{key: M.key, value: v}]. \out: [{key: M.key, value: v}].
+      case xs of { [] -> out | x :: rest -> back rest (x :: out) } in
+  back rev ([] : [{key: M.key, value: v}])

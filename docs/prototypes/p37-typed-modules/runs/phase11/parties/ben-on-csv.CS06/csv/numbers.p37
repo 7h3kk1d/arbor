@@ -1,0 +1,20 @@
+\name: Text. \t: csv/Table.
+  let rec find : [Text] -> Int -> Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> 0 - 1 | h :: rest -> if h == name then i else find rest (i + 1) } in
+  let rec get : [Text] -> Int -> {ok: Bool, v: Text} = \cs: [Text]. \i: Int.
+    case cs of { [] -> {ok = false, v = ""} | c :: rest -> if i == 0 then {ok = true, v = c} else get rest (i - 1) } in
+  let col = find t.header 0 in
+  let rec go : [[Text]] -> Int -> {vals: [Float], bad: [Int]} = \rs: [[Text]]. \n: Int.
+    case rs of {
+      [] -> {vals = ([] : [Float]), bad = ([] : [Int])}
+    | r :: rest ->
+        let tail = go rest (n + 1) in
+        let c = get r col in
+        if c.ok then
+          let p = #parseFloat c.v in
+          if p.ok then {vals = p.value :: tail.vals, bad = tail.bad} else {vals = tail.vals, bad = n :: tail.bad}
+        else {vals = tail.vals, bad = n :: tail.bad} } in
+  if col < 0 then csv/NumResult.NoColumn
+  else
+    let res = go t.rows 0 in
+    case res.bad of { [] -> csv/NumResult.Floats res.vals | b :: bs -> csv/NumResult.BadRows res.bad }

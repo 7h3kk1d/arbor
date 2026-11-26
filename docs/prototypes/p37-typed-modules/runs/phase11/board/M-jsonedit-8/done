@@ -1,0 +1,1 @@
+merged JE02 (collapsing nodes, TextSet of collapsed paths) as v11; undo/redo test conflicts resolved keeping my cur/top/hist versions (their side tested the old past/future fields); all tests pass

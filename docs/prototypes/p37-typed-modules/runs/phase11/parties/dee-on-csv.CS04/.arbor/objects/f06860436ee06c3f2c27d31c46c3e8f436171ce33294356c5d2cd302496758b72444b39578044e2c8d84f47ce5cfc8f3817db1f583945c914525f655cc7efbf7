@@ -1,0 +1,10 @@
+text
+let a = {header = ["id", "name"], rows = [["1", "ann"], ["2", "bob"], ["3", "cy"], ["1", "dup"]]} in
+let b = {header = ["tag", "id", "city"], rows = [["x", "1", "rome"], ["y", "3", "oslo"], ["z", "1", "kyiv"], ["w", "9", "nowhere"]]} in
+[ expect csv/join a b "id" == {header = ["id", "name", "tag", "city"],
+    rows = [["1", "ann", "x", "rome"], ["1", "ann", "z", "kyiv"], ["3", "cy", "y", "oslo"], ["1", "dup", "x", "rome"], ["1", "dup", "z", "kyiv"]]},
+  expect csv/join a {header = ["id", "v"], rows = ([] : [[Text]])} "id" == {header = ["id", "name", "v"], rows = ([] : [[Text]])},
+  expect csv/join {header = ["id"], rows = ([] : [[Text]])} b "id" == {header = ["id", "tag", "city"], rows = ([] : [[Text]])},
+  expect csv/join a b "nope" == {header = ["id", "name"], rows = ([] : [[Text]])},
+  expect csv/join a {header = ["k"], rows = [["1"]]} "id" == {header = ["id", "name"], rows = ([] : [[Text]])},
+  expect csv/join {header = ["name", "id"], rows = [["ann"], ["bob", "3"]]} b "id" == {header = ["name", "id", "tag", "city"], rows = [["bob", "3", "y", "oslo"]]} ]

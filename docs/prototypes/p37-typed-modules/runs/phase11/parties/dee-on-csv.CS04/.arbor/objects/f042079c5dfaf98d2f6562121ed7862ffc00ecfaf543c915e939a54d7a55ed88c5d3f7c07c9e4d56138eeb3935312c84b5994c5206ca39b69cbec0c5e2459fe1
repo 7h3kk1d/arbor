@@ -1,0 +1,10 @@
+text
+-- heap sort over any Ord module: push every item into a MakeHeap, then pop smallest first
+\O: Ord. \xs: [O.t].
+  let H = MakeHeap O in
+  (\G: sig { type heap, empty: heap, insert: O.t -> heap -> heap, pop: heap -> Maybe {value: O.t, rest: heap} }.
+    let rec fill : [O.t] -> G.heap -> G.heap = \l: [O.t]. \h: G.heap.
+      case l of { [] -> h | x :: rest -> fill rest (G.insert x h) } in
+    let rec drain : G.heap -> [O.t] = \h: G.heap.
+      case G.pop h of { Nothing -> ([] : [O.t]) | Just p -> p.value :: drain p.rest } in
+    drain (fill xs G.empty)) H

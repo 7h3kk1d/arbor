@@ -1,0 +1,16 @@
+[ expect json/equal json/Json.JNull json/Json.JNull
+, expect json/equal (json/Json.JNum 1.5) (json/Json.JNum 1.5)
+, expect json/equal (json/Json.JNum 1.0) (json/Json.JNum 2.0) == false
+, expect json/equal (json/Json.JStr "a") (json/Json.JStr "a")
+, expect json/equal (json/Json.JStr "a") (json/Json.JStr "b") == false
+, expect json/equal (json/Json.JBool true) (json/Json.JBool false) == false
+, expect json/equal json/Json.JNull (json/Json.JBool false) == false
+, expect json/equal (json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull]) (json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull])
+, expect json/equal (json/Json.JArr [json/Json.JNum 1.0, json/Json.JNull]) (json/Json.JArr [json/Json.JNull, json/Json.JNum 1.0]) == false
+, expect json/equal (json/Json.JArr [json/Json.JNull]) (json/Json.JArr ([] : [json/Json])) == false
+, expect json/equal (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JNull}]) (json/Json.JObj [{key = "b", value = json/Json.JNull}, {key = "a", value = json/Json.JNum 1.0}])
+, expect json/equal (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}]) (json/Json.JObj [{key = "a", value = json/Json.JNum 2.0}]) == false
+, expect json/equal (json/Json.JObj [{key = "a", value = json/Json.JNull}]) (json/Json.JObj [{key = "a", value = json/Json.JNull}, {key = "b", value = json/Json.JNull}]) == false
+, expect json/equal (json/Json.JObj [{key = "a", value = json/Json.JNull}, {key = "b", value = json/Json.JNull}]) (json/Json.JObj [{key = "a", value = json/Json.JNull}]) == false
+, expect json/equal (json/Json.JObj [{key = "o", value = json/Json.JObj [{key = "x", value = json/Json.JNull}, {key = "y", value = json/Json.JBool true}]}]) (json/Json.JObj [{key = "o", value = json/Json.JObj [{key = "y", value = json/Json.JBool true}, {key = "x", value = json/Json.JNull}]}])
+]

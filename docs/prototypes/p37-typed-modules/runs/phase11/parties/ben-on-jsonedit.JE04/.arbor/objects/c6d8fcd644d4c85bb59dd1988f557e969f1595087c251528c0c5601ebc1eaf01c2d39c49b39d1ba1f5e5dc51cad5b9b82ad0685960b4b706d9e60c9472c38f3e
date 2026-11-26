@@ -1,0 +1,9 @@
+text
+-- split on \n, dropping a \r before it; like split, a trailing \n yields a final ""
+let strip = \t: Text.
+  let n = #length t in
+  if n == 0 then t else if #code (n - 1) t == 13 then #slice 0 (n - 1) t else t
+in
+let rec go : [Text] -> [Text] = \xs: [Text].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> strip x :: go rest }
+in \s: Text. go (splitKeep "\n" s)
