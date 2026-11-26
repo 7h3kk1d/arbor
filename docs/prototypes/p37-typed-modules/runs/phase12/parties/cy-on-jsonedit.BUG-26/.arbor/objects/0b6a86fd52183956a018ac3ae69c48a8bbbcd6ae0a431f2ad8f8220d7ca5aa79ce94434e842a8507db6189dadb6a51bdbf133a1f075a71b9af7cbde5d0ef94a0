@@ -1,0 +1,4 @@
+text
+-- a <div> with the given attributes and children
+/\msg. \(attrs: [deps/host/Attr msg]) (children: [deps/host/Node msg]).
+  deps/host/Node.El "div" attrs children

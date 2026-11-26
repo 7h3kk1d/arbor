@@ -1,0 +1,57 @@
+-- where the scalar a path selects sits in the raw text: {ok, start, end} (end exclusive); ok is false when the text is not well formed enough to walk, the path leaves the document, or it selects an array or object. Walks the text itself, so everything outside the span is untouched
+\(t: Text) (sel: [Int]).
+  let n = #length t in
+  let isWs = \c: Int. if c == 32 then true else if c == 9 then true else if c == 10 then true else c == 13 in
+  let rec ws = \i: Int. if i < n then (if isWs (#code i t) then ws (i + 1) else i) else i in
+  let rec str = \i: Int. if i < n then (let c = #code i t in if c == 34 then i + 1 else if c == 92 then str (i + 2) else str (i + 1)) else n in
+  let rec nest = \(i: Int) (d: Int).
+    if i < n then
+      (let c = #code i t in
+       if c == 34 then nest (str (i + 1)) d
+       else if c == 91 then nest (i + 1) (d + 1)
+       else if c == 123 then nest (i + 1) (d + 1)
+       else if c == 93 then (if d == 1 then i + 1 else nest (i + 1) (d - 1))
+       else if c == 125 then (if d == 1 then i + 1 else nest (i + 1) (d - 1))
+       else nest (i + 1) d)
+    else n in
+  let rec bare = \i: Int. if i < n then (let c = #code i t in if isWs c then i else if c == 44 then i else if c == 93 then i else if c == 125 then i else bare (i + 1)) else n in
+  let valueEnd = \i: Int.
+    if n < i + 1 then i
+    else (let c = #code i t in
+      if c == 34 then str (i + 1)
+      else if c == 91 then nest i 0
+      else if c == 123 then nest i 0
+      else bare i) in
+  -- the start of the k-th member's value inside the container opening at i; -1 when there is none
+  let rec member = \(i: Int) (k: Int) (isObj: Bool).
+    let s = ws i in
+    if n < s + 1 then 0 - 1
+    else
+      (let c = #code s t in
+       if c == 93 then 0 - 1
+       else if c == 125 then 0 - 1
+       else
+         (let v = if isObj then (let a = ws (str (s + 1)) in ws (a + 1)) else s in
+          if k == 0 then v
+          else
+            (let e = ws (valueEnd v) in
+             if n < e + 1 then 0 - 1
+             else if #code e t == 44 then member (e + 1) (k - 1) isObj
+             else 0 - 1))) in
+  let rec walk = \(i: Int) (p: [Int]).
+    case p of {
+      [] -> i
+    | k :: rest ->
+        if n < i + 1 then 0 - 1
+        else
+          (let c = #code i t in
+           if c == 91 then (let v = member (i + 1) k false in if v < 0 then 0 - 1 else walk v rest)
+           else if c == 123 then (let v = member (i + 1) k true in if v < 0 then 0 - 1 else walk v rest)
+           else 0 - 1)
+    } in
+  let s = walk (ws 0) sel in
+  if s < 0 then {ok = false, start = 0, end = 0}
+  else if n < s + 1 then {ok = false, start = 0, end = 0}
+  else if #code s t == 91 then {ok = false, start = 0, end = 0}
+  else if #code s t == 123 then {ok = false, start = 0, end = 0}
+  else {ok = true, start = s, end = valueEnd s}

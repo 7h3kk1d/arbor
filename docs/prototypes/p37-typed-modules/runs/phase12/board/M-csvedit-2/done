@@ -1,0 +1,1 @@
+merged CED02 (addRow/deleteRow) and CED04 (sort) as v3; resolved Msg, app and typedTable conflicts by combining both sides (toolbar, sort row, cell input all in the view); p37 test 36 pass

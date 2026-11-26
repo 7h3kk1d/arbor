@@ -1,0 +1,31 @@
+text
+-- the first parser that succeeds; if none does, the error that got furthest
+-- (the earliest one's message on a tie, expecting everything the tied ones expected,
+-- in order); an empty list fails where it stands
+/\a. \ps: [Parser a].
+  (\t: Text. \i: Int.
+     let rec go : [Parser a] -> Result a -> Result a =
+       \qs: [Parser a]. \best: Result a.
+         case qs of {
+           [] -> best
+         | q :: rest ->
+             case q t i of {
+               Ok x j -> Result.Ok x j
+             | Err e j ->
+                 case best of {
+                   Ok y k -> Result.Ok y k
+                 | Err be bj ->
+                     if bj < j then go rest (Result.Err e j)
+                     else if bj == j then
+                       go rest (Result.Err {be with expected = append be.expected e.expected} bj)
+                     else go rest best
+                 }
+             }
+         }
+     and append : [Text] -> [Text] -> [Text] =
+       \xs: [Text]. \ys: [Text]. case xs of { [] -> ys | x :: more -> x :: append more ys }
+     in case ps of {
+          [] -> Result.Err {message = "no alternatives", expected = ([] : [Text])} i
+        | p0 :: p1 -> go ps (Result.Err {message = "no alternatives", expected = ([] : [Text])} (i - 1))
+        }
+   : Parser a)

@@ -1,0 +1,4 @@
+text
+-- a node over l and r with its size worked out
+/\k. /\v. \l: map/Tree k v. \nk: k. \nx: v. \r: map/Tree k v.
+  map/Tree.Node (size l + 1 + size r) l nk nx r

@@ -1,0 +1,1 @@
+no change needed: Already fixed by the BUG-22 merge (jsonedit-23, adds Bookmark/Collapse/Apply buttons). p37 qa: 11 run, 0 failing, including qa/bookmarks and qa/recentEdits; p37 status: 24 tests pass, exit 0.

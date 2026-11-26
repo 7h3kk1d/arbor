@@ -1,0 +1,9 @@
+-- addColumn t name fill: a new last column called name, holding fill in every row
+\t: csv/Table. \name: Text. \fill: Text.
+  let rec snoc : [Text] -> [Text] = \xs: [Text].
+    case xs of { [] -> [fill] | x :: rest -> x :: snoc rest } in
+  let rec addAll : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> snoc r :: addAll rest } in
+  {name = t.name, header = (let rec h : [Text] -> [Text] = \xs: [Text].
+      case xs of { [] -> [name] | x :: rest -> x :: h rest } in h t.header),
+   rows = addAll t.rows}

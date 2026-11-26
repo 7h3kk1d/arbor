@@ -1,0 +1,2 @@
+commit 0a784687e955f1d470c15c85186e6fb9f4a680ec2c765b2053c6a9cd3bf45c9b23573866e61635d3a37ceca9a8f8eb9ad8cb68cfd6240da7af27dd18a8939486 fay-on-csvedit.BUG-41-1 1 af98f634665986659fa7bbf8e97b105163d3eb6b11ea127fff83d0398af90f12004dd4aacbb1c2039db6a2bc353bfe63acec41c0c5f9371d56103f59d4fa5d6b
+BUG-41: Delete selected row (with a select-a-cell hint); grid no longer repeats the header

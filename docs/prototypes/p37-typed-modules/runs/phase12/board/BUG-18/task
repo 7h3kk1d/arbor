@@ -1,0 +1,4 @@
+launcher: choosing a game again restarts it: coming back loses where you were
+p37 use launcher/play/app "click Orchard" "click end turn" "click end turn" "expect turn 2" "click Lanterns" "click Orchard" "expect turn 2" -- expected turn 2 still, got turn 0: step.p37 Choose g resets the chosen game to its app.init every time. Same for Lanterns (rotate a mirror, visit Prisms, come back: mirror is back). Leaving via the Settings tab keeps state, so only the menu button loses it. Restart should be its own button. Usage check: launcher/qa/menuChooseAndComeBack
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

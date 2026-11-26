@@ -1,0 +1,12 @@
+text
+-- drop removes a prefix: the length falls by n (down to none), and what is left is the list's end
+let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | x :: r -> 1 + len r } in
+let xs = [4, 8, 15, 16, 23] in
+let n = 2 in
+[ expect len (list/drop n xs) == len xs - n,
+  expect list/drop n (list/drop 1 xs) == list/drop (n + 1) xs,
+  expect list/drop (len xs + 3) xs == ([] : [Int]),
+  expect list/drop 0 xs == xs,
+  expect list/drop (0 - 2) xs == xs,
+  expect list/drop n ([] : [Int]) == ([] : [Int]),
+  expect list/drop 1 ["a", "b"] == ["b"] ]

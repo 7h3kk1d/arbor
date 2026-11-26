@@ -1,0 +1,4 @@
+text
+-- p, then any spaces after it; the value is p's
+/\a. \p: Parser a.
+  andThen (\x: a. map (\s: [Int]. x) spaces) p

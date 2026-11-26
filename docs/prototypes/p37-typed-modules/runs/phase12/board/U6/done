@@ -1,0 +1,1 @@
+deps/core moved from unreleased commit #a1acc297 to core v4 (#4affb20b). No ui term referenced deps/core, so no code changed and nothing broke. p36 status exit 0: all terms complete, 12 tests pass (8 before, plus core v4 tests). Released ui v8.

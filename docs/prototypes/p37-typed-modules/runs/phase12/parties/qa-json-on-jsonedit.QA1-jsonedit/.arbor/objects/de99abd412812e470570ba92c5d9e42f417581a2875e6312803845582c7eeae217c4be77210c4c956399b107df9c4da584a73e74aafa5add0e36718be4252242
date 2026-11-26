@@ -1,0 +1,15 @@
+text
+let T = deps/collections/collections/TextMap in
+let o = json/Json.JObj [{key = "z", value = json/Json.JNull}, {key = "a", value = json/Json.JNum 1.0}] in
+let m = json/toMap o in
+[ expect deps/collections/collections/map/size T m == 2
+, expect deps/collections/collections/map/keys T m == ["a", "z"]
+, expect (case T.get "a" m of { Just v -> json/equal v (json/Json.JNum 1.0) | Nothing -> false })
+, expect (case T.get "z" m of { Just v -> json/equal v json/Json.JNull | Nothing -> false })
+, expect (case T.get "q" m of { Just v -> false | Nothing -> true })
+, expect deps/collections/collections/map/size T (json/toMap (json/Json.JObj ([] : [{key: Text, value: json/Json}]))) == 0
+, expect deps/collections/collections/map/size T (json/toMap (json/Json.JArr [o])) == 0
+, expect deps/collections/collections/map/size T (json/toMap (json/Json.JStr "x")) == 0
+, expect deps/collections/collections/map/size T (json/toMap json/Json.JNull) == 0
+, expect (case T.get "k" (json/toMap (json/Json.JObj [{key = "k", value = json/Json.JNum 1.0}, {key = "k", value = json/Json.JNum 2.0}])) of { Just v -> json/equal v (json/Json.JNum 2.0) | Nothing -> false })
+]

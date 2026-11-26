@@ -1,0 +1,26 @@
+let app = launcher/play/app in
+let rec run : [launcher/play/Msg] -> launcher/play/Model -> launcher/play/Model =
+  \ms: [launcher/play/Msg]. \m: launcher/play/Model.
+    case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+let list = \m: launcher/play/Model.
+  deps/collections/collections/map/toList deps/collections/collections/TextMap m.scores in
+let Card = \c: Text. launcher/play/Msg.Orchard (deps/orchard/orchard/Msg.Play c) in
+let End = launcher/play/Msg.Orchard deps/orchard/orchard/Msg.EndTurn in
+let J = \jm: deps/jsonedit/Msg. launcher/play/Msg.Json jm in
+let none = ([] : [{key: Text, value: Int}]) in
+-- the orchard run of the achievements test: it harvests and passes a season
+let orchard = run [launcher/play/Msg.Choose 2, Card "seed", End,
+                   Card "waterCan", Card "seed", End,
+                   End, End, Card "sell"] app.init in
+let json = run [launcher/play/Msg.Choose 3, J (deps/jsonedit/Msg.Edit "[1]")] app.init in
+[ expect list app.init == none,
+  -- starting a game earns nothing
+  expect list (run [launcher/play/Msg.Choose 0] app.init) == none,
+  expect list json == [{key = "JSON editor", value = 1}],
+  expect list (run [J (deps/jsonedit/Msg.Edit "[1, 2]")] json) == [{key = "JSON editor", value = 2}],
+  -- restarting a game: the new run is lower, the best stays
+  expect list (run [launcher/play/Msg.Choose 3] (run [J (deps/jsonedit/Msg.Edit "[1, 2]")] json)) == [{key = "JSON editor", value = 2}],
+  expect 0 < deps/ui/deps/core/core/list/length (list orchard),
+  -- two games: both listed, by name
+  expect deps/ui/deps/core/core/list/length (list (run [launcher/play/Msg.Choose 2, Card "seed", End, Card "waterCan", Card "seed", End, End, End, Card "sell", launcher/play/Msg.Choose 3, J (deps/jsonedit/Msg.Edit "[1]")] app.init)) == 2
+]

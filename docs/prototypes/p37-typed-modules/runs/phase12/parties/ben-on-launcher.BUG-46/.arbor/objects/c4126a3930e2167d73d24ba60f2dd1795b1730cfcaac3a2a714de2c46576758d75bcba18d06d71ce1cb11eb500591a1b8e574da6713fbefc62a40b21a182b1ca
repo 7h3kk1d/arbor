@@ -1,0 +1,16 @@
+text
+let c = test/cardNamed "ciderPress" in
+let many = {start with fruit = 5, coins = 1} in
+let few = {start with fruit = 2, coins = 1} in
+[ expect c.name == "ciderPress",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "ciderPress") cards/all) == 1,
+  expect c.cost == {base = 2, perSeason = 0},
+  -- up to 3 fruit become 2 coins each
+  expect (c.play many).fruit == 2,
+  expect (c.play many).coins == 7,
+  expect (c.play few).fruit == 0,
+  expect (c.play few).coins == 5,
+  expect (c.play {start with fruit = 0, coins = 1}).coins == 1,
+  -- played through playCard: pays 2 first
+  expect (playCard c {many with coins = 4}).coins == 8,
+  expect (playCard c {many with coins = 4}).fruit == 2 ]

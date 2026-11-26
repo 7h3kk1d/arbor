@@ -1,0 +1,27 @@
+text
+let pricey = ({name = "pricey", cost = {base = 3, perSeason = 0}, play = \s: State. {s with trees = s.trees + 1}} : Card) in
+let scaling = ({name = "scaling", cost = {base = 1, perSeason = 2}, play = \s: State. s} : Card) in
+let rich = {start with coins = 5} in
+let poor = {start with coins = 2} in
+[ -- paid: cost comes out of coins, then the card plays
+  expect (playCard pricey rich).coins == 2,
+  expect (playCard pricey rich).trees == rich.trees + 1,
+  -- exactly affordable
+  expect (playCard pricey {start with coins = 3}).coins == 0,
+  -- cannot pay: nothing happens
+  expect playCard pricey poor == poor,
+  -- free cards from the deck play as their own play does
+  expect playCard (test/cardNamed "seed") start == (test/cardNamed "seed").play start,
+  -- the cost scales with the season: base + perSeason * season
+  expect costIn scaling 0 == 1,
+  expect costIn scaling 3 == 7,
+  expect (playCard scaling {start with coins = 10, season = 0}).coins == 9,
+  expect (playCard scaling {start with coins = 10, season = 2}).coins == 5,
+  expect playCard scaling {start with coins = 6, season = 3} == {start with coins = 6, season = 3},
+  -- every card in the deck, played with enough coins, costs exactly its cost in that season
+  expect deps/core/core/list/length
+    (deps/core/core/list/filter
+      (\c: Card. (playCard c {start with coins = 100, season = 2}).coins
+                 == ((c.play {start with coins = 100 - costIn c 2, season = 2}).coins))
+      cards/all)
+    == deps/core/core/list/length cards/all ]

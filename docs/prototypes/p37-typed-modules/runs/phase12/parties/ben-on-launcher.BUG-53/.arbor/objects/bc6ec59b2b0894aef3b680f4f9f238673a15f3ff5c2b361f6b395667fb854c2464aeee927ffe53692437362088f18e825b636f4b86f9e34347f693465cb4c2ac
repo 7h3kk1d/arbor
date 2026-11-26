@@ -1,0 +1,2 @@
+text
+({name = "trellis", cost = 2, play = \s: State. if s.trees < 2 then {s with blossoms = s.blossoms + 1} else {s with blossoms = s.blossoms + 2}} : Card)

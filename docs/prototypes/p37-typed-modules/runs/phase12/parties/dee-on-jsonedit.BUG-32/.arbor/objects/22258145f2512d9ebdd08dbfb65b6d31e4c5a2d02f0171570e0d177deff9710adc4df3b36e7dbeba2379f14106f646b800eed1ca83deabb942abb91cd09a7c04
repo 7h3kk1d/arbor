@@ -1,0 +1,25 @@
+text
+-- a JSON number as a parser: -? (0 | 1-9 digits) (. digits)? ((e|E) (+|-)? digits)?; its value
+-- is the Float, and it stops after the number (no leading zeros, no bare "." or "e")
+(\t: Text. \i: Int.
+  let n = #length t in
+  let isDigit = \k: Int. if k < n then (let c = #code k t in 47 < c && c < 58) else false in
+  let rec digits : Int -> Int = \k. if isDigit k then digits (k + 1) else k in
+  let at = \k: Int. \c: Int. if k < n then #code k t == c else false in
+  let s1 = if at i 45 then i + 1 else i in
+  let intEnd = if at s1 48 then s1 + 1 else digits s1 in
+  if intEnd == s1 then deps/parse/parse/Result.Err "expected a digit" s1
+  else
+    let fracEnd =
+      if at intEnd 46 then (let e = digits (intEnd + 1) in if e == intEnd + 1 then 0 - 1 else e)
+      else intEnd in
+    if fracEnd < 0 then deps/parse/parse/Result.Err "expected a digit after ." (intEnd + 1)
+    else
+      let hasExp = if at fracEnd 101 then true else at fracEnd 69 in
+      let expDigits =
+        if hasExp then (if at (fracEnd + 1) 43 then fracEnd + 2 else if at (fracEnd + 1) 45 then fracEnd + 2 else fracEnd + 1)
+        else fracEnd in
+      let stop = if hasExp then digits expDigits else fracEnd in
+      if hasExp && stop == expDigits then deps/parse/parse/Result.Err "expected a digit in the exponent" expDigits
+      else deps/parse/parse/Result.Ok (#parseFloat (#slice i (stop - i) t)).value stop
+ : deps/parse/parse/Parser Float)

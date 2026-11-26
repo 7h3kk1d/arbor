@@ -1,0 +1,9 @@
+text
+-- zero or more p, separated by sep; no item succeeds with [] where it stands
+/\a. /\b. \p: Parser a. \sep: Parser b.
+  (\t: Text. \i: Int.
+     case sepBy1 p sep t i of {
+       Ok xs j -> Result.Ok xs j
+     | Err m j -> Result.Ok ([] : [a]) i
+     }
+   : Parser [a])

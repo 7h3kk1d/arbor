@@ -1,0 +1,2 @@
+commit 8fffa8c0d18ec723ce658af884194b07f010b21035e647f086844989c75f80b6ed5a0ff567d0ae3d17b2dacf6e0f8ece41c9aab2ff2ca07cf2ef03f8532e4d96 dee-on-jsonedit.JED04-1 1 77aeb1187cc3f6096a5c0bcce8d7fdddffb33f6fd8672973003feb17099e998b899a6941302fc3d466dbb3fe3e41f7865041b7e839cb63c9250a903c3da2f812
+addItem: append a null item to the selected array (AddItem message), with a scripted-run test

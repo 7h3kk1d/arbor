@@ -1,0 +1,13 @@
+text
+let r = {x = 10, y = 20, w = 5, h = 4} in
+[ expect core/geom/add {x = 1, y = 2} {x = 3, y = -5} == {x = 4, y = -3},
+  expect core/geom/sub {x = 1, y = 2} {x = 3, y = -5} == {x = -2, y = 7},
+  expect core/geom/scale 3 {x = 1, y = -2} == {x = 3, y = -6},
+  expect core/geom/scale 0 {x = 9, y = 9} == {x = 0, y = 0},
+  expect core/geom/contains r {x = 10, y = 20},
+  expect core/geom/contains r {x = 14, y = 23},
+  expect core/geom/contains r {x = 12, y = 21},
+  expect core/geom/contains r {x = 15, y = 21} == false,
+  expect core/geom/contains r {x = 12, y = 24} == false,
+  expect core/geom/contains r {x = 9, y = 21} == false,
+  expect core/geom/contains r {x = 12, y = 19} == false ]

@@ -1,0 +1,31 @@
+let app = launcher/play/app in
+let rec run : [launcher/play/Msg] -> launcher/play/Model -> launcher/play/Model =
+  \ms: [launcher/play/Msg]. \m: launcher/play/Model.
+    case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+let C = launcher/play/Msg.Choose in
+let R = launcher/play/Msg.Restart in
+let L = \k: Text. launcher/play/Msg.Lanterns (deps/lanterns/deps/engine/Input.Key k) in
+-- a play is counted when the game is actually played (it does something), once per run:
+-- opening, restarting or coming back to a game does not count by itself
+let moved = [L "ArrowRight", L " "] in
+let opened = run [C 0, C 1, R 0, launcher/play/Msg.Tab 1, R 0, C 4, C 0, C 1, C 2, C 3] app.init in
+let cat = deps/ui/deps/core/core/list/concat in
+let m = run (cat [C 0] (cat moved (cat [L "ArrowDown", R 0, launcher/play/Msg.Tab 1, R 0] (cat moved [C 4, C 0])))) app.init in
+let contains = \s: Text. \t: Text.
+  let rec at : Int -> Bool = \i: Int.
+    if #length s < i + #length t then false
+    else if #slice i (#length t) s == t then true else at (i + 1) in at 0 in
+[ expect launcher/play/playCount app.init "Lanterns" == 0,
+  -- only opened or restarted: nothing was played
+  expect launcher/play/playCount opened "Lanterns" == 0,
+  expect launcher/play/playCount opened "CSV editor" == 0,
+  expect launcher/play/playCount opened "JSON editor" == 0,
+  -- played in two runs (a restart starts a new run); several moves in one run count once
+  expect launcher/play/playCount m "Lanterns" == 2,
+  expect launcher/play/playCount m "Prisms" == 0,
+  expect launcher/play/playCount m "Orchard" == 0,
+  -- the menu shows the counts; the editors show no best
+  expect contains (#show (app.view app.init)) "Lanterns: played 0, best -",
+  expect contains (#show (app.view m)) "Lanterns: played 2, best",
+  expect contains (#show (app.view m)) "JSON editor: played 0\"",
+  expect contains (#show (app.view m)) "CSV editor: played 0\"" ]

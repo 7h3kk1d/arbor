@@ -1,0 +1,22 @@
+text
+-- every value stored under the key k, anywhere in the value: in objects nested in arrays and in
+-- other objects, including inside a value that itself matched. Document order, outer match first.
+\k: Text. \j: Json.
+  let rec go : Json -> [Json] = \j: Json.
+    case j of {
+      JArr xs -> goList xs
+    | JObj fs -> goFields fs
+    | _ -> ([] : [Json])
+    }
+  and goList : [Json] -> [Json] = \xs: [Json].
+    case xs of { [] -> ([] : [Json]) | x :: rest -> app (go x) (goList rest) }
+  and goFields : [{key: Text, value: Json}] -> [Json] = \fs: [{key: Text, value: Json}].
+    case fs of {
+      [] -> ([] : [Json])
+    | f :: rest ->
+        if f.key == k then f.value :: app (go f.value) (goFields rest)
+        else app (go f.value) (goFields rest)
+    }
+  and app : [Json] -> [Json] -> [Json] = \a: [Json]. \b: [Json].
+    case a of { [] -> b | x :: r -> x :: app r b }
+  in go j

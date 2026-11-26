@@ -1,0 +1,7 @@
+text
+[ expect deps/json/json/print (convert/indexBy "id" {header = ["id", "n"], name = "t", rows = [["b", "2"], ["a", "1"]]})
+    == "{\"a\":{\"id\":\"a\",\"n\":\"1\"},\"b\":{\"id\":\"b\",\"n\":\"2\"}}",
+  expect deps/json/json/print (convert/indexBy "id" {header = ["id", "n"], name = "t", rows = [["a", "1"], ["a", "9"]]})
+    == "{\"a\":{\"id\":\"a\",\"n\":\"9\"}}",
+  expect deps/json/json/print (convert/indexBy "zz" {header = ["id"], name = "t", rows = [["a"]]}) == "{}",
+  expect deps/json/json/print (convert/indexBy "id" {header = ["id"], name = "t", rows = ([] : [[Text]])}) == "{}" ]

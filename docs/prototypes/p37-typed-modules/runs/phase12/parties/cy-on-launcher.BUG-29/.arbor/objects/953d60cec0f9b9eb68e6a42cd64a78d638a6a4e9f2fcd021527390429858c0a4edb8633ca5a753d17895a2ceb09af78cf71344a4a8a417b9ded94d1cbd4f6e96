@@ -1,0 +1,13 @@
+text
+let c = test/cardNamed "seedSwap" in
+let s = {start with water = 3, sun = 2, coins = 5} in
+let dry = {start with water = 0, sun = 2} in
+[ expect c.name == "seedSwap",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "seedSwap") cards/all) == 1,
+  expect c.cost == {base = 0, perSeason = 0},
+  expect (c.play s).sun == 3,
+  expect (c.play s).water == 2,
+  expect (c.play dry).water == 0,
+  expect (c.play dry).sun == 3,
+  expect playCard c s == {s with sun = 3, water = 2},
+  expect playCard c start == {start with sun = 2, water = 0} ]

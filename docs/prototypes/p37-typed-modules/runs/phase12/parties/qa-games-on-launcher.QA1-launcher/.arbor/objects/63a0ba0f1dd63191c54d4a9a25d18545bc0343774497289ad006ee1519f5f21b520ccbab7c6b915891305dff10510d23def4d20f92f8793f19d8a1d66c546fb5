@@ -1,0 +1,2 @@
+commit ff6b4a97d92fad1452fa4f324d1a82618905fccb01b14d0acaee17844f42b06edec4f3b0d9b01350f015da99e150aa92d149ceaf7f7c493f2bfeae920defee96 json-14 1 5af2776392828cacc090f7bf4427b0fb3e0f3a747a6e2f60eb2dce09b19cf338291803be4352fa7da05dd063f5904dde7ff37eda58e39e0fd15dca54178941bd
+keyCounts returns the sealed TextMap Int the JS02 task asks for (not a JObj), and counts an object once per key

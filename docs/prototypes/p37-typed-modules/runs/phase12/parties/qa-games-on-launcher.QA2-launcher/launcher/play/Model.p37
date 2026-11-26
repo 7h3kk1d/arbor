@@ -1,0 +1,18 @@
+-- tab: 0 games, 1 settings, 2 achievements. game: -1 none chosen, 0 lanterns, 1 prisms, 2 orchard,
+-- 3 jsonedit, 4 csvedit.
+-- lanterns, prisms, orchard, jsonedit, csvedit: each embedded app's own model. logs: every event each
+-- has emitted, oldest first, across restarts.
+type alias Model =
+  { tab: Int
+  , game: Int
+  , lanterns: deps/lanterns/Model
+  , prisms: deps/lanterns/Model
+  , orchard: deps/orchard/orchard/Model
+  , jsonedit: deps/jsonedit/Model
+  , csvedit: CsvModel
+  , plays: deps/collections/collections/TextMap.map Int
+  , settings:{volume: Int, brightness: Int, theme: Int}
+  , logs: {lanterns: [Text], prisms: [Text], orchard: [Text], jsonedit: [Text], csvedit: [Text]}
+  , scores: deps/collections/collections/TextMap.map Int
+  , achieved: deps/collections/collections/TextSet.set }
+-- scores: each game's best score by name (see launcher/scores/record)

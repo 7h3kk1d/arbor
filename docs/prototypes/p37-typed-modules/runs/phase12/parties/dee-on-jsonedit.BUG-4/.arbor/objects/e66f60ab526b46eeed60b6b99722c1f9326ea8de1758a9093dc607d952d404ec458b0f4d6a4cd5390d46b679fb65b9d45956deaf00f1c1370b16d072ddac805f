@@ -1,0 +1,21 @@
+text
+-- the line shown for a selection: "selected: " and its path (object members by key, array items by position) and the value there, or "nothing selected"
+\(t: Text) (sel: [Int]).
+  let rec nth = \(xs: [{key: Text, value: deps/json/json/Json}]) (i: Int).
+    case xs of { [] -> ([] : [{key: Text, value: deps/json/json/Json}]) | x :: rest -> if i == 0 then [x] else nth rest (i - 1) } in
+  let rec find = \(j: deps/json/json/Json) (p: [Int]) (path: Text).
+    case p of {
+      [] -> [{key = path, value = j}]
+    | i :: rest ->
+        case j of {
+          JArr xs ->
+            case nth (deps/ui/deps/core/core/list/map (\x: deps/json/json/Json. {key = #showInt i, value = x}) xs) i of
+              { [] -> ([] : [{key: Text, value: deps/json/json/Json}]) | c :: more -> find c.value rest (path ++ "/" ++ c.key) }
+        | JObj kvs -> case nth kvs i of { [] -> ([] : [{key: Text, value: deps/json/json/Json}]) | c :: more -> find c.value rest (path ++ "/" ++ c.key) }
+        | _ -> ([] : [{key: Text, value: deps/json/json/Json}])
+        }
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> "nothing selected"
+  | Ok j n -> case find j sel "" of { [] -> "nothing selected" | r :: more -> "selected: " ++ (if r.key == "" then "/" else r.key) ++ " = " ++ deps/json/json/print r.value }
+  }

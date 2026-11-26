@@ -1,0 +1,11 @@
+text
+-- story 5: choose a column, type text; only matching rows show, and the view says how many of how many
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "click Filter by city",
+  "type filter Oslo",
+  "expect [ann]  [Oslo]",
+  "expect [cy]  [Oslo]",
+  "expect-no [bob]",
+  "expect 2 of 3 rows"
+]}

@@ -1,0 +1,20 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = csvedit/Msg.Edit "x,y\n3,a\n1,b\n2,c\n" in
+let parsed = run [start] csvedit/app.init in
+let edited = run [start, csvedit/Msg.Pick 0 1, csvedit/Msg.SetCell "z"] csvedit/app.init in
+let twice = run [start, csvedit/Msg.Pick 0 1, csvedit/Msg.SetCell "z", csvedit/Msg.SetCell "w"] csvedit/app.init in
+let sorted = run [start, csvedit/Msg.Sort 0] csvedit/app.init in
+let all = run [start, csvedit/Msg.Pick 0 0, csvedit/Msg.SetCell "5", csvedit/Msg.Sort 0] csvedit/app.init in
+let bad = run [csvedit/Msg.Edit ""] csvedit/app.init in
+[ expect parsed.events == ["parsed"]
+, expect edited.events == ["parsed", "edited"]
+, expect twice.events == edited.events
+, expect sorted.events == ["parsed", "sorted"]
+, expect sorted.rows == [["1", "b"], ["2", "c"], ["3", "a"]]
+, expect all.events == ["parsed", "edited", "sorted"]
+, expect all.rows == [["1", "b"], ["2", "c"], ["5", "a"]]
+, expect bad.events == csvedit/app.init.events
+, expect (run [csvedit/Msg.Pick 0 0] csvedit/app.init).events == csvedit/app.init.events
+]

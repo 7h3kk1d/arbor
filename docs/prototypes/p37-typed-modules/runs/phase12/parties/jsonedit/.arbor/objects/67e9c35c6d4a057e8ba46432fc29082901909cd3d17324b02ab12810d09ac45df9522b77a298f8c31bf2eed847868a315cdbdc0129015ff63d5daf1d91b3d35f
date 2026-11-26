@@ -1,0 +1,13 @@
+text
+-- story 6: undo and redo every edit with buttons
+{app = "app", steps = [
+  "type JSON {\"n\": 3}",
+  "type JSON {\"n\": 4}",
+  "expect [n: 4]",
+  "click Undo",
+  "expect [n: 3]",
+  "click Redo",
+  "expect [n: 4]",
+  "click Compact",
+  "click Undo",
+  "expect ⟨1 JSON text: {\\\"n\\\": 4}⟩"]}

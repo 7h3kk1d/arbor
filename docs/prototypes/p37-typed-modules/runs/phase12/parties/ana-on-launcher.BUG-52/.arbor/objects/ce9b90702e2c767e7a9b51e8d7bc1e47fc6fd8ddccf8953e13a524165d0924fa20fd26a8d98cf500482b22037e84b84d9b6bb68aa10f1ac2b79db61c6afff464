@@ -1,0 +1,44 @@
+text
+-- scalars (from json), arrays parsed and printed back (JSN04), objects (JSN05): no test fixes a count or position
+let isOk = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> true | Err m p -> false } in
+let val = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> v | Err m p -> json/Json.JNull } in
+let rt = \t: Text. case json/parse t of { Ok v j -> json/print v | Err m j -> "ERR " ++ m } in
+let isErr = \t: Text. case json/parse t of { Ok v j -> false | Err m j -> true } in
+let J = json/Json.JNull in
+let num = \x: Float. json/Json.JNum x in
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+[ expect val (json/parse "null") == json/Json.JNull
+, expect val (json/parse "true") == json/Json.JBool true
+, expect val (json/parse "false") == json/Json.JBool false
+, expect isOk (json/parse "true")
+, expect isOk (json/parse "maybe") == false
+, expect isOk (json/parse "") == false
+, expect rt "[]" == "[]"
+, expect rt "[1]" == "[1]"
+, expect rt "[1,null,\"x\"]" == "[1,null,\"x\"]"
+, expect rt "[true,false,-2.5]" == "[true,false,-2.5]"
+, expect rt "[[],[[1]],[2,[3,[4]]]]" == "[[],[[1]],[2,[3,[4]]]]"
+, expect rt "[1,2,3,4,5,6,7,8,9,10,11,12]" == "[1,2,3,4,5,6,7,8,9,10,11,12]"
+, expect (case json/parse "[3,[4]]" of { Ok v j -> v == json/Json.JArr [json/Json.JNum 3.0, json/Json.JArr [json/Json.JNum 4.0]] | Err m j -> false })
+, expect val (json/parse "[\"a\\nb\"]") == json/Json.JArr [json/Json.JStr "a\nb"]
+, expect isErr "["
+, expect isErr "[1,"
+, expect isErr "[1 2]"
+, expect isErr "[1,]"
+, expect isErr "[1]x"
+, expect isErr "[01]"
+, expect isOk (json/parse "{}")
+, expect val (json/parse "{}") == obj ([] : [{key: Text, value: json/Json}])
+, expect val (json/parse "{\"a\":1}") == obj [{key = "a", value = num 1.0}]
+, expect val (json/parse "{\"z\":1,\"a\":null,\"m\":true}") == obj [{key = "z", value = num 1.0}, {key = "a", value = J}, {key = "m", value = json/Json.JBool true}]
+, expect val (json/parse "{\"k\":{\"n\":[1,\"x\",{}]}}") == obj [{key = "k", value = obj [{key = "n", value = json/Json.JArr [num 1.0, json/Json.JStr "x", obj ([] : [{key: Text, value: json/Json}])]}]}]
+, expect val (json/parse "{\"a\\\"b\\n\":\"c\\\\d\"}") == obj [{key = "a\"b\n", value = json/Json.JStr "c\\d"}]
+, expect val (json/parse "{\"a\":1,\"a\":2}") == obj [{key = "a", value = num 1.0}, {key = "a", value = num 2.0}]
+, expect rt "{\"z\":[1.5,-2],\"a\":{\"b\":false}}" == "{\"z\":[1.5,-2],\"a\":{\"b\":false}}"
+, expect isErr "{\"a\":1"
+, expect isErr "{\"a\"1}"
+, expect isErr "{a:1}"
+, expect isErr "{\"a\":1,}"
+, expect isErr "{\"a\":1}x"
+, expect isErr "{\"a\":}"
+]

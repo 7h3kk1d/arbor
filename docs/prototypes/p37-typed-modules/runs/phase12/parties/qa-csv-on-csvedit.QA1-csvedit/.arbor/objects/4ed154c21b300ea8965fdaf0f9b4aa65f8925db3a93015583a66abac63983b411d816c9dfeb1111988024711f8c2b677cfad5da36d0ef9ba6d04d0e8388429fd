@@ -1,0 +1,2 @@
+text
+\c: Int. if c < 65 then false else if c < 91 then true else if c < 97 then false else c < 123

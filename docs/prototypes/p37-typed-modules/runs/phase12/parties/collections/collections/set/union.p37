@@ -1,0 +1,3 @@
+-- union S a b: every element of a or b. Works for any Set module.
+\S: Set. \a: S.set. \b: S.set.
+  S.fold @S.set (\acc: S.set. \x: S.elem. S.insert x acc) a b

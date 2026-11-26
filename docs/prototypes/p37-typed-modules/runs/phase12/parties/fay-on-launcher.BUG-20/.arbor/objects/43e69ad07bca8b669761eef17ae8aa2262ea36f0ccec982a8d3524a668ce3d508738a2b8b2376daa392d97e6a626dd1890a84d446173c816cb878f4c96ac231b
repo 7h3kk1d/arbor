@@ -1,0 +1,4 @@
+text
+[expect pos/add (pos/make 1 2) (pos/make 3 -4) == pos/make 4 -2,
+ expect pos/sub (pos/make 1 2) (pos/make 3 -4) == pos/make -2 6,
+ expect pos/sub (pos/add (pos/make 5 5) (pos/make 1 1)) (pos/make 1 1) == pos/make 5 5]

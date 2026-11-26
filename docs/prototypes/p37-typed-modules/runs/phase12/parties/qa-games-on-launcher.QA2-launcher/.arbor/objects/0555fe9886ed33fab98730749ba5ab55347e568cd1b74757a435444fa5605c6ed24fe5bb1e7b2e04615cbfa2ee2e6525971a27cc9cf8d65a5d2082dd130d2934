@@ -1,0 +1,2 @@
+text
+({name = "greenhouse", cost = {base = 5, perSeason = 0}, play = \s: State. {s with trees = s.trees + 1, sun = s.sun + 2}} : Card)

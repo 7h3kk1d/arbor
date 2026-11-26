@@ -1,0 +1,2 @@
+text
+{app = "launcher/play/app", steps = ["click Orchard", "expect [seed: 0 coins, +1 blossom]", "expect [well: 4 coins, +3 water]", "expect-no same cost all year", "click seed", "click end turn", "click end turn", "click end turn", "click end turn", "expect summer", "expect [harvestMoon: 3 coins, +5 fruit]"]}

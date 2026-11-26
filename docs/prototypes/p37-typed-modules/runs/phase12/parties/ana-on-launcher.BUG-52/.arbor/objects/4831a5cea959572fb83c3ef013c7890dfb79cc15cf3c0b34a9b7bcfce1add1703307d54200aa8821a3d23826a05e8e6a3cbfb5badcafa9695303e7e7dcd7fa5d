@@ -1,0 +1,25 @@
+text
+-- a set over any map module: the elements are its keys
+\M: Map.
+  struct {
+    type elem = M.key,
+    type set = M.map Bool,
+    empty = (M.empty : M.map Bool),
+    insert = \x: M.key. \s: M.map Bool. M.insert x true s,
+    member = \x: M.key. \s: M.map Bool.
+      case M.get x s of { Just b -> true | Nothing -> false },
+    remove = \x: M.key. \s: M.map Bool.
+      M.fold (\acc: M.map Bool. \k: M.key. \b: Bool.
+        case M.get x (M.insert k true M.empty) of { Just c -> acc | Nothing -> M.insert k true acc }) (M.empty : M.map Bool) s,
+    fold = /\a. \f: a -> M.key -> a. \z: a. \s: M.map Bool.
+      M.fold (\acc: a. \k: M.key. \b: Bool. f acc k) z s
+  }
+  :> sig {
+    type elem = M.key,
+    type set,
+    empty: set,
+    insert: elem -> set -> set,
+    member: elem -> set -> Bool,
+    remove: elem -> set -> set,
+    fold: forall a. (a -> elem -> a) -> a -> set -> a
+  }

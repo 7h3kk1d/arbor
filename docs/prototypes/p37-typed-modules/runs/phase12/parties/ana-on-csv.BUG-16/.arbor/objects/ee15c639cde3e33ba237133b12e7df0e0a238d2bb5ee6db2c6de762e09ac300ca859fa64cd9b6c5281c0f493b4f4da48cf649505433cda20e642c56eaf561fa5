@@ -1,0 +1,10 @@
+text
+-- one byte whose code passes the predicate; its value is the code
+\ok: Int -> Bool.
+  (\t: Text. \i: Int.
+     if i < #length t then
+       (let c = #code i t in
+        if ok c then Result.Ok c (i + 1)
+        else Result.Err ("unexpected " ++ #fromCode c) i)
+     else Result.Err "unexpected end of input" i
+   : Parser Int)

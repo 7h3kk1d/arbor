@@ -1,0 +1,16 @@
+text
+-- compact JSON text for a value; an object's keys keep their order
+let rec pr : Json -> Text = \j: Json.
+  case j of {
+    JNull -> "null"
+  | JBool b -> if b then "true" else "false"
+  | JNum x -> number x
+  | JStr s -> escape s
+  | JArr xs -> "[" ++ deps/text/text/join "," (prList xs) ++ "]"
+  | JObj fs -> "{" ++ deps/text/text/join "," (prFields fs) ++ "}"
+  }
+and prList : [Json] -> [Text] = \xs: [Json].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> pr x :: prList rest }
+and prFields : [{key: Text, value: Json}] -> [Text] = \fs: [{key: Text, value: Json}].
+  case fs of { [] -> ([] : [Text]) | f :: rest -> (escape f.key ++ ":" ++ pr f.value) :: prFields rest }
+in pr

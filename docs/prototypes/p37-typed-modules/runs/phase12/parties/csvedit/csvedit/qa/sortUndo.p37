@@ -1,0 +1,13 @@
+-- BUG-38: a sort rewrites the csv text and Undo undoes it first
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click age",
+  "click age ▲",
+  "expect [age ▼]",
+  "expect [cy]  [100]\n      [ann]  [30]\n      [bob]  [4]",
+  "click Undo",
+  "expect-no [age ▼]",
+  "expect [bob]  [4]\n      [ann]  [30]\n      [cy]  [100]",
+  "click Undo",
+  "expect [ann]  [30]\n      [bob]  [4]\n      [cy]  [100]"
+]}

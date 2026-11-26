@@ -1,0 +1,7 @@
+-- BUG-50: opening an editor is not a play, and editors have no best score
+{app = "launcher/play/app", steps =
+  [ "click CSV editor", "expect [> CSV editor: played 0]", "expect-no best 1"
+  , "click Restart", "expect [> CSV editor: played 0]"
+  , "type 1 a,b\n2,1\n1,2", "expect [> CSV editor: played 1]", "expect-no CSV editor: played 1, best"
+  , "click JSON editor", "expect [> JSON editor: played 0]"
+  , "type 1 [1]", "expect [> JSON editor: played 1]", "expect-no JSON editor: played 1, best" ]}

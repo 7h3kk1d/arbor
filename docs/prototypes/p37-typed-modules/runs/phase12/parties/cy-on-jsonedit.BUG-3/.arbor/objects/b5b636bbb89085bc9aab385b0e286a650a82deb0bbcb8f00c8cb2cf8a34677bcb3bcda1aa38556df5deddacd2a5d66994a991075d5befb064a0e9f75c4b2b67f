@@ -1,0 +1,19 @@
+text
+-- search keys: the selection paths (as in select) of the object members whose key contains a text, in document order, read from the model's key index
+-- empty when the last text that parsed has no such key; an empty needle matches every member
+\(model: Model) (needle: Text).
+  let nl = #length needle in
+  let rec at = \(h: Text) (i: Int).
+    if #length h < i + nl then false
+    else if #slice i nl h == needle then true
+    else at h (i + 1) in
+  let rec cmp = \(a: [Int]) (b: [Int]).
+    case a of {
+      [] -> (case b of { [] -> 0 | y :: bs -> -1 })
+    | x :: xs -> (case b of { [] -> 1 | y :: ys -> if x < y then -1 else if y < x then 1 else cmp xs ys })
+    } in
+  let hits = deps/collections/collections/map/toList deps/collections/collections/TextMap model.index in
+  let paths = deps/ui/deps/core/core/list/foldl
+    (\(acc: [[Int]]) (e: {key: Text, value: [[Int]]}). deps/ui/deps/core/core/list/concat acc (if at e.key 0 then e.value else ([] : [[Int]])))
+    ([] : [[Int]]) hits in
+  deps/collections/collections/list/sortBy cmp paths

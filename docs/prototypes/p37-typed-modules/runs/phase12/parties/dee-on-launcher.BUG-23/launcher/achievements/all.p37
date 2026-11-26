@@ -1,0 +1,5 @@
+-- every achievement there is, in order
+let rec go : [{achievement: Achievement, event: Text, count: Int}] -> [Achievement] =
+  \rs: [{achievement: Achievement, event: Text, count: Int}].
+    case rs of { [] -> ([] : [Achievement]) | r :: rest -> r.achievement :: go rest }
+in go rules

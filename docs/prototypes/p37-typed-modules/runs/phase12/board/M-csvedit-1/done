@@ -1,0 +1,1 @@
+merged CED01 (editCell) cleanly as v2; status done, 34 tests pass; editCellWorks covers select/edit/typing/quoting/no-selection/out-of-range and raw following the edit

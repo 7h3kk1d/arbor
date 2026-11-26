@@ -1,0 +1,4 @@
+merge 1 proposal(s) into ui
+Merge these proposals into ui, one after another:
+  BUG-15 (ui: table and tabs do not show their selection), by ben-on-ui.BUG-15: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-ui.BUG-15 'BUG-15: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-ui-8 'merged … as vN'. The board closes each proposal that is in ui when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

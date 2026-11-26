@@ -1,0 +1,4 @@
+jsonedit: Selection path is child positions (/0, /1), not keys (/name, /tags/0)
+p37 use app "type JSON {\"name\": \"arbor\", \"tags\": [\"a\"]}" "click tags: array (1)" show -- shows "/1 = [\"a\"]". Expected "selected: /tags" (and /tags/0 for its item): an object member is named by its key. selected.p37 builds the path from the Int positions. Usage check: qa/selectShowsPathAndValue.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

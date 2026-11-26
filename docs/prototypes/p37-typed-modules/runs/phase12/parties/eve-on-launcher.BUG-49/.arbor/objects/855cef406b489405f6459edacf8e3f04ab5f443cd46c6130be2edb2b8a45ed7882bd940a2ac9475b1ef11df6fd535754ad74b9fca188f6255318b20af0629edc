@@ -1,0 +1,6 @@
+text
+-- one tick: count up; when count reaches every, fire and restart the count
+\t: {every: Int, count: Int, fired: Bool}.
+  if t.count + 1 < t.every
+  then {every = t.every, count = t.count + 1, fired = false}
+  else {every = t.every, count = 0, fired = true}

@@ -1,0 +1,2 @@
+commit ef2ef252c0a57f00e07c700848b3b3b0b0bcf772e4a9b4edad4a0b85928fa2fd307709c5cc09e7c07f443be94bb9e20ba0486ef9b62a938d1f741f382ac48b0c ana-on-orchard.K21-1 1 9c4cd50e5f55ead01e60250b037ed5af52eecf6b21075c55ef0379036b83b9fdcd2949027d49d42d757d24cb21c2d9946bbd6563e6dbb687b6cd4a3e2f65a8c3
+orchard: add the Sprinkler card (cost 3, +1 water per tree), last in cards/all, with its test

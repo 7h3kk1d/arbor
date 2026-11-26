@@ -1,0 +1,307 @@
+{"event": "seeded", "source": "/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase11", "t": 1795711857.49}
+{"event": "setup", "agents": ["ui", "json", "csv", "convert", "jsonedit", "csvedit", "launcher", "qa-json", "qa-csv", "qa-games", "ana", "ben", "cy", "dee", "eve", "fay"], "tasks": 13, "t": 1795711857.518}
+{"event": "phase", "name": "phase 12", "t": 1795711857.518}
+{"event": "start", "agent": "qa-json", "task": "QA1-jsonedit", "n": 1, "t": 1795711863.975}
+{"event": "start", "agent": "qa-csv", "task": "QA1-csvedit", "n": 2, "t": 1795711868.401}
+{"event": "start", "agent": "qa-games", "task": "QA1-launcher", "n": 3, "t": 1795711886.848}
+{"event": "start", "agent": "ana", "task": "BUG-1", "n": 4, "t": 1795712106.028}
+{"event": "start", "agent": "ben", "task": "BUG-2", "n": 5, "t": 1795712113.279}
+{"event": "start", "agent": "cy", "task": "BUG-3", "n": 6, "t": 1795712117.956}
+{"event": "start", "agent": "dee", "task": "BUG-4", "n": 7, "t": 1795712125.162}
+{"event": "start", "agent": "eve", "task": "BUG-5", "n": 8, "t": 1795712125.467}
+{"event": "merge-task", "task": "M-jsonedit-12", "proposed": "BUG-1", "package": "jsonedit", "batch": ["BUG-1"], "t": 1795712161.791}
+{"event": "merge-task", "task": "M-jsonedit-12", "proposed": "QA1-jsonedit", "package": "jsonedit", "batch": ["BUG-1", "QA1-jsonedit"], "t": 1795712172.061}
+{"event": "end", "agent": "ana", "task": "BUG-1", "n": 4, "seconds": 67.1, "state": "proposed", "cost": 0.1089615, "turns": 13, "t": 1795712173.101}
+{"event": "merge-task", "task": "M-ui-7", "proposed": "BUG-5", "package": "ui", "batch": ["BUG-5"], "t": 1795712174.379}
+{"event": "start", "agent": "ui", "task": "M-ui-7", "n": 9, "t": 1795712174.408}
+{"event": "end", "agent": "eve", "task": "BUG-5", "n": 8, "seconds": 54.4, "state": "proposed", "cost": 0.2076236, "turns": 25, "t": 1795712179.894}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-12", "n": 10, "t": 1795712180.597}
+{"event": "merged", "task": "BUG-5", "batch": "M-ui-7", "package": "ui", "t": 1795712191.086}
+{"event": "end", "agent": "ui", "task": "M-ui-7", "n": 9, "seconds": 22.1, "state": "done", "cost": 0.0943966, "turns": 10, "t": 1795712196.496}
+{"event": "end", "agent": "qa-json", "task": "QA1-jsonedit", "n": 1, "seconds": 335.0, "state": "proposed", "cost": 0.8835328, "turns": 56, "t": 1795712199.007}
+{"event": "merge-task", "task": "M-jsonedit-13", "proposed": "BUG-2", "package": "jsonedit", "batch": ["BUG-2"], "t": 1795712199.413}
+{"event": "start", "agent": "eve", "task": "BUG-6", "n": 12, "t": 1795712206.443}
+{"event": "start", "agent": "ana", "task": "BUG-10", "n": 11, "t": 1795712209.163}
+{"event": "end", "agent": "ben", "task": "BUG-2", "n": 5, "seconds": 103.9, "state": "proposed", "cost": 0.1876637, "turns": 22, "t": 1795712217.175}
+{"event": "start", "agent": "ben", "task": "BUG-11", "n": 13, "t": 1795712229.728}
+{"event": "merge-task", "task": "M-jsonedit-13", "proposed": "BUG-4", "package": "jsonedit", "batch": ["BUG-2", "BUG-4"], "t": 1795712259.034}
+{"event": "merge-task", "task": "M-jsonedit-13", "proposed": "BUG-6", "package": "jsonedit", "batch": ["BUG-2", "BUG-4", "BUG-6"], "t": 1795712269.272}
+{"event": "end", "agent": "dee", "task": "BUG-4", "n": 7, "seconds": 152.3, "state": "proposed", "cost": 0.2185104, "turns": 24, "t": 1795712277.504}
+{"event": "merged", "task": "BUG-1", "batch": "M-jsonedit-12", "package": "jsonedit", "t": 1795712279.642}
+{"event": "merged", "task": "QA1-jsonedit", "batch": "M-jsonedit-12", "package": "jsonedit", "t": 1795712283.892}
+{"event": "end", "agent": "eve", "task": "BUG-6", "n": 12, "seconds": 78.6, "state": "proposed", "cost": 0.1410861, "turns": 12, "t": 1795712285.069}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-12", "n": 10, "seconds": 113.5, "state": "done", "cost": 0.12908730000000002, "turns": 12, "t": 1795712294.127}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-13", "n": 16, "t": 1795712294.526}
+{"event": "start", "agent": "dee", "task": "BUG-12", "n": 14, "t": 1795712296.159}
+{"event": "start", "agent": "eve", "task": "BUG-13", "n": 15, "t": 1795712299.451}
+{"event": "merge-task", "task": "M-csvedit-7", "proposed": "QA1-csvedit", "package": "csvedit", "batch": ["QA1-csvedit"], "t": 1795712318.616}
+{"event": "merge-task", "task": "M-jsonedit-14", "proposed": "BUG-3", "package": "jsonedit", "batch": ["BUG-3"], "t": 1795712349.387}
+{"event": "end", "agent": "qa-csv", "task": "QA1-csvedit", "n": 2, "seconds": 500.1, "state": "proposed", "cost": 1.1058802, "turns": 72, "t": 1795712368.486}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-7", "n": 17, "t": 1795712370.013}
+{"event": "end", "agent": "cy", "task": "BUG-3", "n": 6, "seconds": 257.2, "state": "proposed", "cost": 0.43861009999999995, "turns": 50, "t": 1795712375.198}
+{"event": "start", "agent": "cy", "task": "BUG-14", "n": 18, "t": 1795712387.483}
+{"event": "merge-task", "task": "M-csvedit-8", "proposed": "BUG-11", "package": "csvedit", "batch": ["BUG-11"], "t": 1795712421.639}
+{"event": "end", "agent": "ben", "task": "BUG-11", "n": 13, "seconds": 219.7, "state": "proposed", "cost": 0.2779378, "turns": 28, "t": 1795712449.442}
+{"event": "start", "agent": "ben", "task": "BUG-15", "n": 19, "t": 1795712451.052}
+{"event": "merged", "task": "QA1-csvedit", "batch": "M-csvedit-7", "package": "csvedit", "t": 1795712466.609}
+{"event": "merge-task", "task": "M-csvedit-8", "proposed": "BUG-10", "package": "csvedit", "batch": ["BUG-11", "BUG-10"], "t": 1795712482.339}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-7", "n": 17, "seconds": 123.7, "state": "done", "cost": 0.1086497, "turns": 10, "t": 1795712493.713}
+{"event": "merged", "task": "BUG-2", "batch": "M-jsonedit-13", "package": "jsonedit", "t": 1795712495.164}
+{"event": "end", "agent": "ben", "task": "BUG-15", "n": 19, "seconds": 46.5, "state": "proposed", "cost": 0.22738860000000005, "turns": 23, "t": 1795712497.568}
+{"event": "merged", "task": "BUG-4", "batch": "M-jsonedit-13", "package": "jsonedit", "t": 1795712499.832}
+{"event": "end", "agent": "ana", "task": "BUG-10", "n": 11, "seconds": 291.8, "state": "proposed", "cost": 0.4161214000000001, "turns": 32, "t": 1795712501.013}
+{"event": "merged", "task": "BUG-6", "batch": "M-jsonedit-13", "package": "jsonedit", "t": 1795712504.376}
+{"event": "merge-task", "task": "M-ui-8", "proposed": "BUG-15", "package": "ui", "batch": ["BUG-15"], "t": 1795712504.741}
+{"event": "start", "agent": "ui", "task": "M-ui-8", "n": 20, "t": 1795712504.775}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-8", "n": 21, "t": 1795712504.857}
+{"event": "start", "agent": "ana", "task": "BUG-16", "n": 22, "t": 1795712509.427}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-13", "n": 16, "seconds": 224.2, "state": "done", "cost": 0.2421232, "turns": 31, "t": 1795712518.714}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-14", "n": 23, "t": 1795712519.47}
+{"event": "merged", "task": "BUG-15", "batch": "M-ui-8", "package": "ui", "t": 1795712530.075}
+{"event": "end", "agent": "ui", "task": "M-ui-8", "n": 20, "seconds": 30.8, "state": "done", "cost": 0.09261920000000001, "turns": 11, "t": 1795712535.596}
+{"event": "merge-task", "task": "M-csvedit-9", "proposed": "BUG-13", "package": "csvedit", "batch": ["BUG-13"], "t": 1795712538.455}
+{"event": "start", "agent": "ben", "task": "BUG-17", "n": 24, "t": 1795712544.379}
+{"event": "merge-task", "task": "M-csvedit-9", "proposed": "BUG-12", "package": "csvedit", "batch": ["BUG-13", "BUG-12"], "t": 1795712544.6}
+{"event": "merge-task", "task": "M-csv-9", "proposed": "BUG-16", "package": "csv", "batch": ["BUG-16"], "t": 1795712567.609}
+{"event": "end", "agent": "dee", "task": "BUG-12", "n": 14, "seconds": 277.9, "state": "proposed", "cost": 0.3805269, "turns": 35, "t": 1795712574.087}
+{"event": "start", "agent": "csv", "task": "M-csv-9", "n": 25, "t": 1795712575.912}
+{"event": "end", "agent": "eve", "task": "BUG-13", "n": 15, "seconds": 279.9, "state": "proposed", "cost": 0.3836486999999999, "turns": 33, "t": 1795712579.379}
+{"event": "end", "agent": "ana", "task": "BUG-16", "n": 22, "seconds": 70.3, "state": "proposed", "cost": 0.20002689999999998, "turns": 16, "t": 1795712579.717}
+{"event": "start", "agent": "dee", "task": "BUG-8", "n": 27, "t": 1795712588.206}
+{"event": "start", "agent": "ana", "task": "BUG-7", "n": 26, "t": 1795712588.241}
+{"event": "merge-task", "task": "M-csvedit-9", "proposed": "BUG-14", "package": "csvedit", "batch": ["BUG-13", "BUG-12", "BUG-14"], "t": 1795712611.069}
+{"event": "merged", "task": "BUG-16", "batch": "M-csv-9", "package": "csv", "t": 1795712615.577}
+{"event": "end", "agent": "csv", "task": "M-csv-9", "n": 25, "seconds": 47.0, "state": "done", "cost": 0.08948800000000001, "turns": 10, "t": 1795712622.884}
+{"event": "end", "agent": "ben", "task": "BUG-17", "n": 24, "seconds": 80.1, "state": "done", "cost": 0.1255108, "turns": 12, "t": 1795712624.519}
+{"event": "end", "agent": "cy", "task": "BUG-14", "n": 18, "seconds": 251.3, "state": "proposed", "cost": 0.3644579, "turns": 32, "t": 1795712638.822}
+{"event": "merged", "task": "BUG-3", "batch": "M-jsonedit-14", "package": "jsonedit", "t": 1795712643.494}
+{"event": "start", "agent": "eve", "task": "BUG-18", "n": 28, "t": 1795712655.012}
+{"event": "start", "agent": "cy", "task": "BUG-9", "n": 30, "t": 1795712655.365}
+{"event": "start", "agent": "ben", "task": "BUG-19", "n": 29, "t": 1795712658.394}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-14", "n": 23, "seconds": 143.9, "state": "done", "cost": 0.2291818, "turns": 21, "t": 1795712663.332}
+{"event": "merge-task", "task": "M-jsonedit-15", "proposed": "BUG-8", "package": "jsonedit", "batch": ["BUG-8"], "t": 1795712688.13}
+{"event": "start", "agent": "fay", "task": "BUG-20", "n": 31, "t": 1795712696.573}
+{"event": "end", "agent": "dee", "task": "BUG-8", "n": 27, "seconds": 124.0, "state": "proposed", "cost": 0.19815009999999994, "turns": 21, "t": 1795712712.175}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-15", "n": 32, "t": 1795712712.946}
+{"event": "merge-task", "task": "M-jsonedit-16", "proposed": "BUG-7", "package": "jsonedit", "batch": ["BUG-7"], "t": 1795712729.503}
+{"event": "end", "agent": "ana", "task": "BUG-7", "n": 26, "seconds": 164.3, "state": "proposed", "cost": 0.2842966, "turns": 31, "t": 1795712752.572}
+{"event": "merged", "task": "BUG-11", "batch": "M-csvedit-8", "package": "csvedit", "t": 1795712765.715}
+{"event": "merged", "task": "BUG-10", "batch": "M-csvedit-8", "package": "csvedit", "t": 1795712774.806}
+{"event": "start", "agent": "ana", "task": "BUG-21", "n": 33, "t": 1795712787.123}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-8", "n": 21, "seconds": 296.9, "state": "done", "cost": 0.42112949999999993, "turns": 29, "t": 1795712801.769}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-9", "n": 34, "t": 1795712803.824}
+{"event": "merged", "task": "BUG-8", "batch": "M-jsonedit-15", "package": "jsonedit", "t": 1795712813.525}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-15", "n": 32, "seconds": 116.4, "state": "done", "cost": 0.15314080000000002, "turns": 12, "t": 1795712829.309}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-16", "n": 35, "t": 1795712830.135}
+{"event": "merge-task", "task": "M-csvedit-10", "proposed": "BUG-9", "package": "csvedit", "batch": ["BUG-9"], "t": 1795712910.223}
+{"event": "end", "agent": "cy", "task": "BUG-9", "n": 30, "seconds": 283.9, "state": "proposed", "cost": 0.3563476000000001, "turns": 33, "t": 1795712939.227}
+{"event": "merge-task", "task": "M-launcher-3", "proposed": "QA1-launcher", "package": "launcher", "batch": ["QA1-launcher"], "t": 1795712952.92}
+{"event": "start", "agent": "launcher", "task": "M-launcher-3", "n": 36, "t": 1795712953.036}
+{"event": "merged", "task": "BUG-7", "batch": "M-jsonedit-16", "package": "jsonedit", "t": 1795712995.983}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-16", "n": 35, "seconds": 182.8, "state": "done", "cost": 0.22000110000000003, "turns": 21, "t": 1795713012.887}
+{"event": "start", "agent": "cy", "task": "BUG-22", "n": 37, "t": 1795713024.487}
+{"event": "merge-task", "task": "M-launcher-4", "proposed": "BUG-18", "package": "launcher", "batch": ["BUG-18"], "t": 1795713088.973}
+{"event": "end", "agent": "qa-games", "task": "QA1-launcher", "n": 3, "seconds": 1227.9, "state": "proposed", "cost": 0.9870695999999999, "turns": 53, "t": 1795713114.72}
+{"event": "meta-start", "phase": "phase 12", "t": 1795713116.04}
+{"event": "start", "agent": "dee", "task": "BUG-23", "n": 38, "t": 1795713148.594}
+{"event": "end", "agent": "eve", "task": "BUG-18", "n": 28, "seconds": 501.5, "state": "proposed", "cost": 0.21221210000000001, "turns": 29, "t": 1795713156.491}
+{"event": "start", "agent": "eve", "task": "BUG-24", "n": 39, "t": 1795713190.018}
+{"event": "meta-end", "phase": "phase 12", "checkpoint": true, "t": 1795713191.501}
+{"event": "merged", "task": "QA1-launcher", "batch": "M-launcher-3", "package": "launcher", "t": 1795713200.363}
+{"event": "merge-task", "task": "M-jsonedit-17", "proposed": "BUG-22", "package": "jsonedit", "batch": ["BUG-22"], "t": 1795713233.296}
+{"event": "end", "agent": "launcher", "task": "M-launcher-3", "n": 36, "seconds": 300.1, "state": "done", "cost": 0.0975378, "turns": 9, "t": 1795713253.125}
+{"event": "end", "agent": "cy", "task": "BUG-22", "n": 37, "seconds": 228.6, "state": "proposed", "cost": 0.39700769999999996, "turns": 45, "t": 1795713253.131}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-17", "n": 40, "t": 1795713254.016}
+{"event": "start", "agent": "launcher", "task": "M-launcher-4", "n": 41, "t": 1795713254.038}
+{"event": "merge-task", "task": "M-launcher-4", "proposed": "BUG-19", "package": "launcher", "batch": ["BUG-18", "BUG-19"], "t": 1795713292.398}
+{"event": "merged", "task": "BUG-22", "batch": "M-jsonedit-17", "package": "jsonedit", "t": 1795713343.79}
+{"event": "end", "agent": "ben", "task": "BUG-19", "n": 29, "seconds": 692.0, "state": "proposed", "cost": 0.27280889999999997, "turns": 30, "t": 1795713350.408}
+{"event": "start", "agent": "ben", "task": "BUG-25", "n": 42, "t": 1795713352.764}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-17", "n": 40, "seconds": 106.1, "state": "done", "cost": 0.053733699999999995, "turns": 8, "t": 1795713360.137}
+{"event": "start", "agent": "cy", "task": "BUG-26", "n": 43, "t": 1795713370.985}
+{"event": "end", "agent": "ben", "task": "BUG-25", "n": 42, "seconds": 21.1, "state": "done", "cost": 0.1125117, "turns": 12, "t": 1795713373.91}
+{"event": "merge-task", "task": "M-launcher-5", "proposed": "BUG-20", "package": "launcher", "batch": ["BUG-20"], "t": 1795713385.918}
+{"event": "start", "agent": "ben", "task": "BUG-27", "n": 44, "t": 1795713408.923}
+{"event": "merged", "task": "BUG-13", "batch": "M-csvedit-9", "package": "csvedit", "t": 1795713421.903}
+{"event": "merged", "task": "BUG-12", "batch": "M-csvedit-9", "package": "csvedit", "t": 1795713434.015}
+{"event": "merged", "task": "BUG-14", "batch": "M-csvedit-9", "package": "csvedit", "t": 1795713446.35}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-9", "n": 34, "seconds": 648.8, "state": "done", "cost": 0.8616464000000001, "turns": 65, "t": 1795713452.649}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-10", "n": 45, "t": 1795713454.755}
+{"event": "end", "agent": "fay", "task": "BUG-20", "n": 31, "seconds": 760.9, "state": "proposed", "cost": 0.3456134, "turns": 38, "t": 1795713457.499}
+{"event": "end", "agent": "cy", "task": "BUG-26", "n": 43, "seconds": 97.4, "state": "done", "cost": 0.11725480000000002, "turns": 11, "t": 1795713468.426}
+{"event": "start", "agent": "fay", "task": "BUG-28", "n": 46, "t": 1795713469.636}
+{"event": "merge-task", "task": "M-launcher-5", "proposed": "BUG-24", "package": "launcher", "batch": ["BUG-20", "BUG-24"], "t": 1795713536.53}
+{"event": "start", "agent": "qa-json", "task": "QA2-jsonedit", "n": 47, "t": 1795713538.307}
+{"event": "end", "agent": "fay", "task": "BUG-28", "n": 46, "seconds": 80.9, "state": "done", "cost": 0.10539849999999999, "turns": 9, "t": 1795713550.586}
+{"event": "end", "agent": "eve", "task": "BUG-24", "n": 39, "seconds": 469.8, "state": "proposed", "cost": 0.1799079, "turns": 23, "t": 1795713659.855}
+{"event": "merged", "task": "BUG-18", "batch": "M-launcher-4", "package": "launcher", "t": 1795713805.128}
+{"event": "merge-task", "task": "M-launcher-5", "proposed": "BUG-19", "package": "launcher", "batch": ["BUG-20", "BUG-24", "BUG-19"], "t": 1795713831.431}
+{"event": "merge-task", "task": "M-launcher-5", "proposed": "BUG-21", "package": "launcher", "batch": ["BUG-20", "BUG-24", "BUG-19", "BUG-21"], "t": 1795713845.091}
+{"event": "end", "agent": "launcher", "task": "M-launcher-4", "n": 41, "seconds": 603.0, "state": "done", "cost": 0.12067190000000003, "turns": 13, "t": 1795713856.996}
+{"event": "start", "agent": "launcher", "task": "M-launcher-5", "n": 48, "t": 1795713858.689}
+{"event": "merge-task", "task": "M-launcher-6", "proposed": "BUG-27", "package": "launcher", "batch": ["BUG-27"], "t": 1795713914.961}
+{"event": "end", "agent": "ana", "task": "BUG-21", "n": 33, "seconds": 1138.8, "state": "proposed", "cost": 0.4379339, "turns": 42, "t": 1795713925.892}
+{"event": "end", "agent": "ben", "task": "BUG-27", "n": 44, "seconds": 567.1, "state": "proposed", "cost": 0.15661579999999997, "turns": 17, "t": 1795713976.014}
+{"event": "start", "agent": "cy", "task": "BUG-29", "n": 49, "t": 1795714019.928}
+{"event": "merge-task", "task": "M-launcher-6", "proposed": "BUG-23", "package": "launcher", "batch": ["BUG-27", "BUG-23"], "t": 1795714053.092}
+{"event": "end", "agent": "dee", "task": "BUG-23", "n": 38, "seconds": 969.4, "state": "proposed", "cost": 0.2725399, "turns": 35, "t": 1795714118.035}
+{"event": "merged", "task": "BUG-9", "batch": "M-csvedit-10", "package": "csvedit", "t": 1795714125.383}
+{"event": "start", "agent": "ben", "task": "BUG-31", "n": 52, "t": 1795714135.823}
+{"event": "start", "agent": "ana", "task": "BUG-30", "n": 51, "t": 1795714135.85}
+{"event": "start", "agent": "dee", "task": "BUG-32", "n": 53, "t": 1795714143.777}
+{"event": "start", "agent": "qa-csv", "task": "QA2-csvedit", "n": 50, "t": 1795714148.609}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-10", "n": 45, "seconds": 706.3, "state": "done", "cost": 0.4840973000000001, "turns": 41, "t": 1795714161.006}
+{"event": "start", "agent": "eve", "task": "BUG-33", "n": 54, "t": 1795714172.724}
+{"event": "merge-task", "task": "M-jsonedit-18", "proposed": "QA2-jsonedit", "package": "jsonedit", "batch": ["QA2-jsonedit"], "t": 1795714213.332}
+{"event": "merge-task", "task": "M-jsonedit-18", "proposed": "BUG-32", "package": "jsonedit", "batch": ["QA2-jsonedit", "BUG-32"], "t": 1795714225.544}
+{"event": "end", "agent": "dee", "task": "BUG-32", "n": 53, "seconds": 100.7, "state": "proposed", "cost": 0.1586398, "turns": 16, "t": 1795714244.522}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-18", "n": 55, "t": 1795714246.488}
+{"event": "end", "agent": "qa-json", "task": "QA2-jsonedit", "n": 47, "seconds": 711.9, "state": "proposed", "cost": 0.6008808, "turns": 42, "t": 1795714250.231}
+{"event": "start", "agent": "dee", "task": "BUG-34", "n": 56, "t": 1795714261.076}
+{"event": "merge-task", "task": "M-jsonedit-19", "proposed": "BUG-31", "package": "jsonedit", "batch": ["BUG-31"], "t": 1795714275.879}
+{"event": "merge-task", "task": "M-jsonedit-19", "proposed": "BUG-33", "package": "jsonedit", "batch": ["BUG-31", "BUG-33"], "t": 1795714278.002}
+{"event": "merge-task", "task": "M-jsonedit-19", "proposed": "BUG-30", "package": "jsonedit", "batch": ["BUG-31", "BUG-33", "BUG-30"], "t": 1795714288.493}
+{"event": "end", "agent": "ben", "task": "BUG-31", "n": 52, "seconds": 163.1, "state": "proposed", "cost": 0.28753320000000004, "turns": 31, "t": 1795714298.94}
+{"event": "end", "agent": "eve", "task": "BUG-33", "n": 54, "seconds": 129.7, "state": "proposed", "cost": 0.21285469999999998, "turns": 23, "t": 1795714302.429}
+{"event": "start", "agent": "ben", "task": "BUG-35", "n": 57, "t": 1795714309.348}
+{"event": "end", "agent": "ana", "task": "BUG-30", "n": 51, "seconds": 178.5, "state": "proposed", "cost": 0.23257130000000004, "turns": 24, "t": 1795714314.36}
+{"event": "merged", "task": "QA2-jsonedit", "batch": "M-jsonedit-18", "package": "jsonedit", "t": 1795714353.383}
+{"event": "merged", "task": "BUG-32", "batch": "M-jsonedit-18", "package": "jsonedit", "t": 1795714358.73}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-18", "n": 55, "seconds": 122.9, "state": "done", "cost": 0.1028362, "turns": 10, "t": 1795714369.389}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-19", "n": 58, "t": 1795714370.39}
+{"event": "merge-task", "task": "M-jsonedit-20", "proposed": "BUG-34", "package": "jsonedit", "batch": ["BUG-34"], "t": 1795714441.512}
+{"event": "start", "agent": "ana", "task": "BUG-36", "n": 59, "t": 1795714463.966}
+{"event": "end", "agent": "dee", "task": "BUG-34", "n": 56, "seconds": 205.0, "state": "proposed", "cost": 0.3718937, "turns": 33, "t": 1795714466.042}
+{"event": "merge-task", "task": "M-jsonedit-20", "proposed": "BUG-35", "package": "jsonedit", "batch": ["BUG-34", "BUG-35"], "t": 1795714476.067}
+{"event": "start", "agent": "eve", "task": "BUG-37", "n": 60, "t": 1795714483.721}
+{"event": "merged", "task": "BUG-20", "batch": "M-launcher-5", "package": "launcher", "t": 1795714499.447}
+{"event": "end", "agent": "ben", "task": "BUG-35", "n": 57, "seconds": 191.3, "state": "proposed", "cost": 0.31589609999999996, "turns": 36, "t": 1795714500.666}
+{"event": "merged", "task": "BUG-24", "batch": "M-launcher-5", "package": "launcher", "t": 1795714514.338}
+{"event": "merged", "task": "BUG-19", "batch": "M-launcher-5", "package": "launcher", "t": 1795714529.981}
+{"event": "merged", "task": "BUG-21", "batch": "M-launcher-5", "package": "launcher", "t": 1795714544.964}
+{"event": "start", "agent": "ben", "task": "BUG-38", "n": 61, "t": 1795714566.343}
+{"event": "start", "agent": "dee", "task": "BUG-39", "n": 62, "t": 1795714566.372}
+{"event": "merged", "task": "BUG-31", "batch": "M-jsonedit-19", "package": "jsonedit", "t": 1795714569.375}
+{"event": "merged", "task": "BUG-33", "batch": "M-jsonedit-19", "package": "jsonedit", "t": 1795714576.412}
+{"event": "merged", "task": "BUG-30", "batch": "M-jsonedit-19", "package": "jsonedit", "t": 1795714583.223}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-19", "n": 58, "seconds": 220.2, "state": "done", "cost": 0.29598789999999997, "turns": 25, "t": 1795714590.597}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-20", "n": 63, "t": 1795714591.666}
+{"event": "end", "agent": "launcher", "task": "M-launcher-5", "n": 48, "seconds": 738.3, "state": "done", "cost": 0.3703369000000001, "turns": 37, "t": 1795714596.968}
+{"event": "start", "agent": "launcher", "task": "M-launcher-6", "n": 64, "t": 1795714598.001}
+{"event": "merge-task", "task": "M-csvedit-11", "proposed": "QA2-csvedit", "package": "csvedit", "batch": ["QA2-csvedit"], "t": 1795714677.325}
+{"event": "merge-task", "task": "M-csvedit-11", "proposed": "BUG-39", "package": "csvedit", "batch": ["QA2-csvedit", "BUG-39"], "t": 1795714734.94}
+{"event": "end", "agent": "qa-csv", "task": "QA2-csvedit", "n": 50, "seconds": 589.4, "state": "proposed", "cost": 0.6347538, "turns": 36, "t": 1795714738.058}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-11", "n": 65, "t": 1795714739.211}
+{"event": "end", "agent": "dee", "task": "BUG-39", "n": 62, "seconds": 222.8, "state": "proposed", "cost": 0.1649736, "turns": 15, "t": 1795714789.129}
+{"event": "merged", "task": "BUG-34", "batch": "M-jsonedit-20", "package": "jsonedit", "t": 1795714798.098}
+{"event": "merged", "task": "BUG-35", "batch": "M-jsonedit-20", "package": "jsonedit", "t": 1795714805.13}
+{"event": "merge-task", "task": "M-csvedit-12", "proposed": "BUG-37", "package": "csvedit", "batch": ["BUG-37"], "t": 1795714807.454}
+{"event": "merge-task", "task": "M-csvedit-12", "proposed": "BUG-38", "package": "csvedit", "batch": ["BUG-37", "BUG-38"], "t": 1795714811.605}
+{"event": "merge-task", "task": "M-launcher-7", "proposed": "BUG-29", "package": "launcher", "batch": ["BUG-29"], "t": 1795714815.755}
+{"event": "start", "agent": "dee", "task": "BUG-40", "n": 66, "t": 1795714826.662}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-20", "n": 63, "seconds": 245.3, "state": "done", "cost": 0.3224163, "turns": 26, "t": 1795714836.919}
+{"event": "merge-task", "task": "M-csvedit-12", "proposed": "BUG-36", "package": "csvedit", "batch": ["BUG-37", "BUG-38", "BUG-36"], "t": 1795714849.464}
+{"event": "start", "agent": "fay", "task": "BUG-41", "n": 67, "t": 1795714860.659}
+{"event": "end", "agent": "ben", "task": "BUG-38", "n": 61, "seconds": 297.3, "state": "proposed", "cost": 0.288425, "turns": 22, "t": 1795714863.616}
+{"event": "meta-start", "phase": "phase 12", "t": 1795714864.582}
+{"event": "end", "agent": "eve", "task": "BUG-37", "n": 60, "seconds": 395.2, "state": "proposed", "cost": 0.2681372, "turns": 23, "t": 1795714878.911}
+{"event": "start", "agent": "ben", "task": "BUG-42", "n": 68, "t": 1795714887.864}
+{"event": "end", "agent": "cy", "task": "BUG-29", "n": 49, "seconds": 873.8, "state": "proposed", "cost": 0.47680290000000003, "turns": 43, "t": 1795714893.775}
+{"event": "end", "agent": "ana", "task": "BUG-36", "n": 59, "seconds": 437.1, "state": "proposed", "cost": 0.34326870000000004, "turns": 32, "t": 1795714901.067}
+{"event": "start", "agent": "eve", "task": "BUG-43", "n": 69, "t": 1795714902.36}
+{"event": "meta-end", "phase": "phase 12", "checkpoint": true, "t": 1795714928.013}
+{"event": "merged", "task": "QA2-csvedit", "batch": "M-csvedit-11", "package": "csvedit", "t": 1795714965.675}
+{"event": "merged", "task": "BUG-39", "batch": "M-csvedit-11", "package": "csvedit", "t": 1795714978.814}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-11", "n": 65, "seconds": 256.1, "state": "done", "cost": 0.1237845, "turns": 14, "t": 1795714995.339}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-12", "n": 70, "t": 1795714997.523}
+{"event": "merged", "task": "BUG-27", "batch": "M-launcher-6", "package": "launcher", "t": 1795715048.803}
+{"event": "merged", "task": "BUG-23", "batch": "M-launcher-6", "package": "launcher", "t": 1795715065.269}
+{"event": "end", "agent": "launcher", "task": "M-launcher-6", "n": 64, "seconds": 543.4, "state": "done", "cost": 0.20254319999999998, "turns": 18, "t": 1795715141.401}
+{"event": "start", "agent": "launcher", "task": "M-launcher-7", "n": 71, "t": 1795715143.006}
+{"event": "merge-task", "task": "M-csvedit-13", "proposed": "BUG-40", "package": "csvedit", "batch": ["BUG-40"], "t": 1795715156.715}
+{"event": "start", "agent": "ana", "task": "BUG-44", "n": 72, "t": 1795715175.59}
+{"event": "merge-task", "task": "M-csvedit-13", "proposed": "BUG-41", "package": "csvedit", "batch": ["BUG-40", "BUG-41"], "t": 1795715188.8}
+{"event": "end", "agent": "dee", "task": "BUG-40", "n": 66, "seconds": 375.3, "state": "proposed", "cost": 0.36971859999999995, "turns": 39, "t": 1795715202.01}
+{"event": "merge-task", "task": "M-csvedit-13", "proposed": "BUG-43", "package": "csvedit", "batch": ["BUG-40", "BUG-41", "BUG-43"], "t": 1795715216.199}
+{"event": "end", "agent": "fay", "task": "BUG-41", "n": 67, "seconds": 375.8, "state": "proposed", "cost": 0.3876785, "turns": 39, "t": 1795715236.432}
+{"event": "end", "agent": "eve", "task": "BUG-43", "n": 69, "seconds": 359.2, "state": "proposed", "cost": 0.32756070000000004, "turns": 25, "t": 1795715261.599}
+{"event": "merge-task", "task": "M-csvedit-13", "proposed": "BUG-42", "package": "csvedit", "batch": ["BUG-40", "BUG-41", "BUG-43", "BUG-42"], "t": 1795715304.04}
+{"event": "merge-task", "task": "M-csvedit-14", "proposed": "BUG-44", "package": "csvedit", "batch": ["BUG-44"], "t": 1795715317.949}
+{"event": "end", "agent": "ben", "task": "BUG-42", "n": 68, "seconds": 460.0, "state": "proposed", "cost": 0.4251384, "turns": 40, "t": 1795715347.853}
+{"event": "end", "agent": "ana", "task": "BUG-44", "n": 72, "seconds": 183.1, "state": "proposed", "cost": 0.155633, "turns": 13, "t": 1795715358.731}
+{"event": "merged", "task": "BUG-37", "batch": "M-csvedit-12", "package": "csvedit", "t": 1795715455.144}
+{"event": "merged", "task": "BUG-38", "batch": "M-csvedit-12", "package": "csvedit", "t": 1795715470.611}
+{"event": "merged", "task": "BUG-36", "batch": "M-csvedit-12", "package": "csvedit", "t": 1795715486.189}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-12", "n": 70, "seconds": 493.8, "state": "done", "cost": 0.47085630000000006, "turns": 27, "t": 1795715491.281}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-13", "n": 73, "t": 1795715493.399}
+{"event": "merged", "task": "BUG-29", "batch": "M-launcher-7", "package": "launcher", "t": 1795715643.091}
+{"event": "start", "agent": "qa-games", "task": "QA2-launcher", "n": 74, "t": 1795715677.742}
+{"event": "end", "agent": "launcher", "task": "M-launcher-7", "n": 71, "seconds": 588.7, "state": "done", "cost": 0.17613530000000005, "turns": 23, "t": 1795715731.661}
+{"event": "merged", "task": "BUG-40", "batch": "M-csvedit-13", "package": "csvedit", "t": 1795716370.688}
+{"event": "merged", "task": "BUG-41", "batch": "M-csvedit-13", "package": "csvedit", "t": 1795716390.306}
+{"event": "merged", "task": "BUG-43", "batch": "M-csvedit-13", "package": "csvedit", "t": 1795716409.998}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-13", "n": 73, "seconds": 922.6, "state": "done", "cost": 0.9148264, "turns": 67, "t": 1795716415.955}
+{"event": "merged", "task": "BUG-42", "batch": "M-csvedit-13", "package": "csvedit", "t": 1795716429.32}
+{"event": "start", "agent": "csvedit", "task": "M-csvedit-14", "n": 75, "t": 1795716429.479}
+{"event": "start", "agent": "ana", "task": "BUG-45", "n": 76, "t": 1795716500.933}
+{"event": "start", "agent": "ben", "task": "BUG-46", "n": 77, "t": 1795716538.857}
+{"event": "start", "agent": "cy", "task": "BUG-47", "n": 78, "t": 1795716576.059}
+{"event": "start", "agent": "dee", "task": "BUG-48", "n": 79, "t": 1795716617.371}
+{"event": "start", "agent": "eve", "task": "BUG-49", "n": 80, "t": 1795716659.807}
+{"event": "start", "agent": "fay", "task": "BUG-50", "n": 81, "t": 1795716704.649}
+{"event": "merged", "task": "BUG-44", "batch": "M-csvedit-14", "package": "csvedit", "t": 1795716810.272}
+{"event": "merge-task", "task": "M-launcher-8", "proposed": "QA2-launcher", "package": "launcher", "batch": ["QA2-launcher"], "t": 1795716830.295}
+{"event": "end", "agent": "csvedit", "task": "M-csvedit-14", "n": 75, "seconds": 437.3, "state": "done", "cost": 0.21439850000000002, "turns": 12, "t": 1795716866.784}
+{"event": "start", "agent": "launcher", "task": "M-launcher-8", "n": 82, "t": 1795716867.396}
+{"event": "merge-task", "task": "M-launcher-9", "proposed": "BUG-47", "package": "launcher", "batch": ["BUG-47"], "t": 1795716945.16}
+{"event": "end", "agent": "qa-games", "task": "QA2-launcher", "n": 74, "seconds": 1267.7, "state": "proposed", "cost": 0.8703833999999998, "turns": 44, "t": 1795716945.476}
+{"event": "end", "agent": "cy", "task": "BUG-47", "n": 78, "seconds": 453.7, "state": "proposed", "cost": 0.16347699999999998, "turns": 17, "t": 1795717029.75}
+{"event": "merge-task", "task": "M-launcher-9", "proposed": "BUG-48", "package": "launcher", "batch": ["BUG-47", "BUG-48"], "t": 1795717086.555}
+{"event": "merge-task", "task": "M-launcher-9", "proposed": "BUG-46", "package": "launcher", "batch": ["BUG-47", "BUG-48", "BUG-46"], "t": 1795717153.428}
+{"event": "end", "agent": "dee", "task": "BUG-48", "n": 79, "seconds": 551.1, "state": "proposed", "cost": 0.19179050000000003, "turns": 24, "t": 1795717168.499}
+{"event": "merged", "task": "QA2-launcher", "batch": "M-launcher-8", "package": "launcher", "t": 1795717197.666}
+{"event": "start", "agent": "ui", "task": "RT-ui", "n": 83, "t": 1795717197.74}
+{"event": "start", "agent": "json", "task": "RT-json", "n": 84, "t": 1795717197.767}
+{"event": "start", "agent": "csv", "task": "RT-csv", "n": 85, "t": 1795717197.799}
+{"event": "end", "agent": "ui", "task": "RT-ui", "n": 83, "seconds": 13.0, "state": "done", "cost": 0.07952700000000001, "turns": 7, "t": 1795717210.709}
+{"event": "start", "agent": "convert", "task": "RT-convert", "n": 86, "t": 1795717223.675}
+{"event": "end", "agent": "csv", "task": "RT-csv", "n": 85, "seconds": 32.4, "state": "done", "cost": 0.07559049999999999, "turns": 7, "t": 1795717230.212}
+{"event": "start", "agent": "jsonedit", "task": "RT-jsonedit", "n": 87, "t": 1795717232.036}
+{"event": "end", "agent": "json", "task": "RT-json", "n": 84, "seconds": 38.5, "state": "done", "cost": 0.0809955, "turns": 7, "t": 1795717236.289}
+{"event": "end", "agent": "ben", "task": "BUG-46", "n": 77, "seconds": 702.4, "state": "proposed", "cost": 0.24129119999999998, "turns": 28, "t": 1795717241.288}
+{"event": "end", "agent": "launcher", "task": "M-launcher-8", "n": 82, "seconds": 394.7, "state": "done", "cost": 0.089287, "turns": 9, "t": 1795717262.102}
+{"event": "start", "agent": "launcher", "task": "M-launcher-9", "n": 88, "t": 1795717263.261}
+{"event": "start", "agent": "csvedit", "task": "RT-csvedit", "n": 89, "t": 1795717302.017}
+{"event": "end", "agent": "convert", "task": "RT-convert", "n": 86, "seconds": 91.0, "state": "done", "cost": 0.08495290000000001, "turns": 10, "t": 1795717314.705}
+{"event": "merge-task", "task": "M-launcher-10", "proposed": "BUG-45", "package": "launcher", "batch": ["BUG-45"], "t": 1795717317.73}
+{"event": "end", "agent": "jsonedit", "task": "RT-jsonedit", "n": 87, "seconds": 180.6, "state": "done", "cost": 0.1340672, "turns": 11, "t": 1795717412.597}
+{"event": "end", "agent": "ana", "task": "BUG-45", "n": 76, "seconds": 942.3, "state": "proposed", "cost": 0.3950673, "turns": 36, "t": 1795717443.213}
+{"event": "merge-task", "task": "M-launcher-10", "proposed": "BUG-50", "package": "launcher", "batch": ["BUG-45", "BUG-50"], "t": 1795717676.6}
+{"event": "end", "agent": "fay", "task": "BUG-50", "n": 81, "seconds": 1045.4, "state": "proposed", "cost": 0.5317886000000001, "turns": 62, "t": 1795717750.049}
+{"event": "start", "agent": "ana", "task": "BUG-51", "n": 90, "t": 1795717828.806}
+{"event": "merge-task", "task": "M-jsonedit-21", "proposed": "BUG-51", "package": "jsonedit", "batch": ["BUG-51"], "t": 1795717937.812}
+{"event": "start", "agent": "jsonedit", "task": "M-jsonedit-21", "n": 91, "t": 1795717937.923}
+{"event": "merge-task", "task": "M-launcher-10", "proposed": "BUG-49", "package": "launcher", "batch": ["BUG-45", "BUG-50", "BUG-49"], "t": 1795717944.75}
+{"event": "end", "agent": "ana", "task": "BUG-51", "n": 90, "seconds": 132.5, "state": "proposed", "cost": 0.1336079, "turns": 16, "t": 1795717961.354}
+{"event": "start", "agent": "ana", "task": "BUG-52", "n": 92, "t": 1795718013.039}
+{"event": "merged", "task": "BUG-51", "batch": "M-jsonedit-21", "package": "jsonedit", "t": 1795718063.302}
+{"event": "end", "agent": "jsonedit", "task": "M-jsonedit-21", "n": 91, "seconds": 144.7, "state": "done", "cost": 0.06443270000000001, "turns": 9, "t": 1795718082.6}
+{"event": "end", "agent": "csvedit", "task": "RT-csvedit", "n": 89, "seconds": 782.9, "state": "done", "cost": 0.27520989999999995, "turns": 29, "t": 1795718084.9}
+{"event": "merged", "task": "BUG-47", "batch": "M-launcher-9", "package": "launcher", "t": 1795718097.316}
+{"event": "merged", "task": "BUG-48", "batch": "M-launcher-9", "package": "launcher", "t": 1795718112.932}
+{"event": "merged", "task": "BUG-46", "batch": "M-launcher-9", "package": "launcher", "t": 1795718128.403}
+{"event": "end", "agent": "eve", "task": "BUG-49", "n": 80, "seconds": 1483.2, "state": "proposed", "cost": 0.2953238000000001, "turns": 30, "t": 1795718143.015}
+{"event": "meta-start", "phase": "phase 12", "t": 1795718144.794}
+{"event": "end", "agent": "launcher", "task": "M-launcher-9", "n": 88, "seconds": 894.7, "state": "done", "cost": 0.2536797, "turns": 25, "t": 1795718157.982}
+{"event": "start", "agent": "launcher", "task": "M-launcher-10", "n": 93, "t": 1795718158.536}
+{"event": "meta-end", "phase": "phase 12", "checkpoint": true, "t": 1795718215.444}
+{"event": "clone-failed", "agent": "ben", "task": "BUG-53", "attempt": 1, "why": "/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/orchard is not a checkout. Checkouts beside this one:\n  \n", "t": 1795718489.82}
+{"event": "clone-failed", "agent": "ben", "task": "BUG-53", "attempt": 2, "why": "/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/orchard is not a checkout. Checkouts beside this one:\n  \n", "t": 1795718491.835}
+{"event": "worker-error", "agent": "ben", "task": "BUG-53", "why": "RuntimeError('could not clone /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/orchard for BUG-53')", "t": 1795718493.845}
+{"event": "clone-failed", "agent": "ben", "task": "BUG-53", "attempt": 1, "why": "/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/orchard is not a checkout. Checkouts beside this one:\n  \n", "t": 1795718494.416}
+{"event": "clone-failed", "agent": "ben", "task": "BUG-53", "attempt": 2, "why": "/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/orchard is not a checkout. Checkouts beside this one:\n  \n", "t": 1795718496.432}
+{"event": "worker-error", "agent": "ben", "task": "BUG-53", "why": "RuntimeError('could not clone /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/orchard for BUG-53')", "t": 1795718498.442}
+{"event": "start", "agent": "ben", "task": "BUG-53", "n": 96, "t": 1795718538.421}
+{"event": "merge-task", "task": "M-launcher-11", "proposed": "BUG-52", "package": "launcher", "batch": ["BUG-52"], "t": 1795718566.121}
+{"event": "end", "agent": "ana", "task": "BUG-52", "n": 92, "seconds": 638.0, "state": "proposed", "cost": 0.2658321, "turns": 30, "t": 1795718651.026}
+{"event": "merge-task", "task": "M-launcher-11", "proposed": "BUG-53", "package": "launcher", "batch": ["BUG-52", "BUG-53"], "t": 1795718978.895}

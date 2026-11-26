@@ -1,0 +1,9 @@
+text
+let c = test/cardNamed "sell" in
+let s = {start with fruit = 3, coins = 2} in
+[ expect c.name == "sell",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "sell") cards/all) == 1,
+  expect c.cost == {base = 0, perSeason = 0},
+  expect (c.play s).coins == 5,
+  expect (c.play s).fruit == 0,
+  expect (c.play start) == {start with coins = start.coins + start.fruit, fruit = 0} ]

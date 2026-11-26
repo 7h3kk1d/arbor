@@ -1,0 +1,16 @@
+text
+-- removeColumn t name: drops the first column whose header is name from header and rows;
+-- a table with no such column is returned unchanged
+\t: csv/Table. \name: Text.
+  let rec idx : [Text] -> Int = \hs: [Text].
+    case hs of {
+      [] -> 0 - 1
+    | h :: rest -> if h == name then 0 else (let i = idx rest in if i < 0 then i else i + 1) } in
+  let rec drop : Int -> [Text] -> [Text] = \i: Int. \xs: [Text].
+    case xs of {
+      [] -> ([] : [Text])
+    | x :: rest -> if i == 0 then rest else x :: drop (i - 1) rest } in
+  let rec dropAll : Int -> [[Text]] -> [[Text]] = \i: Int. \rs: [[Text]].
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> drop i r :: dropAll i rest } in
+  let i = idx t.header in
+  {header = drop i t.header, rows = dropAll i t.rows}

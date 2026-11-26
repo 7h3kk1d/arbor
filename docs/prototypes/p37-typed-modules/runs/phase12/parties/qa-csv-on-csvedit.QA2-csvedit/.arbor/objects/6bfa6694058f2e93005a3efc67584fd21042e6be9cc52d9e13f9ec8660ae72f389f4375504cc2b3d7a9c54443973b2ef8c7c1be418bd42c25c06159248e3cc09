@@ -1,0 +1,10 @@
+text
+let t = {name = "", header = ["k", "v"], rows = [["x", "1"], ["y", "2"], ["x", "3"]]} in
+let flat = \m: csv/Maybe (deps/collections/collections/TextMap.map [[Text]]). case m of {
+  Nothing -> ([] : [{key: Text, value: [[Text]]}])
+| Just g -> deps/collections/collections/map/toList deps/collections/collections/TextMap g } in
+let missing = \m: csv/Maybe (deps/collections/collections/TextMap.map [[Text]]). case m of { Nothing -> true | Just _ -> false } in
+[ expect flat (csv/groupBy "k" t) == [{key = "x", value = [["x", "1"], ["x", "3"]]}, {key = "y", value = [["y", "2"]]}],
+  expect flat (csv/groupBy "v" t) == [{key = "1", value = [["x", "1"]]}, {key = "2", value = [["y", "2"]]}, {key = "3", value = [["x", "3"]]}],
+  expect missing (csv/groupBy "z" t),
+  expect missing (csv/groupBy "k" t) == false ]

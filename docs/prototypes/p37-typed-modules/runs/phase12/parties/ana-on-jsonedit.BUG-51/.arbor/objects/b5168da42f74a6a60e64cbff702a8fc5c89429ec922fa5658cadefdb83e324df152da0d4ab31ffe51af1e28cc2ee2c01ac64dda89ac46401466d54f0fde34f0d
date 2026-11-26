@@ -1,0 +1,8 @@
+text
+let h = IntHeap.insert 7 (IntHeap.insert 2 (IntHeap.insert 9 IntHeap.empty)) in
+let g = IntHeap.insert 1 h in
+[ -- peek is the smallest, and does not remove it
+  expect IntHeap.peek h == Maybe.Just 2,
+  expect IntHeap.peek h == IntHeap.peek h,
+  expect IntHeap.peek g == Maybe.Just 1,
+  expect IntHeap.peek (IntHeap.insert 50 h) == Maybe.Just 2 ]

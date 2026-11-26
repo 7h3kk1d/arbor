@@ -1,0 +1,2 @@
+commit 500e1fbe571318422262503af0efc6e0293345d4ae4ae877241843514b964ecf99a94f7cfce723ac081ba4a6ac690417c6fe417a8e8779f78f64a4c352ec6f94 ui-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+U2: ui/list (items rendered with a function, as ul/li) and ui/tabs (labels, selected index, pick message); play/app tabbed list using both, with scripted-run test and widget rendering tests

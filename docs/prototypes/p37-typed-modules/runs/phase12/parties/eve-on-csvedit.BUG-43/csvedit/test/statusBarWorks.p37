@@ -1,0 +1,41 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+-- where a header sits is looked up, not assumed
+let rec index : [Text] -> Text -> Int -> Int = \hs: [Text]. \h: Text. \i: Int.
+  case hs of { [] -> 0 - 1 | x :: rest -> if x == h then i else index rest h (i + 1) } in
+let csv = "name,n,m\na,4,x\nb,-2,y\nc,10,z\nd,0,w\n" in
+let loaded = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let pickCol = \h: Text. run [csvedit/Msg.Pick 0 (index loaded.header h 0)] loaded in
+let numeric = pickCol "n" in
+let text = pickCol "name" in
+let moved = run [csvedit/Msg.Pick 0 (index loaded.header "n" 0), csvedit/Msg.Edit "k\n5\n7\n"] csvedit/app.init in
+[ expect csvedit/statusBar loaded == ""
+, expect csvedit/statusBar numeric == "n: count 4, sum 12, mean 3.0, min -2, max 10"
+, expect #show (csvedit/app.view numeric)
+    == #show (deps/ui/ui/column "csvedit" [
+         deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+         deps/ui/ui/textArea "csv text" 8 csv csvedit/Msg.Edit,
+         deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete row", msg = csvedit/Msg.DeleteRow}],
+         deps/ui/ui/textInput "column name" "" csvedit/Msg.NewColName,
+         deps/ui/ui/toolbar "columns" [{label = "Add column", msg = csvedit/Msg.AddColumn "" ""}],
+         deps/ui/ui/row "remove" (let rec rm = \hs: [Text]. case hs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | h :: rest -> deps/ui/ui/button "remove" {label = "Remove column " ++ h, msg = csvedit/Msg.RemoveColumn h} :: rm rest } in rm loaded.header),
+         deps/ui/ui/text "error" "",
+         deps/ui/ui/text "ragged" "",
+         deps/ui/ui/row "sort" [deps/ui/ui/button "sort" {label = "name", msg = csvedit/Msg.Sort 0}, deps/ui/ui/button "sort" {label = "n", msg = csvedit/Msg.Sort 1}, deps/ui/ui/button "sort" {label = "m", msg = csvedit/Msg.Sort 2}],
+         deps/ui/ui/tabs {tip = "filter column", labels = ["Filter by name", "Filter by n", "Filter by m"], selected = 0, msg = csvedit/Msg.FilterCol},
+         deps/ui/ui/textInput "filter" "" csvedit/Msg.Filter,
+         deps/ui/ui/text "count" "",
+         deps/ui/ui/table {tip = "grid", header = loaded.header, rows = loaded.rows, selected = numeric.sel, onCell = csvedit/Msg.Pick},
+         deps/ui/ui/row "pick" [deps/ui/ui/button "pick" {label = "Pick row 1", msg = csvedit/Msg.Toggle 0}, deps/ui/ui/button "pick" {label = "Pick row 2", msg = csvedit/Msg.Toggle 1}, deps/ui/ui/button "pick" {label = "Pick row 3", msg = csvedit/Msg.Toggle 2}, deps/ui/ui/button "pick" {label = "Pick row 4", msg = csvedit/Msg.Toggle 3}],
+         deps/ui/ui/text "picked" "0 rows picked",
+         deps/ui/ui/toolbar "delete" [{label = "Delete picked rows", msg = csvedit/Msg.DeletePicked}],
+         deps/ui/ui/text "selected" "selected: row 1, n",
+         deps/ui/ui/textInput "cell" "4"csvedit/Msg.SetCell,
+         deps/ui/ui/text "stats" "n: count 4, sum 12, mean 3.0, min -2, max 10",
+         deps/ui/ui/text "distinct" "-2 x1, 0 x1, 10 x1, 4 x1",
+         deps/ui/ui/toolbar "export" [{label = "Export JSON", msg = csvedit/Msg.ExportJson}],
+         deps/ui/ui/text "json" "",
+         deps/ui/ui/tabs {tip = "group column", labels = ["Group by name", "Group by n", "Group by m"], selected = -1, msg = csvedit/Msg.GroupBy}])
+, expect csvedit/statusBar text == "name: not a number in column name"
+, expect csvedit/statusBar moved == ""
+]

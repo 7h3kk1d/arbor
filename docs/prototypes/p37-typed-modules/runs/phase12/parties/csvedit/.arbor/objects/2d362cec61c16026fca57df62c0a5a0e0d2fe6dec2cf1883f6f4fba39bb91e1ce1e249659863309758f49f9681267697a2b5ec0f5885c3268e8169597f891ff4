@@ -1,0 +1,10 @@
+text
+-- a small tree whose selected node is marked; the status line names the selection
+{ init = [-1]
+, update = \m: Msg. \model: [Int]. case m of { Select p -> p }
+, view = \model: [Int].
+    ui/column "tree demo"
+      [ ui/treeViewSel "tree" Msg.Select model
+          (ui/TreeNode.TreeNode "root" [ui/TreeNode.TreeNode "n: 3" ([] : [ui/TreeNode]), ui/TreeNode.TreeNode "m: 4" ([] : [ui/TreeNode])]) ]
+, subs = \model: [Int]. ([] : [deps/host/Sub Msg])
+}

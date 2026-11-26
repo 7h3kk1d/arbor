@@ -1,0 +1,2 @@
+commit d243be2bbe33c823bdd254b6c56695a35a455d73e301c493818c30effaee1c7bce23af7a42b033e97a5bb9fe1ed4e35b1e36e1d9876cd7b93dbe940cdb71068f qa-games-on-launcher.QA2-launcher-1 1 2aed6c506008412c27e5e3b17d231e02dbd35d2f403fabd10622b669016259d9419e6e0d3ce8a5bebf48978b3569a1aeb514aec0a4abf3b7b1b974a2c55e928a
+QA2: usage checks test the right thing: scores check names each game button, settings check expects whole phrases, orchard check verifies cards do what they say (fails until BUG-45)

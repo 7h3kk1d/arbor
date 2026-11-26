@@ -1,0 +1,2 @@
+commit 08948b19a1a8475b19c270d788e3282fc511abb292d9e890a7c8b6fca8c2ff2740a9d3ef15b6a4f77749889dfdf5171173bd43728dfbb8add0fe08eedb649a96 dee-on-jsonedit.JED08-1 1 f17b5a8b754cf8daa6132ec32f46b5217617042c54f966a7c88c43b926cf770baca6b9bc3178a4ef61267a0e4c01d4fe29f46e4bc7ba4f4a33fe6217ae85455e
+jsonedit: search keys (paths of members whose key contains a text), test/searchWorks

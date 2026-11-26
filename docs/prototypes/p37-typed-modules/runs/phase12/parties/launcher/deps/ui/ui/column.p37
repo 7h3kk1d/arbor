@@ -1,0 +1,5 @@
+-- children laid out top to bottom (a flex column), with a tooltip (title)
+/\msg. \(tip: Text) (children: [deps/host/Node msg]).
+  deps/host/Node.El "div"
+    [deps/host/Attr.Title tip, deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "column"]
+    children

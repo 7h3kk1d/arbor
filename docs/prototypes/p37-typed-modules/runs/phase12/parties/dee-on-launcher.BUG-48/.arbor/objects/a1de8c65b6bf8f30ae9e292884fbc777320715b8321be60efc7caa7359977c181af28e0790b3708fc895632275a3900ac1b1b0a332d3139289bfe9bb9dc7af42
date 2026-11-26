@@ -1,0 +1,23 @@
+text
+-- the distinct panel's text: the selected column's distinct values (csv/distinct) with their counts
+-- (csv/countBy), like "a x2, b x1"; "" when no column is selected
+\model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}.
+  let rec nth : [Text] -> Int -> Text = \cs: [Text]. \i: Int.
+    case cs of { [] -> "" | c :: rest -> if i == 0 then c else nth rest (i - 1) } in
+  let name = if model.sel.col < 0 then "" else nth model.header model.sel.col in
+  let table = {header = model.header, name = "", rows = model.rows} in
+  let rec countOf = \k: Text. \ps: [{key: Text, value: Int}].
+    case ps of { [] -> 0 | p :: rest -> if p.key == k then p.value else countOf k rest } in
+  let rec join = \vs: [Text]. \counts: [{key: Text, value: Int}].
+    case vs of {
+      [] -> ""
+    | v :: rest ->
+        let one = v ++ " x" ++ #showInt (countOf v counts) in
+        case rest of { [] -> one | r :: more -> one ++ ", " ++ join rest counts }
+    } in
+  if #length name == 0 then ""
+  else case deps/csv/csv/distinct name table of {
+    Just d -> join (deps/collections/collections/set/toList deps/collections/collections/TextSet d)
+                   (deps/collections/collections/map/toList deps/collections/collections/TextMap (deps/csv/csv/countBy name table))
+  | Nothing -> ""
+  }

@@ -1,0 +1,9 @@
+text
+let t = {header = ["a", "b"], rows = [["1", "x"], ["2", "y"], ["3", "x"]]} in
+[ expect (csv/filter "b" (\f: Text. f == "x") t).rows == [["1", "x"], ["3", "x"]],
+  expect (csv/filter "a" (\f: Text. f == "2") t).rows == [["2", "y"]],
+  expect (csv/filter "b" (\f: Text. f == "x") t).header == ["a", "b"],
+  expect (csv/filter "a" (\f: Text. true) t).rows == t.rows,
+  expect (csv/filter "zzz" (\f: Text. true) t).rows == ([] : [[Text]]),
+  expect (csv/filter "b" (\f: Text. false) t).rows == ([] : [[Text]]),
+  expect (csv/filter "b" (\f: Text. true) {header = ["a", "b"], rows = [["1"], ["2", "y"]]}).rows == [["2", "y"]] ]

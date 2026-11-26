@@ -1,0 +1,2 @@
+commit 2ba69f4420b8d10d1c4111e9b4d21045cec25a1a92f336b04b7880ff87514b844ed350211ec7235240a8af49d40304bb6a350fa42cc61c230ad82b7a22ae0ab9 dee-on-csv.CSV05-1 1 93af73dc6224fd6d5e03bca6f553b645aa07137535cd3ebdbf12e12ee6929fec998075fb4ed66dd759222207affdf42ef6ee3ce31a571318c84ae501e84a02ce
+csv/column: a column by header name, as a Maybe (new csv/Maybe type)

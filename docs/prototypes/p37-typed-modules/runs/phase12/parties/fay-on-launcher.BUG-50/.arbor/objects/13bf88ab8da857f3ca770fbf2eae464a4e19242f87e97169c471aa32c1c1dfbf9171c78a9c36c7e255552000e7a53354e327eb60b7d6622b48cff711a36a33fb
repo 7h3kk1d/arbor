@@ -1,0 +1,3 @@
+text
+-- the solution: rotate the mirror at (1,0), walk down to (1,2), rotate it
+[Msg.Move 1 0, Msg.Rotate, Msg.Key "ArrowDown", Msg.Key "ArrowDown", Msg.Key " "]

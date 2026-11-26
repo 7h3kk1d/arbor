@@ -1,0 +1,2 @@
+commit 5774a6b025104d0b06c85911ee96e69e000a57de59b442a438c42c448c97c454c8a4d7e10bfe36efb3f96b614d499ece68b20f3742eca1658798d45d8f752d7f cy-on-orchard.B1-1 1 1c0dc0ecc38d5b93bdd10993b5e1266e15626bf70b3b8fba86cf93d028051b955338330dc6ae439c971cc9bc1ef0a47c3b9870e5956cbc805da9ebb34ab03405
+balance pass: sapling cost 3->2, ciderPress cost 3->2 (well, greenhouse not yet in orchard; only open proposals K14, K24)

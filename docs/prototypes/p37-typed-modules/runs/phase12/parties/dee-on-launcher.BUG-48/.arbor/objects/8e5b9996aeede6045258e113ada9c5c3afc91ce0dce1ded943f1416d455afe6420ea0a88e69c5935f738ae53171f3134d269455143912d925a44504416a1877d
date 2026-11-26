@@ -1,0 +1,6 @@
+text
+-- BUG-48: the Achievements tab lists all 13, earned ones marked, unearned ones with their why
+{app = "launcher/play/app", steps =
+  [ "click Achievements", "expect 0 of 13 earned", "expect [not yet]", "expect-no [earned]"
+  , "click Lanterns", "key ArrowRight", "key \" \"", "key ArrowDown", "key ArrowDown", "key \" \""
+  , "click Achievements", "expect [earned] First Light", "expect [not yet]", "expect 1 of 13 earned" ]}

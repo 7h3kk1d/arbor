@@ -1,0 +1,26 @@
+text
+-- one or more p, separated by sep; the items in order. A separator not followed by an
+-- item is left unconsumed (the list ends before it). Fails if the first p fails.
+/\a. /\b. \p: Parser a. \sep: Parser b.
+  (\t: Text. \i: Int.
+     let rec more : Int -> [a] -> Result [a] =
+       \j: Int. \acc: [a].
+         case sep t j of {
+           Err m1 j1 -> Result.Ok acc j
+         | Ok s k ->
+             case p t k of {
+               Err m2 j2 -> Result.Ok acc j
+             | Ok x l -> if l < j + 1 then Result.Ok acc j else more l (x :: acc)
+             }
+         }
+     in case p t i of {
+          Err m j -> Result.Err m j
+        | Ok x j ->
+            case more j [x] of {
+              Ok xs l -> Result.Ok (let rec rev : [a] -> [a] -> [a] =
+                                      \ys: [a]. \out: [a]. case ys of { [] -> out | y :: r -> rev r (y :: out) }
+                                    in rev xs ([] : [a])) l
+            | Err m l -> Result.Err m l
+            }
+        }
+   : Parser [a])

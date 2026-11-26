@@ -1,0 +1,11 @@
+-- story 4: Orchard played for several seasons; each card says what it costs (in coins) and
+-- what it does, and the seasons turn
+{app = "launcher/play/app", steps =
+  [ "click Orchard", "expect spring", "expect coins 0"
+  , "expect seed", "expect 0 coins", "expect fruit +"
+  , "click 0 seed", "click end turn", "click end turn", "click end turn", "click end turn"
+  , "expect summer", "click 0 sell"
+  , "click end turn", "click end turn", "click end turn", "click end turn"
+  , "expect autumn", "click 0 sell"
+  , "click end turn", "click end turn", "click end turn", "click end turn"
+  , "expect winter" ]}

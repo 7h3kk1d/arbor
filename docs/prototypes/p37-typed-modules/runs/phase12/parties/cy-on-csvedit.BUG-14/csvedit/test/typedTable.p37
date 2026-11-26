@@ -1,0 +1,25 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, sortc: Int}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let done = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n", csvedit/Msg.Pick 1 0] csvedit/app.init in
+let bad = run [csvedit/Msg.Edit ""] csvedit/app.init in
+[ expect done.header == ["x", "y"]
+, expect done.rows == [["1", "2"], ["3", "4"]]
+, expect done.err == ""
+, expect done.sel == {row = 1, col = 0}
+, expect #show (csvedit/app.view done)
+    == #show (deps/ui/ui/column "csvedit" [
+         deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+         deps/ui/ui/textArea "csv text" 8 "x,y\n1,2\n3,4\n" csvedit/Msg.Edit,
+         deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete row", msg = csvedit/Msg.DeleteRow}],
+         deps/ui/ui/text "error" "",
+         deps/ui/ui/text "ragged" "",
+         deps/ui/ui/row "sort" [deps/ui/ui/button "sort" {label = "x", msg = csvedit/Msg.Sort 0}, deps/ui/ui/button "sort" {label = "y", msg = csvedit/Msg.Sort 1}],
+         deps/ui/ui/tabs {tip = "filter column", labels = ["x", "y"], selected = 0, msg = csvedit/Msg.FilterCol},
+         deps/ui/ui/textInput "filter" "" csvedit/Msg.Filter,
+         deps/ui/ui/table {tip = "grid", header = ["x", "y"], rows = [["1", "2"], ["3", "4"]], selected = {row = 1, col = 0}, onCell = csvedit/Msg.Pick},
+         deps/ui/ui/textInput "cell" "3" csvedit/Msg.SetCell,
+         deps/ui/ui/text "stats" "x: count 2, sum 4, mean 2.0, min 1, max 3",
+         deps/ui/ui/text "distinct" "1 x1, 3 x1"])
+, expect bad.rows == ([] : [[Text]])
+, expect bad.err == "error at 0: no header line"
+]

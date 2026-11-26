@@ -1,0 +1,19 @@
+let rec fire = \(attrs: [deps/host/Attr Text]) (s: Text).
+  case attrs of {
+    [] -> "no input handler"
+  | a :: rest -> case a of { OnInput f -> f s | _ -> fire rest s }
+  } in
+let input = \(n: deps/host/Node Text) (s: Text).
+  case n of { El tag attrs kids -> fire attrs s | _ -> "not an element" } in
+[ expect input (ui/textArea "notes" 4 "hi" (\t: Text. "new:" ++ t)) "typed" == "new:typed"
+, expect #show (ui/textArea "notes" 4 "hi" (\t: Text. t))
+    == #show (deps/host/Node.El "textarea"
+         [ deps/host/Attr.Title "notes"
+         , deps/host/Attr.Class "text-area"
+         , deps/host/Attr.Style "--rows" "4"
+         , deps/host/Attr.Value "hi"
+         , deps/host/Attr.OnInput (\t: Text. t) ]
+         ([] : [deps/host/Node Text]))
+, expect #show (ui/textArea "notes" 0 "hi" (\t: Text. t)) == #show (ui/textArea "notes" 1 "hi" (\t: Text. t))
+, expect if #compareText (#show (ui/textArea "notes" 4 "hi" (\t: Text. t))) (#show (ui/textArea "notes" 4 "hi!" (\t: Text. t))) == 0 then false else true
+, expect if #compareText (#show (ui/textArea "notes" 4 "hi" (\t: Text. t))) (#show (ui/textArea "notes" 5 "hi" (\t: Text. t))) == 0 then false else true ]

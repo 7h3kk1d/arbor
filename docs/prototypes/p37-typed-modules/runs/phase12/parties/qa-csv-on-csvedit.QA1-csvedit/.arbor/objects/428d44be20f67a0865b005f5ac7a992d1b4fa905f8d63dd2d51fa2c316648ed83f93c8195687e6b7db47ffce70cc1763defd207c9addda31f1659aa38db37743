@@ -1,0 +1,12 @@
+text
+-- story 10: undo and redo with buttons
+{app = "csvedit/app", steps = [
+  "type 1name,age\nann,30\nbob,4",
+  "click 4",
+  "type cell 5",
+  "expect [bob]  [5]",
+  "click Undo",
+  "expect [bob]  [4]",
+  "click Redo",
+  "expect [bob]  [5]"
+]}

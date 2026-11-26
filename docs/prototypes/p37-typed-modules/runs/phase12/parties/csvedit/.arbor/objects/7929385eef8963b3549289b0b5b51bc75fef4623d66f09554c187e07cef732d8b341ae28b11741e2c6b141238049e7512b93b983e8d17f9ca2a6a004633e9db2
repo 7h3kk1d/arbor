@@ -1,0 +1,6 @@
+text
+-- the highlight text: "" when every row fits, else "ragged rows: lines 3, 5"
+\model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set, filters: deps/collections/collections/TextMap.map Text}.
+  let rec join = \xs: [Int].
+    case xs of { [] -> "" | x :: rest -> case rest of { [] -> #showInt x | y :: more -> #showInt x ++ ", " ++ join rest } } in
+  case csvedit/raggedLines model of { [] -> "" | l :: more -> "ragged rows: lines " ++ join (l :: more) }

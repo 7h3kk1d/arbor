@@ -1,0 +1,24 @@
+text
+open deps/collections/collections/TextMap as M in
+let J = {JNull = json/Json.JNull, JBool = \b: Bool. json/Json.JBool b, JNum = \n: Float. json/Json.JNum n,
+         JStr = \s: Text. json/Json.JStr s, JArr = \xs: [json/Json]. json/Json.JArr xs} in
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+let sh = \j: json/Json.
+  #show (deps/collections/collections/map/toList M
+    (deps/collections/collections/map/mapValues M
+      (deps/collections/collections/set/toList deps/collections/collections/TextSet) (json/shape j))) in
+let flat = \j: json/Json. #show (deps/collections/collections/map/keys M (json/shape j)) in
+[ expect flat J.JNull == #show [""]
+, expect sh J.JNull == #show [{key = "", value = ["null"]}]
+, expect sh (J.JBool true) == #show [{key = "", value = ["bool"]}]
+, expect sh (J.JNum 1.0) == #show [{key = "", value = ["number"]}]
+, expect sh (J.JStr "s") == #show [{key = "", value = ["string"]}]
+, expect sh (J.JArr ([] : [json/Json])) == #show [{key = "", value = ["array"]}]
+, expect sh (obj ([] : [{key: Text, value: json/Json}])) == #show [{key = "", value = ["object"]}]
+, expect sh (obj [{key = "a", value = J.JArr [J.JNull, J.JStr "x"]}])
+    == #show [{key = "", value = ["object"]}, {key = "a", value = ["array"]}, {key = "a/0", value = ["null"]}, {key = "a/1", value = ["string"]}]
+, expect sh (obj [{key = "a", value = J.JNull}, {key = "a", value = J.JBool false}])
+    == #show [{key = "", value = ["object"]}, {key = "a", value = ["bool", "null"]}]
+, expect sh (J.JArr [obj [{key = "id", value = J.JNum 1.0}], obj [{key = "id", value = J.JStr "x"}]])
+    == #show [{key = "", value = ["array"]}, {key = "0", value = ["object"]}, {key = "0/id", value = ["number"]}, {key = "1", value = ["object"]}, {key = "1/id", value = ["string"]}]
+]

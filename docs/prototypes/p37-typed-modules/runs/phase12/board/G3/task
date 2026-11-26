@@ -1,0 +1,2 @@
+lanterns: catch up
+lanterns is behind: its engine and core are old releases, and its engine's own core is an old commit. Move to the latest releases: p36 graft deps/engine /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase3/parties/engine@vN and p36 graft deps/core /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase3/parties/core@vN. Fix what breaks, keep every test passing (the scripted-run tests too), release.

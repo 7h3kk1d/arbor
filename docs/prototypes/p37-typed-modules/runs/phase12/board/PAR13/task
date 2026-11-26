@@ -1,0 +1,2 @@
+parse: lazy
+In parse (your clone of it): write parse/lazy (a function from {} to a parser, so a grammar can refer to itself) and an example of a recursive grammar in its test. Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

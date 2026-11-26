@@ -1,0 +1,21 @@
+text
+\j: deps/json/json/Json.
+  let rec vals : [{key: Text, value: deps/json/json/Json}] -> [Text] = \o: [{key: Text, value: deps/json/json/Json}].
+    case o of {
+      [] -> ([] : [Text])
+    | kv :: rest -> (case kv.value of { JStr s -> s | _ -> "" }) :: vals rest } in
+  let rec keys : [{key: Text, value: deps/json/json/Json}] -> [Text] = \o: [{key: Text, value: deps/json/json/Json}].
+    case o of {
+      [] -> ([] : [Text])
+    | kv :: rest -> kv.key :: keys rest } in
+  let rec rows : [deps/json/json/Json] -> [[Text]] = \js: [deps/json/json/Json].
+    case js of {
+      [] -> ([] : [[Text]])
+    | r :: rest -> (case r of { JObj o -> vals o | _ -> ([] : [Text]) }) :: rows rest } in
+  case j of {
+    JArr items ->
+      { header = (case items of {
+          [] -> ([] : [Text])
+        | f :: _ -> (case f of { JObj o -> keys o | _ -> ([] : [Text]) }) }),
+        rows = rows items }
+  | _ -> { header = ([] : [Text]), rows = ([] : [[Text]]) } }

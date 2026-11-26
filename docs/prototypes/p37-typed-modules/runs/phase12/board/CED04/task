@@ -1,0 +1,2 @@
+csvedit: sort
+In csvedit (your clone of it): add sorting by a column when its header is clicked (numeric when the column is), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

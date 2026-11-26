@@ -1,0 +1,21 @@
+let app = launcher/play/app in
+let rec run : [launcher/play/Msg] -> launcher/play/Model -> launcher/play/Model =
+  \ms: [launcher/play/Msg]. \m: launcher/play/Model.
+    case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+let C = launcher/play/Msg.Choose in
+let m = run [C 0, C 1, C 0, launcher/play/Msg.Tab 1, C 0, C 4] app.init in
+let contains = \s: Text. \t: Text.
+  let rec at : Int -> Bool = \i: Int.
+    if #length s < i + #length t then false
+    else if #slice i (#length t) s == t then true else at (i + 1) in at 0 in
+[ expect launcher/play/playCount app.init "Lanterns" == 0,
+  expect launcher/play/playCount m "Lanterns" == 3,
+  expect launcher/play/playCount m "Prisms" == 1,
+  expect launcher/play/playCount m "CSV editor" == 1,
+  expect launcher/play/playCount m "Orchard" == 0,
+  -- tabs and game messages do not count as plays
+  expect launcher/play/playCount (run [C 2, launcher/play/Msg.Tab 2, launcher/play/Msg.Tab 0] app.init) "Orchard" == 1,
+  -- the menu shows the counts
+  expect contains (#show (app.view app.init)) "Lanterns: played 0, best -",
+  expect contains (#show (app.view m)) "Lanterns: played 3, best -",
+  expect contains (#show (app.view m)) "Prisms: played 1, best -" ]

@@ -1,0 +1,4 @@
+launcher: Settings: theme only changes a label; volume and brightness change nothing
+p37 use launcher/play/app "click Settings" "click Dark" "type volume 80" "click Games" "click Lanterns" show: the only difference is the text "dark theme"; every game colour is the same as in Light. Volume and brightness only echo their own number. The [Light] [Dark] buttons do not mark which is chosen (only a theme: line does). Expected: Dark visibly changes the games or panels, or the setting says what it affects.
+
+Filed by qa-games-on-launcher.QA2-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

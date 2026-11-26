@@ -1,0 +1,4 @@
+orchard: marketDay card text shows +2 coins whatever your fruit
+Card text is probed on a sample state with 5 fruit, so marketDay (coins + fruit/2) and rootCellar, sell, ladder, ciderPress show amounts you will not get. p37 use launcher/play/app: click Orchard, end turn x12: marketDay says +2 coins, fruit 0, playing it gives nothing. Expected text from the real state or a formula.
+
+Filed by ana-on-launcher.BUG-52. Fix it in orchard (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

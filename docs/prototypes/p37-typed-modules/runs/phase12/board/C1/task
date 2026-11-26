@@ -1,0 +1,2 @@
+core: List, Maybe, Result
+core/Maybe, core/Result (Ok a | Err e) and list helpers (map, filter, foldl, length, reverse, append, find) under core/, generic, with tests. Release v1 when p36 status reports done.

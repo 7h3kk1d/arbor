@@ -1,0 +1,7 @@
+text
+-- rewrite a raw text with a printer; text that does not parse is left as it is
+\(f: deps/json/json/Json -> Text) (t: Text).
+  case deps/json/json/parse t of {
+    Err msg off -> t
+  | Ok j n -> f j
+  }

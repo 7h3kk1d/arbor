@@ -1,0 +1,11 @@
+-- story 11: see the recent edits, each named by what it did
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"n\": 3}",
+  "expect-no set /n",
+  "click n: 3",
+  "type selected 4",
+  "click Apply value",
+  "click Pretty",
+  "expect recent edits",
+  "expect set /n",
+  "expect pretty"]}

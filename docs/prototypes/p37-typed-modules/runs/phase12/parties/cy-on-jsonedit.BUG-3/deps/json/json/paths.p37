@@ -1,0 +1,16 @@
+-- every path to a scalar (null, bool, number, string) as a JSON Pointer (RFC 6901), in document order;
+-- a scalar at the root has the path ""
+let esc = \s: Text. deps/text/text/replace "/" "~1" (deps/text/text/replace "~" "~0" s) in
+let rec app : [Text] -> [Text] -> [Text] = \a: [Text]. \b: [Text].
+  case a of { [] -> b | x :: rest -> x :: app rest b } in
+let rec go : Text -> Json -> [Text] = \p: Text. \j: Json.
+  case j of {
+    JArr xs -> goList p 0 xs
+  | JObj fs -> goFields p fs
+  | _ -> [p]
+  }
+and goList : Text -> Int -> [Json] -> [Text] = \p: Text. \i: Int. \xs: [Json].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> app (go (p ++ "/" ++ #showInt i) x) (goList p (i + 1) rest) }
+and goFields : Text -> [{key: Text, value: Json}] -> [Text] = \p: Text. \fs: [{key: Text, value: Json}].
+  case fs of { [] -> ([] : [Text]) | f :: rest -> app (go (p ++ "/" ++ esc f.key) f.value) (goFields p rest) }
+in go ""

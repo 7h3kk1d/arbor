@@ -1,0 +1,13 @@
+-- groupBy works for IntMap and TextMap: groups keep order, absent keys are Nothing
+let g = list/groupBy IntMap (\x: Int. x % 3) [1, 2, 3, 4, 5, 6, 7] in
+let t = list/groupBy TextMap (\s: Text. #slice 0 1 s) ["apple", "avocado", "banana", "blueberry", "cherry"] in
+[ expect (case IntMap.get 1 g of { Nothing -> [] | Just l -> l }) == [1, 4, 7],
+  expect (case IntMap.get 2 g of { Nothing -> [] | Just l -> l }) == [2, 5],
+  expect (case IntMap.get 0 g of { Nothing -> [] | Just l -> l }) == [3, 6],
+  expect map/member IntMap 5 g == false,
+  expect map/size IntMap g == 3,
+  expect map/size IntMap (list/groupBy IntMap (\x: Int. x) ([] : [Int])) == 0,
+  expect (case TextMap.get "a" t of { Nothing -> [] | Just l -> l }) == ["apple", "avocado"],
+  expect (case TextMap.get "b" t of { Nothing -> [] | Just l -> l }) == ["banana", "blueberry"],
+  expect (case TextMap.get "c" t of { Nothing -> [] | Just l -> l }) == ["cherry"],
+  expect map/member TextMap "d" t == false ]

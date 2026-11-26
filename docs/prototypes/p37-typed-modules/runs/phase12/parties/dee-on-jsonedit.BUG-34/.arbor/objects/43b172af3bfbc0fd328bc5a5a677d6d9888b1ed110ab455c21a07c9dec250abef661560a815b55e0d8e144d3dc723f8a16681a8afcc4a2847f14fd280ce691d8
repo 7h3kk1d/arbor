@@ -1,0 +1,2 @@
+text
+type TreeNode = TreeNode Text [TreeNode]

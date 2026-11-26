@@ -1,0 +1,2 @@
+commit 87ddb85c93d238883bbd93fe4d0c2a738bb04585671bf3bf98c1f179707e462e16a3a9a871e990aa9c6126bd7c1acef3bb97202c2f9e1d343015f296278363b2 fay-on-convert.CNV01-1 1 d5df46234b5b7c149a146f472ade35270058cf39c3f8968c64fa7556c8c875468d96754ae14c592b06e9ca530bf45b30fa8a2cc2f2dc32f78a49aa877436774d
+convert: toJsonTyped (numbers, booleans, empty fields become JNum, JBool, JNull)

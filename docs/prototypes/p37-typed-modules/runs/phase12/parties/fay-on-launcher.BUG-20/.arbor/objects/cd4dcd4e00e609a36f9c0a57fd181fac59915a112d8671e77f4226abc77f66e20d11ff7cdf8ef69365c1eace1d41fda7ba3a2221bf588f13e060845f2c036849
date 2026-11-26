@@ -1,0 +1,13 @@
+text
+let t = {name = "", header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]} in
+let rec len : [Text] -> Int = \xs: [Text]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let rec rect : Int -> [[Text]] -> Bool = \n: Int. \rs: [[Text]].
+  case rs of { [] -> true | r :: rest -> if len r == n then rect n rest else false } in
+let rec rowCount : [[Text]] -> Int = \rs: [[Text]]. case rs of { [] -> 0 | r :: rest -> 1 + rowCount rest } in
+let u = csv/addColumn t "c" "z" in
+[ expect len u.header == len t.header + 1,
+  expect rowCount u.rows == rowCount t.rows,
+  expect rect (len u.header) u.rows,
+  expect csv/removeColumn u "c" == t,
+  expect (csv/addColumn {t with name = "people"} "c" "z").name == "people",
+  expect csv/addColumn {name = "", header = ["a"], rows = ([] : [[Text]])} "n" "" == {name = "", header = ["a", "n"], rows = ([] : [[Text]])} ]

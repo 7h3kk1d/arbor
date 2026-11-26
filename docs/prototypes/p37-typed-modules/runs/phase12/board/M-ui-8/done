@@ -1,0 +1,1 @@
+merged BUG-15 (table names "selected: row N, col", tabs mark selection) cleanly as v22; status done, 19 tests and 2 qa checks pass

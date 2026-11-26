@@ -1,0 +1,2 @@
+parse: Result and Parser
+parse is the standard library's parser combinators. Fix the shape: in parse/, `type Result a = Ok a Int | Err Text Int` (a value and the next position, or a message and where it failed) and `type alias Parser a = Text -> Int -> Result a`. Write parse/run (a parser and a text: the Result of parsing it all from 0, an Err if input is left over), parse/succeed, parse/fail, parse/map, parse/andThen, parse/satisfy (a predicate on a byte code). Tests. Release.

@@ -1,0 +1,13 @@
+text
+let t = {name = "", header = ["a", "b"], rows = [["x", "1"], ["y", "1"], ["x", "2"], ["z", "1"]]} in
+let toL = \m: csv/Maybe deps/collections/collections/TextSet.set.
+  case m of {
+    Nothing -> csv/Maybe.Nothing
+  | Just s -> csv/Maybe.Just (deps/collections/collections/set/toList deps/collections/collections/TextSet s)
+  } in
+[ expect toL (csv/distinct "a" t) == csv/Maybe.Just ["x", "y", "z"],
+  expect toL (csv/distinct "b" t) == csv/Maybe.Just ["1", "2"],
+  expect toL (csv/distinct "q" t) == csv/Maybe.Nothing,
+  expect toL (csv/distinct "a" {name = "", header = ["a"], rows = ([] : [[Text]])}) == csv/Maybe.Just ([] : [Text]),
+  expect (case csv/distinct "a" t of { Nothing -> false | Just s -> deps/collections/collections/TextSet.member "y" s }),
+  expect (case csv/distinct "a" t of { Nothing -> true | Just s -> deps/collections/collections/TextSet.member "1" s == false }) ]

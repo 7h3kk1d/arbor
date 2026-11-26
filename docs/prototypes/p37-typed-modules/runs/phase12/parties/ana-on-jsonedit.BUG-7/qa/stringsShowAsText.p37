@@ -1,0 +1,1 @@
+{app = "app", steps = ["type JSON {\"name\": \"arbor\"}", "expect name: \"arbor\"", "expect-no \"\"arbor\"\""]}

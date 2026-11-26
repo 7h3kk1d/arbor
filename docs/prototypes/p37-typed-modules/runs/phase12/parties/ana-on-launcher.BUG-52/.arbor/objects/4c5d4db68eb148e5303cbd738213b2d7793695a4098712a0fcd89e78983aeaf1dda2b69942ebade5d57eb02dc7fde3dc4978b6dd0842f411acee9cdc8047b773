@@ -1,0 +1,2 @@
+text
+{app = "launcher/play/app", steps = ["click Prisms", "expect Arrow keys move", "expect Space turns", "expect red", "expect 0 of 1 lit", "expect Not solved yet", "key ArrowRight", "key ArrowRight", "key \" \"", "expect 1 of 1 lit", "expect Solved!"]}

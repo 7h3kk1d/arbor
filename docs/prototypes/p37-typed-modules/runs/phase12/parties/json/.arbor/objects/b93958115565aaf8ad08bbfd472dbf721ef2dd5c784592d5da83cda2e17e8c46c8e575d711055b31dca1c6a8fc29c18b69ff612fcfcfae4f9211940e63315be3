@@ -1,0 +1,8 @@
+text
+-- a JSON number: whole numbers (within Int range) without .0, others by #showFloat;
+-- NaN and infinities have no JSON form and print as null
+\x: Float.
+  if (x -. x == 0.0) == false then "null"
+  else if x <. 2000000000.0 && -2000000000.0 <. x && #toFloat (#truncate x) == x
+    then #showInt (#truncate x)
+    else #showFloat x

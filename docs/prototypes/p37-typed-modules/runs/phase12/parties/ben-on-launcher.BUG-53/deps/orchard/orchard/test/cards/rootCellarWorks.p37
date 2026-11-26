@@ -1,0 +1,13 @@
+let c = test/cardNamed "rootCellar" in
+let s = {start with fruit = 7, coins = 5} in
+[ expect c.name == "rootCellar",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "rootCellar") cards/all) == 1,
+  expect c.cost == {base = 2, perSeason = 0},
+  -- +1 coin per 3 fruit, fruit kept
+  expect (c.play s).coins == 7,
+  expect (c.play s).fruit == 7,
+  expect (c.play {s with fruit = 2}).coins == 5,
+  expect (c.play {s with fruit = 9}).coins == 8,
+  -- played through playCard: pays 2 first
+  expect playCard c s == {s with coins = 5},
+  expect (playCard c {s with coins = 1}).coins == 1 ]

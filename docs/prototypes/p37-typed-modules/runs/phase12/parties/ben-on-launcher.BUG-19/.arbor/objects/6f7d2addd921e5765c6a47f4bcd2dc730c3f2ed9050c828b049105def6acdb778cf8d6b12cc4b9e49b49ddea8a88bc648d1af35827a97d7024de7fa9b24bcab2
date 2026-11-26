@@ -1,0 +1,2 @@
+commit 1d2f673b6dd265a9ce8d6ad266518a5822c4259c3099f9d620dfbc041d8d5b7696734aa6895cef05bd4501e006bfd247b1c7f5eaccbcc12faa382cbfcca27dc0 fay-on-csvedit.CED04-1 1 53b7a6ec5b8bc129500d86bb7006e1ce8aa4a2bbcef634e0a98979928697e57bcd8ec0c3486cb3d92b28a281c4e6420db890c14a1d7136d7f3140d182f4e68e6
+csvedit: sort rows by a column when its header button is clicked (numeric when the column is)

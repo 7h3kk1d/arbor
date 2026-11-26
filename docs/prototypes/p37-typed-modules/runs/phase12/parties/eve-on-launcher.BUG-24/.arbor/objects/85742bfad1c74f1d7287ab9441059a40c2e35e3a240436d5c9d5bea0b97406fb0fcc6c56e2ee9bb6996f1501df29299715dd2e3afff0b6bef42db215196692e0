@@ -1,0 +1,4 @@
+text
+-- the games the launcher offers, by index: each one's name and starting level
+[ {name = "Lanterns", level = deps/lanterns/level}
+, {name = "Prisms", level = deps/prisms/levelP} ]

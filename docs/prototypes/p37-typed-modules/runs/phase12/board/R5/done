@@ -1,0 +1,1 @@
+Released csv v14. Moved deps/collections v11->v13, deps/parse v8->v9, deps/text v9->v13. Changed nothing in csv because of any of them: no marks, 224 tests pass.

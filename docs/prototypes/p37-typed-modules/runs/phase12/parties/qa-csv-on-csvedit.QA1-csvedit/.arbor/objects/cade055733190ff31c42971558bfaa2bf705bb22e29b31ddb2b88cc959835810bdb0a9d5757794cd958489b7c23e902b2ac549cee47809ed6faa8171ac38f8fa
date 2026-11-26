@@ -1,0 +1,17 @@
+text
+-- story 3: add a row, delete the selected row; add a column named in a titled box, remove one
+{app = "csvedit/app", steps = [
+  "type csv text name,age\nann,30\nbob,4",
+  "click Add row",
+  "expect name,age\nann,30\nbob,4\n,",
+  "click bob",
+  "click Delete row",
+  "expect-no [bob]",
+  "type column name city",
+  "click Add column",
+  "expect [city]",
+  "expect name,age,city",
+  "click Remove column age",
+  "expect name,city",
+  "expect-no [age]"
+]}

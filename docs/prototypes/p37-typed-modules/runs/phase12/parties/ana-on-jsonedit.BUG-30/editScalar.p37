@@ -1,0 +1,18 @@
+-- replace the scalar selected by a path with the value parsed from a text field, changing only that value's text (the rest of the document keeps its layout); a text that is not a JSON scalar, a path that is not a scalar, or a document that does not parse leave the model as it was
+\(input: Text) (model: Model).
+  case deps/json/json/parse input of {
+    Err msg off -> model
+  | Ok v n ->
+      (case v of {
+        JArr xs -> model
+      | JObj kvs -> model
+      | _ ->
+          (case deps/json/json/parse model.text of {
+            Err msg2 off2 -> model
+          | Ok doc n2 ->
+              let r = valueSpan model.text model.sel in
+              if r.ok then {model with text = #slice 0 r.start model.text ++ deps/json/json/print v ++ #slice r.end (#length model.text - r.end) model.text}
+              else model
+          })
+      })
+  }

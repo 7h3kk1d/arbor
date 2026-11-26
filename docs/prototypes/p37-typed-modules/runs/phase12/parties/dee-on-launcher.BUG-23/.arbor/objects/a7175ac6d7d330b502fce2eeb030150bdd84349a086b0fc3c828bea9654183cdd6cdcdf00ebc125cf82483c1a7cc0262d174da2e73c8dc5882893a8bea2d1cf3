@@ -1,0 +1,2 @@
+commit 9feb9aa676c4710f29d42f007b9c523c55f0aef1ccaaa0d4e84d7494e09450d893b93372adcf2899c0e7093fd546289bddc444fe154b96196566c629e51bd468 launcher-on-lanterns-1 1 704cf4a75f623bcb397c94b89367c0fea4d8f7f3a10c5f823bbc904243038519a2cf0c1694bbcd0aa93c0c532b78db92b78c99b08ce6b2e9e2ebc4615781a52d
+lanterns: model records events as text tags (lantern-lit per newly lit lantern, level-solved on solve) for launcher achievements; Model alias; eventsWork test

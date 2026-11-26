@@ -1,0 +1,12 @@
+-- what a player needs beside the Lanterns picture: the controls, "N of M lit", and whether it is solved
+\model: Model.
+  let rec count : [[Int]] -> Int = \rows: [[Int]].
+    let rec inRow : [Int] -> Int = \r: [Int].
+      case r of { [] -> 0 | c :: rest -> (if c == 4 then 1 else 0) + inRow rest } in
+    case rows of { [] -> 0 | r :: rest -> inRow r + count rest } in
+  let total = count model.lanterns.cells.cells in
+  let lit = deps/lanterns/litCount model.lanterns.cells in
+  deps/ui/ui/column "lanternsInfo"
+    [ deps/ui/ui/text "controls" "Controls: arrow keys move the cursor, Space rotates the mirror under it."
+    , deps/ui/ui/text "progress" ("Lit: " ++ #showInt lit ++ " of " ++ #showInt total ++ " lanterns")
+    , deps/ui/ui/text "status" (if deps/lanterns/solved model.lanterns.cells then "Solved! Every lantern is lit. Pick another game above." else "Not solved yet: light every lantern.") ]

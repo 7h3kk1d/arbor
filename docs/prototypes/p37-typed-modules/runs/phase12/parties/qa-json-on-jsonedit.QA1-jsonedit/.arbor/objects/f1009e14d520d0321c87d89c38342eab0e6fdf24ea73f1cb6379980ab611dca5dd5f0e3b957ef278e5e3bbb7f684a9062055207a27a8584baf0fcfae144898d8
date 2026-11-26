@@ -1,0 +1,2 @@
+commit 71b55e7dc46c4f9a0f291de852c75cfe77cfd9a59b4591a0cb1f0e8c08899b379d12083185e55b0db8ca5ea48206cf0a2590ef5cf18bfe9ff30e9617313a587c dee-on-ui.UI4-1 1 e3894e3a2f9478574ea225b43576889ec27068ab617ba4e77ec389e3cfa95d9dfe75bcb5b47dacabd2b3248450f899d346fefc77e9630642c3a4cb392ef2cf27
+ui/toolbar: a div.toolbar of ui/buttons from a list of {label, msg}; test/toolbarWorks

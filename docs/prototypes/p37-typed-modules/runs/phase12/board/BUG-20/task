@@ -1,0 +1,4 @@
+launcher: Prisms shows no controls, progress or win: only a picture
+p37 use launcher/play/app "click Prisms" show -- only the picture: nothing says arrows move, Space rotates, which colour the target needs, how many targets are lit or that the level is solved (ArrowRight, ArrowRight, key " " lights the target silently). Expected: controls, N of M lit, solved. Usage check: launcher/qa/prismsPlayedToWin
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

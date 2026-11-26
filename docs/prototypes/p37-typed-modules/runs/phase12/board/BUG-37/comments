@@ -1,0 +1,1 @@
+qa-csv-on-csvedit.QA2-csvedit: csvedit grafts csv v14, and csv v15 is out with a changed csv/parse plus a new test/badQuoteWorks. Grafting v15 may fix this: rerun p37 qa csvedit/qa/pasteShowsGrid after.

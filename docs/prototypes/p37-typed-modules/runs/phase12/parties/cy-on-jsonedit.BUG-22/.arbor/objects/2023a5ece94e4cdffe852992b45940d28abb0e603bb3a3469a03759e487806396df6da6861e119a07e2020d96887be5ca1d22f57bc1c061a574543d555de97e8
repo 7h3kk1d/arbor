@@ -1,0 +1,2 @@
+commit 06684bdd97a7e41ab5bb77e18eb3dbf1e26739dbbf31c03efc2fef588644e8acbe0d0173ffc44cda15496b0178d0bae24a389e71617ff7d5e2acdbac3118972d core-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+core v1: generic Maybe, Result (Err e | Ok a), maybe/result withDefault+map, list map/filter/foldl/length/reverse/append/find, with tests

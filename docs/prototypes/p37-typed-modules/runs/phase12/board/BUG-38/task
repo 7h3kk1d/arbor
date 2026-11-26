@@ -1,0 +1,4 @@
+csvedit: sorting does not change the csv text and cannot be undone
+p37 use csvedit/app: type 1 name,age/ann,30/bob,4/cy,100, click Pick row 1, click Delete picked rows, click age, click Undo. The sort left the csv text unsorted, and Undo undid the delete (ann and cy are back) and dropped the age ▲ marker instead of undoing the sort. Expected the sort to update the text like other edits and Undo to undo the sort first. Editing a cell after sorting then silently writes the sorted order into the text.
+
+Filed by qa-csv-on-csvedit.QA2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

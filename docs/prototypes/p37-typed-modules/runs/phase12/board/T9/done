@@ -1,0 +1,1 @@
+grafted convert v5, csv v8, ui v20; csv parse errors became {message, expected} so statusBar and app use msg.message; 542 tests pass, no marks; released csvedit v5

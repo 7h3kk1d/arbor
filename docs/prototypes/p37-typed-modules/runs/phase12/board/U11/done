@@ -1,0 +1,1 @@
+ui/grid : Text -> Int -> [Node a] -> Node a, complete. Rows of cols as flex rows in a flex column with the tooltip on the grid, last row short, cols < 1 counts as 1. test/gridWorks 4/4 pass (5 cells in 2 cols, exact fit, 0 cols, empty). All 14 tests pass. Released ui v11.

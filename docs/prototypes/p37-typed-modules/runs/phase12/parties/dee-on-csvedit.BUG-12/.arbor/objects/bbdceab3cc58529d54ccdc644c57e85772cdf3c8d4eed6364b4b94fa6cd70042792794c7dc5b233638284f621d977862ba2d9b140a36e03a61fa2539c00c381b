@@ -1,0 +1,34 @@
+ns causal
+e deps C a02c058080b2b74c97a8e9f0f64be7b2ee66e4848fd2b9e90e6fd0b59130da2ab8d8522b6263bbc923f387c8227a39ead628a21625fbbc0d20b69ae4a89118f4
+e test C cc304e172a73bc2f95e24c4d14a02cd9a90cdafd4707f2a4b089a119d13a84fd173c6fd1bce746a9fbf5e938a8bbffbe1573c6f0f19e3c31cb8799ae41033e25
+e text C bb0ea22bbb37bf88a26f21a439cae79dbf5ce845407a33b4b80d36947b34f74f37c0640cccf378336bea9f2fc1efceb455b71e37d5bf9edd8c47f7142da12c13
+w test text/chars to text/chars
+w test text/concat to text/concat
+w test text/isAlpha to text/isAlpha
+w test text/isDigit to text/isDigit
+w test text/isSpace to text/isSpace
+w test text/join to text/join
+w test text/split to text/split
+w test text/splitKeep to text/splitKeep
+w text deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w text text/contains to text/contains
+w text text/endsWith to text/endsWith
+w text text/indexOf to text/indexOf
+w text text/isDigit to text/isDigit
+w text text/isSpace to text/isSpace
+w text text/join to text/join
+w text text/lines to text/lines
+w text text/padLeft to text/padLeft
+w text text/padRight to text/padRight
+w text text/parseInt to text/parseInt
+w text text/repeat to text/repeat
+w text text/replace to text/replace
+w text text/split to text/split
+w text text/splitKeep to text/splitKeep
+w text text/startsWith to text/startsWith
+w text text/toLower to text/toLower
+w text text/toUpper to text/toUpper
+w text text/trim to text/trim
+w text text/trimEnd to text/trimEnd
+w text text/trimStart to text/trimStart
+w text text/words to text/words

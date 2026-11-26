@@ -1,0 +1,23 @@
+text
+-- group words by their sorted letters; each group keeps input order, no repeated word
+let rec insertSorted : Text -> [Text] -> [Text] = \c: Text. \xs: [Text].
+  case xs of {
+    [] -> [c]
+  | x :: rest -> if #compareText c x < 1 then c :: x :: rest else x :: insertSorted c rest
+  } in
+let rec sortAll : [Text] -> [Text] = \xs: [Text].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> insertSorted x (sortAll rest) } in
+let rec snoc : [Text] -> Text -> [Text] = \xs: [Text]. \w: Text.
+  case xs of { [] -> [w] | x :: rest -> x :: snoc rest w } in
+let rec has : Text -> [Text] -> Bool = \w: Text. \xs: [Text].
+  case xs of { [] -> false | x :: rest -> if x == w then true else has w rest } in
+let rec go : [Text] -> deps/collections/collections/TextMap.map [Text] -> deps/collections/collections/TextMap.map [Text] =
+  \ws: [Text]. \m: deps/collections/collections/TextMap.map [Text].
+    case ws of {
+      [] -> m
+    | w :: rest ->
+        let key = text/join "" (sortAll (text/chars w)) in
+        let old = case deps/collections/collections/TextMap.get key m of { Just l -> l | Nothing -> ([] : [Text]) } in
+        go rest (if has w old then m else deps/collections/collections/TextMap.insert key (snoc old w) m)
+    }
+in \ws: [Text]. go ws deps/collections/collections/TextMap.empty

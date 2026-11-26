@@ -1,0 +1,29 @@
+text
+-- weight-balanced rebalance, delta 3 and gamma 2 (Hirai and Yamamoto): l and r were balanced
+-- before one insert or remove changed one of them by one entry. Weights are size + 1; no side
+-- may weigh more than 3 times the other. A heavy side rotates once, or twice when its inner
+-- child weighs at least twice its outer one.
+/\k. /\v. \l: map/Tree k v. \nk: k. \nx: v. \r: map/Tree k v.
+  let wl = size l + 1 in
+  let wr = size r + 1 in
+  if 3 * wl < wr then
+    (case r of {
+       Leaf -> node l nk nx r
+     | Node rn rl rk rx rr ->
+         if size rl + 1 < 2 * (size rr + 1) then node (node l nk nx rl) rk rx rr
+         else (case rl of {
+                 Leaf -> node (node l nk nx rl) rk rx rr
+               | Node ln a yk yx b -> node (node l nk nx a) yk yx (node b rk rx rr)
+               })
+     })
+  else if 3 * wr < wl then
+    (case l of {
+       Leaf -> node l nk nx r
+     | Node ln ll lk lx lr ->
+         if size lr + 1 < 2 * (size ll + 1) then node ll lk lx (node lr nk nx r)
+         else (case lr of {
+                 Leaf -> node ll lk lx (node lr nk nx r)
+               | Node m a yk yx b -> node (node ll lk lx a) yk yx (node b nk nx r)
+               })
+     })
+  else node l nk nx r

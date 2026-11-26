@@ -1,0 +1,16 @@
+text
+let list = deps/collections/collections/map/toList deps/collections/collections/TextMap in
+let empty = (deps/collections/collections/TextMap.empty : deps/collections/collections/TextMap.map Int) in
+let one = launcher/scores/record empty "Lanterns" ["game-started", "level-solved"] in
+let lower = launcher/scores/record one "Lanterns" ["game-started", "level-solved", "game-started", "harvest"] in
+let higher = launcher/scores/record one "Lanterns" ["game-started", "level-solved", "level-solved"] in
+let two = launcher/scores/record one "Orchard" ["game-started", "season"] in
+[ expect list empty == ([] : [{key: Text, value: Int}]),
+  -- nothing earned: not listed
+  expect list (launcher/scores/record empty "Prisms" ["game-started"]) == ([] : [{key: Text, value: Int}]),
+  expect list one == [{key = "Lanterns", value = 10}],
+  -- a worse run keeps the best
+  expect list lower == [{key = "Lanterns", value = 10}],
+  expect list higher == [{key = "Lanterns", value = 20}],
+  expect list two == [{key = "Lanterns", value = 10}, {key = "Orchard", value = 10}]
+]

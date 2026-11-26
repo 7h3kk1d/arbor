@@ -1,0 +1,7 @@
+text
+[ expect text/topWords 2 "a b a c a b" == [{key = "a", value = 3}, {key = "b", value = 2}],
+  expect text/topWords 10 "a b a c a b" == [{key = "a", value = 3}, {key = "b", value = 2}, {key = "c", value = 1}],
+  expect text/topWords 3 "pear apple fig apple pear kiwi" == [{key = "apple", value = 2}, {key = "pear", value = 2}, {key = "fig", value = 1}],
+  expect text/topWords 0 "a b" == ([] : [{key: Text, value: Int}]),
+  expect text/topWords 3 "" == ([] : [{key: Text, value: Int}]),
+  expect text/topWords -1 "a" == ([] : [{key: Text, value: Int}]) ]

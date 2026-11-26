@@ -1,0 +1,5 @@
+text
+-- replace the document, remembering the old one for undo; a change that leaves the text as it was records nothing
+\(model: Model) (t: Text) (sel: [Int]).
+  if t == model.text then {model with sel = sel}
+  else {text = t, sel = sel, past = model.text :: model.past, future = ([] : [Text])}

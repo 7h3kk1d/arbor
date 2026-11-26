@@ -1,0 +1,8 @@
+text
+-- non-overlapping occurrences of p in s; an empty p occurs 0 times
+\p: Text. \s: Text.
+  let rec go : Int -> Int = \i: Int.
+    if #length s < i + #length p then 0
+    else if #slice i (#length p) s == p then 1 + go (i + #length p)
+    else go (i + 1)
+  in if #length p == 0 then 0 else go 0

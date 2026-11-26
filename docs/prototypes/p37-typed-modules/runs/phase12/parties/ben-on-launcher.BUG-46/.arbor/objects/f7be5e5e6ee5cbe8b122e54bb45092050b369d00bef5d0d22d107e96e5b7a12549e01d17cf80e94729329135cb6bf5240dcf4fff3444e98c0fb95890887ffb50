@@ -1,0 +1,9 @@
+text
+-- story 3: Prisms played to a win from what the screen says: controls written out, how many
+-- targets are lit, and the win announced
+{app = "launcher/play/app", steps =
+  [ "click Prisms", "expect Prisms"
+  , "expect arrow keys", "expect Space"
+  , "expect 0 of 1 lit"
+  , "key ArrowRight", "key ArrowRight", "key \" \""
+  , "expect 1 of 1 lit", "expect solved" ]}

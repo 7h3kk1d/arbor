@@ -1,0 +1,2 @@
+text
+{ p = deps/prisms/app.init.cells.cells, solvedL = deps/lanterns/solved deps/lanterns/app.init.cells, ev = deps/lanterns/events deps/lanterns/app.init.cells deps/lanterns/app.init.cells }

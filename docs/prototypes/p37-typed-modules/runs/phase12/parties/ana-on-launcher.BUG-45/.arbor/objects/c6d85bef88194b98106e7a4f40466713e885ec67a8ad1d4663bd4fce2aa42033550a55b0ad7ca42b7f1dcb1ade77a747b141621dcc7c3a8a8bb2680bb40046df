@@ -1,0 +1,9 @@
+text
+-- the event tags a change of grid from `before` to `after` produces, in order:
+-- "lantern-lit" once per newly lit lantern, then "level-solved" if it just became solved
+\before: {w: Int, h: Int, cells: [[Int]]}. \after: {w: Int, h: Int, cells: [[Int]]}.
+  let rec lits : Int -> [Text] = \n: Int.
+    if n < 1 then ([] : [Text]) else "lantern-lit" :: lits (n - 1) in
+  let solvedNow = if solved after then (if solved before then false else true) else false in
+  deps/lanterns/deps/engine/deps/core/core/list/concat (lits (litCount after - litCount before))
+    (if solvedNow then ["level-solved"] else ([] : [Text]))

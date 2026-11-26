@@ -1,0 +1,11 @@
+\name: Text. \t: csv/Table.
+  let rec count : [Text] -> deps/collections/collections/TextMap.map Int -> deps/collections/collections/TextMap.map Int =
+    \vs: [Text]. \m: deps/collections/collections/TextMap.map Int.
+      case vs of {
+        [] -> m
+      | v :: rest ->
+          count rest (deps/collections/collections/TextMap.insert v
+            (case deps/collections/collections/TextMap.get v m of { Nothing -> 1 | Just n -> n + 1 }) m) } in
+  case csv/column name t of {
+    Nothing -> deps/collections/collections/TextMap.empty
+  | Just vs -> count vs deps/collections/collections/TextMap.empty }

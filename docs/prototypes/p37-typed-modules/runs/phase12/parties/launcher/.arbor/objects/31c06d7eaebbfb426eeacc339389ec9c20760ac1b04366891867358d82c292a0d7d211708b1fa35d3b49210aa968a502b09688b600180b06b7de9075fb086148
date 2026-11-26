@@ -1,0 +1,19 @@
+text
+let msg = \t: Text. case json/parse t of { Ok v n -> "" | Err m p -> m.message } in
+let has = \needle: Text. \t: Text.
+  let rec go : Int -> Bool = \i. if #length t < i + #length needle then false
+    else if #slice i (#length needle) t == needle then true else go (i + 1) in
+  go 0 in
+[ expect has "expected" (msg "maybe")
+, expect has "null" (msg "maybe")
+, expect has "line 1, column 1" (msg "maybe")
+, expect has "line 1, column 1" (msg "")
+, expect (msg "true") == ""
+, expect has "line 3, column 3" (msg "[1,\n 2,\n  x]")
+, expect has "line 2, column 5" (msg "{\"a\":\n  1 2}")
+, expect has "duplicate key \"a\"" (msg "{\"a\":1,\"a\":2}")
+, expect has "line 1, column 9" (msg "{\"a\":1, \"a\":2}")
+, expect has "duplicate key \"x\"" (msg "[{\"y\":{\"x\":1,\"z\":2,\"x\":3}}]")
+, expect (msg "{\"a\":{\"a\":1},\"b\":{\"a\":2}}") == ""
+, expect (msg "[{\"a\":1},{\"a\":2}]") == ""
+]

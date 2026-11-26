@@ -1,0 +1,8 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let on = toggle app.init [0, 1] in
+let off = toggle on [0, 1] in
+let scripted = run [Msg.Toggle [2], Msg.Toggle [3], Msg.Toggle [2]] app.init in
+[ expect deps/collections/collections/TextSet.member "0/1" on.collapsed
+, expect deps/collections/collections/TextSet.member "0/1" off.collapsed == false
+, expect deps/collections/collections/TextSet.member "2" scripted.collapsed == false
+, expect deps/collections/collections/TextSet.member "3" scripted.collapsed ]

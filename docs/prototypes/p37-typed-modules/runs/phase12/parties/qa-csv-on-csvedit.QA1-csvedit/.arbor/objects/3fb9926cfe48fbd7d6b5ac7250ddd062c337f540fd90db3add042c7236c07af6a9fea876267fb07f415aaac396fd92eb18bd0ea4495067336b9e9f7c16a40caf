@@ -1,0 +1,8 @@
+text
+-- story 8: group by a column, each group with its row count
+{app = "csvedit/app", steps = [
+  "type 1name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "click Group by city",
+  "expect Oslo: 2",
+  "expect Rome: 1"
+]}

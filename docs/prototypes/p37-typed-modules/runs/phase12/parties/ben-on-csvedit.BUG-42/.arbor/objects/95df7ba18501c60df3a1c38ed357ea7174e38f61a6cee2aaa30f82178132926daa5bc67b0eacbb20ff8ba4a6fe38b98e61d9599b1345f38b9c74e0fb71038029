@@ -1,0 +1,18 @@
+text
+let rec fill : [Int] -> IntHeap.heap -> IntHeap.heap = \xs: [Int]. \h: IntHeap.heap.
+  case xs of { [] -> h | x :: rest -> fill rest (IntHeap.insert x h) } in
+let rec drain : IntHeap.heap -> [Int] = \h: IntHeap.heap.
+  case IntHeap.pop h of { Nothing -> ([] : [Int]) | Just p -> p.value :: drain p.rest } in
+let rec sorted : [Int] -> Bool = \xs: [Int].
+  case xs of { [] -> true | a :: rest -> case rest of { [] -> true | b :: more -> if b < a then false else sorted rest } } in
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+let input = [7, 3, 9, 3, -2, 15, 0, 8, 1, 3, 12, 6] in
+let up = let rec go : Int -> [Int] -> [Int] = \n: Int. \acc: [Int]. if n == 0 then acc else go (n - 1) (n :: acc) in go 100 ([] : [Int]) in
+let down = let rec go : Int -> [Int] = \n: Int. if n == 0 then ([] : [Int]) else n :: go (n - 1) in go 100 in
+[ -- draining a heap of any input comes out sorted and keeps every item, duplicates included
+  expect sorted (drain (fill input IntHeap.empty)),
+  expect len (drain (fill input IntHeap.empty)) == len input,
+  expect sorted (drain (fill up IntHeap.empty)),
+  expect len (drain (fill up IntHeap.empty)) == len up,
+  expect sorted (drain (fill down IntHeap.empty)),
+  expect len (drain (fill down IntHeap.empty)) == len down ]

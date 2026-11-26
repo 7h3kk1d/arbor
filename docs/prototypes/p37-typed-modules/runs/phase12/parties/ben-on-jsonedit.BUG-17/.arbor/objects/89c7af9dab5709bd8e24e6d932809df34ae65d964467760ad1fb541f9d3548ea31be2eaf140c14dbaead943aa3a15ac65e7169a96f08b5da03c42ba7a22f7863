@@ -1,0 +1,3 @@
+text
+-- a red-black tree: Node colour left key value right
+type Tree k v = Leaf | Node Color (Tree k v) k v (Tree k v)

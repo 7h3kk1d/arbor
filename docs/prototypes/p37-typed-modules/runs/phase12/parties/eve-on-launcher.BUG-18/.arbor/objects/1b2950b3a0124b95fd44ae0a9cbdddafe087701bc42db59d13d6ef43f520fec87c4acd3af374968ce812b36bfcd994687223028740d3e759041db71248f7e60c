@@ -1,0 +1,9 @@
+text
+-- a JSON number: #showFloat, with a whole number's trailing .0 dropped (3.0 is 3, 1e10 is
+-- 10000000000); NaN and infinities have no JSON form and print as null
+\x: Float.
+  if (x -. x == 0.0) == false then "null"
+  else
+    let s = #showFloat x in
+    let n = #length s in
+    if 2 < n && #slice (n - 2) 2 s == ".0" then #slice 0 (n - 2) s else s

@@ -1,0 +1,2 @@
+commit 7ad61201d33603cd899ebd09c54cceadfe35db152fa07b682caebf31f093a902669a147a637410848e6ecf12e6f5f6893e458136e95d570b3ed34ade60d83f2c orchard-2 1 f0d1b54fb7efb8c14f6bbb630381ce0fbca1b487d64f9329d68eacf8a2b28ef3a40c495c9a8588cbe5dc6c462d7a7064648aba0614f72fdcee51ce3169754b00
+O2: orchard/app (Msg, Model with events/history, card buttons from cards/all, end-turn button); host registry v2 grafted; scripted-run test by card name

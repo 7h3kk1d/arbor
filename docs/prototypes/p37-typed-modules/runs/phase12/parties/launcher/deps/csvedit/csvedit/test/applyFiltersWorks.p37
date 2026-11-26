@@ -1,0 +1,22 @@
+let M = deps/collections/collections/TextMap in
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "name,kind\nfig,fruit\nfern,plant\nleek,veg\nfennel,veg\n" in
+let one = run [data, csvedit/Msg.SetFilter "kind" "veg"] csvedit/app.init in
+let both = run [data, csvedit/Msg.SetFilter "kind" "veg", csvedit/Msg.SetFilter "name" "fe"] csvedit/app.init in
+let cleared = run [data, csvedit/Msg.SetFilter "kind" "veg", csvedit/Msg.SetFilter "kind" ""] csvedit/app.init in
+let replaced = run [data, csvedit/Msg.SetFilter "kind" "veg", csvedit/Msg.SetFilter "kind" "plant"] csvedit/app.init in
+let picked = run [data, csvedit/Msg.SetFilter "kind" "veg", csvedit/Msg.Pick 1 0, csvedit/Msg.SetFilter "name" "fe"] csvedit/app.init in
+let edited = run [data, csvedit/Msg.SetFilter "kind" "veg", csvedit/Msg.Pick 1 0, csvedit/Msg.SetCell "fenn"] csvedit/app.init in
+[ expect csvedit/applyFilters one.header one.filters one.rows == [["leek", "veg"], ["fennel", "veg"]]
+, expect csvedit/applyFilters both.header both.filters both.rows == [["fennel", "veg"]]
+, expect deps/collections/collections/map/toList M both.filters == [{key = "kind", value = "veg"}, {key = "name", value = "fe"}]
+, expect csvedit/applyFilters cleared.header cleared.filters cleared.rows == cleared.rows
+, expect deps/collections/collections/map/size M cleared.filters == 0
+, expect deps/collections/collections/map/toList M replaced.filters == [{key = "kind", value = "plant"}]
+, expect csvedit/applyFilters replaced.header replaced.filters replaced.rows == [["fern", "plant"]]
+, expect csvedit/applyFilters ["a"] (M.insert "zzz" "q" M.empty) [["1"]] == [["1"]]
+, expect picked.sel == {row = -1, col = -1}
+, expect edited.rows == [["fig", "fruit"], ["fern", "plant"], ["leek", "veg"], ["fenn", "veg"]]
+, expect deps/collections/collections/map/size M csvedit/app.init.filters == 0
+]

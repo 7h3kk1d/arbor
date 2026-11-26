@@ -1,0 +1,2 @@
+commit 678f5b64ab26ff531f7ff177f450016e9557f3d6fd88d528b4301a4f9df389593befcc43584d8ea9fbdebee9b99b50c64955eb9c62bc2a6bfe99a656687d9ec2 eve-on-launcher.BUG-18-1 1 84eef93b66e0d575ecbad0df1d0281a6f77865d622e8c5e4709e94d70ab658d824118f65ac75a1db167a1707d16ea7ff673049de04094b5e5d5c57c75e10df61
+Choosing a game keeps its state (only a never-started game is started); new Restart button and Msg.Restart restart it. Plays count starts. Usage check launcher/qa/menuChooseAndComeBack.

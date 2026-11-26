@@ -1,0 +1,2 @@
+commit c7b51e08558883f0d475808be22ac1583ccf622c1e2b2d7e18d25dbf6bc5ac206971b4abe2fdfe525410086c64720ef43527a83fa9a2317932683cc4c67e9dd6 ui-13 1 a6cfcba5ca127836e4faecbcd2b98007f5783ca36675dc3cfb18b339368f93082eb229ea2f5220ada3fb6c2d5f7df83d374d153eed9484cdd2680e580a964ff9
+ui/table takes selected: {row, col}; the selected cell gets class "selected". Tests updated, one new check for a selection.

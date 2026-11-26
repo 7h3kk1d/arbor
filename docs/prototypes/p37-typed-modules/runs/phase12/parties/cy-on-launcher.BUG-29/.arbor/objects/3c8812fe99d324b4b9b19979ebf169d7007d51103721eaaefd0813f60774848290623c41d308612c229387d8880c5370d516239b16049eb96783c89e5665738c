@@ -1,0 +1,2 @@
+commit e5cf792dba23b189ad28575c3d2151d6d3781e60c921caf7f2a3c14b8655d6d8cf3f06b900c1363f2ed38782e53591460dc25deb3793f58fa77c2b220644094f dee-on-orchard.K20-1 1 e96962cc6c2838ec75146c1640022d0172c1b7e6041d2c529b159bad1ca61a8e62eaf7672ab90effa36506fa928250083c63b80c358ffd457c5b0088741a5aae
+orchard: add the Trellis card (cost 2; +2 blossoms with at least 2 trees, else +1) and trellisWorks

@@ -1,0 +1,15 @@
+text
+-- the groups of column c (a position in the header) with their row counts, in key order;
+-- no groups when c is out of range
+\header: [Text]. \rows: [[Text]]. \c: Int.
+  let rec nth = \i: Int. \xs: [Text]. case xs of { [] -> deps/csv/csv/Maybe.Nothing | x :: rest -> if i == 0 then deps/csv/csv/Maybe.Just x else nth (i - 1) rest } in
+  let rec len = \xs: [[Text]]. case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+  let rec counts = \gs: [{key: Text, value: [[Text]]}]. case gs of { [] -> ([] : [{group: Text, count: Int}]) | g :: rest -> {group = g.key, count = len g.value} :: counts rest } in
+  case nth c header of {
+    Nothing -> ([] : [{group: Text, count: Int}])
+  | Just name ->
+      case deps/csv/csv/groupBy name {header = header, rows = rows} of {
+        Nothing -> ([] : [{group: Text, count: Int}])
+      | Just m -> counts (deps/collections/collections/map/toList deps/collections/collections/TextMap m)
+      }
+  }

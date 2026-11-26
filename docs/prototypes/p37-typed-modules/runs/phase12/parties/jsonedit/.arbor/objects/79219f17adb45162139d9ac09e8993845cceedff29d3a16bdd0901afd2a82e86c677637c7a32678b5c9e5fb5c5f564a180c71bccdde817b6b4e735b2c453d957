@@ -1,0 +1,8 @@
+text
+[ expect json/number 1.0e10 == "10000000000"
+, expect json/number -3.0e9 == "-3000000000"
+, expect json/number 1.0e300 == "1e+300"
+, expect json/number 0.1 == "0.1"
+, expect json/number (1.0 /. 0.0) == "null"
+, expect json/number (0.0 /. 0.0) == "null"
+]

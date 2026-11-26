@@ -1,0 +1,4 @@
+jsonedit: opens on an error before anything is typed
+p37 use jsonedit/app show (also via launcher: click JSON editor, show): empty JSON text box with "error at line 1, column 1: expected null, true, ..." and "no document" shown on a fresh start. Expected: an empty box shows no error (or a hint to type JSON). Seen at v25.
+
+Filed by eve-on-launcher.BUG-49. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

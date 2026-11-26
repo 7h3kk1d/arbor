@@ -1,0 +1,2 @@
+text
+({name = "ladder", cost = {base = 2, perSeason = 0}, play = \s: State. {s with coins = s.coins + s.fruit, fruit = 0}} : Card)

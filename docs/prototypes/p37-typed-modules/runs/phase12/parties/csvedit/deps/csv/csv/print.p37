@@ -1,0 +1,16 @@
+\t: csv/Table.
+  let rec needs : [Text] -> Bool = \cs: [Text].
+    case cs of { [] -> false | c :: rest -> if c == "," then true else if c == "\"" then true else if c == "\n" then true else needs rest } in
+  let rec esc : [Text] -> [Text] = \cs: [Text].
+    case cs of { [] -> ([] : [Text]) | c :: rest -> (if c == "\"" then "\"\"" else c) :: esc rest } in
+  let field = \f: Text.
+    let cs = deps/text/text/chars f in
+    let n = #length f in
+    let padded = if 0 < n then (if #slice 0 1 f == " " then true else #slice (n - 1) 1 f == " ") else false in
+    if if needs cs then true else padded then "\"" ++ deps/text/text/concat (esc cs) ++ "\"" else f in
+  let rec fields : [Text] -> [Text] = \fs: [Text].
+    case fs of { [] -> ([] : [Text]) | f :: rest -> field f :: fields rest } in
+  let line = \fs: [Text]. deps/text/text/join "," (fields fs) ++ "\n" in
+  let rec lines : [[Text]] -> [Text] = \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> line r :: lines rest } in
+  deps/text/text/concat (line t.header :: lines t.rows)

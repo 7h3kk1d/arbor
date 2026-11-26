@@ -1,0 +1,8 @@
+let t = {name = "", header = ["k", "v"], rows = [["a", "1"], ["b", "2"], ["a", "3"], ["a", "4"]]} in
+[ expect deps/collections/collections/map/toList deps/collections/collections/TextMap (csv/countBy "k" t)
+    == [{key = "a", value = 3}, {key = "b", value = 1}],
+  expect deps/collections/collections/map/toList deps/collections/collections/TextMap (csv/countBy "v" t)
+    == [{key = "1", value = 1}, {key = "2", value = 1}, {key = "3", value = 1}, {key = "4", value = 1}],
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap (csv/countBy "z" t) == 0,
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap
+    (csv/countBy "k" {name = "", header = ["k"], rows = ([] : [[Text]])}) == 0 ]

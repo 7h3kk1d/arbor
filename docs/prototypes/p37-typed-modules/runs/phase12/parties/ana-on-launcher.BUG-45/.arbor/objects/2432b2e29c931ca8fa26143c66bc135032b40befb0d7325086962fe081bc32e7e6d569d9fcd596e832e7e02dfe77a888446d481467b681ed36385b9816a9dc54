@@ -1,0 +1,2 @@
+commit 16dbc4f10e9d286025960073b1d8fb37588aeee137a4667967104a3e0955c5e87a331b01fff3532d7d76aac7e176bfcfb52d0a240fcacdcd6c16b0b2afd2a095 ana-on-launcher.BUG-45-1 1 7fc40facfefce63fbef7ed715c684b76543f12724b1003bddccb6ce7b2185bc6e9a6c4537a54801a8b6ede9f2320bb78ee474fa07667cc45093a94bb0c36c7e1
+orchard card labels show what a click does now (season, stock); no-effect and unaffordable plays say so; qa orchardLabelsTellTruth

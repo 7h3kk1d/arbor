@@ -1,0 +1,2 @@
+commit 3c79f73d2ced4d2ace6d0fdf9fc9f666b617832cf162c92212f337c264b0e498f4ce1af6cf39bc6d4babb95efce672fa4737ab0a179809a260a0f0d6e726d64a dee-on-launcher.BUG-23-1 1 8b5161c93b6b10881cc4291514479907005decadb8001690b279496ae39006015ca64770adf842ff8da51097bd5b398b4401049631d3295ed0d2d0126be71fb6
+achievements: say what earned each (why field); show earned ones in the games view; panel no longer asks to choose a game

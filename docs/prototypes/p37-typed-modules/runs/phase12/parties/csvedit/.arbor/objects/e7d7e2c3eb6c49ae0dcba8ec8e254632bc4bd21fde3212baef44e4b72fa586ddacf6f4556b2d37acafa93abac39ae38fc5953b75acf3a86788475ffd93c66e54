@@ -1,0 +1,24 @@
+text
+-- Property: parse (print t) gives back t, for generated tables of every width and height.
+-- Fields avoid quotes, commas and newlines (parse does not read quoting); the first column is
+-- never empty, so no line is blank.
+let ok = \r: deps/parse/parse/Result csv/Table. \t: csv/Table.
+  case r of { Ok v _ -> v == t | Err _ _ -> false } in
+let rec range : Int -> [Int] = \n: Int. if n < 1 then ([] : [Int]) else (n - 1) :: range (n - 1) in
+let rec rev : [Int] -> [Int] -> [Int] = \xs: [Int]. \acc: [Int].
+  case xs of { [] -> acc | x :: rest -> rev rest (x :: acc) } in
+let upto = \n: Int. rev (range n) ([] : [Int]) in
+let rec mapI : (Int -> [Text]) -> [Int] -> [[Text]] = \f: Int -> [Text]. \xs: [Int].
+  case xs of { [] -> ([] : [[Text]]) | x :: rest -> f x :: mapI f rest } in
+let rec mapT : (Int -> Text) -> [Int] -> [Text] = \f: Int -> Text. \xs: [Int].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> f x :: mapT f rest } in
+let cell = \i: Int. \j: Int.
+  if 0 < j then (if (i + j) % 3 == 0 then "" else "v" ++ #showInt i ++ "_" ++ #showInt j)
+  else "v" ++ #showInt i ++ "_" ++ #showInt j in
+let table = \w: Int. \h: Int. {
+  header = mapT (\j: Int. "h" ++ #showInt j) (upto w),
+  rows = mapI (\i: Int. mapT (\j: Int. cell i j) (upto w)) (upto h) } in
+let rec all : (Int -> Bool) -> [Int] -> Bool = \p: Int -> Bool. \xs: [Int].
+  case xs of { [] -> true | x :: rest -> if p x then all p rest else false } in
+let sizes = upto 5 in
+[ expect all (\w: Int. all (\h: Int. ok (csv/parse (csv/print (table (w + 1) h))) (table (w + 1) h)) sizes) sizes ]

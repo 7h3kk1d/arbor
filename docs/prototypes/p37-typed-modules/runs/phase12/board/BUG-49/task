@@ -1,0 +1,4 @@
+launcher: Editors are old releases: CSV header twice, no sort mark; JSON opens on an error
+deps/csvedit is v10 (v16 out), deps/jsonedit v15 (v24 out). p37 use launcher/play/app "click CSV editor" "click a" show: header buttons [a] [b] appear twice with the same labels, and after sorting by a no ▲/▼ marks the column. "click JSON editor" show: opens on an empty document with "error at line 1, column 1: expected null, true, ..." before the person typed anything. Expected: graft the current releases and recheck.
+
+Filed by qa-games-on-launcher.QA2-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

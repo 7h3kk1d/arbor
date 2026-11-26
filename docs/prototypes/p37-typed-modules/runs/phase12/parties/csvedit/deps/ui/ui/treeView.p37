@@ -1,0 +1,23 @@
+-- a generic tree shown indented: a "ul" (title tip, class "tree") holding one "li" per node, class "node",
+-- showing its label; a node's children follow it in a nested "ul" (class "children"), one level deeper.
+-- clicking a node sends msg path: the child indexes from the root (the root itself is []).
+/\msg. \(tip: Text) (msg: [Int] -> msg) (root: TreeNode).
+  let rec node = \(path: [Int]) (n: TreeNode).
+    case n of {
+      TreeNode label kids ->
+        deps/host/Node.El "li"
+          [deps/host/Attr.Class "node"]
+          (deps/host/Node.El "span"
+             [deps/host/Attr.Class "label", deps/host/Attr.OnClick (msg path)]
+             [deps/host/Node.Txt label]
+           :: (case kids of {
+                 [] -> ([] : [deps/host/Node msg])
+               | k :: ks -> [deps/host/Node.El "ul" [deps/host/Attr.Class "children"] (children path 0 kids)]
+               }))
+    }
+  and children = \(path: [Int]) (i: Int) (ns: [TreeNode]).
+    case ns of {
+      [] -> ([] : [deps/host/Node msg])
+    | c :: rest -> node (deps/core/core/list/concat path [i]) c :: children path (i + 1) rest
+    } in
+  deps/host/Node.El "ul" [deps/host/Attr.Title tip, deps/host/Attr.Class "tree"] [node ([] : [Int]) root]

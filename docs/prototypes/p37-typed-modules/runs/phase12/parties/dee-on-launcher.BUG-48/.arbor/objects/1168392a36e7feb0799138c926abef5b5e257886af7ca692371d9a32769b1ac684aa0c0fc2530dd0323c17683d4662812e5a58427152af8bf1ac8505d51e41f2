@@ -1,0 +1,11 @@
+text
+let a = timer/step (timer/make 3) in
+let b = timer/step a in
+let c = timer/step b in
+let d = timer/step c in
+[ expect a.fired == false,
+  expect b.fired == false,
+  expect c.fired,
+  expect c.count == 0,
+  expect d.count == 1,
+  expect d.fired == false ]

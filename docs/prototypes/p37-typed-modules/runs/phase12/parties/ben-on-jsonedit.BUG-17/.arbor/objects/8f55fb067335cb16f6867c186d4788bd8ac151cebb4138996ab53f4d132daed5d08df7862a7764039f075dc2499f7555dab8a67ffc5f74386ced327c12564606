@@ -1,0 +1,17 @@
+text
+let v = ui/modal {tip = "dialog", title = "Sure?", body = deps/host/Node.Txt "body", close = 9} in
+let w = ui/modal {tip = "dialog", title = "Sure?", body = deps/host/Node.Txt "other", close = 9} in
+[ expect #show v == #show (deps/host/Node.El "div"
+    [ deps/host/Attr.Class "modal-overlay"
+    , deps/host/Attr.Style "position" "fixed"
+    , deps/host/Attr.Style "top" "0"
+    , deps/host/Attr.Style "left" "0"
+    , deps/host/Attr.Style "width" "100%"
+    , deps/host/Attr.Style "height" "100%"
+    , deps/host/Attr.Style "z-index" "1000" ]
+    [ deps/host/Node.El "div"
+        [deps/host/Attr.Title "dialog", deps/host/Attr.Class "modal"]
+        [ deps/host/Node.El "span" [deps/host/Attr.Class "modal-title"] [deps/host/Node.Txt "Sure?"]
+        , deps/host/Node.Txt "body"
+        , deps/host/Node.El "button" [deps/host/Attr.Class "modal-close", deps/host/Attr.OnClick 9] [deps/host/Node.Txt "Close"] ] ])
+, expect #compareText (#show v) (#show w) == 0 == false ]

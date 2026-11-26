@@ -1,0 +1,2 @@
+commit f7120d02dc74931b081e9c31171356e88f49ae13dfde46eb00bc9ed438a32a0fd94deb8b9dcf63a142fc115b5bfebfe7dfac16a093449737b016c98acc8a649e dee-on-csvedit.BUG-12-1 1 401a2177257f32ecabf5de17c47259f4e97cfbbfccf6e12629fefbbcd88bea1b17da0d85f7323ffb2b270f06ca5546739a016122df2efc2f7782cef254cf7bd0
+csvedit: Export JSON button and JSON display (BUG-12); model gains json field

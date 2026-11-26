@@ -1,0 +1,7 @@
+text
+[ expect deps/json/json/print (convert/groupToJson "a" {header = ["a", "b"], name = "t", rows = [["x", "1"], ["y", "2"], ["x", "3"]]})
+    == "{\"x\":[{\"a\":\"x\",\"b\":\"1\"},{\"a\":\"x\",\"b\":\"3\"}],\"y\":[{\"a\":\"y\",\"b\":\"2\"}]}",
+  expect deps/json/json/print (convert/groupToJson "b" {header = ["a", "b"], name = "t", rows = [["x", "1"], ["y", "1"]]})
+    == "{\"1\":[{\"a\":\"x\",\"b\":\"1\"},{\"a\":\"y\",\"b\":\"1\"}]}",
+  expect deps/json/json/print (convert/groupToJson "a" {header = ["a"], name = "t", rows = ([] : [[Text]])}) == "{}",
+  expect deps/json/json/print (convert/groupToJson "zz" {header = ["a"], name = "t", rows = [["x"]]}) == "{}" ]

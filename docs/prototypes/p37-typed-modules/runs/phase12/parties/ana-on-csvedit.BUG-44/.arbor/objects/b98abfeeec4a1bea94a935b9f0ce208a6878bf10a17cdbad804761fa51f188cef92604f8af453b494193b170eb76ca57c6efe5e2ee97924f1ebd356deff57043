@@ -1,0 +1,53 @@
+text
+-- join a b name: the inner join of a and b on the column called name (in both).
+-- The header is a's header, then b's without the key column. Each row of a is followed
+-- by every matching row of b (b's rows keep their order), with b's key cell dropped.
+-- Rows of a with no match, or too short to have the key, are dropped. If either table
+-- lacks the column the result has a's header and no rows.
+\a: csv/Table. \b: csv/Table. \name: Text.
+  let rec index : [Text] -> Int -> csv/Maybe Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> csv/Maybe.Nothing | h :: rest -> if h == name then csv/Maybe.Just i else index rest (i + 1) } in
+  let rec nth : [Text] -> Int -> csv/Maybe Text = \cs: [Text]. \i: Int.
+    case cs of { [] -> csv/Maybe.Nothing | c :: rest -> if i == 0 then csv/Maybe.Just c else nth rest (i - 1) } in
+  let rec dropAt : [Text] -> Int -> [Text] = \cs: [Text]. \i: Int.
+    case cs of { [] -> ([] : [Text]) | c :: rest -> if i == 0 then rest else c :: dropAt rest (i - 1) } in
+  let rec append : [Text] -> [Text] -> [Text] = \xs: [Text]. \ys: [Text].
+    case xs of { [] -> ys | x :: rest -> x :: append rest ys } in
+  let rec rev : [[Text]] -> [[Text]] -> [[Text]] = \rs: [[Text]]. \acc: [[Text]].
+    case rs of { [] -> acc | r :: rest -> rev rest (r :: acc) } in
+  open deps/collections/collections/TextMap as M in
+  case index a.header 0 of {
+    Nothing -> {name = a.name, header = a.header, rows = ([] : [[Text]])}
+  | Just ia ->
+    case index b.header 0 of {
+      Nothing -> {name = a.name, header = a.header, rows = ([] : [[Text]])}
+    | Just ib ->
+      -- b's rows by key, each key's rows in b's order (built from the back)
+      let rec build : [[Text]] -> M.map [[Text]] -> M.map [[Text]] = \rs: [[Text]]. \m: M.map [[Text]].
+        case rs of {
+          [] -> m
+        | r :: rest ->
+          case nth r ib of {
+            Nothing -> build rest m
+          | Just k ->
+            build rest (M.insert k (dropAt r ib :: (case M.get k m of { Nothing -> ([] : [[Text]]) | Just old -> old })) m)
+          } } in
+      let index2 = build (rev b.rows ([] : [[Text]])) M.empty in
+      let rec each : [[Text]] -> [[Text]] -> [[Text]] = \rs: [[Text]]. \tail: [[Text]].
+        case rs of {
+          [] -> tail
+        | r :: rest ->
+          case nth r ia of {
+            Nothing -> each rest tail
+          | Just k ->
+            case M.get k index2 of {
+              Nothing -> each rest tail
+            | Just ms ->
+              let rec pairs : [[Text]] -> [[Text]] = \xs: [[Text]].
+                case xs of { [] -> each rest tail | x :: more -> append r x :: pairs more } in
+              pairs ms
+            }
+          } } in
+      {name = a.name, header = append a.header (dropAt b.header ib), rows = each a.rows ([] : [[Text]])}
+    }
+  }

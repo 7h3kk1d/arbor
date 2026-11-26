@@ -1,0 +1,2 @@
+commit 179e95ef2fc2cb47776e2bb0893ee7d1b909a386a9903d69d481d7f2a2f95053fa97accbde7ab42b9cdf53de67c5983074a889ec63938b109c41f4f4d0c7a8be cy-on-launcher.BUG-47-1 1 7fc40facfefce63fbef7ed715c684b76543f12724b1003bddccb6ce7b2185bc6e9a6c4537a54801a8b6ede9f2320bb78ee474fa07667cc45093a94bb0c36c7e1
+Settings: chosen theme is marked on its button; the panel says what theme, volume and brightness affect (BUG-47)

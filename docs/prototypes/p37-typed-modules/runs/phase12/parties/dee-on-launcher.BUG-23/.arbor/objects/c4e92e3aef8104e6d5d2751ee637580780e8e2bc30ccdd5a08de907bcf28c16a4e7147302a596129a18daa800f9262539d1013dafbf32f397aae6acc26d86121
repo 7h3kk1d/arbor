@@ -1,0 +1,2 @@
+commit 226f166ef091c96372b8991a076e8c4f68af89dabd0e1bc42917f2f07c97f2a487bb9018a9fa4353c3dcfa672a3e007a35553633e7e8cf6a7db66bfb4a110a48 orchard-4 1 ac794b9cf9262de8990d54e3d6e33651dbf4879943cbea81ba8dfccff7e52044c83bc1a3016238ac3b2a04319e2d596a68dd7a1bac03ad79ee9a6240b09dc7f0
+D9: card cost is {base, perSeason}; costIn c season = base + perSeason*season; playCard pays costIn for the current season; app shows the current cost; all 28 cards perSeason 0; tests updated plus scaling checks

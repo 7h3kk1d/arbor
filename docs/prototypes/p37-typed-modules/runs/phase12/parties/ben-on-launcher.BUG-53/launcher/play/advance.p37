@@ -1,0 +1,8 @@
+-- step (the chosen game's own update, counting plays), then the chosen game's high score is brought up to date
+-- from its log (a message to another game's app changes nothing, so nothing is recorded)
+\m: Msg. \model: Model.
+  let after = step m model in
+  -- (the editors have no score: only lanterns, prisms and orchard are games with a best)
+  case deps/collections/collections/list/nth after.game launcher/play/games of {
+    Just name -> if 2 < after.game then after else {after with scores = launcher/scores/record after.scores name (eventsOf after)}
+  | Nothing -> after }

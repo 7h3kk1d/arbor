@@ -1,0 +1,37 @@
+text
+-- remove keeps the other keys, stays balanced, and ignores absent keys
+let rec build : Int -> IntMap.map Int -> IntMap.map Int = \n: Int. \acc: IntMap.map Int.
+  if n == 0 then acc else build (n - 1) (IntMap.insert n (n * 10) acc) in
+let big = build 150 IntMap.empty in
+let count = \m: IntMap.map Int. IntMap.fold (\n: Int. \k: Int. \x: Int. n + 1) 0 m in
+let keys = \m: IntMap.map Int. IntMap.fold (\acc: [Int]. \k: Int. \x: Int. k :: acc) ([] : [Int]) m in
+let rec sorted : [Int] -> Bool = \xs: [Int].
+  case xs of { [] -> true | a :: rest -> case rest of { [] -> true | b :: more -> if a < b then false else sorted rest } } in
+-- (descending: keys conses what fold visits in order)
+-- remove every key that is a multiple of 3 (sits anywhere in the tree)
+let rec dropThirds : Int -> IntMap.map Int -> IntMap.map Int = \n: Int. \acc: IntMap.map Int.
+  if n == 0 then acc else dropThirds (n - 1) (if n % 3 == 0 then IntMap.remove n acc else acc) in
+let thinned = dropThirds 150 big in
+let rec dropAll : Int -> IntMap.map Int -> IntMap.map Int = \n: Int. \acc: IntMap.map Int.
+  if n == 0 then acc else dropAll (n - 1) (IntMap.remove n acc) in
+let one = IntMap.remove 7 big in
+[ expect IntMap.get 7 one == Maybe.Nothing,
+  expect IntMap.get 8 one == Maybe.Just 80,
+  expect IntMap.get 6 one == Maybe.Just 60,
+  expect count one + 1 == count big,
+  expect IntMap.isBalanced one,
+  expect IntMap.get 9 thinned == Maybe.Nothing,
+  expect IntMap.get 10 thinned == Maybe.Just 100,
+  expect IntMap.isBalanced thinned,
+  expect count thinned < count big,
+  expect sorted (keys big),
+  expect count (IntMap.remove 1000 big) == count big,
+  expect IntMap.isBalanced (IntMap.remove 1000 big),
+  expect count (IntMap.remove 3 (IntMap.remove 3 big)) == count (IntMap.remove 3 big),
+  expect count (IntMap.remove 1 (IntMap.empty : IntMap.map Int)) == 0,
+  expect count (dropAll 150 big) == 0,
+  expect IntMap.isBalanced (dropAll 150 big),
+  expect IntMap.isBalanced (dropAll 75 big),
+  expect IntMap.get 100 (dropAll 75 big) == Maybe.Just 1000,
+  expect IntMap.get 50 (dropAll 75 big) == Maybe.Nothing,
+  expect IntMap.get 5 (IntMap.insert 5 1 (IntMap.remove 5 big)) == Maybe.Just 1 ]

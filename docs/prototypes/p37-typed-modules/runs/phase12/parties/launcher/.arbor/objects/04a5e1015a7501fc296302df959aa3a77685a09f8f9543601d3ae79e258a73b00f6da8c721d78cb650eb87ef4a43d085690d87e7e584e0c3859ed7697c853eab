@@ -1,0 +1,2 @@
+commit e6ad69bf144fa9f6c9e157cacfdce542fccb6fcd28d1988a71c5caac7c616346e7ab5f7dd086a63606ae1b7d2ac94d4cb99724e1881f09d8d5df6a60f1ad48ad ui-7 1 b112ab43c1b3d4edbb21ab7135c9afbddb3c1a99b61560ba58c42d8a2df4d625abb1cf59bc66f44b57e372dd4d65cf1fd371565e169901aa803c266443cfb07b
+D6: ui/tabs takes one record {tip, labels, selected, msg} instead of four arguments (breaking). Updated play/app, play/settings/app and tests.

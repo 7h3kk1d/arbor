@@ -1,0 +1,1 @@
+{app = "csvedit/app", steps = ["type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo", "expect [Filter by city]", "click Filter by city", "type filter Oslo", "expect 2 of 3 rows", "click city", "expect-no 1 of 3 rows"]}

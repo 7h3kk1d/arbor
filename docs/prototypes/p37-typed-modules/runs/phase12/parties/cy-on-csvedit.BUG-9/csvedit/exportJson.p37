@@ -1,0 +1,3 @@
+-- the table as JSON text (header and rows of the model; "[]" when the text did not parse)
+\model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, newCol: Text}.
+  deps/convert/deps/json/json/print (deps/convert/convert/toJson {header = model.header, name = "", rows = model.rows})

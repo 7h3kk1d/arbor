@@ -1,0 +1,30 @@
+text
+-- how two objects' keys differ (non-objects count as empty), each list sorted:
+-- added = keys only in the second, removed = keys only in the first, changed = keys in both whose values are not equal
+open deps/collections/collections/TextMap as M in
+\a: Json. \b: Json.
+  let ma = toMap a in
+  let mb = toMap b in
+  let rec gone : [{key: Text, value: Json}] -> [Text] =
+    \fs: [{key: Text, value: Json}].
+    case fs of
+      { [] -> ([] : [Text])
+      | f :: rest -> case M.get f.key mb of { Just v -> gone rest | Nothing -> f.key :: gone rest } }
+  in
+  let rec fresh : [{key: Text, value: Json}] -> [Text] =
+    \fs: [{key: Text, value: Json}].
+    case fs of
+      { [] -> ([] : [Text])
+      | f :: rest -> case M.get f.key ma of { Just v -> fresh rest | Nothing -> f.key :: fresh rest } }
+  in
+  let rec diff : [{key: Text, value: Json}] -> [Text] =
+    \fs: [{key: Text, value: Json}].
+    case fs of
+      { [] -> ([] : [Text])
+      | f :: rest -> case M.get f.key mb of
+          { Just v -> if equal f.value v then diff rest else f.key :: diff rest
+          | Nothing -> diff rest } }
+  in
+  { added = fresh (deps/collections/collections/map/toList deps/collections/collections/TextMap mb)
+  , removed = gone (deps/collections/collections/map/toList deps/collections/collections/TextMap ma)
+  , changed = diff (deps/collections/collections/map/toList deps/collections/collections/TextMap ma) }

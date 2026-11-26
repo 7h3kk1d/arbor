@@ -1,0 +1,2 @@
+commit f2e3dcf7a7f36b8b230dd334b82a5462f78c6bf9087757dcab5aa0ed5b17fd3251b169b3031c09d82c9af087ddd9de119d0982f8d6355e50c151de70a4e45245 ana-on-launcher.BUG-21-1 1 c8263551506464da3008efc2dd2e30b3a6d746e4e236df57eecfd2fbe379944d1460f77bf42d0e6965d7307ae5593980f4e7da2a8e63f235e787f27fb2bc639b
+orchard cards say what they do: "seed: 0 coins, +1 blossom" (effects derived by playing each card on a sample state); usage check orchardSeveralSeasons

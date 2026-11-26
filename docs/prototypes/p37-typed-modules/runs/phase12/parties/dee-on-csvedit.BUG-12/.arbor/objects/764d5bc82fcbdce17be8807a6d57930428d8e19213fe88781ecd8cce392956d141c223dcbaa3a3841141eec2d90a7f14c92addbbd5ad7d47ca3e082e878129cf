@@ -1,0 +1,8 @@
+text
+-- push adds one item; what was pushed first still comes out first
+let q0 = (Queue.empty : Queue.queue Int) in
+let q1 = Queue.push 7 q0 in
+let q2 = Queue.push 8 q1 in
+[ expect Queue.size q1 == Queue.size q0 + 1,
+  expect Queue.size q2 == Queue.size q1 + 1,
+  expect case Queue.pop q2 of { Nothing -> false | Just r -> r.value == 7 } ]

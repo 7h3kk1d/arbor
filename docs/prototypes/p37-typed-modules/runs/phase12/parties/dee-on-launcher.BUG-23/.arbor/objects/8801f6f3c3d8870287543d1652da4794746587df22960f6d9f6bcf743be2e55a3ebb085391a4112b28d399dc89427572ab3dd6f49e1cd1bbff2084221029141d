@@ -1,0 +1,15 @@
+text
+let c = test/cardNamed "springFair" in
+let s = {start with coins = 5, season = 0} in
+let t = {start with coins = 5, season = 2} in
+[ expect c.name == "springFair",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "springFair") cards/all) == 1,
+  expect c.cost == {base = 2, perSeason = 0},
+  -- spring: +3 coins
+  expect (c.play s) == {s with coins = 8},
+  expect (playCard c s) == {s with coins = 6},
+  -- other season: +1 coin
+  expect (c.play t) == {t with coins = 6},
+  expect (playCard c t) == {t with coins = 4},
+  -- cannot pay: nothing happens
+  expect playCard c {s with coins = 1} == {s with coins = 1} ]

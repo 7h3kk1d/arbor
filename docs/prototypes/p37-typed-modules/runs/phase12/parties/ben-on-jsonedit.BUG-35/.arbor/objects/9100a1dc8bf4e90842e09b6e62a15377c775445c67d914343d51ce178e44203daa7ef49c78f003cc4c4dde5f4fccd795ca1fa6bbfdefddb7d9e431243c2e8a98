@@ -1,0 +1,2 @@
+commit de5e1b613c47c21e5b5f8eec6f97d0d07b973d39efbc80200e0fa42fb6e9a19fae20a485c5defcb4505a48f47dcc7b7be38bec19a54a627b725412922fd17ac2 ben-on-jsonedit.BUG-35-1 1 718bbd95bc80c709fefd5ca0642404a0121140d42ad0ccf00d280c56a3a23b37f9ae691c28a75778d4486ae07040d95a469750902f9a3872085a346d6342617e
+BUG-35: mark the selected tree node with a trailing *; selecting a node expands its collapsed ancestors

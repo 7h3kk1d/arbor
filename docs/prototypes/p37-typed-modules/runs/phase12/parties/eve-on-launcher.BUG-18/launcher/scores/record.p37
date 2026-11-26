@@ -1,0 +1,7 @@
+-- the high scores after a game's log: its best score so far, or this run's if that is higher
+-- (a game that has not scored is not listed)
+\scores: deps/collections/collections/TextMap.map Int. \game: Text. \events: [Text].
+  let run = launcher/scores/runScore events in
+  case deps/collections/collections/TextMap.get game scores of {
+    Just best -> if best < run then deps/collections/collections/TextMap.insert game run scores else scores
+  | Nothing -> if 0 < run then deps/collections/collections/TextMap.insert game run scores else scores }

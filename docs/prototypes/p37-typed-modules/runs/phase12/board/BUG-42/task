@@ -1,0 +1,4 @@
+csvedit: qa editSelectedCell and pasteShowsGrid fail
+p37 qa: editSelectedCell fails (expect selected: row 2, age; expect ⟨3 cell: 4⟩ not shown); pasteShowsGrid fails (expect line 2 not shown; [30 ⏎ bob,4] shown). Seen while fixing BUG-39, in code that fix does not touch.
+
+Filed by dee-on-csvedit.BUG-39. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,25 @@
+text
+-- counts of each kind of value (containers and their members all count), and the depth:
+-- a scalar is depth 1, a container is one more than its deepest member (an empty one is 1)
+let one = \n: Int. \b: Int. \m: Int. \s: Int. \a: Int. \o: Int. \d: Int.
+  {nulls = n, bools = b, nums = m, strs = s, arrs = a, objs = o, depth = d} in
+let merge = \x: {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int}.
+            \y: {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int}.
+  one (x.nulls + y.nulls) (x.bools + y.bools) (x.nums + y.nums) (x.strs + y.strs)
+      (x.arrs + y.arrs) (x.objs + y.objs) (if x.depth < y.depth then y.depth else x.depth) in
+let rec st : Json -> {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int} = \j: Json.
+  case j of {
+    JNull -> one 1 0 0 0 0 0 1
+  | JBool b -> one 0 1 0 0 0 0 1
+  | JNum x -> one 0 0 1 0 0 0 1
+  | JStr s -> one 0 0 0 1 0 0 1
+  | JArr xs -> bump (stList xs) 1 0
+  | JObj fs -> bump (stFields fs) 0 1
+  }
+and bump = \r: {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int}. \a: Int. \o: Int.
+  one r.nulls r.bools r.nums r.strs (r.arrs + a) (r.objs + o) (r.depth + 1)
+and stList : [Json] -> {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int} = \xs: [Json].
+  case xs of { [] -> one 0 0 0 0 0 0 0 | x :: rest -> merge (st x) (stList rest) }
+and stFields : [{key: Text, value: Json}] -> {nulls: Int, bools: Int, nums: Int, strs: Int, arrs: Int, objs: Int, depth: Int} = \fs: [{key: Text, value: Json}].
+  case fs of { [] -> one 0 0 0 0 0 0 0 | f :: rest -> merge (st f.value) (stFields rest) }
+in st

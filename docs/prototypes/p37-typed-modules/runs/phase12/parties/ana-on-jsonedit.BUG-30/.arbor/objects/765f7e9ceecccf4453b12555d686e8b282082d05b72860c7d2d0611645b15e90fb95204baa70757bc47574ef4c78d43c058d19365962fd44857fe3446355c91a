@@ -1,0 +1,5 @@
+text
+-- a tree path as the text the collapsed set holds: [] is "", [0, 1] is "0/1"
+let rec go = \(p: [Int]) (acc: Text).
+  case p of { [] -> acc | i :: rest -> go rest (if acc == "" then #showInt i else acc ++ "/" ++ #showInt i) }
+in \p: [Int]. go p ""

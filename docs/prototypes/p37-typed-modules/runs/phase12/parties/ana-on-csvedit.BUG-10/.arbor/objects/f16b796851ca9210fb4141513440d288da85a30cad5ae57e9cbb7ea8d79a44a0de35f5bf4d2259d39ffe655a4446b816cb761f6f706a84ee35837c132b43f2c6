@@ -1,0 +1,3 @@
+text
+-- an AVL tree: Node left key value height right
+type Tree k v = Leaf | Node (Tree k v) k v Int (Tree k v)

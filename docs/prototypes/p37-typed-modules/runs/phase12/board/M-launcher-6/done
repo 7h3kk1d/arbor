@@ -1,0 +1,1 @@
+merged BUG-27 and BUG-23 as v17; gamesPanel conflicted both times, resolved by combining (settings theme line, restart/info, earned badges); status done, 7 qa pass

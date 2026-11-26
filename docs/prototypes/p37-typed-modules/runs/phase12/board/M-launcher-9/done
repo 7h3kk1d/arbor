@@ -1,0 +1,1 @@
+merged BUG-47 (one conflict in qa/settingVisible, resolved by combining both sides checks), BUG-48 and BUG-46 (clean) as v20. p37 status done, 9 tests pass, 8 of 9 usage checks pass. qa/orchardSeveralSeasons fails (springFair/marketDay coins) before and after the merges; filed BUG-52.

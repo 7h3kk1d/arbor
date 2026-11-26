@@ -1,0 +1,2 @@
+text
+/\e. /\a. \d: a. \r: Result e a. case r of { Err x -> d | Ok x -> x }

@@ -1,0 +1,7 @@
+merge 4 proposal(s) into launcher
+Merge these proposals into launcher, one after another:
+  BUG-20 (launcher: Prisms shows no controls, progress or win: only a picture), by fay-on-launcher.BUG-20: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/fay-on-launcher.BUG-20 'BUG-20: WHY'
+  BUG-24 (launcher: menu shows no scores, and play counts are an unexplained number), by eve-on-launcher.BUG-24: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/eve-on-launcher.BUG-24 'BUG-24: WHY'
+  BUG-19 (launcher: Lanterns shows no controls, progress or win: only a picture), by ben-on-launcher.BUG-19: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-launcher.BUG-19 'BUG-19: WHY'
+  BUG-21 (launcher: Orchard cards do not say what they do, and the cost has no unit), by ana-on-launcher.BUG-21: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ana-on-launcher.BUG-21 'BUG-21: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-launcher-5 'merged … as vN'. The board closes each proposal that is in launcher when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

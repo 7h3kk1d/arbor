@@ -1,0 +1,106 @@
+let app = launcher/play/app in
+let rec run : [launcher/play/Msg] -> launcher/play/Model -> launcher/play/Model =
+  \ms: [launcher/play/Msg]. \m: launcher/play/Model.
+    case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+-- does s contain t?
+let contains = \s: Text. \t: Text.
+  let rec at : Int -> Bool = \i: Int.
+    if #length s < i + #length t then false
+    else if #slice i (#length t) s == t then true else at (i + 1) in at 0 in
+let shows = \m: launcher/play/Model. \t: Text. contains (#show (app.view m)) t in
+let ids = \m: launcher/play/Model.
+  deps/ui/deps/core/core/list/map (\a: launcher/achievements/Achievement. a.id)
+    (launcher/achievements/unlocked (launcher/play/eventsOf m)) in
+let K = deps/lanterns/deps/engine/Input.Key in
+let P = \k: Text. launcher/play/Msg.Prisms (K k) in
+let lanterns = run launcher/play/script app.init in
+let started = run [launcher/play/Msg.Choose 0, launcher/play/Msg.Tab 2] app.init in
+let prisms = run [launcher/play/Msg.Choose 1, P "ArrowRight", P "ArrowRight", P " ", launcher/play/Msg.Tab 2] app.init in
+let Card = \c: Text. launcher/play/Msg.Orchard (deps/orchard/orchard/Msg.Play c) in
+let End = launcher/play/Msg.Orchard deps/orchard/orchard/Msg.EndTurn in
+let orchardOne = run [launcher/play/Msg.Choose 2, Card "seed", End, launcher/play/Msg.Tab 2] app.init in
+let orchard = run [launcher/play/Msg.Choose 2, Card "seed", End,
+                   Card "waterCan", Card "seed", End,
+                   End, End, Card "sell", launcher/play/Msg.Tab 2] app.init in
+let J = \jm: deps/jsonedit/Msg. launcher/play/Msg.Json jm in
+let jsonOne = run [launcher/play/Msg.Choose 3, J (deps/jsonedit/Msg.Edit "{\"a\": 1}"), launcher/play/Msg.Tab 2] app.init in
+let jsonNoop = run [launcher/play/Msg.Choose 3, J (deps/jsonedit/Msg.Select [0])] app.init in
+let jsonFive = run [launcher/play/Msg.Choose 3, J (deps/jsonedit/Msg.Edit "[1]"), J (deps/jsonedit/Msg.Edit "[1, 2]"),
+                    J (deps/jsonedit/Msg.Edit "[1, 2, 3]"), J (deps/jsonedit/Msg.Edit "[1, 2, 3, 4]"),
+                    J (deps/jsonedit/Msg.Edit "[1, 2, 3, 4, 5]"), launcher/play/Msg.Tab 2] app.init in
+let C = \cm: deps/csvedit/csvedit/Msg. launcher/play/Msg.Csv cm in
+let csvOpen = run [launcher/play/Msg.Choose 4, launcher/play/Msg.Tab 2] app.init in
+let csvEdit = run [launcher/play/Msg.Choose 4, C (deps/csvedit/csvedit/Msg.Pick 0 1), C (deps/csvedit/csvedit/Msg.SetCell "9"),
+                   C (deps/csvedit/csvedit/Msg.Sort 1), launcher/play/Msg.Tab 2] app.init in
+let chosen = run [launcher/play/Msg.Choose 0] app.init in
+let settings = run [launcher/play/Msg.Tab 1, launcher/play/Msg.Set (deps/ui/play/settings/Msg.Volume 80),
+                    launcher/play/Msg.Set (deps/ui/play/settings/Msg.Theme 1)] app.init in
+[ -- nothing chosen: no game, no achievements, no keys
+  expect app.init.game == 0 - 1,
+  expect ids app.init == ([] : [Text]),
+  expect shows (run [launcher/play/Msg.Tab 2] app.init) "None earned yet",
+  expect shows started "start a game",
+  expect shows lanterns "solve a level",
+  -- choosing a game earns "Lights On" but not yet "First Light"
+  expect ids started == ["first-start"],
+  expect shows started "Lights On",
+  expect shows started "First Light" == false,
+  -- playing lanterns to a solve: the panel shows the earned achievement
+  expect lanterns.game == 0,
+  expect lanterns.logs.lanterns == ["game-started", "lantern-lit", "lantern-lit", "level-solved"],
+  expect ids lanterns == ["first-start", "first-solve"],
+  expect shows lanterns "First Light",
+  expect shows lanterns "2 of 13 earned",
+  -- the games tab shows the chosen game's own view, the same as the game shows by itself
+  expect contains (#show (app.view chosen)) (#show (deps/lanterns/app.view deps/lanterns/app.init)),
+  expect deps/lanterns/solved lanterns.lanterns.cells,
+  -- prisms: its own app, solved by its own colour rule, logged apart from lanterns
+  expect prisms.logs.prisms == ["game-started", "lantern-lit", "level-solved"],
+  expect prisms.logs.lanterns == ([] : [Text]),
+  expect deps/prisms/solved prisms.prisms.cells,
+  expect shows prisms "First Light",
+  -- a game's messages reach it only while it is the chosen one
+  expect (run [P " "] chosen).prisms.cells == chosen.prisms.cells,
+  -- switching games shows the chosen game's achievements only
+  expect ids (run [launcher/play/Msg.Choose 1] lanterns) == ["first-start"],
+  -- orchard: its own app, embedded; its "harvest" and "season" events earn achievements
+  expect orchardOne.logs.orchard == ["game-started", "harvest"],
+  expect ids orchardOne == ["first-start", "first-harvest"],
+  expect shows orchardOne "First Fruit",
+  expect orchard.orchard.state.season == 1,
+  expect ids orchard == ["first-start", "first-harvest", "first-season"],
+  expect shows orchard "Turn of the Season",
+  expect orchard.logs.lanterns == ([] : [Text]),
+  expect contains (#show (app.view (run [launcher/play/Msg.Choose 2] app.init)))
+                  (#show (deps/host/mapNode launcher/play/Msg.Orchard (deps/orchard/orchard/app.view deps/orchard/orchard/app.init))),
+  expect (run [End] chosen).orchard == chosen.orchard,
+  -- the JSON editor: its own app, embedded; changing its text is logged and earns achievements
+  expect jsonOne.jsonedit.text == "{\"a\": 1}",
+  expect jsonOne.logs.jsonedit == ["game-started", "json-edited"],
+  expect ids jsonOne == ["first-start", "json-edit"],
+  expect shows jsonOne "Well Formed",
+  expect (run [J (deps/jsonedit/Msg.Edit "[]")] chosen).jsonedit.text == "",
+  expect jsonNoop.logs.jsonedit == ["game-started"],
+  expect ids jsonFive == ["first-start", "json-edit", "json-edit-five"],
+  expect shows jsonFive "Brace Yourself",
+  expect contains (#show (app.view (run [launcher/play/Msg.Choose 3] app.init)))
+                  (#show (deps/host/mapNode launcher/play/Msg.Json (deps/jsonedit/app.view deps/jsonedit/app.init))),
+  -- the CSV editor: its own events (parsed, edited, sorted) reach the achievements
+  expect ids csvOpen == ["first-start", "csv-parsed"],
+  expect shows csvOpen "Comma Sense",
+  expect csvEdit.csvedit.rows == [["1", "9"]],
+  expect csvEdit.logs.csvedit == ["game-started", "parsed", "edited", "sorted"],
+  expect ids csvEdit == ["first-start", "csv-parsed", "csv-edited", "csv-sorted"],
+  expect shows csvEdit "4 of 13 earned",
+  expect shows csvEdit "In Order",
+  expect csvEdit.logs.jsonedit == ([] : [Text]),
+  expect contains (#show (app.view (run [launcher/play/Msg.Choose 4] app.init)))
+                  (#show (deps/host/mapNode launcher/play/Msg.Csv (deps/csvedit/csvedit/app.view deps/csvedit/csvedit/app.init))),
+  -- settings come from ui's widgets and ui's settings rules
+  expect settings.settings.volume == 80,
+  expect shows settings "launcher dark",
+  expect shows settings "slider",
+  -- keys reach the game only on the games tab with a game chosen
+  expect #show (app.subs app.init) == "[]",
+  expect #show (app.subs lanterns) == "[]",
+  expect (#show (app.subs (run [launcher/play/Msg.Choose 0] app.init)) == "[]") == false ]

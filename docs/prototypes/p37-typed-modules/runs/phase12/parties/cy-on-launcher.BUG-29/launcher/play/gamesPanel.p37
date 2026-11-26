@@ -1,0 +1,54 @@
+-- the games tab: a menu button per game, how often each was played and its best score, then the
+-- chosen game's own view, embedded with mapNode, with a line saying how to play and how far along
+\model: Model.
+  let rec menu : Int -> [Text] -> [deps/host/Node Msg] = \i: Int. \gs: [Text].
+    case gs of {
+      [] -> ([] : [deps/host/Node Msg])
+    | g :: rest ->
+        deps/ui/ui/button ("play " ++ g) {label = (if i == model.game then "> " else "") ++ g ++ " (" ++ #showInt (playCount model g) ++ ")", msg = Msg.Choose i}
+        :: menu (i + 1) rest } in
+  let rec stats : [Text] -> [deps/host/Node Msg] = \gs: [Text].
+    case gs of {
+      [] -> ([] : [deps/host/Node Msg])
+    | g :: rest ->
+        deps/ui/ui/text ("stats " ++ g)
+          (g ++ ": played " ++ #showInt (playCount model g) ++ ", best "
+             ++ #showInt (case deps/collections/collections/TextMap.get g model.scores of { Nothing -> 0 | Just b -> b }))
+        :: stats rest } in
+  let rec nameOf : Int -> [Text] -> Text = \i: Int. \gs: [Text].
+    case gs of { [] -> "" | x :: rest -> if i == 0 then x else nameOf (i - 1) rest } in
+  let shown =
+    if model.game == 1 then deps/host/mapNode Msg.Prisms (deps/prisms/app.view model.prisms)
+    else if model.game == 2 then deps/host/mapNode Msg.Orchard (deps/orchard/orchard/app.view model.orchard)
+    else if model.game == 3 then deps/host/mapNode Msg.Json (deps/jsonedit/app.view model.jsonedit)
+    else if model.game == 4 then deps/host/mapNode Msg.Csv (deps/csvedit/csvedit/app.view model.csvedit)
+    else deps/host/mapNode Msg.Lanterns (deps/lanterns/app.view model.lanterns) in
+  let puzzle = \keys: Text. \cells: [[Int]]. \initial: [[Int]]. \target: Int. \lit: Int. \won: Bool.
+    let total = countCells initial target in
+    [ deps/ui/ui/text "controls" keys
+    , deps/ui/ui/text "progress" (#showInt lit ++ " of " ++ #showInt total ++ " lit")
+    , deps/ui/ui/text "result" (if won then "solved" else "keep going") ] in
+  let info =
+    if model.game == 0 then
+      puzzle "Controls: arrow keys move, Space rotates" model.lanterns.cells.cells deps/lanterns/app.init.cells.cells 4
+        (deps/lanterns/litCount model.lanterns.cells) (deps/lanterns/solved model.lanterns.cells)
+    else if model.game == 1 then
+      puzzle "Controls: arrow keys move, Space rotates" model.prisms.cells.cells deps/prisms/app.init.cells.cells 7
+        (deps/prisms/litCount model.prisms.cells) (deps/prisms/solved model.prisms.cells)
+    else if model.game == 2 then
+      [ deps/ui/ui/text "purse" ("you have " ++ #showInt model.orchard.state.coins ++ " coins and " ++ #showInt model.orchard.state.fruit ++ " fruit")
+      , deps/ui/ui/text "cards" "each card starts with its cost in coins; sell turns fruit + sun into coins" ]
+    else ([] : [deps/host/Node Msg]) in
+  let append = deps/ui/deps/core/core/list/concat in
+  let theme = if model.settings.theme == 1 then [deps/ui/ui/text "theme" "dark mode"] else ([] : [deps/host/Node Msg]) in
+  let body =
+    if model.game < 0
+    then [deps/ui/ui/text "hint" "Choose a game"]
+    else append
+           [ deps/ui/ui/text "playing" (nameOf model.game games)
+           , deps/ui/ui/button "restart" {label = "Restart", msg = Msg.Restart model.game} ]
+           (append info [shown]) in
+  deps/ui/ui/column "games"
+    (append
+      [ deps/ui/ui/row "menu" (menu 0 games), deps/ui/ui/column "stats" (stats games) ]
+      (append theme body))

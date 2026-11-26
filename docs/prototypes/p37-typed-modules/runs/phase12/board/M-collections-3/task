@@ -1,0 +1,19 @@
+merge 16 proposal(s) into collections
+Merge these proposals into collections, one after another:
+  COL06 (collections: toList), by dee-on-collections.COL06: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-collections.COL06 'COL06: WHY'
+  COL07 (collections: keys), by cy-on-collections.COL07: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-collections.COL07 'COL07: WHY'
+  COL09 (collections: filter), by ana-on-collections.COL09: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-collections.COL09 'COL09: WHY'
+  COL08 (collections: mapValues), by ben-on-collections.COL08: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-collections.COL08 'COL08: WHY'
+  COL10 (collections: union), by eve-on-collections.COL10: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-collections.COL10 'COL10: WHY'
+  COL01 (collections: remove), by ben-on-collections.COL01: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-collections.COL01 'COL01: WHY'
+  COL13 (collections: setCore), by ben-on-collections.COL13: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-collections.COL13 'COL13: WHY'
+  COL16 (collections: heap), by fay-on-collections.COL16: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/fay-on-collections.COL16 'COL16: WHY'
+  COL18 (collections: queue), by eve-on-collections.COL18: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-collections.COL18 'COL18: WHY'
+  COL19 (collections: sortBy), by dee-on-collections.COL19: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-collections.COL19 'COL19: WHY'
+  COL20 (collections: groupBy), by ana-on-collections.COL20: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-collections.COL20 'COL20: WHY'
+  COL21 (collections: uniq), by cy-on-collections.COL21: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-collections.COL21 'COL21: WHY'
+  COL22 (collections: range), by eve-on-collections.COL22: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-collections.COL22 'COL22: WHY'
+  COL25 (collections: partition), by fay-on-collections.COL25: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/fay-on-collections.COL25 'COL25: WHY'
+  COL23 (collections: zip), by dee-on-collections.COL23: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-collections.COL23 'COL23: WHY'
+  COL24 (collections: takeDrop), by ana-on-collections.COL24: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-collections.COL24 'COL24: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-collections-3 'merged … as vN'. The board closes each proposal that is in collections when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

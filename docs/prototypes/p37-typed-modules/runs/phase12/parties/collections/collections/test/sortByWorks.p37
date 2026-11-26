@@ -1,0 +1,13 @@
+-- sortBy sorts, is stable, and honours the comparator
+let cmpInt = \a: Int. \b: Int. a - b in
+let byFst = \a: {k: Int, tag: Text}. \b: {k: Int, tag: Text}. a.k - b.k in
+let tagsOf = \l: [{k: Int, tag: Text}]. let rec go : [{k: Int, tag: Text}] -> Text = \m: [{k: Int, tag: Text}]. case m of { [] -> "" | h :: t -> h.tag ++ go t } in go l in
+let items = [{k = 2, tag = "a"}, {k = 1, tag = "b"}, {k = 2, tag = "c"}, {k = 1, tag = "d"}, {k = 0, tag = "e"}, {k = 2, tag = "f"}] in
+[ expect list/sortBy cmpInt [3, 1, 2] == [1, 2, 3],
+  expect list/sortBy cmpInt [5, 4, 3, 2, 1, 0, 9, 8, 7, 6] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  expect list/sortBy cmpInt [2, 2, 1, 1, 3, 3] == [1, 1, 2, 2, 3, 3],
+  expect list/sortBy cmpInt ([] : [Int]) == ([] : [Int]),
+  expect list/sortBy cmpInt [7] == [7],
+  expect list/sortBy (\a: Int. \b: Int. b - a) [3, 1, 2] == [3, 2, 1],
+  expect tagsOf (list/sortBy byFst items) == "ebdacf",
+  expect list/sortBy (\a: Text. \b: Text. #compareText a b) ["pear", "apple", "fig"] == ["apple", "fig", "pear"] ]

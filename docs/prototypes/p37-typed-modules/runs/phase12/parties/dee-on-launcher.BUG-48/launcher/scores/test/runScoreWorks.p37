@@ -1,0 +1,7 @@
+[ expect launcher/scores/runScore ([] : [Text]) == 0,
+  expect launcher/scores/runScore ["game-started"] == 0,
+  expect launcher/scores/runScore ["game-started", "level-solved", "harvest"] == 15,
+  -- only the run since the last start counts
+  expect launcher/scores/runScore ["game-started", "level-solved", "game-started", "harvest"] == 5,
+  expect launcher/scores/runScore ["game-started", "level-solved", "game-started"] == 0
+]

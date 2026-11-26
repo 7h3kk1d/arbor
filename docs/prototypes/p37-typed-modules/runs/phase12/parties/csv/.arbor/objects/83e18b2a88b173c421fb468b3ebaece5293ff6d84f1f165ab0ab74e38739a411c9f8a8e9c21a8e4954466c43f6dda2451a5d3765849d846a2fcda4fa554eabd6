@@ -1,0 +1,7 @@
+text
+let a = parse/char 97 in
+[ expect parse/explain "aab" (parse/run (parse/many a) "aab") == "line 1, col 3: unexpected input left over",
+  expect parse/explain "a\na\nb" (parse/run (parse/many (parse/oneOf [a, parse/char 10])) "a\na\nb") == "line 3, col 1: unexpected input left over",
+  expect parse/explain "x" (parse/run (parse/fail "boom") "x") == "line 1, col 1: boom",
+  expect parse/explain "aa" (parse/run (parse/many a) "aa") == "ok"
+]

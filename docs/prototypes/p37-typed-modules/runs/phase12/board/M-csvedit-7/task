@@ -1,0 +1,4 @@
+merge 1 proposal(s) into csvedit
+Merge these proposals into csvedit, one after another:
+  QA1-csvedit (csvedit: QA round 1), by qa-csv-on-csvedit.QA1-csvedit: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/qa-csv-on-csvedit.QA1-csvedit 'QA1-csvedit: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csvedit-7 'merged … as vN'. The board closes each proposal that is in csvedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

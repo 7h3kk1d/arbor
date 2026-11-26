@@ -1,0 +1,1 @@
+merged BUG-31, BUG-33, BUG-30 as v23. Two conflicts in app, both resolved by combining the sides. For BUG-30 I dropped its rejection of objects and arrays, because that would have undone BUG-31 (Apply works on containers). p37 status exits 0, 25 tests pass, 15 usage checks pass (including each proposal qa).

@@ -1,0 +1,2 @@
+commit 507c1c4fd6cabd3acee731c8ac900c27d2bd3bd99b2f4c0c79bb6100e8599c524c60a10827eee4e360157ea54e9fd45cdc8d8c0a45c9ccedddcb624af7a651ac cy-on-csvedit.CE03-1 1 7bce73135c2c6158cc99d57f77f64cfa99691520c4739feb695f2dbeeec121098cb0411c704c194b1d351cf7804c3b4d711dafeaaa818065e2bdb0890c3a9218
+csvedit: per-column filters kept in a TextMap (header -> text); rows must match every filter

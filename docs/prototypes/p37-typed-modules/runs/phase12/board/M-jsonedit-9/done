@@ -1,0 +1,1 @@
+merged JE04 (bookmarks) as v12; app conflict resolved by combining Toggle/collapse with Bookmark/Jump and both init fields (collapsed, marks); all tests pass

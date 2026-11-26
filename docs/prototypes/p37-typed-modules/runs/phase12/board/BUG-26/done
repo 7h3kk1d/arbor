@@ -1,0 +1,1 @@
+no change needed: Already fixed by the merged BUG-22 (and BUG-7 for search): at this head p37 qa passes all 11 checks, including bookmarks, recentEdits and searchKeys; p37 use shows the Bookmark selection button, search box and recent edits column; p37 status exits 0 with all tests passing.

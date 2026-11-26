@@ -1,0 +1,6 @@
+text
+[ expect parse/run (parse/char 97) "a" == parse/Result.Ok 97 1,
+  expect parse/run (parse/char 97) "b" == parse/Result.Err "unexpected b" 0,
+  expect parse/run (parse/char 97) "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/char 97 "ba" 1 == parse/Result.Ok 97 2
+]

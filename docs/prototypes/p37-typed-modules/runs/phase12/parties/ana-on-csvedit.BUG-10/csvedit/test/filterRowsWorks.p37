@@ -1,0 +1,7 @@
+let rows = [["apple", "red"], ["plum", "purple"], ["pear"]] in
+[ expect csvedit/filterRows 0 "p" rows == [["apple", "red"], ["plum", "purple"], ["pear"]]
+, expect csvedit/filterRows 0 "pl" rows == [["apple", "red"], ["plum", "purple"]]
+, expect csvedit/filterRows 1 "pl" rows == [["plum", "purple"]]
+, expect csvedit/filterRows 1 "" rows == rows
+, expect csvedit/filterRows 0 "zzz" rows == ([] : [[Text]])
+]

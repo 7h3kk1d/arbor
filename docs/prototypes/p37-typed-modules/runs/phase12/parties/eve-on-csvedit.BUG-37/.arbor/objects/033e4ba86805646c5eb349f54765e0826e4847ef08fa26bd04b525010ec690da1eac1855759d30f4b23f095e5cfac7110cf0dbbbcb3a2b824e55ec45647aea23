@@ -1,0 +1,9 @@
+text
+[ expect convert/fromJson (deps/json/json/Json.JArr [
+      deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JStr "1"}, {key = "b", value = deps/json/json/Json.JStr "x"}],
+      deps/json/json/Json.JObj [{key = "c", value = deps/json/json/Json.JBool true}, {key = "a", value = deps/json/json/Json.JNull}]])
+    == convert/Maybe.Just {header = ["a", "b", "c"], rows = [["1", "x", ""], ["", "", "true"]]},
+  expect convert/fromJson (deps/json/json/Json.JArr []) == convert/Maybe.Just {header = ([] : [Text]), rows = ([] : [[Text]])},
+  expect convert/fromJson deps/json/json/Json.JNull == convert/Maybe.Nothing,
+  expect convert/fromJson (deps/json/json/Json.JArr [deps/json/json/Json.JStr "x"]) == convert/Maybe.Nothing,
+  expect convert/fromJson (deps/json/json/Json.JArr [deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JArr []}]]) == convert/Maybe.Nothing ]

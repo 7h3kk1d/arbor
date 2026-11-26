@@ -1,0 +1,9 @@
+text
+let t = {name = "", header = ["a", "b", "c"], rows = [["1", "2", "3"]]} in
+let ix = csv/columnIndex t in
+[ expect deps/collections/collections/TextMap.get "a" ix == deps/collections/collections/Maybe.Just 0,
+  expect deps/collections/collections/TextMap.get "c" ix == deps/collections/collections/Maybe.Just 2,
+  expect deps/collections/collections/TextMap.get "z" ix == deps/collections/collections/Maybe.Nothing,
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap ix == 3,
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap (csv/columnIndex {name = "", header = ([] : [Text]), rows = ([] : [[Text]])}) == 0,
+  expect deps/collections/collections/TextMap.get "x" (csv/columnIndex {name = "", header = ["x", "y", "x"], rows = ([] : [[Text]])}) == deps/collections/collections/Maybe.Just 0 ]

@@ -1,0 +1,8 @@
+text
+-- how many cells of a grid hold the value v
+\cells: [[Int]]. \v: Int.
+  let rec row : [Int] -> Int = \r: [Int].
+    case r of { [] -> 0 | x :: rest -> (if x == v then 1 else 0) + row rest } in
+  let rec all : [[Int]] -> Int = \rs: [[Int]].
+    case rs of { [] -> 0 | r :: rest -> row r + all rest } in
+  all cells

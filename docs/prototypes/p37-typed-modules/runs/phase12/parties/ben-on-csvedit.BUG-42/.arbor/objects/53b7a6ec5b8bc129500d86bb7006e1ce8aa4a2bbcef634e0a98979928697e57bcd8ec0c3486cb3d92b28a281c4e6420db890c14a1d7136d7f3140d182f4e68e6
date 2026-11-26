@@ -1,0 +1,2 @@
+commit 9693c3457ffd1f217296288493a5343bdee0d8761da788a00779d9ab7c35f504add0ea694f6e7ec1b415cd1019f9d34c354884dc4e2d003bc89359770084d78e csvedit-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+csvedit app: textArea parsed with csv/parse on every edit, error line, ui/table grid; scripted-run test

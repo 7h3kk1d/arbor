@@ -1,0 +1,4 @@
+merge 1 proposal(s) into csv
+Merge these proposals into csv, one after another:
+  CSV03 (csv: crlf), by eve-on-csv.CSV03: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-csv.CSV03 'CSV03: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csv-2 'merged … as vN'. The board closes each proposal that is in csv when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

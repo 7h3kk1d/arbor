@@ -1,0 +1,6 @@
+text
+-- the file lines (the header is line 1) of rows whose cell count differs from the header's
+\model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text], past: [Text], future: [Text], picked: deps/collections/collections/IntSet.set}.
+  let rec lines = \cs: [{line: Int, row: [Text]}].
+    case cs of { [] -> ([] : [Int]) | c :: rest -> c.line :: lines rest } in
+  lines (deps/csv/csv/check {header = model.header, rows = model.rows})

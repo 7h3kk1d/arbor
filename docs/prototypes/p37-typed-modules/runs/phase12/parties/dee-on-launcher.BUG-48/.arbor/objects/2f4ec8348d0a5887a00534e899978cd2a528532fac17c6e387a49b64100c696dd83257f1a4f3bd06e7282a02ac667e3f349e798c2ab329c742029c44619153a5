@@ -1,0 +1,12 @@
+text
+-- the achievements earned by a list of emitted event tags, in the order of `all`
+\events: [Text].
+  let rec countOf : Text -> [Text] -> Int = \tag: Text. \es: [Text].
+    case es of { [] -> 0 | e :: rest -> (if e == tag then 1 else 0) + countOf tag rest } in
+  let rec go : [{achievement: Achievement, event: Text, count: Int}] -> [Achievement] =
+    \rs: [{achievement: Achievement, event: Text, count: Int}].
+      case rs of {
+        [] -> ([] : [Achievement])
+      | r :: rest ->
+          if countOf r.event events < r.count then go rest else r.achievement :: go rest }
+  in go rules

@@ -1,0 +1,9 @@
+text
+-- story 7: a setting changes something they can see: the chosen theme is marked, and says so
+-- on the games tab too; the settings say what they affect
+{app = "launcher/play/app", steps =
+  [ "click Settings", "expect theme: Light", "expect Light (chosen)"
+  , "click Dark", "expect theme: Dark", "expect-no theme: Light", "expect Dark (chosen)", "expect-no Light (chosen)"
+  , "expect game pictures keep their colours", "expect only stored for now"
+  , "type volume 80", "expect 80"
+  , "click Games", "expect dark" ]}

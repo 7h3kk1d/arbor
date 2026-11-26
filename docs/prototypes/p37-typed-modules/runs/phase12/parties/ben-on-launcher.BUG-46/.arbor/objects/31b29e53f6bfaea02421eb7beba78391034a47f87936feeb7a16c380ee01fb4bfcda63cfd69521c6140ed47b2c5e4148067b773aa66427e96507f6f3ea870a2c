@@ -1,0 +1,5 @@
+text
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let s = run [Msg.Bookmark "b", Msg.Bookmark "a", Msg.Bookmark "c", Msg.Bookmark "a"] app.init in
+[ expect bookmarkNames app.init == ([] : [Text])
+, expect bookmarkNames s == ["a", "b", "c"] ]

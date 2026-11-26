@@ -1,0 +1,10 @@
+-- uniq cmp xs: keeps the first of equal items, in order. Items are equal when cmp a b == 0
+-- (the same convention as Ord.compare).
+/\a. \cmp: a -> a -> Int. \xs: [a].
+  let rec seen : a -> [a] -> Bool = \x: a. \ys: [a].
+    case ys of { [] -> false | y :: rest -> if cmp y x == 0 then true else seen x rest } in
+  let rec go : [a] -> [a] -> [a] = \acc: [a]. \ys: [a].
+    case ys of {
+      [] -> []
+    | y :: rest -> if seen y acc then go acc rest else y :: go (y :: acc) rest } in
+  go [] xs

@@ -1,0 +1,1 @@
+merged TXT11-TXT20 (all ten) as v8; status done, 75 tests pass. Only fix: TXT12 text/lines used split, which now drops empty items (split changed meanwhile), so it now uses splitKeep to keep its final "" and blank lines.

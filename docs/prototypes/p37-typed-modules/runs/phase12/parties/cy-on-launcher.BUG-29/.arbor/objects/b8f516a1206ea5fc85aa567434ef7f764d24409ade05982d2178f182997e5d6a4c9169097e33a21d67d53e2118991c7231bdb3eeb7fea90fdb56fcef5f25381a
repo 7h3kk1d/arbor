@@ -1,0 +1,16 @@
+text
+-- each achievement, the event tag that earns it, and how many of that event it takes
+([ {achievement = {id = "first-start", title = "Lights On"}, event = "game-started", count = 1},
+   {achievement = {id = "first-solve", title = "First Light"}, event = "level-solved", count = 1},
+   {achievement = {id = "five-solves", title = "Lamplighter"}, event = "level-solved", count = 5},
+   {achievement = {id = "all-solved", title = "All Aglow"}, event = "all-levels-solved", count = 1},
+   {achievement = {id = "no-hints", title = "In the Dark"}, event = "solved-without-hints", count = 1},
+   {achievement = {id = "first-harvest", title = "First Fruit"}, event = "harvest", count = 1},
+   {achievement = {id = "five-harvests", title = "Bumper Crop"}, event = "harvest", count = 5},
+   {achievement = {id = "first-season", title = "Turn of the Season"}, event = "season", count = 1},
+   {achievement = {id = "json-edit", title = "Well Formed"}, event = "json-edited", count = 1},
+   {achievement = {id = "json-edit-five", title = "Brace Yourself"}, event = "json-edited", count = 5},
+   {achievement = {id = "csv-parsed", title = "Comma Sense"}, event = "parsed", count = 1},
+   {achievement = {id = "csv-edited", title = "Cell Mate"}, event = "edited", count = 1},
+   {achievement = {id = "csv-sorted", title = "In Order"}, event = "sorted", count = 1}
+ ] : [{achievement: Achievement, event: Text, count: Int}])

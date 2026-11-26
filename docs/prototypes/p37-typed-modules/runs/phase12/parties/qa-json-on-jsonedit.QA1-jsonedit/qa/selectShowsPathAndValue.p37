@@ -1,0 +1,10 @@
+-- story 3: clicking a node selects it: the selection is named by its path in keys, and its value is in a titled box
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"], \"n\": 3}",
+  "click tags: array (2)",
+  "expect selected: /tags",
+  "expect ⟨2 selected value: [\\\"a\\\",\\\"b\\\"]⟩",
+  "click n: 3",
+  "expect selected: /n",
+  "expect ⟨2 selected value: 3⟩",
+  "expect-no selected: /2"]}

@@ -1,0 +1,2 @@
+commit 8f3ba8485618dce362fb6f01228698d4560f3cee909063be06039eeed016bee05b08dc72d642a0ff888cef07d2603e01b5747d7ef8bad45517a72f63e3896fd5 dee-on-jsonedit.BUG-34-1 1 856bc17588cf45bbce95f23153022cff251cad17a6c831d0a1ce2c71608596b33098306588fbe478d22090cac3b422b735c19ec9555dd9019817c76632c65668
+Add key, Add item and Delete splice the text instead of reprinting it, so the document keeps its layout (BUG-34)

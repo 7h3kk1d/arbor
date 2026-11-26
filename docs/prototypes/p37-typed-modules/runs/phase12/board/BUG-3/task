@@ -1,0 +1,4 @@
+jsonedit: Selected value box is always empty, applies every keystroke with no Apply button, and re-compacts the whole document
+p37 use app "type JSON {\"name\": \"arbor\", \"n\": 3}" "click n: 3" show -- box 2 shows "selected value: " (empty), not 3: app passes "" as the value of textInput. "type selected 4" changes the document at once (no [Apply value] button, so a half-typed value is committed and lands in undo history) and the text box becomes {"name":"arbor","n":4} -- the user formatting is lost. Expected: the box holds the selected value, an [Apply value] button commits it, and only that value changes in the text. Usage checks: qa/editSelectedValue, qa/selectShowsPathAndValue.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

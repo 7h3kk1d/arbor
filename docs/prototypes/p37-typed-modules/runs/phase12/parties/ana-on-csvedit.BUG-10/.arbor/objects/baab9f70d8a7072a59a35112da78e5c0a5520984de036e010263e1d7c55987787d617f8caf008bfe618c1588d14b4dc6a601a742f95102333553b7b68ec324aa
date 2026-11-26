@@ -1,0 +1,21 @@
+text
+let obj = \a: Int. \b: Text. json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JStr b}, {key = "n", value = json/Json.JNum (#toFloat a)}] in
+let x = json/Json.JObj [{key = "k", value = json/Json.JNull}, {key = "same", value = json/Json.JNum 1.0}, {key = "chg", value = json/Json.JNum 1.0}, {key = "old", value = json/Json.JBool true}] in
+let y = json/Json.JObj [{key = "same", value = json/Json.JNum 1.0}, {key = "chg", value = json/Json.JNum 2.0}, {key = "new2", value = json/Json.JNull}, {key = "new1", value = json/Json.JNull}] in
+let d = json/diffKeys x y in
+let e = json/Json.JObj ([] : [{key: Text, value: json/Json}]) in
+[ expect d.added == ["new1", "new2"]
+, expect d.removed == ["k", "old"]
+, expect d.changed == ["chg"]
+, expect (json/diffKeys x x).added == ([] : [Text])
+, expect (json/diffKeys x x).removed == ([] : [Text])
+, expect (json/diffKeys x x).changed == ([] : [Text])
+, expect (json/diffKeys e y).added == ["chg", "new1", "new2", "same"]
+, expect (json/diffKeys e y).removed == ([] : [Text])
+, expect (json/diffKeys y e).removed == ["chg", "new1", "new2", "same"]
+, expect (json/diffKeys y e).added == ([] : [Text])
+, expect (json/diffKeys json/Json.JNull y).added == ["chg", "new1", "new2", "same"]
+, expect (json/diffKeys x json/Json.JNull).changed == ([] : [Text])
+, expect (json/diffKeys (obj 1 "q") (obj 2 "q")).changed == ["n"]
+, expect (json/diffKeys (obj 1 "q") (obj 1 "r")).changed == ["b"]
+]

@@ -1,0 +1,5 @@
+text
+\sep: Text. \s: Text.
+  let rec drop : [Text] -> [Text] = \xs: [Text].
+    case xs of { [] -> ([] : [Text]) | x :: rest -> if #length x == 0 then drop rest else x :: drop rest }
+  in drop (text/splitKeep sep s)

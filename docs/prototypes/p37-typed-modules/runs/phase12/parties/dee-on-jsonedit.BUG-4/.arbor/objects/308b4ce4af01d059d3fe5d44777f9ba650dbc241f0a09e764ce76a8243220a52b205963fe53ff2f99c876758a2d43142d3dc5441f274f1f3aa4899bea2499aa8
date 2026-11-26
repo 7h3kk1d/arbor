@@ -1,0 +1,15 @@
+text
+-- p as many times as it succeeds (possibly none), collecting the values in order;
+-- a failure ends the repeat where it began, and so does a success that consumed nothing
+/\a. \p: Parser a.
+  (\t: Text. \i: Int.
+     let rec go : Int -> [a] -> Result [a] =
+       \pos: Int. \acc: [a].
+         case p t pos of {
+           Ok x j -> if pos < j then go j (x :: acc) else Result.Ok (rev acc ([] : [a])) pos
+         | Err e j -> Result.Ok (rev acc ([] : [a])) pos
+         }
+     and rev : [a] -> [a] -> [a] =
+       \xs: [a]. \out: [a]. case xs of { [] -> out | y :: ys -> rev ys (y :: out) }
+     in go i ([] : [a])
+   : Parser [a])

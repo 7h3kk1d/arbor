@@ -1,0 +1,11 @@
+text
+-- the status bar for a text: the document's counts and depth, or "no document" when it does not parse
+\t: Text.
+  case deps/json/json/parse t of {
+    Err msg off -> "no document"
+  | Ok j n ->
+      let s = deps/json/json/stats j in
+      "objects " ++ #showInt s.objs ++ ", arrays " ++ #showInt s.arrs ++ ", strings " ++ #showInt s.strs
+        ++ ", numbers " ++ #showInt s.nums ++ ", bools " ++ #showInt s.bools ++ ", nulls " ++ #showInt s.nulls
+        ++ ", depth " ++ #showInt s.depth
+  }

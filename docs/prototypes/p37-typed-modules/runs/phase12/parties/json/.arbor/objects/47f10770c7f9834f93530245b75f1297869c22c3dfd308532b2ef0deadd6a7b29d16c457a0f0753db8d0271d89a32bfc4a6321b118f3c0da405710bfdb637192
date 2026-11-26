@@ -1,0 +1,21 @@
+text
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let comma = parse/char 44 in
+let item = parse/map (\c: Int. c - 48) digit in
+let ns = parse/sepBy1 item comma in
+let rec join : [Int] -> Text = \xs: [Int].
+  case xs of { [] -> "" | x :: r -> case r of { [] -> #showInt x | y :: z -> #showInt x ++ "," ++ join r } } in
+let ok = \xs: [Int]. let t = join xs in expect ns t 0 == parse/Result.Ok xs (#length t) in
+[ -- whatever the items, they come back in order and the whole text is consumed
+  ok [7], ok [1, 2], ok [3, 1, 4, 1, 5, 9, 2, 6],
+  -- at least one: an empty input fails where the first item would be
+  expect parse/run ns "" == parse/Result.Err "unexpected end of input" 0,
+  expect parse/run ns "x" == parse/Result.Err "unexpected x" 0,
+  -- a trailing separator is left unconsumed
+  expect ns (join [1, 2] ++ ",") 0 == parse/Result.Ok [1, 2] (#length (join [1, 2])),
+  expect ns (join [4] ++ ",x") 0 == parse/Result.Ok [4] (#length (join [4])),
+  -- any parser can separate
+  expect parse/run (parse/sepBy1 item (parse/string ", ")) "1, 2" == parse/Result.Ok [1, 2] (#length "1, 2"),
+  -- runs from where it is given
+  expect ns ("a" ++ join [4, 5]) 1 == parse/Result.Ok [4, 5] (#length (join [4, 5]) + 1)
+]

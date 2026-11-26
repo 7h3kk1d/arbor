@@ -1,0 +1,2 @@
+text
+({name = "sapling", cost = {base = 2, perSeason = 0}, play = \s: State. {s with trees = s.trees + 1}} : Card)

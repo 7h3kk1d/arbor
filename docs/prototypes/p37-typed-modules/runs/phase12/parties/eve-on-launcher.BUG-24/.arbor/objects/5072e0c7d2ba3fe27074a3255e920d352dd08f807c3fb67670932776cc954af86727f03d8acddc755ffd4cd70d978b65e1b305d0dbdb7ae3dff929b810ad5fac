@@ -1,0 +1,6 @@
+text
+-- the events of the chosen game (none when no game is chosen)
+\model: Model.
+  if model.game == 0 then model.logs.lanterns
+  else if model.game == 1 then model.logs.prisms
+  else ([] : [Text])

@@ -1,0 +1,2 @@
+text
+({name = "graftingKnife", cost = 4, play = \s: State. {s with trees = s.trees + 1, blossoms = s.blossoms + 1}} : Card)

@@ -1,0 +1,105 @@
+text
+-- parse a JSON text: null, true, false, numbers (json/lex/number), strings with escapes
+-- (json/lex/string), arrays and objects of any of these, nested. value, arr/items and
+-- obj/fields are one grammar that refers to itself. Whitespace (json/lex/ws) is allowed
+-- around every value and punctuation mark. Object keys keep their order; a key that appears
+-- twice in one object is an error ("duplicate key \"k\"", at the second one). Err carries a message ending in "at line L, column C" (json/lineCol) and the
+-- byte position.
+let ok = \x: json/Json. \j: Int. deps/parse/parse/Result.Ok x j in
+let err = \m: Text. \j: Int. (deps/parse/parse/Result.Err m j : deps/parse/parse/Result json/Json) in
+let skip = \t: Text. \i: Int. case json/lex/ws t i of { Ok v j -> j | Err m j -> i } in
+let rec
+  lit : Text -> json/Json -> Text -> Int -> deps/parse/parse/Result json/Json = \w: Text. \v: json/Json. \t: Text. \i: Int.
+    if #slice i (#length w) t == w then ok v (i + #length w) else err ("expected " ++ w) i
+and
+  value : Text -> Int -> deps/parse/parse/Result json/Json = \t: Text. \i0: Int.
+    let i = skip t i0 in
+    let what = "expected null, true, false, a number, a string, an array or an object" in
+    if i < #length t then
+      (let c = #code i t in
+       if c == 91 then arr t i
+       else if c == 123 then obj t i
+       else if c == 110 then lit "null" json/Json.JNull t i
+       else if c == 116 then lit "true" (json/Json.JBool true) t i
+       else if c == 102 then lit "false" (json/Json.JBool false) t i
+       else if c == 34 then
+         (let s = json/lex/string t i in
+          if s.ok then ok (json/Json.JStr s.value) s.next
+          else err "bad string" i)
+       else if c == 45 then
+         (case json/lex/number t i of {
+            Ok x j -> ok (json/Json.JNum x) j
+          | Err m j -> err m j })
+       else if c < 48 then err what i
+       else if 57 < c then err what i
+       else
+         (case json/lex/number t i of {
+            Ok x j -> ok (json/Json.JNum x) j
+          | Err m j -> err m j }))
+    else err (what ++ ", found the end") i
+and
+  arr : Text -> Int -> deps/parse/parse/Result json/Json = \t: Text. \i: Int.
+    let i1 = skip t (i + 1) in
+    if #slice i1 1 t == "]" then ok (json/Json.JArr ([] : [json/Json])) (i1 + 1)
+    else
+      (case items t i1 of {
+         Ok xs j -> ok (json/Json.JArr xs) j
+       | Err m j -> err m j })
+and
+  items : Text -> Int -> deps/parse/parse/Result [json/Json] = \t: Text. \i: Int.
+    case value t i of {
+      Err m j -> deps/parse/parse/Result.Err m j
+    | Ok x j0 ->
+        let j = skip t j0 in
+        if j < #length t then
+          (let c = #code j t in
+           if c == 93 then deps/parse/parse/Result.Ok [x] (j + 1)
+           else if c == 44 then
+             (case items t (j + 1) of {
+                Ok xs k -> deps/parse/parse/Result.Ok (x :: xs) k
+              | Err m k -> deps/parse/parse/Result.Err m k })
+           else deps/parse/parse/Result.Err "expected , or ]" j)
+        else deps/parse/parse/Result.Err "unterminated array" j
+    }
+and
+  obj : Text -> Int -> deps/parse/parse/Result json/Json = \t: Text. \i: Int.
+    let i1 = skip t (i + 1) in
+    if #slice i1 1 t == "}" then ok (json/Json.JObj ([] : [{key: Text, value: json/Json}])) (i1 + 1)
+    else
+      (case fields ([] : [Text]) t i1 of {
+         Ok fs j -> ok (json/Json.JObj fs) j
+       | Err m j -> err m j })
+and
+  fields : [Text] -> Text -> Int -> deps/parse/parse/Result [{key: Text, value: json/Json}] = \seen: [Text]. \t: Text. \i0: Int.
+    let i = skip t i0 in
+    let k = json/lex/string t i in
+    let kn = skip t k.next in
+    let rec dup : [Text] -> Bool = \ks: [Text]. case ks of { [] -> false | s :: more -> if s == k.value then true else dup more } in
+    if k.ok == false then deps/parse/parse/Result.Err "expected a key" i
+    else if dup seen then deps/parse/parse/Result.Err ("duplicate key " ++ json/escape k.value) i
+    else if #slice kn 1 t == ":" then
+      (case value t (kn + 1) of {
+         Err m j -> deps/parse/parse/Result.Err m j
+       | Ok x j0 ->
+           let j = skip t j0 in
+           if j < #length t then
+             (let c = #code j t in
+              if c == 125 then deps/parse/parse/Result.Ok [{key = k.value, value = x}] (j + 1)
+              else if c == 44 then
+                (case fields (k.value :: seen) t (j + 1) of {
+                   Ok fs q -> deps/parse/parse/Result.Ok ({key = k.value, value = x} :: fs) q
+                 | Err m q -> deps/parse/parse/Result.Err m q })
+              else deps/parse/parse/Result.Err "expected , or }" j)
+           else deps/parse/parse/Result.Err "unterminated object" j })
+    else deps/parse/parse/Result.Err "expected :" kn
+in
+let padded = \t: Text. \i: Int.
+  case value t i of {
+    Ok x j -> ok x (skip t j)
+  | Err m j -> err m j } in
+\t: Text.
+  case deps/parse/parse/run padded t of {
+    Ok x j -> ok x j
+  | Err m p ->
+      let lc = json/lineCol t p in
+      err (m ++ " at line " ++ #showInt lc.line ++ ", column " ++ #showInt lc.col) p }

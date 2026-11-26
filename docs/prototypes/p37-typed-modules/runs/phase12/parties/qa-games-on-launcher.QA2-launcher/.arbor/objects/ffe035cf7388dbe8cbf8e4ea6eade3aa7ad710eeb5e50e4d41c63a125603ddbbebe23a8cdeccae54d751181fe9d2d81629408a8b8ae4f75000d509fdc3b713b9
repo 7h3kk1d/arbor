@@ -1,0 +1,24 @@
+text
+\h: Text. \t: deps/csv/csv/Table.
+  let rec zip : [Text] -> [Text] -> [{key: Text, value: deps/json/json/Json}] = \ks: [Text]. \vs: [Text].
+    case ks of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | k :: krest -> case vs of {
+        [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+      | v :: vrest -> {key = k, value = deps/json/json/Json.JStr v} :: zip krest vrest } } in
+  let rec rowsJson : [[Text]] -> [deps/json/json/Json] = \rs: [[Text]].
+    case rs of {
+      [] -> ([] : [deps/json/json/Json])
+    | r :: rest -> deps/json/json/Json.JObj (zip t.header r) :: rowsJson rest } in
+  case deps/collections/collections/list/indexOf (\a: Text. \b: Text. a == b) h t.header of {
+    Nothing -> deps/json/json/Json.JObj ([] : [{key: Text, value: deps/json/json/Json}])
+  | Just i ->
+      let key = \r: [Text]. case deps/collections/collections/list/nth i r of { Nothing -> "" | Just v -> v } in
+      let groups = deps/collections/collections/list/groupBy deps/collections/collections/TextMap key t.rows in
+      deps/json/json/Json.JObj
+        (let rec go : [{key: Text, value: [[Text]]}] -> [{key: Text, value: deps/json/json/Json}] =
+           \gs: [{key: Text, value: [[Text]]}].
+           case gs of {
+             [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+           | g :: rest -> {key = g.key, value = deps/json/json/Json.JArr (rowsJson g.value)} :: go rest } in
+         go (deps/collections/collections/map/toList deps/collections/collections/TextMap groups)) }

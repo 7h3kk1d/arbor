@@ -1,0 +1,19 @@
+text
+-- ui/treeViewSel marks only the node at the selected path
+let cls = \attrs: [deps/host/Attr Text].
+  case attrs of {
+    [] -> ""
+  | a :: r -> (case a of { Class c -> c | _ -> "" })
+  } in
+let rec showAll = \ns: [deps/host/Node Text]. case ns of { [] -> "" | c :: rest -> show c ++ showAll rest }
+and show = \n: deps/host/Node Text.
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ cls attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+let msg = \p: [Int]. "p" in
+let t = ui/TreeNode.TreeNode "r" [ui/TreeNode.TreeNode "x" ([] : [ui/TreeNode])] in
+[ expect show (ui/treeViewSel "T" msg [0] t) == "<><node><label>'r'</><children><node selected><label>'▶ x'</></></></></></>"
+, expect show (ui/treeViewSel "T" msg [-1] t) == "<><node><label>'r'</><children><node><label>'x'</></></></></></>"
+]

@@ -1,0 +1,2 @@
+text
+type alias Vec = {x: Int, y: Int}

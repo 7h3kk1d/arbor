@@ -1,0 +1,16 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = csvedit/Msg.Edit "x,y\n1,2\n3,4\n" in
+let plain = run [start] csvedit/app.init in
+let edited = run [start, csvedit/Msg.Pick 1 1, csvedit/Msg.SetCell "9"] csvedit/app.init in
+let expected = \m: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text}.
+  deps/convert/deps/json/json/print (deps/convert/convert/toJson {header = m.header, name = "", rows = m.rows}) in
+[ expect csvedit/exportJson plain == expected plain
+, expect csvedit/exportJson edited == expected edited
+, expect csvedit/exportJson plain == csvedit/exportJson (run [start, csvedit/Msg.Edit plain.raw] csvedit/app.init)
+, expect (csvedit/exportJson plain == csvedit/exportJson edited) == false
+, expect #compareText (csvedit/exportJson edited) "" == 1
+, expect plain.json == ""
+, expect (run [start, csvedit/Msg.ExportJson] csvedit/app.init).json == csvedit/exportJson plain
+, expect (run [start, csvedit/Msg.ExportJson, csvedit/Msg.Pick 1 1, csvedit/Msg.SetCell "9"] csvedit/app.init).json == ""
+]

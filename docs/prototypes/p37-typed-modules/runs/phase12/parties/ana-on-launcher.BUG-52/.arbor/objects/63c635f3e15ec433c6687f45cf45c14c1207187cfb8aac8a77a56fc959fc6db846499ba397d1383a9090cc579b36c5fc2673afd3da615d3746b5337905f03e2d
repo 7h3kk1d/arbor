@@ -1,0 +1,10 @@
+text
+-- what a player needs beside Orchard: the goal, what end turn does, how scoring works, where the season stands
+\model: Model.
+  let s = model.orchard.state in
+  let left = 4 - s.turn % 4 in
+  deps/ui/ui/column "orchardHelp"
+    [ deps/ui/ui/text "goal" "Goal: grow fruit and sell it. Play cards (each costs coins), then press end turn. There is no turn limit: play as long as you like.",
+      deps/ui/ui/text "endTurn" "End turn: each blossom on a tree with water becomes fruit (using 1 water), pests eat 1 fruit each, you earn 1 coin.",
+      deps/ui/ui/text "score" "Score (best on the menu): 5 for each turn that ripens fruit, 10 for each new season.",
+      deps/ui/ui/text "season" ("Turn " ++ #showInt s.turn ++ ": " ++ #showInt left ++ " turns until the season changes (a season lasts 4 turns; a 'season' line below end turn means one just changed).") ]

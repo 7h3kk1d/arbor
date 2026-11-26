@@ -1,0 +1,7 @@
+text
+\w: Int. \fill: Text. \t: Text.
+  let need = w - #length t in
+  if #length fill < 1 then t else
+  if need < 1 then t else
+  let rec build : Text -> Text = \acc: Text. if #length acc < need then build (acc ++ fill) else acc in
+  #slice 0 need (build "") ++ t

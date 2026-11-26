@@ -1,0 +1,5 @@
+text
+-- lanterns' moves and rotations, with this package's coloured-light events in the model
+\m: deps/lanterns/Msg. \model: deps/lanterns/Model.
+  let r = deps/lanterns/update m {model with events = ([] : [Text])} in
+  {r with events = deps/lanterns/deps/engine/deps/core/core/list/concat model.events (events model.cells r.cells)}

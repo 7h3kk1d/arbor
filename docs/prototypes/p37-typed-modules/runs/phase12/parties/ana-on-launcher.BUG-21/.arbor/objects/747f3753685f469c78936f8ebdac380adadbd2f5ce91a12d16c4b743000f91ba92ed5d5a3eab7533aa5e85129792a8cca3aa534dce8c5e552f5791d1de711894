@@ -1,0 +1,2 @@
+commit 33bf9d88ecba0ddddf6fb648bffa8ba9fad3399c1a11fdba2ac9685a89cd1d793b0c4c6c0a6d11be15e921469110739a138ce32328c7aa269b3374b6db2fd103 ben-on-orchard.K22-1 1 52fc4f3e0b7ce6a208f179e8a37b4a4a843a730e7e7d9ca40c8fac2743d637c2afd088c1314af9e53f2ea4b8690ddfd482b2aa55a4f0628d4fd4045142514ce4
+Add Bird Netting card (cost 2: +1 fruit, -1 pests floored at 0), appended to cards/all, with its own test

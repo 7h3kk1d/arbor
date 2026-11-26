@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 name,age\nann,30", "click Export JSON", "show"]}

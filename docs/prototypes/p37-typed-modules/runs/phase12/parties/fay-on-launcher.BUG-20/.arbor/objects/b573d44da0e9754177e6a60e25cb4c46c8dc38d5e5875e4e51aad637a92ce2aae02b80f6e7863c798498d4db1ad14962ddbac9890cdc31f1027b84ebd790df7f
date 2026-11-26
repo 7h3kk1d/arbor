@@ -1,0 +1,2 @@
+commit 7e614629772dc9271523b41a909210a29abe77fade29a6f6d508c1abf00bdf9aa021a64b2f3415260e8cab2065051b20bacd6679233ddf7289a7900bcbd950c3 collections-6 1 387a4301967b5eeb262bc22d5959f1a07d66a2c34a71c1c2be513b0ed935e93b97cd8a5f0a61a8d6c9011d03c0148a5d44e95d7dce0e70d41b51d530426a9b48
+DM: MakeMap is a weight-balanced tree (delta 3, gamma 2; nodes store subtree size; helpers in map/wb/), red-black Color removed. size: forall v. map v -> Int added to MakeMap and the Map sig; map/size now O(1) via M.size. isBalanced checks the weight rule and stored sizes. New test storedSizeWorks.

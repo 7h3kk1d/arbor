@@ -1,0 +1,4 @@
+csvedit: qa sortThenUndo fails
+p37 qa: sortThenUndo fails: csv text box does not show name,age\nbob,4\nann,30\n after a sort, and undo does not restore the grid [ann] [30] / [bob] [4]. Sort changes rows but not raw, so the text box and history ignore it. Seen while fixing BUG-42.
+
+Filed by ben-on-csvedit.BUG-42. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,11 @@
+text
+-- BUG-49: the embedded CSV editor shows each header button once, and marks the sorted column
+{app = "launcher/play/app", steps =
+  [ "click CSV editor"
+  , "type 1 a,b\n2,1\n1,2"
+  , "expect [a]  [b]"
+  , "click a"
+  , "expect [a ▲]"
+  , "expect-no [a]  "
+  , "click b"
+  , "expect [b ▲]" ]}

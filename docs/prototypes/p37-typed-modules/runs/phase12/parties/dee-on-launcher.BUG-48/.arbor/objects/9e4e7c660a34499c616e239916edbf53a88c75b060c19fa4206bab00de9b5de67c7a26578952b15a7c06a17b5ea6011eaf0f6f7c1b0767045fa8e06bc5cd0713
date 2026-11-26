@@ -1,0 +1,32 @@
+text
+-- choosing a game (re)starts its own app (event "game-started"); a game's messages go to that
+-- game's own app.update, and whatever events its model gained are added to its log.
+\m: Msg. \model: Model.
+  let append = deps/ui/deps/core/core/list/append in
+  let length = deps/ui/deps/core/core/list/length in
+  let rec drop : Int -> [Text] -> [Text] = \n: Int. \xs: [Text].
+    if n < 1 then xs else case xs of { [] -> xs | x :: rest -> drop (n - 1) rest } in
+  let fresh = \before: [Text]. \after: [Text]. drop (length before) after in
+  let addLog = \g: Int. \evs: [Text]. \logs: {lanterns: [Text], prisms: [Text]}.
+    if g == 0 then {logs with lanterns = append logs.lanterns evs}
+    else if g == 1 then {logs with prisms = append logs.prisms evs}
+    else logs in
+  case m of {
+    Tab i -> {model with tab = i}
+  | Choose g ->
+      {model with tab = 0, game = g,
+                  lanterns = (if g == 0 then deps/lanterns/app.init else model.lanterns),
+                  prisms = (if g == 1 then deps/prisms/app.init else model.prisms),
+                  logs = addLog g ["game-started"] model.logs}
+  | Lanterns i ->
+      if model.game == 0 then
+        let after = deps/lanterns/app.update i model.lanterns in
+        {model with lanterns = after, logs = addLog 0 (fresh model.lanterns.events after.events) model.logs}
+      else model
+  | Prisms i ->
+      if model.game == 1 then
+        let after = deps/prisms/app.update i model.prisms in
+        {model with prisms = after, logs = addLog 1 (fresh model.prisms.events after.events) model.logs}
+      else model
+  | Set sm -> {model with settings = deps/ui/play/settings/app.update sm model.settings}
+  }

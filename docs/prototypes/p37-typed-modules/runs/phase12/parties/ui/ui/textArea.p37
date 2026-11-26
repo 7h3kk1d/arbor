@@ -1,0 +1,10 @@
+-- a multi-line text area with a tooltip (title), a row count, the current text, and change t (the message sent with the new text).
+-- the host has no rows attribute, so it travels as Style "--rows" (like the slider's min/max); rows below 1 become 1
+/\msg. \(tip: Text) (rows: Int) (value: Text) (change: Text -> msg).
+  deps/host/Node.El "textarea"
+    [ deps/host/Attr.Title tip
+    , deps/host/Attr.Class "text-area"
+    , deps/host/Attr.Style "--rows" (#showInt (if rows < 1 then 1 else rows))
+    , deps/host/Attr.Value value
+    , deps/host/Attr.OnInput change ]
+    ([] : [deps/host/Node msg])

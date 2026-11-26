@@ -1,0 +1,18 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let doc = Msg.Edit "{\"a\":[1,true],\"b\":null}" in
+let num = run [doc, Msg.Select [0, 0], Msg.EditScalar "42"] app.init in
+let str = run [doc, Msg.Select [0, 1], Msg.EditScalar "\"hi\""] app.init in
+let bool = run [doc, Msg.Select [1], Msg.EditScalar "true"] app.init in
+let onArr = run [doc, Msg.Select [0], Msg.EditScalar "7"] app.init in
+let notScalar = run [doc, Msg.Select [0, 0], Msg.EditScalar "[1]"] app.init in
+let badText = run [doc, Msg.Select [0, 0], Msg.EditScalar "oops"] app.init in
+let base = run [doc] app.init in
+[ expect status num.text == "ok"
+, expect #show (root num.text) == #show (root "{\"a\":[42,true],\"b\":null}")
+, expect num.sel == [0, 0]
+, expect #show (root str.text) == #show (root "{\"a\":[1,\"hi\"],\"b\":null}")
+, expect #show (root bool.text) == #show (root "{\"a\":[1,true],\"b\":true}")
+, expect onArr.text == base.text
+, expect notScalar.text == base.text
+, expect badText.text == base.text
+, expect (app.update (Msg.EditScalar "1") app.init).text == "" ]

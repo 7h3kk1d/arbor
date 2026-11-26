@@ -1,0 +1,3 @@
+text
+-- is point p inside r? left/top edges inclusive, right/bottom exclusive
+\r: Rect. \p: Vec. if p.x < r.x then false else if p.y < r.y then false else if p.x < r.x + r.w then p.y < r.y + r.h else false

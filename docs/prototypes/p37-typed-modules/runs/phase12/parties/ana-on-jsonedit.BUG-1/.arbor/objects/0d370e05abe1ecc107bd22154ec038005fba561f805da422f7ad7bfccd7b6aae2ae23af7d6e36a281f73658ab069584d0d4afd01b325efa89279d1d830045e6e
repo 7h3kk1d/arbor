@@ -1,0 +1,5 @@
+text
+-- the parser f {} makes, built only when the parser runs: a grammar can refer to itself
+-- through it (let rec g = \u: {}. … lazy g …) without building itself forever
+/\a. \f: {} -> Parser a.
+  (\t: Text. \i: Int. f {} t i : Parser a)

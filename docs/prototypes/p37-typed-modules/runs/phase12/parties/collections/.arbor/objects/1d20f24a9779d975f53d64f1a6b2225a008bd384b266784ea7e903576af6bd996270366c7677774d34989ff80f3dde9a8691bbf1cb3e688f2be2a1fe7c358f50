@@ -1,0 +1,4 @@
+text
+-- mapValues M f m: the map with the same keys, f applied to each value. Works for any Map module.
+\M: Map. /\v. /\w. \f: v -> w. \m: M.map v.
+  M.fold (\acc: M.map w. \k: M.key. \x: v. M.insert k (f x) acc) (M.empty @w) m

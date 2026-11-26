@@ -1,0 +1,4 @@
+text
+-- p at least once, then as many more times as it succeeds; fails as p does if the first fails
+/\a. \p: Parser a.
+  andThen (\x: a. map (\xs: [a]. x :: xs) (many p)) p

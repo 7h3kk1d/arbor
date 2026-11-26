@@ -1,0 +1,1 @@
+merged UI4 (ui/toolbar), UI5 (ui/statusBar), UI1 (ui/table), UI3 (ui/textArea), all clean with 0 conflicts; each follows the tooltip-first widget convention and does what its task asks. Added an OnInput check to test/textAreaWorks. p37 status: every term complete, 24 tests pass. Released as v17

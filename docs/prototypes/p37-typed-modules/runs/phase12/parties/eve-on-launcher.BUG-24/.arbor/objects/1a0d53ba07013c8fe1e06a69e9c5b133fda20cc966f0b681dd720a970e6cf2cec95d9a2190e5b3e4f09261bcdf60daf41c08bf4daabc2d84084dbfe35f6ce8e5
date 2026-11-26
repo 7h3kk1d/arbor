@@ -1,0 +1,2 @@
+text
+type alias Card = {name: Text, cost: Int, play: State -> State}

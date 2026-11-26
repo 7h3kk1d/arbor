@@ -1,0 +1,2 @@
+json: duplicate keys
+JSON objects must not hold a key twice: json/parse reports a duplicate key as an error, and json/set replaces rather than appends. Run p37 dependents json first. Release.

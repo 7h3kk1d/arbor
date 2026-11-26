@@ -1,0 +1,5 @@
+-- story 6: the menu shows, per game, how often it was played and its best score
+{app = "launcher/play/app", steps =
+  [ "expect played 0", "click Lanterns"
+  , "key ArrowRight", "key \" \"", "key ArrowDown", "key ArrowDown", "key \" \""
+  , "expect played 1", "expect best 10" ]}

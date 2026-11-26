@@ -1,0 +1,2 @@
+commit b75872cf0ec881507a200bfd8fa33ee41374971344fce6e27795d2c810afa017a30b56f24214b07e51c3854f4451ccf6022cf19baf5199117a7dbfa9fd9069d5 ana-on-csvedit.CE05-1 1 3ff9fada8969864f51e080b9278414f1d3b240060c4e9fa02e752091a69d53937749ef28e27869b98d5d81864c6a72060874ade46562d5665ca2b5d4b881ae5d
+csvedit: undo/redo history kept as an IntMap from version number to table text (replaces past/future lists)

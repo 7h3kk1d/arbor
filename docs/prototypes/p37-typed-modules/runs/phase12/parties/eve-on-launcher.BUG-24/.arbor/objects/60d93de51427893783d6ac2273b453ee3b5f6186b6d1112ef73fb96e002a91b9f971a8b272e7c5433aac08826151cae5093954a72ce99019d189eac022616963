@@ -1,0 +1,2 @@
+commit 0e1544834c043928aeee734db21d04d8fc0edf72e63a655aef0aa2a369972dc8c31c07874ba383d97cba407727e061e3fd98d7b630be62cef7107d56f8775033 launcher-5 1 4230683c73b16f08b210a6ee5bd665ffcc871e12dd6df84f96e95c9a5ff0d7aea823a9050c55cb287aa466e9dbbfcd10cd7b346d7950f65c565ccb8501754598
+T5: catch up: lanterns v5->v7, prisms v2->v3, ui v9->v10. ui v10 carries core v6, which dropped list/append, so play/update now uses core list/concat.

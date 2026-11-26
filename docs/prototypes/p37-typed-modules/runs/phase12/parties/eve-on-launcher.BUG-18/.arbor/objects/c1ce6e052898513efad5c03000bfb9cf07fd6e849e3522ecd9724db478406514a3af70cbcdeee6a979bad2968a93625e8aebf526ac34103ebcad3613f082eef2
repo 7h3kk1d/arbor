@@ -1,0 +1,3 @@
+text
+-- cost 4 (paid by playCard); in winter (season 3): +5 coins, otherwise +2 coins
+({name = "lanternFestival", cost = 4, play = \s: State. if s.season == 3 then {s with coins = s.coins + 5} else {s with coins = s.coins + 2}} : Card)

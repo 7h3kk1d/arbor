@@ -1,0 +1,6 @@
+text
+let g = grid/set (grid/make 2 1 0) 1 0 5 in
+case draw g 10 of
+  { Canvas w h shapes -> [expect w == 20, expect h == 10, expect shapes == [deps/host/Shape.Rect 0 0 10 10 "#222222", deps/host/Shape.Rect 10 0 10 10 "#7fd3a7"]]
+  | El t a c -> [expect false]
+  | Txt t -> [expect false] }

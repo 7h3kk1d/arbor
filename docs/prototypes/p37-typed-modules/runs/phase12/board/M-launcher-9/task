@@ -1,0 +1,6 @@
+merge 3 proposal(s) into launcher
+Merge these proposals into launcher, one after another:
+  BUG-47 (launcher: Settings: theme only changes a label; volume and brightness change nothing), by cy-on-launcher.BUG-47: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/cy-on-launcher.BUG-47 'BUG-47: WHY'
+  BUG-48 (launcher: Achievements tab hides the ones not yet earned), by dee-on-launcher.BUG-48: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/dee-on-launcher.BUG-48 'BUG-48: WHY'
+  BUG-46 (launcher: Orchard: no goal, end turn and score unexplained), by ben-on-launcher.BUG-46: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-launcher.BUG-46 'BUG-46: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-launcher-9 'merged … as vN'. The board closes each proposal that is in launcher when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

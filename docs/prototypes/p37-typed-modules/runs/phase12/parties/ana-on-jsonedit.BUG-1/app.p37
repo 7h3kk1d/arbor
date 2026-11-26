@@ -1,0 +1,33 @@
+-- the JSON editor: a toolbar (Pretty, Compact), a raw text pane (parsed on every change, errors shown with line and column), a stats bar and a tree of the document; the model's events record achievements ("parsed", "edited", "pretty")
+{ init = {text = "", sel = ([] : [Int]), hist = deps/collections/collections/IntMap.insert 0 "" deps/collections/collections/IntMap.empty, cur = 0, top = 0, events = ([] : [Text]), collapsed = deps/collections/collections/TextSet.empty, marks = deps/collections/collections/TextMap.empty @[Int], recent = deps/collections/collections/Queue.empty @Text, index = deps/collections/collections/TextMap.empty @[[Int]]},
+  update = \(m: Msg) (model: Model).
+    achieve m model (
+    case m of {
+      Edit t -> commit model t ([] : [Int])
+    | Select p -> {model with sel = p}
+    | AddKey k -> commit model (addKey model.text model.sel k) model.sel
+    | EditScalar t -> let r = editScalar t model in commit model r.text model.sel
+    | AddItem -> commit model (addItem model.text model.sel) model.sel
+    | Delete -> commit model (delete model.text model.sel) ([] : [Int])
+    | Pretty -> commit model (reformat layout model.text) ([] : [Int])
+    | Compact -> commit model (reformat deps/json/json/print model.text) ([] : [Int])
+    | Undo -> undo model
+    | Redo -> redo model
+    | Toggle p -> toggle model p
+    | Bookmark n -> bookmark n model
+    | Jump n -> jump n model
+    }),
+  view = \model: Model.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/toolbar "format" [{label = "Pretty", msg = Msg.Pretty}, {label = "Compact", msg = Msg.Compact}, {label = "Undo", msg = Msg.Undo}, {label = "Redo", msg = Msg.Redo}]
+      , deps/ui/ui/textArea "JSON text" 12 model.text Msg.Edit
+      , deps/ui/ui/textInput "selected value" "" Msg.EditScalar
+      , deps/ui/ui/text "parse status" (status model.text)
+      , deps/ui/ui/text "stats" (statsBar model.text)
+      , deps/ui/ui/treeView "document" Msg.Select (collapse model.collapsed (root model.text))
+      , deps/ui/ui/textInput "bookmark name" "" Msg.Bookmark
+      , deps/ui/ui/toolbar "bookmarks" (deps/collections/collections/list/take 8 (bookmarkButtons model))
+      , deps/ui/ui/text "selected" (selected model.text model.sel)
+      , deps/ui/ui/column "recent edits" (deps/collections/collections/list/take 10 (let rec rows : [Text] -> [deps/host/Node Msg] = \ts: [Text]. case ts of { [] -> ([] : [deps/host/Node Msg]) | x :: r -> deps/ui/ui/text "recent" x :: rows r } in rows (recentList model.recent))) ],
+  subs = \model: Model. ([] : [deps/host/Sub Msg])
+}

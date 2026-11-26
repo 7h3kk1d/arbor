@@ -1,0 +1,7 @@
+text
+-- the tree shown for a text: the parsed document, or a placeholder when it does not parse
+\t: Text.
+  case deps/json/json/parse t of {
+    Err msg off -> deps/ui/ui/TreeNode.TreeNode "(no document)" ([] : [deps/ui/ui/TreeNode])
+  | Ok j n -> tree "" j
+  }

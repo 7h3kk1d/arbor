@@ -1,0 +1,7 @@
+text
+[ expect launcher/scores/points "level-solved" == 10,
+  expect launcher/scores/points "harvest" == 5,
+  expect launcher/scores/points "sorted" == 2,
+  expect launcher/scores/points "game-started" == 0,
+  expect launcher/scores/points "nonsense" == 0
+]

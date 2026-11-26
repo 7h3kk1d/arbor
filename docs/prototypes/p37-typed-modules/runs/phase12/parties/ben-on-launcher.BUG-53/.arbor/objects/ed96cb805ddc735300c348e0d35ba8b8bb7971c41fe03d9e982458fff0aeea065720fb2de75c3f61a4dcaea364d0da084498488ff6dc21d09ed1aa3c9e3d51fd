@@ -1,0 +1,2 @@
+commit 3fa88ee54203f24ffb62916ba59b77dfc60daf25f9ea21ca5a5554a32494d291ddde8ddc71e49fb6f991ff8a6e639e05b2c7f5802ca386f8e3160d38a199dfd3 cy-on-launcher.BUG-29-1 1 874f294486bec00bb4f507e73c51f644269048ebf51392699b46d949d255a1c86dfc33185ea10924bed67c52264790c1301fcfc3480a5ff4974e18b76f6c8bb1
+games and settings views show what the usage checks expect: controls, N of M lit, solved, played/best per game, coins and fruit, theme

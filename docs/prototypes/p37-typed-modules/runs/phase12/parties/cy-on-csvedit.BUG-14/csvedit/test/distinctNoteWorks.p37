@@ -1,0 +1,14 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, sortc: Int}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let csv = "k,v\na,1\nb,2\na,3\nc,1\na,1\n" in
+let loaded = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let onK = run [csvedit/Msg.Pick 0 0] loaded in
+let onV = run [csvedit/Msg.Pick 0 1] loaded in
+let none = run [csvedit/Msg.Pick 0 5] loaded in
+let edited = run [csvedit/Msg.Pick 0 0, csvedit/Msg.Edit "k\nz\nz\n"] loaded in
+[ expect csvedit/distinctNote loaded == ""
+, expect csvedit/distinctNote onK == "a x3, b x1, c x1"
+, expect csvedit/distinctNote onV == "1 x3, 2 x1, 3 x1"
+, expect csvedit/distinctNote none == ""
+, expect csvedit/distinctNote edited == "z x2"
+]

@@ -1,0 +1,15 @@
+text
+let a = parse/satisfy (\c: Int. c == 97) in
+let aThenA = parse/andThen (\x: Int. a) a in
+[ -- success wraps in Just
+  expect parse/run (parse/optional a) "a" == parse/Result.Ok (deps/collections/collections/Maybe.Just 97) 1,
+  -- failure gives Nothing and consumes nothing
+  expect parse/run (parse/optional a) "" == parse/Result.Ok deps/collections/collections/Maybe.Nothing 0,
+  expect parse/optional a "x" 0 == parse/Result.Ok deps/collections/collections/Maybe.Nothing 0,
+  -- a failure after consuming input still rewinds to where it started
+  expect parse/optional aThenA "ab" 0 == parse/Result.Ok deps/collections/collections/Maybe.Nothing 0,
+  -- runs from where it is given
+  expect parse/optional a "xa" 1 == parse/Result.Ok (deps/collections/collections/Maybe.Just 97) 2,
+  -- leftover input is still an error under run
+  expect parse/run (parse/optional a) "x" == parse/Result.Err {message = "unexpected input left over", expected = ["end of input"]} 0
+]

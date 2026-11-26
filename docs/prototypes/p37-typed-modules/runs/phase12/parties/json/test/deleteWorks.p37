@@ -1,0 +1,14 @@
+let obj = json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JObj [{key = "c", value = json/Json.JNull}, {key = "d", value = json/Json.JBool true}]}, {key = "e", value = json/Json.JArr [json/Json.JStr "x", json/Json.JStr "y", json/Json.JStr "z"]}] in
+[ expect json/print (json/delete [json/Step.Key "a"] obj) == "{\"b\":{\"c\":null,\"d\":true},\"e\":[\"x\",\"y\",\"z\"]}"
+, expect json/print (json/delete [json/Step.Key "b", json/Step.Key "c"] obj) == "{\"a\":1,\"b\":{\"d\":true},\"e\":[\"x\",\"y\",\"z\"]}"
+, expect json/print (json/delete [json/Step.Key "e", json/Step.Index 1] obj) == "{\"a\":1,\"b\":{\"c\":null,\"d\":true},\"e\":[\"x\",\"z\"]}"
+, expect json/print (json/delete [json/Step.Key "zz"] obj) == json/print obj
+, expect json/print (json/delete [json/Step.Key "a", json/Step.Key "q"] obj) == json/print obj
+, expect json/print (json/delete [json/Step.Key "e", json/Step.Index 9] obj) == json/print obj
+, expect json/print (json/delete [json/Step.Key "e", json/Step.Index -1] obj) == json/print obj
+, expect json/print (json/delete [json/Step.Index 0] obj) == json/print obj
+, expect json/print (json/delete [json/Step.Key "e", json/Step.Key "0"] obj) == json/print obj
+, expect json/print (json/delete ([] : [json/Step]) obj) == json/print obj
+, expect json/print (json/delete [json/Step.Key "a"] (json/Json.JNum 2.0)) == "2"
+, expect json/get [json/Step.Key "b", json/Step.Key "c"] (json/delete [json/Step.Key "b", json/Step.Key "c"] obj) == deps/core/core/Maybe.Nothing
+]

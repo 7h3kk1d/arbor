@@ -1,0 +1,14 @@
+text
+-- keeps the first of each repeated row; a row's key is its cells, each length-prefixed (so no two rows share a key)
+\t: csv/Table.
+  let rec key : [Text] -> Text =
+    \cs: [Text]. case cs of { [] -> "" | c :: rest -> #showInt (#length c) ++ ":" ++ c ++ ";" ++ key rest } in
+  let rec go : [[Text]] -> deps/collections/collections/TextSet.set -> [[Text]] =
+    \rs: [[Text]]. \seen: deps/collections/collections/TextSet.set.
+      case rs of {
+        [] -> ([] : [[Text]])
+      | r :: rest ->
+          if deps/collections/collections/TextSet.member (key r) seen
+          then go rest seen
+          else r :: go rest (deps/collections/collections/TextSet.insert (key r) seen) } in
+  {name = t.name, header = t.header, rows = go t.rows deps/collections/collections/TextSet.empty}

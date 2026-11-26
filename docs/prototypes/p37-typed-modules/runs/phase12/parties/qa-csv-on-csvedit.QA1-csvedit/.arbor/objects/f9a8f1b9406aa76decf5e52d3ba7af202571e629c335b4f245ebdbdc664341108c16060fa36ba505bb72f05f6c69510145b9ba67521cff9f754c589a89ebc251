@@ -1,0 +1,12 @@
+text
+-- story 6: select several rows and delete them together
+{app = "csvedit/app", steps = [
+  "type csv text name,age\nann,30\nbob,4\ncy,12",
+  "click Pick row 1",
+  "click Pick row 3",
+  "expect 2 rows picked",
+  "click Delete picked rows",
+  "expect [bob]  [4]",
+  "expect-no [ann]",
+  "expect-no [cy]"
+]}

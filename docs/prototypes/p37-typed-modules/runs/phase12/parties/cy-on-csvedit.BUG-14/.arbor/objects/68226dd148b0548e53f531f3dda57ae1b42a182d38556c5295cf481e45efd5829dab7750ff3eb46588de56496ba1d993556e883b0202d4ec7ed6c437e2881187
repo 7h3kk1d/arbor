@@ -1,0 +1,2 @@
+commit 05e751935f09a9a2e747fb4a3f58dcf73ee81fd7685b538a111613f3475dc8bf5917c5bd960b36c7930c22d5e843cb5a3ef0a9a4f54bc76a7365d7ae81a0961b eve-on-csvedit.CED06-1 1 53b7a6ec5b8bc129500d86bb7006e1ce8aa4a2bbcef634e0a98979928697e57bcd8ec0c3486cb3d92b28a281c4e6420db890c14a1d7136d7f3140d182f4e68e6
+csvedit: status bar with csv/stats of the selected column (grafts csv v7); statusBarWorks scripted-run test

@@ -1,0 +1,2 @@
+csv: a Table has a name
+Breaking change: csv/Table gains `name: Text` (the alias becomes {name: Text, header: [Text], rows: [[Text]]}); csv/parse names a table "". Change csv/ and its tests. Run p37 dependents csv first and say in board done who will have to change. Release.

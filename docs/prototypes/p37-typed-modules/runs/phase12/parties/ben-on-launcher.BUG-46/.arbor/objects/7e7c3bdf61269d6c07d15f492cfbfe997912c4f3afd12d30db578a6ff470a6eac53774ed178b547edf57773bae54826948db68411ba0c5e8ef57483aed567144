@@ -1,0 +1,2 @@
+commit 5e70ec1e53d199ea30270b535c405342d96a4afcbeef1a9f7c16ec2304bb04ef67d94d8d3211b468c158e35abf71d6a76d63e90f0304e7b1cc90deda358c821e dee-on-convert.CV02-1 1 14e3eebafa7914116eca4ed9dc7a3ceeb29f48ede3f9b2fab318b85ac623ab8e08b446351d4460a52a013d8a4d50e3cb0a0f1f310eb2d8d59b5e6a57231ddb70
+convert/indexBy: a Table as a JSON object keyed by a column (TextMap), later row wins

@@ -1,0 +1,16 @@
+-- a modal dialog shown above other content: m.tip (tooltip), m.title, m.body (a Node), m.close (message sent by the close button)
+-- a fixed full-screen div "modal-overlay" (z-index 1000) holding a div "modal" with a span "modal-title", the body, and a "modal-close" button
+/\msg. \(m: {tip: Text, title: Text, body: deps/host/Node msg, close: msg}).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Class "modal-overlay"
+    , deps/host/Attr.Style "position" "fixed"
+    , deps/host/Attr.Style "top" "0"
+    , deps/host/Attr.Style "left" "0"
+    , deps/host/Attr.Style "width" "100%"
+    , deps/host/Attr.Style "height" "100%"
+    , deps/host/Attr.Style "z-index" "1000" ]
+    [ deps/host/Node.El "div"
+        [deps/host/Attr.Title m.tip, deps/host/Attr.Class "modal"]
+        [ deps/host/Node.El "span" [deps/host/Attr.Class "modal-title"] [deps/host/Node.Txt m.title]
+        , m.body
+        , deps/host/Node.El "button" [deps/host/Attr.Class "modal-close", deps/host/Attr.OnClick m.close] [deps/host/Node.Txt "Close"] ] ]

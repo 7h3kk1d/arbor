@@ -1,0 +1,10 @@
+text
+-- story 1: paste CSV, see a grid under a header row; a broken table says what is wrong, with its line
+{app = "csvedit/app", steps = [
+  "type csv text name,age\nann,30\nbob,4",
+  "expect [ann]  [30]",
+  "expect [bob]  [4]",
+  "type csv text name,age\nann,30,x\nbob",
+  "expect line 2",
+  "expect line 3"
+]}

@@ -1,0 +1,2 @@
+text
+{app = "play/tree/app", steps = ["show", "expect-no ▶", "click n: 3", "expect ▶ n: 3", "expect-no ▶ m: 4", "click m: 4", "expect ▶ m: 4", "expect-no ▶ n: 3"]}

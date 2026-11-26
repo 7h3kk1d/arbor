@@ -1,0 +1,24 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let ids = \m: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text}.
+  deps/collections/collections/set/toList deps/collections/collections/IntSet m.picked in
+let start = run [csvedit/Msg.Edit "x,y\n1,2\n3,4\n5,6\n7,8\n"] csvedit/app.init in
+let two = run [csvedit/Msg.Toggle 0, csvedit/Msg.Toggle 2] start in
+let off = run [csvedit/Msg.Toggle 0, csvedit/Msg.Toggle 2, csvedit/Msg.Toggle 0] start in
+let del = run [csvedit/Msg.Toggle 0, csvedit/Msg.Toggle 2, csvedit/Msg.DeletePicked] start in
+let none = run [csvedit/Msg.DeletePicked] start in
+let outOf = run [csvedit/Msg.Toggle 9, csvedit/Msg.Toggle -1] start in
+let filtered = run [csvedit/Msg.Filter "5", csvedit/Msg.Toggle 0, csvedit/Msg.DeletePicked] start in
+let sorted = run [csvedit/Msg.Toggle 1, csvedit/Msg.Sort 0] start in
+[ expect ids start == ([] : [Int])
+, expect ids two == [0, 2]
+, expect ids off == [2]
+, expect ids outOf == ([] : [Int])
+, expect del.rows == [["3", "4"], ["7", "8"]]
+, expect ids del == ([] : [Int])
+, expect del.err == ""
+, expect none.rows == start.rows
+, expect filtered.rows == [["1", "2"], ["3", "4"], ["7", "8"]]
+, expect ids sorted == ([] : [Int])
+]

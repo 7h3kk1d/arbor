@@ -1,0 +1,4 @@
+text
+-- name the selected path: the name now maps to model.sel (an existing name is moved)
+\(name: Text) (model: Model).
+  {model with marks = deps/collections/collections/TextMap.insert name model.sel model.marks}

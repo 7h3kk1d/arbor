@@ -1,0 +1,1 @@
+{app = "app", steps = ["type 1 {\"name\": \"arbor\", \"tags\": [\"a\"], \"n\": 3}", "click tags: array (1)", "expect selected: /tags = [\"a\"]", "click name: \"arbor\"", "expect selected: /name = \"arbor\"", "click n: 3", "expect selected: /n = 3", "expect selected value: 3"]}

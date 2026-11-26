@@ -1,0 +1,45 @@
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let csv = "city,kind\nb,x\na,y\nb,y\nb,x\n" in
+let loaded = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let byCity = run [csvedit/Msg.Edit csv, csvedit/Msg.GroupBy 0] csvedit/app.init in
+let byKind = run [csvedit/Msg.Edit csv, csvedit/Msg.GroupBy 1] csvedit/app.init in
+let edited = run [csvedit/Msg.Edit csv, csvedit/Msg.GroupBy 1, csvedit/Msg.Edit "city,kind\nq,z\n"] csvedit/app.init in
+[ expect csvedit/groupView loaded.header loaded.rows 0 == [{group = "a", count = 1}, {group = "b", count = 3}]
+, expect csvedit/groupView loaded.header loaded.rows 1 == [{group = "x", count = 2}, {group = "y", count = 2}]
+, expect csvedit/groupView loaded.header loaded.rows 2 == ([] : [{group: Text, count: Int}])
+, expect csvedit/groupView loaded.header loaded.rows (0 - 1) == ([] : [{group: Text, count: Int}])
+, expect csvedit/groupView ([] : [Text]) ([] : [[Text]]) 0 == ([] : [{group: Text, count: Int}])
+, expect loaded.gcol == (0 - 1)
+, expect byCity.gcol == 0
+, expect byKind.gcol == 1
+, expect edited.gcol == 1
+, expect csvedit/groupView edited.header edited.rows edited.gcol == [{group = "z", count = 1}]
+, expect #show (csvedit/app.view byCity) == #show (csvedit/app.view {byCity with gcol = 0})
+, expect #show (csvedit/app.view byCity) == #show (deps/ui/ui/column "csvedit" [
+         deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+         deps/ui/ui/textArea "csv text" 8 csv csvedit/Msg.Edit,
+         deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete selected row", msg = csvedit/Msg.DeleteRow}],
+         deps/ui/ui/text "delete hint" "select a cell first",
+         deps/ui/ui/textInput "column name" "" csvedit/Msg.NewColName,
+         deps/ui/ui/toolbar "columns" [{label = "Add column", msg = csvedit/Msg.AddColumn "" ""}],
+         deps/ui/ui/row "remove" (let rec rm = \hs: [Text]. case hs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | h :: rest -> deps/ui/ui/button "remove" {label = "Remove column " ++ h, msg = csvedit/Msg.RemoveColumn h} :: rm rest } in rm loaded.header),
+         deps/ui/ui/text "error" "",
+         deps/ui/ui/text "ragged" "",
+         deps/ui/ui/row "sort" [deps/ui/ui/button "sort" {label = "city", msg = csvedit/Msg.Sort 0}, deps/ui/ui/button "sort" {label = "kind", msg = csvedit/Msg.Sort 1}],
+         deps/ui/ui/tabs {tip = "filter column", labels = ["Filter by city", "Filter by kind"], selected = 0, msg = csvedit/Msg.FilterCol},
+         deps/ui/ui/textInput "filter" "" csvedit/Msg.Filter,
+         deps/ui/ui/text "count" "",
+         deps/ui/ui/table {tip = "grid", header = ([] : [Text]), rows = loaded.rows, selected = byCity.sel, onCell = csvedit/Msg.Pick},
+         deps/ui/ui/row "pick" [deps/ui/ui/button "pick" {label = "Pick row 1", msg = csvedit/Msg.Toggle 0}, deps/ui/ui/button "pick" {label = "Pick row 2", msg = csvedit/Msg.Toggle 1}, deps/ui/ui/button "pick" {label = "Pick row 3", msg = csvedit/Msg.Toggle 2}, deps/ui/ui/button "pick" {label = "Pick row 4", msg = csvedit/Msg.Toggle 3}],
+         deps/ui/ui/text "picked" "0 rows picked",
+         deps/ui/ui/toolbar "delete" [{label = "Delete picked rows", msg = csvedit/Msg.DeletePicked}],
+         deps/ui/ui/textInput "cell" "" csvedit/Msg.SetCell,
+         deps/ui/ui/text "stats" "",
+         deps/ui/ui/text "distinct" "",
+         deps/ui/ui/toolbar "export" [{label = "Export JSON", msg = csvedit/Msg.ExportJson}],
+         deps/ui/ui/text "json" "",
+         deps/ui/ui/tabs {tip = "group column", labels = ["Group by city", "Group by kind"], selected = 0, msg = csvedit/Msg.GroupBy},
+         deps/ui/ui/text "group" "a: 1",
+         deps/ui/ui/text "group" "b: 3"])
+]

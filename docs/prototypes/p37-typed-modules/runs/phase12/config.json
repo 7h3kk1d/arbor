@@ -1,0 +1,341 @@
+{
+  "name": "phase 12: usable apps \u2014 user stories, QA agents, bugs",
+  "from": "../../docs/prototypes/p37-typed-modules/runs/phase11",
+  "keep": [
+    "collections",
+    "text",
+    "parse",
+    "json",
+    "csv",
+    "convert",
+    "ui",
+    "jsonedit",
+    "csvedit",
+    "launcher",
+    "core",
+    "registry",
+    "ana",
+    "ben",
+    "cy",
+    "dee",
+    "eve",
+    "fay"
+  ],
+  "minutes": 240,
+  "minutes_per_task": 30,
+  "attempts": 2,
+  "meta_model": "opus",
+  "meta_every": 30,
+  "max_parallel": 8,
+  "batch_cap": 4,
+  "agents": [
+    {
+      "name": "ui",
+      "roles": [
+        "ui"
+      ],
+      "package": "ui",
+      "model": "sonnet"
+    },
+    {
+      "name": "json",
+      "roles": [
+        "json"
+      ],
+      "package": "json",
+      "model": "sonnet"
+    },
+    {
+      "name": "csv",
+      "roles": [
+        "csv"
+      ],
+      "package": "csv",
+      "model": "sonnet"
+    },
+    {
+      "name": "convert",
+      "roles": [
+        "convert"
+      ],
+      "package": "convert",
+      "model": "sonnet"
+    },
+    {
+      "name": "jsonedit",
+      "roles": [
+        "jsonedit"
+      ],
+      "package": "jsonedit",
+      "model": "sonnet"
+    },
+    {
+      "name": "csvedit",
+      "roles": [
+        "csvedit"
+      ],
+      "package": "csvedit",
+      "model": "sonnet"
+    },
+    {
+      "name": "launcher",
+      "roles": [
+        "launcher"
+      ],
+      "package": "launcher",
+      "model": "sonnet"
+    },
+    {
+      "name": "qa-json",
+      "roles": [
+        "qa-json"
+      ],
+      "model": "opus"
+    },
+    {
+      "name": "qa-csv",
+      "roles": [
+        "qa-csv"
+      ],
+      "model": "opus"
+    },
+    {
+      "name": "qa-games",
+      "roles": [
+        "qa-games"
+      ],
+      "model": "opus"
+    },
+    {
+      "name": "ana",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "ben",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "cy",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "dee",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "eve",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "fay",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "QA1-jsonedit",
+      "role": "qa-json",
+      "package": "jsonedit",
+      "title": "jsonedit: QA round 1",
+      "body": "Use jsonedit/app as someone cleaning up a JSON config file would, with p37 use only (README, \"Apps\"). These are what they need to do:\n  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box\n  2. strings show as text with one pair of quotes (\"arbor\", not \"\"arbor\"\")\n  3. click a node: it is shown as selected, with its path in keys (/tags/0, /name) and its value in a titled box\n  4. change the selected value in that box and apply it with a button; the tree and the text both follow\n  5. add a key to the selected object, an item to the selected array, and delete the selected node, each with a labelled button\n  6. undo and redo every edit with buttons\n  7. Pretty and Compact rewrite the text\n  8. search keys in a titled box: the matching paths are listed, and clicking one selects it\n  9. collapse and expand an object or array node\n  10. name the selection as a bookmark with a button, see the bookmarks, and jump to one\n  11. see the recent edits\nFor each, write a usage check under jsonedit/qa/ (a term {app = \"jsonedit/app\", steps = [...]}, named for the story) that does it the way they would and expects what they should see, whether or not it works yet. For each that fails, and anything else that gets in their way, file a bug: p37 board bug jsonedit 'title' 'the steps (p37 use \u2026), what you expected, what you got, and the usage check that shows it'. File it against the package at fault: jsonedit, or ui, json, csv or convert when the fault is in a widget or a library (p37 status deps/X shows what each offers). At most 8 bugs this round, the ones that hurt most first; put the rest in your board done note. Propose the checks (p37 board propose QA1-jsonedit)."
+    },
+    {
+      "id": "QA2-jsonedit",
+      "role": "qa-json",
+      "package": "jsonedit",
+      "title": "jsonedit: QA round 2",
+      "body": "Round 2. The bugs from round 1 are fixed or closed. Run p37 qa, then use jsonedit/app again as someone cleaning up a JSON config file would, for the needs below and anything else you notice:\n  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box\n  2. strings show as text with one pair of quotes (\"arbor\", not \"\"arbor\"\")\n  3. click a node: it is shown as selected, with its path in keys (/tags/0, /name) and its value in a titled box\n  4. change the selected value in that box and apply it with a button; the tree and the text both follow\n  5. add a key to the selected object, an item to the selected array, and delete the selected node, each with a labelled button\n  6. undo and redo every edit with buttons\n  7. Pretty and Compact rewrite the text\n  8. search keys in a titled box: the matching paths are listed, and clicking one selects it\n  9. collapse and expand an object or array node\n  10. name the selection as a bookmark with a button, see the bookmarks, and jump to one\n  11. see the recent edits\nFix any usage check that tests the wrong thing; file a bug (p37 board bug jsonedit \u2026) for each problem still there or new, at most 6, the worst first. Propose your check changes (p37 board propose QA2-jsonedit), or finish with p37 board done QA2-jsonedit 'nothing to change' and your verdict: could someone cleaning up a JSON config file do what they came to do?",
+      "after_bugs": [
+        "jsonedit",
+        "ui",
+        "json",
+        "csv",
+        "convert"
+      ]
+    },
+    {
+      "id": "QA1-csvedit",
+      "role": "qa-csv",
+      "package": "csvedit",
+      "title": "csvedit: QA round 1",
+      "body": "Use csvedit/app as someone tidying a spreadsheet export would, with p37 use only (README, \"Apps\"). These are what they need to do:\n  1. paste CSV into the text box and see a grid under a header row; a broken table shows what is wrong, with its line\n  2. click a cell: it is shown as selected (which row and column), its value in a titled box; change it and the grid and text follow\n  3. add a row and delete the selected row; add a column (named in a titled box) and remove one\n  4. click a header to sort by it; the header shows \u25b2 or \u25bc, and a numeric column sorts as numbers\n  5. filter: choose a column and type text; only matching rows show, and the view says how many of how many\n  6. select several rows and delete them together\n  7. for the selected column: its distinct values with counts, and for a numeric one its count, sum, mean, min, max\n  8. group by a column: each group with its row count\n  9. export the table as JSON and see it\n  10. undo and redo with buttons\n  11. each control appears once, with a label that says what it does\nFor each, write a usage check under csvedit/qa/ (a term {app = \"csvedit/app\", steps = [...]}, named for the story) that does it the way they would and expects what they should see, whether or not it works yet. For each that fails, and anything else that gets in their way, file a bug: p37 board bug csvedit 'title' 'the steps (p37 use \u2026), what you expected, what you got, and the usage check that shows it'. File it against the package at fault: csvedit, or ui, json, csv or convert when the fault is in a widget or a library (p37 status deps/X shows what each offers). At most 8 bugs this round, the ones that hurt most first; put the rest in your board done note. Propose the checks (p37 board propose QA1-csvedit)."
+    },
+    {
+      "id": "QA2-csvedit",
+      "role": "qa-csv",
+      "package": "csvedit",
+      "title": "csvedit: QA round 2",
+      "body": "Round 2. The bugs from round 1 are fixed or closed. Run p37 qa, then use csvedit/app again as someone tidying a spreadsheet export would, for the needs below and anything else you notice:\n  1. paste CSV into the text box and see a grid under a header row; a broken table shows what is wrong, with its line\n  2. click a cell: it is shown as selected (which row and column), its value in a titled box; change it and the grid and text follow\n  3. add a row and delete the selected row; add a column (named in a titled box) and remove one\n  4. click a header to sort by it; the header shows \u25b2 or \u25bc, and a numeric column sorts as numbers\n  5. filter: choose a column and type text; only matching rows show, and the view says how many of how many\n  6. select several rows and delete them together\n  7. for the selected column: its distinct values with counts, and for a numeric one its count, sum, mean, min, max\n  8. group by a column: each group with its row count\n  9. export the table as JSON and see it\n  10. undo and redo with buttons\n  11. each control appears once, with a label that says what it does\nFix any usage check that tests the wrong thing; file a bug (p37 board bug csvedit \u2026) for each problem still there or new, at most 6, the worst first. Propose your check changes (p37 board propose QA2-csvedit), or finish with p37 board done QA2-csvedit 'nothing to change' and your verdict: could someone tidying a spreadsheet export do what they came to do?",
+      "after_bugs": [
+        "csvedit",
+        "ui",
+        "json",
+        "csv",
+        "convert"
+      ]
+    },
+    {
+      "id": "QA1-launcher",
+      "role": "qa-games",
+      "package": "launcher",
+      "title": "launcher: QA round 1",
+      "body": "Use launcher/play/app as someone with ten minutes and these games would, with p37 use only (README, \"Apps\"). These are what they need to do:\n  1. the menu shows each game and editor; choosing one shows it, and coming back keeps where they were\n  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen\n  3. Prisms can be played the same way\n  4. Orchard can be played for several seasons: what each action costs and does is on screen\n  5. achievements appear when earned, each once, and say what earned them\n  6. scores and play counts per game are shown in the menu\n  7. a setting changes something they can see\nFor each, write a usage check under launcher/qa/ (a term {app = \"launcher/play/app\", steps = [...]}, named for the story) that does it the way they would and expects what they should see, whether or not it works yet. For each that fails, and anything else that gets in their way, file a bug: p37 board bug launcher 'title' 'the steps (p37 use \u2026), what you expected, what you got, and the usage check that shows it'. File it against the package at fault: launcher, or ui, json, csv or convert when the fault is in a widget or a library (a game is part of launcher: file game bugs against launcher, which can open and patch its copy). At most 8 bugs this round, the ones that hurt most first; put the rest in your board done note. Propose the checks (p37 board propose QA1-launcher)."
+    },
+    {
+      "id": "QA2-launcher",
+      "role": "qa-games",
+      "package": "launcher",
+      "title": "launcher: QA round 2",
+      "body": "Round 2. The bugs from round 1 are fixed or closed. Run p37 qa, then use launcher/play/app again as someone with ten minutes and these games would, for the needs below and anything else you notice:\n  1. the menu shows each game and editor; choosing one shows it, and coming back keeps where they were\n  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen\n  3. Prisms can be played the same way\n  4. Orchard can be played for several seasons: what each action costs and does is on screen\n  5. achievements appear when earned, each once, and say what earned them\n  6. scores and play counts per game are shown in the menu\n  7. a setting changes something they can see\nFix any usage check that tests the wrong thing; file a bug (p37 board bug launcher \u2026) for each problem still there or new, at most 6, the worst first. Propose your check changes (p37 board propose QA2-launcher), or finish with p37 board done QA2-launcher 'nothing to change' and your verdict: could someone with ten minutes and these games do what they came to do?",
+      "after_bugs": [
+        "launcher",
+        "ui",
+        "json",
+        "csv",
+        "convert"
+      ]
+    },
+    {
+      "id": "RT-ui",
+      "role": "ui",
+      "package": "ui",
+      "after": [
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "ui"
+      ],
+      "title": "ui: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-ui --no-change 'WHY')."
+    },
+    {
+      "id": "RT-json",
+      "role": "json",
+      "package": "json",
+      "after": [
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "json"
+      ],
+      "title": "json: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-json --no-change 'WHY')."
+    },
+    {
+      "id": "RT-csv",
+      "role": "csv",
+      "package": "csv",
+      "after": [
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "csv"
+      ],
+      "title": "csv: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-csv --no-change 'WHY')."
+    },
+    {
+      "id": "RT-convert",
+      "role": "convert",
+      "package": "convert",
+      "after": [
+        "RT-json",
+        "RT-csv",
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "convert"
+      ],
+      "title": "convert: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-convert --no-change 'WHY')."
+    },
+    {
+      "id": "RT-jsonedit",
+      "role": "jsonedit",
+      "package": "jsonedit",
+      "after": [
+        "RT-json",
+        "RT-ui",
+        "QA2-jsonedit",
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "jsonedit"
+      ],
+      "title": "jsonedit: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-jsonedit --no-change 'WHY')."
+    },
+    {
+      "id": "RT-csvedit",
+      "role": "csvedit",
+      "package": "csvedit",
+      "after": [
+        "RT-csv",
+        "RT-convert",
+        "RT-ui",
+        "QA2-csvedit",
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "csvedit"
+      ],
+      "title": "csvedit: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-csvedit --no-change 'WHY')."
+    },
+    {
+      "id": "RT-launcher",
+      "role": "launcher",
+      "package": "launcher",
+      "after": [
+        "RT-jsonedit",
+        "RT-csvedit",
+        "QA2-launcher",
+        "QA2-jsonedit",
+        "QA2-csvedit",
+        "QA2-launcher"
+      ],
+      "after_bugs": [
+        "launcher"
+      ],
+      "title": "launcher: release train",
+      "body": "Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa pass: a usage check that still fails is a bug not fixed. Release (or p37 board done RT-launcher --no-change 'WHY')."
+    }
+  ],
+  "disruptions": [],
+  "phases": [
+    {
+      "name": "phase 12",
+      "tasks": null
+    }
+  ]
+}

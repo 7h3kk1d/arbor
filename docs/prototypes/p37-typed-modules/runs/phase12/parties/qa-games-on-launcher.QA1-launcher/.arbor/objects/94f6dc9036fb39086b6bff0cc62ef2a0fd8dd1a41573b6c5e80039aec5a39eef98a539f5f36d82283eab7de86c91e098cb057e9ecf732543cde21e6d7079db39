@@ -1,0 +1,2 @@
+commit a064c76b52649ce9f8534ffd91c47aabfd9f9e33bf8e63db54b035f09589795476d1043ab7e8d2d82411b0697fb2f4cf0d9866ad5fe2f3be3d4020651b6e7b28 dee-on-launcher.LA01-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+launcher: high scores (TextMap game name -> best score) updated from each game log; launcher/scores/{points,runScore,record}, Model.scores, update wraps step

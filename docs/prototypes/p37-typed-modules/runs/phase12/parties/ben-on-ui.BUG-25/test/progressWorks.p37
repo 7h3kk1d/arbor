@@ -1,0 +1,11 @@
+let bar = \(tip: Text) (pct: Text).
+  deps/host/Node.El "div"
+    [ deps/host/Attr.Title tip, deps/host/Attr.Class "progress" ]
+    [ deps/host/Node.El "div"
+        [ deps/host/Attr.Class "progress-fill", deps/host/Attr.Style "width" pct ]
+        ([] : [deps/host/Node Int]) ] in
+[ expect #show (ui/progress @Int "loading" 3 10) == #show (bar "loading: 3/10" "30%")
+, expect #show (ui/progress @Int "loading" 1 3) == #show (bar "loading: 1/3" "33%")
+, expect #show (ui/progress @Int "full" 15 10) == #show (bar "full: 10/10" "100%")
+, expect #show (ui/progress @Int "neg" -4 10) == #show (bar "neg: 0/10" "0%")
+, expect #show (ui/progress @Int "empty" 5 0) == #show (bar "empty: 0/0" "0%") ]

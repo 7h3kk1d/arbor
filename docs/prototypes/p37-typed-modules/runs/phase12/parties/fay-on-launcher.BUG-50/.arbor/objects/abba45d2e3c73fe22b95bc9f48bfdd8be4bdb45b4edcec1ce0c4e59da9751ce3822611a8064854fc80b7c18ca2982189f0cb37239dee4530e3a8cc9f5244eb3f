@@ -1,0 +1,78 @@
+text
+-- choosing a game (re)starts its own app (event "game-started"); a game's messages go to that
+-- game's own app.update, and whatever events its model gained are added to its log.
+-- (lanterns and prisms keep every event in model.events; orchard's events are only what the
+-- last message caused, so they are logged as they are.)
+\m: Msg. \model: Model.
+  let append = deps/ui/deps/core/core/list/concat in
+  let length = deps/ui/deps/core/core/list/length in
+  let rec drop : Int -> [Text] -> [Text] = \n: Int. \xs: [Text].
+    if n < 1 then xs else case xs of { [] -> xs | x :: rest -> drop (n - 1) rest } in
+  let fresh = \before: [Text]. \after: [Text]. drop (length before) after in
+  let addLog = \g: Int. \evs: [Text]. \logs: {lanterns: [Text], prisms: [Text], orchard: [Text], jsonedit: [Text], csvedit: [Text]}.
+    if g == 0 then {logs with lanterns = append logs.lanterns evs}
+    else if g == 1 then {logs with prisms = append logs.prisms evs}
+    else if g == 2 then {logs with orchard = append logs.orchard evs}
+    else if g == 3 then {logs with jsonedit = append logs.jsonedit evs}
+    else if g == 4 then {logs with csvedit = append logs.csvedit evs}
+    else logs in
+  let rec nameOf : Int -> [Text] -> Text = \i: Int. \gs: [Text].
+    case gs of { [] -> "" | x :: rest -> if i == 0 then x else nameOf (i - 1) rest } in
+  let rec has : Int -> [Int] -> Bool = \g: Int. \xs: [Int].
+    case xs of { [] -> false | x :: rest -> if x == g then true else has g rest } in
+  -- a play is counted once per run, when the game first emits an event after being opened or restarted
+  let count = \g: Int. \evs: [Text]. \mdl: Model.
+    if length evs < 1 then mdl
+    else if has g mdl.counted then mdl
+    else {mdl with counted = g :: mdl.counted,
+                   plays = deps/collections/collections/TextMap.insert (nameOf g games) (playCount mdl (nameOf g games) + 1) mdl.plays} in
+  let restart = \g: Int.
+      {model with tab = 0, game = g,
+                  counted = deps/ui/deps/core/core/list/filter (\x: Int. x < g || g < x) model.counted,
+                  lanterns = (if g == 0 then deps/lanterns/app.init else model.lanterns),
+                  prisms = (if g == 1 then deps/prisms/app.init else model.prisms),
+                  orchard = (if g == 2 then deps/orchard/orchard/app.init else model.orchard),
+                  jsonedit = (if g == 3 then deps/jsonedit/app.init else model.jsonedit),
+                  csvedit = (if g == 4 then deps/csvedit/csvedit/app.init else model.csvedit),
+                  -- csvedit's starting document is already parsed: its events so far are logged too
+                  logs = addLog g (if g == 4 then "game-started" :: deps/csvedit/csvedit/app.init.events else ["game-started"]) model.logs} in
+  case m of {
+    Tab i -> {model with tab = i}
+  | Choose g ->
+      -- choosing a game only switches to it: its state is kept; a never-started game is started
+      -- (a game is started once it has a log, played or not)
+      if g >= 0 && 0 < length (eventsOf {model with game = g}) then {model with tab = 0, game = g}
+      else restart g
+  | Restart g -> restart g
+  | Lanterns i ->
+      if model.game == 0 then
+        let after = deps/lanterns/app.update i model.lanterns in
+        let evs = fresh model.lanterns.events after.events in
+        count 0 evs {model with lanterns = after, logs = addLog 0 evs model.logs}
+      else model
+  | Prisms i ->
+      if model.game == 1 then
+        let after = deps/prisms/app.update i model.prisms in
+        let evs = fresh model.prisms.events after.events in
+        count 1 evs {model with prisms = after, logs = addLog 1 evs model.logs}
+      else model
+  | Orchard om ->
+      if model.game == 2 then
+        let after = deps/orchard/orchard/app.update om model.orchard in
+        count 2 after.events {model with orchard = after, logs = addLog 2 after.events model.logs}
+      else model
+  | Json jm ->
+      -- jsonedit logs no events itself: a change to its text is an "edited" event
+      if model.game == 3 then
+        let after = deps/jsonedit/app.update jm model.jsonedit in
+        let evs = (if after.text == model.jsonedit.text then ([] : [Text]) else ["json-edited"]) in
+        count 3 evs {model with jsonedit = after, logs = addLog 3 evs model.logs}
+      else model
+  | Csv cm ->
+      if model.game == 4 then
+        let after = deps/csvedit/csvedit/app.update cm model.csvedit in
+        let evs = fresh model.csvedit.events after.events in
+        count 4 evs {model with csvedit = after, logs = addLog 4 evs model.logs}
+      else model
+  | Set sm -> {model with settings = deps/ui/play/settings/app.update sm model.settings}
+  }

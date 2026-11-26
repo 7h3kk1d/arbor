@@ -1,0 +1,4 @@
+csvedit: an unclosed quote swallows the rest of the file into one cell, no error
+p37 use csvedit/app, type 1 the text name,age / ann,"30 / bob,4 (three lines, quote never closed), show: the grid has one row [ann] [30 newline bob,4] and no error. Expected an error naming line 2 (unclosed quote) and no grid row built from the rest of the file. qa/pasteShowsGrid checks this and fails.
+
+Filed by qa-csv-on-csvedit.QA2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

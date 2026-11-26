@@ -1,0 +1,11 @@
+let m = commit (commit app.init "{}" ([] : [Int])) "[1]" ([] : [Int]) in
+let u = undo m in
+[ expect (redo m).cur == m.cur
+, expect (redo m).text == m.text
+, expect u.cur == 1
+, expect u.top == 2
+, expect (redo u).text == m.text
+, expect (redo u).cur == 2
+, expect (redo u).top == 2
+, expect (redo (redo u)).cur == 2
+, expect (redo (redo u)).text == m.text ]

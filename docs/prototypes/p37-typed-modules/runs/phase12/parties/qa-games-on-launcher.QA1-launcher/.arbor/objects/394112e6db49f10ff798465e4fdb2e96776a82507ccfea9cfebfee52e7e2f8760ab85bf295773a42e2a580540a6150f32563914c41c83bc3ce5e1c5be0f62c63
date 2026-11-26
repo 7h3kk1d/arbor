@@ -1,0 +1,2 @@
+commit 79705f2d6b3bc28746c7beeb60b8f7fcf940008c52b3bbb545b9dbf5befc1479b8efbebc398bc85b5c0821a89c765120e9ba922fe232477198d9cffd559ad899 collections-5 1 c61a1f8aa4775d53060676a20a6cf1d80f59a80d4067befde60823523ea39540351c3c15dd9cb15a8065c9c5624cd9ff45d21ea349b4068fca18999f23c1253f
+merge COL01: remove in MakeMap and Map. The proposal was written for the old AVL tree, so remove is rewritten as red-black deletion (Kahrs) for the current map/Tree. Test kept as proposed.

@@ -1,0 +1,16 @@
+text
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+let n = json/Json.JNull in
+let one = \k: Text. \v: json/Json. {key = k, value = v} in
+let show = \j: json/Json. deps/collections/collections/map/toList deps/collections/collections/TextMap (json/keyCounts j) in
+let none = ([] : [{key: Text, value: Int}]) in
+[ expect show n == none
+, expect show (json/Json.JNum 1.0) == none
+, expect show (obj []) == none
+, expect show (json/Json.JArr [n, n]) == none
+, expect show (obj [one "b" n, one "a" n]) == [{key = "a", value = 1}, {key = "b", value = 1}]
+, expect show (obj [one "a" (obj [one "a" n, one "b" n])]) == [{key = "a", value = 2}, {key = "b", value = 1}]
+, expect show (json/Json.JArr [obj [one "x" n], obj [one "x" n, one "y" n], obj [one "z" (json/Json.JArr [obj [one "x" n]])]]) == [{key = "x", value = 3}, {key = "y", value = 1}, {key = "z", value = 1}]
+, expect show (obj [one "k" n, one "k" (obj [one "k" n])]) == [{key = "k", value = 2}]
+, expect (case deps/collections/collections/TextMap.get "q" (json/keyCounts (obj [one "a" n])) of { Just c -> false | Nothing -> true })
+]

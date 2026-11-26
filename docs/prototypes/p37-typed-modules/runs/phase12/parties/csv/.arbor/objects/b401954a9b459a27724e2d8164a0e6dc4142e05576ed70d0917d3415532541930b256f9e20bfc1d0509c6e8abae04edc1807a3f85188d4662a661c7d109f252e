@@ -1,0 +1,12 @@
+text
+[ expect text/contains "b" "abc",
+  expect text/contains "ab" "abc",
+  expect text/contains "bc" "abc",
+  expect text/contains "abc" "abc",
+  expect text/contains "" "abc",
+  expect text/contains "" "",
+  expect text/contains "c" "abc",
+  expect text/contains "abd" "abc" == false,
+  expect text/contains "abcd" "abc" == false,
+  expect text/contains "x" "" == false,
+  expect text/contains "ba" "abab" ]

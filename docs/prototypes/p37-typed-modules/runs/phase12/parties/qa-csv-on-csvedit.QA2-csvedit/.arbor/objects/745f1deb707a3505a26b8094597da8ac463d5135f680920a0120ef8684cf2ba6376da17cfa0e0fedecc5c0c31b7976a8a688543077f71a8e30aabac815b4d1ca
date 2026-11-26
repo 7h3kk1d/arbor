@@ -1,0 +1,2 @@
+commit 12c05955bb355e2679a028997b4824b9adba16e053d2e099fa2bf5bcb07a21e5b0ffdd8ba4c837beb0bd17b59dd31104f76f46295854bf03a63d8e0fdd2377d3 json-10 1 ab8ce2117130d9cc93c42f71de7039a5d94f7be45b17a3175f9fa71240cce3b3c3be7d8df071d8fb1ddd9a1aee4c15fd93df95f1f440dd2aec01d3f34d079bca
+M-json-4: merged JSN06,07,09,10,11,12,13,14,15,16,17. Resolved json/parse twice by hand: whitespace around every value and punctuation, and every error ends with line/column. set and delete now take [json/Step] paths like get.

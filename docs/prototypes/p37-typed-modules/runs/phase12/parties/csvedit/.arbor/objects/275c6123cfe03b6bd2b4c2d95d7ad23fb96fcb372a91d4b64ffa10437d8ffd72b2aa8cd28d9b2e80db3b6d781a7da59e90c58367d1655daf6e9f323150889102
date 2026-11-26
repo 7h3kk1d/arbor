@@ -1,0 +1,14 @@
+text
+-- BUG-41: Delete selected row says to select a cell first; the header shows once (the sort buttons)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30",
+  "expect [Delete selected row]",
+  "expect select a cell first",
+  "click Delete selected row",
+  "expect [ann]  [30]",
+  "expect-no [Delete row]",
+  "click ann",
+  "expect-no select a cell first",
+  "click Delete selected row",
+  "expect-no [ann]"
+]}

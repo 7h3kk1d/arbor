@@ -1,0 +1,7 @@
+text
+-- collapse the node at a path, or expand it again
+\(model: Model) (p: [Int]).
+  let k = pathKey p in
+  {model with collapsed = if deps/collections/collections/TextSet.member k model.collapsed
+                          then deps/collections/collections/TextSet.remove k model.collapsed
+                          else deps/collections/collections/TextSet.insert k model.collapsed}

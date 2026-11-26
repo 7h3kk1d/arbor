@@ -1,0 +1,15 @@
+-- the achievements panel: the achieved set's members (each once, in the order of `all`) with what earned
+-- each, then how many of all. The list does not depend on the chosen game.
+\model: Model.
+  let member = \a: launcher/achievements/Achievement. deps/collections/collections/TextSet.member a.id model.achieved in
+  let earned = deps/ui/deps/core/core/list/filter member launcher/achievements/all in
+  let count = deps/ui/deps/core/core/list/length in
+  deps/ui/ui/column "achievements"
+    [ deps/ui/ui/text "heading" "Achievements"
+    , deps/ui/ui/list "all"
+        (\a: launcher/achievements/Achievement.
+          deps/ui/ui/text a.id
+            ((if member a then "[earned] " else "[not yet] ") ++ a.title ++ " - " ++ a.why))
+        launcher/achievements/all
+    , deps/ui/ui/text "progress"
+        (#showInt (count earned) ++ " of " ++ #showInt (count launcher/achievements/all) ++ " earned") ]

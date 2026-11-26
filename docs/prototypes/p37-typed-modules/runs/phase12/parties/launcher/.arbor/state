@@ -1,0 +1,11 @@
+name launcher
+base d70a3f79b2031c590c3f4cfc6bd2ae195d2097701900bd371c82eadb433c3fb0a00393d7ab67517a41ba93a23b3e6a2a1d4a73c44fcd00bb00aae28774a8ffa1
+head 32ee6d4918d1bd91c21644499a9d3b2df8662a55a4e85801461ac8e8c6fd8d7729737b1bbcea3e4c8bacc4189d85a5b0b1ddac0c12ee35bc1bd3b20e2551bef2
+change launcher-24
+opened deps/lanterns
+opened deps/prisms
+opened deps/ui
+opened deps/orchard
+opened deps/jsonedit
+opened deps/csvedit
+msg 

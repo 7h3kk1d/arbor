@@ -1,0 +1,2 @@
+commit b25ca69d8a56cda28ba0c2a8af1e5ab8429a3ce14f52c2e34891b7bfd390f50426aaa6186a25ece52aaef64b753a2777c98d7b97cdfbb1be63ccec6bd2d27f43 dee-on-launcher.BUG-48-1 1 c8144a9c10184f0991a8d8bf3fb61915b22d8d7362c8ee468d38472920d0db6ca7ea14e6f689d7340069721cc9eb4d6ac3a607d0b11a7e5cadc7be9c5587ec5e
+BUG-48: Achievements tab lists all 13, earned marked, unearned with their why

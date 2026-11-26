@@ -1,0 +1,2 @@
+commit a531d96a032a560cc6e3158165b21895c0f236aefde5410b0f1b9915ecf72204d58dc53c6563e300b808703c118347d9fa81267ad2fdd4065e27d491f2594037 eve-on-launcher.LA02-1 1 8cb1ca93b9399cf72de23f4a8bb32c17cc6423cce6a19a05b5ab66ca87bc715e3de7e29a2fbdf9bcda7a00103007dd16d30d3e6c18bedbed57401bac49652e07
+launcher: achieved ids kept in a TextSet (model.achieved), recorded after each message, panel shows each once

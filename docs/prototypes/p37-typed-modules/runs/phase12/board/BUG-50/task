@@ -1,0 +1,4 @@
+launcher: Menu best score for editors means nothing; played counts on opening
+p37 use launcher/play/app "click CSV editor" show: [> CSV editor: played 1, best 1] before doing anything, best 3 after one sort click. JSON editor shows best 1 after typing once. Played goes up when a game is merely opened, and again on Restart. Expected: no best for editors (or say what it counts), and played counted when a game is actually played or finished.
+
+Filed by qa-games-on-launcher.QA2-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,7 @@
+text
+-- the position of the column with this header name, found through csv/columnIndex; -1 when there is none
+\name: Text. \header: [Text].
+  case deps/collections/collections/TextMap.get name (deps/csv/csv/columnIndex {header = header, rows = ([] : [[Text]])}) of {
+    Just i -> i
+  | Nothing -> -1
+  }

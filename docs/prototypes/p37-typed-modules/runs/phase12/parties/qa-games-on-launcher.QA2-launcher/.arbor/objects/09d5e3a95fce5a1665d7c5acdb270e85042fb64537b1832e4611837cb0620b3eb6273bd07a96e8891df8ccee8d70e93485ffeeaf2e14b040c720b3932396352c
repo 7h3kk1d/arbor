@@ -1,0 +1,18 @@
+text
+\j: deps/json/json/Json.
+  let rec go : Text -> [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \prefix: Text. \es: [{key: Text, value: deps/json/json/Json}].
+    case es of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | e :: rest ->
+        let full = if prefix == "" then e.key else prefix ++ "." ++ e.key in
+        let here = case e.value of {
+            JObj sub -> case sub of {
+                [] -> [{key = full, value = e.value}]
+              | s :: srest -> go full sub }
+          | _ -> [{key = full, value = e.value}] } in
+        let rec app : [{key: Text, value: deps/json/json/Json}] -> [{key: Text, value: deps/json/json/Json}] = \xs: [{key: Text, value: deps/json/json/Json}].
+          case xs of { [] -> go prefix rest | x :: xrest -> x :: app xrest } in
+        app here } in
+  case j of {
+    JObj es -> deps/json/json/Json.JObj (go "" es)
+  | _ -> j }

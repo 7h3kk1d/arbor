@@ -1,0 +1,3 @@
+[ expect pathKey ([] : [Int]) == ""
+, expect pathKey [3] == "3"
+, expect pathKey [0, 1, 12] == "0/1/12" ]

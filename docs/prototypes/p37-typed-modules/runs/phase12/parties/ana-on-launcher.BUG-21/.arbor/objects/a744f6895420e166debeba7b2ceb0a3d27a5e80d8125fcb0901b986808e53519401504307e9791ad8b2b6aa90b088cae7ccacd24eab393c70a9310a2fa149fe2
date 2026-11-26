@@ -1,0 +1,70 @@
+text
+-- orchard as an app others can embed (mapNode / mapSub).
+-- Model: state, events = what the last message caused ("harvest" when fruit ripened,
+-- "season" when the season changed), history = every event so far, newest first.
+-- Msg.Play NAME plays the card of cards/all with that name (unknown names do nothing);
+-- Msg.EndTurn ends the turn.
+let withEvents = \m: Model. \s: State. \evs: [Text].
+  ({state = s, events = evs, history = deps/core/core/list/concat (deps/core/core/list/reverse evs) m.history} : Model) in
+let play = \n: Text. \m: Model.
+  case deps/core/core/list/filter (\c: Card. c.name == n) cards/all of {
+    [] -> withEvents m m.state ([] : [Text])
+  | c :: rest -> withEvents m (playCard c m.state) ([] : [Text]) } in
+let finish = \m: Model.
+  let s = endTurn m.state in
+  let ripened = s.blossoms < m.state.blossoms in
+  let harvest = if ripened then ["harvest"] else ([] : [Text]) in
+  let season = if s.season == m.state.season then ([] : [Text]) else ["season"] in
+  withEvents m s (deps/core/core/list/concat harvest season) in
+let stat = \label: Text. \v: Int.
+  deps/host/Node.El "span" [deps/host/Attr.Class "stat"] [deps/host/Node.Txt (label ++ " " ++ #showInt v)] in
+let seasonName = \n: Int.
+  if n == 0 then "spring" else if n == 1 then "summer" else if n == 2 then "autumn" else "winter" in
+-- what a card does, found by playing it on a well-stocked sample state and listing
+-- every field that changed: "+1 blossom, -2 water"
+let probe = ({blossoms = 5, coins = 5, fruit = 5, pests = 5, season = 1, sun = 5, trees = 5, turn = 5, water = 5} : State) in
+let delta = \label: Text. \before: Int. \after: Int.
+  if after == before then ([] : [Text])
+  else if before < after then ["+" ++ #showInt (after - before) ++ " " ++ label]
+  else [#showInt (after - before) ++ " " ++ label] in
+let joinWith = \sep: Text. \xs: [Text].
+  case xs of { [] -> "" | x :: rest ->
+    deps/core/core/list/foldl (\acc: Text. \y: Text. acc ++ sep ++ y) x rest } in
+let effects = \c: Card.
+  let a = probe in
+  let b = c.play probe in
+  let parts = deps/core/core/list/concat (delta "blossom" a.blossoms b.blossoms)
+    (deps/core/core/list/concat (delta "coins" a.coins b.coins)
+    (deps/core/core/list/concat (delta "fruit" a.fruit b.fruit)
+    (deps/core/core/list/concat (delta "pests" a.pests b.pests)
+    (deps/core/core/list/concat (delta "season" a.season b.season)
+    (deps/core/core/list/concat (delta "sun" a.sun b.sun)
+    (deps/core/core/list/concat (delta "trees" a.trees b.trees)
+    (deps/core/core/list/concat (delta "turn" a.turn b.turn)
+    (delta "water" a.water b.water)))))))) in
+  case parts of { [] -> "no effect" | p :: rest -> joinWith ", " parts } in
+let cardButton = \season: Int. \c: Card.
+  let change = c.cost.perSeason in
+  let note = if change == 0 then ""
+             else if 0 < change then " (+" ++ #showInt change ++ " per season)"
+             else " (" ++ #showInt change ++ " per season)" in
+  deps/host/Node.El "button" [deps/host/Attr.Class "card", deps/host/Attr.OnClick (Msg.Play c.name)]
+    [deps/host/Node.Txt (c.name ++ ": " ++ #showInt (costIn c season) ++ " coins" ++ note ++ ", " ++ effects c)] in
+{ init = ({state = start, events = ([] : [Text]), history = ([] : [Text])} : Model),
+  update = \msg: Msg. \m: Model.
+    case msg of { Play n -> play n m | EndTurn -> finish m },
+  view = \m: Model.
+    let s = m.state in
+    deps/host/Node.El "div" [deps/host/Attr.Class "orchard"]
+      [ deps/host/Node.El "div" [deps/host/Attr.Class "stats"]
+          [ deps/host/Node.Txt (seasonName s.season),
+            stat "turn" s.turn, stat "coins" s.coins, stat "water" s.water, stat "sun" s.sun,
+            stat "trees" s.trees, stat "blossoms" s.blossoms, stat "fruit" s.fruit, stat "pests" s.pests ],
+        -- a season lasts 4 turns (endTurn)
+        deps/ui/ui/progress (seasonName s.season) (s.turn % 4) 4,
+        deps/host/Node.El "div" [deps/host/Attr.Class "cards"] (deps/core/core/list/map (cardButton s.season) cards/all),
+        deps/host/Node.El "button" [deps/host/Attr.Class "end-turn", deps/host/Attr.OnClick Msg.EndTurn]
+          [deps/host/Node.Txt "end turn"],
+        deps/host/Node.El "div" [deps/host/Attr.Class "events"]
+          (deps/core/core/list/map (\e: Text. deps/host/Node.Txt e) m.events) ],
+  subs = \m: Model. ([] : [deps/host/Sub Msg]) }

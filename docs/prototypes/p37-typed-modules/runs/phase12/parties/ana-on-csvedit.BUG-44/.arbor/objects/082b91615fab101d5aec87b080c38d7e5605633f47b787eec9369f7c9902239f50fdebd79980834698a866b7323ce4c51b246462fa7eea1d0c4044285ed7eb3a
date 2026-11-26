@@ -1,0 +1,2 @@
+commit bc441851368796a9707936ece66c6616100430a900be5d7f3353b117f1e0260fea5bc478aa70fe13fe8672c816b57b92e188470de94c9efb78fa7805e3f74057 json-12 1 14c00461976920f97e4936c993d46cc330f451833e5dbece9fd3516e3ab5e7be8a3beaf47fdb101dd6080da612272f9c18dcaa447b3a84c002531d18302ce938
+release train: parse v2->v8 (Err now carries parse/Error {message, expected}: json/parse and json/lex/number build Error records, tests read m.message), text v2->v9 (split drops empty pieces: json/paths escapes with text/replace)

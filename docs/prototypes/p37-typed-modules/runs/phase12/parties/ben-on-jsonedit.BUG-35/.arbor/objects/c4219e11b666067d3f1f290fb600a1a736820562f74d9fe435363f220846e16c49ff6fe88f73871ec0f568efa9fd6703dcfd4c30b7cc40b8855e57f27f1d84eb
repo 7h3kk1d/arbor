@@ -1,0 +1,10 @@
+text
+let sorted = heap/sort IntOrd [5, 3, 9, 3, -1, 7] in
+[ -- ascending, duplicates kept
+  expect sorted == [-1, 3, 3, 5, 7, 9],
+  expect heap/sort IntOrd ([] : [Int]) == ([] : [Int]),
+  expect heap/sort IntOrd [4] == [4],
+  -- already sorted and reversed input give the same result
+  expect heap/sort IntOrd [1, 2, 3, 4] == heap/sort IntOrd [4, 3, 2, 1],
+  -- works over another Ord module
+  expect heap/sort TextOrd ["pear", "apple", "fig"] == ["apple", "fig", "pear"] ]

@@ -1,0 +1,27 @@
+-- sortBy name numeric table: rows sorted by the column called name (stable).
+-- numeric compares cells as integers (a cell that is not a number counts as 0);
+-- otherwise by bytes. A name the header lacks leaves the table as it is.
+\name: Text. \numeric: Bool. \t: csv/Table.
+  let rec indexOf : [Text] -> Int -> Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> 0 - 1 | h :: rest -> if h == name then i else indexOf rest (i + 1) } in
+  let rec cell : [Text] -> Int -> Text = \r: [Text]. \i: Int.
+    case r of { [] -> "" | c :: rest -> if i == 0 then c else cell rest (i - 1) } in
+  let rec digits : Text -> Int -> Int -> Int = \s: Text. \i: Int. \acc: Int.
+    if i < #length s then
+      let c = #code i s in
+      if c < 48 then acc else if 57 < c then acc else digits s (i + 1) (acc * 10 + (c - 48))
+    else acc in
+  let num = \s: Text.
+    if 0 < #length s then
+      (if #code 0 s == 45 then 0 - digits s 1 0 else digits s 0 0)
+    else 0 in
+  let before = \a: Text. \b: Text.
+    if numeric then num a < num b else #compareText a b < 0 in
+  let k = indexOf t.header 0 in
+  let rec insert : [Text] -> [[Text]] -> [[Text]] = \x: [Text]. \sorted: [[Text]].
+    case sorted of {
+      [] -> [x]
+    | y :: rest -> if before (cell x k) (cell y k) then x :: y :: rest else y :: insert x rest } in
+  let rec go : [[Text]] -> [[Text]] -> [[Text]] = \acc: [[Text]]. \rs: [[Text]].
+    case rs of { [] -> acc | r :: rest -> go (insert r acc) rest } in
+  if k < 0 then t else {name = t.name, header = t.header, rows = go ([] : [[Text]]) t.rows}

@@ -1,0 +1,2 @@
+commit d2f8f1cbe4ef5e9f1c2964c50a49e391d504bcd05b0c619793ccbdfc8b341a1e369067fc6df7658f01d7be7fbec76a82ee679a71bda7ee5aeda3d3917288a1f4 parse-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+parse: Result and Parser types, run, succeed, fail, map, andThen, satisfy, with tests

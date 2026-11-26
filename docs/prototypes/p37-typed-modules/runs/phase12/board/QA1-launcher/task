@@ -1,0 +1,10 @@
+launcher: QA round 1
+Use launcher/play/app as someone with ten minutes and these games would, with p37 use only (README, "Apps"). These are what they need to do:
+  1. the menu shows each game and editor; choosing one shows it, and coming back keeps where they were
+  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen
+  3. Prisms can be played the same way
+  4. Orchard can be played for several seasons: what each action costs and does is on screen
+  5. achievements appear when earned, each once, and say what earned them
+  6. scores and play counts per game are shown in the menu
+  7. a setting changes something they can see
+For each, write a usage check under launcher/qa/ (a term {app = "launcher/play/app", steps = [...]}, named for the story) that does it the way they would and expects what they should see, whether or not it works yet. For each that fails, and anything else that gets in their way, file a bug: p37 board bug launcher 'title' 'the steps (p37 use …), what you expected, what you got, and the usage check that shows it'. File it against the package at fault: launcher, or ui, json, csv or convert when the fault is in a widget or a library (a game is part of launcher: file game bugs against launcher, which can open and patch its copy). At most 8 bugs this round, the ones that hurt most first; put the rest in your board done note. Propose the checks (p37 board propose QA1-launcher).

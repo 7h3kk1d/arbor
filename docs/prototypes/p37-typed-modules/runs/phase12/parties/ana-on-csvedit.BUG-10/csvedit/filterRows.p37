@@ -1,0 +1,10 @@
+-- filterRows col needle rows: the rows whose field in column col contains needle (a row too short for col has no such field: dropped, unless needle is empty)
+\col: Int. \needle: Text. \rows: [[Text]].
+  let rec field : Int -> [Text] -> Text = \i: Int. \r: [Text].
+    case r of { [] -> "" | x :: rest -> if i == 0 then x else field (i - 1) rest } in
+  let rec go : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of {
+      [] -> ([] : [[Text]])
+    | r :: rest -> if csvedit/contains needle (field col r) then r :: go rest else go rest
+    } in
+  go rows

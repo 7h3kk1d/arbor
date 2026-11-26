@@ -1,0 +1,2 @@
+text
+{app = "launcher/play/app", steps = ["click Orchard", "click end turn", "click end turn", "expect turn 2", "click Lanterns", "click Orchard", "expect turn 2", "click Restart", "expect turn 0"]}

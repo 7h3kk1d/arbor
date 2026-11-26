@@ -1,0 +1,2 @@
+commit c4f028237d70ecdbecbf6f32ab11c252d028e06e56f1be29b745fbbaacd619adc1e66dce000aa8259a51c9060246112e9edbaa4ddca6e7eb8a198f3305f31e41 qa-csv-on-csvedit.QA2-csvedit-1 1 7c0c010fa5aff4477ee16b92427afe29e1255f61c85588a82426056adacfc71641c49e76eb96913fd331e14de2dc047054136d3a91c89fe79fef6e00175e1297
+QA2-csvedit: editSelectedCell looked for the cell box as box 3 (it is box 4, after csv text, column name, filter). New qa/sortThenUndo: sorting should update the text and be undone first (BUG-38). Remaining failures are real bugs: BUG-36, BUG-37, BUG-38.

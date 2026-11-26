@@ -1,0 +1,2 @@
+commit 0e613ab34f2dcd382563afa03bc39f3d7e1ac2165aeef1deb1e54db0211a5f8e02b13ba010f65dd4fd6c41f4b38fd0970d16247c24dccdbece3b287a7c41b21d dee-on-orchard.K25-1 1 87466af2e1726db6d57b1a143aff23a5c1b3330cae1201fa0398d7bddd140c2b8406ce9c20544c33f7f0243e62f709b8e0d8b902406e3bdbe90fe86d2f1315dc
+orchard: add the Old Almanac card (cost 1; +2 sun in summer, else +1) with its test

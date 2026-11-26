@@ -1,0 +1,6 @@
+text
+\t: Text.
+  let n = #length t in
+  let rec go : Int -> Int = \i: Int. if i < n then (if text/isSpace (#code i t) then go (i + 1) else i) else n in
+  let i = go 0 in
+  #slice i (n - i) t

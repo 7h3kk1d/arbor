@@ -1,0 +1,9 @@
+text
+let toL = \m: deps/collections/collections/IntMap.map Int.
+  deps/collections/collections/map/toList deps/collections/collections/IntMap m in
+[ expect toL (text/byteHistogram "abca") == [{key = 97, value = 2}, {key = 98, value = 1}, {key = 99, value = 1}],
+  expect toL (text/byteHistogram "") == ([] : [{key: Int, value: Int}]),
+  expect toL (text/byteHistogram "\x00\xff\x00") == [{key = 0, value = 2}, {key = 255, value = 1}],
+  expect deps/collections/collections/map/size deps/collections/collections/IntMap (text/byteHistogram "hello") == 4,
+  expect deps/collections/collections/IntMap.get 108 (text/byteHistogram "hello") == deps/collections/collections/Maybe.Just 2,
+  expect deps/collections/collections/IntMap.get 122 (text/byteHistogram "hello") == deps/collections/collections/Maybe.Nothing ]

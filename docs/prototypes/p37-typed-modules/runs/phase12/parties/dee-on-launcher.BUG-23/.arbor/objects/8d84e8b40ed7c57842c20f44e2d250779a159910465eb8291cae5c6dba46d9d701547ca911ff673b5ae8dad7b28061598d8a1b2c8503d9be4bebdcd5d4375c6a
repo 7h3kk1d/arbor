@@ -1,0 +1,5 @@
+text
+-- pay the card's cost in coins, then play it; a card that cannot be paid does nothing
+\c: Card. \s: State.
+  if s.coins < c.cost then s
+  else c.play {s with coins = s.coins - c.cost}

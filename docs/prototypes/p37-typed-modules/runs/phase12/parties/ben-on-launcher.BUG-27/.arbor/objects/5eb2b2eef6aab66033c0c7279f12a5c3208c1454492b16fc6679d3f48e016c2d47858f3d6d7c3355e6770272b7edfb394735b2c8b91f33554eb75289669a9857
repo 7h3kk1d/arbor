@@ -1,0 +1,24 @@
+text
+-- Property: for every rectangular table with at least one row, a Table to JSON and back is the same Table.
+-- Tables are generated from a width and a height, so no check depends on a fixed count or position.
+let rec from : Int -> Int -> [Int] = \i: Int. \n: Int. if n < i then ([] : [Int]) else i :: from (i + 1) n in
+let range = \n: Int. from 1 n in
+let rec append : [Test] -> [Test] -> [Test] = \a: [Test]. \b: [Test].
+  case a of { [] -> b | x :: rest -> x :: append rest b } in
+let rec map : (Int -> Text) -> [Int] -> [Text] = \f: Int -> Text. \xs: [Int].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> f x :: map f rest } in
+let rec mapRow : (Int -> [Text]) -> [Int] -> [[Text]] = \f: Int -> [Text]. \xs: [Int].
+  case xs of { [] -> ([] : [[Text]]) | x :: rest -> f x :: mapRow f rest } in
+let table = \w: Int. \h: Int.
+  { header = map (\c: Int. "col" ++ #showInt c) (range w),
+    rows = mapRow (\r: Int. map (\c: Int. "v" ++ #showInt r ++ "_" ++ #showInt c ++ " \"q\",\n") (range w)) (range h) } in
+let rec allSizes : [Int] -> [Int] -> [Test] = \ws: [Int]. \hs: [Int].
+  case ws of {
+    [] -> ([] : [Test])
+  | w :: wrest ->
+      let rec each : [Int] -> [Test] = \hh: [Int].
+        case hh of {
+          [] -> ([] : [Test])
+        | h :: hrest -> (expect convert/fromJson (convert/toJson (table w h)) == table w h) :: each hrest } in
+      append (each hs) (allSizes wrest hs) } in
+allSizes (range 4) (range 4)

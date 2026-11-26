@@ -1,0 +1,10 @@
+-- story 1: the menu shows each game and editor; choosing one shows it; going to another game
+-- (or another tab) and coming back keeps where they were
+{app = "launcher/play/app", steps =
+  [ "expect [Lanterns", "expect [Prisms", "expect [Orchard", "expect [JSON editor", "expect [CSV editor"
+  , "click Orchard", "expect turn 0", "click end turn", "click end turn", "expect turn 2"
+  , "click Settings", "click Games", "expect turn 2"
+  , "click Lanterns", "expect-no turn 2"
+  , "click JSON editor", "expect JSON text"
+  , "click CSV editor", "expect csv text"
+  , "click Orchard", "expect turn 2" ]}

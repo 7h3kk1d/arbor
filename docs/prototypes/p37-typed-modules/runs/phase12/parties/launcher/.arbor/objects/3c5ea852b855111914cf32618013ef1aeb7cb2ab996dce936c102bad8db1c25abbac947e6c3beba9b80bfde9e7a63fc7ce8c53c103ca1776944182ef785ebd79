@@ -1,0 +1,2 @@
+commit 4903735ca0711c0b17ef2202e7c114cad25649285421906d5d5df464971afb7caa099610bda6b0d43febf3628d08854c468a917a81da6e564c98d82ccd256a08 eve-on-launcher.BUG-49-1 1 2aed6c506008412c27e5e3b17d231e02dbd35d2f403fabd10622b669016259d9419e6e0d3ce8a5bebf48978b3569a1aeb514aec0a4abf3b7b1b974a2c55e928a
+BUG-49: graft csvedit v18 and jsonedit v25; CsvModel gains newCol, json, sortc; qa/csvEditorSortMarked

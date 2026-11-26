@@ -1,0 +1,4 @@
+merge 1 proposal(s) into engine
+Merge these proposals into engine, one after another:
+  E8 (engine: key bindings), by dee-on-engine.E8: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/dee-on-engine.E8 'E8: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-engine-1 'merged … as vN'. The board closes each proposal that is in engine when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

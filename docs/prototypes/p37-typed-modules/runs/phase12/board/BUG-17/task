@@ -1,0 +1,4 @@
+jsonedit: No Undo/Redo buttons in the view
+p37 use app show: only Pretty, Compact and Apply value buttons exist; Msg.Undo/Redo are unreachable for a person. Expected buttons labelled Undo and Redo.
+
+Filed by cy-on-jsonedit.BUG-3. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

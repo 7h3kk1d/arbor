@@ -1,0 +1,2 @@
+text
+{ l = deps/lanterns/app.init.cells.cells, lit = deps/lanterns/litCount deps/lanterns/app.init.cells, p = deps/prisms/app.init.cells.cells, plit = deps/prisms/litCount deps/prisms/app.init.cells, ev = deps/lanterns/events }

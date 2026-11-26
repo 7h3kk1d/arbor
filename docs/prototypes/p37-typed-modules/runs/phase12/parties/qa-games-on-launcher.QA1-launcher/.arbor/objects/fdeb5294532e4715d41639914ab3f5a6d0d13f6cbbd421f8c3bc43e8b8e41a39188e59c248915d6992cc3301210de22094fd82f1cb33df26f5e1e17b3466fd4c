@@ -1,0 +1,2 @@
+text
+type alias State = {season: Int, turn: Int, water: Int, sun: Int, blossoms: Int, fruit: Int, trees: Int, pests: Int, coins: Int}

@@ -1,0 +1,9 @@
+text
+-- tab: 0 games, 1 settings, 2 achievements. game: -1 none chosen, 0 lanterns, 1 prisms.
+-- board: the chosen game's board. logs: every event each game has emitted, oldest first.
+type alias Model =
+  { tab: Int
+  , game: Int
+  , board: deps/lanterns/Model
+  , settings: {volume: Int, brightness: Int, theme: Int}
+  , logs: {lanterns: [Text], prisms: [Text]} }

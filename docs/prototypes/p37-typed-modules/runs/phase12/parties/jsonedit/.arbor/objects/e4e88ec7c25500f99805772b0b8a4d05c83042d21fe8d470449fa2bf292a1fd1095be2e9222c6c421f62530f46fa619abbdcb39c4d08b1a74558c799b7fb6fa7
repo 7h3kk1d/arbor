@@ -1,0 +1,10 @@
+text
+-- where the scalar a path selects sits in the raw text: {ok, start, end} (end exclusive); ok is false when the text is not well formed enough to walk, the path leaves the document, or it selects an array or object. Everything outside the span is untouched
+\(t: Text) (sel: [Int]).
+  let r = nodeSpan t sel in
+  if r.ok then
+    (let c = #code r.start t in
+     if c == 91 then {ok = false, start = 0, end = 0}
+     else if c == 123 then {ok = false, start = 0, end = 0}
+     else r)
+  else r

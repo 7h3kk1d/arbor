@@ -1,0 +1,10 @@
+text
+let t = {header = ["id", "name"], rows = [["2", "bo"], ["1", "al"], ["3", "cy"], ["2", "bob"]]} in
+[ expect deps/collections/collections/map/toList deps/collections/collections/TextMap (csv/lookup "id" "name" t)
+    == [{key = "1", value = "al"}, {key = "2", value = "bob"}, {key = "3", value = "cy"}],
+  expect deps/collections/collections/map/toList deps/collections/collections/TextMap (csv/lookup "name" "id" t)
+    == [{key = "al", value = "1"}, {key = "bo", value = "2"}, {key = "bob", value = "2"}, {key = "cy", value = "3"}],
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap (csv/lookup "zz" "name" t) == 0,
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap (csv/lookup "id" "zz" t) == 0,
+  expect deps/collections/collections/map/size deps/collections/collections/TextMap
+    (csv/lookup "id" "name" {header = ["id", "name"], rows = ([] : [[Text]])}) == 0 ]

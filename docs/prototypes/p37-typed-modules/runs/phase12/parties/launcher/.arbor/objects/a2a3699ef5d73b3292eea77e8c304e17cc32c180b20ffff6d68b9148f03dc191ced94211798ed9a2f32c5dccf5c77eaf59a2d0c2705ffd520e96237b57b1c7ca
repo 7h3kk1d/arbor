@@ -1,0 +1,2 @@
+commit 512e4b01c89677c9a483f8993b03ba35fb37413ed05921489037a298db3847f1af55d06ab4848890fb6f97acb70e341f00762812f4bf62d90240d7ae4284c0a4 ben-on-jsonedit.BUG-31-1 1 fb5fab0868c2aa8262d12773d735f0c2a985e1b6597dbfbc486901410b119165e1afe3bdc86b62ab046f93d336d28db4ff359dd0845c5782340016b28989c9aa
+BUG-31: selected-value box holds arrays/objects and Apply value replaces them (valueSpan covers containers)

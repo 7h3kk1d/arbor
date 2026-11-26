@@ -1,0 +1,5 @@
+-- run p, then the parser k makes from its value, where p stopped
+/\a. /\b. \k: a -> Parser b. \p: Parser a.
+  (\t: Text. \i: Int.
+     case p t i of { Ok x j -> k x t j | Err e j -> Result.Err e j }
+   : Parser b)

@@ -1,0 +1,9 @@
+text
+let t = "{\"n\": 3, \"o\": {\"m\": 1}}" in
+[ expect keyTaken t ([] : [Int]) "n"
+, expect keyTaken t ([] : [Int]) "z" == false
+, expect keyTaken t [1] "m"
+, expect keyTaken t [1] "n" == false
+, expect keyTaken t [0] "n" == false
+, expect keyTaken "{oops" ([] : [Int]) "n" == false
+, expect (let app2 = app in (app2.update (Msg.AddKey "n") (app2.update (Msg.Edit t) app2.init)).did == (app2.update (Msg.Edit t) app2.init).did) ]

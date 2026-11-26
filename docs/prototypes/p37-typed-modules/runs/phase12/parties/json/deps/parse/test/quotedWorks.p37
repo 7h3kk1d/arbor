@@ -1,0 +1,28 @@
+let err = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Text) in
+let none = ([] : [Text]) in
+let quote = ["\""] in
+[ expect parse/run parse/quoted "\"\"" == parse/Result.Ok "" 2,
+  expect parse/run parse/quoted "\"abc\"" == parse/Result.Ok "abc" 5,
+  -- each escape
+  expect parse/run parse/quoted "\"a\\\"b\"" == parse/Result.Ok "a\"b" 6,
+  expect parse/run parse/quoted "\"\\\\\"" == parse/Result.Ok "\\" 4,
+  expect parse/run parse/quoted "\"\\/\"" == parse/Result.Ok "/" 4,
+  expect parse/run parse/quoted "\"\\n\\t\\r\\b\\f\"" == parse/Result.Ok "\n\t\r\b\f" 12,
+  -- \u: hex digits in either case
+  expect parse/run parse/quoted "\"\\u0041\\u007a\\u007A\\u004b\"" == parse/Result.Ok "AzzK" 26,
+  expect parse/run parse/quoted "\"\\u0000\"" == parse/Result.Ok "\0" 8,
+  -- stops after the closing quote, from where it is given
+  expect parse/quoted "x\"hi\"y" 1 == parse/Result.Ok "hi" 5,
+  expect parse/run parse/quoted "\"hi\"y" == err "unexpected input left over" ["end of input"] 4,
+  -- failures
+  expect parse/run parse/quoted "abc" == err "expected a quote" quote 0,
+  expect parse/run parse/quoted "" == err "unexpected end of input" quote 0,
+  expect parse/run parse/quoted "\"abc" == err "unexpected end of input" quote 4,
+  expect parse/run parse/quoted "\"a\\" == err "unexpected end of input" none 3,
+  expect parse/run parse/quoted "\"\\q\"" == err "unknown escape" none 2,
+  expect parse/run parse/quoted "\"\\u00g1\"" == err "bad \\u escape" none 2,
+  expect parse/run parse/quoted "\"\\u00\"" == err "unexpected end of input" none 2,
+  expect parse/run parse/quoted "\"\\u0080\"" == err "\\u code out of range" none 2,
+  -- composes with the other parsers
+  expect parse/run (parse/many parse/quoted) "\"a\"\"b\"" == parse/Result.Ok ["a", "b"] 6
+]

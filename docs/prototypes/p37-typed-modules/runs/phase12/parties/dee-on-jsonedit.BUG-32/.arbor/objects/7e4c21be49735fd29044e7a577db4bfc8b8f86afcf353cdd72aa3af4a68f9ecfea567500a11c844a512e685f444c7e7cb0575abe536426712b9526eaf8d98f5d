@@ -1,0 +1,8 @@
+text
+-- story 2: a JSON string in the tree shows with one pair of quotes
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"]}",
+  "expect [name: \"arbor\"]",
+  "expect [\"a\"]",
+  "expect-no \"\"arbor\"\"",
+  "expect-no \"\"a\"\""]}

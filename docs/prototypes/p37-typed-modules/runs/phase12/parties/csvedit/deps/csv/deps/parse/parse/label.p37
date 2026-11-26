@@ -1,0 +1,9 @@
+-- p, but when it fails its message becomes "expected NAME" and it expects just NAME
+-- (the position is kept)
+/\a. \name: Text. \p: Parser a.
+  (\t: Text. \i: Int.
+     case p t i of {
+       Ok x j -> Result.Ok x j
+     | Err e j -> Result.Err {message = "expected " ++ name, expected = [name]} j
+     }
+   : Parser a)

@@ -1,0 +1,11 @@
+-- story 7: for the selected column, its distinct values with counts; for a numeric one count, sum, mean, min, max
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,30",
+  "click 4",
+  "expect count 3, sum 64",
+  "expect min 4, max 30",
+  "expect 30 x2",
+  "expect 4 x1",
+  "click ann",
+  "expect ann x1, bob x1, cy x1"
+]}

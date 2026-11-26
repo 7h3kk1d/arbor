@@ -1,0 +1,8 @@
+text
+-- story 9: export the table as JSON and see it
+{app = "csvedit/app", steps = [
+  "type csv text name,age\nann,30",
+  "click Export JSON",
+  "expect \"name\"",
+  "expect \"ann\""
+]}

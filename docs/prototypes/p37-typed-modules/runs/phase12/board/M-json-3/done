@@ -1,0 +1,1 @@
+merged JSN04 (arrays), JSN05 (objects), JSN08 (roundTrip) as v4. JSN04/05 conflicted with json/parse: resolved into one Result-returning grammar using json/lex/string and json/lex/number (JSN05 {ok,value,pos} shape not taken, its tests adapted); roundTrip generator widened to nested arrays/objects. status: done, 15 tests pass.

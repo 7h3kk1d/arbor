@@ -1,0 +1,1 @@
+merged BUG-34 (valueSpan conflict: valueSpan now = nodeSpan, container-inclusive) and BUG-35 (app conflict: combined keyTaken/valueError with reveal+mark) as v24; status done, 26 tests and 17 qa pass (updated two qa expectations for kept layout and the selection * mark)

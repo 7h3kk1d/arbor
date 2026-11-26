@@ -1,0 +1,14 @@
+open deps/collections/collections/TextSet as S in
+let ids = \s: S.set. deps/collections/collections/set/toList deps/collections/collections/TextSet s in
+let one = launcher/achievements/record S.empty ["level-solved"] in
+[ expect ids (launcher/achievements/record S.empty ([] : [Text])) == ([] : [Text]),
+  expect ids (launcher/achievements/record S.empty ["unknown-event"]) == ([] : [Text]),
+  expect ids one == ["first-solve"],
+  expect S.member "first-solve" one,
+  expect S.member "five-solves" one == false,
+  -- recording again adds nothing: each achievement is held once
+  expect ids (launcher/achievements/record one ["level-solved", "level-solved"]) == ["first-solve"],
+  -- earlier ones are kept, new ones added
+  expect S.member "first-start" (launcher/achievements/record one ["game-started"]),
+  expect S.member "first-solve" (launcher/achievements/record one ["game-started"])
+]

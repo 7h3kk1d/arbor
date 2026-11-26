@@ -1,0 +1,5 @@
+merge 2 proposal(s) into convert
+Merge these proposals into convert, one after another:
+  CV03 (convert: countsToJson), by eve-on-convert.CV03: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase11/parties/eve-on-convert.CV03 'CV03: WHY'
+  CV02 (convert: indexBy), by dee-on-convert.CV02: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase11/parties/dee-on-convert.CV02 'CV02: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-convert-5 'merged … as vN'. The board closes each proposal that is in convert when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.
