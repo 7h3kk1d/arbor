@@ -216,6 +216,10 @@ p37 rm PATH           remove a term or directory (your file tools cannot delete)
 p37 rewrite FIELD TEMPLATE [PATH…]   change a record field everywhere at once: FIELD = e becomes
                       FIELD = TEMPLATE, with _ standing for e (p37 rewrite cost '{base = _, perSeason = 0}' orchard).
                       It says which terms it fixed and what it broke
+p37 rewrite type OLD NEW [PATH…]   change a type wherever it is written (record fields in any
+                      order): p37 rewrite type '{rows: [[Text]], sel: Int}' app/Model. Give a
+                      record type a name (a type alias) and annotate with the name: then adding
+                      a field changes one file
 p37 rename FROM TO    rename a term or directory: every use is rewritten (in types too), and a
                       declared type's own name follows. It says what changed at each level: a
                       rename changes text, never what a term computes, so no test reruns

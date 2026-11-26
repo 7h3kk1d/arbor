@@ -308,6 +308,17 @@ let test_rewrite = () => {
 };
 
 /* after phase 8: floats, the same on every platform */
+/* p37, after phase 10: a type rewritten wherever it is written */
+let test_rewrite_type = () => {
+  let r = (s) => Option.map(fst, Rewrite.types(~from="{rows: [[Text]], sel: Int}", ~to_="Model", s));
+  check_str("fields in another order, in an annotation", "\\m: Model. m.sel", Option.value(r("\\m: {sel: Int, rows: [[Text]]}. m.sel"), ~default="-"));
+  check_str("in an arrow and an ascription", "\\f: Model -> Int. f ({rows = [], sel = 1} : Model)",
+    Option.value(r("\\f: {rows: [[Text]], sel: Int} -> Int. f ({rows = [], sel = 1} : {rows: [[Text]], sel: Int})"), ~default="-"));
+  check_bool("another record is left alone", true, r("\\m: {rows: [[Text]]}. m") == None);
+  check_str("a type that is not atomic is parenthesised", "\\f: [(Int -> Int)]. f",
+    Option.value(Option.map(fst, Rewrite.types(~from="Fn", ~to_="Int -> Int", "\\f: [Fn]. f")), ~default="-"));
+};
+
 let test_floats = () => {
   check_str("shows its kind", "3.0", Flt.show(3.0));
   check_str("reads back exactly", "0.30000000000000004", Flt.show(0.1 +. 0.2));
@@ -386,6 +397,7 @@ let suites = [
       Alcotest.test_case("floats, the same on every platform", `Quick, test_floats),
       Alcotest.test_case("p37: a functor's sig named from a directory above", `Quick, test_wired_sig),
       Alcotest.test_case("p37: module members merge by name", `Quick, test_member_merge),
+      Alcotest.test_case("p37: a type rewritten wherever it is written", `Quick, test_rewrite_type),
     ],
   ),
 ];

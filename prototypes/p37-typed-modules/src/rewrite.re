@@ -79,3 +79,91 @@ let text = (~field, ~template: string, s: string): option((string, int)) =>
   | _ => None
   | exception _ => None
   };
+
+/* ---- p37, after phase 10: rewrite a type wherever it is written ---------- */
+
+/* Phase 10's editors: a field added to the model record broke every test
+   that spelled the record out (about 15 files in csvedit). `types(~from,
+   ~to_, text)` replaces every type in the term equal to `from`, compared
+   without layout or parentheses and with record fields in any order, by
+   `to_` (parenthesised unless atomic), keeping the old one's leading
+   layout. Checked like `fields`: the command reports what it fixed and
+   broke. */
+
+let type_kinds = ["tname", "tpath", "tcon", "tapp", "tarrow", "tforall", "tlist", "trecord", "tvariant", "tparen", "tunknown", "tsig"];
+let atomic_types = ["tname", "tpath", "tlist", "trecord", "tvariant", "tparen", "tunknown", "tsig"];
+
+let rec canon = (Node(k, items) as n): string =>
+  switch (k, items) {
+  | ("tparen", [_, N(inner), _]) => canon(inner)
+  | ("trecord", _) =>
+    "{"
+    ++ String.concat(
+         ",",
+         List.sort(
+           compare,
+           List.filter_map(
+             fun
+             | N(f) => Some(canon(f))
+             | _ => None,
+             items,
+           ),
+         ),
+       )
+    ++ "}"
+  | _ =>
+    ignore(n);
+    k
+    ++ "("
+    ++ String.concat(
+         " ",
+         List.map(
+           fun
+           | P(t)
+           | C(t) => t.text
+           | N(m) => canon(m),
+           items,
+         ),
+       )
+    ++ ")"
+  };
+
+/* a type, from its text */
+let parse_type = (s: string): option(t) =>
+  switch (Syntax.parse("(? : " ++ s ++ ")")) {
+  | Ok({body: Node("asc", [_, _, _, N(ty), _]), _}) => Some(ty)
+  | _ => None
+  | exception _ => None
+  };
+
+let types_in = (~from: t, ~to_: t, n: t): (t, int) => {
+  let key = canon(from);
+  let Node(tk, _) = to_;
+  let repl = List.mem(tk, atomic_types) ? to_ : Node("tparen", [P({lead: [], text: "("}), N(with_lead(to_, [])), P({lead: [], text: ")"})]);
+  let count = ref(0);
+  let rec go = (Node(k, items) as m) =>
+    if (List.mem(k, type_kinds) && canon(m) == key) {
+      incr(count);
+      with_lead(repl, Option.value(first_lead(m), ~default=[]));
+    } else {
+      Node(k, List.map(fun | N(c) => N(go(c)) | it => it, items));
+    };
+  let n = go(n);
+  (n, count^);
+};
+
+let types = (~from: string, ~to_: string, s: string): option((string, int)) =>
+  switch (parse_type(from), parse_type(to_), Syntax.parse(s)) {
+  | (Some(f), Some(t), Ok(r)) =>
+    switch (types_in(~from=f, ~to_=t, r.body)) {
+    | (_, 0) => None
+    | (body, n) =>
+      let out = print({...r, body});
+      switch (Syntax.parse(out)) {
+      | Ok(_) => Some((out, n))
+      | Error(_) => None
+      };
+    }
+  | _ => None
+  | exception _ => None
+  };
