@@ -57,6 +57,11 @@ type acc = {
   /* is this commit upstream (published by the registry, ever)? None:
      merge dependencies by history, as any slot */
   upstream: option(Hash.t => bool),
+  /* p37, after phase 10: terms merged from both sides' text (path, ours,
+     theirs), and the paths where that is not allowed (a text merge that
+     did not check: a conflict instead) */
+  mutable textmerged: list((string, Hash.t, Hash.t)),
+  no_text: list(string),
 };
 
 /* where a dependency commit leaves upstream: the newest upstream commit
@@ -115,7 +120,7 @@ let signed = (st, positive, e: option(Namespace.entry)) => {
 
 /* ours + theirs − base, simplified. Ok(Some(h)): resolved to a term;
    Ok(None): resolved to absence; Error(h): a Conflict object. */
-let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
+let sum = (~acc=?, ~path="", st, ~base, o, t): result(option(Hash.t), Hash.t) => {
   let (a1, r1) = signed(st, true, o);
   let (a2, r2) = signed(st, true, t);
   let (a3, r3) = signed(st, false, base);
@@ -144,9 +149,12 @@ let sum = (st, ~base, o, t): result(option(Hash.t), Hash.t) => {
     | ({adds: [Some(_), Some(_)], removes: [Some(b)]}, Some(x), Some(y)) =>
       switch (text(b), text(x), text(y)) {
       | (Some(bs), Some(xs), Some(ys)) =>
-        switch (Treemerge.texts(~base=bs, ~one=xs, ~other=ys)) {
-        | Some(m) => Ok(Some(Store.put(st, Store.Text(m))))
-        | None => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
+        switch (Treemerge.texts(~base=bs, ~one=xs, ~other=ys), acc) {
+        | (Some(_), Some(a)) when List.mem(path, a.no_text) => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
+        | (Some(m), _) =>
+          Option.iter(a => a.textmerged = [(path, x, y), ...a.textmerged], acc);
+          Ok(Some(Store.put(st, Store.Text(m))));
+        | (None, _) => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
         }
       | _ => Error(Store.put(st, Store.Conflict(Store.L_text, c)))
       }
@@ -196,7 +204,7 @@ let rec entries =
       | _ => None
       };
     let merge_terms = () =>
-      switch (sum(st, ~base=as_term(base), as_term(o), as_term(t))) {
+      switch (sum(~acc, ~path, st, ~base=as_term(base), as_term(o), as_term(t))) {
       | Ok(Some(h)) => Some(Namespace.Term(h))
       | Ok(None) => None
       | Error(h) =>
@@ -428,10 +436,58 @@ let finish = (acc, result) => {
   notes: List.rev(acc.notes),
 };
 
+/* p37, after phase 10: the type errors of the term at `path` in tree `root`,
+   as text (None: no such term) */
+let marks_at = (st, root, path) =>
+  switch (Translate.term_at(st, Translate.at(st, Store.L_typed, root), String.split_on_char('/', path))) {
+  | Some(h) =>
+    switch (Store.get(st, h)) {
+    | Some(Store.Typed(m, _)) => Some(List.map(Linked.show_mark, Linked.marks(m)))
+    | _ => Some([])
+    }
+  | None => None
+  | exception _ => None
+  };
+
+/* A term merged from both sides' text that has type errors neither side's
+   term had in its own tree is not a clean merge (phase 10: COL01's
+   `remove`, written for the AVL tree, merged as text beside the red-black
+   one). `run(no_text)` merges, text merging off at those paths; the paths
+   that fail are merged again as conflicts, and said why. */
+let checked = (st, ~ours, ~theirs, run: list(string) => (acc, Hash.t)) => {
+  let (acc, r) = run([]);
+  let bad =
+    List.filter_map(
+      ((path, _, _)) =>
+        switch (marks_at(st, r, path)) {
+        | Some([_, ..._] as ms) =>
+          let had = List.concat_map(root => Option.value(marks_at(st, root, path), ~default=[]), [ours, theirs]);
+          switch (List.filter(m => !List.mem(m, had), ms)) {
+          | [] => None
+          | [m, ..._] => Some((path, m))
+          };
+        | _ => None
+        },
+      acc.textmerged,
+    );
+  switch (bad) {
+  | [] => (acc, r)
+  | _ =>
+    let (acc2, r2) = run(List.map(fst, bad));
+    acc2.notes =
+      List.map(((p, m)) => p ++ ": the two sides merge as text, but the result does not check (" ++ m ++ "); kept as a conflict", bad)
+      @ acc2.notes;
+    (acc2, r2);
+  };
+};
+
 /* Merge two causals (two roots, or two versions of one package). */
 let merge = (~upstream=?, ~msg=?, st: Store.t, a: Hash.t, b: Hash.t): report => {
-  let acc = {conflicts: [], ffs: [], notes: [], upstream};
-  let r = a == b ? a : slots(st, acc, ~mode=Merge, ~path="", None, a, b);
+  let (acc, r) =
+    checked(st, ~ours=a, ~theirs=b, no_text => {
+      let acc = {conflicts: [], ffs: [], notes: [], upstream, textmerged: [], no_text};
+      (acc, a == b ? a : slots(st, acc, ~mode=Merge, ~path="", None, a, b));
+    });
   /* p36: a merge with a message is always a merge commit carrying it, even
      where it would fast-forward (git's --no-ff -m), so the reason for taking
      the other side is in the history (phase 2: a maintainer could not say
@@ -453,11 +509,13 @@ let merge = (~upstream=?, ~msg=?, st: Store.t, a: Hash.t, b: Hash.t): report => 
 /* Re-apply what commit `c` changed (against its first parent) on top of
    `onto`. None when it changes nothing there: `onto` already has it. */
 let pick = (~upstream=?, st: Store.t, ~commit as c: Hash.t, ~onto: Hash.t): option(report) => {
-  let acc = {conflicts: [], ffs: [], notes: [], upstream};
   switch (Store.get_causal(st, c)) {
   | Some(Causal.Commit({msg, change, parents: [parent, ..._], _})) =>
-    let r =
-      slots(st, acc, ~mode=Pick(msg, change), ~path="", Some(parent), onto, c);
+    let (acc, r) =
+      checked(st, ~ours=onto, ~theirs=c, no_text => {
+        let acc = {conflicts: [], ffs: [], notes: [], upstream, textmerged: [], no_text};
+        (acc, slots(st, acc, ~mode=Pick(msg, change), ~path="", Some(parent), onto, c));
+      });
     Hash.equal(r, onto) ? None : Some(finish(acc, r));
   | _ => None
   };

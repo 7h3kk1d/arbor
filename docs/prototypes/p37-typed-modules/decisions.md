@@ -137,3 +137,18 @@ are keyed the same way. On disk, `parse.p37` and `parse/` already sit side by si
 **Why.** In phase 10, four contributors wrote that layout independently, and the merge
 dropped the directory, with only a note. A conflict would have been cheaper to build, but
 workers would keep hitting it. Unison lets a name be a term and a namespace too.
+
+---
+
+### 2026-11-25 — A text merge that does not check is a conflict — made alone (proposed to the user)
+
+**Decision.** `merge` and `pick` (rebase) record every term merged from both sides' text. For
+each one, they compare the merged term's type errors in the merged tree with each side's term
+in its own tree. If the merged term has errors that neither side had, they merge again with
+text merging off at that path. The term is then an ordinary conflict, with both sides, and a
+note saying the text merged but did not check, naming the error. A text merge that checks
+stays clean.
+
+**Why.** Phase 10: COL01's `remove`, written against the AVL tree, merged by name beside the
+red-black tree as a "clean" merge. Treemerge is textual by design. The check costs one
+type-check of the merged tree, which the merge's own report does anyway.

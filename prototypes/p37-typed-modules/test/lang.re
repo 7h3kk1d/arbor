@@ -509,6 +509,53 @@ let test_term_and_dir = () => {
   check_str("…and run", "44", value(st, r, "use"));
 };
 
+/* p37, after phase 10: ours changes a constructor's field type (and its own
+   member); theirs adds a member written for the old shape (COL01's remove
+   against the red-black tree). The text merges,
+   but the result does not check where neither side's did: a conflict. */
+let test_stale_member = () => {
+  let base = [
+    ("T", Working.Text("type T = A Int")),
+    ("M", Working.Text("struct { get = \\t: T. case t of { A n -> n } }")),
+  ];
+  let st = Store.create();
+  let w0 = Working.commit(st, {...Working.create(st, ~id="t", ~name="t"), draft: base}, "base");
+  let a =
+    Working.commit(
+      st,
+      {
+        ...w0,
+        draft:
+          Working.set_text(
+            Working.set_text(w0.draft, ["T"], "type T = A Text"),
+            ["M"],
+            "struct { get = \\t: T. case t of { A s -> #length s } }",
+          ),
+      },
+      "a",
+    ).
+      head;
+  let b =
+    Working.commit(
+      st,
+      {...w0, draft: Working.set_text(w0.draft, ["M"], "struct { get = \\t: T. case t of { A n -> n }, twice = \\t: T. case t of { A n -> n + n } }")},
+      "b",
+    ).
+      head;
+  let rep = Merge.merge(st, a, b);
+  check_strs("a conflict, not a clean merge", ["M"], rep.conflicts);
+  check_bool("…and said why", true, List.exists(n => String.starts_with(~prefix="M: the two sides merge as text", n), rep.notes));
+  /* a text merge that checks is still clean */
+  let b2 =
+    Working.commit(
+      st,
+      {...w0, draft: Working.set_text(w0.draft, ["M"], "struct { get = \\t: T. case t of { A n -> n }, one = 1 }")},
+      "b2",
+    ).
+      head;
+  check_strs("a member that does not use what changed merges", [], Merge.merge(st, a, b2).conflicts);
+};
+
 /* ---- hash paths --------------------------------------------------------------- */
 
 let test_hash_paths = () => {
@@ -957,6 +1004,7 @@ let suites = [
       Alcotest.test_case("code", `Quick, test_code),
       Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
       Alcotest.test_case("p37: a term and a directory under one name", `Quick, test_term_and_dir),
+      Alcotest.test_case("p37: a text merge that does not check is a conflict", `Quick, test_stale_member),
       Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),
     ],
   ),

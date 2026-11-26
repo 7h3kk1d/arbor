@@ -32,3 +32,8 @@ Running list. Resolved entries are struck through in place with a date.
   under another name. Whichever is chosen must keep the merge symmetric and convergent.
   Deferred to after the run.~~ Resolved 2026-11-25 (with the user): a name may hold both, as in
   Unison. See decisions.md.
+- **A constructor pattern with too few fields is not marked.** `case t of { A n -> … }` against
+  `A Int Int` binds the first field and ignores the rest (found writing the stale-member test).
+  Too many fields is marked. Desugaring drops the count, so it would have to travel to the
+  checker in the case arm, which changes the named-level hash of every case term. That is
+  allowed: only text is stored.
