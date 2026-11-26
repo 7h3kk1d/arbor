@@ -556,6 +556,26 @@ let test_stale_member = () => {
   check_strs("a member that does not use what changed merges", [], Merge.merge(st, a, b2).conflicts);
 };
 
+/* p37, after phase 11: what the messages say about abstract types */
+let test_abstract_messages = () => {
+  let m = "struct { type map v = [v], empty = /\\v. ([] : [v]) } :> sig { type map v, empty: forall v. map v }";
+  let (st, r) =
+    tree([
+      ("A", Working.Text(m)),
+      ("B", Working.Text("struct { type map v = [v], empty = /\\v. ([] : [v]), one = 1 } :> sig { type map v, empty: forall v. map v }")),
+      ("skew", Working.Text("(A.empty : B.map Int)")),
+      ("eq", Working.Text("let x = {m = (A.empty : A.map Int), n = 1} in x == x")),
+    ]);
+  let contains = (s, sub) => {
+    let (n, k) = (String.length(s), String.length(sub));
+    let rec go = i => i + k <= n && (String.sub(s, i, k) == sub || go(i + 1));
+    go(0);
+  };
+  let has = (sub, ms) => List.exists(x => contains(x, sub), ms);
+  check_bool("two modules' map: said to be two copies", true, has("two copies of one module", snd(typed(st, r, "skew"))));
+  check_bool("(==) on a record holding a map: names it", true, has("holds abstract type", snd(typed(st, r, "eq"))));
+};
+
 /* ---- hash paths --------------------------------------------------------------- */
 
 let test_hash_paths = () => {
@@ -1005,6 +1025,7 @@ let suites = [
       Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
       Alcotest.test_case("p37: a term and a directory under one name", `Quick, test_term_and_dir),
       Alcotest.test_case("p37: a text merge that does not check is a conflict", `Quick, test_stale_member),
+      Alcotest.test_case("p37: what messages say about abstract types", `Quick, test_abstract_messages),
       Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),
     ],
   ),

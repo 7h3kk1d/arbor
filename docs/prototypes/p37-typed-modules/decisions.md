@@ -183,3 +183,23 @@ conflicted on the whole type and the whole `app`. These were the most expensive 
 - **A batch holds at most four proposals** (`batch_cap`).
 - **A proposal is not closed as "already in the package" while one of the package's merges
   is running**, since the maintainer may be merging it by hand.
+
+---
+
+### 2026-11-25 — After phase 11: add-field, shorter output, messages about abstract types — made alone (proposed to the user)
+
+- **`p37 rewrite add-field TYPE FIELD VALUE`.** Every record literal whose labels are exactly
+  TYPE's labels other than FIELD gains `FIELD = VALUE`, after its last field, laid out like
+  it. TYPE is a record alias's path or a record type written out. Records are matched by
+  their labels, not their types; the command type-checks the result and reports what it
+  fixed and broke. Phase 11's `csv/Table` field was otherwise added by hand in every
+  dependent.
+- **`status` and `test` show your own terms and tests.** Dependencies' terms collapse to a
+  count (`--deps` lists them). Values are clipped to 100 characters. "Tested by" lists your
+  own tests, the first three. The result line still counts dependencies. The launcher's
+  `status` went from 201 KB to 7 KB, and csvedit's `test` from 727 KB to 16 KB.
+- **Messages.** `(==)` on an applied abstract type, or on a record holding one, names the
+  abstract type and says to compare with the module's own operation (or its `toList`).
+  When two types hold one abstract type's name through two different modules, the
+  mismatch says they are two copies of one module and to graft one release wherever both
+  are used.

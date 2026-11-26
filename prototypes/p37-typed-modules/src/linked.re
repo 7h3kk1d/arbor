@@ -596,10 +596,54 @@ let rec runnable = (t: t): t =>
 
 /* ---- printing ----------------------------------------------------------- */
 
+/* the first abstract type (a path through a module) inside a type */
+let abstract_in = (t: Ty.t): option(Ty.t) =>
+  Ty.fold(
+    (acc, x) =>
+      switch (acc, x) {
+      | (Some(_), _) => acc
+      | (None, Ty.Path(Ty.HRef(_), _) as p) => Some(p)
+      | _ => None
+      },
+    None,
+    t,
+  );
+
+/* two paths with one label through different modules, one in each type */
+let skew = (e: Ty.t, f: Ty.t): option((Ty.t, Ty.t)) => {
+  let paths = t =>
+    Ty.fold(
+      (acc, x) =>
+        switch (x) {
+        | Ty.Path(Ty.HRef(h), l) => [(h, l), ...acc]
+        | _ => acc
+        },
+      [],
+      t,
+    );
+  let (pe, pf) = (paths(e), paths(f));
+  List.find_map(
+    ((h1, l1)) =>
+      List.find_map(((h2, l2)) => l1 == l2 && h1 != h2 ? Some((Ty.Path(Ty.HRef(h1), l1), Ty.Path(Ty.HRef(h2), l2))) : None, pf),
+    pe,
+  );
+};
+
 let show_mark =
   fun
   | MUnbound(x) => x ++ " is not bound (an open name nobody wired)"
-  | MInconsistent(e, f) => "expected " ++ Ty.show(e) ++ ", found " ++ Ty.show(f)
+  | MInconsistent(e, f) =>
+    "expected " ++ Ty.show(e) ++ ", found " ++ Ty.show(f)
+    /* p37, after phase 11: one abstract type through two modules (two
+       releases of one dependency, one of them bundled in another) */
+    ++ (
+      switch (skew(e, f)) {
+      | Some((a, b)) =>
+        " (" ++ Ty.show(a) ++ " and " ++ Ty.show(b)
+        ++ " come from two copies of one module, perhaps two releases of a dependency: graft one release of it wherever both are used)"
+      | None => ""
+      }
+    )
   | MNotFunction(a) => "applied a " ++ Ty.show(a) ++ ", not a function"
   | MNotForall(a) => "type-applied a " ++ Ty.show(a) ++ ", not a forall"
   | MNotRecord(a) => "projected from a " ++ Ty.show(a) ++ ", not a record or module"
@@ -620,6 +664,12 @@ let show_mark =
     "(==) on a type variable, which might be a function: take the comparison as an argument (a -> a -> Bool)"
   | MNotComparable(Ty.Path(_) as a) =>
     "(==) on abstract type " ++ Ty.show(a) ++ ", which might hide a function: compare with an operation the module provides"
+  | MNotComparable(Ty.Ap(Ty.Path(_), _) as a) =>
+    "(==) on abstract type " ++ Ty.show(a) ++ ", which might hide a function: compare with an operation the module provides (or its toList)"
+  /* p37, after phase 11: a record holding a sealed map */
+  | MNotComparable(a) when abstract_in(a) != None =>
+    "(==) on " ++ Ty.show(a) ++ ", which holds abstract type " ++ Ty.show(Option.get(abstract_in(a)))
+    ++ ": compare its other parts, and that one with an operation its module provides (or its toList)"
   | MNotComparable(a) => "(==) compares values without functions in them, not " ++ Ty.show(a)
   | MUnfillable(what, ts) =>
     "cannot infer " ++ what ++ ": it is used as " ++ String.concat(" and as ", List.map(Ty.show, ts))
