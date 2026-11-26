@@ -53,9 +53,90 @@ let pick = (b, o, x) => o == x || x == b ? Some(o) : o == b ? Some(x) : None;
 
 /* a token: its layout and its text merge apart (one side's reformatting
    and the other's new value combine) */
+/* p37, after phase 11: comments merge more finely than the layout as a
+   whole (phase 11: every proposal extended jsonedit's one-line doc comment
+   on Model, and every merge conflicted there). Both sides extended the same
+   comment lines at their ends: base, ours' additions, theirs'. Both added
+   whole comment lines after the base's: ours', then theirs'. Else a conflict. */
+let starts = (p, s) => String.length(s) >= String.length(p) && String.sub(s, 0, String.length(p)) == p;
+let rest_of = (p, s) => String.sub(s, String.length(p), String.length(s) - String.length(p));
+
+let merge_lead = (b: list(trivia), o: list(trivia), x: list(trivia)): option(list(trivia)) => {
+  let comments = l => List.filter_map(fun | Comment(c) => Some(c) | _ => None, l);
+  let (cb, co, cx) = (comments(b), comments(o), comments(x));
+  let nb = List.length(cb);
+  if (co == cb || cx == cb) {
+    /* one side's comments unchanged: the clash is in the spacing (a
+       conflict, as before) */
+    None;
+  } else if (nb == List.length(co) && nb == List.length(cx)) {
+    /* line by line: unchanged, one side's, or both appended to its end */
+    let merged =
+      List.map2(
+        (bl, (ol, xl)) =>
+          if (ol == xl || xl == bl) {
+            Some(ol);
+          } else if (ol == bl) {
+            Some(xl);
+          } else if (starts(bl, ol) && starts(bl, xl)) {
+            Some(bl ++ rest_of(bl, ol) ++ rest_of(bl, xl));
+          } else {
+            None;
+          },
+        cb,
+        List.combine(co, cx),
+      );
+    if (List.mem(None, merged)) {
+      None;
+    } else {
+      /* ours' layout, its comments replaced in order */
+      let ms = ref(List.map(Option.get, merged));
+      Some(
+        List.map(
+          fun
+          | Comment(_) => {
+              let c = List.hd(ms^);
+              ms := List.tl(ms^);
+              Comment(c);
+            }
+          | t => t,
+          o,
+        ),
+      );
+    };
+  } else {
+    let prefix = (p, l) => List.length(l) >= List.length(p) && List.filteri((i, _) => i < List.length(p), l) == p;
+    if (prefix(cb, co) && prefix(cb, cx)) {
+      /* the items after the k-th comment of l, and l's trailing layout */
+      let after_k = (k, l) => {
+        let rec go = (seen, l) =>
+          switch (l) {
+          | [] => []
+          | [Comment(_) as c, ...rest] => seen + 1 > k ? [c, ...rest] : go(seen + 1, rest)
+          | [w, ...rest] => seen >= k ? [w, ...rest] : go(seen, rest)
+          };
+        go(0, l);
+      };
+      let rec split_tail = l =>
+        switch (List.rev(l)) {
+        | [Ws(_) as w, ...r] =>
+          let (body, tail) = split_tail(List.rev(r));
+          (body, tail @ [w]);
+        | _ => (l, [])
+        };
+      let (ob, otail) = split_tail(o);
+      let (xextra, _) = split_tail(after_k(nb, x));
+      Some(ob @ xextra @ otail);
+    } else {
+      None;
+    };
+  };
+};
+
 let token = (b: token, o: token, x: token): option(token) =>
   switch (pick(b.lead, o.lead, x.lead), pick(b.text, o.text, x.text)) {
   | (Some(lead), Some(text)) => Some({lead, text})
+  | (None, Some(text)) => Option.map(lead => {lead, text}, merge_lead(b.lead, o.lead, x.lead))
   | _ => None
   };
 

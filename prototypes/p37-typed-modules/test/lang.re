@@ -574,6 +574,15 @@ let test_abstract_messages = () => {
   let has = (sub, ms) => List.exists(x => contains(x, sub), ms);
   check_bool("two modules' map: said to be two copies", true, has("two copies of one module", snd(typed(st, r, "skew"))));
   check_bool("(==) on a record holding a map: names it", true, has("holds abstract type", snd(typed(st, r, "eq"))));
+  /* a constructor pattern naming fewer fields than it has */
+  let (st, r) =
+    tree([
+      ("T", Working.Text("type T = A Int Int | B")),
+      ("few", Working.Text("\\t: T. case t of { A n -> n | B -> 0 }")),
+      ("all", Working.Text("\\t: T. case t of { A n _ -> n | B -> 0 }")),
+    ]);
+  check_bool("too few fields: marked", true, has("A has 2 field(s), the pattern names 1", snd(typed(st, r, "few"))));
+  check_strs("each named (`_` for one): fine", [], snd(typed(st, r, "all")));
 };
 
 /* ---- hash paths --------------------------------------------------------------- */

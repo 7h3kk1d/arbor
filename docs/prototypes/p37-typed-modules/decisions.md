@@ -203,3 +203,20 @@ conflicted on the whole type and the whole `app`. These were the most expensive 
   When two types hold one abstract type's name through two different modules, the
   mismatch says they are two copies of one module and to graft one release wherever both
   are used.
+
+---
+
+### 2026-11-26 — Constructor pattern arity; comments merge by line — made alone (proposed to the user)
+
+- **A constructor pattern that names fewer fields than the constructor has is marked**
+  ("A has 2 field(s), the pattern names 1: name each (`_` for one you do not use)"). The
+  checker counts the chain of `_0`, `_1`, … projections that desugaring makes from the arm's
+  payload, which no one else can name, so the stored form and hashes are unchanged. A
+  pattern with no names (`A -> …`) is left alone. No term in phases 9–11 had too few names.
+- **Comments merge line by line.** When both sides changed the comments before one token,
+  and neither side kept them as they were:
+  - both appended to the same lines: base, then ours' additions, then theirs';
+  - both added whole lines after the base's: ours', then theirs';
+  - anything else is still a conflict, and so are two spacing changes.
+  Phase 11: every proposal extended jsonedit's one-line doc comment on `Model`, and every
+  merge conflicted there.

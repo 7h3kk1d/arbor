@@ -1128,6 +1128,22 @@ and case = (ctx, s, arms, want) => {
       | Some(w) => (ana(ctx', b, w), w)
       | None => branch(ctx', b)
       };
+    /* p37, after phase 11: a constructor pattern `A x y` desugars to a
+       chain of projections `_0`, `_1`, … from the payload (which no one
+       else can name); fewer than the constructor's fields is marked (it
+       bound the first ones and dropped the rest) */
+    let rec chain = (k, t: Linked.t) =>
+      switch (t) {
+      | Let(Proj(Bound(i), f), rest) when i == k && f == "_" ++ string_of_int(k) => chain(k + 1, rest)
+      | _ => k
+      };
+    let named = chain(0, b);
+    let fields =
+      switch (whnf(ctx, payload)) {
+      | Ty.Record(fs) when fs != [] && List.for_all(((f, _)) => String.length(f) > 1 && f.[0] == '_', fs) => List.length(fs)
+      | _ => 0
+      };
+    let b' = l != "_" && named > 0 && named < fields ? Mark(MArity(l, fields, named), b') : b';
     ((l, known ? b' : Mark(MNoTag(l), b')), bt);
   };
   let typed = List.map(arm, arms);

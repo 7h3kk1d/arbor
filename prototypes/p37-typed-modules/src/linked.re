@@ -84,6 +84,7 @@ and mark =
   | MBranches(list(Ty.t)) /* the arms of an if/case disagree */
   | MSides(list(Ty.t)) /* the sides of a conflict disagree */
   | MMissing(list(string)) /* a case does not cover these tags */
+  | MArity(string, int, int) /* p37: a constructor pattern names fewer fields than it has */
   | MDuplicate(string)
   | MEscapes(string) /* an abstract type would leave its scope */
   | MSeal(string) /* a module does not match the sig it is sealed with */
@@ -179,6 +180,11 @@ let put_mark = (p: Hash.token => unit, m: mark) => {
   | MNotComparable(a) =>
     p(Tag(20));
     Ty.put(p, a);
+  | MArity(c, has, named) =>
+    p(Tag(21));
+    p(Text(c));
+    p(Nat(has));
+    p(Nat(named));
   };
 };
 
@@ -655,6 +661,8 @@ let show_mark =
   | MBranches(ts) => "branches disagree: " ++ String.concat(" vs ", List.map(Ty.show, ts))
   | MSides(ts) => "conflict sides disagree: " ++ String.concat(" vs ", List.map(Ty.show, ts))
   | MMissing(ls) => "case misses " ++ String.concat(", ", List.map(l => "`" ++ l, ls))
+  | MArity(c, has, named) =>
+    Printf.sprintf("%s has %d field(s), the pattern names %d: name each (`_` for one you do not use)", c, has, named)
   | MDuplicate(l) => "duplicate label " ++ l
   | MEscapes(l) => "abstract type " ++ l ++ " would escape its scope"
   | MSeal(why) => "does not match the sig: " ++ why

@@ -308,6 +308,23 @@ let test_rewrite = () => {
 };
 
 /* after phase 8: floats, the same on every platform */
+/* p37, after phase 11: comments merge line by line */
+let test_comment_merge = () => {
+  let m = (b, o, x) => Option.value(Treemerge.texts(~base=b, ~one=o, ~other=x), ~default="CONFLICT");
+  check_str("both extended one line",
+    "-- a model: text; hist undo; recent edits\ntype alias M = {text: Text, hist: Int, recent: Int}",
+    m("-- a model: text\ntype alias M = {text: Text}",
+      "-- a model: text; hist undo\ntype alias M = {text: Text, hist: Int}",
+      "-- a model: text; recent edits\ntype alias M = {text: Text, recent: Int}"));
+  check_str("both added lines",
+    "-- a model\n-- hist: undo\n-- recent: edits\ntype alias M = {text: Text, hist: Int, recent: Int}",
+    m("-- a model\ntype alias M = {text: Text}",
+      "-- a model\n-- hist: undo\ntype alias M = {text: Text, hist: Int}",
+      "-- a model\n-- recent: edits\ntype alias M = {text: Text, recent: Int}"));
+  check_str("one line rewritten two ways: a conflict", "CONFLICT",
+    m("-- old\n1", "-- one way\n1", "-- another\n1"));
+};
+
 /* p37, after phase 10: a type rewritten wherever it is written */
 let test_rewrite_type = () => {
   let r = (s) => Option.map(fst, Rewrite.types(~from="{rows: [[Text]], sel: Int}", ~to_="Model", s));
@@ -408,6 +425,7 @@ let suites = [
       Alcotest.test_case("p37: a functor's sig named from a directory above", `Quick, test_wired_sig),
       Alcotest.test_case("p37: module members merge by name", `Quick, test_member_merge),
       Alcotest.test_case("p37: a type rewritten wherever it is written", `Quick, test_rewrite_type),
+      Alcotest.test_case("p37: comments merge line by line", `Quick, test_comment_merge),
       Alcotest.test_case("p37: a field added to every record of a type", `Quick, test_add_field),
     ],
   ),
