@@ -206,7 +206,10 @@ p37 use csvedit/app show 'type 1 name,age' 'click Add row' 'click age' 'expect [
 - `show` prints the view: text, `[buttons]`, and `⟨n title: value⟩` for each box you can type in;
 - `click LABEL` presses the button with that text (`LABEL#2`: the second one);
 - `type N TEXT` / `type TITLE TEXT` types into the n-th box, or the one whose title matches;
-- `key K`, `tick`, `model`;
+  a title with spaces goes in double quotes: `'type "selected value" 42'`;
+- `key K` presses a key by its name (`key ArrowLeft`, `key Enter`, `key " "` for space), `tick`,
+  `model`;
+- two buttons with one label: `click Delete#2` presses the second;
 - `expect TEXT` / `expect-no TEXT` check what the view shows.
 
 If a person cannot do it with `p37 use`, they cannot do it. So:
