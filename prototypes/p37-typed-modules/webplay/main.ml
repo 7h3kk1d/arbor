@@ -87,7 +87,9 @@ let rec render_node dispatch (n : H.node) : Dom.node Js.t =
                  dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text v));
                  Js._true))
         | H.Val v -> Js.Unsafe.set e "value" (str v); set e "value" v
-        | H.Title t -> set e "title" t)
+        (* p37, after phase 12: a box's title is also its placeholder, so a
+           person sees what to type, not only on hover (what p37 use shows) *)
+        | H.Title t -> set e "title" t; set e "placeholder" t)
       attrs;
     List.iter (fun k -> Dom.appendChild e (render_node dispatch k)) kids;
     (e :> Dom.node Js.t)

@@ -54,3 +54,11 @@ Running list. Resolved entries are struck through in place with a date.
   on request?~~ Done 2026-11-25 (`--deps`).
 - ~~**Comments merge as tokens' layout.** Two proposals extending one doc comment conflict,
   as two edits to one line would in git. Merge comment lines, or leave it?~~ Done 2026-11-26.
+- **Usage checks and bugs (phase 12).** Should `expect` ignore runs of whitespace (three
+  checks broke on a table's new indentation)? Should a check be able to say it is known to
+  fail ("BUG-12"), so mergers see only new failures? Should `board bug` refuse a package
+  with no checkout, and warn when the package's release is behind?
+- **What a person sees.** `p37 use` reads the view as a tree, with titles, but a person sees
+  pixels: a title is a tooltip (the player now shows it as a placeholder too). Layout,
+  emphasis and grouping are invisible to `use`, so QA cannot judge them. Screenshots for QA
+  agents?

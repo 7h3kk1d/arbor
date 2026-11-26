@@ -174,6 +174,66 @@ $17.42, 36 minutes; every task done.
   - `status` output of 100–500 KB, mostly dependencies' tests;
   - a dependency app's model type can't be named, so the launcher copies it.
 
+## Phase 12 (`runs/phase12`, 2026-11-26): usable apps — user stories, QA agents, bugs
+
+Driving phase 11's editors in a browser showed the cause of "not super usable":
+- every feature was in the models, and every scripted test passed;
+- yet much could not be reached from the view: untitled boxes, a JSON tree whose selection
+  filled nothing, no undo button, a header row shown twice, strings in doubled quotes;
+- scripted runs send messages to `update`, so nobody had used the apps.
+
+Before the run:
+- `p37 use APP GESTURE…`: the view as text, with click by label, type by box, keys, ticks
+  and expects;
+- usage checks: `qa/` terms `{app, steps}`, run by `p37 qa`;
+- `p37 board bug`;
+- UI rules in the reference (titled boxes, verb buttons, visible state, no duplicate labels);
+- a brief that says to use your app before proposing.
+
+The run itself:
+- **Requirements as user stories:** 7–11 per app, written as what a person does and sees
+  ("click a header to sort by it; it shows ▲ or ▼; numbers sort as numbers").
+- **QA agents (opus):** one per app, for the JSON editor, the CSV editor and the launcher
+  with its games. Each turned the stories into usage checks and filed up to 8 bugs in
+  round 1. Round 2 ran once the app's bugs were done, with up to 6 more.
+- **Contributors** fixed the bugs, and each app's release train required `p37 qa` to pass.
+
+Totals:
+- 92 worker runs, $26.94, two hours. The orchestrator was stopped at the 2-hour limit on
+  background commands, with 5 launcher bugs proposed but not merged and the launcher's
+  train not run.
+- 53 bugs, 48 of them fixed: 18 jsonedit, 16 launcher, 15 csvedit, 3 ui, 1 csv.
+- 42 bugs came from the QA agents, 11 from contributors.
+- Cost by kind: QA $5.08, bug fixes $14.13, merges $7.00, trains $0.73.
+
+- **It worked.**
+  - jsonedit v25: 18 usage checks pass. Its QA's round-2 verdict was "mostly yes": a
+    person can paste, see the tree, find an error by line and column, edit, add, delete,
+    undo and redo, search, bookmark, collapse and pretty-print.
+  - csvedit v19: 17 usage checks pass. It has a sort mark, a filter by column, picking
+    rows, add and remove column, export, group, and one header row.
+  - The launcher's verdict was "partly": Lanterns and Prisms can be won from the screen
+    alone, and the menu keeps your place. Orchard's coin cards were broken, and the
+    settings were cosmetic.
+  - Screenshots, before and after: `runs/phase12/screens/`.
+- **QA agents find what tests did not.** Round 1 filed what a person hits first (missing
+  controls, wrong labels). Round 2 found finer things: an invalid value dropped without a
+  word, reformatting on every structural edit, an unmarked selection, and the old
+  unclosed-quote parse bug, reaching the editor through a dependency.
+- **`p37 use` showed titles as if they were visible.** In a browser a title is only a
+  tooltip, so the boxes were blank. The player now shows a box's title as its placeholder
+  too.
+- **Open:**
+  - a contributor filed a bug against `orchard`, which has no checkout here (retargeted by
+    hand to `launcher`), so `board bug` should refuse a package that has no checkout;
+  - duplicate and stale bugs: a QA's checks without bugs, after its cap, drew three
+    duplicates, and bugs were filed against old dependency releases;
+  - other bugs' failing checks distract every merger, so a check should be able to say
+    "known failing, BUG-n";
+  - `expect` is sensitive to indentation (three checks broke when ui's table indent
+    changed);
+  - the launcher embeds old editor releases until its train runs.
+
 ## Limits
 
 - A functor applied in place, `(MakeBox M).unwrap`, cannot expose the result's abstract types:
