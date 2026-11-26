@@ -152,3 +152,21 @@ stays clean.
 **Why.** Phase 10: COL01's `remove`, written against the AVL tree, merged by name beside the
 red-black tree as a "clean" merge. Treemerge is textual by design. The check costs one
 type-check of the merged tree, which the merge's own report does anyway.
+
+---
+
+### 2026-11-25 — Constructors and case arms merge by name — made alone (proposed to the user)
+
+**Decision.** A declaration's constructors are keyed by name, and so are a `case`'s arms, by
+the constructor or pattern each matches. They merge as struct and sig members do: additions
+from both sides are a union, ours first. Two different changes to one constructor or arm are
+still a conflict. A `case`'s new arms go before a trailing `_` arm, so the catch-all shadows
+none of them.
+
+This reverses a p33 behaviour, where both sides adding a constructor made the declaration a
+conflict. p33's own principle was that a new constructor is marks, not a conflict, and the
+merged declaration now marks every `case` that misses a constructor.
+
+**Why.** Phase 10's editors: two proposals each adding a `Msg` constructor and its update arm
+conflicted on the whole type and the whole `app`. These were the most expensive merges
+(137 turns).

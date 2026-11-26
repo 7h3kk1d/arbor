@@ -347,6 +347,25 @@ let test_member_merge = () => {
   };
   let x2 = "struct { a = 1, b = 2, c = 4 } :> sig { a: Int, b: Int, c: Int }";
   check_bool("one name added twice, differently: a conflict", true, Treemerge.texts(~base=b, ~one=o, ~other=x2) == None);
+  /* phase 10's editors: both sides add a message and its arm */
+  let tb = "type Msg = Edit Text | Save";
+  let to_ = "type Msg = Edit Text | Save | Undo";
+  let tx = "type Msg = Edit Text | Sort Int | Save";
+  switch (Treemerge.texts(~base=tb, ~one=to_, ~other=tx)) {
+  | Some(m) => check_str("constructors: both added", "type Msg = Edit Text | Save | Undo | Sort Int", m)
+  | None => Alcotest.fail("constructors conflicted")
+  };
+  let ub = "\\m: Msg. \\s: Int. case m of {\n  Edit t -> s\n| Save -> 0\n| _ -> s\n}";
+  let uo = "\\m: Msg. \\s: Int. case m of {\n  Edit t -> s\n| Save -> 0\n| Undo -> s - 1\n| _ -> s\n}";
+  let ux = "\\m: Msg. \\s: Int. case m of {\n  Edit t -> s\n| Sort k -> k\n| Save -> 0\n| _ -> s\n}";
+  switch (Treemerge.texts(~base=ub, ~one=uo, ~other=ux)) {
+  | Some(m) => check_str("arms: both added, before the catch-all", "\\m: Msg. \\s: Int. case m of {\n  Edit t -> s\n| Save -> 0\n| Undo -> s - 1\n| Sort k -> k\n| _ -> s\n}", m)
+  | None => Alcotest.fail("arms conflicted")
+  };
+  /* both changed one arm differently: still a conflict */
+  let uo2 = "\\m: Msg. \\s: Int. case m of {\n  Edit t -> s + 1\n| Save -> 0\n| _ -> s\n}";
+  let ux2 = "\\m: Msg. \\s: Int. case m of {\n  Edit t -> s + 2\n| Save -> 0\n| _ -> s\n}";
+  check_bool("one arm changed two ways: a conflict", true, Treemerge.texts(~base=ub, ~one=uo2, ~other=ux2) == None);
 };
 
 let suites = [

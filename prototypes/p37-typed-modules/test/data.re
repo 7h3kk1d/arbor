@@ -169,11 +169,13 @@ let test_merge_constructor = () => {
   check_strs("no conflicts: different entries", [], m.conflicts);
   check_strs("area now misses the new constructor", ["case misses `Tri"], snd(typed(st, m.result, "area")));
   check_strs("so does the other side's new function", ["case misses `Tri"], snd(typed(st, m.result, "perimeter")));
-  /* both sides add a constructor: a conflict on the declaration */
+  /* both sides add a constructor: p33 made this a conflict on the
+     declaration; p37 (after phase 10) merges constructors by name, so both
+     are added and the cases that miss them are marked */
   let c = wired(st, w0, Working.set_text(base, ["Shape"], "type Shape = Circle Int | Square Int | Hex Int"), "c: hexagons").head;
   let m2 = Merge.merge(st, a, c);
-  check_strs("two new constructors: the declaration conflicts", ["Shape"], m2.conflicts);
-  check_strs("a use of the conflicted type runs gradually: no marks", [], snd(typed(st, m2.result, "area")));
+  check_strs("two new constructors: both added", [], m2.conflicts);
+  check_strs("area misses both", ["case misses `Hex, `Tri"], snd(typed(st, m2.result, "area")));
 };
 
 let suites = [

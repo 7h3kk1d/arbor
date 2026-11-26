@@ -81,7 +81,15 @@ let index_of = (x, l) => {
 
 /* p37, phase 10: kinds whose members are unordered (a struct's, a sig's,
    a record's fields), so two sides adding members anywhere is a union */
-let unordered = ["struct", "tsig", "record", "trecord"];
+let unordered = ["struct", "tsig", "record", "trecord", "decl", "case"];
+
+/* how many leading children are not members (a case's scrutinee, a
+   declaration's parameters), and whether a closing token ends the node */
+let layout =
+  fun
+  | "case" => (1, true)
+  | "decl" => (1, false)
+  | _ => (0, true);
 
 let kind_of = (Node(k, _)) => k;
 
@@ -94,9 +102,16 @@ let member_name = (Node(k, items)): option(string) => {
       | _ => None,
       items,
     );
-  switch (k, texts) {
-  | ("mtype" | "smanifest" | "sopaque", [x, ..._]) => Some("type " ++ x)
-  | (("field" | "mval" | "sval" | "tfield"), [x, ..._]) => Some(x)
+  switch (k, texts, items) {
+  | ("mtype" | "smanifest" | "sopaque", [x, ..._], _) => Some("type " ++ x)
+  | (("field" | "mval" | "sval" | "tfield" | "ctor" | "arm_tag"), [x, ..._], _) => Some(x)
+  /* a case arm: the constructor it matches */
+  | ("arm_ctor", _, [N(Node("qctor", qs)), ..._]) =>
+    List.fold_left((acc, it) => switch (it) { | C(t) => Some(t.text) | _ => acc }, None, qs)
+  | ("arm_ctor", [x, ..._], _) => Some(x)
+  | ("arm_any", _, _) => Some("_")
+  | ("arm_nil", _, _) => Some("[]")
+  | ("arm_cons", _, _) => Some("::")
   | _ => None
   };
 };
@@ -162,7 +177,8 @@ and sequence = (b: t, o: t, x: t): option(t) => {
            },
          List.mapi((i, e) => (i, e), es),
        );
-  let named = n => List.for_all(e => member_name(e) != None, elements(n));
+  let (fixed, _) = layout(kind_of(b));
+  let named = n => List.length(elements(n)) >= fixed && List.for_all(e => member_name(e) != None, List.filteri((i, _) => i >= fixed, elements(n)));
   if (List.mem(kind_of(b), unordered) && named(b) && named(o) && named(x)) {
     members(b, o, x);
   } else if (!aligned(eo) || !aligned(ex)) {
@@ -232,67 +248,81 @@ and sequence = (b: t, o: t, x: t): option(t) => {
    changed, is a conflict. Laid out as ours: its opening and closing tokens
    and separator, each member with its own leading layout. */
 and members = (b: t, o: t, x: t): option(t) => {
-  let named = n => List.map(e => (member_name(e), e), elements(n));
-  let (nb, no, nx) = (named(b), named(o), named(x));
-  if (List.exists(((k, _)) => k == None, nb @ no @ nx)) {
+  let (fixed, closed) = layout(kind_of(b));
+  let split = n => {
+    let es = elements(n);
+    (List.filteri((i, _) => i < fixed, es), List.filteri((i, _) => i >= fixed, es));
+  };
+  let ((fb, mb), (fo, mo), (fx, mx)) = (split(b), split(o), split(x));
+  /* the leading children merge as any node */
+  let fixed_merged = List.map2((b, (o, x)) => merge(b, o, x), fb, List.combine(fo, fx));
+  let named = es => List.map(e => (Option.get(member_name(e)), e), es);
+  let (nb, no, nx) = (named(mb), named(mo), named(mx));
+  let get = (k, l) => List.assoc_opt(k, l);
+  let base_keys = List.map(fst, nb);
+  let merged_base = k => {
+    let eb = Option.get(get(k, nb));
+    switch (get(k, no), get(k, nx)) {
+    | (Some(eo), Some(ex)) => Option.map(m => Some(m), merge(eb, eo, ex))
+    | (None, Some(ex)) => full(ex) == full(eb) ? Some(None) : None
+    | (Some(eo), None) => full(eo) == full(eb) ? Some(None) : None
+    | (None, None) => Some(None)
+    };
+  };
+  let ours = List.map(((k, eo)) => List.mem(k, base_keys) ? merged_base(k) : Some(Some(eo)), no);
+  let theirs_new = List.filter(((k, _)) => !List.mem(k, base_keys) && get(k, no) == None, nx);
+  let clash =
+    List.exists(
+      ((k, ex)) =>
+        !List.mem(k, base_keys)
+        && (
+          switch (get(k, no)) {
+          | Some(eo) => key(eo) != key(ex)
+          | None => false
+          }
+        ),
+      nx,
+    );
+  if (clash || List.mem(None, ours) || List.mem(None, fixed_merged)) {
     None;
   } else {
-    let get = (k, l) => List.assoc_opt(k, l);
-    let base_keys = List.map(fst, nb);
-    let merged_base = k => {
-      let eb = Option.get(get(k, nb));
-      switch (get(k, no), get(k, nx)) {
-      | (Some(eo), Some(ex)) => Option.map(m => Some(m), merge(eb, eo, ex))
-      | (None, Some(ex)) => full(ex) == full(eb) ? Some(None) : None
-      | (Some(eo), None) => full(eo) == full(eb) ? Some(None) : None
-      | (None, None) => Some(None)
+    let kept = List.filter_map(Option.get, ours);
+    let added = List.map(snd, theirs_new);
+    /* a case's catch-all stays last, so it shadows nothing new */
+    let result =
+      switch (List.rev(kept)) {
+      | [last, ...rest] when member_name(last) == Some("_") => List.rev(rest) @ added @ [last]
+      | _ => kept @ added
       };
-    };
-    let ours =
-      List.map(
-        ((k, eo)) => List.mem(k, base_keys) ? merged_base(k) : Some(Some(eo)),
-        no,
+    let Node(kind, io) = o;
+    let Node(_, ixs) = x;
+    let sep = items =>
+      List.find_map(
+        fun
+        | P(t) when t.text == "," || t.text == "|" => Some(t)
+        | _ => None,
+        items,
       );
-    let theirs_new = List.filter(((k, _)) => !List.mem(k, base_keys) && get(k, no) == None, nx);
-    let clash =
-      List.exists(
-        ((k, ex)) =>
-          !List.mem(k, base_keys)
-          && (
-            switch (get(k, no)) {
-            | Some(eo) => key(eo) != key(ex)
-            | None => false
-            }
-          ),
-        nx,
-      );
-    if (clash || List.mem(None, ours)) {
-      None;
-    } else {
-      let result = List.filter_map(Option.get, ours) @ List.map(snd, theirs_new);
-      let Node(kind, io) = o;
-      let Node(_, ixs) = x;
-      let sep = items =>
-        List.find_map(
-          fun
-          | P(t) when t.text == "," => Some(t)
-          | _ => None,
-          items,
-        );
-      let s = Option.value(sep(io), ~default=Option.value(sep(ixs), ~default={lead: [], text: ","}));
-      /* ours' tokens before its first member, and its closing token */
-      let rec prefix = items =>
-        switch (items) {
-        | [N(_), ..._]
-        | [] => []
-        | [it, ...rest] => [it, ...prefix(rest)]
-        };
-      let len = List.length(io);
-      let pre = List.filteri((i, _) => i < len - 1, prefix(io));
-      let close = List.nth(io, len - 1);
-      let body = List.concat(List.mapi((i, e) => i > 0 ? [P(s), N(e)] : [N(e)], result));
-      Some(Node(kind, pre @ body @ [close]));
-    };
+    let s = Option.value(sep(io), ~default=Option.value(sep(ixs), ~default={lead: [], text: kind == "case" || kind == "decl" ? "|" : ","}));
+    /* ours' items before its first member, its leading children merged;
+       then the members; then its closing token */
+    let fixed_new = ref(List.map(Option.get, fixed_merged));
+    let seen = ref(0);
+    let rec prefix = items =>
+      switch (items) {
+      | [] => []
+      | [N(_), ..._] when seen^ >= fixed => []
+      | [N(_), ...rest] =>
+        incr(seen);
+        let m = List.hd(fixed_new^);
+        fixed_new := List.tl(fixed_new^);
+        [N(m), ...prefix(rest)];
+      | [it, ...rest] => [it, ...prefix(rest)]
+      };
+    let len = List.length(io);
+    let pre = prefix(closed ? List.filteri((i, _) => i < len - 1, io) : io);
+    let body = List.concat(List.mapi((i, e) => i > 0 ? [P(s), N(e)] : [N(e)], result));
+    Some(Node(kind, pre @ body @ (closed ? [List.nth(io, len - 1)] : [])));
   };
 }
 
