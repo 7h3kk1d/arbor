@@ -419,12 +419,18 @@ let glyph_of_name =
   | _ => "⚠";
 
 /* one line per term, for people */
+/* p37, after phase 11: status ran to 100-500KB (whole models printed as
+   values, every dependency's test listed under each term) */
+let clip = (n, s) => String.length(s) <= n ? s : String.sub(s, 0, n) ++ " …";
+
+let is_dep = p => String.length(p) >= 5 && String.sub(p, 0, 5) == "deps/";
+
 let to_line = (r: t): string =>
   r.path
   ++ "  "
   ++ status_name(r.status)
   ++ Option.fold(~none="", ~some=t => "  : " ++ t, r.ty)
-  ++ Option.fold(~none="", ~some=v => "  = " ++ v, r.value)
+  ++ Option.fold(~none="", ~some=v => "  = " ++ clip(100, v), r.value)
   ++ String.concat("", List.map(m => "\n    ⚠ " ++ m.message ++ (m.at == "" ? "" : "  at  " ++ m.at), r.marks))
   ++ String.concat("", List.map(g => "\n    ◐ " ++ g, r.gaps))
   ++ (r.relies_on == [] ? "" : "\n    ◌ uses incomplete " ++ String.concat(", ", r.relies_on))
@@ -448,10 +454,16 @@ let to_line = (r: t): string =>
   ++ (r.status == Failed ? Option.fold(~none="", ~some=f => "\n    ✗ " ++ f, r.failure) : "")
   ++ Option.fold(~none="", ~some=t => "\n    ⊙ test: " ++ t, r.test)
   ++ (
-    r.tested_by == []
-      ? ""
-      : "\n    ⊙ tested by "
-        ++ String.concat(", ", List.map(((p, o)) => p ++ " " ++ glyph_of_name(o), r.tested_by))
+    {
+      /* its own tests (a dependency's term: all), the first three */
+      let own = is_dep(r.path) ? r.tested_by : List.filter(((p, _)) => !is_dep(p), r.tested_by);
+      let n = List.length(own);
+      own == []
+        ? ""
+        : "\n    ⊙ tested by "
+          ++ String.concat(", ", List.map(((p, o)) => p ++ " " ++ glyph_of_name(o), List.filteri((i, _) => i < 3, own)))
+          ++ (n > 3 ? Printf.sprintf(" and %d more", n - 3) : "");
+    }
   );
 
 /* ---- p32: test reports ------------------------------------------------------------ */

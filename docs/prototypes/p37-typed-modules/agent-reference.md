@@ -208,9 +208,10 @@ Run every command as `p37 …` from this directory. **Each command first takes i
 files**: every edit becomes part of your current change. You never "add" or "commit".
 
 ```
-p37 status            every term's status, then tests. Exit 0: everything complete, every test passes
+p37 status            your terms' status, then tests. Exit 0: everything complete (dependencies
+                      too), every test passes. --deps lists dependencies' terms as well
 p37 status PATH       one term; a directory: its terms with their types
-p37 test              every test, every check, what it got and what it expected
+p37 test              your tests, every check, what it got and what it expected (--deps: theirs too)
 p37 diff              what your current change did
 p37 rm PATH           remove a term or directory (your file tools cannot delete)
 p37 rewrite FIELD TEMPLATE [PATH…]   change a record field everywhere at once: FIELD = e becomes

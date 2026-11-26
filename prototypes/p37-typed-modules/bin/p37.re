@@ -625,10 +625,22 @@ let status = (c: co, rest) => {
       ? Report.tree(c.p.st, c.wt.draft, c.wt.head)
       : List.map(p => Report.term(c.p.st, c.wt.draft, c.wt.head, path(p)), only);
   let tests = Testing.results(c.p.st, c.wt.head);
+  /* p37, after phase 11: your own terms; a dependency's only with --deps
+     (or when asked for by path), the rest as a count */
+  let deps_too = List.mem("--deps", rest) || only != [];
+  let (shown, hidden) = List.partition((r: Report.t) => deps_too || !Report.is_dep(r.path), reports);
   if (json) {
     print_endline("[" ++ String.concat(",\n ", List.map(Report.to_json, reports)) ++ "]");
   } else {
-    List.iter(r => print_endline(Report.to_line(r)), reports);
+    List.iter(r => print_endline(Report.to_line(r)), shown);
+    if (hidden != []) {
+      let bad = List.length(List.filter((r: Report.t) => r.status != Report.Complete, hidden));
+      Printf.printf(
+        "dependencies' terms: %d (%s; p37 status --deps lists them)\n",
+        List.length(hidden),
+        bad == 0 ? "all complete" : string_of_int(bad) ++ " not complete",
+      );
+    };
     /* p36: every dependency's version, on every full status, so a stale
        pin is seen (phase 3); and whether this head is released (phase 5) */
     if (only == [] && others == []) {
@@ -653,7 +665,12 @@ let status = (c: co, rest) => {
         List.iter(p => print_endline("  " ++ p), ps);
       };
     };
-    print_endline("tests: " ++ Testing.show_counts(Testing.rollup(tests, [])));
+    let (own_t, dep_t) = List.partition((t: Testing.test) => !Report.is_dep(Testing.path_str(t.path)), tests);
+    print_endline(
+      "tests: "
+      ++ Testing.show_counts(Testing.rollup(own_t, []))
+      ++ (dep_t == [] ? "" : "   dependencies' tests: " ++ Testing.show_counts(Testing.rollup(dep_t, []))),
+    );
   };
   let incomplete = List.length(List.filter((r: Report.t) => r.status != Report.Complete, reports));
   let ok = incomplete == 0 && Testing.gate(tests);
@@ -675,9 +692,12 @@ let status = (c: co, rest) => {
 let test = (c: co, rest) => {
   let json = List.mem("--json", rest);
   let only = List.map(path, drop_flags(rest));
+  let deps_too = List.mem("--deps", rest);
   let tests =
     List.filter(
-      (t: Testing.test) => only == [] || List.exists(p => Testing.is_prefix(p, t.path), only),
+      (t: Testing.test) =>
+        only == []
+          ? deps_too || !Report.is_dep(Testing.path_str(t.path)) : List.exists(p => Testing.is_prefix(p, t.path), only),
       Testing.results(c.p.st, c.wt.head),
     );
   if (json) {
@@ -913,8 +933,8 @@ let dependents = (c: co, sub: list(string)): list(string) => {
 };
 
 let usage = {|usage: p37 [-C DIR] COMMAND
-  status [--json] [PATH…]      each term's status and the tests; a result line
-  test [--json] [PATH…]        each test and its checks
+  status [--json] [--deps] [PATH…]  your terms' status and the tests (--deps: dependencies' terms too); a result line
+  test [--json] [--deps] [PATH…]    your tests and their checks (--deps: dependencies' too)
   run APP [SCRIPT] [--views]   an app's models on a script, and its view
   log | diff | head            changes so far; what this change did; the head's hash
   describe MESSAGE | new | undo   (MESSAGE: quoted, or -F FILE, here and for the board)
