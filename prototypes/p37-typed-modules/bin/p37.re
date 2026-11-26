@@ -507,6 +507,13 @@ let term_line = (c: co, full: list(string)) => {
              cs,
            ),
          )
+    /* p37, after phase 10: an alias's body (workers opened a dependency
+       to read one record alias) */
+    | Some(Store.Linked(Linked.Alias(n, body))) =>
+      let ps = List.filteri((i, _) => i < n, ["a", "b", "c", "d", "e"]);
+      (ps == [] ? "" : " " ++ String.concat(" ", ps))
+      ++ " = "
+      ++ Ty.with_names(h => List.assoc_opt(h, names), () => Ty.show_in(List.rev(ps), body))
     | _ => ""
     };
   "\n    " ++ String.concat("/", full) ++ ty ++ ctors;
