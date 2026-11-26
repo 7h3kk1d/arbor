@@ -280,6 +280,9 @@ class Run:
         """An agent's own checkout, or (for a task on a package it does not
         maintain) its own clone of that package, brought up to date first."""
         pkg = self.package_of(tid)
+        # after phase 10: a rebase task works in the clone of the task it rebases
+        if tid.startswith("RB-"):
+            tid = tid[3:]
         if not pkg or pkg == agent.get("package"):
             return self.root / "parties" / agent["name"]
         owner = self.maintainer(pkg)
@@ -315,19 +318,26 @@ class Run:
         fixed protocol each, in a fresh session, while contributors sat
         idle). A proposal already in the package closes without one."""
         for tid in self.tasks():
-            if tid.startswith("M-") or self.state(tid) != "proposed" or (self.board / tid / "blocked").exists():
+            if tid.startswith("M-") or self.state(tid) != "proposed" or (self.board / tid / "blocked").exists() \
+               or (self.board / tid / "hold").exists():
                 continue
             pkg = self.package_of(tid)
             owner = self.maintainer(pkg) if pkg else None
             if not owner or self.in_open_batch(tid):
                 continue
             checkout, head = (self.board / tid / "proposal").read_text().split()
-            if self.contained(owner, checkout, head):
+            # after phase 10: not while one of the package's merges runs (the
+            # maintainer may be merging it by hand: JED10 was closed as
+            # "would change nothing" in the middle of M-jsonedit-6)
+            merging = any(self.state(b) == "claimed" for b in self.batches(pkg))
+            if not merging and self.contained(owner, checkout, head):
                 (self.board / tid / "done").write_text(f"already in {pkg}: merging it would change nothing (closed by the orchestrator)")
                 self.log(event="contained", task=tid, package=pkg)
                 continue
             # join the package's batch that nobody has started, or start one
-            open_ = [b for b in self.batches(pkg) if self.state(b) == "open"]
+            # after phase 10: at most `batch_cap` proposals a batch (M-text-6 had 10)
+            cap = self.cfg.get("batch_cap", 4)
+            open_ = [b for b in self.batches(pkg) if self.state(b) == "open" and len(self.batch_items(b)) < cap]
             mid = open_[0] if open_ else f"M-{pkg}-{len(self.batches(pkg)) + 1}"
             items = self.batch_items(mid) + [tid]
             (self.board / mid).mkdir(parents=True, exist_ok=True)
@@ -402,7 +412,10 @@ class Run:
         pkg = self.package_of(tid)
         mine = agent.get("package")
         maintains = (f"{mine} (your own checkout, parties/{agent['name']})" if mine else "nothing")
-        if pkg and pkg != mine:
+        if tid.startswith("RB-"):
+            maintains += (f". This task is a rebase: this checkout is your clone for {tid[3:]}, already rebased "
+                          f"onto {pkg}; propose {tid[3:]} again (p37 board propose {tid[3:]}), then p37 board done {tid}")
+        elif pkg and pkg != mine:
             maintains += (f". This task changes {pkg}, which you do not maintain: this checkout is your "
                           f"own clone of it; finish with p37 board propose {tid}, and {pkg}'s maintainer merges it")
         brief = BRIEF.replace("{pkg}", maintains)
@@ -468,6 +481,51 @@ class Run:
                  turns=(result or {}).get("num_turns"))
         return text
 
+    def ask_rebases(self, handled):
+        """After phase 10: when a disruption (a breaking change) is done in a
+        package, each proposal for it that no merge has started is held, and
+        its author asked to rebase it (in the same clone), fix what broke and
+        propose it again; it merges after that. Phase 10's maintainers fixed
+        eleven stale proposals by hand, one after another."""
+        for dz in self.cfg.get("disruptions", []):
+            did = dz["task"]["id"]
+            if did in handled or self.state(did) != "done":
+                continue
+            handled.add(did)
+            pkg = dz["task"].get("package")
+            for tid in self.tasks():
+                if tid.startswith(("M-", "RB-")) or self.package_of(tid) != pkg or self.state(tid) != "proposed":
+                    continue
+                if any(tid in self.batch_items(m) and self.state(m) == "claimed" for m in self.batches(pkg)):
+                    continue
+                # out of a batch nobody started
+                for m in self.batches(pkg):
+                    if self.state(m) == "open" and tid in self.batch_items(m):
+                        rest = [x for x in self.batch_items(m) if x != tid]
+                        (self.board / m / "batch").write_text("\n".join(rest) + "\n")
+                        if rest:
+                            self.write_batch_task(m, pkg, self.maintainer(pkg), rest)
+                        else:
+                            (self.board / m / "done").write_text("emptied: its proposals were sent back to rebase")
+                by = (self.board / tid / "claim" / "by").read_text().strip() if (self.board / tid / "claim" / "by").exists() else None
+                if not by:
+                    continue
+                (self.board / tid / "hold").write_text(f"waiting for RB-{tid}")
+                title = (self.board / tid / "task").read_text().split("\n")[0]
+                self.add_task({"id": f"RB-{tid}", "role": by, "package": pkg,
+                               "title": f"rebase {tid} ({title}) after {did}",
+                               "body": (f"{pkg} changed under your proposal {tid}: {did} ({dz['task']['title']}). "
+                                        f"This checkout is your clone for {tid}, already rebased onto {pkg}. Fix what the "
+                                        f"change broke here (p37 status), keep every test passing, then propose it again: "
+                                        f"p37 board propose {tid}. Finish with p37 board done RB-{tid} 'what you changed'.")})
+                self.log(event="rebase-asked", task=tid, after=did, author=by)
+        # a finished rebase releases its proposal for merging
+        for tid in self.tasks():
+            if tid.startswith("RB-") and self.state(tid) == "done":
+                h = self.board / tid[3:] / "hold"
+                if h.exists():
+                    h.rename(h.with_name("hold.released"))
+
     def disruptions(self, fired):
         for dz in self.cfg.get("disruptions", []):
             if dz["id"] in fired:
@@ -500,6 +558,7 @@ class Run:
     def go(self):
         self.setup()
         fired = set()
+        rebased = set()
         threads = {}
         started = []  # every worker thread, for counting finished runs
         # after phase 4: the meta-analyzer also writes a checkpoint every
@@ -514,12 +573,13 @@ class Run:
             want = set(phase["tasks"]) if phase.get("tasks") else None
             while time.time() < deadline:
                 self.disruptions(fired)
+                self.ask_rebases(rebased)
                 # a finished batch settles first: its proposals close as merged,
                 # before they could be taken for new ones (phase 8 closed the
                 # balance passes as "already in orchard")
                 self.close_contained()
                 self.merge_tasks()
-                pending = [t for t in self.tasks() if (want is None or t in want or t.startswith(("D", "M-")))
+                pending = [t for t in self.tasks() if (want is None or t in want or t.startswith(("D", "M-", "RB-")))
                            and self.state(t) not in ("done", "proposed")]
                 for a in self.cfg["agents"]:
                     name = a["name"]
@@ -531,7 +591,7 @@ class Run:
                     if sum(t.is_alive() for t in threads.values()) >= cap:
                         break
                     tid = self.next_task(a)
-                    if tid and (want is None or tid in want or tid.startswith(("D", "M-"))):
+                    if tid and (want is None or tid in want or tid.startswith(("D", "M-", "RB-"))):
                         self.busy[name] = tid
                         th = threading.Thread(target=self.work, args=(a, tid), daemon=True)
                         threads[name] = th

@@ -170,3 +170,16 @@ merged declaration now marks every `case` that misses a constructor.
 **Why.** Phase 10's editors: two proposals each adding a `Msg` constructor and its update arm
 conflicted on the whole type and the whole `app`. These were the most expensive merges
 (137 turns).
+
+---
+
+### 2026-11-25 — Orchestrator after phase 10 — made alone (proposed to the user)
+
+- **A breaking change sends proposals back to their authors.** When a disruption is done in
+  a package, each open proposal for it is held, unless it is in a merge that has started (one
+  in a batch nobody started is taken out). Its author gets `RB-<task>`, in the same clone,
+  rebased: fix what broke, propose again. Its merge waits for that. Phase 10's maintainers
+  fixed eleven stale proposals by hand, one after another.
+- **A batch holds at most four proposals** (`batch_cap`).
+- **A proposal is not closed as "already in the package" while one of the package's merges
+  is running**, since the maintainer may be merging it by hand.
