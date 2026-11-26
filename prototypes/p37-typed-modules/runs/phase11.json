@@ -581,7 +581,10 @@
     "TX02",
     "TX03",
     "TX04",
-    "TX05"
+    "TX05",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "text: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R2 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -592,7 +595,10 @@
    "package": "parse",
    "after": [
     "R1",
-    "R2"
+    "R2",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "parse: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R3 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -609,7 +615,10 @@
     "JS03",
     "JS04",
     "JS05",
-    "JS06"
+    "JS06",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "json: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R4 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -627,7 +636,10 @@
     "CS04",
     "CS05",
     "CS06",
-    "CS07"
+    "CS07",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "csv: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R5 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -642,7 +654,10 @@
     "GC4",
     "CV01",
     "CV02",
-    "CV03"
+    "CV03",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "convert: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R6 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -669,7 +684,10 @@
     "JE02",
     "JE03",
     "JE04",
-    "JE05"
+    "JE05",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "jsonedit: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R8 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -688,7 +706,10 @@
     "CE03",
     "CE04",
     "CE05",
-    "CE06"
+    "CE06",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "csvedit: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R9 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
@@ -703,7 +724,10 @@
     "GC7",
     "LA01",
     "LA02",
-    "LA03"
+    "LA03",
+    "DM",
+    "DQ",
+    "DT"
    ],
    "title": "launcher: release train",
    "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R10 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."

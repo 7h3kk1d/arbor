@@ -135,7 +135,10 @@ train = [("R1", "collections", []), ("R2", "text", ["R1"]), ("R3", "parse", ["R1
 done_all = {p: [t["id"] for t in tasks if t.get("package") == p] for p in
             ["collections", "text", "parse", "json", "csv", "convert", "ui", "jsonedit", "csvedit", "launcher"]}
 for tid, pkg, after in train:
-    tasks.append({"id": tid, "role": pkg, "package": pkg, "after": after + done_all[pkg], "title": f"{pkg}: release train",
+    # a train measures what the disruptions forced, so it waits for them
+    # (added during the run: R1 and R7 had already run, with no tasks of their own)
+    waits = [] if pkg in ("collections", "ui") else ["DM", "DQ", "DT"]
+    tasks.append({"id": tid, "role": pkg, "package": pkg, "after": after + done_all[pkg] + waits, "title": f"{pkg}: release train",
                   "body": ("Bring the package up to date: p37 status lists each dependency and says when one is behind, "
                            "with what differs. Move what is behind, fix what breaks, keep every test passing and no "
                            f"marks, release (or p37 board done {tid} --no-change 'WHY'). In board done, say what you had "
