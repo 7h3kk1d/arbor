@@ -319,6 +319,16 @@ let test_rewrite_type = () => {
     Option.value(Option.map(fst, Rewrite.types(~from="Fn", ~to_="Int -> Int", "\\f: [Fn]. f")), ~default="-"));
 };
 
+/* p37, after phase 11: a field added to every record of a type */
+let test_add_field = () => {
+  let add = s => Option.map(fst, Rewrite.add_field(~labels=["header", "rows"], ~field="name", ~default="\"\"", s));
+  check_str("inline", "({header = [], rows = [], name = \"\"} : T)", Option.value(add("({header = [], rows = []} : T)"), ~default="-"));
+  check_str("fields in any order", "{rows = [], header = [], name = \"\"}", Option.value(add("{rows = [], header = []}"), ~default="-"));
+  check_str("laid out like the last field", "{\n  header = [],\n  rows = [],\n  name = \"\"\n}", Option.value(add("{\n  header = [],\n  rows = []\n}"), ~default="-"));
+  check_bool("another record is left alone", true, add("{header = [], rows = [], extra = 1}") == None);
+  check_str("nested", "[{header = [], rows = [], name = \"\"}]", Option.value(add("[{header = [], rows = []}]"), ~default="-"));
+};
+
 let test_floats = () => {
   check_str("shows its kind", "3.0", Flt.show(3.0));
   check_str("reads back exactly", "0.30000000000000004", Flt.show(0.1 +. 0.2));
@@ -398,6 +408,7 @@ let suites = [
       Alcotest.test_case("p37: a functor's sig named from a directory above", `Quick, test_wired_sig),
       Alcotest.test_case("p37: module members merge by name", `Quick, test_member_merge),
       Alcotest.test_case("p37: a type rewritten wherever it is written", `Quick, test_rewrite_type),
+      Alcotest.test_case("p37: a field added to every record of a type", `Quick, test_add_field),
     ],
   ),
 ];

@@ -922,6 +922,7 @@ let usage = {|usage: p37 [-C DIR] COMMAND
   resolve --ours|--theirs [PATH…]   keep one side of each conflict (or of those named) as it is
   rewrite FIELD TEMPLATE [PATH…]    every record field FIELD = e becomes FIELD = TEMPLATE (_ is e); says what it fixed and broke
   rewrite type OLD NEW [PATH…]      every type written as OLD (record fields in any order) becomes NEW
+  rewrite add-field TYPE F E [PATH…]  every record with exactly TYPE's other fields gains F = E
   rename FROM TO               rename a term or directory, rewriting its callers
   fetch SRC | rebase SRC
   merge SRC [MESSAGE]          merge another checkout's head in (with a message: always a merge commit)
@@ -1415,6 +1416,33 @@ let () = {
               | _ => (field, template, paths, false)
               }
             : (field, template, paths, false);
+        /* p37, after phase 11: `rewrite add-field TYPE FIELD DEFAULT`: the
+           record type's labels, from its text or from the alias at a path */
+        let add =
+          switch (field, template, paths) {
+          | ("add-field", ty, [fld, dflt, ..._]) =>
+            let labels =
+              String.length(ty) > 0 && ty.[0] == '{'
+                ? switch (Rewrite.parse_type(ty)) {
+                  | Some(Cst.Node("trecord", items)) =>
+                    List.filter_map(fun | Cst.N(Cst.Node("tfield", [Cst.C(x), ..._])) => Some(x.text) | _ => None, items)
+                  | _ => []
+                  }
+                : switch (Option.bind(Translate.term_at(c.p.st, Translate.at(c.p.st, Store.L_wired, c.wt.head), path(ty)), Store.get(c.p.st))) {
+                  | Some(Store.Linked(Linked.Alias(_, Ty.Record(fs)))) => List.map(fst, fs)
+                  | _ => []
+                  };
+            if (labels == []) {
+              fail("add-field: " ++ ty ++ " is not a record type (write it, {a: Int, …}, or the path of a record alias)");
+            };
+            Some((List.filter(l => l != fld, labels), fld, dflt));
+          | _ => None
+          };
+        let paths =
+          switch (add, paths) {
+          | (Some(_), [_, _, ...rest]) => rest
+          | _ => paths
+          };
         let grafts = List.map(((p, _, _)) => p, graft_slots(c.wt.draft));
         let under = (p: list(string)) =>
           !List.exists(g => Refactor.is_prefix(g, p), grafts)
@@ -1437,7 +1465,12 @@ let () = {
                 let local =
                   is_name && Refactor.is_prefix(dt, segs) && List.length(segs) > List.length(dt)
                     ? String.concat("/", List.filteri((i, _) => i >= List.length(dt), segs)) : template;
-                switch (own_def ? None : by_type ? Rewrite.types(~from=field, ~to_=local, s) : Rewrite.text(~field, ~template, s)) {
+                switch (
+                  switch (add) {
+                  | Some((labels, fld, dflt)) => Rewrite.add_field(~labels, ~field=fld, ~default=dflt, s)
+                  | None => own_def ? None : by_type ? Rewrite.types(~from=field, ~to_=local, s) : Rewrite.text(~field, ~template, s)
+                  }
+                ) {
                 | Some((s', n)) =>
                   total := total^ + n;
                   changed := [String.concat("/", dt @ [k]), ...changed^];
@@ -1449,13 +1482,16 @@ let () = {
             Refactor.terms(c.wt.draft),
           );
         if (changed^ == []) {
-          print_endline((by_type ? "no type `" ++ field ++ "` written" : "no record field `" ++ field ++ " = …` found") ++ (paths == [] ? "" : " under " ++ String.concat(", ", paths)));
+          print_endline(
+            (add != None ? "no record with exactly the other fields of " ++ template : by_type ? "no type `" ++ field ++ "` written" : "no record field `" ++ field ++ " = …` found")
+            ++ (paths == [] ? "" : " under " ++ String.concat(", ", paths)),
+          );
           1;
         } else {
           /* wired as any edit is: a rewrite may bring in a name (an alias) */
           c.wt = Change.autowire(c.p, Change.edit(c.p, c.wt, _ => d));
           let after = health(c);
-          Printf.printf("rewrote %d %s in %d term(s): %s\n", total^, by_type ? "type(s)" : "field(s)", List.length(changed^), String.concat(", ", List.rev(changed^)));
+          Printf.printf("rewrote %d %s in %d term(s): %s\n", total^, add != None ? "record(s)" : by_type ? "type(s)" : "field(s)", List.length(changed^), String.concat(", ", List.rev(changed^)));
           /* what it fixed: was not complete, is now */
           let fixed =
             List.filter_map(

@@ -167,3 +167,64 @@ let types = (~from: string, ~to_: string, s: string): option((string, int)) =>
   | _ => None
   | exception _ => None
   };
+
+/* ---- p37, after phase 11: add a field to every record of a type ---------- */
+
+/* Phase 11: a field added to a record type (csv/Table gained `name`, the
+   editors' models gained one per task) was added by hand to every record
+   literal of the type, in every package. `add_field(~labels, ~field,
+   ~default, text)`: every record literal whose labels are exactly `labels`
+   (the type's, without `field`) gains `field = default`, after its last
+   field, laid out as that field is. Matched by labels, not types: the
+   command checks the result and reports what it fixed and broke. */
+
+let labels_of = (Node(_, items)): list(string) =>
+  List.filter_map(
+    fun
+    | N(Node("field", [C(x), ..._])) => Some(x.text)
+    | _ => None,
+    items,
+  );
+
+let add_field_in = (~labels, ~field, ~default: t, n: t): (t, int) => {
+  let want = List.sort(compare, labels);
+  let count = ref(0);
+  let rec go = (Node(k, items)) => {
+    let items = List.map(fun | N(c) => N(go(c)) | it => it, items);
+    if (k == "record" && want != [] && List.sort(compare, labels_of(Node(k, items))) == want) {
+      incr(count);
+      let fields = List.filter_map(fun | N(Node("field", _) as f) => Some(f) | _ => None, items);
+      let last = List.nth(fields, List.length(fields) - 1);
+      let lead =
+        switch (first_lead(last)) {
+        | Some(l) when List.exists(fun | Ws(s) => String.contains(s, '\n') | _ => false, l) =>
+          List.filter(fun | Ws(_) => true | _ => false, l)
+        | _ => [Ws(" ")]
+        };
+      let f = Node("field", [C({lead, text: field}), P({lead: [Ws(" ")], text: "="}), N(with_lead(default, [Ws(" ")]))]);
+      let n = List.length(items);
+      let (body, close) = (List.filteri((i, _) => i < n - 1, items), List.nth(items, n - 1));
+      Node(k, body @ [P({lead: [], text: ","}), N(f), close]);
+    } else {
+      Node(k, items);
+    };
+  };
+  let n = go(n);
+  (n, count^);
+};
+
+let add_field = (~labels, ~field, ~default: string, s: string): option((string, int)) =>
+  switch (Syntax.parse(default), Syntax.parse(s)) {
+  | (Ok(d), Ok(r)) =>
+    switch (add_field_in(~labels, ~field, ~default=d.body, r.body)) {
+    | (_, 0) => None
+    | (body, n) =>
+      let out = print({...r, body});
+      switch (Syntax.parse(out)) {
+      | Ok(_) => Some((out, n))
+      | Error(_) => None
+      };
+    }
+  | _ => None
+  | exception _ => None
+  };

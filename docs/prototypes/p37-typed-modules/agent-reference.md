@@ -220,6 +220,10 @@ p37 rewrite type OLD NEW [PATH…]   change a type wherever it is written (recor
                       order): p37 rewrite type '{rows: [[Text]], sel: Int}' app/Model. Give a
                       record type a name (a type alias) and annotate with the name: then adding
                       a field changes one file
+p37 rewrite add-field TYPE FIELD VALUE [PATH…]   after adding a field to a record type, add it to
+                      every record that has exactly the type's other fields:
+                      p37 rewrite add-field csv/Table name '""' (TYPE is a record alias's path,
+                      or a record type written out). Says what it fixed and broke
 p37 rename FROM TO    rename a term or directory: every use is rewritten (in types too), and a
                       declared type's own name follows. It says what changed at each level: a
                       rename changes text, never what a term computes, so no test reruns
