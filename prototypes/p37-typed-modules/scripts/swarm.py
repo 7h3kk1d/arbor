@@ -91,6 +91,10 @@ a release is never moved). p37 graft with no arguments lists the checkouts besid
 A merge or rebase may leave NAME.conflict files: resolve each by writing NAME.p37 (README.md,
 "Merges and conflicts").
 
+Apps are for people: before you propose app work, use it as one would (p37 use APP show, then
+click and type), and add a usage check under qa/ for what you built (p37 qa runs them). When you
+find a bug your task does not cover, file it: p37 board bug PKG TITLE TEXT.
+
 Friction is a deliverable: whenever arbor made something harder than git would have, or you
 worked around it, run p37 friction TEXT (what you tried, what happened, what you expected).
 End your final message with a short FRICTION section too."""
@@ -236,6 +240,8 @@ class Run:
             (d / "requires").write_text("\n".join(req) + "\n")
         if t.get("after"):
             (d / "after").write_text(" ".join(t["after"]))
+        if t.get("after_bugs"):
+            (d / "after-bugs").write_text(" ".join(t["after_bugs"]))
 
     # ---- the board, as the orchestrator reads it -------------------------------------
     def state(self, tid):
@@ -255,8 +261,13 @@ class Run:
     def ready(self, tid):
         after = (self.board / tid / "after")
         deps = after.read_text().split() if after.exists() else []
+        # after phase 11: a task may also wait for every bug filed against some
+        # packages (bugs are filed during the run, so their ids are not known)
+        ab = self.board / tid / "after-bugs"
+        pkgs = ab.read_text().split() if ab.exists() else []
+        bugs = [t for t in self.tasks() if t.startswith("BUG-") and self.package_of(t) in pkgs]
         # done, not merely proposed: a proposal is not in its package until merged
-        return all(self.state(d) == "done" for d in deps)
+        return all(self.state(d) == "done" for d in deps + bugs)
 
     def next_task(self, agent):
         roles = set(agent.get("roles", [])) | {agent["name"]}

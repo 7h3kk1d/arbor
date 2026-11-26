@@ -196,6 +196,42 @@ let rec run = \ms: [Msg]. \n: Int. case ms of { [] -> n | m :: rest -> run rest 
 
 `p37 run play/app play/script` prints each model on the way and the view as text.
 
+**Use your app as a person does.** A scripted run checks the model; a person sees only the
+view. `p37 use APP GESTURE…` shows it the way they see it, and lets you act on it:
+
+```
+p37 use csvedit/app show 'type 1 name,age' 'click Add row' 'click age' 'expect [name]  [age ▲]'
+```
+
+- `show` prints the view: text, `[buttons]`, and `⟨n title: value⟩` for each box you can type in;
+- `click LABEL` presses the button with that text (`LABEL#2`: the second one);
+- `type N TEXT` / `type TITLE TEXT` types into the n-th box, or the one whose title matches;
+- `key K`, `tick`, `model`;
+- `expect TEXT` / `expect-no TEXT` check what the view shows.
+
+If a person cannot do it with `p37 use`, they cannot do it. So:
+
+- **every box has a title** saying what to type (`deps/host/Attr.Title "filter text"`);
+- **every action is a button** whose label says what it does ("Add row", "Delete selected",
+  not "+" or "ok");
+- **what changed shows**: the sorted column is marked (▲/▼), the selection is named
+  ("selected: /tags/0"), errors appear beside the box that caused them;
+- **no two controls share a label** unless the label says what differs;
+- **text shows as text**: a JSON string in a tree is `"a"`, not `""a""`.
+
+**Usage checks.** A term under a `qa/` directory whose value is `{app = "PATH/app", steps =
+[…gestures…]}` is a usage check, and `p37 qa` runs them all:
+
+```
+{app = "csvedit/app", steps = ["type 1 a,b\n2,1\n1,2", "click b", "expect [b ▼]", "expect [2]  [1]"]}
+```
+
+Every feature you add to an app needs a usage check that shows it working.
+
+**Bugs.** When you find something wrong that your task does not cover, file it:
+`p37 board bug PACKAGE 'short title' 'steps (p37 use …), what you expected, what you got'`. It
+becomes a task on the board for someone to fix.
+
 **One app inside another.** `deps/host/mapNode f view` turns a `Node a` into a `Node b` by passing
 its messages through `f` (`mapSub` does the same for subscriptions). A launcher shows a game's
 view in its own with `mapNode Msg.Game (game.view model.game)`, where `Msg.Game` wraps the game's
@@ -232,6 +268,9 @@ p37 describe MESSAGE  say what the current change is for
 p37 new               close the change; your next edit starts another
 p37 log               the changes so far
 p37 run APP SCRIPT    run an app on a list of messages
+p37 use APP GESTURE…  use an app as a person does (see "Apps")
+p37 qa [PATH…]        run the usage checks (terms under qa/)
+p37 board bug PKG TITLE TEXT   file a bug against a package
 ```
 
 A term's status is one of:

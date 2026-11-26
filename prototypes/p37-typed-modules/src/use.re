@@ -65,7 +65,20 @@ let show = (n: node): string => {
     switch (n) {
     | Txt(s) => String.trim(s) == "" ? [] : [ind ++ String.trim(s)]
     | Bad(w) => [ind ++ "⚠ " ++ w]
-    | Canvas(w, h, ss) => [ind ++ Printf.sprintf("[a picture %dx%d, %d shapes]", w, h, List.length(ss))]
+    /* a picture: its labels, then its shapes (where, how big, what colour),
+       so a game's board can be read */
+    | Canvas(w, h, ss) =>
+      let labels = List.filter_map(fun | Label(x, y, t, _) => Some(Printf.sprintf("%S at %d,%d", t, x, y)) | _ => None, ss);
+      let others =
+        List.filter_map(
+          fun
+          | Rect(x, y, rw, rh, c) => Some(Printf.sprintf("rect %d,%d %dx%d %s", x, y, rw, rh, c))
+          | Circle(x, y, r, c) => Some(Printf.sprintf("circle %d,%d r%d %s", x, y, r, c))
+          | Label(_) => None,
+          ss,
+        );
+      [ind ++ Printf.sprintf("[a picture %dx%d%s]", w, h, labels == [] ? "" : ": " ++ String.concat(", ", labels))]
+      @ (List.length(others) <= 60 ? List.map(x => ind ++ "  " ++ x, others) : [ind ++ Printf.sprintf("  (%d shapes)", List.length(others))])
     | El(_, attrs, ks) =>
       let click = List.exists(fun | OnClick(_) => true | _ => false, attrs);
       let input = List.exists(fun | OnInput(_) => true | _ => false, attrs);
