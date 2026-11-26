@@ -240,3 +240,4 @@
 {"event": "end", "agent": "launcher", "task": "R10", "n": 78, "seconds": 553.2, "state": "done", "cost": 0.2359688, "turns": 24, "t": 1795656653.829}
 {"event": "meta-start", "phase": "phase 11", "t": 1795656655.24}
 {"event": "meta-end", "phase": "phase 11", "checkpoint": false, "t": 1795656710.708}
+{"event": "finished", "t": 1795656756.276}
