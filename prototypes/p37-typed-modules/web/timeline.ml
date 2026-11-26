@@ -48,7 +48,7 @@ let view ~inject (m : Model.t) =
     | None, _ | _, [] -> None
     | Some h, n :: rdir ->
       Option.bind (Translate.descend (Model.st ()) h (List.rev rdir)) ~f:(fun d ->
-        Option.bind (Translate.view (Model.st ()) d) ~f:(fun v -> Namespace.find v n))
+        Option.bind (Translate.view (Model.st ()) d) ~f:(fun v -> match Namespace.find_term v n with Some e -> Some e | None -> Namespace.find_slot v n))
   in
   let all_ns = List.concat_map table ~f:(fun (_, cs) -> List.map cs ~f:snd) in
   let children_of rel =

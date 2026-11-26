@@ -56,9 +56,16 @@ let show_wire =
     ++ String.concat(" | ", List.map(Option.value(~default="(unwired)"), sides))
     ++ " (was " ++ Option.value(base, ~default="unwired") ++ ")";
 
+/* p37, after phase 10: a name may hold a term and a child slot at once
+   (`json/parse` the term, `json/parse/number` inside the directory), as
+   Unison lets a name be a term and a namespace. An entry's identity is its
+   name and its kind (term or slot); entries are sorted by name, a term
+   before a slot, so a namespace with no shared names hashes as before.
+   Phase 10's merge kept the term and dropped the directory when the two
+   met under one name. */
 type t = {
   sort: child_sort,
-  entries: list((string, entry)), /* sorted by name, names unique */
+  entries: list((string, entry)), /* sorted by name, a term first; (name, kind) unique */
   wires, /* sorted by child, then by name; no empty lists */
 };
 
@@ -71,16 +78,28 @@ let sort_wires = (w: wires): wires =>
     List.sort_uniq(((a, _), (b, _)) => String.compare(a, b), w),
   );
 
+let is_slot =
+  fun
+  | Term(_) => false
+  | Child(_)
+  | Graft(_) => true;
+
+/* an entry's identity: its name, and whether it is a slot */
+let key = ((n, e)) => (n, is_slot(e));
+
+let compare_entries = (a, b) => compare(key(a), key(b));
+
 let make = (~wires: wires, sort, entries: list((string, entry))): t => {
   let dedup =
     List.fold_left(
-      (acc, (n, e)) => [(n, e), ...List.remove_assoc(n, acc)],
+      (acc, (n, e)) => [(n, e), ...List.filter(x => key(x) != key((n, e)), acc)],
       [],
       entries,
     );
-  let entries = List.sort(((a, _), (b, _)) => String.compare(a, b), dedup);
+  let entries = List.sort(compare_entries, dedup);
   /* wiring only for children that exist */
-  let wires = List.filter(((c, _)) => List.mem_assoc(c, entries), sort_wires(wires));
+  let wires =
+    List.filter(((c, _)) => List.exists(((n, e)) => n == c && is_slot(e), entries), sort_wires(wires));
   {sort, entries, wires};
 };
 
@@ -90,20 +109,22 @@ let empty = sort => {sort, entries: [], wires: []};
 let wires_of = (ns: t, child: string): list((string, wire)) =>
   Option.value(List.assoc_opt(child, ns.wires), ~default=[]);
 
-let find = (ns: t, name: string): option(entry) =>
-  List.assoc_opt(name, ns.entries);
+/* the term under a name, or the child slot under it */
+let find_term = (ns: t, name: string): option(entry) =>
+  List.find_map(((n, e)) => n == name && !is_slot(e) ? Some(e) : None, ns.entries);
+
+let find_slot = (ns: t, name: string): option(entry) =>
+  List.find_map(((n, e)) => n == name && is_slot(e) ? Some(e) : None, ns.entries);
+
+/* an entry of the same kind as `e` under `name` */
+let find_like = (ns: t, name: string, e: entry): option(entry) =>
+  is_slot(e) ? find_slot(ns, name) : find_term(ns, name);
 
 let hash_of =
   fun
   | Term(h)
   | Child(h)
   | Graft(h) => h;
-
-let is_slot =
-  fun
-  | Term(_) => false
-  | Child(_)
-  | Graft(_) => true;
 
 /* the same kind of entry, holding another hash */
 let with_hash = (e, h) =>

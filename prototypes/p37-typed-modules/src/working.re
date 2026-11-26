@@ -116,7 +116,7 @@ let rec build_dir =
           | Wires(_) => assert(false) /* filtered out below */
           | Dir(sub) =>
             let prev_slot =
-              switch (Option.bind(prev_ns, ns => Namespace.find(ns, n))) {
+              switch (Option.bind(prev_ns, ns => Namespace.find_slot(ns, n))) {
               | Some(Namespace.Child(c))
               | Some(Namespace.Graft(c)) => Some(c)
               | _ => None
@@ -176,7 +176,7 @@ let first_parent = (st, c) =>
 let slot_in = (st, h: option(Hash.t), n) =>
   switch (Option.bind(h, Translate.view(st))) {
   | Some(ns) =>
-    switch (Namespace.find(ns, n)) {
+    switch (Namespace.find_slot(ns, n)) {
     | Some(Namespace.Child(c))
     | Some(Namespace.Graft(c)) => Some(c)
     | _ => None
@@ -255,12 +255,31 @@ let rec draft_of =
 
 /* ---- editing the draft by path ---------------------------------------- */
 
+/* p37, after phase 10: a name may hold a term and a directory, so draft
+   items are found by name and kind */
+let item_slot =
+  fun
+  | Dir(_) => true
+  | Sealed(e) => Namespace.is_slot(e)
+  | Text(_)
+  | Wires(_) => false;
+
+let find_item = (d: draft, n, ~slot) =>
+  List.find_map(((k, i)) => k == n && item_slot(i) == slot ? Some(i) : None, d);
+
+/* the term under a name if there is one, else the directory */
+let find_any = (d: draft, n) =>
+  switch (find_item(d, n, ~slot=false)) {
+  | Some(i) => Some(i)
+  | None => find_item(d, n, ~slot=true)
+  };
+
 let rec item_at = (d: draft, path: list(string)): option(item) =>
   switch (path) {
   | [] => None
-  | [n] => List.assoc_opt(n, d)
+  | [n] => find_any(d, n)
   | [n, ...rest] =>
-    switch (List.assoc_opt(n, d)) {
+    switch (find_item(d, n, ~slot=true)) {
     | Some(Dir(sub)) => item_at(sub.items, rest)
     | _ => None
     }
@@ -272,14 +291,19 @@ let rec update_at =
   switch (path) {
   | [] => d
   | [n] =>
-    let cur = List.assoc_opt(n, d);
+    /* the term under the name if there is one, else the directory; the
+       result replaces the item of its own kind */
+    let cur = find_any(d, n);
+    let same = (slot, (k, j)) => k == n && item_slot(j) == slot;
     switch (f(cur), cur) {
-    | (None, _) => List.remove_assoc(n, d)
-    | (Some(i), Some(_)) => List.map(((k, j)) => k == n ? (k, i) : (k, j), d)
-    | (Some(i), None) => d @ [(n, i)]
+    | (None, Some(c)) => List.filter(x => !same(item_slot(c), x), d)
+    | (None, None) => d
+    | (Some(i), _) =>
+      List.exists(same(item_slot(i)), d)
+        ? List.map(((k, j)) => same(item_slot(i), (k, j)) ? (k, i) : (k, j), d) : d @ [(n, i)]
     };
   | [n, ...rest] =>
-    if (List.mem_assoc(n, d)) {
+    if (find_item(d, n, ~slot=true) != None) {
       List.map(
         ((k, i)) =>
           switch (i) {
@@ -292,6 +316,7 @@ let rec update_at =
         d,
       );
     } else {
+      /* a new directory, even beside a term of the same name */
       d @ [(n, dir(update_at([], rest, f)))];
     }
   };
@@ -372,8 +397,8 @@ let rec rename_at = (d: draft, path, new_name): draft =>
   switch (path) {
   | [] => d
   | [n] =>
-    List.mem_assoc(new_name, d)
-      ? d : List.map(((k, i)) => k == n ? (new_name, i) : (k, i), d)
+    /* each item under the name moves unless its kind is taken there */
+    List.map(((k, i)) => k == n && find_item(d, new_name, ~slot=item_slot(i)) == None ? (new_name, i) : (k, i), d)
   | [n, ...rest] =>
     List.map(
       ((k, i)) =>

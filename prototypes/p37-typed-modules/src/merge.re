@@ -27,8 +27,9 @@
  *      a fast-forward); otherwise merge the two head namespaces recursively
  *      and make a commit: two parents for a merge, one for a pick
  *   4. a directory removed on one side and changed on the other is kept and
- *      reported; a term on one side and a directory on the other keeps the
- *      term's sum with the directory side absent, and reports it
+ *      reported. (p37, after phase 10: a term and a directory under one name
+ *      are two entries, merged apart, so they never meet here. Before, the
+ *      directory side was dropped with only a note.)
  *
  * Rule 2 never picks a side. The conflict is a text-level object; the
  * pipeline lifts it level by level, simplifying at each (Pipeline.lift), so
@@ -257,15 +258,17 @@ let rec entries =
   }
 
 and namespaces = (st, acc, ~mode, ~path, base: option(Namespace.t), o, t): Namespace.t => {
-  let find = (ns: option(Namespace.t), n) =>
-    Option.bind(ns, ns => Namespace.find(ns, n));
+  /* p37, after phase 10: per (name, kind), so a term and a directory
+     under one name merge apart and never meet */
+  let find = (ns: option(Namespace.t), (n, slot)) =>
+    Option.bind(ns, ns => slot ? Namespace.find_slot(ns, n) : Namespace.find_term(ns, n));
   let names = ns =>
     switch (ns) {
-    | Some(ns: Namespace.t) => List.map(fst, ns.entries)
+    | Some(ns: Namespace.t) => List.map(Namespace.key, ns.entries)
     | None => []
     };
   let all =
-    List.sort_uniq(String.compare, names(base) @ names(Some(o)) @ names(Some(t)));
+    List.sort_uniq(compare, names(base) @ names(Some(o)) @ names(Some(t)));
   /* wiring merges three-way per (child, open name), like terms. A clash
      (both changed it, differently) is kept as a Clash wire, with the base
      and both sides, and reported: the name fails, saying what the choices
@@ -306,15 +309,15 @@ and namespaces = (st, acc, ~mode, ~path, base: option(Namespace.t), o, t): Names
     ~wires,
     Namespace.ChildCausal,
     List.filter_map(
-      n =>
+      ((n, _) as k) =>
         entries(
           st,
           acc,
           ~mode,
           ~path=path == "" ? n : path ++ "/" ++ n,
-          find(base, n),
-          find(Some(o), n),
-          find(Some(t), n),
+          find(base, k),
+          find(Some(o), k),
+          find(Some(t), k),
         )
         |> Option.map(e => (n, e)),
       all,

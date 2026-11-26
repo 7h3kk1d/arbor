@@ -118,3 +118,22 @@ The binary was built in a separate directory and moved in with an atomic rename,
   failed.
 - **Docs:** `let M = MakeMap K in …` names M's values but not its types. The reference now
   says `open MakeMap K as M in …`, which works inside a functor too.
+
+---
+
+### 2026-11-25 — A name may hold a term and a directory — agreed
+
+**Decision.** A namespace entry's identity is its name and its kind: term, or slot (a child
+or graft). `json/parse` can be a term while `json/parse/number` sits in a directory `parse/`.
+Entries are sorted by name, a term first, so a namespace that does not use this hashes as
+before. Lookups say which they mean:
+
+- a path's intermediate steps take the slot;
+- a path's last step takes the term if there is one, else the slot.
+
+The merge works per (name, kind), so the two never meet. Draft items and checkout reading
+are keyed the same way. On disk, `parse.p37` and `parse/` already sit side by side.
+
+**Why.** In phase 10, four contributors wrote that layout independently, and the merge
+dropped the directory, with only a note. A conflict would have been cheaper to build, but
+workers would keep hitting it. Unison lets a name be a term and a namespace too.

@@ -251,7 +251,7 @@ let rec read = (root: string, ~head: draft): draft => {
           None;
         } else if (Sys.is_directory(full)) {
           let (from, graft, sub_head) =
-            switch (List.assoc_opt(f, head)) {
+            switch (Working.find_item(head, f, ~slot=true)) {
             | Some(Dir(d)) => (d.from, d.graft, d.items)
             | _ => (None, false, [])
             };
@@ -274,7 +274,10 @@ let rec read = (root: string, ~head: draft): draft => {
       },
       names,
     );
-  let known = List.filter_map(((n, _)) => List.mem_assoc(n, from_disk) ? Some((n, List.assoc(n, from_disk))) : None, head);
-  let fresh = List.filter(((n, _)) => !List.mem_assoc(n, head), from_disk);
+  /* by name and kind: `parse.p37` and `parse/` are two items */
+  let key = ((n, i)) => (n, Working.item_slot(i));
+  let get = (k, d) => List.find_opt(x => key(x) == k, d);
+  let known = List.filter_map(x => get(key(x), from_disk), head);
+  let fresh = List.filter(x => get(key(x), head) == None, from_disk);
   known @ fresh;
 };

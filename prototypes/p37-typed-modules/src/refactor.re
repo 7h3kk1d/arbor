@@ -41,7 +41,7 @@ let rec items_at = (d: draft, p): option(draft) =>
   switch (p) {
   | [] => Some(d)
   | [k, ...rest] =>
-    switch (List.assoc_opt(k, d)) {
+    switch (Working.find_item(d, k, ~slot=true)) {
     | Some(Dir(sub)) => items_at(sub.items, rest)
     | _ => None
     }
@@ -51,11 +51,12 @@ let rec items_at = (d: draft, p): option(draft) =>
 let rec exists = (d: draft, p) =>
   switch (p) {
   | [] => true
+  | [k] => Working.find_any(d, k) != None
   | [k, ...rest] =>
-    switch (List.assoc_opt(k, d)) {
+    switch (Working.find_item(d, k, ~slot=true)) {
     | None
-    | Some(Wires(_)) => false
-    | Some(Text(_)) => rest == []
+    | Some(Wires(_))
+    | Some(Text(_)) => false
     | Some(Sealed(_)) => true
     | Some(Dir(sub)) => exists(sub.items, rest)
     }
@@ -370,7 +371,7 @@ and relink = (~mode, d: draft, ~old, ~neu, found): (draft, list(string)) => {
     )
   };
   let rewrite = (d, dt, k, y, y') =>
-    switch (List.assoc_opt(k, Option.value(items_at(d, dt), ~default=[]))) {
+    switch (Working.find_item(Option.value(items_at(d, dt), ~default=[]), k, ~slot=false)) {
     | Some(Text(s)) =>
       switch (rename_in_text(s, ~from=y, ~to_=y')) {
       | Some(s') =>
@@ -595,7 +596,7 @@ let normalize = (d: draft): (draft, list(string)) =>
     ((d, notes), (dt, k, y, full, h)) => {
       let below = is_prefix(dt, full);
       let y' = path_str(drop(List.length(below ? dt : h.a), full));
-      switch (Option.bind(items_at(d, dt), items => List.assoc_opt(k, items))) {
+      switch (Option.bind(items_at(d, dt), items => Working.find_item(items, k, ~slot=false))) {
       | Some(Text(s)) =>
         switch (rename_in_text(s, ~from=y, ~to_=y')) {
         | Some(s') =>

@@ -169,13 +169,14 @@ let lookup_in = (st: Store.t, ns: Namespace.t, segs: list(string)): found => {
     switch (segs) {
     | [] => F_slot
     | [n] =>
-      switch (Namespace.find(ns, n)) {
-      | Some(Namespace.Term(t)) => F_term(t)
-      | Some(_) => F_slot
-      | None => F_none
+      /* a term first: `json/parse` is the term when there is one */
+      switch (Namespace.find_term(ns, n), Namespace.find_slot(ns, n)) {
+      | (Some(Namespace.Term(t)), _) => F_term(t)
+      | (_, Some(_)) => F_slot
+      | _ => F_none
       }
     | [k, ...rest] =>
-      switch (Namespace.find(ns, k)) {
+      switch (Namespace.find_slot(ns, k)) {
       | Some(Namespace.Child(c))
       | Some(Namespace.Graft(c)) =>
         switch (view(st, c)) {
@@ -262,7 +263,7 @@ let rec seen = (st, stack, nh: Hash.t, segs): option(Hash.t) =>
   switch (Store.get_ns(st, nh), segs) {
   | (Some(_), [n]) => Some(own(st, stack, nh, n))
   | (Some(ns), [k, ...rest]) =>
-    switch (Namespace.find(ns, k)) {
+    switch (Namespace.find_slot(ns, k)) {
     | Some(Namespace.Child(c))
     | Some(Namespace.Graft(c)) =>
       switch (head_ns(st, c)) {
@@ -282,7 +283,7 @@ and own = (st, stack, nh, n): Hash.t => {
     raise(Cycle(List.rev_map(k => List.nth(String.split_on_char('/', k), 1), [key, ...stack])));
   };
   let rh =
-    switch (Option.bind(Store.get_ns(st, nh), ns => Namespace.find(ns, n))) {
+    switch (Option.bind(Store.get_ns(st, nh), ns => Namespace.find_term(ns, n))) {
     | Some(Namespace.Term(t)) => t
     | _ => raise(Pipeline.Link_error("no term " ++ n))
     };
@@ -621,7 +622,7 @@ let rec descend = (st, h: Hash.t, path: list(string)): option(Hash.t) =>
   | [k, ...rest] =>
     switch (view(st, h)) {
     | Some(ns) =>
-      switch (Namespace.find(ns, k)) {
+      switch (Namespace.find_slot(ns, k)) {
       | Some(Namespace.Child(c))
       | Some(Namespace.Graft(c)) => descend(st, c, rest)
       | _ => None
@@ -698,12 +699,13 @@ let rec diff =
     };
   let ea = entries(a);
   let eb = entries(b);
-  let names =
-    List.sort_uniq(String.compare, List.map(fst, ea) @ List.map(fst, eb));
+  /* by (name, kind): a term and a directory under one name are apart */
+  let keys = List.sort_uniq(compare, List.map(Namespace.key, ea @ eb));
+  let get = (k, es) => List.find_map(x => Namespace.key(x) == k ? Some(snd(x)) : None, es);
   List.concat_map(
-    n => {
+    ((n, _) as k) => {
       let p = prefix ++ n;
-      switch (List.assoc_opt(n, ea), List.assoc_opt(n, eb)) {
+      switch (get(k, ea), get(k, eb)) {
       | (None, None) => []
       | (Some(Namespace.Graft(x)), Some(Namespace.Graft(y))) =>
         x == y ? [] : [Regrafted(p ++ "/", x, y)]
@@ -739,7 +741,7 @@ let rec diff =
         ]
       };
     },
-    names,
+    keys,
   );
 };
 
@@ -767,7 +769,7 @@ let term_at = (st: Store.t, h: Hash.t, path: list(string)): option(Hash.t) =>
   | [name, ...rdir] =>
     switch (Option.bind(descend(st, h, List.rev(rdir)), view(st))) {
     | Some(ns) =>
-      switch (Namespace.find(ns, name)) {
+      switch (Namespace.find_term(ns, name)) {
       | Some(Namespace.Term(t)) => Some(t)
       | _ => None
       }

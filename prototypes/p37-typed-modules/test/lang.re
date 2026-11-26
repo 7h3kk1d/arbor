@@ -486,6 +486,29 @@ let test_conflict_hole = () => {
   check_str("still runs around it", "5", value(st, r, "guarded"));
 };
 
+/* p37, after phase 10: one side adds the term `parse`, the other the
+   directory `parse/` (`parse/number`). A name holds both; the merge keeps
+   both. In phase 10 the directory was dropped with a note. */
+let test_term_and_dir = () => {
+  let base = [("one", Working.Text("1"))];
+  let (st, r) =
+    merged(
+      base,
+      d => Working.set_text(d, ["parse"], "\\s: Text. #length s"),
+      d => Working.set_text(d, ["parse", "number"], "\\s: Text. 42"),
+    );
+  check_str("the term survives", "Text -> Int", fst(typed(st, r, "parse")));
+  check_str("the directory survives", "Text -> Int", fst(typed(st, r, "parse/number")));
+  let (st, r) =
+    tree([
+      ("parse", Working.Text("\\s: Text. #length s")),
+      ("parse", Working.dir([("number", Working.Text("\\s: Text. 42"))])),
+      ("use", Working.Text("parse \"ab\" + parse/number \"x\"")),
+    ]);
+  check_strs("both resolve from beside them", [], snd(typed(st, r, "use")));
+  check_str("…and run", "44", value(st, r, "use"));
+};
+
 /* ---- hash paths --------------------------------------------------------------- */
 
 let test_hash_paths = () => {
@@ -933,6 +956,7 @@ let suites = [
       Alcotest.test_case("normalize names", `Quick, test_normalize),
       Alcotest.test_case("code", `Quick, test_code),
       Alcotest.test_case("a merge conflict is a typed hole", `Quick, test_conflict_hole),
+      Alcotest.test_case("p37: a term and a directory under one name", `Quick, test_term_and_dir),
       Alcotest.test_case("abstract types are hash paths", `Quick, test_hash_paths),
     ],
   ),

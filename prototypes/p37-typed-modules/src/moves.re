@@ -80,7 +80,7 @@ let grafts_along = (st, h, segs): list((int, Hash.t)) => {
   let rec go = (h, i, segs, acc) =>
     switch (segs, Translate.view(st, h)) {
     | ([s, ...rest], Some(ns)) =>
-      switch (Namespace.find(ns, s)) {
+      switch (Namespace.find_slot(ns, s)) {
       | Some(Namespace.Graft(g)) => go(g, i + 1, rest, [(i + 1, g), ...acc])
       | Some(Namespace.Child(c)) => go(c, i + 1, rest, acc)
       | _ => acc

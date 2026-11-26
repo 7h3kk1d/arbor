@@ -38,7 +38,7 @@ let view ~inject (m : Model.t) =
     let slot r d =
       match Option.bind (ns_of_root r) ~f:(Store.get_ns (Model.st ())) with
       | Some ns ->
-        (match Namespace.find ns d with
+        (match Namespace.find_slot ns d with
          | Some (Namespace.Child c) -> Some c
          | _ -> None)
       | None -> None

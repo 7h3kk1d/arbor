@@ -512,7 +512,7 @@ let test_override_one_pin = () => {
   check_strs("only the app has it", ["app"], Remote.who_has([w.reg.party, w.app], patch));
   /* the slot is still a graft: a patched dependency */
   let deps = Option.get(Translate.view(st, slot(st, wt.head, "deps")));
-  check_bool("still a Graft", true, Namespace.find(deps, "comments") == Some(Namespace.Graft(patch)));
+  check_bool("still a Graft", true, Namespace.find_slot(deps, "comments") == Some(Namespace.Graft(patch)));
   /* opening without editing changes nothing */
   let wt0 = Change.new_change(w.app, w.app_wt);
   let wt1 = Result.get_ok(Change.open_(w.app, wt0, ["deps", "blog"]));
@@ -806,7 +806,7 @@ let test_merge_inside_a_dependency = () => {
   check_str("render edit kept", "101", num(st, m.result, "cmt"));
   check_str("helper kept", "7", num(st, m.result, "deps/comments/helper"));
   let deps = Option.get(Translate.view(st, slot(st, m.result, "deps")));
-  check_bool("still a graft", true, Namespace.find(deps, "comments") == Some(Namespace.Graft(c)));
+  check_bool("still a graft", true, Namespace.find_slot(deps, "comments") == Some(Namespace.Graft(c)));
 };
 
 /* ---- working-tree operations for the interface ------------------------ */

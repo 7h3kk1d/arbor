@@ -25,7 +25,7 @@ let entry_in = (st: Store.t, causal: Hash.t, name: string): option(option(Hash.t
   | None => None
   | Some(ns) =>
     Some(
-      switch (Namespace.find(ns, name)) {
+      switch (Namespace.find_term(ns, name)) {
       | Some(Namespace.Term(h)) => Some(h)
       | _ => None
       },
