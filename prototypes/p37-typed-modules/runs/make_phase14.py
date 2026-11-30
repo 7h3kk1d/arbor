@@ -99,9 +99,9 @@ TOOLKIT = ("The toolkit (the ui package) is the three story owners' to rebuild, 
            "ui/disclosure), not for your story; (3) it takes its data and messages as arguments and knows nothing "
            "about any app; (4) its comment says what it is for and when to use it instead of another; (5) ui/play "
            "shows it, with a usage check that passes with p37 qa --browser; (6) if you change a widget other apps "
-           "use, theirs keep working (their checks pass). ui has an owner, kit, who keeps it one coherent "
-           "toolkit: read kit's plan (p37 board show K-plan) before building a widget, and propose ui changes to kit, "
-           "who may ask you to reuse or generalise one before it goes in. "
+           "use, theirs keep working (their checks pass). ui has an owner, the toolkit owner (the agent ui), who keeps "
+           "it one coherent toolkit: read the toolkit plan (p37 board show K-plan) before building a widget, and "
+           "propose ui changes to it; it may ask you to reuse or generalise one before it goes in. "
            "The host gives elements, inline styles, classes, a click and typing; that is all (no change or Enter "
            "events, no per-element keys): if a person needs something the host cannot do, say so on the board "
            "rather than faking it.")
@@ -190,7 +190,8 @@ cfg = {"name": "phase 14: agents own whole user stories",
        "minutes": 300, "minutes_per_task": 60, "attempts": 2, "meta_model": "opus",
        "meta_every": 20, "max_parallel": 8, "batch_cap": 4,
        "agents": [
-           {"name": "kit", "roles": ["kit", "ui"], "package": "ui", "model": "opus"},
+           # the toolkit owner keeps the name ui: an agent's checkout is named for it, and parties/ui holds the package
+           {"name": "ui", "roles": ["ui", "kit"], "package": "ui", "model": "opus"},
            {"name": "json", "roles": ["json"], "package": "json", "model": "sonnet"},
            {"name": "csv", "roles": ["csv"], "package": "csv", "model": "sonnet"},
            {"name": "convert", "roles": ["convert"], "package": "convert", "model": "sonnet"},
@@ -202,7 +203,7 @@ cfg = {"name": "phase 14: agents own whole user stories",
            {"name": "ana", "roles": ["contributor"], "model": "sonnet"},
            {"name": "ben", "roles": ["contributor"], "model": "sonnet"},
            {"name": "cy", "roles": ["contributor"], "model": "sonnet"}],
-       "merge_notes": {"ui": ("You own this toolkit (kit). Review each ui proposal before merging it: is it a real, "
+       "merge_notes": {"ui": ("You own this toolkit. Review each ui proposal before merging it: is it a real, "
                               "reusable tool (named for what it is, knows no app, takes its data and messages as "
                               "arguments, says when to use it, shown in ui/play with a browser check)? Does an "
                               "existing widget already do the job (then ask the owner to use or extend it)? Does it "
