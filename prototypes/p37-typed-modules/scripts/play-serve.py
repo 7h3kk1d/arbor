@@ -38,7 +38,22 @@ def main():
         def do_GET(self):
             if self.path in ("/", ""):
                 self.path = "/play.html"
+            # the checkout as it is now: a reload shows what has been merged
+            # since (export is read only; a checkout caught mid-write is
+            # tried again, then the last export is served)
+            if self.path.split("?")[0] == "/party.js":
+                for _ in range(3):
+                    r = subprocess.run([str(P37), "-C", str(checkout), "export", str(out / "party.js.new")],
+                                       capture_output=True, text=True, env=dict(os.environ, ARBOR_EVENTS="/dev/null"))
+                    if r.returncode == 0:
+                        os.replace(out / "party.js.new", out / "party.js")
+                        break
+                self.path = "/party.js"
             return super().do_GET()
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
 
         def do_POST(self):
             if self.path.rstrip("/") != "/report":

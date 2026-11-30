@@ -784,7 +784,7 @@ let p37_home = () =>
 
 /* `p37 use --browser`, `p37 qa --browser`: the gestures go through the play
    page in headless Chrome (scripts/use-browser.mjs), with real mouse and key
-   events. Screenshots land in .p37-shots/ in the checkout (p37 ignores it). */
+   events. Screenshots land in .p37-shots/TIME-PID/ in the checkout (p37 ignores it). */
 let browser_run = (~live=false, c: co, mode, runs: list((string, string, list(string)))) => {
   let home = p37_home();
   let player = Filename.concat(home, "_build/default/webplay/main.bc.js");
@@ -811,8 +811,8 @@ let browser_run = (~live=false, c: co, mode, runs: list((string, string, list(st
     ++ "]}";
   let spec_file = Filename.concat(dir, "spec.json");
   Disk.write_file(spec_file, spec);
-  let shots = Filename.concat(c.root, ".p37-shots");
-  ignore(Sys.command("rm -rf " ++ Filename.quote(shots)));
+  /* one folder per run: an agent may run two at once */
+  let shots = Filename.concat(Filename.concat(c.root, ".p37-shots"), Printf.sprintf("%s-%d", Unix.(let t = localtime(time()); Printf.sprintf("%02d%02d%02d", t.tm_hour, t.tm_min, t.tm_sec)), Unix.getpid()));
   flush(stdout);
   let code =
     Sys.command(String.concat(" ", List.map(Filename.quote, ["node", driver, dir, spec_file, shots])));
@@ -1009,6 +1009,62 @@ let owner_of = (name, app) => {
       };
     (pkg, app);
   };
+};
+
+/* p37, after phase 12: a person's report from the play page (its "report a
+   problem"): their note and the gestures since the app started, filed as a
+   bug whose usage check is the replay. Reads nothing from a checkout: during
+   a run the page's checkout is a maintainer's, mid-edit. */
+let board_report = file => {
+        let r = parse_json(Disk.read_file(file));
+        let field = k =>
+          switch (r) {
+          | JObj(fs) => List.assoc_opt(k, fs)
+          | _ => None
+          };
+        let text = k => switch (field(k)) { | Some(JStr(t)) => t | _ => "" };
+        let steps =
+          switch (field("steps")) {
+          | Some(JArr(xs)) => List.filter_map(fun | JStr(t) => Some(t) | _ => None, xs)
+          | _ => []
+          };
+        let (app, note, party, head) = (text("app"), String.trim(text("note")), text("party"), text("head"));
+        if (app == "" || note == "" || party == "") {
+          fail("a report needs an app, a party and a note");
+        };
+        let (pkg, rel) = owner_of(party, app);
+        /* the title: the note's first sentence */
+        let first = List.hd(String.split_on_char('\n', note));
+        let first =
+          switch (Str.search_forward(Str.regexp("[.!?]\\( \\|$\\)"), first, 0)) {
+          | k => String.sub(first, 0, k)
+          | exception Not_found => first
+          };
+        let title = String.length(first) > 70 ? String.sub(first, 0, 67) ++ "…" : first;
+        let slug =
+          "reported"
+          ++ String.concat(
+               "",
+               List.map(
+                 w => String.capitalize_ascii(String.lowercase_ascii(w)),
+                 List.filteri((i, _) => i < 4, List.filter(w => w != "", Str.split(Str.regexp("[^A-Za-z0-9]+"), first))),
+               ),
+             );
+        let check = "{app = " ++ literal(rel) ++ ", steps = [" ++ String.concat(", ", List.map(literal, steps @ ["expect …"])) ++ "]}";
+        let body =
+          note
+          ++ "\n\nReported by a person using " ++ app ++ " in " ++ party ++ "'s play page"
+          ++ (head == "" ? "" : " (at #" ++ String.sub(head, 0, min(8, String.length(head))) ++ ")")
+          ++ ", after these gestures from the app's start"
+          ++ (steps == [] ? " (none: the problem is in what it shows at the start)" : "") ++ ":\n\n"
+          ++ String.concat("\n", List.map(g => "  " ++ literal(g), steps))
+          ++ "\n\nSee it as they did: add this usage check as qa/" ++ slug ++ ".p37, replacing the last step with an "
+          ++ "expect for what the person expected, and run p37 qa --browser qa/" ++ slug
+          ++ " (the play page in a browser, with real clicks and keys; without --browser you see the app's logic alone):\n\n  "
+          ++ check
+          ++ "\n\nFix it in " ++ pkg ++ " (your clone of it): make that check pass with p37 qa --browser, keep every test passing, and propose it.";
+        let id = file_bug(~pkg, ~title, ~body, ~by="a person (play page)");
+        print_endline("filed " ++ id ++ ": " ++ pkg ++ ": " ++ title);
 };
 
 let run_app = (c: co, rest) => {
@@ -1294,6 +1350,7 @@ let () = {
   /* p36, after phase 5: read only. This checkout's stored objects as a
      script, `window.PARTY = {name, head, objects}`, for the play page
      (public/play.html), which runs its apps in a browser from disk */
+  | ["board", "report", file, ..._] => board_report(file)
   | ["export", file, ..._] =>
     let c = open_co(root);
     let n = write_party(c, file);
@@ -1441,57 +1498,6 @@ let () = {
       /* p37, after phase 12: a person's report from the play page (its
          "report a problem"): their note and the gestures since the app
          started, filed as a bug whose usage check is the replay */
-      | ("board", ["report", file, ..._]) =>
-        let r = parse_json(Disk.read_file(file));
-        let field = k =>
-          switch (r) {
-          | JObj(fs) => List.assoc_opt(k, fs)
-          | _ => None
-          };
-        let text = k => switch (field(k)) { | Some(JStr(t)) => t | _ => "" };
-        let steps =
-          switch (field("steps")) {
-          | Some(JArr(xs)) => List.filter_map(fun | JStr(t) => Some(t) | _ => None, xs)
-          | _ => []
-          };
-        let (app, note, party, head) = (text("app"), String.trim(text("note")), text("party"), text("head"));
-        if (app == "" || note == "") {
-          fail("a report needs an app and a note");
-        };
-        let (pkg, rel) = owner_of(party == "" ? c.wt.name : party, app);
-        /* the title: the note's first sentence */
-        let first = List.hd(String.split_on_char('\n', note));
-        let first =
-          switch (Str.search_forward(Str.regexp("[.!?]\\( \\|$\\)"), first, 0)) {
-          | k => String.sub(first, 0, k)
-          | exception Not_found => first
-          };
-        let title = String.length(first) > 70 ? String.sub(first, 0, 67) ++ "…" : first;
-        let slug =
-          "reported"
-          ++ String.concat(
-               "",
-               List.map(
-                 w => String.capitalize_ascii(String.lowercase_ascii(w)),
-                 List.filteri((i, _) => i < 4, List.filter(w => w != "", Str.split(Str.regexp("[^A-Za-z0-9]+"), first))),
-               ),
-             );
-        let body =
-          note
-          ++ "\n\nReported by a person using " ++ app ++ " in " ++ (party == "" ? c.wt.name : party) ++ "'s play page"
-          ++ (head == "" ? "" : " (at #" ++ String.sub(head, 0, min(8, String.length(head))) ++ ")")
-          ++ ", after these gestures from the app's start"
-          ++ (steps == [] ? " (none: the problem is in what it shows at the start)" : "") ++ ":\n\n"
-          ++ String.concat("\n", List.map(g => "  " ++ g, steps))
-          ++ "\n\nSee it as they did: write the gestures to a file, one per line, and run p37 use --browser " ++ rel
-          ++ " -F FILE (the play page in a browser, with real clicks and keys; without --browser you see the app's logic alone)."
-          ++ " Add the replay as a usage check with an expect for what the person expected, for example qa/" ++ slug ++ ".p37:\n\n"
-          ++ "  {app = " ++ literal(rel) ++ ", steps = [" ++ String.concat(", ", List.map(literal, steps @ ["expect …"])) ++ "]}\n\n"
-          ++ "Fix it in " ++ pkg ++ " (your clone of it): make that check pass with p37 qa --browser, keep every test passing, and propose it.";
-        let id = file_bug(~pkg, ~title, ~body, ~by="a person (play page)");
-        extra := [("bug", js(id))];
-        print_endline("filed " ++ id ++ ": " ++ pkg ++ ": " ++ title);
-        0;
       | ("board", ["bug", pkg, title, ...words]) =>
         let body =
           text_of(c.root, words)

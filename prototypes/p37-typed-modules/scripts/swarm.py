@@ -615,7 +615,13 @@ class Run:
                     meta_th.start()
                 if not pending and not any(t.is_alive() for t in threads.values()):
                     break
-                stuck = pending and not any(t.is_alive() for t in threads.values()) \
+                # after phase 12: a task for a person (role "person": someone
+                # playing the apps and filing reports) is never given to an
+                # agent; while one is open the run waits for it rather than
+                # stopping as stuck. Whoever runs the session closes it with
+                # p37 board done when the person is finished.
+                person = [t for t in pending if (self.board / t / "role").read_text().strip() == "person"]
+                stuck = pending and not person and not any(t.is_alive() for t in threads.values()) \
                     and all(self.next_task(a) is None for a in self.cfg["agents"])
                 if stuck:
                     self.log(event="stuck", pending=pending)
