@@ -73,6 +73,12 @@ let timers : Dom_html.interval_id list ref = ref []
 type counts = { mutable clicks : int; mutable inputs : int; mutable keys : int; mutable ticks : int }
 let counts = { clicks = 0; inputs = 0; keys = 0; ticks = 0 }
 
+(* the browser driver pauses the timers so a check gives the same result every
+   run (as `p37 use` does, where only `tick` moves them); `tick N` then lets
+   the first timer fire N times. A person's page is never paused. *)
+let paused = ref false
+let allowance = ref 0
+
 (* newest first; a run of typing into one box, or of ticks, is one gesture *)
 type recorded = RGesture of string | RType of int * string | RTick of int
 let recorded : recorded list ref = ref []
@@ -277,8 +283,14 @@ and subscribe ses =
       (fun i -> function
         | H.Every (ms, msg) ->
           let fire () =
-            if i = 0 then (counts.ticks <- counts.ticks + 1; record (RTick 1));
-            dispatch (fun () -> msg)
+            if (not !paused) || !allowance > 0 then begin
+              if i = 0 then begin
+                counts.ticks <- counts.ticks + 1;
+                record (RTick 1);
+                if !paused then decr allowance
+              end;
+              dispatch (fun () -> msg)
+            end
           in
           timers := Dom_html.window##setInterval (Js.wrap_callback fire) (float_of_int (max ms 16)) :: !timers
         | H.Keys _ -> ())
@@ -369,6 +381,8 @@ let install_api (start_path : string -> bool) =
          ("model", wrap0 (fun () -> str (match !current with Some ses -> S.Value.show ses.model | None -> "")));
          ("last", wrap0 (fun () -> str (match !current with Some ses -> ses.last | None -> "")));
          ("resolve", Js.Unsafe.inject (Js.wrap_callback resolve));
+         ("pause", Js.Unsafe.inject (Js.wrap_callback (fun b -> paused := Js.to_bool b; allowance := 0)));
+         ("allow", Js.Unsafe.inject (Js.wrap_callback (fun n -> allowance := !allowance + n)));
          ("buttons", wrap0 (fun () -> Js.array (Array.of_list (controls_on_page "button"))));
          ("boxes", wrap0 (fun () -> Js.array (Array.of_list (controls_on_page "box"))));
          ("counts", wrap0 (fun () ->

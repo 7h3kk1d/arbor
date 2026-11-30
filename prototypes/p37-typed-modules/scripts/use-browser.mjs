@@ -16,8 +16,9 @@
 //   type    the box is clicked (it must take the focus), its text selected, and
 //           the text typed key by key; the box must then hold the text
 //   key     the key is pressed with nothing focused; it must reach the app
-//   tick    waits for the app's timer to fire N times (timers run on their own,
-//           as they do for a person, so the model also moves between gestures)
+//   tick    lets the app's timer fire N times. Timers are paused otherwise, so a
+//           check gives the same result every run; with --live (spec.live) they
+//           run on their own, as for a person, and tick waits for N firings
 //   show    the view as `p37 use` writes it, plus a screenshot
 //   expect  as `p37 use`
 //
@@ -112,6 +113,8 @@ async function runOne(r) {
   const said = []; let failed = 0;
   const no = (g, why) => { said.push(`> ${g}   ✗ ${why}`); failed++; };
   if (!(await ev(`p37.start(${JSON.stringify(r.app)})`))) { return { said: [`✗ no app ${r.app} on the page`], failed: 1 }; }
+  // timers paused unless --live, so a check gives the same result every run
+  await ev(`p37.pause(${spec.live ? 'false' : 'true'})`);
   await sleep(250);
   thrown.length = 0;
   const showNow = async label => {
@@ -166,6 +169,7 @@ async function runOne(r) {
         break;
       }
       case 'tick': {
+        if (!spec.live) await ev(`p37.allow(${a.n})`);
         let ok = false;
         for (let i = 0; i < 40 * a.n + 50; i++) { if ((await counts()).ticks >= before.ticks + a.n) { ok = true; break; } await sleep(25); }
         if (ok) said.push(`> ${g}`); else no(g, 'the timer did not fire');

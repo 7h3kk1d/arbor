@@ -215,9 +215,12 @@ p37 use csvedit/app show 'type 1 name,age' 'click Add row' 'click age' 'expect [
 **Then use it in the browser: `p37 use --browser APP GESTURE…`.** Without it, `p37 use` sends
 each gesture's message straight to your app. With it, the same gestures go through the play page
 a person uses, in a headless browser: a click is a mouse press on the button where it is drawn
-(it must be visible, not covered, and reach the app), typing goes into the box key by key (the
-box must take the cursor and hold the text afterwards), and timers run on their own between
-gestures. `show` also saves a screenshot in `.p37-shots/` (read it: it is what a person sees).
+(it must be visible, not covered, and reach the app), and typing goes into the box key by key (the
+box must take the cursor and hold the text afterwards). Timers are paused, as in `p37 use`: only
+`tick N` moves them, so a check gives the same result every run. Add `--live` to let them run on
+their own, as they do for a person: use it to explore a game, but write checks that pass without
+it (a live check that expects an exact board or score fails at random). `show` also saves a
+screenshot in `.p37-shots/` (read it: it is what a person sees).
 Things only the browser shows: a box whose value the app sets back to `""` on every key (the
 person cannot type into it), an undo that steps back one key at a time, a button that moves
 while a game ticks. `p37 use` passing is not enough; `p37 use --browser` passing is what a

@@ -785,7 +785,7 @@ let p37_home = () =>
 /* `p37 use --browser`, `p37 qa --browser`: the gestures go through the play
    page in headless Chrome (scripts/use-browser.mjs), with real mouse and key
    events. Screenshots land in .p37-shots/ in the checkout (p37 ignores it). */
-let browser_run = (c: co, mode, runs: list((string, string, list(string)))) => {
+let browser_run = (~live=false, c: co, mode, runs: list((string, string, list(string)))) => {
   let home = p37_home();
   let player = Filename.concat(home, "_build/default/webplay/main.bc.js");
   let page = Filename.concat(home, "public/play.html");
@@ -798,7 +798,7 @@ let browser_run = (c: co, mode, runs: list((string, string, list(string)))) => {
   Disk.write_file(Filename.concat(dir, "play.html"), Disk.read_file(page));
   ignore(write_party(c, Filename.concat(dir, "party.js")));
   let spec =
-    "{\"mode\": " ++ js(mode) ++ ", \"runs\": ["
+    "{\"mode\": " ++ js(mode) ++ ", \"live\": " ++ (live ? "true" : "false") ++ ", \"runs\": ["
     ++ String.concat(
          ", ",
          List.map(
@@ -1428,7 +1428,7 @@ let () = {
           checks,
         );
         if (browser) {
-          let code = in_browser^ == [] ? 0 : browser_run(c, "qa", in_browser^);
+          let code = in_browser^ == [] ? 0 : browser_run(~live=List.mem("--live", rest), c, "qa", in_browser^);
           if (failed^ > 0) {
             Printf.printf("and %d check(s) could not run (above)\n", failed^);
           };
@@ -1512,7 +1512,7 @@ let () = {
         switch (Option.map(Host.load(st), Translate.term_at(st, Translate.at(st, Store.L_typed, c.wt.head), path(app)))) {
         | None => fail("no term " ++ app)
         | Some(Error(why)) => fail(app ++ ": " ++ why)
-        | Some(Ok(_)) when List.mem("--browser", rest) => browser_run(c, "use", [("", app, gestures)])
+        | Some(Ok(_)) when List.mem("--browser", rest) => browser_run(~live=List.mem("--live", rest), c, "use", [("", app, gestures)])
         | Some(Ok(a)) =>
           let o = Use.run(st, a, gestures);
           List.iter(print_endline, o.said);

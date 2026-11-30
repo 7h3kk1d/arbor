@@ -235,8 +235,12 @@ into the system".
 - **`p37 use --browser` / `p37 qa --browser`.** The same gestures go through the play page in
   headless Chrome (`scripts/use-browser.mjs`): a click is a mouse press where the button is
   drawn (it must be visible, uncovered, and reach the app), typing goes in key by key (the box
-  must take the cursor and hold the text after), timers run on their own, `show` saves a
-  screenshot. What a gesture means is one function, `Use.resolve`, used by both, so a check
+  must take the cursor and hold the text after), `show` saves a screenshot. Timers are paused
+  and only `tick N` moves them (exactly N firings), as in `p37 use`, so a check gives the same
+  result every run; `--live` lets them run on their own, for exploring a game as a person plays
+  it. (A side agent pointed out that live timers would make game checks flaky and testers would
+  file timing noise as bugs; first measured: `tick 3` lets 3 firings through paused, and 33 fire
+  over the same gestures live.) What a gesture means is one function, `Use.resolve`, used by both, so a check
   means the same thing either way; only what can go wrong between the person and the app
   differs. The reference tells agents that `--browser` passing is what a person gets.
 - **"Report a problem" in the play page.** The page records the session as gestures from the
