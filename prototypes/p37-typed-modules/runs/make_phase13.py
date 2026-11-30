@@ -122,7 +122,11 @@ order = [("R13-ui", "ui", []), ("R13-json", "json", []), ("R13-csv", "csv", []),
          ("R13-launcher", "launcher", ["R13-jsonedit", "R13-csvedit"])]
 for tid, pkg, after in order:
     tasks.append({"id": tid, "role": pkg, "package": pkg,
-                  "after": after + ["B2-jsonedit", "B2-csvedit", "B2-launcher", "PLAY"],
+                  # after the user, mid-run: a package releases when its own work is done (its
+                  # bugs, its own second QA round, the releases it grafts), not when every
+                  # package's QA and the person's session are
+                  # (a library's bugs are found by the apps' first QA rounds, so it waits for those)
+                  "after": after + ([f"B2-{pkg}"] if pkg in STORIES else ["B1-jsonedit", "B1-csvedit", "B1-launcher"]),
                   "after_bugs": [pkg],
                   "title": f"{pkg}: release train",
                   "body": ("Bring the package up to date (p37 status says what is behind; the launcher grafts the "

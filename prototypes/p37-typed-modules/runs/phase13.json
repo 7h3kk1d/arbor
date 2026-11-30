@@ -236,10 +236,9 @@
    "role": "ui",
    "package": "ui",
    "after": [
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B1-jsonedit",
+    "B1-csvedit",
+    "B1-launcher"
    ],
    "after_bugs": [
     "ui"
@@ -252,10 +251,9 @@
    "role": "json",
    "package": "json",
    "after": [
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B1-jsonedit",
+    "B1-csvedit",
+    "B1-launcher"
    ],
    "after_bugs": [
     "json"
@@ -268,10 +266,9 @@
    "role": "csv",
    "package": "csv",
    "after": [
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B1-jsonedit",
+    "B1-csvedit",
+    "B1-launcher"
    ],
    "after_bugs": [
     "csv"
@@ -286,10 +283,9 @@
    "after": [
     "R13-json",
     "R13-csv",
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B1-jsonedit",
+    "B1-csvedit",
+    "B1-launcher"
    ],
    "after_bugs": [
     "convert"
@@ -304,10 +300,7 @@
    "after": [
     "R13-json",
     "R13-ui",
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B2-jsonedit"
    ],
    "after_bugs": [
     "jsonedit"
@@ -323,10 +316,7 @@
     "R13-csv",
     "R13-convert",
     "R13-ui",
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B2-csvedit"
    ],
    "after_bugs": [
     "csvedit"
@@ -341,10 +331,7 @@
    "after": [
     "R13-jsonedit",
     "R13-csvedit",
-    "B2-jsonedit",
-    "B2-csvedit",
-    "B2-launcher",
-    "PLAY"
+    "B2-launcher"
    ],
    "after_bugs": [
     "launcher"
