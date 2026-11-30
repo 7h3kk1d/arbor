@@ -99,7 +99,9 @@ TOOLKIT = ("The toolkit (the ui package) is the three story owners' to rebuild, 
            "ui/disclosure), not for your story; (3) it takes its data and messages as arguments and knows nothing "
            "about any app; (4) its comment says what it is for and when to use it instead of another; (5) ui/play "
            "shows it, with a usage check that passes with p37 qa --browser; (6) if you change a widget other apps "
-           "use, theirs keep working (their checks pass). Propose ui changes to its maintainer like any other. "
+           "use, theirs keep working (their checks pass). ui has an owner, kit, who keeps it one coherent "
+           "toolkit: read kit's plan (p37 board show K-plan) before building a widget, and propose ui changes to kit, "
+           "who may ask you to reuse or generalise one before it goes in. "
            "The host gives elements, inline styles, classes, a click and typing; that is all (no change or Enter "
            "events, no per-element keys): if a person needs something the host cannot do, say so on the board "
            "rather than faking it.")
@@ -117,7 +119,7 @@ for s in STORIES:
                       f"or hide; (3) the changes that needs, by package. Add a journey check under {pkg}/qa/ (named "
                       f"story{sid}) that does the whole story the way the person would and expects what they should see "
                       f"at the end; it is expected to fail now. Propose it (p37 board propose {sid}-live).")})
-    tasks.append({"id": f"{sid}-build", "role": who, "package": pkg, "after": [f"{sid}-live"],
+    tasks.append({"id": f"{sid}-build", "role": who, "package": pkg, "after": [f"{sid}-live", "K-plan"],
                   "title": f"{sid}: build the experience",
                   "body": brief(s) + (
                       f"\n\nThis task: make the experience you described in {sid}-live (p37 board show {sid}-live). "
@@ -139,6 +141,32 @@ for s in STORIES:
                       f"the person do what they came to do? Name the screenshots from the start of the phase and now, and "
                       f"say honestly what is still awkward.")})
 
+# the toolkit owner: plans what is shared once the stories are lived, reviews every ui
+# change as it merges (merge_notes), and tidies at the end (the user: "let's just add
+# the toolkit owner now")
+KIT = ("You own the ui toolkit: what it offers, how it looks (ui/theme), and that it stays one coherent set of "
+       "real, reusable tools, not a pile of story-specific widgets. Three story owners (maya S1, sam S2, priya S3) "
+       "build their stories on it and change it as they need; every ui change comes to you as a proposal. "
+       + TOOLKIT)
+tasks.append({"id": "K-plan", "role": "kit", "package": "ui", "after": [f"{s['id']}-live" for s in STORIES],
+              "title": "ui: the toolkit plan, from the three stories",
+              "body": KIT + ("\n\nThis task: read what each story owner found and needs (p37 board show S1-live, "
+                             "S2-live, S3-live, with their comments and screenshots) and the ui package as it is. Then "
+                             "decide the shared toolkit: which widgets two or more stories need (build those yourself, "
+                             "now, with ui/theme giving them their look, ui/play showing each, and a browser usage check "
+                             "for each), which are one story's to build, the API of each (name, arguments, what it "
+                             "sends), and which old widgets and workarounds go. Write that plan as a comment on this "
+                             "task (p37 board comment K-plan -F FILE), propose your ui changes (p37 board propose "
+                             "K-plan), and finish when they are merged. Keep it to what the stories need, done well.")})
+tasks.append({"id": "K-tidy", "role": "kit", "package": "ui", "after": [f"{s['id']}-again" for s in STORIES],
+              "title": "ui: tidy the toolkit",
+              "body": KIT + ("\n\nThis task: the stories are done. Look over ui as a whole: fold near-duplicates into "
+                             "one widget, move anything story-specific back into its app (with its owner's apps kept "
+                             "working), remove widgets nothing uses, and make sure each widget's comment says what it "
+                             "is for and when to use it, ui/play shows each one, and every usage check passes in the "
+                             "browser (p37 qa --browser), the apps' included. Propose it, and finish with a short note "
+                             "of what the toolkit now offers.")})
+
 # release trains: an app when its stories are done; libraries after the stories that may change them
 story_done = [f"{s['id']}-again" for s in STORIES]
 order = [("R14-ui", "ui", []), ("R14-json", "json", []), ("R14-csv", "csv", []),
@@ -147,6 +175,8 @@ order = [("R14-ui", "ui", []), ("R14-json", "json", []), ("R14-csv", "csv", []),
          ("R14-csvedit", "csvedit", ["R14-csv", "R14-convert", "R14-ui"])]
 for tid, pkg, after in order:
     mine = [f"{s['id']}-again" for s in STORIES if pkg in s["apps"]] or story_done
+    if pkg == "ui":
+        mine = mine + ["K-tidy"]
     tasks.append({"id": tid, "role": pkg, "package": pkg, "after": after + mine, "after_bugs": [pkg],
                   "title": f"{pkg}: release train",
                   "body": ("Bring the package up to date (p37 status says what is behind), fix what breaks, keep every "
@@ -160,7 +190,7 @@ cfg = {"name": "phase 14: agents own whole user stories",
        "minutes": 300, "minutes_per_task": 60, "attempts": 2, "meta_model": "opus",
        "meta_every": 20, "max_parallel": 8, "batch_cap": 4,
        "agents": [
-           {"name": "ui", "roles": ["ui"], "package": "ui", "model": "sonnet"},
+           {"name": "kit", "roles": ["kit", "ui"], "package": "ui", "model": "opus"},
            {"name": "json", "roles": ["json"], "package": "json", "model": "sonnet"},
            {"name": "csv", "roles": ["csv"], "package": "csv", "model": "sonnet"},
            {"name": "convert", "roles": ["convert"], "package": "convert", "model": "sonnet"},
@@ -172,6 +202,12 @@ cfg = {"name": "phase 14: agents own whole user stories",
            {"name": "ana", "roles": ["contributor"], "model": "sonnet"},
            {"name": "ben", "roles": ["contributor"], "model": "sonnet"},
            {"name": "cy", "roles": ["contributor"], "model": "sonnet"}],
+       "merge_notes": {"ui": ("You own this toolkit (kit). Review each ui proposal before merging it: is it a real, "
+                              "reusable tool (named for what it is, knows no app, takes its data and messages as "
+                              "arguments, says when to use it, shown in ui/play with a browser check)? Does an "
+                              "existing widget already do the job (then ask the owner to use or extend it)? Does it "
+                              "keep the look in ui/theme and every app that uses ui working? Merge what is; for what "
+                              "is not, comment on the proposal saying what to change, and leave it out.")},
        "tasks": tasks, "disruptions": [], "phases": [{"name": "phase 14", "tasks": None}]}
 
 print(json.dumps(cfg, indent=1, ensure_ascii=False))

@@ -380,6 +380,11 @@ class Run:
                 f"status must report done; release once (p37 release); then p37 board done {mid} 'merged … as vN'. The "
                 f"board closes each proposal that is in {pkg} when this task is done. To reject one, say why with p37 "
                 f"board comment ID '…' and leave it out.")
+        # after phase 13: a package's own merge rules (phase 14: the toolkit
+        # owner reviews every ui change for reuse)
+        note = self.cfg.get("merge_notes", {}).get(pkg)
+        if note:
+            body += "\n\n" + note
         d = self.board / mid
         (d / "task").write_text(f"merge {len(items)} proposal(s) into {pkg}\n{body}")
         (d / "role").write_text(owner["name"])
