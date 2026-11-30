@@ -67,69 +67,129 @@ type session = { app : H.app; path : string; mutable model : S.Value.t; mutable 
 let current : session option ref = ref None
 let timers : Dom_html.interval_id list ref = ref []
 
-let rec render_node dispatch (n : H.node) : Dom.node Js.t =
+(* p37, after phase 12: the view is patched into the page, not rebuilt.
+   Rebuilding every element on every message replaced the button under the
+   mouse between press and release, so while a game ticked (lanterns: about
+   60 messages a second) no click landed and the person could not leave it;
+   it also took the focus out of a text box after one key. Elements whose
+   tag is unchanged are kept and their attributes, handlers and children
+   brought up to date; a box's value is set only when it differs, so the
+   caret stays where the person put it. *)
+
+let tag_of (n : Dom.node Js.t) =
+  if n##.nodeType = Dom.ELEMENT then Some (String.lowercase_ascii (Js.to_string (Js.Unsafe.get n "tagName"))) else None
+
+let fresh_node (n : H.node) : Dom.node Js.t =
   match n with
   | H.Txt s -> text s
-  | H.El (tag, attrs, kids) ->
-    let e = el tag in
-    List.iter
-      (fun a ->
-        match a with
-        | H.Class c -> List.iter (fun k -> if k <> "" then e##.classList##add (str k)) (String.split_on_char ' ' c)
-        | H.Style (k, v) -> ignore (Js.Unsafe.meth_call e##.style "setProperty" [| Js.Unsafe.inject (str k); Js.Unsafe.inject (str v) |])
-        | H.OnClick msg ->
-          e##.classList##add (str "clickable");
-          e##.onclick := Dom_html.handler (fun ev -> Dom_html.stopPropagation ev; dispatch (fun () -> msg); Js._false)
-        | H.OnInput f ->
-          Js.Unsafe.set e "oninput"
-            (Dom_html.handler (fun _ ->
-                 let v = Js.to_string (Js.Unsafe.get e "value") in
-                 dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text v));
-                 Js._true))
-        | H.Val v -> Js.Unsafe.set e "value" (str v); set e "value" v
-        (* p37, after phase 12: a box's title is also its placeholder, so a
-           person sees what to type, not only on hover (what p37 use shows) *)
-        | H.Title t -> set e "title" t; set e "placeholder" t)
-      attrs;
-    List.iter (fun k -> Dom.appendChild e (render_node dispatch k)) kids;
-    (e :> Dom.node Js.t)
-  | H.Canvas (w, h, shapes) ->
-    let s = svg "svg" in
-    set s "width" (string_of_int w); set s "height" (string_of_int h);
-    set s "viewBox" (Printf.sprintf "0 0 %d %d" w h); set s "class" "canvas";
-    List.iter
-      (fun sh ->
-        let e =
-          match sh with
-          | H.Rect (x, y, w, h, c) ->
-            let e = svg "rect" in
-            List.iter (fun (k, v) -> set e k v) [ ("x", string_of_int x); ("y", string_of_int y); ("width", string_of_int w); ("height", string_of_int h); ("fill", c) ];
-            e
-          | H.Circle (x, y, r, c) ->
-            let e = svg "circle" in
-            List.iter (fun (k, v) -> set e k v) [ ("cx", string_of_int x); ("cy", string_of_int y); ("r", string_of_int r); ("fill", c) ];
-            e
-          | H.Label (x, y, t, c) ->
-            let e = svg "text" in
-            List.iter (fun (k, v) -> set e k v) [ ("x", string_of_int x); ("y", string_of_int y); ("fill", c) ];
-            Dom.appendChild e (text t);
-            e
-        in
-        Dom.appendChild s e)
-      shapes;
-    (s :> Dom.node Js.t)
+  | H.El (tag, _, _) -> (el tag :> Dom.node Js.t)
+  | H.Canvas _ -> (svg "svg" :> Dom.node Js.t)
   | H.Bad m -> text ("[" ^ m ^ "]")
 
+let shape_node sh =
+  match sh with
+  | H.Rect (x, y, w, h, c) ->
+    let e = svg "rect" in
+    List.iter (fun (k, v) -> set e k v) [ ("x", string_of_int x); ("y", string_of_int y); ("width", string_of_int w); ("height", string_of_int h); ("fill", c) ];
+    e
+  | H.Circle (x, y, r, c) ->
+    let e = svg "circle" in
+    List.iter (fun (k, v) -> set e k v) [ ("cx", string_of_int x); ("cy", string_of_int y); ("r", string_of_int r); ("fill", c) ];
+    e
+  | H.Label (x, y, t, c) ->
+    let e = svg "text" in
+    List.iter (fun (k, v) -> set e k v) [ ("x", string_of_int x); ("y", string_of_int y); ("fill", c) ];
+    Dom.appendChild e (text t);
+    e
+
+(* does the existing DOM node [d] already have the kind [n] needs? *)
+let fits (d : Dom.node Js.t) (n : H.node) =
+  match n, tag_of d with
+  | H.Txt _, None | H.Bad _, None -> d##.nodeType = Dom.TEXT
+  | H.El (tag, _, _), Some t -> t = String.lowercase_ascii tag
+  | H.Canvas _, Some "svg" -> true
+  | _ -> false
+
+let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
+  match n with
+  | H.Txt s | H.Bad s ->
+    let s = (match n with H.Bad _ -> "[" ^ s ^ "]" | _ -> s) in
+    if Js.to_string (Js.Unsafe.get d "data") <> s then Js.Unsafe.set d "data" (str s)
+  | H.El (_, attrs, kids) ->
+    let e : Dom_html.element Js.t = Js.Unsafe.coerce d in
+    let cls = ref [] and style = ref [] and click = ref None and input = ref None and value = ref None and title = ref None in
+    List.iter
+      (function
+        | H.Class c -> cls := List.filter (( <> ) "") (String.split_on_char ' ' c) @ !cls
+        | H.Style (k, v) -> style := (k ^ ": " ^ v) :: !style
+        | H.OnClick m -> click := Some m; cls := "clickable" :: !cls
+        | H.OnInput f -> input := Some f
+        | H.Val v -> value := Some v
+        | H.Title t -> title := Some t)
+      attrs;
+    let set_attr k = function
+      | Some v -> if Js.Opt.case (e##getAttribute (str k)) (fun () -> true) (fun o -> Js.to_string o <> v) then set e k v
+      | None -> e##removeAttribute (str k)
+    in
+    set_attr "class" (match !cls with [] -> None | l -> Some (String.concat " " (List.rev l)));
+    set_attr "style" (match !style with [] -> None | l -> Some (String.concat "; " (List.rev l)));
+    set_attr "title" !title;
+    (* a box's title is also its placeholder, so a person sees what to type *)
+    set_attr "placeholder" !title;
+    (match !value with
+     | Some v -> if Js.to_string (Js.Unsafe.get e "value") <> v then Js.Unsafe.set e "value" (str v)
+     | None -> ());
+    (match !click with
+     | Some msg -> e##.onclick := Dom_html.handler (fun ev -> Dom_html.stopPropagation ev; dispatch (fun () -> msg); Js._false)
+     | None -> e##.onclick := Dom_html.no_handler);
+    (match !input with
+     | Some f ->
+       Js.Unsafe.set e "oninput"
+         (Dom_html.handler (fun _ ->
+              let v = Js.to_string (Js.Unsafe.get e "value") in
+              dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text v));
+              Js._true))
+     | None -> Js.Unsafe.set e "oninput" Js.null);
+    patch_kids dispatch d kids
+  | H.Canvas (w, h, shapes) ->
+    let s : Dom_html.element Js.t = Js.Unsafe.coerce d in
+    set s "width" (string_of_int w); set s "height" (string_of_int h);
+    set s "viewBox" (Printf.sprintf "0 0 %d %d" w h); set s "class" "canvas";
+    (* shapes take no clicks, so redrawing them loses nothing *)
+    clear s;
+    List.iter (fun sh -> Dom.appendChild s (shape_node sh)) shapes
+
+and patch_kids dispatch (parent : Dom.node Js.t) (kids : H.node list) =
+  let existing = Dom.list_of_nodeList parent##.childNodes in
+  let rec go olds news =
+    match olds, news with
+    | _, [] -> List.iter (fun o -> ignore (parent##removeChild o)) olds
+    | o :: orest, n :: nrest when fits o n -> patch dispatch o n; go orest nrest
+    | o :: orest, n :: nrest ->
+      let f = fresh_node n in
+      ignore (parent##replaceChild f o);
+      patch dispatch f n;
+      go orest nrest
+    | [], n :: nrest ->
+      let f = fresh_node n in
+      Dom.appendChild parent f;
+      patch dispatch f n;
+      go [] nrest
+  in
+  go existing kids
+
 let short v = let s = S.Value.show v in if String.length s > 1500 then String.sub s 0 1500 ^ " …" else s
+
+let sub_key = ref ""
+let keys_fn : S.Value.t option ref = ref None
 
 let rec draw () =
   match !current with
   | None -> ()
   | Some ses ->
     let stage = by_id "stage" in
-    clear stage;
-    (try Dom.appendChild stage (render_node dispatch (H.node (H.view_value st ses.app ses.model)))
-     with e -> Dom.appendChild stage (text ("the view failed: " ^ Printexc.to_string e)));
+    (try patch_kids dispatch (stage :> Dom.node Js.t) [ H.node (H.view_value st ses.app ses.model) ]
+     with e -> clear stage; Dom.appendChild stage (text ("the view failed: " ^ Printexc.to_string e)));
     let info = by_id "model" in
     clear info;
     Dom.appendChild info (text (Printf.sprintf "%s · %d message(s)%s\n\nmodel: %s" ses.path ses.steps
@@ -150,27 +210,51 @@ and dispatch (msg : unit -> S.Value.t) =
      with e -> ses.last <- "the message failed: " ^ Printexc.to_string e);
     draw ()
 
+(* the app's subscriptions, renewed only when they change: renewing them on
+   every message restarted a tick's interval each time it fired (and on every
+   key), and replaced the key handler under a key being held *)
 and subscribe ses =
-  List.iter (fun t -> Dom_html.window##clearInterval t) !timers;
-  timers := [];
-  Dom_html.window##.onkeydown := Dom_html.no_handler;
   let subs = try H.subs st ses.app ses.model with _ -> [] in
-  List.iter
-    (function
-      | H.Every (ms, msg) ->
-        timers := Dom_html.window##setInterval (Js.wrap_callback (fun () -> dispatch (fun () -> msg))) (float_of_int (max ms 16)) :: !timers
-      | H.Keys f ->
-        Dom_html.window##.onkeydown :=
-          Dom_html.handler (fun ev ->
-              let key = Js.Optdef.case ev##.key (fun () -> "") Js.to_string in
-              let typing = Js.Opt.case ev##.target (fun () -> false) (fun t -> String.lowercase_ascii (Js.to_string t##.tagName) = "input") in
-              if typing then Js._true
-              else (dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text key)); Js._false)))
-    subs
+  let k =
+    String.concat ";"
+      (List.map (function H.Every (ms, msg) -> string_of_int ms ^ ":" ^ S.Value.show msg | H.Keys _ -> "keys") subs)
+  in
+  keys_fn := List.fold_left (fun acc s -> match s with H.Keys f -> Some f | _ -> acc) None subs;
+  if k <> !sub_key then begin
+    sub_key := k;
+    List.iter (fun t -> Dom_html.window##clearInterval t) !timers;
+    timers := [];
+    List.iter
+      (function
+        | H.Every (ms, msg) ->
+          timers := Dom_html.window##setInterval (Js.wrap_callback (fun () -> dispatch (fun () -> msg))) (float_of_int (max ms 16)) :: !timers
+        | H.Keys _ -> ())
+      subs
+  end
+
+(* keys go to the app unless the person is typing in a box or using the page
+   (the app picker, Tab to move focus, a shortcut with a modifier) *)
+let () =
+  Dom_html.window##.onkeydown :=
+    Dom_html.handler (fun ev ->
+        match !keys_fn with
+        | None -> Js._true
+        | Some f ->
+          let key = Js.Optdef.case ev##.key (fun () -> "") Js.to_string in
+          let tag = Js.Opt.case ev##.target (fun () -> "") (fun t -> String.lowercase_ascii (Js.to_string t##.tagName)) in
+          let editable = Js.Opt.case ev##.target (fun () -> false) (fun t -> Js.to_bool (Js.Unsafe.get t "isContentEditable")) in
+          let modded = Js.to_bool ev##.ctrlKey || Js.to_bool ev##.metaKey || Js.to_bool ev##.altKey in
+          if List.mem tag [ "input"; "textarea"; "select" ] || editable || modded || key = "Tab" then Js._true
+          else (dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text key)); Js._false))
 
 let start path th =
   match H.load st th with
-  | Ok app -> current := Some { app; path; model = app.H.init; steps = 0; last = "" }; draw ()
+  | Ok app ->
+    (* a new app starts from an empty stage and its own subscriptions *)
+    clear (by_id "stage");
+    sub_key := "\000";
+    current := Some { app; path; model = app.H.init; steps = 0; last = "" };
+    draw ()
   | Error m -> let stage = by_id "stage" in clear stage; Dom.appendChild stage (text ("cannot run " ^ path ^ ": " ^ m))
 
 let diagnose () =
