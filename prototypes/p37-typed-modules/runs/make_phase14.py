@@ -22,6 +22,12 @@ each owned end to end by one agent:
   verdict  before/after screenshots, and whether the person could do what
          they came to do
 
+After the three "live" tasks, one owner rebuilds the ui toolkit from what
+all three stories need (T-toolkit), and the builds wait for it (the user:
+"let the story owners rebuild the ui toolkit too"). The toolkit gives the
+apps their look (a style element), now that the play page styles nothing,
+and the text view agents read marks selection and leaves out what is hidden.
+
 Done (the user's choice): the owner's verdict, and the journey check passing
 in the browser. Maintainers merge and keep each screen coherent; there is no
 feature-checklist QA this phase.
@@ -74,8 +80,19 @@ def brief(s):
             f"… and read the screenshots it saves in .p37-shots/ (README, \"Apps\"); that is what the person sees. "
             f"Other owners have stories on the same apps (p37 board shows S1-S3): read their notes, keep each "
             f"screen coherent for all of them, and when your change and theirs pull a screen different ways, say so "
-            f"with p37 board comment on both tasks and agree before you build.")
+            f"with p37 board comment on both tasks and agree before you build. " + TOOLKIT)
 
+
+TOOLKIT = ("The toolkit (the ui package) is yours too: the three story owners rebuild it together, from what the "
+           "stories need. It was written for a text view of the apps, not for a person: every widget takes a \"tip\" "
+           "that became the only label a field gets; tabs and tables print \"selected: …\" lines because the text "
+           "view could not show a highlighted element (it can now: p37 use marks a selected element \"(selected)\" "
+           "and leaves out hidden ones); the classes it names (table, selected, toolbar, tabs, …) were never styled, "
+           "and the play page now styles nothing, so the look is the toolkit's to give: render a style element "
+           "(deps/host/Node.El \"style\" [] [deps/host/Node.Txt css]) from one term, such as ui/theme, that each "
+           "app's view includes once. The host gives elements, inline styles, classes, a click and typing; that is "
+           "all (no change or Enter events, no per-element keys): if a person needs something the host cannot do, "
+           "say so on the board rather than faking it.")
 
 tasks = []
 for s in STORIES:
@@ -90,7 +107,7 @@ for s in STORIES:
                       f"or hide; (3) the changes that needs, by package. Add a journey check under {pkg}/qa/ (named "
                       f"story{sid}) that does the whole story the way the person would and expects what they should see "
                       f"at the end; it is expected to fail now. Propose it (p37 board propose {sid}-live).")})
-    tasks.append({"id": f"{sid}-build", "role": who, "package": pkg, "after": [f"{sid}-live"],
+    tasks.append({"id": f"{sid}-build", "role": who, "package": pkg, "after": [f"{sid}-live", "T-toolkit"],
                   "title": f"{sid}: build the experience",
                   "body": brief(s) + (
                       f"\n\nThis task: make the experience you described in {sid}-live (p37 board show {sid}-live). "
@@ -110,6 +127,23 @@ for s in STORIES:
                       f"pass too: p37 qa --browser). Then finish with p37 board done {sid}-again and your verdict: could "
                       f"the person do what they came to do? Name the screenshots from the start of the phase and now, and "
                       f"say honestly what is still awkward.")})
+
+# the toolkit, rebuilt once from all three stories (any owner takes it), before anyone builds on it
+tasks.append({"id": "T-toolkit", "role": "owner", "package": "ui", "after": [f"{s['id']}-live" for s in STORIES],
+              "title": "ui: rebuild the toolkit from the three stories",
+              "body": ("You are one of the three story owners (S1 Maya's contacts, S2 Sam's config, S3 Priya's orders; "
+                       "p37 board show S1-live, S2-live, S3-live for what each found and what each needs). " + TOOLKIT +
+                       "\n\nThis task: rebuild ui as the toolkit these people need, and give it its look. Expect at "
+                       "least: a field (its label, the box, help, and an error, together); a table whose header lines "
+                       "up with its cells, with the selected cell and the sort visible; actions grouped, the main one "
+                       "standing out; a way to keep what is not needed now out of the way (show more / less); a choice "
+                       "among a few (instead of a row of buttons per option); messages for empty, error and done. Keep "
+                       "it small: what the stories use, done well. Remove the \"selected: …\" lines and other workarounds "
+                       "for the old text view. Old widgets the apps still use may stay until the stories' builds move "
+                       "the apps over; say in each old widget's comment what to use instead. Keep "
+                       "every ui test passing (rewrite those that tested a workaround), add usage checks in the "
+                       "browser for the new widgets (a small app under ui/play shows each), propose it "
+                       "(p37 board propose T-toolkit), and say on the board what the owners should use for what.")})
 
 # release trains: an app when its stories are done; libraries after the stories that may change them
 story_done = [f"{s['id']}-again" for s in STORIES]
@@ -138,9 +172,9 @@ cfg = {"name": "phase 14: agents own whole user stories",
            {"name": "convert", "roles": ["convert"], "package": "convert", "model": "sonnet"},
            {"name": "jsonedit", "roles": ["jsonedit"], "package": "jsonedit", "model": "sonnet"},
            {"name": "csvedit", "roles": ["csvedit"], "package": "csvedit", "model": "sonnet"},
-           {"name": "maya", "roles": ["maya"], "model": "opus"},
-           {"name": "sam", "roles": ["sam"], "model": "opus"},
-           {"name": "priya", "roles": ["priya"], "model": "opus"},
+           {"name": "maya", "roles": ["maya", "owner"], "model": "opus"},
+           {"name": "sam", "roles": ["sam", "owner"], "model": "opus"},
+           {"name": "priya", "roles": ["priya", "owner"], "model": "opus"},
            {"name": "ana", "roles": ["contributor"], "model": "sonnet"},
            {"name": "ben", "roles": ["contributor"], "model": "sonnet"},
            {"name": "cy", "roles": ["contributor"], "model": "sonnet"}],

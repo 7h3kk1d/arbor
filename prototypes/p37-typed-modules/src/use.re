@@ -22,8 +22,21 @@
 
 open Host;
 
+/* p37, after phase 13: what a person cannot see is not in the view: a
+   style or script element (a toolkit's stylesheet), or an element hidden
+   with display: none. And a person sees what is selected (a highlighted tab
+   or cell), so the text view says so, where the widgets used to print
+   "selected: …" lines because the view could not show it. */
+let hidden = (tag: string, attrs) =>
+  List.mem(String.lowercase_ascii(tag), ["style", "script"])
+  || List.exists(fun | Style(k, v) => String.trim(k) == "display" && String.trim(v) == "none" | _ => false, attrs);
+
+let is_selected = attrs =>
+  List.exists(fun | Class(c) => List.mem("selected", String.split_on_char(' ', c)) | _ => false, attrs);
+
 let rec text_of = (n: node): string =>
   switch (n) {
+  | El(tag, attrs, _) when hidden(tag, attrs) => ""
   | Txt(s) => String.trim(s)
   | El(_, _, ks) => String.concat(" ", List.filter(s => s != "", List.map(text_of, ks)))
   | Canvas(_) => ""
@@ -39,6 +52,7 @@ type control =
 /* the controls in view order */
 let rec controls = (n: node): list(control) =>
   switch (n) {
+  | El(tag, attrs, _) when hidden(tag, attrs) => []
   | El(_, attrs, ks) =>
     let click = List.find_map(fun | OnClick(m) => Some(m) | _ => None, attrs);
     let input = List.find_map(fun | OnInput(f) => Some(f) | _ => None, attrs);
@@ -59,6 +73,7 @@ let show = (n: node): string => {
   let leaf =
     fun
     | Txt(_) => true
+    | El(tag, attrs, _) when hidden(tag, attrs) => true
     | El(_, attrs, _) => List.exists(fun | OnClick(_) | OnInput(_) => true | _ => false, attrs)
     | _ => false;
   let rec go = (ind, n) =>
@@ -79,18 +94,36 @@ let show = (n: node): string => {
         );
       [ind ++ Printf.sprintf("[a picture %dx%d%s]", w, h, labels == [] ? "" : ": " ++ String.concat(", ", labels))]
       @ (List.length(others) <= 60 ? List.map(x => ind ++ "  " ++ x, others) : [ind ++ Printf.sprintf("  (%d shapes)", List.length(others))])
+    | El(tag, attrs, _) when hidden(tag, attrs) => []
     | El(_, attrs, ks) =>
+      let mark = is_selected(attrs) ? " (selected)" : "";
       let click = List.exists(fun | OnClick(_) => true | _ => false, attrs);
       let input = List.exists(fun | OnInput(_) => true | _ => false, attrs);
       let title = Option.value(List.find_map(fun | Title(t) => Some(t) | _ => None, attrs), ~default="");
       let value = Option.value(List.find_map(fun | Val(v) => Some(v) | _ => None, attrs), ~default="");
       if (click) {
-        [ind ++ "[" ++ clip(60, text_of(n) == "" ? title : text_of(n)) ++ "]"];
+        [ind ++ "[" ++ clip(60, text_of(n) == "" ? title : text_of(n)) ++ "]" ++ mark];
       } else if (input) {
         incr(box);
         [ind ++ Printf.sprintf("⟨%d%s: %s⟩", box^, title == "" ? " (no title)" : " " ++ title, clip(80, String.escaped(value)))];
       } else {
         let parts = List.map(go(ind ++ "  "), ks);
+        let parts =
+          mark == ""
+            ? parts
+            : {
+              let marked = ref(false);
+              List.map(
+                p =>
+                  switch (p) {
+                  | [first, ...rest] when ! marked^ =>
+                    marked := true;
+                    [first ++ mark, ...rest];
+                  | p => p
+                  },
+                parts,
+              );
+            };
         /* a row of single-line things stays one line */
         if (List.for_all(leaf, ks) && List.for_all(p => List.length(p) <= 1, parts) && List.length(parts) > 1
             && List.fold_left((a, p) => a + (p == [] ? 0 : String.length(String.trim(List.hd(p)))), 0, parts) < 100) {

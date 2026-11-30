@@ -126,6 +126,22 @@ let test_recorded_gestures = () => {
   check_str("…and the same model", "{n = -1, name = \"Ada Lovelace\"}", Value.show(o.model));
 };
 
+/* p37, after phase 13: the text view shows selection, and leaves out what a
+   person cannot see (a stylesheet, a hidden element) */
+let test_view_selection_hidden = () => {
+  let el = (tag, attrs, ks) => Host.El(tag, attrs, ks);
+  let v =
+    el("div", [], [
+      el("style", [], [Host.Txt(".tab { color: red }")]),
+      el("button", [Host.Class("tab selected"), Host.OnClick(Value.Nat(0))], [Host.Txt("Rows")]),
+      el("button", [Host.Class("tab"), Host.OnClick(Value.Nat(1))], [Host.Txt("Columns")]),
+      el("div", [Host.Style("display", "none")], [el("button", [Host.OnClick(Value.Nat(2))], [Host.Txt("Secret")])]),
+      el("td", [Host.Class("selected")], [Host.Txt("36")]),
+    ]);
+  check_str("selected marked, hidden and style left out", "  [Rows] (selected)\n  [Columns]\n    36 (selected)", Use.show(v));
+  check_int("a hidden button is not a control", 2, List.length(Use.controls(v)));
+};
+
 let test_reload = () => {
   let st = Store.create();
   let w = Working.create(st, ~id="t", ~name="t");
@@ -198,6 +214,7 @@ let suites = [
       Alcotest.test_case("run, view, click", `Quick, test_run),
       Alcotest.test_case("p37: use an app as a person does", `Quick, test_use),
       Alcotest.test_case("p37: a recorded session replays", `Quick, test_recorded_gestures),
+      Alcotest.test_case("p37: the view shows selection, not what is hidden", `Quick, test_view_selection_hidden),
       Alcotest.test_case("an edit keeps the model when its type is unchanged", `Quick, test_reload),
       Alcotest.test_case("the demo's seed catcher", `Quick, test_demo_apps),
       Alcotest.test_case("deep and long recursion", `Quick, test_deep_recursion),
