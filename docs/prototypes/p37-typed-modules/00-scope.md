@@ -234,6 +234,16 @@ Totals:
     changed);
   - the launcher embeds old editor releases until its train runs.
 
+## After phase 12 (2026-11-30): real use of the play page
+
+The user played phase 12's apps and could not leave a running game; text boxes lost the focus
+after one key. Both were the player's (it rebuilt the page on every message, about 60 a second
+while a game ticks). No QA agent could have seen them: `p37 use` sends messages straight to the
+app. Now `p37 use --browser` and `p37 qa --browser` run the same gestures through the play page in
+headless Chrome, and a person can file a bug from the page with a replay of what they did
+(decisions, 2026-11-30). On phase 12's final jsonedit the browser fails 4 of the 18 usage checks
+the command line passes, both causes real (a box the app clears on every key; undo by keystroke).
+
 ## Limits
 
 - A functor applied in place, `(MakeBox M).unwrap`, cannot expose the result's abstract types:

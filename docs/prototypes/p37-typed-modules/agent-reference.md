@@ -207,12 +207,23 @@ p37 use csvedit/app show 'type 1 name,age' 'click Add row' 'click age' 'expect [
 - `click LABEL` presses the button with that text (`LABEL#2`: the second one);
 - `type N TEXT` / `type TITLE TEXT` types into the n-th box, or the one whose title matches;
   a title with spaces goes in double quotes: `'type "selected value" 42'`;
-- `key K` presses a key by its name (`key ArrowLeft`, `key Enter`, `key " "` for space), `tick`,
-  `model`;
+- `key K` presses a key by its name (`key ArrowLeft`, `key Enter`, `key " "` for space), `tick`
+  (or `tick 5`: the app's timers fire that many times), `model`;
 - two buttons with one label: `click Delete#2` presses the second;
 - `expect TEXT` / `expect-no TEXT` check what the view shows.
 
-If a person cannot do it with `p37 use`, they cannot do it. So:
+**Then use it in the browser: `p37 use --browser APP GESTURE…`.** Without it, `p37 use` sends
+each gesture's message straight to your app. With it, the same gestures go through the play page
+a person uses, in a headless browser: a click is a mouse press on the button where it is drawn
+(it must be visible, not covered, and reach the app), typing goes into the box key by key (the
+box must take the cursor and hold the text afterwards), and timers run on their own between
+gestures. `show` also saves a screenshot in `.p37-shots/` (read it: it is what a person sees).
+Things only the browser shows: a box whose value the app sets back to `""` on every key (the
+person cannot type into it), an undo that steps back one key at a time, a button that moves
+while a game ticks. `p37 use` passing is not enough; `p37 use --browser` passing is what a
+person gets.
+
+If a person cannot do it with `p37 use --browser`, they cannot do it. So:
 
 - **every box has a title** saying what to type (`deps/host/Attr.Title "filter text"`);
 - **every action is a button** whose label says what it does ("Add row", "Delete selected",
@@ -229,11 +240,19 @@ If a person cannot do it with `p37 use`, they cannot do it. So:
 {app = "csvedit/app", steps = ["type 1 a,b\n2,1\n1,2", "click b", "expect [b ▼]", "expect [2]  [1]"]}
 ```
 
-Every feature you add to an app needs a usage check that shows it working.
+Every feature you add to an app needs a usage check that shows it working. `p37 qa --browser`
+runs them in the browser (slower: about 3s a check); run it before you propose a change to an
+app, and when you test as a QA agent.
 
 **Bugs.** When you find something wrong that your task does not cover, file it:
 `p37 board bug PACKAGE 'short title' 'steps (p37 use …), what you expected, what you got'`. It
 becomes a task on the board for someone to fix.
+
+**Reports from people.** A person playing an app in the play page can press "report a problem".
+That files a bug whose text is their note and every gesture they made since the app started,
+with the usage check to add (the replay, plus an `expect` you write for what they expected). Run
+the replay with `p37 use --browser` first: see what they saw, then fix it. Their note is the
+requirement; if it is unclear, say so on the board rather than guessing.
 
 **One app inside another.** `deps/host/mapNode f view` turns a `Node a` into a `Node b` by passing
 its messages through `f` (`mapSub` does the same for subscriptions). A launcher shows a game's
@@ -271,8 +290,8 @@ p37 describe MESSAGE  say what the current change is for
 p37 new               close the change; your next edit starts another
 p37 log               the changes so far
 p37 run APP SCRIPT    run an app on a list of messages
-p37 use APP GESTURE…  use an app as a person does (see "Apps")
-p37 qa [PATH…]        run the usage checks (terms under qa/)
+p37 use APP GESTURE…  use an app as a person does (see "Apps"); --browser: in the play page
+p37 qa [PATH…]        run the usage checks (terms under qa/); --browser: in the play page
 p37 board bug PKG TITLE TEXT   file a bug against a package
 ```
 

@@ -13,7 +13,7 @@
  *   type N TEXT       type TEXT into the n-th box (replacing what is there),
  *   type TITLE TEXT   or the box whose title contains TITLE
  *   key K             press a key (the app's Keys subscription)
- *   tick              one tick of each timer (Every)
+ *   tick [N]          one tick (or N) of each timer (Every)
  *   model             the model, as a value
  *   expect TEXT       a check: the view (as `show` writes it) holds TEXT
  *   expect-no TEXT    …or does not
@@ -134,8 +134,9 @@ let contains = (s, sub) => {
   go(0);
 };
 
-/* the k-th match of a label: exact, else a prefix, else containing it */
-let find_button = (bs: list((string, Value.t)), label: string): option(Value.t) => {
+/* the index (in view order) of the k-th match of a label: exact, else a
+   prefix, else containing it */
+let find_button_index = (bs: list(string), label: string): option(int) => {
   let (label, k) =
     switch (String.rindex_opt(label, '#')) {
     | Some(i) when i < String.length(label) - 1 =>
@@ -147,18 +148,90 @@ let find_button = (bs: list((string, Value.t)), label: string): option(Value.t) 
     };
   let l = lower(String.trim(label));
   let tries = [
-    ((b, _)) => lower(String.trim(b)) == l,
-    ((b, _)) => String.starts_with(~prefix=l, lower(String.trim(b))),
-    ((b, _)) => contains(lower(b), l),
+    b => lower(String.trim(b)) == l,
+    b => String.starts_with(~prefix=l, lower(String.trim(b))),
+    b => contains(lower(b), l),
   ];
+  let indexed = List.mapi((i, b) => (i, b), bs);
   List.find_map(
     p =>
-      switch (List.filter(p, bs)) {
-      | ms when List.length(ms) >= k => Some(snd(List.nth(ms, k - 1)))
+      switch (List.filter(((_, b)) => p(b), indexed)) {
+      | ms when List.length(ms) >= k => Some(fst(List.nth(ms, k - 1)))
       | _ => None
       },
     tries,
   );
+};
+
+let find_button = (bs: list((string, Value.t)), label: string): option(Value.t) =>
+  Option.map(i => snd(List.nth(bs, i)), find_button_index(List.map(fst, bs), label));
+
+/* p37, after phase 12: what a gesture asks for, resolved against the view
+   the app shows now. The command line (`run`, below) and the browser (the
+   play page, driven by `p37 use --browser`) both read gestures through this,
+   so a gesture means the same thing in both. Indexes count the view's
+   buttons (or boxes) in order. */
+type action =
+  | AShow
+  | AModel
+  | AExpect(bool, string) /* true: the view should hold it */
+  | AClick(int, Value.t)
+  | AType(int, string, Value.t) /* box, text, the message for it */
+  | AKey(string, Value.t)
+  | ATick(int, list(Value.t)) /* how many, the timers' messages */
+  | ABad(string);
+
+let usage = "gestures: show, click LABEL, type N|TITLE TEXT, key K, tick [N], model, expect TEXT, expect-no TEXT";
+
+let resolve = (st, app: app, model: Value.t, g: string): action => {
+  let (op, target, rest) = split(g);
+  let cs = controls(node(view_value(st, app, model)));
+  let buttons = List.filter_map(fun | Button(l, m) => Some((l, m)) | _ => None, cs);
+  let boxes = List.filter_map(fun | Box(t, v, f) => Some((t, v, f)) | _ => None, cs);
+  switch (op) {
+  | "show" => AShow
+  | "model" => AModel
+  | "expect" | "expect-no" =>
+    let s = String.trim(g);
+    AExpect(op == "expect", String.trim(String.sub(s, String.length(op), String.length(s) - String.length(op))))
+  | "click" =>
+    let label = rest == "" ? target : target ++ " " ++ rest;
+    switch (find_button_index(List.map(fst, buttons), label)) {
+    | Some(i) => AClick(i, snd(List.nth(buttons, i)))
+    | None =>
+      ABad(
+        "no button " ++ label ++ "; the buttons are: "
+        ++ String.concat(", ", List.map(((l, _)) => "[" ++ clip(30, l) ++ "]", buttons)),
+      )
+    };
+  | "type" =>
+    let indexed = List.mapi((i, b) => (i, b), boxes);
+    let pick =
+      switch (int_of_string_opt(target)) {
+      | Some(n) when n >= 1 && n <= List.length(boxes) => Some(List.nth(indexed, n - 1))
+      | Some(_) => None
+      | None => List.find_opt(((_, (t, _, _))) => t != "" && contains(lower(t), lower(target)), indexed)
+      };
+    switch (pick) {
+    | Some((i, (_, _, f))) => AType(i, rest, Pipeline.apply(st, f, Value.Text(rest)))
+    | None =>
+      ABad(
+        "no box " ++ target ++ "; there are " ++ string_of_int(List.length(boxes)) ++ ": "
+        ++ String.concat(", ", List.mapi((i, (t, _, _)) => string_of_int(i + 1) ++ (t == "" ? " (no title)" : " " ++ t), boxes)),
+      )
+    };
+  | "key" =>
+    switch (List.find_map(fun | Keys(f) => Some(f) | _ => None, subs(st, app, model))) {
+    | Some(f) => AKey(target, Pipeline.apply(st, f, Value.Text(target)))
+    | None => ABad("the app listens to no keys")
+    }
+  | "tick" =>
+    switch (List.filter_map(fun | Every(_, m) => Some(m) | _ => None, subs(st, app, model))) {
+    | [] => ABad("the app has no timer")
+    | ms => ATick(max(1, Option.value(int_of_string_opt(target), ~default=1)), ms)
+    }
+  | _ => ABad(usage)
+  };
 };
 
 type outcome = {
@@ -172,68 +245,57 @@ let run = (st, app: app, gestures: list(string)): outcome => {
   let view = m => node(view_value(st, app, m));
   List.fold_left(
     (acc, g) => {
-      let (op, target, rest) = split(g);
-      let cs = controls(view(acc.model));
-      let buttons = List.filter_map(fun | Button(l, m) => Some((l, m)) | _ => None, cs);
-      let boxes = List.filter_map(fun | Box(t, v, f) => Some((t, v, f)) | _ => None, cs);
       let ok = (msg, line) => {...acc, model: step(st, app, acc.model, msg), said: acc.said @ ["> " ++ g ++ "   " ++ line]};
       let no = line => {...acc, said: acc.said @ ["> " ++ g ++ "   ✗ " ++ line], failed: acc.failed + 1};
-      switch (op) {
-      | "show" => {...acc, said: acc.said @ ["> show", show(view(acc.model))]}
-      /* a check: the view (as `show` writes it) holds TEXT, or does not */
-      | "expect" | "expect-no" =>
-        let want = rest == "" ? target : (String.trim(g) |> s => String.sub(s, String.length(op) + 1, String.length(s) - String.length(op) - 1) |> String.trim);
+      switch (resolve(st, app, acc.model, g)) {
+      | AShow => {...acc, said: acc.said @ ["> show", show(view(acc.model))]}
+      | AExpect(want_it, want) =>
         let seen = contains(show(view(acc.model)), want);
-        (op == "expect") == seen
+        want_it == seen
           ? {...acc, said: acc.said @ ["> " ++ g ++ "   ✓"]}
-          : no(op == "expect" ? "the view does not show " ++ want : "the view shows " ++ want);
-      | "model" => {...acc, said: acc.said @ ["> model", Value.show(acc.model)]}
-      | "click" =>
-        let label = rest == "" ? target : target ++ " " ++ rest;
-        switch (find_button(buttons, label)) {
-        | Some(m) => ok(m, "")
-        | None =>
-          no(
-            "no button " ++ label ++ "; the buttons are: "
-            ++ String.concat(", ", List.map(((l, _)) => "[" ++ clip(30, l) ++ "]", buttons)),
-          )
-        };
-      | "type" =>
-        let pick =
-          switch (int_of_string_opt(target)) {
-          | Some(n) when n >= 1 && n <= List.length(boxes) => Some(List.nth(boxes, n - 1))
-          | Some(_) => None
-          | None => List.find_opt(((t, _, _)) => t != "" && contains(lower(t), lower(target)), boxes)
-          };
-        switch (pick) {
-        | Some((_, _, f)) => ok(Pipeline.apply(st, f, Value.Text(rest)), "")
-        | None =>
-          no(
-            "no box " ++ target ++ "; there are " ++ string_of_int(List.length(boxes)) ++ ": "
-            ++ String.concat(", ", List.mapi((i, (t, _, _)) => string_of_int(i + 1) ++ (t == "" ? " (no title)" : " " ++ t), boxes)),
-          )
-        };
-      | "key" =>
-        switch (List.find_map(fun | Keys(f) => Some(f) | _ => None, subs(st, app, acc.model))) {
-        | Some(f) => ok(Pipeline.apply(st, f, Value.Text(target)), "")
-        | None => no("the app listens to no keys")
-        }
-      | "tick" =>
-        switch (List.filter_map(fun | Every(_, m) => Some(m) | _ => None, subs(st, app, acc.model))) {
-        | [] => no("the app has no timer")
-        | ms =>
-          List.fold_left(
-            (a, m) => {...a, model: step(st, app, a.model, m)},
-            {...acc, said: acc.said @ ["> tick"]},
-            ms,
-          )
-        }
-      | _ => no("gestures: show, click LABEL, type N|TITLE TEXT, key K, tick, model, expect TEXT, expect-no TEXT")
+          : no(want_it ? "the view does not show " ++ want : "the view shows " ++ want);
+      | AModel => {...acc, said: acc.said @ ["> model", Value.show(acc.model)]}
+      | AClick(_, m)
+      | AType(_, _, m)
+      | AKey(_, m) => ok(m, "")
+      | ATick(n, ms) =>
+        let rec go = (k, a) => k == 0 ? a : go(k - 1, List.fold_left((a, m) => {...a, model: step(st, app, a.model, m)}, a, ms));
+        go(n, {...acc, said: acc.said @ ["> " ++ String.trim(g)]});
+      | ABad(why) => no(why)
       };
     },
     {model: app.init, said: [], failed: 0},
     gestures,
   );
+};
+
+/* p37, after phase 12: the gesture a person's action was, for recording a
+   session in the play page: the k-th button with this exact label, the box
+   by title when its title picks it out (else by number) */
+let gesture_of_click = (st, app, model, i: int): option(string) => {
+  let bs = List.filter_map(fun | Button(l, _) => Some(l) | _ => None, controls(node(view_value(st, app, model))));
+  switch (List.nth_opt(bs, i)) {
+  | None => None
+  | Some(l) =>
+    let same = b => lower(String.trim(b)) == lower(String.trim(l));
+    let k = List.length(List.filter(same, List.filteri((j, _) => j < i, bs))) + 1;
+    /* an unlabelled button is "#k", the k-th of them */
+    Some("click " ++ String.trim(l) ++ (k > 1 || String.trim(l) == "" ? "#" ++ string_of_int(k) : ""));
+  };
+};
+
+let gesture_of_type = (st, app, model, i: int, text: string): option(string) => {
+  let boxes = List.filter_map(fun | Box(t, _, _) => Some(t) | _ => None, controls(node(view_value(st, app, model))));
+  switch (List.nth_opt(boxes, i)) {
+  | None => None
+  | Some(t) =>
+    let first_with = List.find_index(t' => t' != "" && contains(lower(t'), lower(t)), boxes);
+    let target =
+      t != "" && first_with == Some(i)
+        ? String.contains(t, ' ') ? "\"" ++ t ++ "\"" : t
+        : string_of_int(i + 1);
+    Some("type " ++ target ++ " " ++ text);
+  };
 };
 
 /* ---- usage checks: terms under a qa/ directory ---------------------------- */

@@ -736,6 +736,281 @@ let contains_sub = (s, sub) => {
   go(0);
 };
 
+/* ---- p37, after phase 12: the play page, and real use of it ------------------ */
+
+/* this checkout's stored objects as a script, `window.PARTY = {name, head,
+   objects}`, for the play page: only what the head reaches (its tree and its
+   grafts' trees, not the history behind them); the page verifies and builds
+   each object. The number of objects written. */
+let write_party = (c: co, file) => {
+  let seen = Hashtbl.create(1024);
+  let rec reach = h =>
+    if (!Hashtbl.mem(seen, h)) {
+      Hashtbl.add(seen, h, ());
+      List.iter(((label, k)) => label == "parent" ? () : reach(k), Store.children(c.p.st, h));
+    };
+  reach(c.wt.head);
+  let objs =
+    Hashtbl.fold(
+      (h, (), acc) =>
+        switch (Store.get(c.p.st, h)) {
+        | Some(o) when Store.is_text_level(o) =>
+          switch (Disk.encode(o)) {
+          | Some(e) => [js(h) ++ ": " ++ js(e), ...acc]
+          | None => acc
+          }
+        | _ => acc
+        },
+      seen,
+      [],
+    );
+  Disk.write_file(
+    file,
+    "window.PARTY = {\"name\": " ++ js(c.wt.name) ++ ", \"head\": " ++ js(c.wt.head) ++ ", \"objects\": {"
+    ++ String.concat(",\n", objs) ++ "}};\n",
+  );
+  List.length(objs);
+};
+
+/* where the prototype is (its built player, public/ and scripts/): P37_HOME,
+   else three directories above this executable (_build/default/bin) */
+let p37_home = () =>
+  switch (Sys.getenv_opt("P37_HOME")) {
+  | Some(h) when h != "" => h
+  | _ =>
+    let exe = try(Unix.realpath(Sys.executable_name)) { | _ => Sys.executable_name };
+    Filename.dirname(Filename.dirname(Filename.dirname(Filename.dirname(exe))));
+  };
+
+/* `p37 use --browser`, `p37 qa --browser`: the gestures go through the play
+   page in headless Chrome (scripts/use-browser.mjs), with real mouse and key
+   events. Screenshots land in .p37-shots/ in the checkout (p37 ignores it). */
+let browser_run = (c: co, mode, runs: list((string, string, list(string)))) => {
+  let home = p37_home();
+  let player = Filename.concat(home, "_build/default/webplay/main.bc.js");
+  let page = Filename.concat(home, "public/play.html");
+  let driver = Filename.concat(home, "scripts/use-browser.mjs");
+  if (!Sys.file_exists(player)) {
+    fail("the play page is not built: run `dune build webplay/main.bc.js` in " ++ home);
+  };
+  let dir = Filename.temp_dir("p37-play-", "");
+  Disk.write_file(Filename.concat(dir, "play.js"), Disk.read_file(player));
+  Disk.write_file(Filename.concat(dir, "play.html"), Disk.read_file(page));
+  ignore(write_party(c, Filename.concat(dir, "party.js")));
+  let spec =
+    "{\"mode\": " ++ js(mode) ++ ", \"runs\": ["
+    ++ String.concat(
+         ", ",
+         List.map(
+           ((name, app, steps)) =>
+             "{\"name\": " ++ js(name) ++ ", \"app\": " ++ js(app) ++ ", \"steps\": ["
+             ++ String.concat(", ", List.map(js, steps)) ++ "]}",
+           runs,
+         ),
+       )
+    ++ "]}";
+  let spec_file = Filename.concat(dir, "spec.json");
+  Disk.write_file(spec_file, spec);
+  let shots = Filename.concat(c.root, ".p37-shots");
+  ignore(Sys.command("rm -rf " ++ Filename.quote(shots)));
+  flush(stdout);
+  let code =
+    Sys.command(String.concat(" ", List.map(Filename.quote, ["node", driver, dir, spec_file, shots])));
+  ignore(Sys.command("rm -rf " ++ Filename.quote(dir)));
+  code;
+};
+
+/* a small JSON reader, for a person's report (p37 board report): objects,
+   arrays, strings, and numbers, true, false and null read as their text */
+type json =
+  | JStr(string)
+  | JArr(list(json))
+  | JObj(list((string, json)));
+
+let parse_json = (s: string): json => {
+  let n = String.length(s);
+  let i = ref(0);
+  let rec ws = () =>
+    if (i^ < n && (s.[i^] == ' ' || s.[i^] == '\n' || s.[i^] == '\r' || s.[i^] == '\t')) {
+      incr(i);
+      ws();
+    };
+  let expect = ch => {
+    ws();
+    if (i^ >= n || s.[i^] != ch) {
+      fail(Printf.sprintf("the report is not JSON: expected %c at %d", ch, i^));
+    };
+    incr(i);
+  };
+  let utf8 = (b, cp) =>
+    if (cp < 0x80) {
+      Buffer.add_char(b, Char.chr(cp));
+    } else if (cp < 0x800) {
+      Buffer.add_char(b, Char.chr(0xC0 lor (cp lsr 6)));
+      Buffer.add_char(b, Char.chr(0x80 lor (cp land 0x3F)));
+    } else {
+      Buffer.add_char(b, Char.chr(0xE0 lor (cp lsr 12)));
+      Buffer.add_char(b, Char.chr(0x80 lor ((cp lsr 6) land 0x3F)));
+      Buffer.add_char(b, Char.chr(0x80 lor (cp land 0x3F)));
+    };
+  let str = () => {
+    expect('"');
+    let b = Buffer.create(16);
+    let rec go = () =>
+      if (i^ >= n) {
+        fail("the report is not JSON: a string does not end");
+      } else {
+        let ch = s.[i^];
+        incr(i);
+        if (ch == '"') {
+          ();
+        } else if (ch == '\\' && i^ < n) {
+          let e = s.[i^];
+          incr(i);
+          switch (e) {
+          | 'n' => Buffer.add_char(b, '\n')
+          | 't' => Buffer.add_char(b, '\t')
+          | 'r' => Buffer.add_char(b, '\r')
+          | 'b' => Buffer.add_char(b, '\b')
+          | 'f' => Buffer.add_char(b, '\012')
+          | 'u' when i^ + 4 <= n =>
+            utf8(b, int_of_string("0x" ++ String.sub(s, i^, 4)));
+            i := i^ + 4;
+          | c => Buffer.add_char(b, c)
+          };
+          go();
+        } else {
+          Buffer.add_char(b, ch);
+          go();
+        };
+      };
+    go();
+    Buffer.contents(b);
+  };
+  let rec value = () => {
+    ws();
+    if (i^ >= n) {
+      fail("the report is not JSON: it ends early");
+    };
+    switch (s.[i^]) {
+    | '"' => JStr(str())
+    | '[' =>
+      incr(i);
+      ws();
+      if (i^ < n && s.[i^] == ']') {
+        incr(i);
+        JArr([]);
+      } else {
+        let rec items = acc => {
+          let v = value();
+          ws();
+          if (i^ < n && s.[i^] == ',') {
+            incr(i);
+            items([v, ...acc]);
+          } else {
+            expect(']');
+            List.rev([v, ...acc]);
+          };
+        };
+        JArr(items([]));
+      };
+    | '{' =>
+      incr(i);
+      ws();
+      if (i^ < n && s.[i^] == '}') {
+        incr(i);
+        JObj([]);
+      } else {
+        let rec fields = acc => {
+          let k = str();
+          expect(':');
+          let v = value();
+          ws();
+          if (i^ < n && s.[i^] == ',') {
+            incr(i);
+            fields([(k, v), ...acc]);
+          } else {
+            expect('}');
+            List.rev([(k, v), ...acc]);
+          };
+        };
+        JObj(fields([]));
+      };
+    | _ =>
+      let j = ref(i^);
+      while (j^ < n && !List.mem(s.[j^], [',', ']', '}', ' ', '\n', '\r', '\t'])) {
+        incr(j);
+      };
+      let t = String.sub(s, i^, j^ - i^);
+      i := j^;
+      JStr(t);
+    };
+  };
+  value();
+};
+
+/* a text literal in the language, quoted, with backslash, quote, newline and tab escaped */
+let literal = t => {
+  let b = Buffer.create(String.length(t) + 2);
+  Buffer.add_char(b, '"');
+  String.iter(
+    fun
+    | '"' => Buffer.add_string(b, "\\\"")
+    | '\\' => Buffer.add_string(b, "\\\\")
+    | '\n' => Buffer.add_string(b, "\\n")
+    | '\t' => Buffer.add_string(b, "\\t")
+    | ch => Buffer.add_char(b, ch),
+    t,
+  );
+  Buffer.add_char(b, '"');
+  Buffer.contents(b);
+};
+
+/* a task on the board for a bug; its id */
+let file_bug = (~pkg, ~title, ~body, ~by) => {
+  let b = board();
+  let rec fresh = n => {
+    let id = "BUG-" ++ string_of_int(n);
+    switch (Sys.mkdir(Filename.concat(b, id), 0o755)) {
+    | () => id
+    | exception (Sys_error(_)) => fresh(n + 1)
+    };
+  };
+  let id = fresh(1);
+  Board.add(b, ~id, ~title=pkg ++ ": " ++ title, ~body, ~role="contributor");
+  Disk.write_file(Filename.concat(Filename.concat(b, id), "package"), pkg);
+  Disk.write_file(Filename.concat(Filename.concat(b, id), "filed-by"), by);
+  id;
+};
+
+/* the package that owns an app at PATH in a checkout named NAME, and the
+   app's path in that package's own checkout: the innermost deps/X, else this
+   checkout's package (a clone "agent-on-pkg.TASK" is pkg's) */
+let owner_of = (name, app) => {
+  let segs = path(app);
+  let rec last_dep = (segs, found) =>
+    switch (segs) {
+    | ["deps", x, ...rest] => last_dep(rest, Some((x, rest)))
+    | [_, ...rest] => last_dep(rest, found)
+    | [] => found
+    };
+  switch (last_dep(segs, None)) {
+  | Some((x, rest)) => (x, String.concat("/", rest))
+  | None =>
+    let base =
+      switch (String.index_opt(name, '.')) {
+      | Some(k) => String.sub(name, 0, k)
+      | None => name
+      };
+    let pkg =
+      switch (Str.search_forward(Str.regexp_string("-on-"), base, 0)) {
+      | k => String.sub(base, k + 4, String.length(base) - k - 4)
+      | exception Not_found => base
+      };
+    (pkg, app);
+  };
+};
+
 let run_app = (c: co, rest) => {
   let views = List.mem("--views", rest);
   switch (drop_flags(rest)) {
@@ -1021,35 +1296,8 @@ let () = {
      (public/play.html), which runs its apps in a browser from disk */
   | ["export", file, ..._] =>
     let c = open_co(root);
-    /* only what the head reaches (its tree and its grafts' trees, not the
-       history behind them): the page verifies and builds each object */
-    let seen = Hashtbl.create(1024);
-    let rec reach = h =>
-      if (!Hashtbl.mem(seen, h)) {
-        Hashtbl.add(seen, h, ());
-        List.iter(((label, k)) => label == "parent" ? () : reach(k), Store.children(c.p.st, h));
-      };
-    reach(c.wt.head);
-    let objs =
-      Hashtbl.fold(
-        (h, (), acc) =>
-          switch (Store.get(c.p.st, h)) {
-          | Some(o) when Store.is_text_level(o) =>
-            switch (Disk.encode(o)) {
-            | Some(e) => [js(h) ++ ": " ++ js(e), ...acc]
-            | None => acc
-            }
-          | _ => acc
-          },
-        seen,
-        [],
-      );
-    Disk.write_file(
-      file,
-      "window.PARTY = {\"name\": " ++ js(c.wt.name) ++ ", \"head\": " ++ js(c.wt.head) ++ ", \"objects\": {"
-      ++ String.concat(",\n", objs) ++ "}};\n",
-    );
-    print_endline("exported " ++ string_of_int(List.length(objs)) ++ " objects of " ++ c.wt.name ++ " to " ++ file);
+    let n = write_party(c, file);
+    print_endline("exported " ++ string_of_int(n) ++ " objects of " ++ c.wt.name ++ " to " ++ file);
   /* p36, after phase 5: read only. Would merging SRC (at HASH, or its head)
      change anything here? Exit 0 "contained" when the merge would leave every
      entry as it is (list additions already here count, via Listmerge); exit 1
@@ -1142,6 +1390,8 @@ let () = {
         let checks = List.filter(((dt, k, _)) => under(dt @ [k]), Refactor.terms(c.wt.draft));
         let failed = ref(0);
         let ran = ref(0);
+        let browser = List.mem("--browser", rest);
+        let in_browser = ref([]);
         List.iter(
           ((dt, k, _)) => {
             let p = String.concat("/", dt @ [k]);
@@ -1153,6 +1403,7 @@ let () = {
               | Some((app, steps)) =>
                 incr(ran);
                 switch (Option.map(Host.load(st), Translate.term_at(st, Translate.at(st, Store.L_typed, c.wt.head), path(app)))) {
+                | Some(Ok(_)) when browser => in_browser := in_browser^ @ [(p, app, steps)]
                 | Some(Ok(a)) =>
                   let o = Use.run(st, a, steps);
                   if (o.failed == 0) {
@@ -1176,26 +1427,77 @@ let () = {
           },
           checks,
         );
-        Printf.printf("usage checks: %d run, %d failing\n", ran^, failed^);
-        failed^ == 0 ? 0 : 1;
-      /* p37, after phase 11: a QA agent files a bug as a task on the board */
-      | ("board", ["bug", pkg, title, ...words]) =>
-        let b = board();
-        let rec fresh = n => {
-          let id = "BUG-" ++ string_of_int(n);
-          switch (Sys.mkdir(Filename.concat(b, id), 0o755)) {
-          | () => id
-          | exception (Sys_error(_)) => fresh(n + 1)
+        if (browser) {
+          let code = in_browser^ == [] ? 0 : browser_run(c, "qa", in_browser^);
+          if (failed^ > 0) {
+            Printf.printf("and %d check(s) could not run (above)\n", failed^);
           };
+          failed^ == 0 && code == 0 ? 0 : 1;
+        } else {
+          Printf.printf("usage checks: %d run, %d failing\n", ran^, failed^);
+          failed^ == 0 ? 0 : 1;
         };
-        let id = fresh(1);
+      /* p37, after phase 11: a QA agent files a bug as a task on the board */
+      /* p37, after phase 12: a person's report from the play page (its
+         "report a problem"): their note and the gestures since the app
+         started, filed as a bug whose usage check is the replay */
+      | ("board", ["report", file, ..._]) =>
+        let r = parse_json(Disk.read_file(file));
+        let field = k =>
+          switch (r) {
+          | JObj(fs) => List.assoc_opt(k, fs)
+          | _ => None
+          };
+        let text = k => switch (field(k)) { | Some(JStr(t)) => t | _ => "" };
+        let steps =
+          switch (field("steps")) {
+          | Some(JArr(xs)) => List.filter_map(fun | JStr(t) => Some(t) | _ => None, xs)
+          | _ => []
+          };
+        let (app, note, party, head) = (text("app"), String.trim(text("note")), text("party"), text("head"));
+        if (app == "" || note == "") {
+          fail("a report needs an app and a note");
+        };
+        let (pkg, rel) = owner_of(party == "" ? c.wt.name : party, app);
+        /* the title: the note's first sentence */
+        let first = List.hd(String.split_on_char('\n', note));
+        let first =
+          switch (Str.search_forward(Str.regexp("[.!?]\\( \\|$\\)"), first, 0)) {
+          | k => String.sub(first, 0, k)
+          | exception Not_found => first
+          };
+        let title = String.length(first) > 70 ? String.sub(first, 0, 67) ++ "…" : first;
+        let slug =
+          "reported"
+          ++ String.concat(
+               "",
+               List.map(
+                 w => String.capitalize_ascii(String.lowercase_ascii(w)),
+                 List.filteri((i, _) => i < 4, List.filter(w => w != "", Str.split(Str.regexp("[^A-Za-z0-9]+"), first))),
+               ),
+             );
+        let body =
+          note
+          ++ "\n\nReported by a person using " ++ app ++ " in " ++ (party == "" ? c.wt.name : party) ++ "'s play page"
+          ++ (head == "" ? "" : " (at #" ++ String.sub(head, 0, min(8, String.length(head))) ++ ")")
+          ++ ", after these gestures from the app's start"
+          ++ (steps == [] ? " (none: the problem is in what it shows at the start)" : "") ++ ":\n\n"
+          ++ String.concat("\n", List.map(g => "  " ++ g, steps))
+          ++ "\n\nSee it as they did: write the gestures to a file, one per line, and run p37 use --browser " ++ rel
+          ++ " -F FILE (the play page in a browser, with real clicks and keys; without --browser you see the app's logic alone)."
+          ++ " Add the replay as a usage check with an expect for what the person expected, for example qa/" ++ slug ++ ".p37:\n\n"
+          ++ "  {app = " ++ literal(rel) ++ ", steps = [" ++ String.concat(", ", List.map(literal, steps @ ["expect …"])) ++ "]}\n\n"
+          ++ "Fix it in " ++ pkg ++ " (your clone of it): make that check pass with p37 qa --browser, keep every test passing, and propose it.";
+        let id = file_bug(~pkg, ~title, ~body, ~by="a person (play page)");
+        extra := [("bug", js(id))];
+        print_endline("filed " ++ id ++ ": " ++ pkg ++ ": " ++ title);
+        0;
+      | ("board", ["bug", pkg, title, ...words]) =>
         let body =
           text_of(c.root, words)
           ++ "\n\nFiled by " ++ c.wt.name ++ ". Fix it in " ++ pkg ++ " (your clone of it): see it first with p37 use, make the "
           ++ "usage check the report names pass (p37 qa), keep every test passing, and propose it.";
-        Board.add(b, ~id, ~title=pkg ++ ": " ++ title, ~body, ~role="contributor");
-        Disk.write_file(Filename.concat(Filename.concat(b, id), "package"), pkg);
-        Disk.write_file(Filename.concat(Filename.concat(b, id), "filed-by"), c.wt.name);
+        let id = file_bug(~pkg, ~title, ~body, ~by=c.wt.name);
         extra := [("bug", js(id))];
         print_endline("filed " ++ id ++ ": " ++ pkg ++ ": " ++ title);
         0;
@@ -1210,6 +1512,7 @@ let () = {
         switch (Option.map(Host.load(st), Translate.term_at(st, Translate.at(st, Store.L_typed, c.wt.head), path(app)))) {
         | None => fail("no term " ++ app)
         | Some(Error(why)) => fail(app ++ ": " ++ why)
+        | Some(Ok(_)) when List.mem("--browser", rest) => browser_run(c, "use", [("", app, gestures)])
         | Some(Ok(a)) =>
           let o = Use.run(st, a, gestures);
           List.iter(print_endline, o.said);

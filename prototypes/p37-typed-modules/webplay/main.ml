@@ -67,6 +67,40 @@ type session = { app : H.app; path : string; mutable model : S.Value.t; mutable 
 let current : session option ref = ref None
 let timers : Dom_html.interval_id list ref = ref []
 
+(* p37, after phase 12: what reached the app, by kind (the browser driver,
+   p37 use --browser, checks a click or a key against these), and the
+   session as gestures (Use's), for a person's report *)
+type counts = { mutable clicks : int; mutable inputs : int; mutable keys : int; mutable ticks : int }
+let counts = { clicks = 0; inputs = 0; keys = 0; ticks = 0 }
+
+(* newest first; a run of typing into one box, or of ticks, is one gesture *)
+type recorded = RGesture of string | RType of int * string | RTick of int
+let recorded : recorded list ref = ref []
+let record r =
+  recorded :=
+    (match r, !recorded with
+     | RType (i, _), RType (j, _) :: rest when i = j -> r :: rest
+     | RTick _, RTick n :: rest -> RTick (n + 1) :: rest
+     | _ -> r :: !recorded)
+let gestures () =
+  List.rev_map (function RGesture g -> g | RType (_, g) -> g | RTick 1 -> "tick" | RTick n -> "tick " ^ string_of_int n) !recorded
+
+(* the controls on the stage, in view order, as Use counts them: elements the
+   app gave a click (buttons) or an input (boxes), not those inside another *)
+let controls_js =
+  Js.Unsafe.js_expr
+    "(function (k) { var st = document.getElementById('stage');\n\
+     return Array.prototype.filter.call(st.querySelectorAll('[data-control]'), function (e) {\n\
+       for (var p = e.parentElement; p && p !== st; p = p.parentElement) if (p.hasAttribute('data-control')) return false;\n\
+       return e.getAttribute('data-control') === k; }); })"
+
+let controls_on_page kind : Dom_html.element Js.t list =
+  Array.to_list (Js.to_array (Js.Unsafe.fun_call controls_js [| Js.Unsafe.inject (str kind) |]))
+
+let index_on_page kind (e : Dom_html.element Js.t) =
+  let rec go i = function [] -> None | x :: rest -> if x == e then Some i else go (i + 1) rest in
+  go 0 (controls_on_page kind)
+
 (* p37, after phase 12: the view is patched into the page, not rebuilt.
    Rebuilding every element on every message replaced the button under the
    mouse between press and release, so while a game ticked (lanterns: about
@@ -132,6 +166,7 @@ let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
       | None -> e##removeAttribute (str k)
     in
     set_attr "class" (match !cls with [] -> None | l -> Some (String.concat " " (List.rev l)));
+    set_attr "data-control" (match !click, !input with Some _, _ -> Some "button" | None, Some _ -> Some "box" | _ -> None);
     set_attr "style" (match !style with [] -> None | l -> Some (String.concat "; " (List.rev l)));
     set_attr "title" !title;
     (* a box's title is also its placeholder, so a person sees what to type *)
@@ -140,13 +175,26 @@ let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
      | Some v -> if Js.to_string (Js.Unsafe.get e "value") <> v then Js.Unsafe.set e "value" (str v)
      | None -> ());
     (match !click with
-     | Some msg -> e##.onclick := Dom_html.handler (fun ev -> Dom_html.stopPropagation ev; dispatch (fun () -> msg); Js._false)
+     | Some msg ->
+       e##.onclick :=
+         Dom_html.handler (fun ev ->
+             Dom_html.stopPropagation ev;
+             counts.clicks <- counts.clicks + 1;
+             (match !current, index_on_page "button" e with
+              | Some ses, Some i -> Option.iter (fun g -> record (RGesture g)) (S.Use.gesture_of_click st ses.app ses.model i)
+              | _ -> ());
+             dispatch (fun () -> msg);
+             Js._false)
      | None -> e##.onclick := Dom_html.no_handler);
     (match !input with
      | Some f ->
        Js.Unsafe.set e "oninput"
          (Dom_html.handler (fun _ ->
               let v = Js.to_string (Js.Unsafe.get e "value") in
+              counts.inputs <- counts.inputs + 1;
+              (match !current, index_on_page "box" e with
+               | Some ses, Some i -> Option.iter (fun g -> record (RType (i, g))) (S.Use.gesture_of_type st ses.app ses.model i v)
+               | _ -> ());
               dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text v));
               Js._true))
      | None -> Js.Unsafe.set e "oninput" Js.null);
@@ -224,10 +272,15 @@ and subscribe ses =
     sub_key := k;
     List.iter (fun t -> Dom_html.window##clearInterval t) !timers;
     timers := [];
-    List.iter
-      (function
+    (* the first timer's firings are what a recorded "tick N" counts *)
+    List.iteri
+      (fun i -> function
         | H.Every (ms, msg) ->
-          timers := Dom_html.window##setInterval (Js.wrap_callback (fun () -> dispatch (fun () -> msg))) (float_of_int (max ms 16)) :: !timers
+          let fire () =
+            if i = 0 then (counts.ticks <- counts.ticks + 1; record (RTick 1));
+            dispatch (fun () -> msg)
+          in
+          timers := Dom_html.window##setInterval (Js.wrap_callback fire) (float_of_int (max ms 16)) :: !timers
         | H.Keys _ -> ())
       subs
   end
@@ -245,7 +298,12 @@ let () =
           let editable = Js.Opt.case ev##.target (fun () -> false) (fun t -> Js.to_bool (Js.Unsafe.get t "isContentEditable")) in
           let modded = Js.to_bool ev##.ctrlKey || Js.to_bool ev##.metaKey || Js.to_bool ev##.altKey in
           if List.mem tag [ "input"; "textarea"; "select" ] || editable || modded || key = "Tab" then Js._true
-          else (dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text key)); Js._false))
+          else begin
+            counts.keys <- counts.keys + 1;
+            record (RGesture ("key " ^ key));
+            dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text key));
+            Js._false
+          end)
 
 let start path th =
   match H.load st th with
@@ -253,6 +311,8 @@ let start path th =
     (* a new app starts from an empty stage and its own subscriptions *)
     clear (by_id "stage");
     sub_key := "\000";
+    recorded := [];
+    counts.clicks <- 0; counts.inputs <- 0; counts.keys <- 0; counts.ticks <- 0;
     current := Some { app; path; model = app.H.init; steps = 0; last = "" };
     draw ()
   | Error m -> let stage = by_id "stage" in clear stage; Dom.appendChild stage (text ("cannot run " ^ path ^ ": " ^ m))
@@ -272,6 +332,130 @@ let diagnose () =
   in
   Printf.sprintf " · %d undecoded, %d refused (%s) · %d objects, %d typed terms, %d not typed%s" !undecoded !refused !sample n (List.length typed) (List.length fails)
     (match fails with f :: _ -> " (first: " ^ (if String.length f > 200 then String.sub f 0 200 else f) ^ ")" | [] -> "")
+
+(* ---- p37, after phase 12: for the browser driver (p37 use --browser) ------------- *)
+
+(* window.p37: what the driver reads (the view as Use shows it, the model,
+   what reached the app) and how it asks what a gesture means; everything it
+   does to the app it does with real mouse and key events *)
+let install_api (start_path : string -> bool) =
+  let wrap0 f = Js.Unsafe.inject (Js.wrap_callback (fun () -> f ())) in
+  let view_text () =
+    match !current with
+    | Some ses -> S.Use.show (H.node (H.view_value st ses.app ses.model))
+    | None -> ""
+  in
+  let resolve g =
+    let o kvs = Js.Unsafe.obj (Array.of_list (List.map (fun (k, v) -> (k, v)) kvs)) in
+    let s x = Js.Unsafe.inject (str x) and n x = Js.Unsafe.inject x in
+    match !current with
+    | None -> o [ ("op", s "bad"); ("error", s "no app is running") ]
+    | Some ses ->
+      (match S.Use.resolve st ses.app ses.model (Js.to_string g) with
+       | S.Use.AShow -> o [ ("op", s "show") ]
+       | S.Use.AModel -> o [ ("op", s "model") ]
+       | S.Use.AExpect (yes, t) -> o [ ("op", s (if yes then "expect" else "expect-no")); ("text", s t) ]
+       | S.Use.AClick (i, _) -> o [ ("op", s "click"); ("index", n i) ]
+       | S.Use.AType (i, t, _) -> o [ ("op", s "type"); ("index", n i); ("text", s t) ]
+       | S.Use.AKey (k, _) -> o [ ("op", s "key"); ("text", s k) ]
+       | S.Use.ATick (k, _) -> o [ ("op", s "tick"); ("n", n k) ]
+       | S.Use.ABad why -> o [ ("op", s "bad"); ("error", s why) ])
+  in
+  let api =
+    Js.Unsafe.obj
+      [| ("ready", Js.Unsafe.inject Js._true);
+         ("start", Js.Unsafe.inject (Js.wrap_callback (fun p -> Js.bool (start_path (Js.to_string p)))));
+         ("show", wrap0 (fun () -> str (view_text ())));
+         ("model", wrap0 (fun () -> str (match !current with Some ses -> S.Value.show ses.model | None -> "")));
+         ("last", wrap0 (fun () -> str (match !current with Some ses -> ses.last | None -> "")));
+         ("resolve", Js.Unsafe.inject (Js.wrap_callback resolve));
+         ("buttons", wrap0 (fun () -> Js.array (Array.of_list (controls_on_page "button"))));
+         ("boxes", wrap0 (fun () -> Js.array (Array.of_list (controls_on_page "box"))));
+         ("counts", wrap0 (fun () ->
+              Js.Unsafe.obj [| ("clicks", Js.Unsafe.inject counts.clicks); ("inputs", Js.Unsafe.inject counts.inputs);
+                               ("keys", Js.Unsafe.inject counts.keys); ("ticks", Js.Unsafe.inject counts.ticks) |]));
+         ("gestures", wrap0 (fun () -> Js.array (Array.of_list (List.map str (gestures ()))))) |]
+  in
+  Js.Unsafe.set Js.Unsafe.global "p37" api
+
+(* ---- p37, after phase 12: a person reports a problem ----------------------------- *)
+
+(* the report: the person's note and the session as gestures, from the app's
+   init, so whoever fixes it can replay exactly what they did. Served by
+   scripts/play-serve.py, the page posts it and the server files a bug on the
+   board (p37 board report); opened from disk, it is saved as a file to file
+   with that command. *)
+let json_str s =
+  let b = Buffer.create (String.length s + 2) in
+  Buffer.add_char b '"';
+  String.iter
+    (fun c ->
+      match c with
+      | '"' -> Buffer.add_string b "\\\""
+      | '\\' -> Buffer.add_string b "\\\\"
+      | '\n' -> Buffer.add_string b "\\n"
+      | '\r' -> Buffer.add_string b "\\r"
+      | '\t' -> Buffer.add_string b "\\t"
+      | c when Char.code c < 0x20 -> Buffer.add_string b (Printf.sprintf "\\u%04x" (Char.code c))
+      | c -> Buffer.add_char b c)
+    s;
+  Buffer.add_char b '"';
+  Buffer.contents b
+
+let install_report () =
+  let panel = by_id "report-panel" and steps = by_id "report-steps" and status = by_id "report-status" in
+  let note () = Js.to_string (Js.Unsafe.get (by_id "report-note") "value") in
+  let shown = ref false in
+  let refresh () =
+    clear steps;
+    let gs = gestures () in
+    Dom.appendChild steps
+      (text (if gs = [] then "(nothing yet: the report replays the app from its start)" else String.concat "\n" gs))
+  in
+  let toggle on =
+    shown := on;
+    panel##.style##.display := str (if on then "block" else "none");
+    if on then (clear status; refresh ())
+  in
+  (by_id "report")##.onclick := Dom_html.handler (fun _ -> toggle (not !shown); Js._false);
+  (by_id "report-cancel")##.onclick := Dom_html.handler (fun _ -> toggle false; Js._false);
+  (by_id "report-file")##.onclick :=
+    Dom_html.handler (fun _ ->
+        (match !current with
+         | None -> ()
+         | Some ses ->
+           let body =
+             Printf.sprintf "{\"party\": %s, \"head\": %s, \"app\": %s, \"note\": %s, \"steps\": [%s]}\n" (json_str name)
+               (json_str head) (json_str ses.path) (json_str (note ()))
+               (String.concat ", " (List.map json_str (gestures ())))
+           in
+           let say m = clear status; Dom.appendChild status (text m) in
+           let proto = Js.to_string Js.Unsafe.global##.location##.protocol in
+           if note () = "" then say "say what went wrong (and what you expected) first"
+           else if proto = "http:" || proto = "https:" then begin
+             say "filing…";
+             let x = Js.Unsafe.new_obj Js.Unsafe.global##._XMLHttpRequest [||] in
+             ignore (Js.Unsafe.meth_call x "open" [| Js.Unsafe.inject (str "POST"); Js.Unsafe.inject (str "report") |]);
+             Js.Unsafe.set x "onload"
+               (Js.wrap_callback (fun () -> say (Js.to_string (Js.Unsafe.get x "responseText"))));
+             Js.Unsafe.set x "onerror" (Js.wrap_callback (fun () -> say "could not reach the server"));
+             ignore (Js.Unsafe.meth_call x "send" [| Js.Unsafe.inject (str body) |])
+           end
+           else begin
+             let blob = Js.Unsafe.new_obj Js.Unsafe.global##._Blob
+                 [| Js.Unsafe.inject (Js.array [| str body |]); Js.Unsafe.inject (Js.Unsafe.obj [| ("type", Js.Unsafe.inject (str "application/json")) |]) |] in
+             let a = el "a" in
+             set a "href" (Js.to_string (Js.Unsafe.meth_call Js.Unsafe.global##._URL "createObjectURL" [| Js.Unsafe.inject blob |]));
+             set a "download" "p37-report.json";
+             Dom.appendChild doc##.body a;
+             ignore (Js.Unsafe.meth_call a "click" [||]);
+             ignore (doc##.body##removeChild (a :> Dom.node Js.t));
+             say ("saved p37-report.json. File it as a bug with: ARBOR_BOARD=<board> p37 -C <" ^ name
+                  ^ "'s checkout> board report p37-report.json (or serve this page with scripts/play-serve.py, which files it for you)")
+           end);
+        Js._false);
+  (* keep the steps current while the panel is open *)
+  ignore (Dom_html.window##setInterval (Js.wrap_callback (fun () -> if !shown then refresh ())) 500.)
 
 let () =
   let all = apps () in
@@ -294,7 +478,10 @@ let () =
   (* ?app=PATH picks one; otherwise the first *)
   let want = Js.Optdef.case (Js.Unsafe.global##.location##.search) (fun () -> "") Js.to_string in
   let want = match String.index_opt want '=' with Some i -> String.sub want (i + 1) (String.length want - i - 1) | None -> "" in
+  let want = Js.to_string (Js.decodeURIComponent (str want)) in
   (match List.assoc_opt want all with
    | Some _ -> Js.Unsafe.set pick "value" (str want)
    | None -> ());
-  if all = [] then Dom.appendChild (by_id "stage") (text "no apps at this party's head") else choose ()
+  if all = [] then Dom.appendChild (by_id "stage") (text "no apps at this party's head") else choose ();
+  install_api (fun p -> match List.assoc_opt p all with Some th -> Js.Unsafe.set pick "value" (str p); start p th; true | None -> false);
+  install_report ()

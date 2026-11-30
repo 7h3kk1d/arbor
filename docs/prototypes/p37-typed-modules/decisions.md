@@ -220,3 +220,34 @@ conflicted on the whole type and the whole `app`. These were the most expensive 
   - anything else is still a conflict, and so are two spacing changes.
   Phase 11: every proposal extended jsonedit's one-line doc comment on `Model`, and every
   merge conflicted there.
+
+---
+
+### 2026-11-30 — Real use of the play page: `--browser`, and people's reports — agreed (the user: "do both")
+
+The user played phase 12's apps in the play page and found it unusable in ways no check had
+caught: a ticking game could not be left, and a text box lost the focus after one key (both the
+player's own bugs, fixed the same day: it now patches the view in place). Phase 12's QA agents
+had used the apps through `p37 use`, which sends each gesture's message straight to the app, so
+nothing between a person and the app was ever exercised. The user asked for "more real feedback
+into the system".
+
+- **`p37 use --browser` / `p37 qa --browser`.** The same gestures go through the play page in
+  headless Chrome (`scripts/use-browser.mjs`): a click is a mouse press where the button is
+  drawn (it must be visible, uncovered, and reach the app), typing goes in key by key (the box
+  must take the cursor and hold the text after), timers run on their own, `show` saves a
+  screenshot. What a gesture means is one function, `Use.resolve`, used by both, so a check
+  means the same thing either way; only what can go wrong between the person and the app
+  differs. The reference tells agents that `--browser` passing is what a person gets.
+- **"Report a problem" in the play page.** The page records the session as gestures from the
+  app's start (`Use.gesture_of_click` / `gesture_of_type`; typing into one box and runs of ticks
+  coalesce). The report is the person's note plus that replay. Served by
+  `scripts/play-serve.py CHECKOUT BOARD`, the page posts it and `p37 board report` files a bug
+  for the package that owns the app, with the replay command and the usage check to add (an
+  `expect` for what the person expected is left to the fixer). From disk, the page saves the
+  report as a file to file with the same command.
+
+First run, on phase 12's final jsonedit: `p37 qa` passes 18 of 18; `p37 qa --browser` fails 4.
+Both causes are real: the "new key" box is given the value `""` on every render (`app.p37:47`),
+so a person cannot type a key name; and typing records one undo step per key, so Undo after
+typing `{"n": 4}` gives `{"n": 4` rather than the previous document.
