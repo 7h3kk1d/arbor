@@ -1,0 +1,5 @@
+-- succeeds (value 0, consuming nothing) only at the end of the text
+(\t: Text. \i: Int.
+   if i < #length t then Result.Err {message = "expected end of input", expected = ["end of input"]} i
+   else Result.Ok 0 i
+ : Parser Int)

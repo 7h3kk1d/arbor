@@ -1,0 +1,2 @@
+commit 48b75eebc1ec51a0e7c7e6d2ec32ff22e2b0e6575b06348173e7178e93cc6975604eb6364efcfd4438c80eb2e960313e573bf2cdb6f3fa9ade261a7660763b6c eve-on-csvedit.BUG-68-1 1 fb11503c9c63da2c161fbc96f037c3543b678069d1e69950a2f853844f03c4c350562e73aa10e4580ae2886c0f4243745cdc178d1daf1e320d46878d65a9b671
+csvedit: Undo steps back one edit, not one key: consecutive keys into the csv text or into the cell box extend the current history version (BUG-68)

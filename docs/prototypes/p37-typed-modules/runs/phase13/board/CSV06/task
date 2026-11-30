@@ -1,0 +1,2 @@
+csv: sortBy
+In csv (your clone of it): write csv/sortBy (a header name and whether numeric: rows sorted, stable). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

@@ -1,0 +1,4 @@
+ui: textArea shows about two lines, whatever rows it is given
+p37 use --browser app "type JSON {\"db\": {\"host\": \"h\", \"port\": 1}, \"tags\": [\"a\", \"b\"]}" "click Pretty" show, in a jsonedit checkout, then read the screenshot. jsonedit asks for deps/ui/ui/textArea "JSON text" 12 ... Expected: a box 12 lines tall, so a pretty-printed document can be read and edited. Got: the box is about two lines tall (it shows { and "db": { only) and the person has to scroll a tiny box. No usage check can show this (gestures see text, not height): the screenshot from show is the evidence.
+
+Filed by qa-json-on-jsonedit.B1-jsonedit. Fix it in ui (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

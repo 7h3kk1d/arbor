@@ -1,0 +1,9 @@
+ns causal
+e deps C f53871e3ce05ec380d7c13f48d6339c9a2a795ba777919345d25171731e228f19a7528208ba6b4633b57ba3632e4c0744470056c31b46b6c757f521606fb86ca
+e json C 6c4757b4becb6ed238bec8f0762e2957ef842a04cd6e6b1101dd0c346dbbbe1a2291706d9587a9c73fa4ee9057657a7e6426aa393484f4aa6b84ecc7ffd56b7b
+e test C 9b09f143ff6bb8ce8521a44cd622b3e5bd5cdf9b741593c53fcee825480ea166d595e37f0cb8d2d28813c8f6f904d5aa591bead26a912b44264c5583665457fa
+w json deps/text/text/concat to deps/text/text/concat
+w json deps/text/text/join to deps/text/text/join
+w test json/Json to json/Json
+w test json/number to json/number
+w test json/print to json/print

@@ -1,0 +1,11 @@
+-- stories 3 and 6: group by a column, then remove that column: the groups of a column
+-- that is gone are not shown
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "click Group by city",
+  "expect Oslo: 2",
+  "click Remove column city",
+  "expect-no [city]",
+  "expect-no Oslo: 2",
+  "expect-no Group by city"
+]}

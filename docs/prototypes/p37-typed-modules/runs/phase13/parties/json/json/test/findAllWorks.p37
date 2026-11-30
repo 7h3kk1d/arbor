@@ -1,0 +1,15 @@
+let obj = \k: Text. \v: json/Json. json/Json.JObj [{key = k, value = v}] in
+let a = json/Json.JNum 1.0 in
+let b = json/Json.JStr "b" in
+let c = json/Json.JBool true in
+let none = ([] : [json/Json]) in
+let showAll = \xs: [json/Json]. json/print (json/Json.JArr xs) in
+[ expect showAll (json/findAll "id" json/Json.JNull) == showAll none
+, expect showAll (json/findAll "id" (obj "id" a)) == showAll [a]
+, expect showAll (json/findAll "id" (obj "other" a)) == showAll none
+, expect showAll (json/findAll "id" (json/Json.JArr [obj "id" a, obj "x" b, obj "id" c])) == showAll [a, c]
+, expect showAll (json/findAll "id" (obj "x" (obj "y" (obj "id" b)))) == showAll [b]
+, expect showAll (json/findAll "id" (json/Json.JObj [{key = "id", value = a}, {key = "z", value = obj "id" b}])) == showAll [a, b]
+, expect showAll (json/findAll "id" (obj "id" (obj "id" a))) == showAll [obj "id" a, a]
+, expect showAll (json/findAll "id" (json/Json.JArr [a, b, c])) == showAll none
+]

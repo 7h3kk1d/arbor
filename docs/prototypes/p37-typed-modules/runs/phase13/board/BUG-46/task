@@ -1,0 +1,4 @@
+launcher: Orchard: no goal, end turn and score unexplained
+p37 use launcher/play/app "click Orchard" show: 33 cards and [end turn], but nothing says what the goal is, what end turn does (blossoms become fruit? coins come from where?), how many turns the game lasts, or what the menu best score (e.g. best 35) measures. After 12 turns a stray "season" line appears under [end turn]. Expected: one line of goal, what end turn does, and turns left.
+
+Filed by qa-games-on-launcher.QA2-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

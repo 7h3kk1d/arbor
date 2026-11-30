@@ -1,0 +1,13 @@
+text
+-- applyFilters header filters rows: the rows matching every filter (header name -> text to find in that column); a filter naming no header column is ignored
+\header: [Text]. \filters: deps/collections/collections/TextMap.map Text. \rows: [[Text]].
+  let rec apply : [{key: Text, value: Text}] -> [[Text]] -> [[Text]] = \fs: [{key: Text, value: Text}]. \rs: [[Text]].
+    case fs of {
+      [] -> rs
+    | f :: rest ->
+        case deps/collections/collections/list/indexOf (\a: Text. \b: Text. a == b) f.key header of {
+          Nothing -> apply rest rs
+        | Just i -> apply rest (csvedit/filterRows i f.value rs)
+        }
+    } in
+  apply (deps/collections/collections/map/toList deps/collections/collections/TextMap filters) rows

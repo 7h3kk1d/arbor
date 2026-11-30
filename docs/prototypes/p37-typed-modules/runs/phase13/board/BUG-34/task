@@ -1,0 +1,4 @@
+jsonedit: Add key, Add item and Delete reformat the whole document compactly
+p37 use jsonedit/app with type JSON {"tags": ["a"], "n": 3}, click object (2), type "new key" color, click Add key: the text becomes {"tags":["a"],"n":3,"color":null}, all spacing lost. Apply value keeps the layout ({"name": "arbor", "n": 4}). Someone cleaning up a hand-formatted config loses its formatting on any structural edit; expected the layout kept (or re-pretty-printed if it was pretty).
+
+Filed by qa-json-on-jsonedit.QA2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

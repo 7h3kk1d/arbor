@@ -1,0 +1,1 @@
+merged BUG-61 as v30 (kept own app: oneKey/joins already make typing one edit; qa/undoRedo + qa/typingIsOneEdit pass in browser; dropped redundant typeKey). BUG-64 not merged: already fixed by shiftCollapsed/afterDelete, qa/collapseFollowsNode passes in browser; commented. p37 status done.

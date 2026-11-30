@@ -1,0 +1,17 @@
+text
+-- stories 2 and 5: with a filter on, change the selected cell so it no longer matches the filter:
+-- only that cell changes. In the browser the word goes in key by key; the row leaves the filter
+-- after the first key, and the rest of the word must not land in another row
+-- (BUG-66: editing stays on the row that was clicked, even once it leaves the filter)
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "click Filter by city",
+  "type \"filter city\" Oslo",
+  "expect 2 of 3 rows",
+  "click Oslo",
+  "expect selected: row 1, city",
+  "type cell Bergen",
+  "expect ann,Bergen",
+  "expect cy,Oslo",
+  "expect ⟨1 csv text: name,city\\nann,Bergen\\nbob,Rome\\ncy,Oslo\\n⟩"
+]}

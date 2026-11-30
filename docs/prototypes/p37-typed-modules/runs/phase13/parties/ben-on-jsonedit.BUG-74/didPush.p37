@@ -1,0 +1,4 @@
+-- add a description to the end of the did list, keeping the last 10
+\(d: Text) (ds: [Text]).
+  let rec snoc = \(e: Text) (es: [Text]). case es of { [] -> [e] | x :: r -> x :: snoc e r } in
+  deps/ui/deps/core/core/list/reverse (deps/collections/collections/list/take 10 (deps/ui/deps/core/core/list/reverse (snoc d ds)))

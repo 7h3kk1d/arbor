@@ -1,0 +1,4 @@
+csvedit: Editing a cell while a filter is on writes into another row
+Gestures (p37 use --browser csvedit/app): type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo / click Filter by city / type "filter city" Oslo / click Oslo (ann) / type cell Bergen. Expected: ann,Bergen and cy,Oslo. Got: the first key B goes into ann, ann then leaves the filter, the selection (a visible-row index) now points at cy, and the rest of the word lands there: ann=B, cy=Osloergen. Silent data loss: in the browser each key is a SetCell. The selection should follow the row it was on (a real row index), not a position in the filtered view. Usage check: csvedit/qa/editFilteredCell (passes in p37 qa, fails with p37 qa --browser).
+
+Filed by qa-csv-on-csvedit.B1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

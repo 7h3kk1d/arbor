@@ -1,0 +1,2 @@
+commit 19f4d8f5dbd0d5d5f460cf7379edb263a57196a5ed7e1018c8b17de6cebca9585159d103f79fa29210a18b94fab00c27e0608de7ddcefb0e0aa087ab99f1dd90 ana-on-csvedit.BUG-66-1 1 254233fd3a6aad2397073cfe3125428d7f72c8063437926bccdcfed04b589c59a70eb5e99a7b0dd658e488ac06782d974e1eac2fd3d6cb01efceea508ef98a09
+BUG-66: selection is a real row index, so editing a filtered cell stays on its row

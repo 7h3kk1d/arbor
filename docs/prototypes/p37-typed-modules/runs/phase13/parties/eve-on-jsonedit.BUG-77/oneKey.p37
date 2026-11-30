@@ -1,0 +1,10 @@
+-- is one of the two texts the other with exactly one character added somewhere (a key typed or deleted)?
+\(a: Text) (b: Text).
+  let check = \(s: Text) (l: Text).
+    let n = #length s in
+    let rec prefix = \i: Int. if n < i + 1 then i else if #code i s == #code i l then prefix (i + 1) else i in
+    let p = prefix 0 in
+    #slice p (n - p) s == #slice (p + 1) (n - p) l in
+  if #length b == #length a + 1 then check a b
+  else if #length a == #length b + 1 then check b a
+  else false

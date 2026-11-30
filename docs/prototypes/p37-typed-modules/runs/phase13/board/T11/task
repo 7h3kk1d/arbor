@@ -1,0 +1,2 @@
+launcher: release train
+The last stop of the release train. Bring the launcher up to date: p36 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p36 board done T11 --no-change 'WHY').

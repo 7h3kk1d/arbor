@@ -1,0 +1,11 @@
+text
+-- pop yields items in the order pushed, also after pushing between pops
+let drain = /\a. \q: Queue.queue a.
+  let rec go : Queue.queue a -> [a] = \s: Queue.queue a.
+    case Queue.pop s of { Nothing -> ([] : [a]) | Just r -> r.value :: go r.rest } in
+  go q in
+let q = Queue.push 3 (Queue.push 2 (Queue.push 1 (Queue.empty : Queue.queue Int))) in
+let after = case Queue.pop q of { Nothing -> q | Just r -> Queue.push 4 r.rest } in
+[ expect drain q == [1, 2, 3],
+  expect drain after == [2, 3, 4],
+  expect case Queue.pop q of { Nothing -> false | Just r -> Queue.size r.rest + 1 == Queue.size q } ]

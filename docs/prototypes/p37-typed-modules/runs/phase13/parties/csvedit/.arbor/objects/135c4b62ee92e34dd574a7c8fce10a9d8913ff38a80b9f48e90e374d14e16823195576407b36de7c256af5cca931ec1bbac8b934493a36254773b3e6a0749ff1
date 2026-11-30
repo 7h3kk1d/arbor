@@ -1,0 +1,23 @@
+text
+-- update inserts, changes or removes depending on f; works for IntMap and TextMap
+let m = IntMap.insert 1 "a" (IntMap.insert 2 "b" IntMap.empty) in
+let ins = map/update IntMap @Text 3 (\o: Maybe Text. Maybe.Just "c") m in
+let chg = map/update IntMap @Text 1 (\o: Maybe Text. case o of { Nothing -> Maybe.Nothing | Just s -> Maybe.Just (s ++ "!") }) m in
+let del = map/update IntMap @Text 2 (\o: Maybe Text. Maybe.Nothing) m in
+let noop = map/update IntMap @Text 9 (\o: Maybe Text. Maybe.Nothing) m in
+let tm = TextMap.insert "x" 1 TextMap.empty in
+let tc = map/update TextMap @Int "x" (\o: Maybe Int. case o of { Nothing -> Maybe.Just 0 | Just n -> Maybe.Just (n + 1) }) tm in
+let tn = map/update TextMap @Int "y" (\o: Maybe Int. case o of { Nothing -> Maybe.Just 0 | Just n -> Maybe.Just (n + 1) }) tm in
+[ expect IntMap.get 3 ins == Maybe.Just "c",
+  expect IntMap.get 1 ins == Maybe.Just "a",
+  expect IntMap.get 1 chg == Maybe.Just "a!",
+  expect IntMap.get 2 chg == Maybe.Just "b",
+  expect IntMap.get 2 del == Maybe.Nothing,
+  expect IntMap.get 1 del == Maybe.Just "a",
+  expect IntMap.get 9 noop == Maybe.Nothing,
+  expect IntMap.get 1 noop == Maybe.Just "a",
+  expect IntMap.isBalanced ins,
+  expect IntMap.isBalanced del,
+  expect TextMap.get "x" tc == Maybe.Just 2,
+  expect TextMap.get "y" tn == Maybe.Just 0,
+  expect TextMap.get "x" tn == Maybe.Just 1 ]

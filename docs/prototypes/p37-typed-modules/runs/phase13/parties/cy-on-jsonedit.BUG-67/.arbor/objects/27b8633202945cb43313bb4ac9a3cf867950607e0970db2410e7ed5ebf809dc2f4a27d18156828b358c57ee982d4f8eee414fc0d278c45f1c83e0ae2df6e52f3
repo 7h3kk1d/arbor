@@ -1,0 +1,2 @@
+commit 8e68263577537709cec0929530217d9d7fe166ebb8e7227f049dd194c8755b3fe768cd3810e8f49dce76e66c84625a99381a1b6702ab5d81c72438b7131c3e7d cy-on-jsonedit.BUG-67-1 1 1e4a19d600804ea767ada73b7ad704b14a2349546e757502f2d640d9d8a7dc357659e9252d7e6e579cb97db8466776bb8dacf7b71a6d29375398ce982e5f46e2
+BUG-67: deleting a node re-indexes collapsed paths (collapsedAfterDelete), so a collapsed sibling no longer leaks its state onto the node that moves into its place

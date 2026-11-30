@@ -1,0 +1,1 @@
+{app = "app", steps = ["type JSON {\"a\": 1}", "click a: 1", "click object (1)", "expect [object (1) *]", "expect selected: /"]}

@@ -1,0 +1,1 @@
+{app = "app", steps = ["type JSON {\"tags\": [\"a\", \"b\"]}", "click tags: array (2)", "expect selected value: [", "expect selected: /tags = [\"a\",\"b\"]", "type \"selected value\" [\"x\"]", "click Apply value", "expect [tags: array (1) *]", "expect selected: /tags = [\"x\"]"]}

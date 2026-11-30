@@ -1,0 +1,2 @@
+text
+type alias Model = {cells: {w: Int, h: Int, cells: [[Int]]}, cur: Int, events: [Text]}

@@ -1,0 +1,1 @@
+released v13. collections v12->v13: nothing to change. csvedit v5->v10: its model gained filters, gcol, hist, picked and lost past/future, so I rewrote launcher/play/CsvModel to match (one file); the failing scriptedRun passes again. jsonedit v8->v15: nothing to change. host (v2) and ui (v20) were already latest. 1369 tests pass, no marks.

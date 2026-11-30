@@ -1,0 +1,1 @@
+merged B1-csvedit (9 new qa checks, undoRedo changed) and BUG-66 (app fix + editFilteredCell check) as v20. One conflict, qa/editFilteredCell, resolved by keeping both sides steps. p37 status: done, 20 tests pass. p37 qa: 23 of 26 pass; headerAboveGrid, sortKeepsSelection and sortMarkAfterEdit (from B1) fail and are not fixed here: they record bugs found by browser QA.

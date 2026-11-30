@@ -1,0 +1,13 @@
+ns causal
+e deps C 737031859dfd75d81480f75014708860dfd508dacfb4a0dc2732fadc095fedf878ed6e11f62350d2782a1612ef46f1f596d96871017820c4ca9bbbfdca727fb7
+e orchard C 6ac6ef651b2780579f9ee0f03979f181eae1267ed053479f43ea695cdb95f6536560e9d26f4fc9602a74e3d335a125e13f5f2bdc59a7f73932d0e4da89f80feb
+w orchard deps/core/core/list/concat to deps/core/core/list/concat
+w orchard deps/core/core/list/filter to deps/core/core/list/filter
+w orchard deps/core/core/list/find to deps/core/core/list/find
+w orchard deps/core/core/list/length to deps/core/core/list/length
+w orchard deps/core/core/list/map to deps/core/core/list/map
+w orchard deps/core/core/list/reverse to deps/core/core/list/reverse
+w orchard deps/core/core/maybe/withDefault to deps/core/core/maybe/withDefault
+w orchard deps/host/Attr to deps/host/Attr
+w orchard deps/host/Node to deps/host/Node
+w orchard deps/host/Sub to deps/host/Sub

@@ -1,0 +1,4 @@
+csvedit: ragged row: export drops its extra cells, and the note says lines 4 without what is wrong
+p37 use --browser csvedit/app: type 1 name,note\nann,x\ncy,4,extra then show: the note is ragged rows: lines 4 (no count of cells expected vs found; lines 4 reads oddly for one line), the grid shows an extra unheaded cell [extra], and click Export JSON gives {name:cy,note:4} with extra silently dropped. Expected: line 4: 3 cells, header has 2 and export either refused while the table is ragged or keeps the data.
+
+Filed by qa-csv-on-csvedit.B2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

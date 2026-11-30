@@ -1,0 +1,2 @@
+core: sortBy
+core/list/sortBy (a key function and a list; stable) with a test. Release.

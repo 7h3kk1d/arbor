@@ -1,0 +1,6 @@
+merge 3 proposal(s) into csvedit
+Merge these proposals into csvedit, one after another:
+  BUG-37 (csvedit: an unclosed quote swallows the rest of the file into one cell, no error), by eve-on-csvedit.BUG-37: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/eve-on-csvedit.BUG-37 'BUG-37: WHY'
+  BUG-38 (csvedit: sorting does not change the csv text and cannot be undone), by ben-on-csvedit.BUG-38: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-csvedit.BUG-38 'BUG-38: WHY'
+  BUG-36 (csvedit: selected cell is not shown), by ana-on-csvedit.BUG-36: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ana-on-csvedit.BUG-36 'BUG-36: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csvedit-12 'merged … as vN'. The board closes each proposal that is in csvedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

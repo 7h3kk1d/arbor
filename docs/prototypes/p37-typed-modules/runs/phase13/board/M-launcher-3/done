@@ -1,0 +1,1 @@
+merged QA1-launcher (7 usage checks under launcher/qa/, clean, 0 conflicts) as v14. p37 status: done. The checks fail by design until BUG-18..27 are fixed.

@@ -1,0 +1,5 @@
+text
+{app = "csvedit/app", steps = [
+  "type \"csv text\" Name,Last\nJohn,Doe\nJo,Li",
+  "show"
+]}

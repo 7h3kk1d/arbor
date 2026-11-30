@@ -1,0 +1,4 @@
+jsonedit: Search box does not show what was typed
+p37 use jsonedit/app with type JSON {"name": "arbor", "n": 3}, type search na, show. The results [/name] appear, but the box shows search with nothing in it (model.needle is "na"). Expected the box to show na, as the bookmark name box shows its text.
+
+Filed by qa-json-on-jsonedit.QA2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

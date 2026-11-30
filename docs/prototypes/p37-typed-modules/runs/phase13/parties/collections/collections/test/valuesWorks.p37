@@ -1,0 +1,8 @@
+-- values come out in key order, whatever the insertion order
+let a = IntMap.insert 5 "five" (IntMap.insert 2 "two" (IntMap.insert 9 "nine" IntMap.empty)) in
+let b = IntMap.insert 9 "nine" (IntMap.insert 5 "five" (IntMap.insert 2 "two" IntMap.empty)) in
+let t = TextMap.insert "b" 1 (TextMap.insert "a" 2 TextMap.empty) in
+[ expect map/values IntMap a == ["two", "five", "nine"],
+  expect map/values IntMap b == map/values IntMap a,
+  expect map/values IntMap (IntMap.empty : IntMap.map Text) == ([] : [Text]),
+  expect map/values TextMap t == [2, 1] ]

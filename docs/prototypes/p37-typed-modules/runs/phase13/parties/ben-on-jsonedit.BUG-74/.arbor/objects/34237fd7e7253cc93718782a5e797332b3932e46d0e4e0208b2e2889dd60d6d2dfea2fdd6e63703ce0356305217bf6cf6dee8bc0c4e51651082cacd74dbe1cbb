@@ -1,0 +1,18 @@
+text
+-- story 5: add a key to the selected object, an item to the selected array, delete the selected node;
+-- the tree and the text both follow (the new key's own name in its box is not evidence)
+{app = "app", steps = [
+  "type JSON {\"tags\": [\"a\"], \"n\": 3}",
+  "click object (2)",
+  "type \"new key\" color",
+  "click Add key",
+  "expect [color: null]",
+  "expect \\\"color\\\": null",
+  "click tags: array (1)",
+  "click Add item",
+  "expect [tags: array (2) *]",
+  "expect [null]",
+  "click n: 3",
+  "click Delete selected",
+  "expect-no n: 3",
+  "expect-no \\\"n\\\""]}

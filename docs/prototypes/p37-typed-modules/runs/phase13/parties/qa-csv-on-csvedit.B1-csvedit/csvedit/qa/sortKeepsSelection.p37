@@ -1,0 +1,11 @@
+-- stories 2 and 4: select a cell, then sort: the same cell stays selected (it moved with its row),
+-- so the cell box and "selected:" still name the value the person clicked
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click ann",
+  "expect ⟨4 cell: ann⟩",
+  "click age",
+  "expect [bob]  [4]\n      [ann]  [30]",
+  "expect ⟨4 cell: ann⟩",
+  "expect selected: row 2, name"
+]}

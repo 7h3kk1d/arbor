@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 item,price\ntea,2.50\negg,10\nmilk,1.2", "click price", "expect [milk] above [tea] above [egg]"]}

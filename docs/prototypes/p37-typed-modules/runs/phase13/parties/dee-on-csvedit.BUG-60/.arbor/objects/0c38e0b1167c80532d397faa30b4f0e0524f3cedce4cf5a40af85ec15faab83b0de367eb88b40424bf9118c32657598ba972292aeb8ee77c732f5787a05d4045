@@ -1,0 +1,2 @@
+commit 282646e5dbfc82e694affaf1f7b288f13c03d1e53c99aaad4191d30cccfeed312fa67305621a6432257e2683c6b6e75788096599e917bee88cc3a3545d02d4b1 ana-on-csvedit.BUG-44-1 1 25d016b18d8b24a51d1b1fd1010bb0e4950e0c9e4d74ee707343a5e951b5cb38d4aea4fa06ce76233675a2befe1288ba3b85c4c56795fc9453d4911baee970d6
+Sort goes through reprint: the csv text and undo history follow a sort (BUG-44)

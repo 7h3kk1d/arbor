@@ -1,0 +1,2 @@
+commit 49f5ba2c9c3726070a126d1aa99988dd9120187303d03ffd1bff9fca86131624ee518453ee3ba8dde65d5124cc4b764537b1736cfb96871777fb5a61558ce089 eve-on-ui.UI5-1 1 e61694ff2d711d90c6cd1c702b137877c3dc79a07503fcd9cb1a3a6d657dbdf46e8438150c8aa9d0dd7525c9ff4ce94791b45f45310faa2f7981edc515ea5855
+ui/statusBar: a list of texts in one non-wrapping row, tooltip first like the other widgets

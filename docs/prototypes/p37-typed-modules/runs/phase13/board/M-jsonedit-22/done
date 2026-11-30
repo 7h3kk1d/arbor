@@ -1,0 +1,1 @@
+merged B1-jsonedit (3 new qa checks: bookmarkFollowsNode, collapseFollowsNode, brokenShowsLineColumn) as v27; clean merge, status done. Note: bookmarkFollowsNode and collapseFollowsNode fail in the browser by design (BUG-57, BUG-58), as do the 4 earlier checks (BUG-55/56); those bugs remain open.

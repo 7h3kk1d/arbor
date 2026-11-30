@@ -1,0 +1,2 @@
+commit f1a1aaabd5bed954759f07f5e32a4c52d7dd5fc464c70a3741a69666ad7446404cc5cdcb8829e536c7c79c2890bd9487621149f23256166831c5729dc322fa34 ana-on-jsonedit.JE01-1 1 941f73d343664d55241789c7f80a2293e0c237a4f0ea26b0ff6a94518a8641f320459e8fbbf6a47bbaa44d10e282c8b47bb5ea878ecc2db9e19bc52d635a25b7
+jsonedit: key index in the model (json/index, rebuilt on every successful parse), used by search

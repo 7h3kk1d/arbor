@@ -1,0 +1,6 @@
+-- a key typed into the text box: while the person keeps typing (the text grows or shrinks by exactly one character, after an earlier typed key) the current version is replaced, so one Undo steps back over the whole run of typing, not one key; anything else (a pasted or replaced text) is a new version, as commit makes it
+\(model: Model) (t: Text).
+  let d = #length t - #length model.text in
+  if model.typing && 0 < model.cur && (d == 1 || d == -1) then
+    reindex {model with text = t, sel = ([] : [Int]), hist = deps/collections/collections/IntMap.insert model.cur t model.hist, recent = recentPush t model.recent}
+  else commit model t ([] : [Int])

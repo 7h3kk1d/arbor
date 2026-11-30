@@ -1,0 +1,4 @@
+jsonedit: Bookmark does not follow its node after Delete
+qa/bookmarkFollowsNode fails (before and after BUG-58): bookmark a node, delete it, click the bookmark: the sibling that moved into its place is selected (marks hold index paths, like collapsed did). Expected: nothing selected.
+
+Filed by ana-on-jsonedit.BUG-58. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

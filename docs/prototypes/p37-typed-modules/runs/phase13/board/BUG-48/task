@@ -1,0 +1,4 @@
+launcher: Achievements tab hides the ones not yet earned
+p37 use launcher/play/app "click Achievements" show: "Lights On - start a game" only after starting, and "1 of 13 earned", but the other 12 and what earns them are never shown, so a person cannot aim for any. Expected: list all 13, earned ones marked, unearned ones with their why.
+
+Filed by qa-games-on-launcher.QA2-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

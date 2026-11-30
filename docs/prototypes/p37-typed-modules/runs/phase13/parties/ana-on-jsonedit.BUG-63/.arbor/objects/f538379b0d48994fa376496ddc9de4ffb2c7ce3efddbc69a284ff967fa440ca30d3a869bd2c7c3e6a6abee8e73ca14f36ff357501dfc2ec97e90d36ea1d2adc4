@@ -1,0 +1,2 @@
+text
+{app = "app", steps = ["type JSON {\"n\": 3}", "type JSON {\"n\": 4}", "expect [n: 4]", "click Undo", "expect [n: 3]", "click Redo", "expect [n: 4]"]}

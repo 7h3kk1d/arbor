@@ -1,0 +1,2 @@
+commit 34e93d8ce8594a6f819daad3bb7f972853b37e13c05b853075ea326c4c97b310905f9590f5278d0723191401120d1b8a8313b8f47a1f56ad2463a86ba59d232e ana-on-jsonedit.BUG-78-1 1 4660ce0ffe613ee8c090bfcece639e7cf278cea87a7e5459630fdf3235e7ecdadffbc9e04c0a76a79cea700920e69bd0f70a1ec5af6fbf9490a7c4dc76d96a07
+BUG-78: mark the root node as selected in the tree (mark no longer skips the empty path)

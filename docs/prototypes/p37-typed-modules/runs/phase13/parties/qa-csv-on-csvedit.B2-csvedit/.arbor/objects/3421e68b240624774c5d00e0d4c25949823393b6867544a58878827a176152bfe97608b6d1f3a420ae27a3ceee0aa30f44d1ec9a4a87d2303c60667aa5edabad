@@ -1,0 +1,19 @@
+text
+-- pad labels: the header labels and the rows, every cell padded to its column's width (the widest of
+-- the label and the cells), so names line up with what is under them. The padding is non-breaking
+-- spaces (a page folds ordinary ones away); widths count characters, not bytes
+\labels: [Text]. \rows: [[Text]].
+  let rec nth = \i: Int. \xs: [Text]. case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+  let chars = \t: Text.
+    let rec go = \i: Int. \n: Int. if i < #length t then go (i + 1) (if #code i t < 128 then n + 1 else if #code i t < 192 then n else n + 1) else n in
+    go 0 0 in
+  let rec width = \i: Int. \rs: [[Text]]. \w: Int.
+    case rs of { [] -> w | r :: rest -> let n = chars (nth i r) in width i rest (if w < n then n else w) } in
+  let rec spaces = \n: Int. if n < 1 then "" else "\xC2\xA0" ++ spaces (n - 1) in
+  let rec widths = \i: Int. \ls: [Text]. case ls of { [] -> ([] : [Int]) | l :: rest -> width i rows (chars l) :: widths (i + 1) rest } in
+  let ws = widths 0 labels in
+  let rec padRow = \cs: [Text]. \wi: [Int].
+    case cs of { [] -> ([] : [Text]) | c :: rest ->
+      case wi of { [] -> cs | w :: wrest -> (c ++ spaces (w - chars c)) :: padRow rest wrest } } in
+  {labels = padRow labels ws,
+   rows = let rec go = \rs: [[Text]]. case rs of { [] -> ([] : [[Text]]) | r :: rest -> padRow r ws :: go rest } in go rows}

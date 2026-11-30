@@ -1,0 +1,2 @@
+commit 3a47b930010408e9f8036c691641db1eb66d6b973a69e6ef5f8d9c7aee0f22d36b5289737e660a2c5e49a1ab26980a1338f405b56bc8a30e4d942902dd8662d2 cy-on-json.JSN11-1 1 33b22ca10a4aa0e258cb23b6d3560d858c6c2919697de4ce339837908c7776f8ba62589acdbf547ce38da6997e80aea76c5abf03626b92b66872bcd9fb07cd8d
+json/set: set a value at a key path, creating objects on the way; test/setWorks

@@ -1,0 +1,8 @@
+text
+\sep: Text. \xs: [Text].
+  case xs of {
+    [] -> ""
+  | x :: rest ->
+      let rec go : [Text] -> Text = \ys: [Text]. case ys of { [] -> "" | y :: more -> sep ++ y ++ go more } in
+      x ++ go rest
+  }

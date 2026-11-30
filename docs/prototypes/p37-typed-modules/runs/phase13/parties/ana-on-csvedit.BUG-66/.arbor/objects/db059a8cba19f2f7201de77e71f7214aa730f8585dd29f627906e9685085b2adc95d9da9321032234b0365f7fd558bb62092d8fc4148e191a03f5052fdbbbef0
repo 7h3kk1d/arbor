@@ -1,0 +1,2 @@
+commit 16698b959c87c22a1345f1ce6b5481461964a91202e2951b040c3e034f982deae11796698f03fa8da3f10cd3af5ec11391d3434eb71d088d47058b32e10c6538 ana-on-csv.CS01-1 1 32e43d3107a2dfbc987d679c8d2e43024927f37814ecb5535aad6dbeb661cb80bf038cb600be935c2ad936f0637c4151f0b1e14dd75315b0daf6e9ec232c8993
+csv/columnIndex: header name -> column number as a TextMap, first occurrence wins; test/columnIndexWorks

@@ -1,0 +1,13 @@
+-- the chosen filter and group columns are marked, the filter box names its column, and groups follow the filter
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,30",
+  "click Filter by age",
+  "expect [Filter by age ✓]",
+  "expect-no [Filter by name ✓]",
+  "expect ⟨3 filter age:",
+  "type \"filter age\" 30",
+  "click Group by age",
+  "expect [Group by age ✓]",
+  "expect 30: 2",
+  "expect-no 4: 1"
+]}

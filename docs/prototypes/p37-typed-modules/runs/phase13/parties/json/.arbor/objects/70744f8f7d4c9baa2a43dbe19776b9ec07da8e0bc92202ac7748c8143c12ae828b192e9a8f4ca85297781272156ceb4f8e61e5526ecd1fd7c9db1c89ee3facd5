@@ -1,0 +1,100 @@
+text
+-- a map over any ordered key, as a weight-balanced tree: each node stores its subtree's size,
+-- and at every node neither side weighs (size + 1) more than 3 times the other (map/wb/balance)
+\K: Ord.
+  struct {
+    type key = K.t,
+    type map v = map/Tree K.t v,
+    empty = /\v. (map/Tree.Leaf : map/Tree K.t v),
+    insert = /\v. \k: K.t. \x: v. \m: map/Tree K.t v.
+      let rec ins : map/Tree K.t v -> map/Tree K.t v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> map/wb/node (map/Tree.Leaf : map/Tree K.t v) k x (map/Tree.Leaf : map/Tree K.t v)
+        | Node n l tk tx r ->
+            let cmp = K.compare k tk in
+            if cmp < 0 then map/wb/balance (ins l) tk tx r
+            else if 0 < cmp then map/wb/balance l tk tx (ins r)
+            else map/Tree.Node n l k x r
+        } in
+      ins m,
+    get = /\v. \k: K.t. \m: map/Tree K.t v.
+      let rec look : map/Tree K.t v -> Maybe v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> Maybe.Nothing
+        | Node n l tk tx r ->
+            let cmp = K.compare k tk in
+            if cmp < 0 then look l else if 0 < cmp then look r else Maybe.Just tx
+        } in
+      look m,
+    fold = /\v. /\a. \f: a -> K.t -> v -> a. \z: a. \m: map/Tree K.t v.
+      let rec go : a -> map/Tree K.t v -> a = \acc: a. \t: map/Tree K.t v.
+        case t of { Leaf -> acc | Node n l tk tx r -> go (f (go acc l) tk tx) r } in
+      go z m,
+    min = /\v. \m: map/Tree K.t v.
+      let rec go : map/Tree K.t v -> Maybe {key: K.t, value: v} = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> Maybe.Nothing
+        | Node n l tk tx r ->
+            case l of { Leaf -> Maybe.Just {key = tk, value = tx} | _ -> go l }
+        } in
+      go m,
+    max = /\v. \m: map/Tree K.t v.
+      let rec go : map/Tree K.t v -> Maybe {key: K.t, value: v} = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> Maybe.Nothing
+        | Node n l tk tx r ->
+            case r of { Leaf -> Maybe.Just {key = tk, value = tx} | _ -> go r }
+        } in
+      go m,
+    size = /\v. \m: map/Tree K.t v. map/wb/size m,
+    -- every node's stored size is right and neither side weighs more than 3 times the other
+    isBalanced = /\v. \m: map/Tree K.t v.
+      -- the size of t when the rules hold below it, else -1
+      let rec check : map/Tree K.t v -> Int = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> 0
+        | Node n l tk tx r ->
+            let sl = check l in
+            let sr = check r in
+            if sl < 0 then -1
+            else if sr < 0 then -1
+            else if n == sl + sr + 1 then
+              (if 3 * (sl + 1) < sr + 1 then -1
+               else if 3 * (sr + 1) < sl + 1 then -1
+               else n)
+            else -1
+        } in
+      0 < check m + 1,
+    depth = /\v. \m: map/Tree K.t v.
+      let rec d : map/Tree K.t v -> Int = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> 0
+        | Node n l tk tx r -> let dl = d l in let dr = d r in 1 + (if dl < dr then dr else dl)
+        } in
+      d m,
+    remove = /\v. \k: K.t. \m: map/Tree K.t v.
+      let rec del : map/Tree K.t v -> map/Tree K.t v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> t
+        | Node n l tk tx r ->
+            let cmp = K.compare k tk in
+            if cmp < 0 then map/wb/balance (del l) tk tx r
+            else if 0 < cmp then map/wb/balance l tk tx (del r)
+            else map/wb/glue l r
+        } in
+      del m
+  }
+  :> sig {
+    type key = K.t,
+    type map v,
+    empty: forall v. map v,
+    insert: forall v. key -> v -> map v -> map v,
+    get: forall v. key -> map v -> Maybe v,
+    fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a,
+    min: forall v. map v -> Maybe {key: key, value: v},
+    max: forall v. map v -> Maybe {key: key, value: v},
+    size: forall v. map v -> Int,
+    isBalanced: forall v. map v -> Bool,
+    depth: forall v. map v -> Int,
+    remove: forall v. key -> map v -> map v
+  }

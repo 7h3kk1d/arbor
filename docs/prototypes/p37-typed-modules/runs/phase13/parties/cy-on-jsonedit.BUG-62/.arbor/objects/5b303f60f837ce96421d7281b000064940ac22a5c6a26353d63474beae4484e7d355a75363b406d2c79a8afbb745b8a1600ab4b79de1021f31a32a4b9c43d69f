@@ -1,0 +1,3 @@
+text
+-- hist maps version number to the document text at that version; cur is the version shown, top the newest one (undo moves cur down, redo up, an edit makes cur + 1 the new top); marks maps a bookmark's name to the path it names; recent holds the last 10 edited texts; index maps each object key of the last document that parsed to the selection paths of its members (search reads it)
+type alias Model = {text: Text, sel: [Int], hist: deps/collections/collections/IntMap.map Text, cur: Int, top: Int, events: [Text], collapsed: deps/collections/collections/TextSet.set, marks: deps/collections/collections/TextMap.map [Int], recent: deps/collections/collections/Queue.queue Text, index: deps/collections/collections/TextMap.map [[Int]], newKey: Text, draft: Text}

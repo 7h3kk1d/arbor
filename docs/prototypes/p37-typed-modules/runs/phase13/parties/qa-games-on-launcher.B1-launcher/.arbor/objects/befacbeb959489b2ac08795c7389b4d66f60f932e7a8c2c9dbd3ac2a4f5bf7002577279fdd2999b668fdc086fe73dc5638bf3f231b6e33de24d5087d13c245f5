@@ -1,0 +1,10 @@
+text
+-- story 5: an achievement appears where they are playing when it is earned, says what earned it,
+-- and is listed once however often it is earned again
+{app = "launcher/play/app", steps =
+  [ "click Lanterns", "expect Lights On"
+  , "key ArrowRight", "key \" \"", "key ArrowDown", "key ArrowDown", "key \" \""
+  , "expect First Light", "expect solve a level"
+  , "click Prisms", "key ArrowRight", "key ArrowRight", "key \" \""
+  , "click Achievements", "expect Lights On", "expect First Light", "expect solve a level"
+  , "expect 2 of 13 earned" ]}

@@ -1,0 +1,2 @@
+commit 037742678c8ba1cd1aee98bdf9e76eda215447878062a09359a9f2ba5c5769986eaa140ce24ba0392fe8f8c8bfcf3e63c14cd9dd5c1b5dce933dfd9d45a6a16c dee-on-jsonedit.JE02-1 1 a8d86ff3498c9708361ea79ebcec8ab7399b090768c9fa0cbf4b0677e6ccdcfc60bae21c085ee6a855ac3022d89158cb3e5763c6f3b96db7c427bfd05cc95ef3
+collapsing tree nodes: Model.collapsed (a TextSet of path keys), Msg.Toggle, toggle, pathKey, collapse (hides a collapsed node's children), tests

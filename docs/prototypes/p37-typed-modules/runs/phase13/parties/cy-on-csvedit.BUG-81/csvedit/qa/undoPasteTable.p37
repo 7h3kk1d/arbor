@@ -1,0 +1,10 @@
+-- pasting a table, then Undo, gives the table before it, not the table less its last key
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]",
+  "click Undo",
+  "expect-no bob",
+  "expect [1]  [2]",
+  "click Redo",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]"
+]}

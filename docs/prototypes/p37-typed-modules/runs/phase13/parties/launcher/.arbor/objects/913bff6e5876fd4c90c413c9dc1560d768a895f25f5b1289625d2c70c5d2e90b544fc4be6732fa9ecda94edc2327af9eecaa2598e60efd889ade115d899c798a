@@ -1,0 +1,2 @@
+commit c255444d246e647cbd2d6fec29d1b0b9e1923ef1b9e5d7a2bb9026ca6c965c3fd81b7131c324584784d740f0dbba7a24bcc120908ca509cb46b71da7b2ded898 ana-on-csv.CSV06-1 1 54d6020a91b84cbf5bfa6fa61cd3c5bd6811193fa2ccd298738ddb930791adb4e04b5d77b03df52bda5b79a9b2c6e4ed17b7a52c69875b912c966eb51543f1ea
+csv/sortBy: stable sort of rows by a named column, text or numeric

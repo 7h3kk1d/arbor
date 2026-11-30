@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo", "expect [Group by city]", "click Group by city", "expect Oslo: 2", "expect Rome: 1"]}

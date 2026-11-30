@@ -1,0 +1,5 @@
+text
+-- replace the document as a new version (cur + 1, which becomes the newest: versions after an undo are dropped from redo's reach); a change that leaves the text as it was records nothing; the text joins the recent edits
+\(model: Model) (t: Text) (sel: [Int]).
+  if t == model.text then {model with sel = sel}
+  else {model with text = t, sel = sel, hist = deps/collections/collections/IntMap.insert (model.cur + 1) t model.hist, cur = model.cur + 1, top = model.cur + 1, recent = recentPush t model.recent}

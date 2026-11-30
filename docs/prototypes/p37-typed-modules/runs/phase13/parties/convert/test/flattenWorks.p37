@@ -1,0 +1,6 @@
+let nested = deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JObj [{key = "b", value = deps/json/json/Json.JStr "x"}, {key = "c", value = deps/json/json/Json.JObj [{key = "d", value = deps/json/json/Json.JBool true}]}]}, {key = "e", value = deps/json/json/Json.JNull}] in
+let flat = deps/json/json/Json.JObj [{key = "a.b", value = deps/json/json/Json.JStr "x"}, {key = "a.c.d", value = deps/json/json/Json.JBool true}, {key = "e", value = deps/json/json/Json.JNull}] in
+[ expect deps/json/json/print (convert/flatten nested) == deps/json/json/print flat,
+  expect deps/json/json/print (convert/flatten flat) == deps/json/json/print flat,
+  expect deps/json/json/print (convert/flatten (deps/json/json/Json.JObj ([] : [{key: Text, value: deps/json/json/Json}]))) == "{}",
+  expect deps/json/json/print (convert/flatten (deps/json/json/Json.JStr "s")) == "\"s\"" ]

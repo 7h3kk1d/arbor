@@ -1,0 +1,2 @@
+commit 73da9d24f8c1c122e2230f0951795a7c11355d8eb641bc44d4397efc375241f36f351d7538a6fff4f000b478ffc4de439499c51fd14c376889a09755161c6b6b cy-on-csvedit.BUG-9-1 1 fe59d4b025499383150b3578f6d62a9b2276239a984ffa49252a60a0d0d2c5c430ddcab2c1a4f33236c92e9f5a0615d8bd565547244fbeceef1ff4ef67711d4e
+csvedit: titled column name box, Add column button, Remove column NAME buttons (BUG-9)

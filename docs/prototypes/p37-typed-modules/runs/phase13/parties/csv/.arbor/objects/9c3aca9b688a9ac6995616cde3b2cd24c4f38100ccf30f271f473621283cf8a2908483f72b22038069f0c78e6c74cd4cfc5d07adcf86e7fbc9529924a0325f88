@@ -1,0 +1,15 @@
+text
+\name: Text. \t: csv/Table.
+  let rec index : [Text] -> Int -> csv/Maybe Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> csv/Maybe.Nothing | h :: rest -> if h == name then csv/Maybe.Just i else index rest (i + 1) } in
+  let rec nth : [Text] -> Int -> csv/Maybe Text = \cs: [Text]. \i: Int.
+    case cs of { [] -> csv/Maybe.Nothing | c :: rest -> if i == 0 then csv/Maybe.Just c else nth rest (i - 1) } in
+  let rec pick : [[Text]] -> Int -> csv/Maybe [Text] = \rs: [[Text]]. \i: Int.
+    case rs of {
+      [] -> csv/Maybe.Just ([] : [Text])
+    | r :: rest ->
+        case nth r i of {
+          Nothing -> csv/Maybe.Nothing
+        | Just c ->
+            case pick rest i of { Nothing -> csv/Maybe.Nothing | Just cs -> csv/Maybe.Just (c :: cs) } } } in
+  case index t.header 0 of { Nothing -> csv/Maybe.Nothing | Just i -> pick t.rows i }

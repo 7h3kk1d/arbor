@@ -1,0 +1,11 @@
+let ins = \(k: Text) (s: deps/collections/collections/TextSet.set). deps/collections/collections/TextSet.insert k s in
+let s = ins "" (ins "0" (ins "1" (ins "1/0" (ins "2/3" deps/collections/collections/TextSet.empty)))) in
+let r = collapsedAfterDelete [0] s in
+let m = deps/collections/collections/TextSet.member in
+[ expect m "" r
+, expect m "0" r
+, expect m "0/0" r
+, expect m "1/3" r
+, expect m "1" r == false
+, expect m "2/3" r == false
+, expect m "1/0" r == false ]

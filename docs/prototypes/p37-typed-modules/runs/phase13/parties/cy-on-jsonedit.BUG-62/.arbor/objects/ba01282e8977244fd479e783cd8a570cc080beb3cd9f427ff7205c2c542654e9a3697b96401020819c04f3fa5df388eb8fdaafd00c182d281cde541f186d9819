@@ -1,0 +1,15 @@
+text
+-- splitAt n xs gives take and drop; putting the halves back together gives xs
+let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | x :: r -> 1 + len r } in
+let rec app : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: r -> x :: app r b } in
+let xs = [4, 8, 15, 16, 23] in
+let n = 3 in
+let s = list/splitAt n xs in
+[ expect s.front == list/take n xs,
+  expect s.back == list/drop n xs,
+  expect app s.front s.back == xs,
+  expect len s.front == n,
+  expect len s.front + len s.back == len xs,
+  expect app (list/splitAt (len xs + 2) xs).front (list/splitAt (len xs + 2) xs).back == xs,
+  expect (list/splitAt (len xs + 2) xs).back == ([] : [Int]),
+  expect (list/splitAt 0 xs).front == ([] : [Int]) ]

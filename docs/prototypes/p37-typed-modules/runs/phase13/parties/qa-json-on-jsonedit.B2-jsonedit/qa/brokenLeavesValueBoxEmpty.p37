@@ -1,0 +1,8 @@
+-- story 1: a broken document selects nothing: the selected value box stays empty, and Apply value does not offer to quote the whole document
+{app = "app", steps = [
+  "type JSON {\n  \"name\": \"arbor\",\n  \"debug\": tru\n}",
+  "expect error at line 3, column 12",
+  "expect nothing selected",
+  "expect ⟨2 selected value: ⟩",
+  "click Apply value",
+  "expect-no for text, use quotes"]}

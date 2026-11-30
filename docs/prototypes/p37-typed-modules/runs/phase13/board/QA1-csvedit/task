@@ -1,0 +1,14 @@
+csvedit: QA round 1
+Use csvedit/app as someone tidying a spreadsheet export would, with p37 use only (README, "Apps"). These are what they need to do:
+  1. paste CSV into the text box and see a grid under a header row; a broken table shows what is wrong, with its line
+  2. click a cell: it is shown as selected (which row and column), its value in a titled box; change it and the grid and text follow
+  3. add a row and delete the selected row; add a column (named in a titled box) and remove one
+  4. click a header to sort by it; the header shows ▲ or ▼, and a numeric column sorts as numbers
+  5. filter: choose a column and type text; only matching rows show, and the view says how many of how many
+  6. select several rows and delete them together
+  7. for the selected column: its distinct values with counts, and for a numeric one its count, sum, mean, min, max
+  8. group by a column: each group with its row count
+  9. export the table as JSON and see it
+  10. undo and redo with buttons
+  11. each control appears once, with a label that says what it does
+For each, write a usage check under csvedit/qa/ (a term {app = "csvedit/app", steps = [...]}, named for the story) that does it the way they would and expects what they should see, whether or not it works yet. For each that fails, and anything else that gets in their way, file a bug: p37 board bug csvedit 'title' 'the steps (p37 use …), what you expected, what you got, and the usage check that shows it'. File it against the package at fault: csvedit, or ui, json, csv or convert when the fault is in a widget or a library (p37 status deps/X shows what each offers). At most 8 bugs this round, the ones that hurt most first; put the rest in your board done note. Propose the checks (p37 board propose QA1-csvedit).

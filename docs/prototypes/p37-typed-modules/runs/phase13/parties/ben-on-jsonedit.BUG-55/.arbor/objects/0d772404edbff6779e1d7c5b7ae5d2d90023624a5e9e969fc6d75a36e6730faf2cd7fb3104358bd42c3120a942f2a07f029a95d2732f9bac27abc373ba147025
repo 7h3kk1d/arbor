@@ -1,0 +1,2 @@
+commit 1fb5c6aabaf554cd0cc97f14ea6b8510704d2891efba9e5ba536372dde0d992a287d7fb8108c19b055d36cb1037da79888759ed0ec02691dc2705b3dae8e6073 fay-on-json.JS03-1 1 082b91615fab101d5aec87b080c38d7e5605633f47b787eec9369f7c9902239f50fdebd79980834698a866b7323ce4c51b246462fa7eea1d0c4044285ed7eb3a
+json/toMap and json/fromMap: an object as a TextMap Json and back, with tests

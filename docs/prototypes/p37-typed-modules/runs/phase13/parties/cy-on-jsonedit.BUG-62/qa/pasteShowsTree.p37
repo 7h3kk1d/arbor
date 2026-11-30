@@ -1,0 +1,9 @@
+-- story 1: paste a document and see it as a tree; a broken one shows the error with line and column
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"], \"n\": 3}",
+  "expect [object (3)]",
+  "expect [tags: array (2)]",
+  "expect [n: 3]",
+  "type JSON {\"a\": 1,\n \"b\": }",
+  "expect error at line 2, column 7",
+  "expect-no [object"]}

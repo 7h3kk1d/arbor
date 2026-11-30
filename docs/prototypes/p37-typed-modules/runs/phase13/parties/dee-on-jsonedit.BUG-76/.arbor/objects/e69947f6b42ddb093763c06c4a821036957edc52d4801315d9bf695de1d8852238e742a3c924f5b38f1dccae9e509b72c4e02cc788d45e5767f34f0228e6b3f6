@@ -1,0 +1,195 @@
+text
+-- a map over any ordered key, as a red-black tree: no red node has a red child, and every
+-- path from the root to a leaf passes the same number of black nodes; the root is black
+\K: Ord.
+  struct {
+    type key = K.t,
+    type map v = map/Tree K.t v,
+    empty = /\v. (map/Tree.Leaf : map/Tree K.t v),
+    insert = /\v. \k: K.t. \x: v. \m: map/Tree K.t v.
+      let isRed = \t: map/Tree K.t v.
+        case t of { Leaf -> false | Node c l tk tx r -> case c of { Red -> true | Black -> false } } in
+      let red = \l: map/Tree K.t v. \nk: K.t. \nx: v. \r: map/Tree K.t v. map/Tree.Node map/Color.Red l nk nx r in
+      let black = \l: map/Tree K.t v. \nk: K.t. \nx: v. \r: map/Tree K.t v. map/Tree.Node map/Color.Black l nk nx r in
+      -- a black node whose right child is red with a red child becomes red over two blacks
+      let balanceRight = \l: map/Tree K.t v. \nk: K.t. \nx: v. \r: map/Tree K.t v.
+        case r of {
+          Leaf -> black l nk nx r
+        | Node rc rl rk rx rr ->
+            if isRed r then
+              (if isRed rl then
+                 case rl of {
+                   Leaf -> black l nk nx r
+                 | Node c2 b yk yx cc -> red (black l nk nx b) yk yx (black cc rk rx rr)
+                 }
+               else if isRed rr then
+                 case rr of {
+                   Leaf -> black l nk nx r
+                 | Node c2 cc zk zx d -> red (black l nk nx rl) rk rx (black cc zk zx d)
+                 }
+               else black l nk nx r)
+            else black l nk nx r
+        } in
+      -- the same on the left, else on the right
+      let balance = \l: map/Tree K.t v. \nk: K.t. \nx: v. \r: map/Tree K.t v.
+        case l of {
+          Leaf -> balanceRight l nk nx r
+        | Node lc ll lk lx lr ->
+            if isRed l then
+              (if isRed ll then
+                 case ll of {
+                   Leaf -> balanceRight l nk nx r
+                 | Node c2 a xk xx b -> red (black a xk xx b) lk lx (black lr nk nx r)
+                 }
+               else if isRed lr then
+                 case lr of {
+                   Leaf -> balanceRight l nk nx r
+                 | Node c2 b yk yx cc -> red (black ll lk lx b) yk yx (black cc nk nx r)
+                 }
+               else balanceRight l nk nx r)
+            else balanceRight l nk nx r
+        } in
+      let rec ins : map/Tree K.t v -> map/Tree K.t v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> red (map/Tree.Leaf : map/Tree K.t v) k x (map/Tree.Leaf : map/Tree K.t v)
+        | Node c l tk tx r ->
+            let cmp = K.compare k tk in
+            if cmp < 0 then
+              (case c of { Black -> balance (ins l) tk tx r | Red -> red (ins l) tk tx r })
+            else if 0 < cmp then
+              (case c of { Black -> balance l tk tx (ins r) | Red -> red l tk tx (ins r) })
+            else map/Tree.Node c l k x r
+        } in
+      case ins m of {
+        Leaf -> (map/Tree.Leaf : map/Tree K.t v)
+      | Node c l tk tx r -> black l tk tx r
+      },
+    get = /\v. \k: K.t. \m: map/Tree K.t v.
+      let rec look : map/Tree K.t v -> Maybe v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> Maybe.Nothing
+        | Node c l tk tx r ->
+            let cmp = K.compare k tk in
+            if cmp < 0 then look l else if 0 < cmp then look r else Maybe.Just tx
+        } in
+      look m,
+    fold = /\v. /\a. \f: a -> K.t -> v -> a. \z: a. \m: map/Tree K.t v.
+      let rec go : a -> map/Tree K.t v -> a = \acc: a. \t: map/Tree K.t v.
+        case t of { Leaf -> acc | Node c l tk tx r -> go (f (go acc l) tk tx) r } in
+      go z m,
+    min = /\v. \m: map/Tree K.t v.
+      let rec go : map/Tree K.t v -> Maybe {key: K.t, value: v} = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> Maybe.Nothing
+        | Node c l tk tx r ->
+            case l of { Leaf -> Maybe.Just {key = tk, value = tx} | _ -> go l }
+        } in
+      go m,
+    max = /\v. \m: map/Tree K.t v.
+      let rec go : map/Tree K.t v -> Maybe {key: K.t, value: v} = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> Maybe.Nothing
+        | Node c l tk tx r ->
+            case r of { Leaf -> Maybe.Just {key = tk, value = tx} | _ -> go r }
+        } in
+      go m,
+    isBalanced = /\v. \m: map/Tree K.t v.
+      let isRed = \t: map/Tree K.t v.
+        case t of { Leaf -> false | Node c l tk tx r -> case c of { Red -> true | Black -> false } } in
+      -- the black height when the red-black rules hold below t, else -1
+      let rec check : map/Tree K.t v -> Int = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> 1
+        | Node c l tk tx r ->
+            let bl = check l in
+            let br = check r in
+            if bl < 0 then -1
+            else if br < 0 then -1
+            else if bl == br then
+              (case c of {
+                 Black -> bl + 1
+               | Red -> if isRed l then -1 else if isRed r then -1 else bl
+               })
+            else -1
+        } in
+      if isRed m then false else 0 < check m,
+    depth = /\v. \m: map/Tree K.t v.
+      let rec d : map/Tree K.t v -> Int = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> 0
+        | Node c l tk tx r -> let dl = d l in let dr = d r in 1 + (if dl < dr then dr else dl)
+        } in
+      d m,
+    remove = /\v. \k: K.t. \m: map/Tree K.t v.
+      let height = \t: map/Tree K.t v. case t of { Leaf -> 0 | Node l kk xx h r -> h } in
+      let node = \l: map/Tree K.t v. \nk: K.t. \nx: v. \r: map/Tree K.t v.
+        let hl = height l in
+        let hr = height r in
+        map/Tree.Node l nk nx (1 + (if hl < hr then hr else hl)) r in
+      let balance = \l: map/Tree K.t v. \nk: K.t. \nx: v. \r: map/Tree K.t v.
+        let hl = height l in
+        let hr = height r in
+        if hr + 1 < hl then
+          case l of {
+            Leaf -> node l nk nx r
+          | Node ll lk lx lh lr ->
+              if height ll < height lr then
+                case lr of {
+                  Leaf -> node l nk nx r
+                | Node lrl lrk lrx lrh lrr -> node (node ll lk lx lrl) lrk lrx (node lrr nk nx r)
+                }
+              else node ll lk lx (node lr nk nx r)
+          }
+        else if hl + 1 < hr then
+          case r of {
+            Leaf -> node l nk nx r
+          | Node rl rk rx rh rr ->
+              if height rr < height rl then
+                case rl of {
+                  Leaf -> node l nk nx r
+                | Node rll rlk rlx rlh rlr -> node (node l nk nx rll) rlk rlx (node rlr rk rx rr)
+                }
+              else node (node l nk nx rl) rk rx rr
+          }
+        else node l nk nx r in
+      -- the leftmost node of a tree (Leaf for Leaf)
+      let rec leftmost : map/Tree K.t v -> map/Tree K.t v = \t: map/Tree K.t v.
+        case t of { Leaf -> t | Node l tk tx h r -> case l of { Leaf -> t | Node a b c d e -> leftmost l } } in
+      -- a tree without its leftmost node
+      let rec dropMin : map/Tree K.t v -> map/Tree K.t v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> t
+        | Node l tk tx h r -> case l of { Leaf -> r | Node a b c d e -> balance (dropMin l) tk tx r }
+        } in
+      let rec rem : map/Tree K.t v -> map/Tree K.t v = \t: map/Tree K.t v.
+        case t of {
+          Leaf -> t
+        | Node l tk tx h r ->
+            let c = K.compare k tk in
+            if c < 0 then balance (rem l) tk tx r
+            else if 0 < c then balance l tk tx (rem r)
+            else
+              case l of {
+                Leaf -> r
+              | Node a b cc d e ->
+                  case leftmost r of {
+                    Leaf -> l
+                  | Node ml mk mx mh mr -> balance l mk mx (dropMin r)
+                  }
+              }
+        } in
+      rem m
+  }
+  :> sig {
+    type key = K.t,
+    type map v,
+    empty: forall v. map v,
+    insert: forall v. key -> v -> map v -> map v,
+    get: forall v. key -> map v -> Maybe v,
+    fold: forall v a. (a -> key -> v -> a) -> a -> map v -> a,
+    min: forall v. map v -> Maybe {key: key, value: v},
+    max: forall v. map v -> Maybe {key: key, value: v},
+    isBalanced: forall v. map v -> Bool,
+    depth: forall v. map v -> Int,
+    remove: forall v. key -> map v -> map v
+  }

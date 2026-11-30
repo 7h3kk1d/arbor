@@ -1,0 +1,3 @@
+text
+-- a weight-balanced tree: Node size left key value right, size counting the node's whole subtree
+type Tree k v = Leaf | Node Int (Tree k v) k v (Tree k v)

@@ -1,0 +1,10 @@
+-- story 8: a bookmark names a node; after an edit moves or removes that node, jumping to it must not select some other node
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"h\"}, \"tags\": [\"a\"]}",
+  "click db: object (1)",
+  "type \"bookmark name\" dbnode",
+  "click Bookmark selection",
+  "click Delete selected",
+  "click dbnode",
+  "expect-no [tags: array (1) *]",
+  "expect-no selected: /tags"]}

@@ -1,0 +1,2 @@
+commit 7e598e2e8c33998d51222725fa08dde241031b2def5ec4e974c74e72042db493699f2ecb96135ce580bcac90dedec0ecba6a8df0389cd77a726a359dd8dd27d1 qa-json-on-jsonedit.B1-jsonedit-1 1 0b02ca108925da01a85a77f7c3f468dfb87ee2512634b23ec7a2a4cfde61421049bfaad4845a99f4566038a5f0f8a990ec887dcd2dab59b84dcfe9f5d65fccfb
+B1-jsonedit browser QA round 1: usage checks for bookmarks and collapse following their node after a delete (both fail: BUG-57, BUG-58) and for the line and column of a multi-line parse error (passes)

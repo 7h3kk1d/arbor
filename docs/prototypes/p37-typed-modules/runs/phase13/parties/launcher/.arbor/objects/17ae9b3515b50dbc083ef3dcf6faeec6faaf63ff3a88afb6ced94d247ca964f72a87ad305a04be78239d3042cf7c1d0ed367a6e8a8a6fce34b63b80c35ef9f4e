@@ -1,0 +1,5 @@
+text
+-- the text of the value a path selects, as written in the document ("" when the path selects nothing): what the selected-value box holds
+\(t: Text) (sel: [Int]).
+  let r = valueSpan t sel in
+  if r.ok then #slice r.start (r.end - r.start) t else ""

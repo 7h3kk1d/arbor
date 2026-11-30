@@ -1,0 +1,2 @@
+[ expect csvedit/pad ["Name", "Last"] [["John", "Doe"], ["Jo", "Li"]] == {labels = ["Name", "Last"], rows = [["John", "Doe\xC2\xA0"], ["Jo\xC2\xA0\xC2\xA0", "Li\xC2\xA0\xC2\xA0"]]},
+  expect csvedit/pad ["a ▲"] [["xxxxx"]] == {labels = ["a ▲\xC2\xA0\xC2\xA0"], rows = [["xxxxx"]]} ]

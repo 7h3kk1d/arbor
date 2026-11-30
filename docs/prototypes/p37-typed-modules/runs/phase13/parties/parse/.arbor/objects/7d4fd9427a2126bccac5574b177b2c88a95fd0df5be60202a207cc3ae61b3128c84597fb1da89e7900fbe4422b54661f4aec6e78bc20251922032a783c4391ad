@@ -1,0 +1,10 @@
+text
+[ expect parse/run parse/spaces "" == parse/Result.Ok ([] : [Int]) 0,
+  -- spaces, tabs and newlines are all skipped
+  expect parse/run parse/spaces " \t\n" == parse/Result.Ok [32, 9, 10] 3,
+  -- none is not an error; it stops where it began
+  expect parse/spaces "ab" 0 == parse/Result.Ok ([] : [Int]) 0,
+  -- stops at the first other byte, from where it is given
+  expect parse/spaces "a  b" 1 == parse/Result.Ok [32, 32] 3,
+  expect parse/run parse/spaces "  x" == parse/Result.Err {message = "unexpected input left over", expected = ["end of input"]} 2
+]

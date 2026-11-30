@@ -1,0 +1,2 @@
+text
+{app = "app", steps = ["expect type or paste JSON above", "expect-no error at line", "type JSON {", "expect error at line 1", "type JSON ", "expect-no error at line", "expect type or paste JSON above"]}

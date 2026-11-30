@@ -1,0 +1,1 @@
+merged COL03 (clean, 0 conflicts: adds collections/map/member over any Map module via M.get, and test/memberWorks 6/6 on IntMap and TextMap); status done, 4 tests pass; released as v2

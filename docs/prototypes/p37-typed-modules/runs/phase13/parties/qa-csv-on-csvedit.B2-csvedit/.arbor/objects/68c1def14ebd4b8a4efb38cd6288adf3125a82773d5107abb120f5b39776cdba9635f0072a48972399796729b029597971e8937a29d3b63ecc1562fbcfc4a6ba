@@ -1,0 +1,2 @@
+commit 2a61575e53158c92f045faecf7cb48804823527ae13cea535b89caf7fefe11e5328a1eb9594f56a54f9c2f8eb49dd328094d2a03cbc60167d72c23f111b98954 ana-on-csv.BUG-16-1 1 427df5f828299a5825eae52156b1494055a9d401e2a8e37ee7801ac50a82e4f2d48cfe80826474212dd121e30d02ca7218b9293f4bf24b3ec1e15c2b28d91eaf
+csv/parse: an unclosed or stray quote is Err at the quote offset instead of swallowing the rest

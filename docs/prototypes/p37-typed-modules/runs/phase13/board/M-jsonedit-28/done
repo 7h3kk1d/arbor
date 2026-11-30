@@ -1,0 +1,1 @@
+merged BUG-76, BUG-77, BUG-75, BUG-74 as v34. p37 status done, 30 tests pass. Conflicts resolved: qa checks (BUG-76 combined, BUG-77/75 kept the stronger version) and app (BUG-74 keyNote merged with BUG-76/75 changes). qa: 31 run, 1 failing, qa/rootMarkedSelected, which was failing before the merges (mark leaves the root unmarked) and belongs to no merged proposal.

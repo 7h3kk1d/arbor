@@ -1,0 +1,4 @@
+csvedit: The header row is not over the grid
+Gestures (p37 use --browser csvedit/app show): type 1 name,age,city\nann,30,Oslo\nbob,4,Rome. Expected (story 1): a grid under a header row. Got: the column names (the sort buttons) sit above the filter tabs, the filter box and the count, and the table itself has header = [], so the names are two rows away from the values and not in line with their columns (screenshot). Put the header (with its sort marks) in the table, or right above it. Usage check: csvedit/qa/headerAboveGrid (fails with p37 qa --browser. Adjust its indentation if the header moves into the table).
+
+Filed by qa-csv-on-csvedit.B1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,2 @@
+commit 21bf418813a94248483e69262cdef62a923c640004292ebb597be821eb69ead172cd92a8828fcec5242488e617f012d15e0e314e485ee3780cfe76b37dd0572e ui-9 1 19747d272f3632603b2bebce770f0177e59f3f56f55ff78e84263ee1936c644b8e744b69c582aa7c8805ce9f2cbf9be25be9ee5380706c1a9d25729dd12fd9f2
+U11: ui/grid tip cols children lays children out in rows of cols (flex rows in a flex column, tooltip on the grid, cols < 1 counts as 1), tested by test/gridWorks

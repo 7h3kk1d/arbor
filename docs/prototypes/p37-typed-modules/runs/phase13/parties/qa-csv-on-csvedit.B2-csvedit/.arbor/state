@@ -1,0 +1,5 @@
+name qa-csv-on-csvedit.B2-csvedit
+base be31756d2a3cbb2e61d9fd2ebfaeb4f541e0c6c660cee881a9cd1a4f51c23e7a18b13a4870145291c7a594e1f5d64efcd91eb748f66e61c2d1b440c7ba707aa9
+head 3757fb9a1d6b72ed07bd98e846dac590ed7cc1c31387cc427577124e8368b49e2cee16a3138ba19037256f1ecfbf17de03390f98017ee818cb8350217366db44
+change qa-csv-on-csvedit.B2-csvedit-1
+msg QA round 2: filterCountShows checks the filter count survives a sort (it only checked a count was absent)

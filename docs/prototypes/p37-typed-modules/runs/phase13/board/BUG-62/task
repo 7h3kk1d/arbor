@@ -1,0 +1,4 @@
+jsonedit: new key box cannot be typed into in the browser
+p37 use --browser app "type JSON {}" "type \"new key\" color": after typing the box holds "" (the view sets it back to "" on every key). Fails qa/addExistingKey, addKeyItemDelete, addKeyKeepsLayout, undoRedo under p37 qa --browser; p37 qa passes.
+
+Filed by dee-on-jsonedit.BUG-57. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

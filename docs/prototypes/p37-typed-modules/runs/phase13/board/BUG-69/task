@@ -1,0 +1,4 @@
+csvedit: Sorting moves the selection to a different row
+Gestures (p37 use --browser csvedit/app): type 1 name,age\nann,30\nbob,4\ncy,100 / click ann / click age. Expected: ann (now row 2) stays selected, cell box shows ann, "selected: row 2, name". Got: the selection stays at row 1, which is now bob, and the cell box shows bob, so the next typing edits a row the person never clicked. Sort should move sel with its row (or clear it). Usage check: csvedit/qa/sortKeepsSelection (fails with p37 qa and p37 qa --browser).
+
+Filed by qa-csv-on-csvedit.B1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

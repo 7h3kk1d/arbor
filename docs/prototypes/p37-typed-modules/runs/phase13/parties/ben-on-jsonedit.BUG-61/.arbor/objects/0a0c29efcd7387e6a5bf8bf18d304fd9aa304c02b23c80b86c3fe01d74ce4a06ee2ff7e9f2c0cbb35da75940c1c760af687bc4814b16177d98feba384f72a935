@@ -1,0 +1,2 @@
+commit c352ef540ce7c0af6369438e7f049963e85e6362ea80f201dfff5fdd5697e3b43f71707763fa7b1dfeb63c55c8064cf79953d4215160dd157972c80f3d340fd4 ana-on-jsonedit.BUG-54-1 1 0b02ca108925da01a85a77f7c3f468dfb87ee2512634b23ec7a2a4cfde61421049bfaad4845a99f4566038a5f0f8a990ec887dcd2dab59b84dcfe9f5d65fccfb
+BUG-54: explain Apply value, hint for empty new key (Add key no longer silently adds), new key box keeps its text

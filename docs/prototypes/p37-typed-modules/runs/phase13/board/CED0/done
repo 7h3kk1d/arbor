@@ -1,0 +1,1 @@
+csvedit/app (init, update, view, subs) with csvedit/Msg: ui/textArea reparsed by csv/parse on every Edit, error line, ui/table grid with cell pick. csvedit/test/typedTable scripted run: 7/7 pass. Released v1 (csv v4, ui v19, registry v2).

@@ -1,0 +1,4 @@
+jsonedit: qa checks bookmarks, recentEdits, searchKeys fail
+p37 qa: qa/bookmarks wants a Bookmark selection button, qa/searchKeys a search box, qa/recentEdits a recent edits column; the view shows none of them (bookmark name box exists but no such button). Expected: the checks pass or match the view.
+
+Filed by jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

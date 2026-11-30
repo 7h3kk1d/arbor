@@ -1,0 +1,2 @@
+commit 0f368963d18cf10408a81914832766c291b1ff350d367aeeee78faf7ce4c176bd0b7aa5e08dc4e6b6fbc1f5a99378e2a283f8b58dda2dd23ea7af1074d5f512d cy-on-csvedit.BUG-14-1 1 7ca6356db8e4488b3b6e31763bfcc041fb594d124e442952bee7908e543d50fd338b5700880c6e0dd26f988e3376371f9fc6f0e443c65ea1e96801fb750027a4
+csvedit: sorted column header shows ▲/▼; clicking it again sorts descending (BUG-14)

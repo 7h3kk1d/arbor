@@ -1,0 +1,12 @@
+text
+-- header name -> column number (first occurrence wins, like csv/column)
+\t: csv/Table.
+  let rec go : [Text] -> Int -> deps/collections/collections/TextMap.map Int -> deps/collections/collections/TextMap.map Int =
+    \hs: [Text]. \i: Int. \m: deps/collections/collections/TextMap.map Int.
+    case hs of {
+      [] -> m
+    | h :: rest ->
+        case deps/collections/collections/TextMap.get h m of {
+          Just _ -> go rest (i + 1) m
+        | Nothing -> go rest (i + 1) (deps/collections/collections/TextMap.insert h i m) } } in
+  go t.header 0 deps/collections/collections/TextMap.empty

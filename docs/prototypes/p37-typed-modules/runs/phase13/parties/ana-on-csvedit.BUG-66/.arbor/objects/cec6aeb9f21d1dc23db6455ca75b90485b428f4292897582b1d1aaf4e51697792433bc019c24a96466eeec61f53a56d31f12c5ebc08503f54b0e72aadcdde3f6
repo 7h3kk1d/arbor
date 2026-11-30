@@ -1,0 +1,5 @@
+text
+[ expect csv/print {name = "", header = ["a", "b"], rows = [["1", "2"], ["3", "4"]]} == "a,b\n1,2\n3,4\n",
+  expect csv/print {name = "", header = ["a"], rows = ([] : [[Text]])} == "a\n",
+  expect csv/print {name = "", header = ["x,y", "q"], rows = [["say \"hi\"", "l1\nl2"], ["", "ok"]]} == "\"x,y\",q\n\"say \"\"hi\"\"\",\"l1\nl2\"\n,ok\n",
+  expect csv/print {name = "", header = [" a", "b ", "c d"], rows = [[" ", "x"]]} == "\" a\",\"b \",c d\n\" \",x\n" ]

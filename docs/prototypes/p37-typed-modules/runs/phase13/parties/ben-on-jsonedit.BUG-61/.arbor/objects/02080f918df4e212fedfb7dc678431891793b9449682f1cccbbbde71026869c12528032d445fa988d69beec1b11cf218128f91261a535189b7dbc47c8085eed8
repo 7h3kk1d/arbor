@@ -1,0 +1,27 @@
+text
+-- the JSON editor: a toolbar (Pretty, Compact), a raw text pane (parsed on every change, errors shown with line and column), a stats bar and a tree of the document
+{ init = {text = "", sel = ([] : [Int]), past = ([] : [Text]), future = ([] : [Text])},
+  update = \(m: Msg) (model: Model).
+    case m of {
+      Edit t -> commit model t ([] : [Int])
+    | Select p -> {model with sel = p}
+    | AddKey k -> commit model (addKey model.text model.sel k) model.sel
+    | EditScalar t -> let r = editScalar t model in commit model r.text model.sel
+    | AddItem -> commit model (addItem model.text model.sel) model.sel
+    | Delete -> commit model (delete model.text model.sel) ([] : [Int])
+    | Pretty -> commit model (reformat layout model.text) ([] : [Int])
+    | Compact -> commit model (reformat deps/json/json/print model.text) ([] : [Int])
+    | Undo -> undo model
+    | Redo -> redo model
+    },
+  view = \model: Model.
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/toolbar "format" [{label = "Pretty", msg = Msg.Pretty}, {label = "Compact", msg = Msg.Compact}]
+      , deps/ui/ui/textArea "JSON text" 12 model.text Msg.Edit
+      , deps/ui/ui/textInput "selected value" "" Msg.EditScalar
+      , deps/ui/ui/text "parse status" (status model.text)
+      , deps/ui/ui/text "stats" (statsBar model.text)
+      , deps/ui/ui/treeView "document" Msg.Select (root model.text)
+      , deps/ui/ui/text "selected" (selected model.text model.sel) ],
+  subs = \model: Model. ([] : [deps/host/Sub Msg])
+}

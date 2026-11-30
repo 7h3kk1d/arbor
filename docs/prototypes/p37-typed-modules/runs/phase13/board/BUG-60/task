@@ -1,0 +1,16 @@
+csvedit: The column names have no whitespace padding so they don't align wit…
+The column names have no whitespace padding so they don't align with anything under them. Also the filtering and filter input box distraact from the table itself.
+
+Reported by a person using csvedit/app in csvedit's play page (at #254233fd), after these gestures from the app's start:
+
+  "type \"csv text\" John,Doe,120 jefferson st.,Riverside, NJ, 08075\nJack,McGinnis,220 hobo Av.,Phila, PA,09119\n\"John \"\"Da Man\"\"\",Repici,120 Jefferson St.,Riverside, NJ,08075\nStephen,Tyler,\"7452 Terrace \"\"At the Plaza\"\" road\",SomeTown,SD, 91234\n,Blankman,,SomeTown, SD, 00298\n\"Joan \"\"the bone\"\", Anne\",Jet,\"9th, at Terrace plc\",Desert City,CO,00123"
+  "click Pick row 1"
+  "click Unpick row 1"
+  "type \"csv text\" Name,Last,Address,City,State,Zip\nJohn,Doe,120 jefferson st.,Riverside, NJ, 08075\nJack,McGinnis,220 hobo Av.,Phila, PA,09119\n\"John \"\"Da Man\"\"\",Repici,120 Jefferson St.,Riverside, NJ,08075\nStephen,Tyler,\"7452 Terrace \"\"At the Plaza\"\" road\",SomeTown,SD, 91234\n,Blankman,,SomeTown, SD, 00298\n\"Joan \"\"the bone\"\", Anne\",Jet,\"9th, at Terrace plc\",Desert City,CO,00123"
+  "type \"filter Name\" "
+
+See it as they did: add this usage check as qa/reportedTheColumnNamesHave.p37, replacing the last step with an expect for what the person expected, and run p37 qa --browser qa/reportedTheColumnNamesHave (the play page in a browser, with real clicks and keys; without --browser you see the app's logic alone):
+
+  {app = "csvedit/app", steps = ["type \"csv text\" John,Doe,120 jefferson st.,Riverside, NJ, 08075\nJack,McGinnis,220 hobo Av.,Phila, PA,09119\n\"John \"\"Da Man\"\"\",Repici,120 Jefferson St.,Riverside, NJ,08075\nStephen,Tyler,\"7452 Terrace \"\"At the Plaza\"\" road\",SomeTown,SD, 91234\n,Blankman,,SomeTown, SD, 00298\n\"Joan \"\"the bone\"\", Anne\",Jet,\"9th, at Terrace plc\",Desert City,CO,00123", "click Pick row 1", "click Unpick row 1", "type \"csv text\" Name,Last,Address,City,State,Zip\nJohn,Doe,120 jefferson st.,Riverside, NJ, 08075\nJack,McGinnis,220 hobo Av.,Phila, PA,09119\n\"John \"\"Da Man\"\"\",Repici,120 Jefferson St.,Riverside, NJ,08075\nStephen,Tyler,\"7452 Terrace \"\"At the Plaza\"\" road\",SomeTown,SD, 91234\n,Blankman,,SomeTown, SD, 00298\n\"Joan \"\"the bone\"\", Anne\",Jet,\"9th, at Terrace plc\",Desert City,CO,00123", "type \"filter Name\" ", "expect …"]}
+
+Fix it in csvedit (your clone of it): make that check pass with p37 qa --browser, keep every test passing, and propose it.

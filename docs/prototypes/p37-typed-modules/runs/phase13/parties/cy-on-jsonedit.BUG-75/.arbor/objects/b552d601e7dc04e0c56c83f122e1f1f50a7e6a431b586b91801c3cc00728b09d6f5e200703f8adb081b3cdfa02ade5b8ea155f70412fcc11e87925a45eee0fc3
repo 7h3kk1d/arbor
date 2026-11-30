@@ -1,0 +1,14 @@
+text
+-- set/fromList holds every item once, for IntSet and TextSet
+let s = set/fromList IntSet [5, 2, 9, 2, 5] in
+let e = set/fromList IntSet ([] : [Int]) in
+let t = set/fromList TextSet ["b", "a", "b"] in
+[ expect IntSet.member 5 s,
+  expect IntSet.member 2 s,
+  expect IntSet.member 9 s,
+  expect IntSet.member 3 s == false,
+  expect IntSet.member 1 e == false,
+  expect IntSet.fold (\n: Int. \x: Int. n + 1) 0 s == IntSet.fold (\n: Int. \x: Int. n + 1) 0 (set/fromList IntSet [9, 5, 2]),
+  expect TextSet.member "a" t,
+  expect TextSet.member "b" t,
+  expect TextSet.member "c" t == false ]

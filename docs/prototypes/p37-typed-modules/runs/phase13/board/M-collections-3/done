@@ -1,0 +1,1 @@
+merged COL06, COL07, COL09, COL08 (fixed mapValues: annotated fold result so its type is complete), COL10, COL13, COL16, COL18, COL19, COL20, COL21, COL22, COL25, COL23, COL24 as v4. 37 tests, all passing, every term complete. COL01 left out: p37 merge crashes with Invalid_argument(List.nth) on it again. Commented asking ben to rebase.

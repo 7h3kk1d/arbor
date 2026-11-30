@@ -1,0 +1,2 @@
+commit 99f47082e8ca67b2d50a4416f6d9d1c81901f4141a6d1f1cd992ee0cf4c4958bdd0ec4e93505798eea178b64fd77b9d5a0ad71f84a0d9b088cc6cf028db07546 ana-on-csvedit.BUG-71-1 1 1cda45d0fc6431618b6589129cf0b7f52e192c58ca3ad3e00d163d70bc95113e5c7b1d09a9a46278786e05dea4db268459b5d759788ec0aace916846aa137e3d
+BUG-71: the sort header row sits right above the grid; qa/headerAboveGrid

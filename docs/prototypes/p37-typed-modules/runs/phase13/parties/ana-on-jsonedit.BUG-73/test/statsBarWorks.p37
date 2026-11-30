@@ -1,0 +1,18 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let bar = \j: deps/json/json/Json.
+  let s = deps/json/json/stats j in
+  "objects " ++ #showInt s.objs ++ ", arrays " ++ #showInt s.arrs ++ ", strings " ++ #showInt s.strs
+    ++ ", numbers " ++ #showInt s.nums ++ ", bools " ++ #showInt s.bools ++ ", nulls " ++ #showInt s.nulls
+    ++ ", depth " ++ #showInt s.depth in
+let small = deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JArr [deps/json/json/Json.JNum 1.0, deps/json/json/Json.JBool true]}] in
+let bigger = deps/json/json/Json.JObj [{key = "a", value = deps/json/json/Json.JArr [deps/json/json/Json.JNum 1.0, deps/json/json/Json.JBool true, deps/json/json/Json.JNull]}] in
+let m1 = run [Msg.Edit (deps/json/json/print small)] app.init in
+let m2 = run [Msg.Edit (deps/json/json/print small), Msg.Edit (deps/json/json/print bigger)] app.init in
+let bad = run [Msg.Edit "{\"a\":1,\"b\":oops}"] app.init in
+let fixed = run [Msg.Edit "{\"a\":1,\"b\":oops}", Msg.Edit (deps/json/json/print small)] app.init in
+[ expect statsBar m1.text == bar small
+, expect statsBar m2.text == bar bigger
+, expect statsBar m1.text == statsBar m2.text == false
+, expect statsBar bad.text == "no document"
+, expect statsBar fixed.text == bar small
+, expect statsBar "" == "no document" ]

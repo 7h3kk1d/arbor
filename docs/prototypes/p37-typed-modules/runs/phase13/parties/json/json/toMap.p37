@@ -1,0 +1,7 @@
+-- an object's fields as a map from key to value (a later duplicate key wins); any other value gives the empty map
+let rec go : [{key: Text, value: Json}] -> deps/collections/collections/TextMap.map Json -> deps/collections/collections/TextMap.map Json =
+  \fs: [{key: Text, value: Json}]. \m: deps/collections/collections/TextMap.map Json.
+  case fs of { [] -> m | f :: rest -> go rest (deps/collections/collections/TextMap.insert f.key f.value m) }
+in \j: Json. case j of
+  { JObj fs -> go fs (deps/collections/collections/TextMap.empty @Json)
+  | _ -> deps/collections/collections/TextMap.empty @Json }

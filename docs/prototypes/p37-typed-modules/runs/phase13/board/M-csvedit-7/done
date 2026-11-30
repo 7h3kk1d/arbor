@@ -1,0 +1,1 @@
+merged QA1-csvedit (clean, adds 11 csvedit/qa usage checks) as v11. p37 status exits 0 (20 tests pass). p37 qa: 2 of 11 checks pass (columnStats, undoRedo); 9 fail because the app lacks what they expect (e.g. no Add column/Filter by/Group by/Export JSON buttons, no sort arrows, no row-pick buttons). They record gaps for the app tasks, not merge breakage.

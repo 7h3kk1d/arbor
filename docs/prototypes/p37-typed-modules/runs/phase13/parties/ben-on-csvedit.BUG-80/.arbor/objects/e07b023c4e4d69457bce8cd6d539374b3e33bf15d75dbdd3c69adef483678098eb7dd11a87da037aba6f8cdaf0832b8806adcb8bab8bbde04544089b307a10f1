@@ -1,0 +1,2 @@
+commit 17edd9f0e48823aed2af51c0f4c5705da184a85a2737c7b987acc4697b4797a1f5f3250e4f68977ac8ac8b6a165fd2b0bad6ff7d0e31bbdfcbdbd2a930591c82 dee-on-csvedit.BUG-60-1 1 254233fd3a6aad2397073cfe3125428d7f72c8063437926bccdcfed04b589c59a70eb5e99a7b0dd658e488ac06782d974e1eac2fd3d6cb01efceea508ef98a09
+BUG-60: column names padded to their column width and set over the cells in a fixed-width face; filter controls moved below the table

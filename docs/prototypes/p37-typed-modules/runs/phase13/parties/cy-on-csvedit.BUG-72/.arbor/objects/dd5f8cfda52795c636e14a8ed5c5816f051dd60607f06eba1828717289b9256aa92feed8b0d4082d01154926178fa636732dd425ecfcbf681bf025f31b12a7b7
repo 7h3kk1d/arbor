@@ -1,0 +1,11 @@
+text
+-- keep the rows whose field under header `name` satisfies `p`; an unknown column or a short row keeps nothing
+\name: Text. \p: Text -> Bool. \t: csv/Table.
+  let rec index : [Text] -> Int -> Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> -1 | h :: rest -> if h == name then i else index rest (i + 1) } in
+  let rec test : [Text] -> Int -> Bool = \r: [Text]. \i: Int.
+    case r of { [] -> false | f :: rest -> if i == 0 then p f else test rest (i - 1) } in
+  let rec keep : [[Text]] -> Int -> [[Text]] = \rs: [[Text]]. \i: Int.
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> if test r i then r :: keep rest i else keep rest i } in
+  let i = index t.header 0 in
+  {header = t.header, rows = if i < 0 then ([] : [[Text]]) else keep t.rows i}

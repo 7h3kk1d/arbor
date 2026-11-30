@@ -1,0 +1,2 @@
+commit 83887835a65f197e4f267b35a45ac48bf9b9964bfa8f01a4271dde4e1116d680eac82f1eab9034ae6ac7748b031d3061b45653af150b89da03aaada3b2c9deb3 ui-8 1 a5d1763d4da91d1cbb0b203dd57275f07a96f67b00cd593284ec24087b6499d80a9b793ce26275054a8e8164a9feb99ec09b35c3ce76d5cc5941340a39e4a1b8
+catch up: core v4->v6, host registry v1->v2; play/app uses core/list/concat (append was renamed)

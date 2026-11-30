@@ -1,0 +1,1 @@
+merged CE03 (filters) and CE05 (history) as v8. Both conflicted in csvedit/app; I combined them by hand: model has filters (TextMap) and hist (IntMap) alongside picked (IntSet). Fixed model annotations in selectionWorks, applyFiltersWorks and historyWorks. p37 status: done, 593 tests pass.

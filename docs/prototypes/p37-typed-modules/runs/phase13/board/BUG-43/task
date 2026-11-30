@@ -1,0 +1,4 @@
+csvedit: qa/editSelectedCell fails: view lacks "selected: row 2, age" and cell box
+p37 qa: csvedit/qa/editSelectedCell fails: expect "selected: row 2, age" and "⟨3 cell: 4⟩" are not in the view after click 4. Seen while fixing BUG-37; it fails with or without the csv v15 graft (not caused by it).
+
+Filed by eve-on-csvedit.BUG-37. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

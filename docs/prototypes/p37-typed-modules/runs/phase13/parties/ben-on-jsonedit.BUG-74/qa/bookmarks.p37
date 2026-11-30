@@ -1,0 +1,12 @@
+-- story 10: name the selection as a bookmark with a button, see the bookmarks, and jump to one
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"], \"n\": 3}",
+  "click tags: array (2)",
+  "type bookmark home",
+  "expect-no [home]",
+  "click Bookmark selection",
+  "expect [home]",
+  "click n: 3",
+  "expect selected: /n",
+  "click home",
+  "expect selected: /tags"]}

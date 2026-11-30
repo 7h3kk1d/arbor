@@ -1,0 +1,28 @@
+-- a grid of text cells, from one record: t.tip (a tooltip, title on the table), t.header (column titles),
+-- t.rows (rows of cells), t.selected (the selected cell, {row, col}; one outside the table selects none),
+-- and t.onCell r c (the message sent when the cell at row r, column c is clicked;
+-- both count from 0, the header is not a row).
+-- a "table" with class "table": one "tr" of "th" header cells, then one "tr" of "td" cells per row;
+-- the selected cell has class "selected" before its click
+/\msg. \(t: {tip: Text, header: [Text], rows: [[Text]], selected: {row: Int, col: Int}, onCell: Int -> Int -> msg}).
+  let rec heads = \ls: [Text].
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest -> deps/host/Node.El "th" ([] : [deps/host/Attr msg]) [ deps/host/Node.Txt l ] :: heads rest
+    } in
+  let rec cells = \(r: Int) (c: Int) (ls: [Text]).
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest ->
+        let click = deps/host/Attr.OnClick (t.onCell r c) in
+        let attrs = if r == t.selected.row then (if c == t.selected.col then [ deps/host/Attr.Class "selected", click ] else [ click ]) else [ click ] in
+        deps/host/Node.El "td" attrs [ deps/host/Node.Txt l ]
+        :: cells r (c + 1) rest
+    } in
+  let rec body = \(r: Int) (rs: [[Text]]).
+    case rs of {
+      [] -> ([] : [deps/host/Node msg])
+    | row :: rest -> deps/host/Node.El "tr" ([] : [deps/host/Attr msg]) (cells r 0 row) :: body (r + 1) rest
+    } in
+  deps/host/Node.El "table" [deps/host/Attr.Title t.tip, deps/host/Attr.Class "table"]
+    (deps/host/Node.El "tr" ([] : [deps/host/Attr msg]) (heads t.header) :: body 0 t.rows)

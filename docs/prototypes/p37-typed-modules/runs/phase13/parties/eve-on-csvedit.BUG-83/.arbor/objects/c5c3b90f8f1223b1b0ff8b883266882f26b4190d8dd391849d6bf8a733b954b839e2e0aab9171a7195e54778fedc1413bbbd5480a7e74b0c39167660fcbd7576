@@ -1,0 +1,5 @@
+text
+struct {
+  type t = Text,
+  compare = \a: Text. \b: Text. #compareText a b
+} :> sig { type t = Text, compare: t -> t -> Int }

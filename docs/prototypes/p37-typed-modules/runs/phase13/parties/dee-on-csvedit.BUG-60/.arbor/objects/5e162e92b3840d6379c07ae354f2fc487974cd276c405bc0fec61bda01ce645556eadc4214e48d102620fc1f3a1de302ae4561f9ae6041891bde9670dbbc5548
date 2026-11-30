@@ -1,0 +1,8 @@
+text
+-- reported: column names carry no padding, so they do not line up with the cells under them
+{app = "csvedit/app", steps = [
+  "type \"csv text\" Name,Last\nJohn,Doe\nJo,Li",
+  "expect [Name]  [Last]",
+  "expect [John]  [Doe ]",
+  "expect [Jo  ]  [Li  ]"
+]}

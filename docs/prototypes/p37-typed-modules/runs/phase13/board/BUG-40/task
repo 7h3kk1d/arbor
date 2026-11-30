@@ -1,0 +1,4 @@
+csvedit: chosen filter column and group column are not marked
+p37 use csvedit/app: type 1 name,age/ann,30/bob,4, click Filter by age, then show: [Filter by name] [Filter by age] look identical, and the filter box is just titled filter, so you cannot see which column you are filtering. Same for Group by. Expected the chosen tab marked (e.g. [Filter by age ✓]) or the box titled filter age. Also: the groups list ignores the active filter while the grid shows only matching rows.
+
+Filed by qa-csv-on-csvedit.QA2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

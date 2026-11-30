@@ -176,6 +176,15 @@ class Run:
                     aside.mkdir(exist_ok=True)
                     shutil.move(str(self.board / tid), str(aside / tid))
                     self.log(event="config-warning", task=tid, why=f"an earlier run's task had this id; moved to {aside.name}/")
+            # after phase 13 (stopped by the user before its trains): the earlier
+            # run's unfinished tasks would carry over with dead workers' claims,
+            # and a release waits on every bug in its package. close_leftovers
+            # closes each, saying where it came from (the earlier board is the record).
+            if self.cfg.get("close_leftovers"):
+                for t in sorted(p.name for p in self.board.iterdir() if p.is_dir() and (p / "task").exists()):
+                    if not (self.board / t / "done").exists():
+                        (self.board / t / "done").write_text(f"left unfinished by {src.name}; closed when {self.root.name} began")
+                        self.log(event="closed-leftover", task=t, source=src.name)
             self.log(event="seeded", source=str(src))
         (self.root / "streams").mkdir(exist_ok=True)
         self.board.mkdir(exist_ok=True)

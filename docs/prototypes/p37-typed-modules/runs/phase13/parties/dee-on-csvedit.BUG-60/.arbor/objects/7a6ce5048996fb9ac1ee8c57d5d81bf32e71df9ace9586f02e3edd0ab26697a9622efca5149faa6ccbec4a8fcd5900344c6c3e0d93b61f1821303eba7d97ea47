@@ -1,0 +1,27 @@
+ns causal
+e deps C cd009319e429b1d6e046c8c8baa81ccd06d8884cfa094eae51fb39384b2c04b33dc0ddf0d0c912d5d40bde3e009708b8d364a68818e330eeff96f00735b18b0e
+e parse C 7bf952c220a91b83a45d3b9ac33034864a5ce0f52473d9df65fc82d0a94f71b68810e75918716e5f38ee60f74cc47a585f5e8eb0146959267a1d778c701354e4
+e test C 1fc861caf63c3a84ba5516d98c913c96a635fb2ab6e06d0fc46ebc4b9d639c2a44ec6c76149a4a11caca608af12d6250dbb22402948296e4b144890c8d21827b
+w parse deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w test parse/Parser to parse/Parser
+w test parse/Result to parse/Result
+w test parse/andThen to parse/andThen
+w test parse/anyChar to parse/anyChar
+w test parse/between to parse/between
+w test parse/char to parse/char
+w test parse/fail to parse/fail
+w test parse/int to parse/int
+w test parse/many to parse/many
+w test parse/many1 to parse/many1
+w test parse/map to parse/map
+w test parse/oneOf to parse/oneOf
+w test parse/optional to parse/optional
+w test parse/run to parse/run
+w test parse/satisfy to parse/satisfy
+w test parse/sepBy to parse/sepBy
+w test parse/sepBy1 to parse/sepBy1
+w test parse/spaces to parse/spaces
+w test parse/string to parse/string
+w test parse/succeed to parse/succeed
+w test parse/token to parse/token

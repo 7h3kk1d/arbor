@@ -1,0 +1,2 @@
+convert: flatten
+In convert (your clone of it): write convert/flatten (nested objects to dotted keys, a.b.c) and convert/unflatten. Read convert/ first and follow what is there. Add its own test term at convert/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

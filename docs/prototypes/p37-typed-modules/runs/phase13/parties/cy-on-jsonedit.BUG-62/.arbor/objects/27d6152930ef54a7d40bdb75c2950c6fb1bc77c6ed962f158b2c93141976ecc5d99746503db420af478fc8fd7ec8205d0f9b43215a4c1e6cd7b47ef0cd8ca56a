@@ -1,0 +1,2 @@
+commit 939f357e68a812a653c9e9d521b3e4d37222f95fd2504141d73d789eb37f11c1503cc117857c586e6ccdeb5065c0c79e5ad404633a4894bf5055f87a3bafb8f4 cy-on-jsonedit.BUG-22-1 1 fe5b80489abf274fbd4c4113676535d2dfc588e9497fa3f84b9108124284cea54f7d50e2ba1dff7c295badc713d1e9278477ccea0902b259cac404b73f64eb45
+bookmark name is typed then saved with a Bookmark selection button; recent edits show a heading and each edit named by what it did (did, describe, didPush)

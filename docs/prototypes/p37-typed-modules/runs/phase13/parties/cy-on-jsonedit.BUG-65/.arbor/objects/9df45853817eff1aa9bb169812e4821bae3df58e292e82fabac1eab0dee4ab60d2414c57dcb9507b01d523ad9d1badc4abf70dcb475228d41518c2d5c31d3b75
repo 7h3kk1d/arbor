@@ -1,0 +1,17 @@
+text
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let doc = "{\"a\":[1,true],\"b\":null}" in
+let rec count = \n: deps/ui/ui/TreeNode. case n of { TreeNode l ks -> 1 + countAll ks } and countAll = \ks: [deps/ui/ui/TreeNode]. case ks of { [] -> 0 | k :: r -> count k + countAll r } in
+let none = run [Msg.Edit doc] app.init in
+let a = run [Msg.Edit doc, Msg.Toggle [0]] app.init in
+let top = run [Msg.Edit doc, Msg.Toggle ([] : [Int])] app.init in
+let back = run [Msg.Edit doc, Msg.Toggle [0], Msg.Toggle [0]] app.init in
+let both = run [Msg.Edit doc, Msg.Toggle [0], Msg.Toggle [1]] app.init in
+[ expect count (collapse none.collapsed (root none.text)) == 5
+, expect count (collapse a.collapsed (root a.text)) == 3
+, expect count (collapse top.collapsed (root top.text)) == 1
+, expect count (collapse back.collapsed (root back.text)) == 5
+, expect count (collapse both.collapsed (root both.text)) == 3
+, expect deps/collections/collections/TextSet.member "0" a.collapsed
+, expect deps/collections/collections/TextSet.member "0" back.collapsed == false
+, expect #show (collapse back.collapsed (root back.text)) == #show (root back.text) ]

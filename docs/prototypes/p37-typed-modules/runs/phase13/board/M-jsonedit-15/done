@@ -1,0 +1,1 @@
+merged BUG-8 (collapse/expand) as v19; app conflict resolved by keeping draft/Apply value and adding the node toolbar; p37 status done, 23 tests pass, collapseExpand qa passes; 3 older qa checks fail (filed BUG-26)

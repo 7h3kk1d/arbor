@@ -1,0 +1,9 @@
+text
+\t: Text.
+  let n = #length t in
+  let rec go : Int -> Text = \i: Int.
+    if i < n then
+      let c = #code i t in
+      (if c < 97 then #fromCode c else if c < 123 then #fromCode (c - 32) else #fromCode c) ++ go (i + 1)
+    else "" in
+  go 0

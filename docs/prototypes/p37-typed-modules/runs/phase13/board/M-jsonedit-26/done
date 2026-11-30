@@ -1,0 +1,1 @@
+merged BUG-67 and BUG-64 as v31. Both proposals fixed the same bug that head already fixed with shiftCollapsed, so I kept head app and dropped their duplicate collapsedAfterDelete. Their collapsedAfterDeleteWorks test now checks shiftCollapsed. p37 status is done (30 tests pass). p37 qa --browser: 23 checks, 0 failing, including collapseFollowsNode and bookmarkFollowsNode.

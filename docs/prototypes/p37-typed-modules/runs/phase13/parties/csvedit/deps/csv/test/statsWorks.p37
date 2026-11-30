@@ -1,0 +1,12 @@
+let isOk = \r: deps/parse/parse/Result {count: Int, sum: Int, mean: Float, min: Int, max: Int}.
+  \e: {count: Int, sum: Int, mean: Float, min: Int, max: Int}.
+  case r of { Ok v _ -> v == e | Err _ _ -> false } in
+let bad = \r: deps/parse/parse/Result {count: Int, sum: Int, mean: Float, min: Int, max: Int}.
+  case r of { Ok _ _ -> false | Err _ _ -> true } in
+let t = {name = "", header = ["name", "n"], rows = [["a", "4"], ["b", "-2"], ["c", "10"], ["d", "0"]]} in
+[ expect isOk (csv/stats t "n") {count = 4, sum = 12, mean = 3.0, min = -2, max = 10},
+  expect isOk (csv/stats {name = "", header = ["x"], rows = [["7"]]} "x") {count = 1, sum = 7, mean = 7.0, min = 7, max = 7},
+  expect isOk (csv/stats {name = "", header = ["p", "q"], rows = [["1", "2"], ["3", "5"]]} "q") {count = 2, sum = 7, mean = 3.5, min = 2, max = 5},
+  expect bad (csv/stats t "missing"),
+  expect bad (csv/stats t "name"),
+  expect bad (csv/stats {name = "", header = ["n"], rows = ([] : [[Text]])} "n") ]

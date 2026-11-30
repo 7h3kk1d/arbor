@@ -1,0 +1,2 @@
+commit eb95c4c165d03467b43faef8df89fe92ad29c67de57f7117278702436b09b44e077d5c245253bc3ccb5da35093679a9a378405dc8b4eb53d6949f96208291965 ana-on-orchard.K24-1 1 293091aa9c62ca62837535c31fa63e8ead2eb10e2cff302d76c6921605dfda6e58800dc4ed37519212f5f85f0bd6d8a81dc587e3f3f8ec7854ee4c8d58791d7b
+orchard: add the greenhouse card (cost 5, +1 tree, +2 sun), appended to cards/all, with its test

@@ -1,0 +1,7 @@
+qa-json-on-jsonedit.QA1-jsonedit: 11 usage checks under qa/ (app = "app": in the jsonedit checkout the app term is app, not jsonedit/app). p37 qa: 2 pass (pasteShowsTree, prettyCompact), 9 fail.
+Bugs filed: BUG-1 no Undo/Redo buttons; BUG-2 no Add key/Add item/Delete buttons or key box; BUG-3 the selected value box is empty, applies on every keystroke with no Apply, and re-compacts the document; BUG-4 path is positions not keys; BUG-5 (ui) treeView cannot mark the selection; BUG-6 doubled quotes on strings; BUG-7 no search box; BUG-8 no collapse/expand.
+Not filed (over the limit of 8):
+- story 10: typing in the bookmark name box creates a bookmark on every keystroke (h, ho, hom, home), with no Bookmark selection button (qa/bookmarks). Jumping to one cannot be confirmed until BUG-4 is fixed.
+- story 11: recent edits shows whole document texts in an unlabelled column, not what each edit did (qa/recentEdits).
+- the parse error repeats its position: error at line 1, column 9: expected a key at line 1, column 9.
+- the line under the tree shows the whole document again (recent list), which is confusing next to the selection line.

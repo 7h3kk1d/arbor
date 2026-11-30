@@ -1,0 +1,1 @@
+type Msg = Edit Text | Clear

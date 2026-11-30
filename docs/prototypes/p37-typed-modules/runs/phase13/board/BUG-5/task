@@ -1,0 +1,4 @@
+ui: treeView cannot mark the selected node
+ui/treeView TITLE MSG ROOT takes no selection, so an app cannot show which node is selected. In jsonedit: p37 use app "type JSON {\"n\": 3}" "click n: 3" show -- the tree looks exactly as before the click. Expected a treeView variant that takes the selected path and marks that node (e.g. a class and a visible marker such as "▶ n: 3"). jsonedit usage check: qa/selectShowsPathAndValue.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in ui (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

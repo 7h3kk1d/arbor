@@ -1,0 +1,1 @@
+launcher/achievements: Achievement alias {id, title}, all (5 achievements), unlocked : [Text] -> [Achievement] driven by rules {achievement, event, count}. Events games should emit: game-started, level-solved (5 of them earns five-solves), all-levels-solved, solved-without-hints. test/unlockedWorks 10/10 checks pass, status exit 0. Released launcher v1.

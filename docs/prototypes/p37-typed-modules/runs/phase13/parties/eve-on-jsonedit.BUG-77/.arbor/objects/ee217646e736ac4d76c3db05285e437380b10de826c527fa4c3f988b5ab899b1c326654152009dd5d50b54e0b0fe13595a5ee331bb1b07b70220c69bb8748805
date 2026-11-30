@@ -1,0 +1,2 @@
+commit 6e5873c6f109e10867d1b4c8652afaa093b785cb6b30fc9a9175b707defac765766d839e0a7662eb37a5d742a7aefe83680473bf001d26344f433082cc51bf86 ben-on-jsonedit.JE04-1 1 1871292087eda11359afddf62dcc7f7ecd902ac34d162fd3019314404e2a4c29ae17da2e401a5aa09e2c0662024c67439bd6355f09340181fb32f9df4cf79034
+bookmarks: Bookmark NAME names the selected path, Jump NAME selects it, toolbar lists them; state in a TextMap (model.marks)

@@ -1,0 +1,4 @@
+-- one toolbar button per bookmark: its label is the name, clicking it jumps there
+\model: Model.
+  let rec go = \ns: [Text]. case ns of { [] -> ([] : [{label: Text, msg: Msg}]) | n :: rest -> {label = n, msg = Msg.Jump n} :: go rest } in
+  go (bookmarkNames model)

@@ -1,0 +1,10 @@
+-- story 4: the header keeps showing its sort direction after a cell is edited (the rows stay sorted)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click age",
+  "expect [age ▲]",
+  "click ann",
+  "type cell anna",
+  "expect [anna]  [30]",
+  "expect [age ▲]"
+]}

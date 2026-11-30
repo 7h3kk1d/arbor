@@ -1,0 +1,9 @@
+text
+-- story 2: a value with a comma typed into a cell stays one cell (the csv text quotes it)
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo",
+  "click Oslo",
+  "type cell Oslo, NO",
+  "expect [ann]  [Oslo, NO]",
+  "expect ⟨1 csv text: name,city\\nann,\"Oslo, NO\"\\n⟩"
+]}

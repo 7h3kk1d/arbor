@@ -1,0 +1,2 @@
+jsonedit: release train
+Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-jsonedit --no-change 'WHY').

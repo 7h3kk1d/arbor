@@ -1,0 +1,1 @@
+orchard: orchard v5 (D9) changed Card.cost to {base: Int, perSeason: Int}. When merging K26-K30, each new card needs cost = {base = N, perSeason = 0} and its test expect c.cost == {base = N, perSeason = 0}: p36 rewrite cost {base = _, perSeason = 0} on the new card files, then fix the test checks by hand.

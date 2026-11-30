@@ -1,0 +1,16 @@
+text
+-- a tree with the children of every collapsed node hidden
+\s: deps/collections/collections/TextSet.set.
+  let rec go = \(key: Text) (n: deps/ui/ui/TreeNode).
+    case n of {
+      TreeNode l ks ->
+        if deps/collections/collections/TextSet.member key s
+        then deps/ui/ui/TreeNode.TreeNode l ([] : [deps/ui/ui/TreeNode])
+        else deps/ui/ui/TreeNode.TreeNode l (goKids key 0 ks)
+    }
+  and goKids = \(key: Text) (i: Int) (ks: [deps/ui/ui/TreeNode]).
+    case ks of {
+      [] -> ([] : [deps/ui/ui/TreeNode])
+    | k :: rest -> go (if key == "" then #showInt i else key ++ "/" ++ #showInt i) k :: goKids key (i + 1) rest
+    }
+  in go ""

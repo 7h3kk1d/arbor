@@ -1,0 +1,1 @@
+({name = "orchardDog", cost = {base = 2, perSeason = 0}, play = \s: State. {s with pests = if s.pests < 1 then 0 else s.pests - 1, coins = s.coins + 1}} : Card)

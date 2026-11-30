@@ -1,0 +1,12 @@
+text
+-- an optional minus sign, then one or more digits, as an Int (wraps like Int)
+let digit = satisfy (\c: Int. if c < 48 then false else c < 58) in
+let rec value : Int -> [Int] -> Int =
+  \acc: Int. \ds: [Int].
+    case ds of { [] -> acc | d :: rest -> value (acc * 10 + (d - 48)) rest }
+in
+(andThen
+   (\neg: Bool.
+      map (\ds: [Int]. if neg then 0 - value 0 ds else value 0 ds) (many1 digit))
+   (oneOf [map (\c: Int. true) (char 45), succeed false])
+ : Parser Int)

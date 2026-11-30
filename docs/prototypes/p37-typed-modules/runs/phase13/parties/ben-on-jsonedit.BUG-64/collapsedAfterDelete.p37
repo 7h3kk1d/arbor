@@ -1,0 +1,18 @@
+-- after the node at path p was deleted: collapsed state follows the nodes. Collapsed nodes on or inside p are forgotten, later siblings' (and their descendants') entries move down one index
+\(p: [Int]) (s: deps/collections/collections/TextSet.set).
+  let parse = \k: Text.
+    let n = #length k in
+    let rec go = \(i: Int) (cur: Int) (acc: [Int]).
+      if i < n then
+        (let c = #code i k in
+         if c == 47 then go (i + 1) 0 (cur :: acc)
+         else go (i + 1) (cur * 10 + (c - 48)) acc)
+      else (cur :: acc) in
+    let rec rev = \(l: [Int]) (a: [Int]). case l of { [] -> a | x :: r -> rev r (x :: a) } in
+    if n == 0 then ([] : [Int]) else rev (go 0 0 ([] : [Int])) ([] : [Int]) in
+  let asMap = deps/collections/collections/TextSet.fold
+    (\(m: deps/collections/collections/TextMap.map [Int]) (k: Text). deps/collections/collections/TextMap.insert k (parse k) m)
+    (deps/collections/collections/TextMap.empty @[Int]) s in
+  deps/collections/collections/TextMap.fold
+    (\(acc: deps/collections/collections/TextSet.set) (k: Text) (v: [Int]). deps/collections/collections/TextSet.insert (pathKey v) acc)
+    deps/collections/collections/TextSet.empty (afterDelete p asMap)

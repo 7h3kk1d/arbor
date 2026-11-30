@@ -1,0 +1,4 @@
+jsonedit: collapsed node state not following node after Delete (qa/collapseFollowsNode fails)
+p37 qa qa/collapseFollowsNode: collapse /db, delete it; the sibling that moves into its index stays collapsed (collapsed set holds index paths; Delete only adjusts marks via afterDelete). Not touched by the BUG-54/BUG-57 merges; found while merging M-jsonedit-23.
+
+Filed by jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

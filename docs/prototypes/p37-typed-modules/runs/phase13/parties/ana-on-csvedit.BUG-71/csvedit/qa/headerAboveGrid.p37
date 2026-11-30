@@ -1,0 +1,1 @@
+{app = "csvedit/app", steps = ["type 1 name,age,city\nann,30,Oslo\nbob,4,Rome", "expect [name]  [age]  [city]\n      [ann]  [30]  [Oslo]", "expect-no [name]  [age]  [city]\n  [Filter by"]}

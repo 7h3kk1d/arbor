@@ -1,0 +1,11 @@
+jsonedit: browser QA round 1
+Phase 12's usage checks were run with p37 use, which sends each gesture's message straight to the app; a person uses the play page in a browser, and there some fail (in jsonedit, a box the app clears on every key, and an undo that steps back one key at a time). First run p37 qa --browser and note which checks fail only in the browser. Then use jsonedit/app in the browser as someone cleaning up a JSON config file would: p37 use --browser jsonedit/app … (README, "Apps": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). These are what they need to do:
+  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box
+  2. click a node: it is shown as selected, with its path in keys and its value in a titled box
+  3. change the selected value in that box and apply it with a button; the tree and the text both follow
+  4. add a key to the selected object (typing its name), an item to the selected array, and delete the selected node
+  5. undo and redo edits with buttons: one undo undoes one edit as the person sees it, not one keystroke
+  6. Pretty and Compact rewrite the text
+  7. search keys in a titled box and jump to a match
+  8. collapse and expand a node; bookmark the selection and jump back to it; see the recent edits
+For each problem a person would hit, make sure a usage check under jsonedit/qa/ shows it in the browser (fix one that tests the wrong thing, or add one), and file a bug: p37 board bug PKG 'title' 'the gestures, what you expected, what you got, and the usage check that shows it (it fails with p37 qa --browser)'. File it against the package at fault: jsonedit, or ui, json, csv, convert when the fault is in a widget or a library. Before filing, read the board (p37 board) and do not file what is already there, including bugs a person filed. At most 8 bugs, the worst first; list the rest in your board done note. Propose the checks (p37 board propose B1-jsonedit).

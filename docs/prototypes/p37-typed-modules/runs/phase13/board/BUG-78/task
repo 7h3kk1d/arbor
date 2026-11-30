@@ -1,0 +1,4 @@
+jsonedit: The root node is never marked as selected in the tree
+p37 use --browser app "type JSON {\"a\": 1}" "click a: 1" "click object (1)" show. Expected: [object (1) *], as every other selected node is marked. Got: [object (1)] with no mark, though the view says selected: / and the value box holds the whole document; the person cannot see from the tree that Apply value and Delete selected act on the whole document. Shown by qa/rootMarkedSelected (fails with p37 qa --browser).
+
+Filed by qa-json-on-jsonedit.B2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

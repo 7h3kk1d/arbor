@@ -1,0 +1,6 @@
+merge 3 proposal(s) into jsonedit
+Merge these proposals into jsonedit, one after another:
+  BUG-31 (jsonedit: Selected object or array: value box is empty and Apply value does nothing), by ben-on-jsonedit.BUG-31: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-jsonedit.BUG-31 'BUG-31: WHY'
+  BUG-33 (jsonedit: Add key with an existing name does nothing silently but records an edit), by eve-on-jsonedit.BUG-33: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/eve-on-jsonedit.BUG-33 'BUG-33: WHY'
+  BUG-30 (jsonedit: Apply value silently drops a value that is not JSON), by ana-on-jsonedit.BUG-30: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ana-on-jsonedit.BUG-30 'BUG-30: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-jsonedit-19 'merged … as vN'. The board closes each proposal that is in jsonedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

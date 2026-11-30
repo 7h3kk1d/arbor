@@ -1,0 +1,4 @@
+jsonedit: Add key with an existing name does nothing silently but records an edit
+p37 use jsonedit/app with type JSON {"n": 3, "tags": []}, click object (2), type "new key" n, click Add key, show. Expected: a message beside the new key box (key n already exists). Got: no message, the text is reformatted compactly, and recent edits lists "add key n at /" - an undo step that changed nothing.
+
+Filed by qa-json-on-jsonedit.QA2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

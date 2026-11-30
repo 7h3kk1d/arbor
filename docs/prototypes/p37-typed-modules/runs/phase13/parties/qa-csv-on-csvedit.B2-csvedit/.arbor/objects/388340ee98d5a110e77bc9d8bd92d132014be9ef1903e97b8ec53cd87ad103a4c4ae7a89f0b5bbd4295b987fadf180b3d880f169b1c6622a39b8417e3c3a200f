@@ -1,0 +1,12 @@
+text
+-- stories 4 and 10: a sort is an edit like any other: the text follows, and Undo undoes the sort first
+-- (BUG-38: today the text stays unsorted and Undo undoes the edit before the sort)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4",
+  "click age",
+  "expect [age ▲]",
+  "expect ⟨1 csv text: name,age\\nbob,4\\nann,30\\n⟩",
+  "click Undo",
+  "expect ⟨1 csv text: name,age\\nann,30\\nbob,4⟩",
+  "expect [ann]  [30]\n    [bob]  [4]"
+]}

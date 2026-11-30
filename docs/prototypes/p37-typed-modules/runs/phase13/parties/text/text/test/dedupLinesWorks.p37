@@ -1,0 +1,8 @@
+[ expect text/dedupLines "a\nb\na\nc\nb" == "a\nb\nc",
+  expect text/dedupLines "" == "",
+  expect text/dedupLines "x" == "x",
+  expect text/dedupLines "x\nx\nx" == "x",
+  expect text/dedupLines "b\na\nb\na" == "b\na",
+  expect text/dedupLines "a\r\na\r\nb" == "a\nb",
+  expect text/dedupLines "a\n\nb\n\n" == "a\n\nb",
+  expect text/dedupLines "A\na" == "A\na" ]

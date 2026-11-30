@@ -18,79 +18,13 @@ main { padding: 16px; max-width: 1100px; }
 #model-box summary { cursor: pointer; }
 #stage { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 300px; overflow: auto; }
 #model { white-space: pre-wrap; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 6px 0 0; max-height: 50vh; overflow: auto; font-size: 12px; }
-/* ---- after phase 13: the ui package's look --------------------------------------
-   The ui widgets name classes (table, selected, toolbar, tabs, tree, card, …)
-   that nothing styled: a selected cell looked like every other, a table had
-   no grid. This is the look those names get: an experiment in how much of the
-   apps' confusion was the toolkit's missing visual design. */
+/* ---- phase 14: a neutral base. The look is the toolkit's (ui/theme renders a style
+   element the apps include); the page styles no app class. The stylesheet
+   experiment that styled the ui package's classes from here (phase 13, after the
+   user found the apps confusing) is in git history. */
 #stage { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 18px 20px; }
-#stage > * + * { margin-top: 4px; }
-#stage div { margin: 3px 0; }
-#stage span, #stage b, #stage strong, #stage em { margin-right: .6em; }
-#stage button { font: inherit; font-size: 13px; margin: 2px 4px 2px 0; padding: 4px 10px; border-radius: 6px; cursor: pointer;
-  background: var(--surface-3); border: 1px solid #343b4d; color: var(--text-primary); }
-#stage button:hover { border-color: var(--accent); background: #222839; }
-#stage button.selected, #stage .selected > button { background: var(--accent); border-color: var(--accent); color: #fff; }
-#stage input, #stage textarea { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-1); color: var(--text-primary);
-  border: 1px solid #343b4d; border-radius: 6px; padding: 6px 8px; }
-#stage input:focus, #stage textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px #3987e533; }
-#stage .text-input { width: min(420px, 100%); display: block; margin: 4px 0 8px; }
-#stage .text-area { width: 100%; display: block; min-height: 8em; resize: vertical; margin: 4px 0 8px; }
-/* a toolbar: one group of related actions, set apart from what is around it */
-#stage .toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px 8px; margin: 8px 0;
-  background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; }
-#stage .toolbar button { margin: 0; }
-#stage .toolbar:empty, #stage div:empty { display: none; }
-/* tabs */
-#stage .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 12px; }
-#stage .tabs .tab { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 12px; color: var(--text-secondary); margin: 0; }
-#stage .tabs .tab:hover { color: var(--text-primary); background: none; }
-#stage .tabs .tab.selected { color: var(--text-primary); border-bottom-color: var(--accent); background: none; }
-/* a table with a grid; the selected cell stands out */
-#stage .tablebox { overflow: auto; margin: 8px 0; }
-#stage .table { border-collapse: collapse; font-size: 13px; min-width: 40%; }
-#stage .table th, #stage .table td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; white-space: nowrap; }
-#stage .table th { background: var(--surface-3); font-weight: 600; position: sticky; top: 0; }
-#stage .table tr:nth-child(even) td { background: #141720; }
-#stage .table td.clickable { cursor: pointer; border-radius: 0; padding: 5px 10px; }
-#stage .table td:hover { background: #222839; }
-#stage .table td.selected { outline: 2px solid var(--accent); outline-offset: -2px; background: #1d2a40; }
-/* a tree: nested, with guides; the selected node is highlighted */
-#stage .tree, #stage .children { list-style: none; margin: 0; padding-left: 0; }
-#stage .children { padding-left: 18px; border-left: 1px solid var(--line); margin-left: 6px; }
-#stage .tree { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 0; }
-#stage .node { margin: 1px 0; }
-#stage .node > .label, #stage .label.clickable { display: inline-block; border: none; padding: 1px 6px; border-radius: 4px; }
-#stage .node > .label:hover { background: #222839; }
-#stage .node.selected > .label { background: var(--accent); color: #fff; }
-/* a list to choose from */
-#stage .selectlist { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 6px 0; }
-#stage .selectlist .item { padding: 5px 10px; border: none; border-radius: 0; border-bottom: 1px solid var(--line); margin: 0; }
-#stage .selectlist .item.selected { background: #1d2a40; box-shadow: inset 3px 0 0 var(--accent); }
-/* cards (a game's hand) */
-#stage .card { display: inline-flex; flex-direction: column; gap: 2px; width: 160px; vertical-align: top; margin: 4px 6px 4px 0;
-  padding: 8px 10px; background: var(--surface-3); border: 1px solid #343b4d; border-radius: 10px; }
-#stage .card:hover { border-color: var(--accent); }
-#stage .card-title { font-weight: 600; }
-#stage .card-cost { color: #e8b44c; font-size: 12px; }
-#stage .card-text { color: var(--text-secondary); font-size: 12px; }
-/* panes, status, progress, dialogs */
-#stage .split { display: flex; gap: 16px; align-items: flex-start; }
-#stage .split-left, #stage .split-right { flex: 1; min-width: 0; }
-#stage .status-bar { color: var(--text-secondary); font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 10px; }
-#stage .progress { height: 8px; background: var(--surface-1); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
-#stage .progress-fill { height: 100%; background: var(--accent); margin: 0; }
-#stage .modal-overlay { position: fixed; inset: 0; background: #0009; display: flex; align-items: center; justify-content: center; z-index: 5; }
-#stage .modal { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; min-width: 320px; }
-#stage .modal-title { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
-#stage .slider { width: 220px; }
-/* a light theme (the launcher's setting) */
-#stage .launcher.dark { }
-/* anything that takes a click and is not a button: a card, a tile */
-#stage .clickable:not(button):not(td):not(.label):not(.card) { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
-#stage .clickable:not(button):hover { border-color: var(--accent); }
-#stage .canvas { background: #000; border-radius: 6px; display: block; margin: 8px 0; }
-#stage .canvas text { font: 12px ui-monospace, Menlo, monospace; }
+#stage button, #stage input, #stage textarea, #stage select { font: inherit; }
+#stage .canvas { background: #000; display: block; }
 .hint { color: var(--text-muted); padding: 0 16px 16px; }
 #report { margin-left: auto; }
 #report-panel { display: none; margin: 12px 16px 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 8px; }

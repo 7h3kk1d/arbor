@@ -1,0 +1,22 @@
+text
+open deps/collections/collections/TextMap as M in
+let K = \k: Text. json/Step.Key k in
+let I = \i: Int. json/Step.Index i in
+let null = json/Json.JNull in
+let obj = \fs: [{key: Text, value: json/Json}]. json/Json.JObj fs in
+let idx = \j: json/Json. deps/collections/collections/map/toList M (json/index j) in
+let sh = \l: [{key: Text, value: [[json/Step]]}]. #show l in
+let e = ([] : [{key: Text, value: [[json/Step]]}]) in
+[ expect sh (idx null) == sh e
+, expect sh (idx (json/Json.JArr [null])) == sh e
+, expect sh (idx (obj [{key = "a", value = null}])) == sh [{key = "a", value = [[K "a"]]}]
+, expect sh (idx (obj [{key = "b", value = null}, {key = "a", value = null}])) == sh [{key = "a", value = [[K "a"]]}, {key = "b", value = [[K "b"]]}]
+, expect sh (idx (json/Json.JArr [obj [{key = "id", value = null}], obj [{key = "id", value = null}]]))
+    == sh [{key = "id", value = [[I 0, K "id"], [I 1, K "id"]]}]
+, expect sh (idx (obj [{key = "a", value = obj [{key = "a", value = null}]}]))
+    == sh [{key = "a", value = [[K "a"], [K "a", K "a"]]}]
+, expect sh (idx (obj [{key = "x", value = json/Json.JArr [null, obj [{key = "y", value = null}]]}, {key = "y", value = null}]))
+    == sh [{key = "x", value = [[K "x"]]}, {key = "y", value = [[K "x", I 1, K "y"], [K "y"]]}]
+, expect deps/collections/collections/map/size M (json/index (obj [{key = "a", value = null}, {key = "a", value = null}])) == 1
+, expect (case M.get "q" (json/index (obj [{key = "a", value = null}])) of { Nothing -> true | Just v -> false })
+]

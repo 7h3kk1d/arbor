@@ -1,0 +1,11 @@
+jsonedit: browser QA round 2
+Second look. The bugs filed so far against jsonedit and the libraries are fixed or closed, a person's reports among them (filed by "a person (play page)"). Run p37 qa --browser, then use jsonedit/app in the browser as someone cleaning up a JSON config file would: p37 use --browser jsonedit/app … (README, "Apps": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees), for the needs below and anything else:
+  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box
+  2. click a node: it is shown as selected, with its path in keys and its value in a titled box
+  3. change the selected value in that box and apply it with a button; the tree and the text both follow
+  4. add a key to the selected object (typing its name), an item to the selected array, and delete the selected node
+  5. undo and redo edits with buttons: one undo undoes one edit as the person sees it, not one keystroke
+  6. Pretty and Compact rewrite the text
+  7. search keys in a titled box and jump to a match
+  8. collapse and expand a node; bookmark the selection and jump back to it; see the recent edits
+Fix any usage check that tests the wrong thing; file a bug for each problem still there or new, at most 6, the worst first, not what is already on the board. Propose your check changes (p37 board propose B2-jsonedit), or finish with p37 board done B2-jsonedit 'nothing to change' and your verdict: could someone cleaning up a JSON config file do what they came to do, in the browser?

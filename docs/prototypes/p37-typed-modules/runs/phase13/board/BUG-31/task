@@ -1,0 +1,4 @@
+jsonedit: Selected object or array: value box is empty and Apply value does nothing
+p37 use jsonedit/app with type JSON {"tags": ["a", "b"]}, click tags: array (2), show: selected value box is empty (scalars fill it). Then type "selected value" ["x"], click Apply value: tree and text unchanged, no message, box empties. Expected: the box holds ["a","b"] and applying ["x"] replaces the array (or a message says only scalars can be set).
+
+Filed by qa-json-on-jsonedit.QA2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

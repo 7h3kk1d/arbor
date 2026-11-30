@@ -1,0 +1,2 @@
+collections: balanced
+In collections (your clone of it): add a property test at collections/test/balancedWorks: random inserts and removes on collections/IntMap keep isBalanced, and every key inserted and not removed can be got. Read collections/ first. Every test passes. Propose it.

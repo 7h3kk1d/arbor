@@ -1,0 +1,19 @@
+text
+-- the launcher keeps what was earned in a TextSet (model.achieved), each id once
+open deps/collections/collections/TextSet as S in
+let app = launcher/play/app in
+let rec run : [launcher/play/Msg] -> launcher/play/Model -> launcher/play/Model =
+  \ms: [launcher/play/Msg]. \m: launcher/play/Model.
+    case ms of { [] -> m | x :: rest -> run rest (app.update x m) } in
+let ids = \m: launcher/play/Model. deps/collections/collections/set/toList deps/collections/collections/TextSet m.achieved in
+let once = run [launcher/play/Msg.Choose 0] app.init in
+let twice = run [launcher/play/Msg.Choose 0, launcher/play/Msg.Choose 0] app.init in
+let played = run launcher/play/script app.init in
+[ expect ids app.init == ([] : [Text]),
+  expect ids once == ["first-start"],
+  -- choosing the game again emits "game-started" again: still held once
+  expect ids twice == ["first-start"],
+  expect S.member "first-start" played.achieved,
+  -- a tab change adds nothing
+  expect ids (run [launcher/play/Msg.Choose 0, launcher/play/Msg.Tab 2] app.init) == ["first-start"]
+]

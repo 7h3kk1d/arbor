@@ -70,6 +70,10 @@ STORIES = [
 
 APP = {"csvedit": "csvedit/app", "jsonedit": "jsonedit/app"}
 
+# phase 13 was stopped (by the user) before these were fixed; its leftovers are closed when
+# phase 14 begins, and the owners read them as evidence instead of patching around them
+LEFT = {"csvedit": ["BUG-79", "BUG-80", "BUG-81", "BUG-82", "BUG-83"], "jsonedit": []}
+
 
 def brief(s):
     apps = " and ".join(f"{a} ({APP[a]})" for a in s["apps"])
@@ -83,7 +87,11 @@ def brief(s):
             f"… and read the screenshots it saves in .p37-shots/ (README, \"Apps\"); that is what the person sees. "
             f"Other owners have stories on the same apps (p37 board shows S1-S3): read their notes, keep each "
             f"screen coherent for all of them, and when your change and theirs pull a screen different ways, say so "
-            f"with p37 board comment on both tasks and agree before you build. " + TOOLKIT)
+            f"with p37 board comment on both tasks and agree before you build. "
+            + "".join(f"Phase 13 stopped with {pkg} bugs unfixed that bear on this story ({', '.join(LEFT[pkg])}: "
+                      f"p37 board show ID); they are closed, so treat them as evidence of what is in the person's way. "
+                      for pkg in s["apps"] if LEFT.get(pkg))
+            + TOOLKIT)
 
 
 TOOLKIT = ("The toolkit (the ui package) is the three story owners' to rebuild, as the stories need it. It was "
@@ -187,6 +195,7 @@ cfg = {"name": "phase 14: agents own whole user stories",
        "from": "../../docs/prototypes/p37-typed-modules/runs/phase13",
        "keep": ["collections", "text", "parse", "json", "csv", "convert", "ui", "jsonedit", "csvedit", "launcher",
                 "core", "registry", "ana", "ben", "cy", "dee", "eve", "fay"],
+       "close_leftovers": True,
        "minutes": 300, "minutes_per_task": 60, "attempts": 2, "meta_model": "opus",
        "meta_every": 20, "max_parallel": 8, "batch_cap": 4,
        "agents": [

@@ -1,0 +1,4 @@
+launcher: settings change nothing visible: theme is only a CSS class, volume and brightness affect nothing
+p37 use launcher/play/app "click Settings" "click Dark" "type volume 80" "click Games" show -- the Dark theme only adds class launcher dark (nothing a person sees in the view), brightness and volume only change their own number. Nothing in a game reflects any setting. Expected at least one setting with a visible effect (theme named on screen / game colours change). Usage check: launcher/qa/settingVisible
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

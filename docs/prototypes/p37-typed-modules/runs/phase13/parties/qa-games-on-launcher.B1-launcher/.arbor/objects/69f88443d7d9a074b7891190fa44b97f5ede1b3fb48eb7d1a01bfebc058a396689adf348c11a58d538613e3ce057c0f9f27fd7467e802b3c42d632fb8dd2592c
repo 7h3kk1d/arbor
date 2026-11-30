@@ -1,0 +1,19 @@
+text
+-- mapValues works for IntMap and TextMap, keeps keys, changes values, may change the value type
+let mi = IntMap.insert 5 10 (IntMap.insert 2 20 (IntMap.insert 9 30 IntMap.empty)) in
+let mt = TextMap.insert "x" 1 (TextMap.insert "y" 2 TextMap.empty) in
+let di = map/mapValues IntMap (\n: Int. n + 1) mi in
+let ti = map/mapValues IntMap (\n: Int. #showInt n) mi in
+let dt = map/mapValues TextMap (\n: Int. n * 2) mt in
+let sum = \m: IntMap.map Int. IntMap.fold (\a: Int. \k: Int. \x: Int. a + x) 0 m in
+[ expect IntMap.get 5 di == Maybe.Just 11,
+  expect IntMap.get 2 di == Maybe.Just 21,
+  expect IntMap.get 9 di == Maybe.Just 31,
+  expect IntMap.get 3 di == Maybe.Nothing,
+  expect sum di == sum mi + 3,
+  expect IntMap.get 5 ti == Maybe.Just "10",
+  expect IntMap.isBalanced di,
+  expect sum (map/mapValues IntMap (\n: Int. n + 1) (IntMap.empty : IntMap.map Int)) == 0,
+  expect TextMap.get "x" dt == Maybe.Just 2,
+  expect TextMap.get "y" dt == Maybe.Just 4,
+  expect TextMap.get "z" dt == Maybe.Nothing ]

@@ -1,0 +1,2 @@
+commit e47fc9ccca46c4629cd4dfdfe6f2245e5ba568e81ecf66d02870edb6ee14e06ee7e7f1511902b449abe1981c1503f876ece8a19e1062d6ded33a99cd5841c7cc text-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+text basics: isDigit, isAlpha, isSpace, chars, join, concat, with tests

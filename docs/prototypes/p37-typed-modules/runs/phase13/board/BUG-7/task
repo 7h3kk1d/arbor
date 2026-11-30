@@ -1,0 +1,4 @@
+jsonedit: No key search box
+p37 use app "type JSON {\"name\": \"a\", \"owner\": {\"name\": \"b\"}}" "type search name" -- no box titled search (only JSON text, selected value, bookmark name). search.p37 and the index exist but are not in the view. Expected a titled "search keys" box listing matching paths as buttons ([/name] [/owner/name]) that select the node when clicked. Usage check: qa/searchKeys.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

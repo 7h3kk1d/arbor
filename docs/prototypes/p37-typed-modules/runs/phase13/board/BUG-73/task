@@ -1,0 +1,4 @@
+jsonedit: Undo and Redo drop the selection to the root: the next Apply value replaces the whole document
+p37 use --browser app "type JSON {\"db\": {\"host\": \"a\", \"port\": 80}, \"debug\": true}" "click host: \"a\"" "type \"selected value\" \"b\"" "click Apply value" "click Undo" "type \"selected value\" \"c\"" "click Apply value" show. Expected: after Undo the person is still on /db/host (marked *, its value in the box), so the second Apply sets host to "c". Got: Undo sets the selection to / (the selected value box holds the whole document) and the second Apply replaces the whole config with "c" - the person loses every key, silently. Redo does the same. Shown by qa/undoKeepsSelection (fails with p37 qa --browser).
+
+Filed by qa-json-on-jsonedit.B2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

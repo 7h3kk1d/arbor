@@ -1,0 +1,5 @@
+text
+-- the keys of an object, in order; any other value has none
+let rec ks : [{key: Text, value: Json}] -> [Text] = \fs: [{key: Text, value: Json}].
+  case fs of { [] -> ([] : [Text]) | f :: rest -> f.key :: ks rest }
+in \j: Json. case j of { JObj fs -> ks fs | _ -> ([] : [Text]) }

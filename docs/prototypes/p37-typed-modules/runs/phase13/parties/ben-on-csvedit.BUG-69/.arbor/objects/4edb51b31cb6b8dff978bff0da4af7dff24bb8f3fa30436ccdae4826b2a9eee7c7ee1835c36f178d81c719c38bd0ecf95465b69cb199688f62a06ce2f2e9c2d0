@@ -1,0 +1,17 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, events: [Text]}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+-- column 0 is numeric (10 sorts after 9, negatives first); column 1 is text
+let src = "n,w\n10,b\n9,c\n-3,a\n9,a\n" in
+let byNum = run [csvedit/Msg.Edit src, csvedit/Msg.Sort 0] csvedit/app.init in
+let byText = run [csvedit/Msg.Edit src, csvedit/Msg.Sort 1] csvedit/app.init in
+let twice = run [csvedit/Msg.Edit src, csvedit/Msg.Sort 0, csvedit/Msg.Sort 0] csvedit/app.init in
+let loaded = run [csvedit/Msg.Edit src] csvedit/app.init in
+[ expect byNum.rows == [["-3", "a"], ["9", "c"], ["9", "a"], ["10", "b"]]
+, expect byText.rows == [["-3", "a"], ["9", "a"], ["10", "b"], ["9", "c"]]
+, expect twice.rows == byNum.rows
+, expect byNum.header == loaded.header
+, expect csvedit/sortRows 0 ([] : [[Text]]) == ([] : [[Text]])
+, expect csvedit/sortRows 5 [["b"], ["a"]] == [["b"], ["a"]]
+, expect csvedit/sortRows 0 [["b"], ["a"]] == [["a"], ["b"]]
+]

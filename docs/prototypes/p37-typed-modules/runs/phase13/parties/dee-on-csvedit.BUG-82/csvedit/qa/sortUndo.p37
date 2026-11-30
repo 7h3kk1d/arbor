@@ -1,0 +1,14 @@
+-- BUG-38: a sort rewrites the csv text and Undo undoes it first
+-- (cells are padded with non-breaking spaces to the width of their column, marker included)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click age",
+  "click age ▲",
+  "expect [age ▼]",
+  "expect [cy\xC2\xA0\xC2\xA0]  [100\xC2\xA0\xC2\xA0]\n        [ann\xC2\xA0]  [30\xC2\xA0\xC2\xA0\xC2\xA0]\n        [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]",
+  "click Undo",
+  "expect-no [age ▼]",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]\n        [ann\xC2\xA0]  [30\xC2\xA0]\n        [cy\xC2\xA0\xC2\xA0]  [100]",
+  "click Undo",
+  "expect [ann\xC2\xA0]  [30\xC2\xA0]\n        [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]\n        [cy\xC2\xA0\xC2\xA0]  [100]"
+]}

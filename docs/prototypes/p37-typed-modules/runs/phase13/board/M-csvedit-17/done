@@ -1,0 +1,1 @@
+merged BUG-72 (sort mark kept across cell edit, AddColumn, reprint; re-applied by hand onto my undo-run changes), BUG-60 (pad/gridBox: names padded over the grid, qa expectations updated for nbsp padding), BUG-71 (already satisfied by gridBox; kept my side, no extra change) as v22. p37 status done, 21 tests and 28 qa pass.

@@ -1,0 +1,2 @@
+commit 7170ec703d7664711734de6de7001f1bb2226e60070dc981dae72816fdd71ddf92918a94418656fa44d54d6124091e54368da1058c62dc2dbf530a5e7b634880 ben-on-csvedit.BUG-38-1 1 70b598a494449b91f157405c5ae1d5fd84fbccfd76b700fccbb9507e63a8f9ae415e89b821e2fabad07f3afcb7edce3b22fc7a46846089d9e5a09c7e68b0dc64
+BUG-38: Sort reprints the table into the csv text, so it is one history step and Undo undoes it first

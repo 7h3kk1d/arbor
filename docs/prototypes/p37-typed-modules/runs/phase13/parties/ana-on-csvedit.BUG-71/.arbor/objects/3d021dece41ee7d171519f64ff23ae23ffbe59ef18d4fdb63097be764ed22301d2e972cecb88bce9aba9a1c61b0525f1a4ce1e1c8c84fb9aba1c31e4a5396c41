@@ -1,0 +1,2 @@
+commit fb4fed888998059077b55bb3d959851766efe239505aac2379fbb980f8f19af84b6cc548721b0141f13cb1e360fce38df6e44d42fab8e9dd3b32b7b4c17620b2 ana-on-csvedit.BUG-10-1 1 444bca391d0c9904d91985ceea08dfae8dd41b0242f740180a410e9efd2d88a03a2001ed428401a543a494152aac9e3cdb807c81224ce51e4bb17d342c752a66
+csvedit: view shows Pick row N per row, the picked count, and a Delete picked rows button; qa/deleteSeveralRows

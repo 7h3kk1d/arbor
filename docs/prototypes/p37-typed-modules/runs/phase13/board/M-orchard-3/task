@@ -1,0 +1,10 @@
+merge 7 proposal(s) into orchard
+Merge these proposals into orchard, one after another:
+  K26 (orchard: the Root Cellar card), by ben-on-orchard.K26: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ben-on-orchard.K26 'K26: WHY'
+  B1 (orchard: the designer's balance pass), by cy-on-orchard.B1: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/cy-on-orchard.B1 'B1: WHY'
+  K27 (orchard: the Pollinator Garden card), by ana-on-orchard.K27: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ana-on-orchard.K27 'K27: WHY'
+  B2 (orchard: QA's balance pass), by dee-on-orchard.B2: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/dee-on-orchard.B2 'B2: WHY'
+  K28 (orchard: the Rainstorm card), by ben-on-orchard.K28: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ben-on-orchard.K28 'K28: WHY'
+  K29 (orchard: the Lantern Festival card), by cy-on-orchard.K29: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/cy-on-orchard.K29 'K29: WHY'
+  K30 (orchard: the Gardener's Notebook card), by ana-on-orchard.K30: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ana-on-orchard.K30 'K30: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-orchard-3 'merged … as vN'. The board closes each proposal that is in orchard when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

@@ -1,0 +1,16 @@
+merge 13 proposal(s) into orchard
+Merge these proposals into orchard, one after another:
+  K13 (orchard: the Market Day card), by ana-on-orchard.K13: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ana-on-orchard.K13 'K13: WHY'
+  K14 (orchard: the Well card), by ben-on-orchard.K14: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ben-on-orchard.K14 'K14: WHY'
+  K15 (orchard: the Wind Chimes card), by cy-on-orchard.K15: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/cy-on-orchard.K15 'K15: WHY'
+  K16 (orchard: the Mulch card), by dee-on-orchard.K16: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/dee-on-orchard.K16 'K16: WHY'
+  K17 (orchard: the Orchard Dog card), by ana-on-orchard.K17: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ana-on-orchard.K17 'K17: WHY'
+  K18 (orchard: the Spring Fair card), by ben-on-orchard.K18: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ben-on-orchard.K18 'K18: WHY'
+  K19 (orchard: the Harvest Moon card), by cy-on-orchard.K19: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/cy-on-orchard.K19 'K19: WHY'
+  K20 (orchard: the Trellis card), by dee-on-orchard.K20: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/dee-on-orchard.K20 'K20: WHY'
+  K21 (orchard: the Sprinkler card), by ana-on-orchard.K21: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ana-on-orchard.K21 'K21: WHY'
+  K22 (orchard: the Bird Netting card), by ben-on-orchard.K22: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ben-on-orchard.K22 'K22: WHY'
+  K23 (orchard: the Seed Swap card), by cy-on-orchard.K23: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/cy-on-orchard.K23 'K23: WHY'
+  K24 (orchard: the Greenhouse card), by ana-on-orchard.K24: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/ana-on-orchard.K24 'K24: WHY'
+  K25 (orchard: the Old Almanac card), by dee-on-orchard.K25: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase8/parties/dee-on-orchard.K25 'K25: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p36 status must report done; release once (p36 release); then p36 board done M-orchard-2 'merged … as vN'. The board closes each proposal that is in orchard when this task is done. To reject one, say why with p36 board comment ID '…' and leave it out.

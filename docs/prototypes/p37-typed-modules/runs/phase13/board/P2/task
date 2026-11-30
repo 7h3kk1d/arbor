@@ -1,0 +1,2 @@
+prisms: a playable app
+prisms has no app, so nothing can play it. Give prisms an app (init, update, view, subs) others can embed, built on lanterns' app (graft lanterns' latest release: p36 graft deps/lanterns /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase4/parties/lanterns@vN), drawing coloured light, with events in its model like lanterns'. A scripted-run test that solves a prism level. Release.

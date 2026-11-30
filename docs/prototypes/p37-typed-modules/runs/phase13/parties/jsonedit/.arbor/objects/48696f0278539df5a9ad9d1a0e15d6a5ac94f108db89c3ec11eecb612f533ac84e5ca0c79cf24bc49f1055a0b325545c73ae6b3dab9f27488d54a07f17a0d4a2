@@ -1,0 +1,15 @@
+text
+-- story 5: Undo keeps the node the person was working on selected; the next Apply value must not replace the whole document
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"a\", \"port\": 80}, \"debug\": true}",
+  "click host: \"a\"",
+  "type \"selected value\" \"b\"",
+  "click Apply value",
+  "click Undo",
+  "expect [host: \"a\" *]",
+  "expect selected: /db/host",
+  "type \"selected value\" \"c\"",
+  "click Apply value",
+  "expect [host: \"c\" *]",
+  "expect [debug: true]",
+  "expect ⟨1 JSON text: {\\\"db\\\": {\\\"host\\\": \\\"c\\\", \\\"port\\\": 80}, \\\"debug\\\": true}⟩"]}

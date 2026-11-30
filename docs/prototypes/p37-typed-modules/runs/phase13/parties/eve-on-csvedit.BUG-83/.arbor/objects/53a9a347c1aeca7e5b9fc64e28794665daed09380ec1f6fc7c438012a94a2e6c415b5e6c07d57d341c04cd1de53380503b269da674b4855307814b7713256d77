@@ -1,0 +1,12 @@
+text
+-- the status bar's text: stats of the selected column (csv/stats), "" when no column is selected
+\model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text}.
+  let rec nth : [Text] -> Int -> Text = \cs: [Text]. \i: Int.
+    case cs of { [] -> "" | c :: rest -> if i == 0 then c else nth rest (i - 1) } in
+  let name = if model.sel.col < 0 then "" else nth model.header model.sel.col in
+  if #length name == 0 then ""
+  else case deps/csv/csv/stats {header = model.header, name = "", rows = model.rows} name of {
+    Ok s _ -> name ++ ": count " ++ #showInt s.count ++ ", sum " ++ #showInt s.sum
+              ++ ", mean " ++ #showFloat s.mean ++ ", min " ++ #showInt s.min ++ ", max " ++ #showInt s.max
+  | Err msg _ -> name ++ ": " ++ msg.message
+  }

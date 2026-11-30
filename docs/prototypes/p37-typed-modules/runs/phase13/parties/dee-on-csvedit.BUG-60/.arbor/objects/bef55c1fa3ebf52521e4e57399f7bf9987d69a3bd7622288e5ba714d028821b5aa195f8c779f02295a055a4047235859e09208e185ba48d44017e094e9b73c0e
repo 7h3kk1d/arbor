@@ -1,0 +1,10 @@
+text
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]",
+  "expect [bob\xC2\xA0]",
+  "expect [4\xC2\xA0\xC2\xA0]",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]\n      [cy",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]\n      [ann",
+  "expect [ann\xC2\xA0]  [30\xC2\xA0]\n      [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]\n      [cy\xC2\xA0\xC2\xA0]  [100]"
+]}

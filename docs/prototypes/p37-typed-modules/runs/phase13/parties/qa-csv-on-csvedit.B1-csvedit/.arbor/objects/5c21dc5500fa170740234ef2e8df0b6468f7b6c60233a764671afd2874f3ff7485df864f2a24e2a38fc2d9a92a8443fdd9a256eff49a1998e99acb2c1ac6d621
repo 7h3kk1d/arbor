@@ -1,0 +1,18 @@
+text
+{app = "csvedit/app", steps = [
+  "type 1 name,age,city\nann,30,Oslo\nbob,4,Rome\ncy,100,Oslo\ndee,7,Lima",
+  "show",
+  "type \"column name\" email",
+  "click Add column",
+  "click Filter by city",
+  "type \"filter city\" Oslo",
+  "show",
+  "click Pick row 1",
+  "click Pick row 2",
+  "show",
+  "click Delete picked rows",
+  "type \"filter city\" ",
+  "click Group by city",
+  "click Export JSON",
+  "show"
+]}

@@ -1,0 +1,2 @@
+parse: float
+In parse (your clone of it): write parse/float (JSON's number syntax, as a Float: #parseFloat reads the text). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

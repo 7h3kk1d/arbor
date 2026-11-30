@@ -1,0 +1,11 @@
+-- the buttons for the selected node: Collapse or Expand when it is an object or array (none for a scalar or no selection)
+\model: Model.
+  let s = selected model.text model.sel in
+  let rec after = \(i: Int). if #length s < i + 3 then false
+    else if #slice i 3 s == " = " then (#slice (i + 3) 1 s == "{" || #slice (i + 3) 1 s == "[")
+    else after (i + 1) in
+  if after 0
+  then (if deps/collections/collections/TextSet.member (pathKey model.sel) model.collapsed
+        then [{label = "Expand", msg = Msg.Toggle model.sel}]
+        else [{label = "Collapse", msg = Msg.Toggle model.sel}])
+  else ([] : [{label: Text, msg: Msg}])

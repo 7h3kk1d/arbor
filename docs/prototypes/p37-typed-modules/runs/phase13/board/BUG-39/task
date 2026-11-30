@@ -1,0 +1,4 @@
+csvedit: picked rows are not marked
+p37 use csvedit/app: type 1 name,age/ann,30/bob,4/cy,100, click Pick row 1, click Pick row 3, show: the view says 2 rows picked, but [Pick row 1] [Pick row 2] [Pick row 3] all look the same and the grid rows too, so you cannot tell which rows Delete picked rows will remove. Expected the picked rows marked, e.g. [Unpick row 1] or a list picked: rows 1, 3.
+
+Filed by qa-csv-on-csvedit.QA2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

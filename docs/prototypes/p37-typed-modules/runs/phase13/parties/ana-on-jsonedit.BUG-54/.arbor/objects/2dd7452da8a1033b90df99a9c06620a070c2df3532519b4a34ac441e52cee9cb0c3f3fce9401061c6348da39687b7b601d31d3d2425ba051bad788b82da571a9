@@ -1,0 +1,25 @@
+text
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let a = "{}" in
+let b = "{\"a\":1}" in
+let start = run [Msg.Edit a, Msg.Edit b, Msg.AddKey "k"] app.init in
+let back = run [Msg.Undo] start in
+let all = run [Msg.Undo, Msg.Undo, Msg.Undo, Msg.Undo, Msg.Undo] start in
+[ expect start.text == addKey b ([] : [Int]) "k"
+, expect (start.text == b) == false
+, expect start.cur == 3
+, expect back.text == b
+, expect back.cur == 2
+, expect (run [Msg.Undo, Msg.Undo] start).text == a
+, expect (run [Msg.Redo] back).text == start.text
+, expect (run [Msg.Undo, Msg.Redo] start).text == start.text
+, expect (run [Msg.Undo, Msg.Undo, Msg.Redo] start).text == b
+, expect all.text == ""
+, expect all.cur == 0
+, expect all.top == 3
+, expect (run [Msg.Redo, Msg.Redo, Msg.Redo, Msg.Redo] all).text == start.text
+, expect (run [Msg.Undo, Msg.Redo] app.init).text == ""
+, expect (run [Msg.Undo, Msg.Redo] app.init).cur == 0
+, expect (run [Msg.Undo, Msg.Edit a, Msg.Redo] start).text == a
+, expect (run [Msg.Undo, Msg.Edit a, Msg.Redo] start).top == 3
+, expect (run [Msg.AddKey "z"] (run [Msg.Edit "{oops"] app.init)).cur == 1 ]

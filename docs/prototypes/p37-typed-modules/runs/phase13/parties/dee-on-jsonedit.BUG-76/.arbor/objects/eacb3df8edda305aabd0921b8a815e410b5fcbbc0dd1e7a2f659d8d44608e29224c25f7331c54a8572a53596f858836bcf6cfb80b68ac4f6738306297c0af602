@@ -1,0 +1,24 @@
+text
+-- a JSON number: -? (0 | 1-9 digits*) (. digits+)? ((e|E) (+|-)? digits+)?, its value as a Float
+-- (the matched text goes to #parseFloat); an error says what was missing, where
+(\t: Text. \i: Int.
+   let at = \k: Int. if k < #length t then #code k t else -1 in
+   let isDigit = \c: Int. if c < 48 then false else c < 58 in
+   let rec digits : Int -> Int = \k: Int. if isDigit (at k) then digits (k + 1) else k in
+   let noDigit = \m: Text. \k: Int. (Result.Err {message = m, expected = ["digit"]} k : Result Float) in
+   let start = if at i == 45 then i + 1 else i in
+   let intEnd = if at start == 48 then start + 1 else digits start in
+   if intEnd == start then noDigit "digit expected" start
+   else
+     let fracEnd = if at intEnd == 46 then digits (intEnd + 1) else intEnd in
+     if fracEnd == intEnd + 1 then noDigit "digit expected after ." fracEnd
+     else
+       let hasExp = if at fracEnd == 101 then true else at fracEnd == 69 in
+       let signed = if hasExp then (if at (fracEnd + 1) == 43 then true else at (fracEnd + 1) == 45) else false in
+       let expStart = if signed then fracEnd + 2 else fracEnd + 1 in
+       let expEnd = if hasExp then digits expStart else fracEnd in
+       if hasExp then
+         (if expEnd == expStart then noDigit "digit expected in exponent" expEnd
+          else Result.Ok (#parseFloat (#slice i (expEnd - i) t)).value expEnd)
+       else Result.Ok (#parseFloat (#slice i (fracEnd - i) t)).value fracEnd
+ : Parser Float)

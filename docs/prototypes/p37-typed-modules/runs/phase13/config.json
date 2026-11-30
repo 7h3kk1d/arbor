@@ -1,0 +1,363 @@
+{
+  "name": "phase 13: real use \u2014 the browser, and a person",
+  "from": "../../docs/prototypes/p37-typed-modules/runs/phase12",
+  "keep": [
+    "collections",
+    "text",
+    "parse",
+    "json",
+    "csv",
+    "convert",
+    "ui",
+    "jsonedit",
+    "csvedit",
+    "launcher",
+    "core",
+    "registry",
+    "qa-json",
+    "qa-csv",
+    "qa-games",
+    "ana",
+    "ben",
+    "cy",
+    "dee",
+    "eve",
+    "fay"
+  ],
+  "minutes": 300,
+  "minutes_per_task": 30,
+  "attempts": 2,
+  "meta_model": "opus",
+  "meta_every": 30,
+  "max_parallel": 8,
+  "batch_cap": 4,
+  "agents": [
+    {
+      "name": "ui",
+      "roles": [
+        "ui"
+      ],
+      "package": "ui",
+      "model": "sonnet"
+    },
+    {
+      "name": "json",
+      "roles": [
+        "json"
+      ],
+      "package": "json",
+      "model": "sonnet"
+    },
+    {
+      "name": "csv",
+      "roles": [
+        "csv"
+      ],
+      "package": "csv",
+      "model": "sonnet"
+    },
+    {
+      "name": "convert",
+      "roles": [
+        "convert"
+      ],
+      "package": "convert",
+      "model": "sonnet"
+    },
+    {
+      "name": "jsonedit",
+      "roles": [
+        "jsonedit"
+      ],
+      "package": "jsonedit",
+      "model": "sonnet"
+    },
+    {
+      "name": "csvedit",
+      "roles": [
+        "csvedit"
+      ],
+      "package": "csvedit",
+      "model": "sonnet"
+    },
+    {
+      "name": "launcher",
+      "roles": [
+        "launcher"
+      ],
+      "package": "launcher",
+      "model": "sonnet"
+    },
+    {
+      "name": "qa-json",
+      "roles": [
+        "qa-json"
+      ],
+      "model": "opus"
+    },
+    {
+      "name": "qa-csv",
+      "roles": [
+        "qa-csv"
+      ],
+      "model": "opus"
+    },
+    {
+      "name": "qa-games",
+      "roles": [
+        "qa-games"
+      ],
+      "model": "opus"
+    },
+    {
+      "name": "ana",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "ben",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "cy",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "dee",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "eve",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    },
+    {
+      "name": "fay",
+      "roles": [
+        "contributor"
+      ],
+      "model": "sonnet"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "B1-jsonedit",
+      "role": "qa-json",
+      "package": "jsonedit",
+      "title": "jsonedit: browser QA round 1",
+      "body": "Phase 12's usage checks were run with p37 use, which sends each gesture's message straight to the app; a person uses the play page in a browser, and there some fail (in jsonedit, a box the app clears on every key, and an undo that steps back one key at a time). First run p37 qa --browser and note which checks fail only in the browser. Then use jsonedit/app in the browser as someone cleaning up a JSON config file would: p37 use --browser jsonedit/app \u2026 (README, \"Apps\": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). These are what they need to do:\n  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box\n  2. click a node: it is shown as selected, with its path in keys and its value in a titled box\n  3. change the selected value in that box and apply it with a button; the tree and the text both follow\n  4. add a key to the selected object (typing its name), an item to the selected array, and delete the selected node\n  5. undo and redo edits with buttons: one undo undoes one edit as the person sees it, not one keystroke\n  6. Pretty and Compact rewrite the text\n  7. search keys in a titled box and jump to a match\n  8. collapse and expand a node; bookmark the selection and jump back to it; see the recent edits\nFor each problem a person would hit, make sure a usage check under jsonedit/qa/ shows it in the browser (fix one that tests the wrong thing, or add one), and file a bug: p37 board bug PKG 'title' 'the gestures, what you expected, what you got, and the usage check that shows it (it fails with p37 qa --browser)'. File it against the package at fault: jsonedit, or ui, json, csv, convert when the fault is in a widget or a library. Before filing, read the board (p37 board) and do not file what is already there, including bugs a person filed. At most 8 bugs, the worst first; list the rest in your board done note. Propose the checks (p37 board propose B1-jsonedit)."
+    },
+    {
+      "id": "B1-csvedit",
+      "role": "qa-csv",
+      "package": "csvedit",
+      "title": "csvedit: browser QA round 1",
+      "body": "Phase 12's usage checks were run with p37 use, which sends each gesture's message straight to the app; a person uses the play page in a browser, and there some fail (in jsonedit, a box the app clears on every key, and an undo that steps back one key at a time). First run p37 qa --browser and note which checks fail only in the browser. Then use csvedit/app in the browser as someone tidying a spreadsheet export would: p37 use --browser csvedit/app \u2026 (README, \"Apps\": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). These are what they need to do:\n  1. paste CSV into the text box and see a grid under a header row; a broken table shows what is wrong, with its line\n  2. click a cell: it is shown as selected, its value in a titled box; change it and the grid and text follow\n  3. add a row and delete the selected row; add a column (named in a titled box) and remove one\n  4. click a header to sort by it; the header shows its direction, and a numeric column sorts as numbers\n  5. filter by a column's text; the view says how many rows of how many show\n  6. select several rows and delete them together; group by a column; export as JSON\n  7. undo and redo with buttons; each control appears once, labelled with what it does\nFor each problem a person would hit, make sure a usage check under csvedit/qa/ shows it in the browser (fix one that tests the wrong thing, or add one), and file a bug: p37 board bug PKG 'title' 'the gestures, what you expected, what you got, and the usage check that shows it (it fails with p37 qa --browser)'. File it against the package at fault: csvedit, or ui, json, csv, convert when the fault is in a widget or a library. Before filing, read the board (p37 board) and do not file what is already there, including bugs a person filed. At most 8 bugs, the worst first; list the rest in your board done note. Propose the checks (p37 board propose B1-csvedit)."
+    },
+    {
+      "id": "B1-launcher",
+      "role": "qa-games",
+      "package": "launcher",
+      "title": "launcher: browser QA round 1",
+      "body": "Phase 12's usage checks were run with p37 use, which sends each gesture's message straight to the app; a person uses the play page in a browser, and there some fail (in jsonedit, a box the app clears on every key, and an undo that steps back one key at a time). First run p37 qa --browser and note which checks fail only in the browser. Then use launcher/play/app in the browser as someone with ten minutes and these games would: p37 use --browser launcher/play/app \u2026 (README, \"Apps\": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). For the games add --live to play with the timers running, as a person does, but write checks that pass without --live. These are what they need to do:\n  1. the menu shows each game and editor; choosing one shows it, and they can leave it at any time, even mid-game\n  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen\n  3. Prisms can be played the same way\n  4. Orchard can be played for several seasons: what each card costs and does is on screen, and does what it says\n  5. the editors in the launcher are the current ones\n  6. achievements appear when earned, each once; scores and play counts in the menu mean something\n  7. a setting changes something they can see\nFor each problem a person would hit, make sure a usage check under launcher/qa/ shows it in the browser (fix one that tests the wrong thing, or add one), and file a bug: p37 board bug PKG 'title' 'the gestures, what you expected, what you got, and the usage check that shows it (it fails with p37 qa --browser)'. File it against the package at fault: launcher, or ui, json, csv, convert when the fault is in a widget or a library (a game is part of launcher: file game bugs against launcher). Before filing, read the board (p37 board) and do not file what is already there, including bugs a person filed. At most 8 bugs, the worst first; list the rest in your board done note. Propose the checks (p37 board propose B1-launcher)."
+    },
+    {
+      "id": "B2-jsonedit",
+      "role": "qa-json",
+      "package": "jsonedit",
+      "title": "jsonedit: browser QA round 2",
+      "body": "Second look. The bugs filed so far against jsonedit and the libraries are fixed or closed, a person's reports among them (filed by \"a person (play page)\"). Run p37 qa --browser, then use jsonedit/app in the browser as someone cleaning up a JSON config file would: p37 use --browser jsonedit/app \u2026 (README, \"Apps\": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees), for the needs below and anything else:\n  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box\n  2. click a node: it is shown as selected, with its path in keys and its value in a titled box\n  3. change the selected value in that box and apply it with a button; the tree and the text both follow\n  4. add a key to the selected object (typing its name), an item to the selected array, and delete the selected node\n  5. undo and redo edits with buttons: one undo undoes one edit as the person sees it, not one keystroke\n  6. Pretty and Compact rewrite the text\n  7. search keys in a titled box and jump to a match\n  8. collapse and expand a node; bookmark the selection and jump back to it; see the recent edits\nFix any usage check that tests the wrong thing; file a bug for each problem still there or new, at most 6, the worst first, not what is already on the board. Propose your check changes (p37 board propose B2-jsonedit), or finish with p37 board done B2-jsonedit 'nothing to change' and your verdict: could someone cleaning up a JSON config file do what they came to do, in the browser?",
+      "after": [
+        "B1-jsonedit"
+      ],
+      "after_bugs": [
+        "jsonedit",
+        "ui",
+        "json",
+        "csv",
+        "convert"
+      ]
+    },
+    {
+      "id": "B2-csvedit",
+      "role": "qa-csv",
+      "package": "csvedit",
+      "title": "csvedit: browser QA round 2",
+      "body": "Second look. The bugs filed so far against csvedit and the libraries are fixed or closed, a person's reports among them (filed by \"a person (play page)\"). Run p37 qa --browser, then use csvedit/app in the browser as someone tidying a spreadsheet export would: p37 use --browser csvedit/app \u2026 (README, \"Apps\": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees), for the needs below and anything else:\n  1. paste CSV into the text box and see a grid under a header row; a broken table shows what is wrong, with its line\n  2. click a cell: it is shown as selected, its value in a titled box; change it and the grid and text follow\n  3. add a row and delete the selected row; add a column (named in a titled box) and remove one\n  4. click a header to sort by it; the header shows its direction, and a numeric column sorts as numbers\n  5. filter by a column's text; the view says how many rows of how many show\n  6. select several rows and delete them together; group by a column; export as JSON\n  7. undo and redo with buttons; each control appears once, labelled with what it does\nFix any usage check that tests the wrong thing; file a bug for each problem still there or new, at most 6, the worst first, not what is already on the board. Propose your check changes (p37 board propose B2-csvedit), or finish with p37 board done B2-csvedit 'nothing to change' and your verdict: could someone tidying a spreadsheet export do what they came to do, in the browser?",
+      "after": [
+        "B1-csvedit"
+      ],
+      "after_bugs": [
+        "csvedit",
+        "ui",
+        "json",
+        "csv",
+        "convert"
+      ]
+    },
+    {
+      "id": "B2-launcher",
+      "role": "qa-games",
+      "package": "launcher",
+      "title": "launcher: browser QA round 2",
+      "body": "Second look. The bugs filed so far against launcher and the libraries are fixed or closed, a person's reports among them (filed by \"a person (play page)\"). Run p37 qa --browser, then use launcher/play/app in the browser as someone with ten minutes and these games would: p37 use --browser launcher/play/app \u2026 (README, \"Apps\": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). For the games add --live to play with the timers running, as a person does, but write checks that pass without --live, for the needs below and anything else:\n  1. the menu shows each game and editor; choosing one shows it, and they can leave it at any time, even mid-game\n  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen\n  3. Prisms can be played the same way\n  4. Orchard can be played for several seasons: what each card costs and does is on screen, and does what it says\n  5. the editors in the launcher are the current ones\n  6. achievements appear when earned, each once; scores and play counts in the menu mean something\n  7. a setting changes something they can see\nFix any usage check that tests the wrong thing; file a bug for each problem still there or new, at most 6, the worst first, not what is already on the board. Propose your check changes (p37 board propose B2-launcher), or finish with p37 board done B2-launcher 'nothing to change' and your verdict: could someone with ten minutes and these games do what they came to do, in the browser?",
+      "after": [
+        "B1-launcher"
+      ],
+      "after_bugs": [
+        "launcher",
+        "ui",
+        "json",
+        "csv",
+        "convert"
+      ]
+    },
+    {
+      "id": "PLAY",
+      "role": "person",
+      "title": "a person plays the apps and reports problems",
+      "body": "A person plays jsonedit, csvedit and the launcher in the play page (scripts/play-serve.py, one server per package, each showing its maintainer's checkout as it is now) and files what gets in their way with \"report a problem\": a bug carrying their note and a replay of what they did. No agent takes this task; it is closed when they are done."
+    },
+    {
+      "id": "R13-ui",
+      "role": "ui",
+      "package": "ui",
+      "after": [
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "ui"
+      ],
+      "title": "ui: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-ui --no-change 'WHY')."
+    },
+    {
+      "id": "R13-json",
+      "role": "json",
+      "package": "json",
+      "after": [
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "json"
+      ],
+      "title": "json: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-json --no-change 'WHY')."
+    },
+    {
+      "id": "R13-csv",
+      "role": "csv",
+      "package": "csv",
+      "after": [
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "csv"
+      ],
+      "title": "csv: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-csv --no-change 'WHY')."
+    },
+    {
+      "id": "R13-convert",
+      "role": "convert",
+      "package": "convert",
+      "after": [
+        "R13-json",
+        "R13-csv",
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "convert"
+      ],
+      "title": "convert: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-convert --no-change 'WHY')."
+    },
+    {
+      "id": "R13-jsonedit",
+      "role": "jsonedit",
+      "package": "jsonedit",
+      "after": [
+        "R13-json",
+        "R13-ui",
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "jsonedit"
+      ],
+      "title": "jsonedit: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-jsonedit --no-change 'WHY')."
+    },
+    {
+      "id": "R13-csvedit",
+      "role": "csvedit",
+      "package": "csvedit",
+      "after": [
+        "R13-csv",
+        "R13-convert",
+        "R13-ui",
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "csvedit"
+      ],
+      "title": "csvedit: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-csvedit --no-change 'WHY')."
+    },
+    {
+      "id": "R13-launcher",
+      "role": "launcher",
+      "package": "launcher",
+      "after": [
+        "R13-jsonedit",
+        "R13-csvedit",
+        "B2-jsonedit",
+        "B2-csvedit",
+        "B2-launcher",
+        "PLAY"
+      ],
+      "after_bugs": [
+        "launcher"
+      ],
+      "title": "launcher: release train",
+      "body": "Bring the package up to date (p37 status says what is behind; the launcher grafts the editors' latest releases), fix what breaks, keep every test passing, and make p37 qa --browser pass: a usage check that fails in the browser is a bug not fixed. Release (or p37 board done R13-launcher --no-change 'WHY')."
+    }
+  ],
+  "disruptions": [],
+  "phases": [
+    {
+      "name": "phase 13",
+      "tasks": null
+    }
+  ]
+}

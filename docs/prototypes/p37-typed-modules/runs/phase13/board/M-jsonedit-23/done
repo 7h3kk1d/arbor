@@ -1,0 +1,1 @@
+merged BUG-54 (clean) and BUG-57 (one conflict: both added qa/bookmarkFollowsNode; kept the BUG-57 version) as v28. p37 status done, 26 tests pass; p37 qa: 21/22 pass incl. reportedItSVeryUnclear and bookmarkFollowsNode. qa/collapseFollowsNode fails, untouched by these merges: filed BUG-64.

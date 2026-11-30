@@ -1,0 +1,8 @@
+text
+let rec go : Int -> Text -> deps/collections/collections/IntMap.map Int -> deps/collections/collections/IntMap.map Int =
+  \i: Int. \s: Text. \m: deps/collections/collections/IntMap.map Int.
+    if i < #length s then
+      go (i + 1) s (deps/collections/collections/IntMap.insert (#code i s)
+        (case deps/collections/collections/IntMap.get (#code i s) m of { Just n -> n + 1 | Nothing -> 1 }) m)
+    else m
+in \s: Text. go 0 s deps/collections/collections/IntMap.empty

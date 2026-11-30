@@ -1,0 +1,10 @@
+text
+[ expect text/truncate 8 "hello world" == "hello\xE2\x80\xA6",
+  expect text/truncate 11 "hello world" == "hello world",
+  expect text/truncate 20 "hello world" == "hello world",
+  expect text/truncate 5 "" == "",
+  expect text/truncate 0 "abc" == "",
+  expect text/truncate 2 "abcdef" == "ab",
+  expect text/truncate 3 "abcdef" == "\xE2\x80\xA6",
+  expect #length (text/truncate 10 "a long piece of text") == 10,
+  expect text/truncate 10 "short" == "short" ]

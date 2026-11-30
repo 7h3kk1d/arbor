@@ -1,0 +1,7 @@
+text
+-- no header: every line is a row (built on csv/parse, whose header is just the first row)
+\s: Text.
+  if #length s == 0 then deps/parse/parse/Result.Ok ([] : [[Text]]) 0
+  else case csv/parse s of {
+    Ok t n -> deps/parse/parse/Result.Ok (t.header :: t.rows) n
+  | Err m n -> deps/parse/parse/Result.Err m n }

@@ -1,0 +1,2 @@
+lanterns: emit events for achievements
+In lanterns (your clone of it): make the game record the events that happen as it is played, as a list of text tags in its model (at least "level-solved" when a level is solved, and "lantern-lit" when a lantern lights), so a launcher can award achievements. Keep every test passing. Propose it.

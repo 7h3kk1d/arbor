@@ -1,0 +1,5 @@
+merge 2 proposal(s) into launcher
+Merge these proposals into launcher, one after another:
+  BUG-52 (launcher: qa orchardSeveralSeasons fails: springFair does not give +3 coins), by ana-on-launcher.BUG-52: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ana-on-launcher.BUG-52 'BUG-52: WHY'
+  BUG-53 (orchard: marketDay card text shows +2 coins whatever your fruit), by ben-on-launcher.BUG-53: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-launcher.BUG-53 'BUG-53: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-launcher-11 'merged … as vN'. The board closes each proposal that is in launcher when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

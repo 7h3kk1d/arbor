@@ -1,0 +1,23 @@
+-- add a member or item (already printed as text) at the end of the array or object a path selects, changing only the text around the closing bracket: a multi-line container gets a new line with the last member's indentation, any other gets ", ". The text unchanged when the path selects no container
+\(t: Text) (sel: [Int]) (item: Text).
+  let r = nodeSpan t sel in
+  if r.ok then
+    (let n = #length t in
+     let close = r.end - 1 in
+     let isWs = \c: Int. if c == 32 then true else if c == 9 then true else if c == 10 then true else c == 13 in
+     let rec back = \i: Int. if 0 < i then (if isWs (#code (i - 1) t) then back (i - 1) else i) else i in
+     let rec hasNl = \i: Int. if i < close then (if #code i t == 10 then true else hasNl (i + 1)) else false in
+     let rec lineStart = \i: Int. if i < 1 then 0 else if #code (i - 1) t == 10 then i else lineStart (i - 1) in
+     let rec indentEnd = \i: Int. if i < n then (if #code i t == 32 then indentEnd (i + 1) else if #code i t == 9 then indentEnd (i + 1) else i) else i in
+     let q = back close in
+     let last = #code (q - 1) t in
+     let sep =
+       if last == 91 then ""
+       else if last == 123 then ""
+       else if hasNl q then (let ls = lineStart q in ",\n" ++ #slice ls (indentEnd ls - ls) t)
+       else ", " in
+     if close < 1 then t
+     else if #code close t == 93 then #slice 0 q t ++ sep ++ item ++ #slice q (n - q) t
+     else if #code close t == 125 then #slice 0 q t ++ sep ++ item ++ #slice q (n - q) t
+     else t)
+  else t

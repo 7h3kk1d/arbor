@@ -1,0 +1,9 @@
+text
+-- reported: column names carry no padding, so they do not line up with the cells under them
+-- (padding is non-breaking spaces, so a page keeps it); the filter box sits below the table
+{app = "csvedit/app", steps = [
+  "type \"csv text\" Name,Last,Zip\nJohn,Doe,08075\nJo,Li,1",
+  "expect [Name]  [Last]  [Zip\xC2\xA0\xC2\xA0]",
+  "expect [John]  [Doe\xC2\xA0]  [08075]",
+  "expect [Jo\xC2\xA0\xC2\xA0]  [Li\xC2\xA0\xC2\xA0]  [1\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]"
+]}

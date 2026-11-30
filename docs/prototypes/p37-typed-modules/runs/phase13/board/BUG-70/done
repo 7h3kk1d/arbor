@@ -1,0 +1,1 @@
+no change needed: already fixed in ui v23: textArea sets Style "height" calc(n*1.4em+1em); qa/textAreaTwelveLines passes in the browser and the screenshot shows all 12 lines. All 19 ui tests pass. csvedit needs to graft ui v23.

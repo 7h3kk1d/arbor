@@ -1,0 +1,2 @@
+commit 6ee5c627acf47f669d66cd76ee11cad6c70082f6f26a82177a43a58b98d7e68b542fcdea13229d1d0f4bc67188917007cefb5fd228c022a23e037dbbc831a61f qa-csv-on-csvedit.B2-csvedit-1 1 be31756d2a3cbb2e61d9fd2ebfaeb4f541e0c6c660cee881a9cd1a4f51c23e7a18b13a4870145291c7a594e1f5d64efcd91eb748f66e61c2d1b440c7ba707aa9
+QA round 2: filterCountShows checks the filter count survives a sort (it only checked a count was absent)

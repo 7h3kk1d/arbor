@@ -1,0 +1,2 @@
+ui: a list widget and a tabs widget
+ui/list (items rendered with a function) and ui/tabs (labels, the selected index, a message for picking one). A small app in play/ that uses both, with a scripted-run test. Release v2.

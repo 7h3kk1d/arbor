@@ -1,0 +1,2 @@
+-- zero or more spaces, tabs, newlines (and carriage returns); the value is the codes skipped
+many (satisfy (\c: Int. if c == 32 then true else if c == 9 then true else if c == 10 then true else c == 13))

@@ -1,0 +1,9 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let keys = run [Msg.Edit "[1]", Msg.Edit "{", Msg.Edit "{\"", Msg.Edit "{\"n", Msg.Edit "{\"n\""] app.init in
+let undone = app.update Msg.Undo keys in
+let again = run [Msg.Edit "[1]", Msg.Edit "{", Msg.Edit "{\"", Msg.Compact, Msg.Edit "{\"x"] app.init in
+[ expect keys.cur == 2
+, expect undone.text == "[1]"
+, expect keys.did == ["typed: [1]", "typed: {\"n\""]
+, expect (app.update Msg.Redo undone).text == "{\"n\""
+, expect again.cur == 3 ]

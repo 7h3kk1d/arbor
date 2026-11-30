@@ -1,0 +1,50 @@
+text
+-- a double-quoted text; its value is the text between the quotes with the escapes decoded:
+-- \" \\ \/ \n \t \r \b \f, and \uXXXX (four hex digits) for codes below 128
+(\t: Text. \i: Int.
+   let n = #length t in
+   let hex = \c: Int.
+     if c < 48 then -1 else if c < 58 then c - 48 else if c < 65 then -1
+     else if c < 71 then c - 55 else if c < 97 then -1 else if c < 103 then c - 87 else -1 in
+   let rec go : Int -> Text -> Result Text =
+     \k: Int. \acc: Text.
+       if k < n then
+         (let c = #code k t in
+          if c == 34 then Result.Ok acc (k + 1)
+          else if c == 92 then esc k acc
+          else go (k + 1) (acc ++ #fromCode c))
+       else Result.Err "unexpected end of input" k
+   and esc : Int -> Text -> Result Text =
+     \k: Int. \acc: Text.
+       let p = k + 1 in
+       if p < n then
+         (let e = #code p t in
+          if e == 34 then go (p + 1) (acc ++ #fromCode 34)
+          else if e == 92 then go (p + 1) (acc ++ #fromCode 92)
+          else if e == 47 then go (p + 1) (acc ++ #fromCode 47)
+          else if e == 110 then go (p + 1) (acc ++ #fromCode 10)
+          else if e == 116 then go (p + 1) (acc ++ #fromCode 9)
+          else if e == 114 then go (p + 1) (acc ++ #fromCode 13)
+          else if e == 98 then go (p + 1) (acc ++ #fromCode 8)
+          else if e == 102 then go (p + 1) (acc ++ #fromCode 12)
+          else if e == 117 then
+            (if p + 4 < n then
+               (let d1 = hex (#code (p + 1) t) in
+                let d2 = hex (#code (p + 2) t) in
+                let d3 = hex (#code (p + 3) t) in
+                let d4 = hex (#code (p + 4) t) in
+                if d1 < 0 then Result.Err "bad \\u escape" p
+                else if d2 < 0 then Result.Err "bad \\u escape" p
+                else if d3 < 0 then Result.Err "bad \\u escape" p
+                else if d4 < 0 then Result.Err "bad \\u escape" p
+                else
+                  (let v = ((d1 * 16 + d2) * 16 + d3) * 16 + d4 in
+                   if v < 128 then go (p + 5) (acc ++ #fromCode v)
+                   else Result.Err "\\u code out of range" p))
+             else Result.Err "unexpected end of input" p)
+          else Result.Err "unknown escape" p)
+       else Result.Err "unexpected end of input" p
+   in if i < n then
+        (if #code i t == 34 then go (i + 1) "" else Result.Err "expected a quote" i)
+      else Result.Err "unexpected end of input" i
+ : Parser Text)

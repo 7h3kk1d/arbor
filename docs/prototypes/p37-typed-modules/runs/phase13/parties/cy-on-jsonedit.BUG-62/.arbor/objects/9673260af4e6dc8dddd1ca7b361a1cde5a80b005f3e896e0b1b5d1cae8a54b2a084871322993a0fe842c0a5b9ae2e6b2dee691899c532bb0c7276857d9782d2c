@@ -1,0 +1,3 @@
+text
+\from: Text. \to: Text. \s: Text.
+  if #length from == 0 then s else text/join to (text/split from s)

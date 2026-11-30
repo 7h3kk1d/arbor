@@ -1,0 +1,16 @@
+text
+-- story 4: click a header to sort by it; it shows ▲ or ▼, and a numeric column sorts as numbers
+-- (cells are padded with non-breaking spaces to the width of their column, marker included)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,12",
+  "click age",
+  "expect [age ▲]",
+  "expect-no [age ▼]",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]\n        [cy\xC2\xA0\xC2\xA0]  [12\xC2\xA0\xC2\xA0\xC2\xA0]\n        [ann\xC2\xA0]  [30\xC2\xA0\xC2\xA0\xC2\xA0]",
+  "click age ▲",
+  "expect [age ▼]",
+  "expect-no [age ▲]",
+  "expect [ann\xC2\xA0]  [30\xC2\xA0\xC2\xA0\xC2\xA0]\n        [cy\xC2\xA0\xC2\xA0]  [12\xC2\xA0\xC2\xA0\xC2\xA0]\n        [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]",
+  "click age ▼",
+  "expect [age ▲]"
+]}

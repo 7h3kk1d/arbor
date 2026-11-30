@@ -1,0 +1,3 @@
+-- how many times the game named g has been chosen (0 if never)
+\model: Model. \g: Text.
+  case deps/collections/collections/TextMap.get g model.plays of { Nothing -> 0 | Just n -> n }

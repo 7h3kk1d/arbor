@@ -1,0 +1,4 @@
+jsonedit: Undo after typing or pasting steps back one keystroke, and recent edits lists every keystroke
+p37 use --browser app "type JSON {\"n\": 3}" "type JSON {\"n\": 4}" "click Undo" "expect [n: 3]". Expected: one Undo goes back to the document before the last edit as a person sees it (the {"n": 3} document). Got: every key typed into the JSON text box is its own Edit and its own history entry, so Undo removes one character ({"n": 4 with no closing brace, a broken document) and a 40-character paste needs 40 Undos. The recent edits list shows the same thing: ten rows of "typed: {..." one character apart, pushing real edits (set, add key, delete) out. Fails in the browser only: qa/undoRedo (p37 qa --browser).
+
+Filed by qa-json-on-jsonedit.B1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

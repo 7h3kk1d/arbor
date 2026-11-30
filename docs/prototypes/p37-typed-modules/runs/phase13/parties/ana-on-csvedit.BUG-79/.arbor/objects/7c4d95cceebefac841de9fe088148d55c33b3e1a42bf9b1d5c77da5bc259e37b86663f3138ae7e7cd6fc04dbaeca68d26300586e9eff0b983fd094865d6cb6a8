@@ -1,0 +1,17 @@
+text
+-- sortRows col rows: rows ordered ascending by column col (stable). Numeric when every cell of the column is an integer, else by text. A missing cell counts as "".
+let rec nth = \i: Int. \xs: [Text]. case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+let isNum = \s: Text. if #length s == 0 then true else (#parseFloat s).ok in
+let rec allNum = \col: Int. \rows: [[Text]]. case rows of { [] -> true | r :: rest -> if isNum (nth col r) then allNum col rest else false } in
+\col: Int. \rows: [[Text]].
+  let numeric = allNum col rows in
+  let lt = \a: [Text]. \b: [Text].
+    if numeric then
+      (let x = nth col a in let y = nth col b in
+       if #length x == 0 then 0 < #length y
+       else if #length y == 0 then false
+       else (#parseFloat x).value <. (#parseFloat y).value)
+    else #compareText (nth col a) (nth col b) < 0 in
+  let rec insert = \x: [Text]. \ys: [[Text]]. case ys of { [] -> [x] | y :: rest -> if lt y x then y :: insert x rest else x :: ys } in
+  let rec sort = \xs: [[Text]]. case xs of { [] -> ([] : [[Text]]) | x :: rest -> insert x (sort rest) } in
+  sort rows

@@ -1,0 +1,2 @@
+parse: oneOf
+In parse (your clone of it): write parse/oneOf (a list of parsers: the first that succeeds; the furthest error otherwise). Read parse/ first and follow what is there. Add its own test term at parse/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

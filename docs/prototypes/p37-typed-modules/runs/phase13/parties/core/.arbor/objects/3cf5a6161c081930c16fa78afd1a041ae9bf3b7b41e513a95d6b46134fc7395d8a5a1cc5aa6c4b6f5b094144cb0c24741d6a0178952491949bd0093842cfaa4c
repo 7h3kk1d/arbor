@@ -1,0 +1,27 @@
+ns causal
+e core C 8f1dd44bdc6f5ebd9d4d28c6a007a570de17863c9052df7a0292ec969a34f309e5dd8fd6ab38718747a83d6cf2bba592b51c4138b2ac2ab6597c886a53792c61
+e test C f1f76fd5187b3567e28ca1f893df07897ddb7ba7364458cfe884c86b793a737e9045a478e3d29b07b0734469f210be33b015ca3fe90bb6e71499711a3174e0a7
+w test core/Maybe to core/Maybe
+w test core/Result to core/Result
+w test core/dict/empty to core/dict/empty
+w test core/dict/get to core/dict/get
+w test core/dict/insert to core/dict/insert
+w test core/dict/keys to core/dict/keys
+w test core/dict/remove to core/dict/remove
+w test core/geom/add to core/geom/add
+w test core/geom/contains to core/geom/contains
+w test core/geom/scale to core/geom/scale
+w test core/geom/sub to core/geom/sub
+w test core/list/append to core/list/append
+w test core/list/filter to core/list/filter
+w test core/list/find to core/list/find
+w test core/list/foldl to core/list/foldl
+w test core/list/length to core/list/length
+w test core/list/map to core/list/map
+w test core/list/reverse to core/list/reverse
+w test core/maybe/map to core/maybe/map
+w test core/maybe/withDefault to core/maybe/withDefault
+w test core/random/ints to core/random/ints
+w test core/random/next to core/random/next
+w test core/result/map to core/result/map
+w test core/result/withDefault to core/result/withDefault

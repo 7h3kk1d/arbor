@@ -1,0 +1,15 @@
+text
+-- story 5: add a key to the selected object, an item to the selected array, and delete the selected node, each with a labelled button
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"], \"n\": 3}",
+  "click object (3)",
+  "type key color",
+  "click Add key",
+  "expect [color: null]",
+  "click tags: array (2)",
+  "click Add item",
+  "expect [tags: array (3)]",
+  "click n: 3",
+  "click Delete selected",
+  "expect-no [n: 3]",
+  "expect [object (3)]"]}

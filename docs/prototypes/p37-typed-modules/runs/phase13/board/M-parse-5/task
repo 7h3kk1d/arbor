@@ -1,0 +1,14 @@
+merge 11 proposal(s) into parse
+Merge these proposals into parse, one after another:
+  PAR06 (parse: between), by ben-on-parse.PAR06: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-parse.PAR06 'PAR06: WHY'
+  PAR07 (parse: optional), by cy-on-parse.PAR07: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-parse.PAR07 'PAR07: WHY'
+  PAR05 (parse: sepBy), by dee-on-parse.PAR05: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-parse.PAR05 'PAR05: WHY'
+  PAR08 (parse: spaces), by ana-on-parse.PAR08: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-parse.PAR08 'PAR08: WHY'
+  PAR09 (parse: int), by ben-on-parse.PAR09: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-parse.PAR09 'PAR09: WHY'
+  PAR12 (parse: end), by ben-on-parse.PAR12: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-parse.PAR12 'PAR12: WHY'
+  PAR10 (parse: float), by cy-on-parse.PAR10: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-parse.PAR10 'PAR10: WHY'
+  PAR11 (parse: quoted), by ana-on-parse.PAR11: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-parse.PAR11 'PAR11: WHY'
+  PAR13 (parse: lazy), by ben-on-parse.PAR13: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-parse.PAR13 'PAR13: WHY'
+  PAR14 (parse: lineCol), by cy-on-parse.PAR14: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-parse.PAR14 'PAR14: WHY'
+  PAR15 (parse: label), by dee-on-parse.PAR15: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-parse.PAR15 'PAR15: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-parse-5 'merged … as vN'. The board closes each proposal that is in parse when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

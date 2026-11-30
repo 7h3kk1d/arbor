@@ -1,0 +1,4 @@
+jsonedit: No Undo or Redo buttons: edits cannot be undone
+p37 use app "type JSON {\"n\": 3}" "type JSON {\"n\": 4}" "click Undo" -- no button Undo, the only buttons are [Pretty] [Compact] and the tree nodes. Expected [Undo] and [Redo] buttons (update already handles Msg.Undo/Redo, the view never sends them) so that undo shows [n: 3] and redo [n: 4]. Usage check: qa/undoRedo.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

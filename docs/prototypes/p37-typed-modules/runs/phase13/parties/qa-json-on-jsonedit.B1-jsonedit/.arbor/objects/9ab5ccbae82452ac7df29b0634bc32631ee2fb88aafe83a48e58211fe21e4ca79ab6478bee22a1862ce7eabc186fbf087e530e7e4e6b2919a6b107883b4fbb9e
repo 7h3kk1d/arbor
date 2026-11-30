@@ -1,0 +1,24 @@
+text
+-- structural equality of two values; arrays compare in order, objects without regard to key order
+let rec eq : Json -> Json -> Bool = \a: Json. \b: Json.
+  case a of {
+    JNull -> (case b of { JNull -> true | _ -> false })
+  | JBool x -> (case b of { JBool y -> x == y | _ -> false })
+  | JNum x -> (case b of { JNum y -> x == y | _ -> false })
+  | JStr x -> (case b of { JStr y -> x == y | _ -> false })
+  | JArr xs -> (case b of { JArr ys -> eqList xs ys | _ -> false })
+  | JObj fs -> (case b of { JObj gs -> if subset fs gs then subset gs fs else false | _ -> false })
+  }
+and eqList : [Json] -> [Json] -> Bool = \xs: [Json]. \ys: [Json].
+  case xs of {
+    [] -> (case ys of { [] -> true | y :: yr -> false })
+  | x :: xr -> (case ys of { [] -> false | y :: yr -> if eq x y then eqList xr yr else false })
+  }
+-- every field of fs has a field in gs with the same key and an equal value
+and subset : [{key: Text, value: Json}] -> [{key: Text, value: Json}] -> Bool =
+  \fs: [{key: Text, value: Json}]. \gs: [{key: Text, value: Json}].
+  case fs of { [] -> true | f :: rest -> if has f gs then subset rest gs else false }
+and has : {key: Text, value: Json} -> [{key: Text, value: Json}] -> Bool =
+  \f: {key: Text, value: Json}. \gs: [{key: Text, value: Json}].
+  case gs of { [] -> false | g :: rest -> if g.key == f.key then (if eq f.value g.value then true else has f rest) else has f rest }
+in eq

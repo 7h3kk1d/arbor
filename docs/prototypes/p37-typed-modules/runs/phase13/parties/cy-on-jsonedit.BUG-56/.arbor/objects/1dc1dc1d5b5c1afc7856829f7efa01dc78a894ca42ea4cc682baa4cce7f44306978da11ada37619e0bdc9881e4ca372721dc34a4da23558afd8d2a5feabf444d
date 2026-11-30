@@ -1,0 +1,8 @@
+text
+-- zip xs ys: pairs {fst, snd} of items at the same position; stops at the shorter list.
+/\a. /\b. \xs: [a]. \ys: [b].
+  let rec go : [a] -> [b] -> [{fst: a, snd: b}] =
+    \l: [a]. \r: [b].
+      case l of { [] -> ([] : [{fst: a, snd: b}]) | x :: lt ->
+        case r of { [] -> ([] : [{fst: a, snd: b}]) | y :: rt -> {fst = x, snd = y} :: go lt rt } }
+  in go xs ys

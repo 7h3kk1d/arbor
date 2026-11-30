@@ -1,0 +1,2 @@
+commit d47372bf896b01fcc78f6fc3c310013903ba20399edefc597943722c026156faf2336ba472f2d7806f2f64864808d237d194e88392ec9e8bc7f2712e27350a55 collections-4 1 b85f0f6a248f830b7ecba5be0f6032124840168a83ffcfda86987b99767495b6f8209b70ca36f882e6a1ebe296bb15dc7e97d6fe3b5bcd85e34b45d8dbc0bf58
+merge COL17 heap/sort; bind MakeHeap O with open … as H so the result type is [O.t] (was [?], partial)

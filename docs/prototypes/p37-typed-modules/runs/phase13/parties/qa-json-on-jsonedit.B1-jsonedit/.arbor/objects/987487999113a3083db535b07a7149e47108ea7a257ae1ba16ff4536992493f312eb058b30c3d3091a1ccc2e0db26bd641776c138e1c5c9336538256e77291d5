@@ -1,0 +1,22 @@
+text
+-- true when the selection path leads to an object in the text's document that already has the key
+\(t: Text) (sel: [Int]) (key: Text).
+  let rec has = \(kvs: [{key: Text, value: deps/json/json/Json}]).
+    case kvs of { [] -> false | kv :: rest -> if kv.key == key then true else has rest } in
+  let rec at = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> case j of { JObj kvs -> has kvs | _ -> false }
+    | i :: rest -> case j of {
+        JArr xs -> inArr xs i rest
+      | JObj kvs -> inObj kvs i rest
+      | _ -> false }
+    }
+  and inArr = \(xs: [deps/json/json/Json]) (i: Int) (rest: [Int]).
+    case xs of { [] -> false | x :: more -> if i == 0 then at x rest else inArr more (i - 1) rest }
+  and inObj = \(kvs: [{key: Text, value: deps/json/json/Json}]) (i: Int) (rest: [Int]).
+    case kvs of { [] -> false | kv :: more -> if i == 0 then at kv.value rest else inObj more (i - 1) rest }
+  in
+  case deps/json/json/parse t of {
+    Err msg off -> false
+  | Ok j n -> at j sel
+  }

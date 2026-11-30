@@ -1,0 +1,5 @@
+text
+-- a <ul> with a tooltip (title) and one <li> per item, each item rendered by render
+/\a. /\msg. \(tip: Text) (render: a -> deps/host/Node msg) (items: [a]).
+  deps/host/Node.El "ul" [deps/host/Attr.Title tip]
+    (deps/core/core/list/map (\x: a. deps/host/Node.El "li" ([] : [deps/host/Attr msg]) [render x]) items)

@@ -1,0 +1,2 @@
+commit 9ab734157806806e59e643c715a1b982becf35475a6a646ddec87ee84f14d2b5b25f13937ac423191972f8bf0f81e1652b5500286a804cc0942c1192629c4102 dee-on-csvedit.BUG-40-1 1 70b598a494449b91f157405c5ae1d5fd84fbccfd76b700fccbb9507e63a8f9ae415e89b821e2fabad07f3afcb7edce3b22fc7a46846089d9e5a09c7e68b0dc64
+csvedit: mark the chosen filter/group column with a check, title the filter box with its column, groups follow the active filter (BUG-40)

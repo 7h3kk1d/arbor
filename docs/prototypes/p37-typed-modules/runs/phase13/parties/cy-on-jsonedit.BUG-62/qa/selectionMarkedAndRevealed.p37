@@ -1,0 +1,14 @@
+-- BUG-35: the selected node is marked in the tree; selecting a hit inside a collapsed node expands its parents
+{app = "app", steps = [
+  "type JSON {\"owner\": {\"name\": \"ada\"}}",
+  "expect-no name: \"ada\" *",
+  "click name: \"ada\"",
+  "expect [name: \"ada\" *]",
+  "expect selected: /owner/name",
+  "click owner: object (1)",
+  "click Collapse",
+  "expect-no [name: \"ada\"",
+  "type search name",
+  "click /owner/name",
+  "expect [name: \"ada\" *]",
+  "expect selected: /owner/name"]}

@@ -1,0 +1,4 @@
+csv: Unclosed or stray quote is not an error and swallows the rest
+p37 use csvedit/app "type 1 name,age\nann,\"30\nbob,4" show -- csv/parse returns Ok with one cell holding 30\nbob,4: the rest of the file disappears into it. Also a stray quote mid-field (a\"b,1) opens a quote and eats the comma, giving one cell ab,1. Expected: Err naming the line of the unclosed quote (line 2), which csvedit shows as error at ... Usage check: csvedit/qa/pasteShowsGrid (last steps).
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in csv (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

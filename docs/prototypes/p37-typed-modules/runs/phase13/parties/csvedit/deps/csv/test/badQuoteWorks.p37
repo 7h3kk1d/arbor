@@ -1,0 +1,8 @@
+let at = \r: deps/parse/parse/Result csv/Table.
+  case r of { Ok _ _ -> 0 - 1 | Err _ n -> n } in
+-- an unclosed quote is an error at the offset of the opening quote (line 2 here);
+-- a quote in the middle of a field is an error at that quote
+[ expect at (csv/parse "name,age\nann,\"30\nbob,4") == 13,
+  expect at (csv/parse "a\"b,1") == 1,
+  expect at (csv/parse "a,b\n\"x\",\"y\"\n") == 0 - 1,
+  expect at (csv/parse "a\n\"he said \"\"hi\"\"\"\n") == 0 - 1 ]

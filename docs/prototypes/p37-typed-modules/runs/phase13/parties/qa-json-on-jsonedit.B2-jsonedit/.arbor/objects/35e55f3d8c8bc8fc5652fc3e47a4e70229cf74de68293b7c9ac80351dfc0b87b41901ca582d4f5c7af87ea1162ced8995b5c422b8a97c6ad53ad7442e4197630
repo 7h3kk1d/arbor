@@ -1,0 +1,2 @@
+commit 52977ad3eaf432cfe7d19adcf49b224e8dca2e5ce8a6fe14eca62c7a723ba93d3d6816debf929dbd5823ddd1e70afdfd4c934a18ae0ddd0ec26dcde6d361fb78 collections-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+collections: Maybe, Ord, the Map sig, MakeMap (AVL tree, sealed), IntOrd/TextOrd, IntMap/TextMap, with tests

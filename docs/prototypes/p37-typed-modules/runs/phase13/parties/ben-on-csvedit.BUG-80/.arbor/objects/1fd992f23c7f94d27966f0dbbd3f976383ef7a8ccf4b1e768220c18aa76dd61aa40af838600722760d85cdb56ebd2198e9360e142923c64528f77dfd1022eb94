@@ -1,0 +1,33 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], past: [Text], future: [Text]}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = csvedit/Msg.Edit "x,y\n1,2\n3,4\n" in
+let base = run [start, csvedit/Msg.Pick 1 1] csvedit/app.init in
+let set1 = run [csvedit/Msg.SetCell "9"] base in
+let set2 = run [csvedit/Msg.SetCell "9", csvedit/Msg.SetCell "8"] base in
+let undone = run [csvedit/Msg.SetCell "9", csvedit/Msg.Undo] base in
+let undone2 = run [csvedit/Msg.SetCell "9", csvedit/Msg.SetCell "8", csvedit/Msg.Undo, csvedit/Msg.Undo] base in
+let redone = run [csvedit/Msg.SetCell "9", csvedit/Msg.SetCell "8", csvedit/Msg.Undo, csvedit/Msg.Undo, csvedit/Msg.Redo] base in
+let redoneAll = run [csvedit/Msg.SetCell "9", csvedit/Msg.SetCell "8", csvedit/Msg.Undo, csvedit/Msg.Undo, csvedit/Msg.Redo, csvedit/Msg.Redo] base in
+let forked = run [csvedit/Msg.SetCell "9", csvedit/Msg.Undo, csvedit/Msg.SetCell "7", csvedit/Msg.Redo] base in
+let noPast = run [csvedit/Msg.Undo] csvedit/app.init in
+let noFuture = run [csvedit/Msg.Redo] set1 in
+let picked = run [csvedit/Msg.SetCell "9", csvedit/Msg.Pick 0 0, csvedit/Msg.Undo] base in
+let same = run [csvedit/Msg.SetCell "4"] base in
+[ expect set1.rows == [["1", "2"], ["3", "9"]]
+, expect undone.raw == base.raw
+, expect undone.rows == base.rows
+, expect undone.err == ""
+, expect undone2.raw == base.raw
+, expect redone.rows == set1.rows
+, expect redoneAll.rows == set2.rows
+, expect redoneAll.raw == set2.raw
+, expect forked.rows == [["1", "2"], ["3", "7"]]
+, expect noPast.raw == csvedit/app.init.raw
+, expect noPast.past == ([] : [Text])
+, expect noFuture.raw == set1.raw
+, expect picked.rows == base.rows
+, expect picked.sel == {row = 0, col = 0}
+, expect same.raw == base.raw
+, expect same.past == base.past
+]

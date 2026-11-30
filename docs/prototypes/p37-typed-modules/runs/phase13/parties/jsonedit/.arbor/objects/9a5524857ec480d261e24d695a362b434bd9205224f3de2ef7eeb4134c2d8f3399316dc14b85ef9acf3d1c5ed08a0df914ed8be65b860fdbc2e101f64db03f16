@@ -1,0 +1,2 @@
+commit 39971ac82d68277eb0a211321317e56e6c7539a4e9e7997b249526b437f1e5e296791d20aa98d559911cc589cb42478fe775dee2c2929dad7b39897ce465d19e merge(merge(merge(jsonedit-28,ana-on-jsonedit.BUG-51-1),qa-json-on-jsonedit.B1-jsonedit-1),ana-on-jsonedit.BUG-54-1) 2 8560651e00821b6a504f9b9a93f51bb82fea42ceab00e241c3851e0da84ec6e1a69df0e94ae380e403d945c7134aad3edb48875d71655a7693cc6a01fa556465 0a0c29efcd7387e6a5bf8bf18d304fd9aa304c02b23c80b86c3fe01d74ce4a06ee2ff7e9f2c0cbb35da75940c1c760af687bc4814b16177d98feba384f72a935
+BUG-54: clearer Apply value / selected value / Add key

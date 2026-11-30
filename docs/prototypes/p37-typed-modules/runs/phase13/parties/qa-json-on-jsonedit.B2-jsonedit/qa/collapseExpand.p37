@@ -1,0 +1,12 @@
+-- story 9: collapse and expand an object or array node
+{app = "app", steps = [
+  "type JSON {\"tags\": [\"x1\", \"x2\"], \"n\": 3}",
+  "expect [\"x1\"]",
+  "click tags: array (2)",
+  "click Collapse",
+  "expect [tags: array (2)",
+  "expect-no [\"x1\"]",
+  "expect [Expand]",
+  "click Expand",
+  "expect [\"x1\"]",
+  "expect [Collapse]"]}

@@ -1,0 +1,2 @@
+commit cf03c4d4ddf16054ecd50ebebeb4125c1c50c35669106de1029ac5eaa9ad04ed80bd811df9cc2f9dc7abdbd7457bb396cd5aaedded0ff44b5447791a224fc73d ben-on-jsonedit.JE03-1 1 a8d86ff3498c9708361ea79ebcec8ab7399b090768c9fa0cbf4b0677e6ccdcfc60bae21c085ee6a855ac3022d89158cb3e5763c6f3b96db7c427bfd05cc95ef3
+history: undo/redo kept as an IntMap from version number to document text (cur/top versions), replacing past/future lists; tests rewritten without model equality

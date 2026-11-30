@@ -1,0 +1,4 @@
+jsonedit: Add key with an empty name still does nothing visible (the person report in BUG-54 is not fixed)
+p37 use --browser app "type JSON {\"menu\": {\"id\": \"file\"}}" "click menu: object (1)" "click Add key" show. The person wrote: "If i click add key multiple times nothing happens." Expected: pressing Add key with the new key box empty shows a message beside the box that was not there before, e.g. "Add key needs a name: type it in new key". Got: the view is identical before and after the press. qa/reportedItSVeryUnclear passed only because it expected the static hint "type a name in new key first", which is always shown; it now expects "Add key needs a name" after the press (fails with p37 qa --browser).
+
+Filed by qa-json-on-jsonedit.B2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

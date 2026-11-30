@@ -1,0 +1,4 @@
+ui: textArea ignores its row count: boxes show only about 2 lines
+ui/textArea TITLE n puts n in Style "--rows", a CSS variable the play page does not read, so the textarea keeps its default height. In csvedit (textArea "csv text" 8) a pasted table shows only 2 lines, the rest scrolled out of sight: see any screenshot from p37 use --browser csvedit/app show (.p37-shots). Expected: about n lines tall, e.g. Style "height" with a value in em or lines, or the host honouring --rows. No usage check can show it (it is height, not text). The screenshot is the evidence.
+
+Filed by qa-csv-on-csvedit.B1-csvedit. Fix it in ui (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

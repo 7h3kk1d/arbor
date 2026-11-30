@@ -1,0 +1,4 @@
+csvedit: Pick row buttons sit apart from the rows they pick
+p37 use --browser csvedit/app with name,age,city and 4 rows, show: [Pick row 1] .. [Pick row 4] are a separate row of buttons below the filter tabs, far from the grid, so after a sort or filter a person must count rows to know which one Pick row 3 means. Expected: a pick control on each row of the grid (labelled with the row, e.g. Pick ann or Pick row 3 beside it). Also the tabs echo their own choice as text (selected: Filter by name ✓ next to the tab already marked ✓), which is noise.
+
+Filed by qa-csv-on-csvedit.B2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

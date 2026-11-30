@@ -1,0 +1,9 @@
+text
+-- line and column (both from 1) of a byte offset in a text
+\(t: Text) (off: Int).
+  let rec go = \(i: Int) (line: Int) (col: Int).
+    if off < i + 1 then {line = line, col = col}
+    else if #length t < i + 1 then {line = line, col = col}
+    else if #code i t == 10 then go (i + 1) (line + 1) 1
+    else go (i + 1) line (col + 1)
+  in go 0 1 1

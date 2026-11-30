@@ -1,0 +1,2 @@
+commit 5741b6ab67177f14d8b9cfff1893c166fd7ed88f3842cada7a57123c1c3e633891c1ecba88b25ce6900490dd4685f970e506045326ea9c58b7b78579d4a578eb ui-2 1 73680582020b4875256dca190a1fb7a53ba6a6d7649ea86c01804d0886d4aebe1593006621f3ddeee32ae3bdce0b614eaa2096b7f8b504c00efca6a5c0a5f72f
+Merge U3 (ben-on-ui: slider widget + parseInt); add test/sliderClamps exercising the OnInput handler (clamp, junk input)

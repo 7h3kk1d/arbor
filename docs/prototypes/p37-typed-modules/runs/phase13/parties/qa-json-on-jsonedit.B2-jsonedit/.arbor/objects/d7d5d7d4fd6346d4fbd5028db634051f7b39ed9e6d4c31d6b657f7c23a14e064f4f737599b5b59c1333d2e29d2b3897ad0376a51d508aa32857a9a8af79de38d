@@ -1,0 +1,7 @@
+text
+-- select the path a bookmark names; an unknown name leaves the model as it is
+\(name: Text) (model: Model).
+  case deps/collections/collections/TextMap.get name model.marks of {
+    Nothing -> model
+  | Just p -> {model with sel = p}
+  }

@@ -1,0 +1,4 @@
+jsonedit: Recent edits repeat the whole document for every edit
+p37 use --browser app "type JSON {\"db\": {\"host\": \"a\", \"port\": 80}, \"debug\": true}" "click Pretty" "click host: \"a\"" "type \"selected value\" \"b\"" "click Apply value" show. Expected: each recent edit says what it changed, e.g. set /db/host = "b", add key /color, delete /n, pretty. Got: every entry is its label followed by the entire document after it ("set /db/host: {" then every line of the config), so a 40-line config makes each entry 40 lines and the list is unreadable. Shown by qa/recentEditsNameTheChange (fails with p37 qa --browser).
+
+Filed by qa-json-on-jsonedit.B2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

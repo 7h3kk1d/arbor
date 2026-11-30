@@ -1,0 +1,154 @@
+[15:47:48] event=seeded source=/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12
+[15:47:48] event=setup agents=['ui', 'json', 'csv', 'convert', 'jsonedit', 'csvedit', 'launcher', 'qa-json', 'qa-csv', 'qa-games', 'ana', 'ben', 'cy', 'dee', 'eve', 'fay'] tasks=14
+[15:47:48] event=phase name=phase 13
+[15:47:48] event=start agent=launcher task=M-launcher-11 n=1
+[15:48:03] event=start agent=qa-json task=B1-jsonedit n=2
+[15:48:26] event=start agent=qa-csv task=B1-csvedit n=3
+[15:49:04] event=start agent=qa-games task=B1-launcher n=4
+[15:55:18] event=start agent=ana task=BUG-54 n=5
+[15:56:40] event=start agent=ben task=BUG-55 n=6
+[15:56:56] event=start agent=cy task=BUG-56 n=7
+[15:57:21] event=start agent=dee task=BUG-57 n=8
+[15:59:06] event=merge-task task=M-jsonedit-22 proposed=B1-jsonedit package=jsonedit batch=['B1-jsonedit']
+[15:59:31] event=end agent=qa-json task=B1-jsonedit n=2 seconds=688.3 state=proposed cost=1.0283595999999997 turns=48
+[15:59:33] event=start agent=jsonedit task=M-jsonedit-22 n=9
+[16:00:59] event=merge-task task=M-jsonedit-23 proposed=BUG-54 package=jsonedit batch=['BUG-54']
+[16:01:05] event=merge-task task=M-jsonedit-23 proposed=BUG-57 package=jsonedit batch=['BUG-54', 'BUG-57']
+[16:01:16] event=merged task=B1-jsonedit batch=M-jsonedit-22 package=jsonedit
+[16:01:28] event=end agent=ana task=BUG-54 n=5 seconds=369.9 state=proposed cost=0.2529149 turns=21
+[16:01:33] event=end agent=dee task=BUG-57 n=8 seconds=252.4 state=proposed cost=0.25125580000000003 turns=21
+[16:01:34] event=start agent=dee task=BUG-59 n=11
+[16:01:37] event=end agent=jsonedit task=M-jsonedit-22 n=9 seconds=124.2 state=done cost=0.1176479 turns=9
+[16:01:38] event=start agent=jsonedit task=M-jsonedit-23 n=12
+[16:01:46] event=start agent=ana task=BUG-58 n=10
+[16:02:14] event=merge-task task=M-ui-9 proposed=BUG-59 package=ui batch=['BUG-59']
+[16:02:18] event=end agent=dee task=BUG-59 n=11 seconds=44.4 state=proposed cost=0.20335869999999998 turns=27
+[16:02:19] event=start agent=ui task=M-ui-9 n=13
+[16:02:38] event=merged task=BUG-59 batch=M-ui-9 package=ui
+[16:02:39] event=end agent=ui task=M-ui-9 n=13 seconds=20.4 state=done cost=0.10237610000000001 turns=11
+[16:03:21] event=start agent=dee task=BUG-60 n=14
+[16:03:25] event=merge-task task=M-jsonedit-24 proposed=BUG-55 package=jsonedit batch=['BUG-55']
+[16:03:40] event=merge-task task=M-jsonedit-24 proposed=BUG-56 package=jsonedit batch=['BUG-55', 'BUG-56']
+[16:04:11] event=end agent=ben task=BUG-55 n=6 seconds=451.3 state=proposed cost=0.3595729 turns=31
+[16:04:25] event=end agent=cy task=BUG-56 n=7 seconds=448.6 state=proposed cost=0.42740050000000007 turns=44
+[16:04:26] event=start agent=ben task=BUG-61 n=15
+[16:04:47] event=start agent=cy task=BUG-62 n=16
+[16:05:23] event=merge-task task=M-jsonedit-24 proposed=BUG-58 package=jsonedit batch=['BUG-55', 'BUG-56', 'BUG-58']
+[16:05:33] event=merged task=BUG-54 batch=M-jsonedit-23 package=jsonedit
+[16:05:42] event=merged task=BUG-57 batch=M-jsonedit-23 package=jsonedit
+[16:05:58] event=end agent=ana task=BUG-58 n=10 seconds=251.6 state=proposed cost=0.2805350999999999 turns=30
+[16:06:00] event=end agent=jsonedit task=M-jsonedit-23 n=12 seconds=262.4 state=done cost=0.199394 turns=22
+[16:06:02] event=start agent=jsonedit task=M-jsonedit-24 n=18
+[16:06:17] event=start agent=ana task=BUG-63 n=17
+[16:08:26] event=end agent=cy task=BUG-62 n=16 seconds=219.3 state=done cost=0.1432208 turns=11
+[16:08:37] event=merged task=BUG-52 batch=M-launcher-11 package=launcher
+[16:08:49] event=end agent=ben task=BUG-61 n=15 seconds=262.1 state=proposed cost=0.2018684 turns=23
+[16:09:26] event=merged task=BUG-53 batch=M-launcher-11 package=launcher
+[16:09:26] event=merge-task task=M-jsonedit-25 proposed=BUG-61 package=jsonedit batch=['BUG-61']
+[16:09:47] event=start agent=cy task=BUG-65 n=20
+[16:09:48] event=start agent=ben task=BUG-64 n=19
+[16:10:07] event=end agent=ana task=BUG-63 n=17 seconds=229.2 state=done cost=0.1648164 turns=16
+[16:10:30] event=end agent=cy task=BUG-65 n=20 seconds=42.8 state=done cost=None turns=None
+[16:10:46] event=start agent=cy task=BUG-67 n=22
+[16:10:49] event=start agent=ana task=BUG-66 n=21
+[16:11:04] event=end agent=launcher task=M-launcher-11 n=1 seconds=1395.8 state=done cost=0.23729840000000008 turns=20
+[16:11:44] event=start agent=eve task=BUG-68 n=23
+[16:12:48] event=merge-task task=M-jsonedit-25 proposed=BUG-64 package=jsonedit batch=['BUG-61', 'BUG-64']
+[16:13:20] event=end agent=ben task=BUG-64 n=19 seconds=212.2 state=proposed cost=0.24608249999999998 turns=23
+[16:13:58] event=start agent=ben task=BUG-69 n=24
+[16:14:13] event=merged task=BUG-55 batch=M-jsonedit-24 package=jsonedit
+[16:14:22] event=merged task=BUG-56 batch=M-jsonedit-24 package=jsonedit
+[16:14:30] event=merged task=BUG-58 batch=M-jsonedit-24 package=jsonedit
+[16:14:39] event=end agent=jsonedit task=M-jsonedit-24 n=18 seconds=517.4 state=done cost=0.434319 turns=34
+[16:14:41] event=start agent=jsonedit task=M-jsonedit-25 n=25
+[16:15:15] event=merge-task task=M-csvedit-15 proposed=B1-csvedit package=csvedit batch=['B1-csvedit']
+[16:17:12] event=merge-task task=M-csvedit-15 proposed=BUG-66 package=csvedit batch=['B1-csvedit', 'BUG-66']
+[16:17:32] event=end agent=qa-csv task=B1-csvedit n=3 seconds=1746.0 state=proposed cost=1.4765879999999998 turns=70
+[16:17:33] event=start agent=csvedit task=M-csvedit-15 n=26
+[16:17:42] event=merge-task task=M-jsonedit-26 proposed=BUG-67 package=jsonedit batch=['BUG-67']
+[16:18:07] event=end agent=ana task=BUG-66 n=21 seconds=438.7 state=proposed cost=0.2432588 turns=20
+[16:18:09] event=start agent=ana task=BUG-70 n=27
+[16:18:32] event=end agent=ana task=BUG-70 n=27 seconds=22.4 state=done cost=0.1168146 turns=13
+[16:18:56] event=merged task=BUG-61 batch=M-jsonedit-25 package=jsonedit
+[16:19:04] event=timeout agent=qa-games task=B1-launcher
+[16:19:04] event=reopened task=B1-launcher attempts=1
+[16:19:10] event=start agent=ana task=BUG-71 n=28
+[16:19:15] event=merge-task task=M-jsonedit-26 proposed=BUG-64 package=jsonedit batch=['BUG-67', 'BUG-64']
+[16:19:28] event=end agent=jsonedit task=M-jsonedit-25 n=25 seconds=287.4 state=done cost=0.17031760000000004 turns=15
+[16:19:30] event=start agent=jsonedit task=M-jsonedit-26 n=29
+[16:19:55] event=end agent=cy task=BUG-67 n=22 seconds=549.1 state=proposed cost=0.2790075 turns=1
+[16:20:43] event=end agent=qa-games task=B1-launcher n=4 seconds=1898.9 state=open cost=None turns=None
+[16:20:46] event=merge-task task=M-csvedit-16 proposed=BUG-69 package=csvedit batch=['BUG-69']
+[16:20:47] event=start agent=cy task=BUG-72 n=30
+[16:22:11] event=end agent=ben task=BUG-69 n=24 seconds=492.7 state=proposed cost=0.21313920000000003 turns=17
+[16:22:11] event=start agent=qa-games task=B1-launcher n=31
+[16:23:02] event=merge-task task=M-csvedit-16 proposed=BUG-68 package=csvedit batch=['BUG-69', 'BUG-68']
+[16:23:43] event=merged task=B1-csvedit batch=M-csvedit-15 package=csvedit
+[16:24:11] event=merged task=BUG-66 batch=M-csvedit-15 package=csvedit
+[16:24:25] event=end agent=eve task=BUG-68 n=23 seconds=761.7 state=proposed cost=0.5020608 turns=39
+[16:24:36] event=end agent=csvedit task=M-csvedit-15 n=26 seconds=423.0 state=done cost=0.143715 turns=12
+[16:24:37] event=start agent=csvedit task=M-csvedit-16 n=32
+[16:25:24] event=merged task=BUG-67 batch=M-jsonedit-26 package=jsonedit
+[16:25:32] event=merged task=BUG-64 batch=M-jsonedit-26 package=jsonedit
+[16:25:50] event=start agent=qa-json task=B2-jsonedit n=33
+[16:26:08] event=end agent=jsonedit task=M-jsonedit-26 n=29 seconds=397.7 state=done cost=0.2686687 turns=22
+[16:26:08] event=start agent=jsonedit task=REQ-1 n=34
+[16:26:44] event=merge-task task=M-csvedit-17 proposed=BUG-72 package=csvedit batch=['BUG-72']
+[16:27:58] event=end agent=cy task=BUG-72 n=30 seconds=431.3 state=proposed cost=0.19835390000000003 turns=16
+[16:28:31] event=merge-task task=M-csvedit-17 proposed=BUG-60 package=csvedit batch=['BUG-72', 'BUG-60']
+[16:28:54] event=merge-task task=M-csvedit-17 proposed=BUG-71 package=csvedit batch=['BUG-72', 'BUG-60', 'BUG-71']
+[16:29:48] event=end agent=dee task=BUG-60 n=14 seconds=1587.3 state=proposed cost=0.8298048 turns=82
+[16:30:51] event=end agent=ana task=BUG-71 n=28 seconds=701.0 state=proposed cost=0.35113500000000003 turns=31
+[16:30:53] event=meta-start phase=phase 13
+[16:31:34] event=end agent=jsonedit task=REQ-1 n=34 seconds=326.1 state=done cost=0.2841297 turns=28
+[16:32:01] event=meta-end phase=phase 13 checkpoint=True
+[16:37:44] event=merged task=BUG-69 batch=M-csvedit-16 package=csvedit
+[16:38:11] event=merged task=BUG-68 batch=M-csvedit-16 package=csvedit
+[16:38:28] event=start agent=ben task=BUG-74 n=36
+[16:38:28] event=start agent=ana task=BUG-73 n=35
+[16:38:44] event=start agent=cy task=BUG-75 n=37
+[16:39:05] event=start agent=dee task=BUG-76 n=38
+[16:39:25] event=start agent=eve task=BUG-77 n=39
+[16:39:36] event=end agent=csvedit task=M-csvedit-16 n=32 seconds=899.3 state=done cost=0.48728210000000005 turns=37
+[16:39:37] event=start agent=csvedit task=M-csvedit-17 n=40
+[16:42:32] event=merge-task task=M-jsonedit-27 proposed=B2-jsonedit package=jsonedit batch=['B2-jsonedit']
+[16:42:41] event=merge-task task=M-jsonedit-27 proposed=BUG-73 package=jsonedit batch=['B2-jsonedit', 'BUG-73']
+[16:43:07] event=end agent=ana task=BUG-73 n=35 seconds=278.2 state=proposed cost=0.1823776 turns=21
+[16:43:09] event=start agent=jsonedit task=M-jsonedit-27 n=41
+[16:44:26] event=end agent=qa-json task=B2-jsonedit n=33 seconds=1116.4 state=proposed cost=1.3623867999999995 turns=56
+[16:44:34] event=merge-task task=M-jsonedit-28 proposed=BUG-76 package=jsonedit batch=['BUG-76']
+[16:44:34] event=merge-task task=M-jsonedit-28 proposed=BUG-77 package=jsonedit batch=['BUG-76', 'BUG-77']
+[16:44:45] event=start agent=ana task=BUG-78 n=42
+[16:44:53] event=merge-task task=M-jsonedit-28 proposed=BUG-75 package=jsonedit batch=['BUG-76', 'BUG-77', 'BUG-75']
+[16:45:02] event=merge-task task=M-jsonedit-28 proposed=BUG-74 package=jsonedit batch=['BUG-76', 'BUG-77', 'BUG-75', 'BUG-74']
+[16:45:14] event=end agent=eve task=BUG-77 n=39 seconds=348.5 state=proposed cost=0.1747714 turns=18
+[16:45:14] event=end agent=dee task=BUG-76 n=38 seconds=368.8 state=proposed cost=0.268275 turns=31
+[16:45:29] event=end agent=cy task=BUG-75 n=37 seconds=405.7 state=proposed cost=0.26602809999999993 turns=34
+[16:45:39] event=end agent=ben task=BUG-74 n=36 seconds=430.5 state=proposed cost=0.24374180000000004 turns=27
+[16:47:38] event=merged task=B2-jsonedit batch=M-jsonedit-27 package=jsonedit
+[16:47:47] event=merged task=BUG-73 batch=M-jsonedit-27 package=jsonedit
+[16:48:08] event=end agent=jsonedit task=M-jsonedit-27 n=41 seconds=298.9 state=done cost=0.20872919999999998 turns=20
+[16:48:09] event=start agent=jsonedit task=M-jsonedit-28 n=43
+[16:50:08] event=merge-task task=M-jsonedit-29 proposed=BUG-78 package=jsonedit batch=['BUG-78']
+[16:50:45] event=end agent=ana task=BUG-78 n=42 seconds=360.2 state=proposed cost=0.2020883 turns=22
+[16:52:11] event=timeout agent=qa-games task=B1-launcher
+[16:52:11] event=blocked task=B1-launcher attempts=2
+[16:53:28] event=end agent=qa-games task=B1-launcher n=31 seconds=1876.3 state=claimed cost=None turns=None
+[16:54:39] event=merged task=BUG-76 batch=M-jsonedit-28 package=jsonedit
+[16:54:48] event=merged task=BUG-77 batch=M-jsonedit-28 package=jsonedit
+[16:54:58] event=merged task=BUG-75 batch=M-jsonedit-28 package=jsonedit
+[16:55:10] event=merged task=BUG-74 batch=M-jsonedit-28 package=jsonedit
+[16:55:15] event=end agent=jsonedit task=M-jsonedit-28 n=43 seconds=426.1 state=done cost=0.35057269999999996 turns=30
+[16:55:15] event=start agent=jsonedit task=M-jsonedit-29 n=44
+[16:58:26] event=merged task=BUG-78 batch=M-jsonedit-29 package=jsonedit
+[16:58:57] event=end agent=jsonedit task=M-jsonedit-29 n=44 seconds=221.6 state=done cost=0.12722219999999998 turns=12
+[17:01:04] event=merged task=BUG-72 batch=M-csvedit-17 package=csvedit
+[17:01:33] event=merged task=BUG-60 batch=M-csvedit-17 package=csvedit
+[17:02:02] event=merged task=BUG-71 batch=M-csvedit-17 package=csvedit
+[17:02:49] event=start agent=qa-csv task=B2-csvedit n=45
+[17:02:57] event=end agent=csvedit task=M-csvedit-17 n=40 seconds=1399.7 state=done cost=0.7915191000000001 turns=65
+[17:17:12] event=start agent=ana task=BUG-79 n=46
+[17:18:06] event=start agent=ben task=BUG-80 n=47
+[17:18:55] event=start agent=cy task=BUG-81 n=48
+[17:19:57] event=start agent=dee task=BUG-82 n=49
+[17:20:58] event=start agent=eve task=BUG-83 n=50

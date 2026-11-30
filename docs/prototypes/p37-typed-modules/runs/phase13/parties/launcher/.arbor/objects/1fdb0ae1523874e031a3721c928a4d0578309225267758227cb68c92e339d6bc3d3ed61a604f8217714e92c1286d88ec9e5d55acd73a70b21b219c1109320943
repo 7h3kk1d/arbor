@@ -1,0 +1,2 @@
+commit f6c22b1ef4e629794dc83ed388e175303e9276ed3990ddccba2e4ad3d3d34fca02d27fa05dd74c99540ecbda874c17ca432f6e2f40c8b3623c63ac7a2f314978 launcher-2 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+launcher/play/app: games menu (lanterns, prisms), settings tab from ui widgets over ui settings rules, achievements panel from the chosen game events via launcher/achievements; grafts ui v8, lanterns v5, prisms v1; scripted-run test

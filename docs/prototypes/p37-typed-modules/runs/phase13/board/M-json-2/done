@@ -1,0 +1,1 @@
+merged JSN02 and JSN03 as v3. Both merges reported 0 conflicts but silently dropped the new term, because json/parse is a term and a path cannot also be a directory. I restored them as json/lex/number and json/lex/string, pointed their tests there, and kept json/parse as the top-level parser. 14 tests pass and status reports done.

@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 name,age\nann,30\nbob,4\ncy,12", "expect [Pick row 3]", "expect 0 rows picked", "click Pick row 1", "click Pick row 3", "expect 2 rows picked", "click Delete picked rows", "expect 0 rows picked", "expect-no ann", "expect-no cy", "expect bob"]}

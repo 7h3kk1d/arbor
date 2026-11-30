@@ -1,0 +1,6 @@
+\m: deps/collections/collections/TextMap.map Int.
+  let rec go : [{key: Text, value: Int}] -> [{key: Text, value: deps/json/json/Json}] = \es: [{key: Text, value: Int}].
+    case es of {
+      [] -> ([] : [{key: Text, value: deps/json/json/Json}])
+    | e :: rest -> {key = e.key, value = deps/json/json/Json.JNum (#toFloat e.value)} :: go rest } in
+  deps/json/json/Json.JObj (go (deps/collections/collections/map/toList deps/collections/collections/TextMap m))

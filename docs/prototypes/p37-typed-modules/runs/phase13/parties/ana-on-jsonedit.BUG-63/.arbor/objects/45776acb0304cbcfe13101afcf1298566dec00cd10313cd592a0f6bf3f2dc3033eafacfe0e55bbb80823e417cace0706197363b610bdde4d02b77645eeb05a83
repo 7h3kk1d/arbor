@@ -1,0 +1,2 @@
+commit 6bdf00a37b198bc65c3df8cf5f5fbe679f11967e7047576b12af2b9e992a96408b9d71b3a2b7e3dc6803bcf022762885ab840d02287e3e6b567374c829f63c31 ana-on-jsonedit.BUG-7-1 1 1beb72a19bb7f5c0aa397803f4d4218a6253e6344ae9a9e36a96d73be43931ee40cf6f924dbe7c05eda8214f7e78adae6765f646e9abf0ca4e6c3994665cba1f
+BUG-7: view a search box and a search keys toolbar listing matching paths as buttons that select the node; pathLabel, Msg.Search, Model.needle

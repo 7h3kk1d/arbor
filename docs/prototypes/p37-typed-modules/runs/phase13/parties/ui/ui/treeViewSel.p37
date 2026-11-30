@@ -1,0 +1,23 @@
+-- ui/treeView that marks one node: sel is the selected path (as sent by clicks; [] is the root, [-1] selects nothing).
+-- the selected node's li has class "node selected" and its label starts with "▶ ".
+/\msg. \(tip: Text) (msg: [Int] -> msg) (sel: [Int]) (root: TreeNode).
+  let rec node = \(path: [Int]) (n: TreeNode).
+    case n of {
+      TreeNode label kids ->
+        let on = path == sel in
+        deps/host/Node.El "li"
+          [deps/host/Attr.Class (if on then "node selected" else "node")]
+          (deps/host/Node.El "span"
+             [deps/host/Attr.Class "label", deps/host/Attr.OnClick (msg path)]
+             [deps/host/Node.Txt (if on then "▶ " ++ label else label)]
+           :: (case kids of {
+                 [] -> ([] : [deps/host/Node msg])
+               | k :: ks -> [deps/host/Node.El "ul" [deps/host/Attr.Class "children"] (children path 0 kids)]
+               }))
+    }
+  and children = \(path: [Int]) (i: Int) (ns: [TreeNode]).
+    case ns of {
+      [] -> ([] : [deps/host/Node msg])
+    | c :: rest -> node (deps/core/core/list/concat path [i]) c :: children path (i + 1) rest
+    } in
+  deps/host/Node.El "ul" [deps/host/Attr.Title tip, deps/host/Attr.Class "tree"] [node ([] : [Int]) root]

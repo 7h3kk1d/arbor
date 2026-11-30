@@ -1,0 +1,1 @@
+{app = "app", steps = ["type JSON {\"menu\": {\"id\": \"file\"}}", "click menu: object (1)", "click Apply value", "expect {\"menu\": {\"id\": \"file\"}}", "expect-no set /menu"]}

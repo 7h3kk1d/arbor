@@ -1,0 +1,15 @@
+-- record achievements in the model's events, each once: "parsed" (an edit leaves text that parses), "pretty" (such a text is already exactly what the compact printer emits, or the Pretty button reformatted a document), "edited" (a tree edit changed the text)
+\(m: Msg) (before: Model) (after: Model).
+  let rec has = \(e: Text) (es: [Text]). case es of { [] -> false | x :: r -> if x == e then true else has e r } in
+  let rec snoc = \(e: Text) (es: [Text]). case es of { [] -> [e] | x :: r -> x :: snoc e r } in
+  let note = \(e: Text) (on: Bool) (es: [Text]). if on then (if has e es then es else snoc e es) else es in
+  let parsed = (case deps/json/json/parse after.text of { Err msg off -> false | Ok j n -> true }) in
+  let isEdit = (case m of { Edit t -> true | _ -> false }) in
+  let isPretty = (case m of { Pretty -> true | _ -> false }) in
+  let isTree = (case m of { AddKey k -> true | ApplyValue -> true | AddItem -> true | Delete -> true | _ -> false }) in
+  let changed = (if before.text == after.text then false else true) in
+  let pretty = (case deps/json/json/parse after.text of { Err msg off -> false | Ok j n -> after.text == deps/json/json/print j }) in
+  {after with events =
+    note "edited" (if isTree then changed else false)
+      (note "pretty" (if isEdit then pretty else isPretty)
+        (note "parsed" (if isEdit then parsed else false) after.events))}

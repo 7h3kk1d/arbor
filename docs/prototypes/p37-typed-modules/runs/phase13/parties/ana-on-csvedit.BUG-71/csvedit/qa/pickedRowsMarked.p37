@@ -1,0 +1,14 @@
+-- bug 39: picked rows are marked, so you can tell which ones Delete picked rows removes
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click Pick row 1",
+  "click Pick row 3",
+  "expect 2 rows picked",
+  "expect [Unpick row 1]",
+  "expect [Pick row 2]",
+  "expect [Unpick row 3]",
+  "expect-no [Pick row 1]",
+  "click Unpick row 3",
+  "expect [Pick row 3]",
+  "expect 1 row picked"
+]}

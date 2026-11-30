@@ -1,0 +1,6 @@
+text
+[ expect text/isBlank "",
+  expect text/isBlank "   ",
+  expect text/isBlank "\t\n \r",
+  expect text/isBlank "a" == false,
+  expect text/isBlank "  a " == false ]

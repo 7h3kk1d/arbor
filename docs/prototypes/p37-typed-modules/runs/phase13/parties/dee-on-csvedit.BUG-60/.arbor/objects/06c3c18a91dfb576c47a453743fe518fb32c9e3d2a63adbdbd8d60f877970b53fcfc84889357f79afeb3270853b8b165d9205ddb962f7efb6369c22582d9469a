@@ -1,0 +1,15 @@
+text
+-- pad labels: the header labels and the rows, every cell padded with spaces to its column's width
+-- (the widest of the label and the cells), so names line up with what is under them
+\labels: [Text]. \rows: [[Text]].
+  let rec nth = \i: Int. \xs: [Text]. case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+  let rec width = \i: Int. \rs: [[Text]]. \w: Int.
+    case rs of { [] -> w | r :: rest -> let n = #length (nth i r) in width i rest (if w < n then n else w) } in
+  let rec spaces = \n: Int. if n < 1 then "" else " " ++ spaces (n - 1) in
+  let rec widths = \i: Int. \ls: [Text]. case ls of { [] -> ([] : [Int]) | l :: rest -> width i rows (#length l) :: widths (i + 1) rest } in
+  let ws = widths 0 labels in
+  let rec padRow = \cs: [Text]. \wi: [Int].
+    case cs of { [] -> ([] : [Text]) | c :: rest ->
+      case wi of { [] -> cs | w :: wrest -> (c ++ spaces (w - #length c)) :: padRow rest wrest } } in
+  {labels = padRow labels ws,
+   rows = let rec go = \rs: [[Text]]. case rs of { [] -> ([] : [[Text]]) | r :: rest -> padRow r ws :: go rest } in go rows}

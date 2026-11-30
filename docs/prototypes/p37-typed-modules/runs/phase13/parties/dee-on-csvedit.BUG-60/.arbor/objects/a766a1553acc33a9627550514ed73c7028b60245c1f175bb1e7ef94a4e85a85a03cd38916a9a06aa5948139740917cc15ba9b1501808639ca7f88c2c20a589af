@@ -1,0 +1,2 @@
+commit c6f1af2b56b370bb2c78ed1d4cc7038df4f5dd61485320d71933c96bc386aca3b2fa03e9baf4c5fdad3f65cfd054f295e292969c7fedadbdb244269a9e2b630b json-6 1 dd2f99a4fd753d09375ba5c7fce62d7d7c24e4323ffe6eb396a9450978872a653dce4b85ba236571a0204a408695c1c26a271cde038675966b3e84fe8864ee72
+merge JSN08 (roundTrip): generator widened to numbers, escaped strings, nested arrays and objects now that json/parse reads them

@@ -1,0 +1,3 @@
+text
+-- the number of entries in a weight-balanced tree, as stored in its root: O(1)
+/\k. /\v. \t: map/Tree k v. case t of { Leaf -> 0 | Node n l tk tx r -> n }

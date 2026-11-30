@@ -1,0 +1,4 @@
+csvedit: No Export JSON button
+p37 use csvedit/app "type 1 name,age\nann,30" show -- csvedit/exportJson exists and is tested, but the view has no [Export JSON] button and never shows the JSON. Expected: click Export JSON, see the rows as JSON objects ("name": "ann" ...). Usage check: csvedit/qa/exportJson.
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,6 @@
+text
+-- the recent edits as a list, oldest first
+\q: deps/collections/collections/Queue.queue Text.
+  let rec drain : deps/collections/collections/Queue.queue Text -> [Text] = \r: deps/collections/collections/Queue.queue Text.
+    case deps/collections/collections/Queue.pop r of { Nothing -> ([] : [Text]) | Just p -> p.value :: drain p.rest } in
+  drain q

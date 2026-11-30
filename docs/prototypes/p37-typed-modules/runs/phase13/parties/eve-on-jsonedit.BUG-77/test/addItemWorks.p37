@@ -1,0 +1,30 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let kids = \n: deps/ui/ui/TreeNode. case n of { TreeNode label ks -> ks } in
+let label = \n: deps/ui/ui/TreeNode. case n of { TreeNode l ks -> l } in
+let count = \n: deps/ui/ui/TreeNode. deps/ui/deps/core/core/list/length (kids n) in
+let last = \ks: [deps/ui/ui/TreeNode]. deps/ui/deps/core/core/list/foldl (\(acc: Text) (k: deps/ui/ui/TreeNode). label k) "" ks in
+let first = \ks: [deps/ui/ui/TreeNode]. case ks of { [] -> root "[]" | k :: more -> k } in
+let second = \ks: [deps/ui/ui/TreeNode]. case ks of { [] -> root "[]" | k :: more -> first more } in
+let flat ="[1,true]" in
+let nested = "{\"a\":[[1],[2,3]],\"b\":0}" in
+let before = run [Msg.Edit flat] app.init in
+let after = run [Msg.Edit flat, Msg.AddItem] app.init in
+let deepBefore = root nested in
+let deep = run [Msg.Edit nested, Msg.Select [0, 1], Msg.AddItem] app.init in
+let deepKids = kids (root deep.text) in
+let deepBeforeKids = kids deepBefore in
+let notArray = run [Msg.Edit nested, Msg.Select [1], Msg.AddItem] app.init in
+let broken = run [Msg.Edit "[1,", Msg.AddItem] app.init in
+let twice = run [Msg.Edit flat, Msg.AddItem, Msg.AddItem] app.init in
+[ expect status after.text == "ok"
+, expect count (root after.text) == count (root before.text) + 1
+, expect last (kids (root after.text)) == "null"
+, expect count (root twice.text) == count (root after.text) + 1
+, expect after.sel == before.sel
+, expect status deep.text == "ok"
+, expect deps/ui/deps/core/core/list/length deepKids == deps/ui/deps/core/core/list/length deepBeforeKids
+, expect count (second (kids (first deepKids))) == count (second (kids (first deepBeforeKids))) + 1
+, expect count (first (kids (first deepKids))) == count (first (kids (first deepBeforeKids)))
+, expect count (first deepKids) == count (first deepBeforeKids)
+, expect notArray.text == (run [Msg.Edit nested] app.init).text
+, expect broken.text == "[1," ]

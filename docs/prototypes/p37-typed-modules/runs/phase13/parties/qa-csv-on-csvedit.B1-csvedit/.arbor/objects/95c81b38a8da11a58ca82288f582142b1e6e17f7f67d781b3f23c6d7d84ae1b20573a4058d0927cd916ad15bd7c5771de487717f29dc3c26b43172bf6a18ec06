@@ -1,0 +1,2 @@
+commit 956ccac81f2b7188ee08a24f538d11f909eed8b8c07907979fdcd42b8736c74acb0a76bc1028ce7265dfd2b3ad824f31275b9eb6c515961bd47d3e328cb83369 json-3 1 320a98f324a41fdf8f22fe26e219b683f15aafa008980cb57b45999b19332e7239fff99baa353f803e1f8f680642029c6ba6beac1ff69df764a13bd3b309d0d1
+JSN03 fixup: json/parse/string moved to json/lex/string (json/parse stays the top-level parser term); test follows

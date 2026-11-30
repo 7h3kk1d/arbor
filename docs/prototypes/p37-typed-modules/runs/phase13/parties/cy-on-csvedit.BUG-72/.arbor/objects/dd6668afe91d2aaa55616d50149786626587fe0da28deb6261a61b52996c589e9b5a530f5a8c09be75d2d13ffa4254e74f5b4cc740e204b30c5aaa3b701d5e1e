@@ -1,0 +1,2 @@
+commit 0476705915d30a89ee42c63d0c98d2c6a5967def22aa25c9e2476e7b51ab6ef5bececa03852d2fbd6de6898e497ee1cc631f70d103acc3cf2af5ab6f23d4f3e7 eve-on-csvedit.BUG-43-1 1 af98f634665986659fa7bbf8e97b105163d3eb6b11ea127fff83d0398af90f12004dd4aacbb1c2039db6a2bc353bfe63acec41c0c5f9371d56103f59d4fa5d6b
+BUG-43: the view names the selected cell ("selected: row N, COLUMN"); tests that compare the whole view follow

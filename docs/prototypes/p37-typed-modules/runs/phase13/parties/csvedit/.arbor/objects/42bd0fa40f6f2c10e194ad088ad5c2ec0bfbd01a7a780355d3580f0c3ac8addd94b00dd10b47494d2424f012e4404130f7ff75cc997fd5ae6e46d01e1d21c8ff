@@ -1,0 +1,17 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text, last: Int}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "name,kind\nfig,fruit\nfern,plant\nleek,veg\n" in
+let byKind = run [data, csvedit/Msg.FilterBy "kind", csvedit/Msg.Filter "e"] csvedit/app.init in
+let byName = run [data, csvedit/Msg.FilterBy "kind", csvedit/Msg.FilterBy "name", csvedit/Msg.Filter "fe"] csvedit/app.init in
+let unknown = run [data, csvedit/Msg.FilterBy "kind", csvedit/Msg.FilterBy "nope"] csvedit/app.init in
+[ expect csvedit/columnOf "name" ["name", "kind"] == 0
+, expect csvedit/columnOf "kind" ["name", "kind"] == 1
+, expect csvedit/columnOf "nope" ["name", "kind"] == -1
+, expect csvedit/columnOf "a" ([] : [Text]) == -1
+, expect byKind.fcol == 1
+, expect csvedit/filterRows byKind.fcol byKind.ftext byKind.rows == [["leek", "veg"]]
+, expect byName.fcol == 0
+, expect csvedit/filterRows byName.fcol byName.ftext byName.rows == [["fern", "plant"]]
+, expect unknown.fcol == 1
+]

@@ -1,0 +1,11 @@
+text
+-- the parse status line for a text: "ok", or the error with its line and column;
+-- an empty box is not an error, it gets a hint
+\t: Text.
+  if t == "" then "type or paste JSON above" else
+  case deps/json/json/parse t of {
+    Err msg off ->
+      let p = position t off in
+      "error at line " ++ #showInt p.line ++ ", column " ++ #showInt p.col ++ ": " ++ msg.message
+  | Ok j n -> "ok"
+  }

@@ -1,0 +1,1 @@
+jsonedit: Not merged: jsonedit already follows collapsed state after Delete (shiftCollapsed + afterDelete); qa/collapseFollowsNode and qa/bookmarkFollowsNode pass in the browser on head. Merging would only add a duplicate collapsedAfterDelete/typeEdit.

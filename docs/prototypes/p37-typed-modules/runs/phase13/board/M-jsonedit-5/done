@@ -1,0 +1,1 @@
+merged JED08 (search) and JED09 (stats) as v6. JED08: fixed test/searchWorks to take Model. JED09: app conflict resolved by keeping my Model/undo/toolbar app plus the stats line; test/statsBarWorks fixed to take Model. status done, 73 tests pass.

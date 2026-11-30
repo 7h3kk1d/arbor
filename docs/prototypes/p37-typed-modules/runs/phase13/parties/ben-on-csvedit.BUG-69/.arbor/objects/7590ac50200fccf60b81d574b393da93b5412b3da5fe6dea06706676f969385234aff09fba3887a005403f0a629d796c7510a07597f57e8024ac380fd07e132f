@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 name,age\nann,30\nbob,4\ncy,100", "click ann", "click age", "expect selected: row 2, name", "expect-no selected: row 1", "show"]}

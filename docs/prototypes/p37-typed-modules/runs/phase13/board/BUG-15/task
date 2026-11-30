@@ -1,0 +1,4 @@
+ui: table and tabs do not show their selection
+p37 use csvedit/app "type 1 name,age\nann,30\nbob,4" "click 4" show -- ui/table is given selected = {row = 1, col = 1} and ui/tabs a selected index, but nothing in the view says which cell or tab is selected: the clicked cell looks like every other. Expected: the table names its selection (e.g. selected: row 2, age, or the cell marked) and the chosen tab marked. Usage check: csvedit/qa/editSelectedCell (expects selected: row 2, age).
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in ui (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

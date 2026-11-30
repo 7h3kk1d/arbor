@@ -1,0 +1,2 @@
+commit 8b6f9b4d13aadb1f705445def9e4aa27cc5190e7c5675c9b735e49adbb26df664f316dcfac2b695c095e04fec3fcc65002316a7f1ac27530ad20bfc01a728a3e ana-on-launcher.BUG-52-1 1 3ec6d6e199ff72f3bbd2f029191e1b22cf52387703e298416b75d437bfed8c0489e222a0db30a34720291f9d8f9d68694f78b6eb55e7125fc1bc1783a6f48c1f
+BUG-52: orchard cards describe their effect in the current season (springFair is +3 only in spring); qa expects the real coins

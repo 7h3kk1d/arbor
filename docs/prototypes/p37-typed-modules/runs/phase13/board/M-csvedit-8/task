@@ -1,0 +1,5 @@
+merge 2 proposal(s) into csvedit
+Merge these proposals into csvedit, one after another:
+  BUG-11 (csvedit: Group by is unreachable), by ben-on-csvedit.BUG-11: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-csvedit.BUG-11 'BUG-11: WHY'
+  BUG-10 (csvedit: Cannot pick several rows or delete them together), by ana-on-csvedit.BUG-10: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ana-on-csvedit.BUG-10 'BUG-10: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csvedit-8 'merged … as vN'. The board closes each proposal that is in csvedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

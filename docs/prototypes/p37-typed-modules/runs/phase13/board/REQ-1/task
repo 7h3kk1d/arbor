@@ -1,0 +1,4 @@
+jsonedit: can you make the buttons for certain actions only show up if they'r…
+can you make the buttons for certain actions only show up if they're possible to use?
+
+Asked for by a person using app in jsonedit's play page (at #50ff4da3). This is an improvement, not a bug: you maintain jsonedit, so it is yours to decide what it should look like. Keep it to what they asked for; if it is unclear, or you think it would make the app worse, say why with p37 board comment REQ-1 '…' and finish with p37 board done REQ-1 --no-change 'WHY' rather than guessing. Otherwise make it in jsonedit, add a usage check under qa/ that shows it working in the browser (p37 qa --browser), keep every test passing, and finish with p37 board done REQ-1 'what you changed'.

@@ -1,0 +1,2 @@
+commit e24f4e9d628a551b98f71b02a76fdf435e68afd9e40aa5585636032a514c555c8e368a13a15df62b083bd50488d3067d77c206cbe522a44bf9ea02e0e8f2113c ana-on-jsonedit.BUG-30-1 1 856bc17588cf45bbce95f23153022cff251cad17a6c831d0a1ce2c71608596b33098306588fbe478d22090cac3b422b735c19ec9555dd9019817c76632c65668
+Apply value shows an error beside the selected value box when the value is not JSON (BUG-30); qa/applyNonJsonShowsError

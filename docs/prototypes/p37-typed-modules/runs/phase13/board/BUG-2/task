@@ -1,0 +1,4 @@
+jsonedit: No Add key, Add item or Delete selected buttons, and no box for the new key
+p37 use app "type JSON {\"tags\": [\"a\"], \"n\": 3}" "click object (2)" "type key color" "click Add key" -- no box for a key name and no Add key button. Same for "click tags: array (1)" "click Add item" and "click n: 3" "click Delete selected": no such buttons. update handles AddKey/AddItem/Delete but the view never sends them. Expected a titled "new key" box and labelled buttons [Add key] [Add item] [Delete selected]. Usage check: qa/addKeyItemDelete.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

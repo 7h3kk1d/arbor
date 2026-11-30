@@ -1,0 +1,13 @@
+[ expect text/wrap 10 "the quick brown fox jumps" == ["the quick", "brown fox", "jumps"],
+  expect text/wrap 80 "short text" == ["short text"],
+  expect text/wrap 5 "abcdefghij kl" == ["abcdefghij", "kl"],
+  expect text/wrap 5 "ab cd ef" == ["ab cd", "ef"],
+  expect text/wrap 4 "ab cd" == ["ab", "cd"],
+  expect text/wrap 10 "  a   b  " == ["a b"],
+  expect text/wrap 10 "" == ([] : [Text]),
+  expect text/wrap 10 "   " == ([] : [Text]),
+  expect text/join " " (text/wrap 7 "one two three four five six") == "one two three four five six",
+  expect text/wrap 0 "a b" == ["a", "b"],
+  let long = "lorem ipsum dolor sit amet consectetur adipiscing elit" in
+    let rec fits : [Text] -> Bool = \ls: [Text]. case ls of { [] -> true | l :: rest -> if 12 < #length l then false else fits rest } in
+    expect fits (text/wrap 12 long) ]

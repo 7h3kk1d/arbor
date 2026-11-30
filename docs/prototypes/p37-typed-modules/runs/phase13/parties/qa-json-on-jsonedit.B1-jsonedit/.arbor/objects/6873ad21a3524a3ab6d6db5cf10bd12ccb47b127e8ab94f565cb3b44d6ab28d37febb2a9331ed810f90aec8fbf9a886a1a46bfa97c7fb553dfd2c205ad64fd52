@@ -1,0 +1,10 @@
+text
+-- story 8: a collapsed node stays collapsed, and only it: deleting a sibling before it must not collapse the node that moves into its place
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"h\"}, \"tags\": [\"a\"]}",
+  "click db: object (1)",
+  "click Collapse",
+  "expect-no [host: \"h\"]",
+  "click Delete selected",
+  "expect [tags: array (1)]",
+  "expect [\"a\"]"]}

@@ -1,0 +1,10 @@
+text
+let rec go : [Text] -> deps/collections/collections/TextMap.map Int -> deps/collections/collections/TextMap.map Int =
+  \ws: [Text]. \m: deps/collections/collections/TextMap.map Int.
+    case ws of {
+      [] -> m
+    | w :: rest ->
+        go rest (deps/collections/collections/TextMap.insert w
+          (case deps/collections/collections/TextMap.get w m of { Just n -> n + 1 | Nothing -> 1 }) m)
+    }
+in \s: Text. go (text/words s) deps/collections/collections/TextMap.empty

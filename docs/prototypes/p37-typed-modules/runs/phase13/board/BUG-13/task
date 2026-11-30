@@ -1,0 +1,4 @@
+csvedit: Column names shown as two identical rows of buttons, filter count missing
+p37 use csvedit/app "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo" show -- the sort buttons and the filter-column tabs both read [name]  [city], so a person cannot tell which row sorts and which picks the filter column (click city hits the sort one, city#2 the filter one). Expected: filter column buttons labelled [Filter by city], and after typing in the filter box a line like 2 of 3 rows. Got: duplicate unlabelled buttons and no count. Usage checks: csvedit/qa/controlsOnceLabelled, csvedit/qa/filterByColumn.
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

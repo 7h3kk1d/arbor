@@ -1,0 +1,7 @@
+-- Apply value with the value unchanged leaves the text as it was and adds no edit to undo (BUG-77)
+{app = "app", steps = [
+  "type JSON {\"menu\": {\"id\": \"file\"}}",
+  "click menu: object (1)",
+  "click Apply value",
+  "expect ⟨1 JSON text: {\\\"menu\\\": {\\\"id\\\": \\\"file\\\"}}⟩",
+  "expect-no set /menu"]}

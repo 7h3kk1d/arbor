@@ -1,0 +1,8 @@
+text
+-- story 7: Pretty and Compact rewrite the text
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"]}",
+  "click Pretty",
+  "expect ⟨1 JSON text: {\\n  \\\"name\\\": \\\"arbor\\\",\\n  \\\"tags\\\": [\\n    \\\"a\\\",",
+  "click Compact",
+  "expect ⟨1 JSON text: {\\\"name\\\":\\\"arbor\\\",\\\"tags\\\":[\\\"a\\\",\\\"b\\\"]}⟩"]}

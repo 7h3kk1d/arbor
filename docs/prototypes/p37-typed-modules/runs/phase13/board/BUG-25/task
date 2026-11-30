@@ -1,0 +1,4 @@
+ui: tabs do not show which tab is selected
+p37 use launcher/play/app "click Settings" "click Dark" show -- ui/tabs renders [Games] [Settings] [Achievements] and [Light] [Dark] identically whichever is selected, so after clicking Dark nothing on screen changed. Expected the selected tab marked (e.g. [> Dark] or theme: Dark). Seen in launcher; the fault is the widget. Usage check: launcher/qa/settingVisible
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in ui (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

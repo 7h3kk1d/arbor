@@ -1,0 +1,2 @@
+commit 1dec1058275bc622efa813cd7163000a80083b333213e97090fab7a7806f6dbdc5129b75997e329cbd6fce3b55358f3edca8e7d5bb7ef8db1b42df69e115f4a0 parse-2 1 46ec78e53be9090059a2c23442d04c391dba10bd7a60f921d34ae2a900eff29ba161be788b5f14d1113ac1ed1d4a2d32dbdb90ed415c454fca3b46f84a7979b2
+D2: Err carries parse/Error = {message: Text, expected: [Text]}. char and string say what they expected, run expects end of input, oneOf merges the expectations of errors tied at the furthest position. Breaking for every user that matches or builds Err.

@@ -1,0 +1,50 @@
+text
+-- stats of the Int column named `col`: count, sum, mean (a Float), min, max.
+-- Err when the column is missing, has no rows, or a cell is not an Int (the Int is the row, from 0).
+\t: csv/Table. \col: Text.
+  let rec index : [Text] -> Int -> Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> 0 - 1 | h :: rest -> if h == col then i else index rest (i + 1) } in
+  let rec nth : [Text] -> Int -> Text = \cs: [Text]. \i: Int.
+    case cs of { [] -> "" | c :: rest -> if i == 0 then c else nth rest (i - 1) } in
+  let rec digits : Text -> Int -> Int -> Int -> {ok: Bool, value: Int} = \s: Text. \i: Int. \n: Int. \acc: Int.
+    if i < n then
+      let d = #code i s - 48 in
+      if d < 0 then {ok = false, value = 0}
+      else if 9 < d then {ok = false, value = 0}
+      else digits s (i + 1) n (acc * 10 + d)
+    else {ok = true, value = acc} in
+  let parseInt = \s: Text.
+    let n = #length s in
+    if n == 0 then {ok = false, value = 0}
+    else if #code 0 s == 45 then
+      (if n == 1 then {ok = false, value = 0}
+       else let r = digits s 1 n 0 in {ok = r.ok, value = 0 - r.value})
+    else digits s 0 n 0 in
+  let ci = index t.header 0 in
+  let rec collect : [[Text]] -> Int -> deps/parse/parse/Result [Int] = \rs: [[Text]]. \row: Int.
+    case rs of {
+      [] -> deps/parse/parse/Result.Ok ([] : [Int]) 0
+    | r :: rest ->
+        let p = parseInt (nth r ci) in
+        if p.ok then
+          (case collect rest (row + 1) of {
+             Err m k -> deps/parse/parse/Result.Err m k
+           | Ok xs _ -> deps/parse/parse/Result.Ok (p.value :: xs) 0 })
+        else deps/parse/parse/Result.Err ("not a number in column " ++ col) row } in
+  let rec fold : [Int] -> {count: Int, sum: Int, min: Int, max: Int} -> {count: Int, sum: Int, min: Int, max: Int} =
+    \xs: [Int]. \a: {count: Int, sum: Int, min: Int, max: Int}.
+    case xs of {
+      [] -> a
+    | x :: rest -> fold rest {count = a.count + 1, sum = a.sum + x,
+                              min = if x < a.min then x else a.min,
+                              max = if a.max < x then x else a.max} } in
+  if ci < 0 then deps/parse/parse/Result.Err ("no column " ++ col) 0
+  else case collect t.rows 0 of {
+    Err m k -> deps/parse/parse/Result.Err m k
+  | Ok xs _ -> case xs of {
+      [] -> deps/parse/parse/Result.Err ("no rows in column " ++ col) 0
+    | x :: rest ->
+        let a = fold rest {count = 1, sum = x, min = x, max = x} in
+        deps/parse/parse/Result.Ok
+          {count = a.count, sum = a.sum, mean = #toFloat a.sum /. #toFloat a.count, min = a.min, max = a.max}
+          0 } }

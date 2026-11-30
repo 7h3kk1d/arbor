@@ -1,0 +1,6 @@
+text
+-- story 1: a broken document pasted over several lines shows its error with the line and column where it is
+{app = "app", steps = [
+  "type JSON {\n  \"a\": 1,\n  \"b\": [1, 2,]\n}",
+  "show",
+  "expect line 3, column 14"]}

@@ -1,0 +1,22 @@
+text
+let k = \s: Text. json/Step.Key s in
+let ix = \i: Int. json/Step.Index i in
+let arr = json/Json.JObj [{key = "xs", value = json/Json.JArr [json/Json.JNum 1.0, json/Json.JObj [{key = "n", value = json/Json.JNull}]]}] in
+[ expect json/print (json/set ([] : [json/Step]) (json/Json.JNum 1.0) json/Json.JNull) == "1"
+, expect json/print (json/set [k "a"] (json/Json.JNum 1.0) (json/Json.JObj ([] : [{key: Text, value: json/Json}]))) == "{\"a\":1}"
+, expect json/print (json/set [k "a"] (json/Json.JNum 1.0) json/Json.JNull) == "{\"a\":1}"
+, expect json/print (json/set [k "a", k "b", k "c"] (json/Json.JBool true) json/Json.JNull) == "{\"a\":{\"b\":{\"c\":true}}}"
+, expect json/print (json/set [k "b"] (json/Json.JNum 9.0) (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JNum 2.0}, {key = "c", value = json/Json.JNum 3.0}])) == "{\"a\":1,\"b\":9,\"c\":3}"
+, expect json/print (json/set [k "z"] json/Json.JNull (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}])) == "{\"a\":1,\"z\":null}"
+, expect json/print (json/set [k "a", k "y"] (json/Json.JNum 2.0) (json/Json.JObj [{key = "a", value = json/Json.JObj [{key = "x", value = json/Json.JNum 1.0}]}])) == "{\"a\":{\"x\":1,\"y\":2}}"
+, expect json/print (json/set [k "a", k "y"] (json/Json.JNum 2.0) (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}])) == "{\"a\":{\"y\":2}}"
+, expect json/print (json/set [k "a"] (json/Json.JNum 2.0) (json/Json.JArr [json/Json.JNull])) == "{\"a\":2}"
+, expect json/print (json/set [k "a"] (json/Json.JNum 5.0) (json/set [k "a"] (json/Json.JNum 1.0) json/Json.JNull)) == "{\"a\":5}"
+, expect json/print (json/set [k "xs", ix 0] (json/Json.JStr "s") arr) == "{\"xs\":[\"s\",{\"n\":null}]}"
+, expect json/print (json/set [k "xs", ix 1, k "m"] (json/Json.JBool false) arr) == "{\"xs\":[1,{\"n\":null,\"m\":false}]}"
+, expect json/print (json/set [k "xs", ix 7] (json/Json.JStr "s") arr) == json/print arr
+, expect json/print (json/set [ix 0] (json/Json.JStr "s") arr) == json/print arr
+, expect json/print (json/set [k "a"] (json/Json.JNum 7.0) (json/Json.JObj [{key = "a", value = json/Json.JNum 1.0}, {key = "b", value = json/Json.JNum 2.0}, {key = "a", value = json/Json.JNum 3.0}])) == "{\"a\":7,\"b\":2}"
+, expect json/keys (json/set [k "b"] json/Json.JNull (json/set [k "b"] (json/Json.JNum 1.0) (json/Json.JObj [{key = "a", value = json/Json.JNull}]))) == ["a", "b"]
+, expect json/get [k "xs", ix 1, k "n"] (json/set [k "xs", ix 1, k "n"] (json/Json.JNum 3.0) arr) == deps/core/core/Maybe.Just (json/Json.JNum 3.0)
+]

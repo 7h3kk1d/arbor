@@ -1,0 +1,11 @@
+text
+-- the lines of a text with repeats removed, first occurrence kept; rejoined with \n
+let rec go : [Text] -> deps/collections/collections/TextSet.set -> [Text] =
+  \ls: [Text]. \seen: deps/collections/collections/TextSet.set.
+    case ls of {
+      [] -> ([] : [Text])
+    | l :: rest ->
+        if deps/collections/collections/TextSet.member l seen then go rest seen
+        else l :: go rest (deps/collections/collections/TextSet.insert l seen)
+    }
+in \s: Text. text/join "\n" (go (text/lines s) deps/collections/collections/TextSet.empty)

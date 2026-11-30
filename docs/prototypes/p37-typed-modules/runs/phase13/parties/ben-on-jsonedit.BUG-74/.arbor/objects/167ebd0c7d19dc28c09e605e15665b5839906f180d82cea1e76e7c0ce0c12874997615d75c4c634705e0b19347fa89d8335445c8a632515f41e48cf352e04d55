@@ -1,0 +1,2 @@
+commit 9f3a5d8fb25fa4df9c8702a95b502479c79048c262cbd737d6fce3e9bed30cad698eaffc5cd541d0a3dbc800d564a461652683fcf0306de62dc2c49b510241a5 dee-on-jsonedit.BUG-57-1 1 0b02ca108925da01a85a77f7c3f468dfb87ee2512634b23ec7a2a4cfde61421049bfaad4845a99f4566038a5f0f8a990ec887dcd2dab59b84dcfe9f5d65fccfb
+BUG-57: bookmarks follow their node when a node is deleted (removed if on/inside it, shifted if a later sibling)

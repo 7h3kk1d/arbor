@@ -1,0 +1,3 @@
+-- update M k f m: f sees the current value at k (Nothing if absent); Nothing removes k, Just x sets it. Works for any Map module.
+\M: Map. /\v. \k: M.key. \f: Maybe v -> Maybe v. \m: M.map v.
+  case f (M.get k m) of { Nothing -> M.remove k m | Just x -> M.insert k x m }

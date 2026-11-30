@@ -1,0 +1,7 @@
+-- does this edit continue a typing run? yes when the last change was typed, the newest version is shown, and the text gained or lost exactly one character; then it rewrites that version instead of adding one, so one Undo undoes the whole run
+\(model: Model) (t: Text).
+  if model.typing then
+    (if model.cur == model.top then
+      (if model.cur < 1 then false else oneKey model.text t)
+     else false)
+  else false

@@ -1,0 +1,2 @@
+commit f8a1bd21afbad1f806737be56bb1eb61f70bdcc27a49899d4ee478e0b66086de271d4fceba16e4d1c37944ce92a3552e0662a248f1bfc3dd2c677f9135f03851 qa-json-on-jsonedit.QA1-jsonedit-1 1 56d15d0ea368ec877bf4249e3b0e02ecf23733fb2145df7719503be832974f397918305a4600da5356354e4320b2dd074ba574b2856168d4e4102f1d33c1b3fa
+QA round 1: usage checks under qa/ for the 11 jsonedit stories (2 pass: pasteShowsTree, prettyCompact; 9 fail, bugs BUG-1..8 filed)

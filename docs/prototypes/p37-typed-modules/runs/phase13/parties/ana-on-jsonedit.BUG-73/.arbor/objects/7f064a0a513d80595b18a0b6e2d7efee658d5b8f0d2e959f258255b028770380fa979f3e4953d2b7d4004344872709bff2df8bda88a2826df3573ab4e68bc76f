@@ -1,0 +1,10 @@
+text
+-- expand every collapsed node above the node at a path (the root, then each step down)
+\(model: Model) (p: [Int]).
+  let rec go = \(q: [Int]) (key: Text) (s: deps/collections/collections/TextSet.set).
+    let s2 = deps/collections/collections/TextSet.remove key s in
+    case q of {
+      [] -> s
+    | i :: rest -> go rest (if key == "" then #showInt i else key ++ "/" ++ #showInt i) s2
+    }
+  in {model with collapsed = go p "" model.collapsed}

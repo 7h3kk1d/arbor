@@ -1,0 +1,3 @@
+-- story 5: filtering says how many rows of how many show, and sorting keeps the filter and its count
+-- (it used to check only expect-no "1 of 3 rows", which passes when the count is gone altogether)
+{app = "csvedit/app", steps = ["type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo", "expect [Filter by city]", "click Filter by city", "type filter Oslo", "expect 2 of 3 rows", "click city", "expect [city ▲]", "expect 2 of 3 rows", "expect-no [bob"]}

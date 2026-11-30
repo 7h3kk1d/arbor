@@ -1,0 +1,15 @@
+text
+let c = test/cardNamed "birdNetting" in
+let s = {start with pests = 3, fruit = 4, coins = 5} in
+let z = {start with pests = 0, fruit = 0} in
+[ expect c.name == "birdNetting",
+  expect deps/core/core/list/length (deps/core/core/list/filter (\k: Card. k.name == "birdNetting") cards/all) == 1,
+  expect c.cost == {base = 2, perSeason = 0},
+  expect (c.play s).fruit == 5,
+  expect (c.play s).pests == 2,
+  expect (c.play s) == {s with fruit = 5, pests = 2},
+  expect (c.play z).pests == 0,
+  expect (c.play z).fruit == 1,
+  expect (playCard c s).pests == 2,
+  expect (playCard c s).fruit == 5,
+  expect (playCard c s).coins == 3 ]

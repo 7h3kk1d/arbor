@@ -1,0 +1,8 @@
+text
+let ok = \r: deps/parse/parse/Result [[Text]]. \t: [[Text]].
+  case r of { Ok v _ -> v == t | Err _ _ -> false } in
+[ expect ok (csv/parseRows "a,b\n1,2\n") [["a", "b"], ["1", "2"]],
+  expect ok (csv/parseRows "x\n") [["x"]],
+  expect ok (csv/parseRows "x,\n,y") [["x", ""], ["", "y"]],
+  expect ok (csv/parseRows "") ([] : [[Text]]),
+  expect ok (csv/parseRows (csv/print {header = ["h", "i"], rows = [["1", ""], ["", "2"]]})) [["h", "i"], ["1", ""], ["", "2"]] ]

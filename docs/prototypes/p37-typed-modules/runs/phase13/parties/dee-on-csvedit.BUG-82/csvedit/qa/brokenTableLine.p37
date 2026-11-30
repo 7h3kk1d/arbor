@@ -1,0 +1,6 @@
+-- story 1: a broken table (a quote never closed on line 3) says what is wrong and on which line
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\n\"bob,4\ncy,7",
+  "expect line 3",
+  "expect-no [ann]"
+]}

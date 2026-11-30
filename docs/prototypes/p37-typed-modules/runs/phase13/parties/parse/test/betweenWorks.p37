@@ -1,0 +1,7 @@
+let err = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Text) in
+[ expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "(hi)" == parse/Result.Ok "hi" (#length "(hi)"),
+  expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "(hi" == err "unexpected end of input" [")"] (#length "(hi"),
+  expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "hi)" == err "unexpected h" ["("] 0,
+  expect parse/run (parse/between (parse/char 40) (parse/char 41) (parse/string "hi")) "(hi))" == err "unexpected input left over" ["end of input"] (#length "(hi)"),
+  expect parse/between (parse/char 91) (parse/char 93) parse/anyChar "x[q]" 1 == parse/Result.Ok 113 (#length "x[q]")
+]

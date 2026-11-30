@@ -1,0 +1,21 @@
+text
+-- a document as indented text (two spaces per level, one item per line; empty containers stay [] and {})
+\j: deps/json/json/Json.
+  let rec go = \(ind: Text) (j: deps/json/json/Json).
+    case j of {
+      JNull -> "null"
+    | JBool b -> if b then "true" else "false"
+    | JNum x -> deps/json/json/number x
+    | JStr s -> deps/json/json/escape s
+    | JArr xs ->
+        (case xs of {
+           [] -> "[]"
+         | y :: ys -> "[\n" ++ deps/json/deps/text/text/join ",\n" (deps/ui/deps/core/core/list/map (\x: deps/json/json/Json. ind ++ "  " ++ go (ind ++ "  ") x) xs) ++ "\n" ++ ind ++ "]"
+         })
+    | JObj kvs ->
+        (case kvs of {
+           [] -> "{}"
+         | y :: ys -> "{\n" ++ deps/json/deps/text/text/join ",\n" (deps/ui/deps/core/core/list/map (\kv: {key: Text, value: deps/json/json/Json}. ind ++ "  " ++ deps/json/json/escape kv.key ++ ": " ++ go (ind ++ "  ") kv.value) kvs) ++ "\n" ++ ind ++ "}"
+         })
+    } in
+  go "" j

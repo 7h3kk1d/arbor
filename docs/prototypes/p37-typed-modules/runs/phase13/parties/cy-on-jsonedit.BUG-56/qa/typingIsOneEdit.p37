@@ -1,0 +1,10 @@
+-- BUG-56: a typed document is one edit: one Undo goes back to the document before it (the browser types key by key)
+{app = "app", steps = [
+  "type JSON {\"n\": 3}",
+  "type JSON {\"n\": 4}",
+  "expect [n: 4]",
+  "click Undo",
+  "expect [n: 3]",
+  "expect ⟨1 JSON text: {\\\"n\\\": 3}⟩",
+  "click Undo",
+  "expect no document"]}
