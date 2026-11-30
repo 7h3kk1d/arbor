@@ -419,6 +419,21 @@ let json_str s =
 let install_report () =
   let panel = by_id "report-panel" and steps = by_id "report-steps" and status = by_id "report-status" in
   let note () = Js.to_string (Js.Unsafe.get (by_id "report-note") "value") in
+  (* a problem (a bug, with the replay) or an improvement (a request to the
+     package's maintainer; what the person did is kept for context) *)
+  let request () = Js.to_bool (Js.Unsafe.get (by_id "kind-request") "checked") in
+  let kind_changed () =
+    let help = by_id "report-help" and box = by_id "report-note" in
+    clear help;
+    if request () then begin
+      Dom.appendChild help (text "— what you would like, and why; it goes to the package's maintainer, who decides how");
+      set box "placeholder" "What would make this better, and why?"
+    end else begin
+      Dom.appendChild help (text "— your note and what you did since the app started, replayable by whoever fixes it");
+      set box "placeholder" "What went wrong, and what did you expect?"
+    end
+  in
+  List.iter (fun id -> Js.Unsafe.set (by_id id) "onchange" (Dom_html.handler (fun _ -> kind_changed (); Js._true))) [ "kind-problem"; "kind-request" ];
   let shown = ref false in
   let refresh () =
     clear steps;
@@ -439,13 +454,14 @@ let install_report () =
          | None -> ()
          | Some ses ->
            let body =
-             Printf.sprintf "{\"party\": %s, \"head\": %s, \"app\": %s, \"note\": %s, \"steps\": [%s]}\n" (json_str name)
+             Printf.sprintf "{\"kind\": %s, \"party\": %s, \"head\": %s, \"app\": %s, \"note\": %s, \"steps\": [%s]}\n"
+               (json_str (if request () then "request" else "problem")) (json_str name)
                (json_str head) (json_str ses.path) (json_str (note ()))
                (String.concat ", " (List.map json_str (gestures ())))
            in
            let say m = clear status; Dom.appendChild status (text m) in
            let proto = Js.to_string Js.Unsafe.global##.location##.protocol in
-           if note () = "" then say "say what went wrong (and what you expected) first"
+           if note () = "" then say (if request () then "say what you would like first" else "say what went wrong (and what you expected) first")
            else if proto = "http:" || proto = "https:" then begin
              say "filing…";
              let x = Js.Unsafe.new_obj Js.Unsafe.global##._XMLHttpRequest [||] in

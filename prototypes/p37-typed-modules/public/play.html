@@ -34,13 +34,17 @@ main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap:
 #report-panel textarea { display: block; width: 100%; margin: 8px 0; font: inherit; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
 #report-steps { max-height: 160px; overflow: auto; background: var(--surface-1); border-radius: 4px; padding: 6px; margin: 4px 0 8px; white-space: pre-wrap; color: var(--text-secondary); }
 #report-status { color: var(--text-secondary); }
+#report-panel label { margin-left: 10px; color: var(--text-secondary); cursor: pointer; }
 .muted { color: var(--text-muted); }
 </style>
 </head>
 <body>
 <header><h1>p37 · play</h1><span id="party"></span>
-  <select id="apps"></select><button id="reset">reset</button><button id="report">report a problem</button></header>
-<div id="report-panel"><b>Report a problem</b> <span class="muted">— your note and what you did since the app started, replayable by whoever fixes it</span>
+  <select id="apps"></select><button id="reset">reset</button><button id="report">feedback</button></header>
+<div id="report-panel"><b>Feedback</b>
+  <label><input type="radio" name="report-kind" id="kind-problem" value="problem" checked> a problem</label>
+  <label><input type="radio" name="report-kind" id="kind-request" value="request"> an improvement</label>
+  <span class="muted" id="report-help">— your note and what you did since the app started, replayable by whoever fixes it</span>
   <textarea id="report-note" rows="3" placeholder="What went wrong, and what did you expect?"></textarea>
   <div class="muted">what you did (as p37 use gestures)</div><pre id="report-steps"></pre>
   <button id="report-file">file it</button> <button id="report-cancel">close</button> <span id="report-status"></span></div>
