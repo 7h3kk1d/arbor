@@ -656,7 +656,11 @@ class Run:
                           "comments": (rd("comments") or "").split("\n") if rd("comments") else []})
         lanes = []
         for s in sorted((self.root / "streams").glob("*.jsonl")):
+            # the transcript: what the agent said, each tool call, and the head of
+            # what came back (the streams hold all of it; the page carries a trim)
             calls = []
+            by_id = {}
+            clip = lambda t, n: t if len(t) <= n else t[:n] + f" … ({len(t) - n} more chars)"
             for line in open(s):
                 try:
                     e = json.loads(line)
@@ -664,11 +668,30 @@ class Run:
                     continue
                 if e.get("type") == "assistant":
                     for c in e["message"].get("content", []):
+                        if c.get("type") == "text" and c.get("text", "").strip():
+                            calls.append({"tool": "say", "arg": clip(c["text"].strip(), 1500)})
                         if c.get("type") == "tool_use":
                             i = c.get("input", {})
-                            calls.append({"tool": c["name"], "arg": (i.get("command") or i.get("file_path") or "")[:160]})
+                            arg = i.get("command") or i.get("file_path") or i.get("pattern") or ""
+                            body = i.get("content") or i.get("new_string") or ""
+                            call = {"tool": c["name"], "arg": clip(arg, 400)}
+                            if body:
+                                call["body"] = clip(body, 600)
+                            by_id[c.get("id")] = call
+                            calls.append(call)
+                if e.get("type") == "user":
+                    content = e.get("message", {}).get("content", [])
+                    for c in content if isinstance(content, list) else []:
+                        if c.get("type") == "tool_result" and c.get("tool_use_id") in by_id:
+                            out = c.get("content")
+                            if isinstance(out, list):
+                                out = "\n".join(x.get("text", "") for x in out if isinstance(x, dict))
+                            call = by_id[c["tool_use_id"]]
+                            call["out"] = clip((out or "").strip(), 700)
+                            if c.get("is_error"):
+                                call["err"] = True
                 if e.get("type") == "result":
-                    calls.append({"tool": "result", "arg": (e.get("result") or "")[-1200:]})
+                    calls.append({"tool": "result", "arg": (e.get("result") or "")[-1500:]})
             n, agent, tid = s.stem.split("-", 2)
             lanes.append({"n": int(n), "agent": agent, "task": tid, "calls": calls})
         events = lines("events.jsonl")

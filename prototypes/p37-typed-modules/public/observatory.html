@@ -48,8 +48,24 @@ svg text { fill: var(--text-secondary); font: 10px ui-monospace, Menlo, monospac
 .row { padding: 3px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 96px 70px 90px 1fr; gap: 8px; }
 .row.later { opacity: .3; }
 .status { display: inline-flex; gap: 4px; align-items: center; }
-.calls { max-height: 360px; overflow: auto; white-space: pre-wrap; }
-.call { padding: 2px 0; border-bottom: 1px dashed var(--line); }
+/* the transcript: a drawer over the page's right side, so it shows wherever the bar was clicked */
+#drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 100vw); background: var(--surface-1);
+  border-left: 1px solid var(--line); box-shadow: -8px 0 24px #0008; z-index: 30; display: none; flex-direction: column; }
+#drawer.open { display: flex; }
+#drawer header { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+#drawer header .grow { flex: 1; min-width: 0; }
+#drawer header button { font: inherit; background: var(--surface-3); color: var(--text-primary); border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+#calls { overflow: auto; padding: 8px 14px 40px; white-space: pre-wrap; flex: 1; }
+.call { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.call .tool { color: var(--text-muted); margin-right: 6px; }
+.call.say { color: var(--text-primary); font-family: system-ui, sans-serif; font-size: 13px; }
+.call.result { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin-top: 8px; }
+.call details { margin-top: 3px; }
+.call summary { cursor: pointer; color: var(--text-muted); }
+.call .out { color: var(--text-secondary); background: var(--surface-2); border-radius: 4px; padding: 4px 6px; margin-top: 3px; }
+.call .out.err { border-left: 3px solid var(--critical); }
+.bar-label { cursor: pointer; }
+.bar-label:hover { fill: var(--text-primary); text-decoration: underline; }
 pre { white-space: pre-wrap; margin: 0; }
 #tip { position: fixed; pointer-events: none; background: #0b0d13; border: 1px solid var(--line); border-radius: 6px;
   padding: 6px 8px; max-width: 420px; display: none; z-index: 20; color: var(--text-primary); }
@@ -63,6 +79,7 @@ th { color: var(--text-muted); font-weight: 400; }
 <body>
 <div class="viz-root" id="root"><div class="muted">loading the run… (pass ?run=path/to/run.json)</div></div>
 <div id="tip"></div>
+<div id="drawer"><header><span class="grow" id="drawer-title"></span><span class="muted">Esc</span><button id="drawer-close">×</button></header><div id="calls"></div></div>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
@@ -99,7 +116,7 @@ function render(run) {
       <input type="range" id="slider" min="0" max="${events.length - 1}" value="${cursor}">
       <button id="next">›</button><button id="last">⏭ follow end</button><span id="when" class="sec"></span></div>
     <div class="grid">
-      <div class="panel wide"><h2>Swarm — each worker's commands over time; bars are task attempts (click one for its transcript)</h2><div id="lanes"></div></div>
+      <div class="panel wide"><h2>Swarm — each worker's commands over time; bars are task attempts (click a bar or its label for the transcript)</h2><div id="lanes"></div></div>
       <div class="panel wide"><h2>Merges — each package's line, its contributors' clones beside it; clones, proposals, merges, releases</h2>
         <div class="legend" id="mergelegend"></div><div id="mergeview"></div><div id="mergedetail" class="detail muted">click a merge (an arrow into a package's line) for what each side did</div></div>
       <div class="panel wide"><h2>Propagation — which release each package depends on, at the cursor</h2>
@@ -111,7 +128,6 @@ function render(run) {
       <div class="panel wide"><h2>Every command (a table view of the run)</h2><div id="feed" class="feed"></div></div>
       <div class="panel"><h2>Friction reports</h2><div id="friction" class="feed"></div></div>
       <div class="panel"><h2>Meta-analyzer notes</h2><div id="notes" class="feed"><pre></pre></div></div>
-      <div class="panel wide"><h2>Transcript</h2><div id="calls" class="calls muted">click a task bar in the lanes</div></div>
     </div>`;
 
   const W = () => $('#lanes').clientWidth || 900;
@@ -132,9 +148,10 @@ function render(run) {
       starts.forEach(st => {
         const end = run.orchestrator.find(e => e.event === 'end' && e.n === st.n) || {t: t1};
         const X1 = x(st.t, w), X2 = Math.max(X1 + 4, x(end.t, w));
-        s += `<rect class="hit bar" data-n="${st.n}" x="${X1}" y="${y + 24}" width="${X2 - X1}" height="8" rx="3"
-               fill="${color(a)}" opacity="${st.t <= tc ? .55 : .15}"><title>${esc(st.task)}</title></rect>
-              <text x="${X1}" y="${y + 42}">${esc(st.task)}${end.cost ? ' · $' + end.cost.toFixed(2) : ''}</text>`;
+        s += `<rect x="${X1}" y="${y + 24}" width="${X2 - X1}" height="8" rx="3"
+               fill="${color(a)}" opacity="${st.t <= tc ? .55 : .15}" pointer-events="none"/>
+              <text class="bar bar-label" data-n="${st.n}" x="${X1}" y="${y + 42}">${esc(st.task)}${end.cost ? ' · $' + end.cost.toFixed(2) : ''}</text>
+              <rect class="hit bar" data-n="${st.n}" x="${X1 - 2}" y="${y + 20}" width="${Math.max(10, X2 - X1 + 4)}" height="16" fill="transparent"><title>${esc(st.task)}: open the transcript</title></rect>`;
       });
       events.forEach((e, k) => {
         if (e.kind !== 'arbor' || e.party !== a) return;
@@ -251,10 +268,22 @@ function render(run) {
   function transcript(n) {
     const l = run.lanes.find(l => l.n === n); if (!l) return;
     view.n = n;
-    $('#calls').classList.remove('muted');
-    $('#calls').innerHTML = `<b style="color:${color(l.agent)}">${esc(l.agent)}</b> · ${esc(l.task)}<br>` +
-      l.calls.map(c => `<div class="call"><span class="muted">${esc(c.tool)}</span> ${esc(c.arg)}</div>`).join('');
+    const task = run.board.find(t => t.id === l.task);
+    $('#drawer-title').innerHTML = `<b style="color:${color(l.agent)}">${esc(l.agent)}</b> · ${esc(l.task)}`
+      + (task ? ` <span class="muted">${esc(task.title)}</span>` : '');
+    const out = c => c.out == null ? '' : c.out.length < 160 && !c.out.includes('\n')
+      ? `<div class="out${c.err ? ' err' : ''}">${esc(c.out)}</div>`
+      : `<details${c.err ? ' open' : ''}><summary>${c.err ? 'error' : 'output'} (${c.out.split('\n').length} lines)</summary><div class="out${c.err ? ' err' : ''}">${esc(c.out)}</div></details>`;
+    $('#calls').innerHTML = l.calls.length ? l.calls.map(c =>
+      c.tool === 'say' ? `<div class="call say">${esc(c.arg)}</div>`
+      : c.tool === 'result' ? `<div class="call result"><span class="tool">final report</span>\n${esc(c.arg)}</div>`
+      : `<div class="call"><span class="tool">${esc(c.tool)}</span>${esc(c.arg)}`
+        + (c.body ? `<details><summary>text written</summary><div class="out">${esc(c.body)}</div></details>` : '')
+        + out(c) + '</div>').join('')
+      : '<span class="muted">no calls recorded for this attempt</span>';
+    $('#drawer').classList.add('open');
   }
+
 
 
   // ---- p37: merges and propagation ---------------------------------------------
@@ -447,8 +476,9 @@ function render(run) {
   $('#prev').onclick = () => setCursor(cursor - 1); $('#next').onclick = () => setCursor(cursor + 1);
   $('#first').onclick = () => setCursor(0); $('#last').onclick = () => setCursor(events.length - 1);
   // assigned, not added: a live refresh renders again and must not stack handlers
-  window.onkeydown = e => { if (e.key === 'ArrowLeft') setCursor(cursor - 1); if (e.key === 'ArrowRight') setCursor(cursor + 1); };
+  window.onkeydown = e => { if (e.key === 'Escape') { view.n = null; $('#drawer').classList.remove('open'); return; } if (e.key === 'ArrowLeft') setCursor(cursor - 1); if (e.key === 'ArrowRight') setCursor(cursor + 1); };
   window.onresize = draw;
+  $('#drawer-close').onclick = () => { view.n = null; $('#drawer').classList.remove('open'); };
   tiles(); draw();
   if (view.mergeK != null && events[view.mergeK]?.cmd === 'merge') mergeDetail(view.mergeK);
   if (view.n != null) transcript(view.n);
