@@ -21,6 +21,11 @@ ROWS = [
     ("requests", "requests filed"),
     ("requests_done", "requests done"),
     ("messages", "messages"),
+    ("contributions", "contributions filed (C-)"),
+    ("contributions_merged", "…merged"),
+    ("contributions_no_change", "…closed as already there"),
+    ("rebase_tasks", "rebase tasks (after the breaking change)"),
+    ("waits", "tasks set waiting"),
     ("merge_tasks", "merge tasks"),
     ("proposals_merged", "proposals merged"),
     ("proposals_blocked", "tasks blocked"),
@@ -68,7 +73,7 @@ def main():
     lines.append("")
     for name, rs in ((na, ra), (nb, rb)):
         for r in rs:
-            lines.append(f"- {name}: {r / 'codebase.html'} · {r / 'observatory.html'}")
+            lines.append(f"- {name}: {r / 'story.html'} · {r / 'codebase.html'} · {r / 'observatory.html'}")
     out = "\n".join(lines)
     print(out)
     if "--md" in sys.argv:
