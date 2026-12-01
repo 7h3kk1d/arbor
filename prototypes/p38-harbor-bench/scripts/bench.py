@@ -392,6 +392,7 @@ class Bench(swarm.Run):
         super().go()
         # the final heads, for scoring
         subprocess.run([sys.executable, str(HERE / "scripts/score.py"), str(self.root)])
+        subprocess.run([sys.executable, str(HERE / "scripts/codebase.py"), str(self.root)])
 
 
 if __name__ == "__main__":
