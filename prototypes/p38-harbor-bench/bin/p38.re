@@ -966,6 +966,14 @@ let literal = t => {
   Buffer.contents(b);
 };
 
+/* p38: who is speaking on the board: the agent (ARBOR_AGENT, set by the
+   orchestrator), else the checkout's name */
+let me = (c: co): string =>
+  switch (Sys.getenv_opt("ARBOR_AGENT")) {
+  | Some(a) when a != "" => a
+  | _ => c.wt.name
+  };
+
 /* a task on the board for a bug; its id */
 let file_bug = (~pkg, ~title, ~body, ~by) => {
   let b = board();
@@ -1720,6 +1728,58 @@ let () = {
           print_endline("note: " ++ pair ++ " is still open; close it too: p38 board done " ++ pair ++ " …")
         | _ => ()
         };
+        0;
+      /* p38: asking a library's maintainer for something (generalises
+         phase 13's REQ-n): a task for the package's maintainer, filed by
+         whoever asks; the asker hears back through board msg */
+      | ("board", ["request", pkg, title, ...words]) =>
+        let b = board();
+        let rec fresh = n => {
+          let id = "REQ-" ++ string_of_int(n);
+          switch (Sys.mkdir(Filename.concat(b, id), 0o755)) {
+          | () => id
+          | exception (Sys_error(_)) => fresh(n + 1)
+          };
+        };
+        let id = fresh(1);
+        let by = me(c);
+        let body =
+          text_of(c.root, words)
+          ++ "\n\nAsked for by " ++ by ++ ". You maintain " ++ pkg ++ ": decide what it should look like (it may already "
+          ++ "be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell " ++ by
+          ++ " what to use: p38 board msg " ++ by ++ " '…'. Finish with p38 board done " ++ id ++ " 'what you added, in which release'.";
+        Board.add(b, ~id, ~title=pkg ++ ": " ++ title, ~body, ~role=pkg);
+        Disk.write_file(Filename.concat(Filename.concat(b, id), "package"), pkg);
+        Disk.write_file(Filename.concat(Filename.concat(b, id), "filed-by"), by);
+        extra := [("request", js(id))];
+        print_endline("asked " ++ id ++ ": " ++ pkg ++ ": " ++ title ++ " (its maintainer gets the task; you hear back in p38 board inbox)");
+        0;
+      | ("board", ["msg", to_, ...words]) =>
+        let text = text_of(c.root, words);
+        if (String.trim(text) == "") {
+          fail("board msg TO 'TEXT': say something");
+        };
+        let dir = Filename.concat(board(), "_inbox");
+        Disk.mkdirs(dir);
+        let line = "{\"from\": " ++ js(me(c)) ++ ", \"t\": " ++ Printf.sprintf("%.0f", Unix.time()) ++ ", \"text\": " ++ js(text) ++ "}\n";
+        let oc = open_out_gen([Open_append, Open_creat], 0o644, Filename.concat(dir, to_));
+        output_string(oc, line);
+        close_out(oc);
+        extra := [("msg", js(to_))];
+        print_endline("sent to " ++ to_ ++ " (they see it in p38 board inbox, and at the start of their next task)");
+        0;
+      | ("board", ["inbox"]) =>
+        let dir = Filename.concat(board(), "_inbox");
+        let f = Filename.concat(dir, me(c));
+        let all = Sys.file_exists(f) ? List.filter(l => l != "", String.split_on_char('\n', Disk.read_file(f))) : [];
+        let seen_f = f ++ ".read";
+        let seen = Sys.file_exists(seen_f) ? Option.value(int_of_string_opt(String.trim(Disk.read_file(seen_f))), ~default=0) : 0;
+        let fresh = List.filteri((i, _) => i >= seen, all);
+        if (fresh == []) {
+          print_endline("no new messages (" ++ string_of_int(List.length(all)) ++ " in all; p38 board inbox --all shows them)");
+        };
+        List.iter(l => print_endline(l), List.mem("--all", rest) ? all : fresh);
+        Disk.write_file(seen_f, string_of_int(List.length(all)));
         0;
       | ("friction", words) =>
         Board.friction(board(), ~party=c.wt.name, text_of(c.root, words));
