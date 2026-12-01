@@ -83,7 +83,12 @@ def git_published(run, pkg, tmp):
     """main of the package's bare repo, with its submodules, as a p38 checkout"""
     bare = run / "git" / f"{pkg}.git"
     d = pathlib.Path(tmp) / pkg
-    env = dict(os.environ, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="protocol.file.allow", GIT_CONFIG_VALUE_0="always")
+    # the verifier may run as another user than the agents (Harbor: root), so
+    # git must not refuse their repositories as "dubious ownership"
+    # git honours safe.directory only from a global or system config
+    glob = pathlib.Path(tmp) / "gitconfig"
+    glob.write_text("[safe]\n\tdirectory = *\n[protocol \"file\"]\n\tallow = always\n")
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=str(glob))
     subprocess.run(["git", "clone", "-q", "--recurse-submodules", str(bare), str(d)], env=env, capture_output=True)
     subprocess.run([str(P38), "-C", str(d), "init", pkg], capture_output=True, env=dict(os.environ, ARBOR_EVENTS="/dev/null"))
     return d

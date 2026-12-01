@@ -39,6 +39,8 @@ WORKDIR /opt/arbor/prototypes/p38-harbor-bench
 TEST_SH = """#!/bin/bash
 mkdir -p /logs/verifier
 cd /opt/arbor/prototypes/p38-harbor-bench
+# the agents' repositories belong to user bench; the verifier may be root
+git config --global --add safe.directory '*'
 if [ ! -f /logs/agent/run/config.json ]; then echo '{"accuracy": 0}' > /logs/verifier/reward.json; exit 0; fi
 python3 scripts/score.py /logs/agent/run --reward /logs/verifier/reward.json
 cp /logs/agent/run/score.json /logs/verifier/score.json 2>/dev/null || true
