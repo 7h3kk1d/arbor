@@ -677,7 +677,10 @@ class Bench(swarm.Run):
         # stayed claimed with nobody on it, and everything waiting on it stuck)
         for t in self.tasks():
             by = self.board / t / "claim" / "by"
-            if t != tid and self.state(t) == "claimed" and by.exists() and by.read_text().strip() == agent["name"] \
+            # (the board records the claiming checkout's name: the agent's own,
+            # or AGENT-on-PKG for a clone)
+            who = by.read_text().strip() if by.exists() else ""
+            if t != tid and self.state(t) == "claimed" and (who == agent["name"] or who.startswith(agent["name"] + "-on-")) \
                and t not in self.busy.values():
                 shutil.rmtree(self.board / t / "claim", ignore_errors=True)
                 self.log(event="claim-released", task=t, agent=agent["name"], during=tid)
