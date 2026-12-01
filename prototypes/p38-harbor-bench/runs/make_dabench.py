@@ -109,7 +109,9 @@ def main():
                                    + "\n\n".join(show(q) for q in chunk)
                                    + "\n\nUse the libraries' latest releases (depend on them; see your brief). When a "
                                      "library lacks a general function, ask its maintainer (p38 board request) or add it "
-                                     "there yourself with tests and propose it; meanwhile answer the other questions. "
+                                     "there yourself with tests and propose it; meanwhile answer the other questions. If you "
+                                     "must wait for a request, answer what you can and end your session leaving the task "
+                                     "open: it comes back to you when your requests are done. "
                                      "Follow each question's constraints exactly (rounding, which rows, which method). Where a "
                                      "constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that "
                                      "function computes with its defaults: pandas' std, var, skew and kurt are sample "

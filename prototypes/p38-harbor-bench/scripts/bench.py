@@ -367,7 +367,22 @@ class Bench(swarm.Run):
         if result and result.get("is_error") and "limit" in text.lower():
             self.paused_until[agent["name"]] = time.time() + 600
             self.log(event="rate-limited", agent=agent["name"], task=tid)
-        if self.state(tid) in ("claimed", "open"):
+        # the pilot: an analyst that answered what it could and is waiting for
+        # its own requests (REQ-n, filed by it, not done) was blocked after two
+        # attempts. Such a task waits for those requests instead, and the
+        # attempt is not counted.
+        waiting = [r for r in self.tasks() if r.startswith("REQ-") and self.state(r) != "done"
+                   and (self.board / r / "filed-by").exists()
+                   and (self.board / r / "filed-by").read_text().strip() == agent["name"]]
+        after_f = self.board / tid / "after"
+        before = after_f.read_text().split() if after_f.exists() else []
+        new_waits = [r for r in waiting if r not in before]
+        if self.state(tid) in ("claimed", "open") and new_waits:
+            after_f.write_text(" ".join(before + new_waits))
+            shutil.rmtree(self.board / tid / "claim", ignore_errors=True)
+            self.last_words[tid] = text
+            self.log(event="waiting", task=tid, on=new_waits)
+        elif self.state(tid) in ("claimed", "open"):
             self.attempts[tid] = self.attempts.get(tid, 0) + 1
             self.last_words[tid] = text
             if self.attempts[tid] < self.cfg.get("attempts", 2):
