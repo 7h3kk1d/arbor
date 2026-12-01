@@ -610,6 +610,15 @@ class Bench(swarm.Run):
             else:
                 (self.board / tid / "blocked").write_text(text[-1500:])
                 self.log(event="blocked", task=tid, attempts=self.attempts[tid])
+        # a claim the session took on another task and left (v2 tiny: an
+        # analyst claimed its contribution C-1 while on a question task; C-1
+        # stayed claimed with nobody on it, and everything waiting on it stuck)
+        for t in self.tasks():
+            by = self.board / t / "claim" / "by"
+            if t != tid and self.state(t) == "claimed" and by.exists() and by.read_text().strip() == agent["name"] \
+               and t not in self.busy.values():
+                shutil.rmtree(self.board / t / "claim", ignore_errors=True)
+                self.log(event="claim-released", task=t, agent=agent["name"], during=tid)
         if self.vcs == "arbor":
             self.p38(d, "new")
         else:
