@@ -1,0 +1,7 @@
+; after phase 8: the same check natively and under js_of_ocaml (run with
+; node): every term's value and the hashes of its typed and value objects,
+; so a platform difference shows as a diff
+(executable
+ (name main)
+ (modes exe js)
+ (libraries p38_typed.substrate))

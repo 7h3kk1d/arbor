@@ -1,0 +1,3 @@
+(executable
+ (name p38)
+ (libraries p38_substrate unix str))

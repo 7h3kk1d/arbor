@@ -1,0 +1,4 @@
+(library
+ (name p38_substrate)
+ (public_name p38_typed.substrate)
+ (libraries digestif.ocaml))
