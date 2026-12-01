@@ -116,6 +116,15 @@ def main():
                                      "statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats "
                                      "functions as documented. "
                                      f"Finish with p38 board done {tid} and each answer's value (p38 status answers/qID).")})
+    # the libraries cannot see the analysts' packages: the first lines of
+    # each dataset (the tiny runs: csv's maintainer could not check quoting)
+    peek = []
+    for pkg, files in datasets.items():
+        for f in files:
+            with open(os.path.join(TABLES, f), errors="replace") as fh:
+                head = "".join(fh.readline() for _ in range(4))
+            peek.append(f"data/{term_name(f)} (in {pkg}), its first lines:\n" + "\n".join("  " + l[:300] for l in head.rstrip("\n").split("\n")))
+    peek = "\n\n".join(peek)
     for lib in libs:
         tasks.append({"id": f"K-{lib}-plan", "role": lib, "package": lib, "title": f"{lib}: design the library from the requests",
                       "after": plans,
@@ -126,7 +135,8 @@ def main():
                                f"than copying). Build the functions most requests need, each with tests, and release. "
                                f"Close the requests you covered (p38 board done REQ-n 'what to use') and tell each asker "
                                f"what to use (p38 board msg AGENT '…'); leave the rest open for later. Finish with "
-                               f"p38 board done K-{lib}-plan, the API and the release.")})
+                               f"p38 board done K-{lib}-plan, the API and the release.\n\nThe datasets, for reference (they live in "
+                               f"the analysts' packages, which you cannot open):\n\n{peek}")})
         tasks.append({"id": f"K-{lib}-tidy", "role": lib, "package": lib, "title": f"{lib}: tidy and release",
                       "after": chunks_all,
                       "body": (f"The answers are written. Make {lib} something others can rely on: no two functions "

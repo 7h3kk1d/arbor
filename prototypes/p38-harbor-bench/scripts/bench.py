@@ -51,7 +51,7 @@ releases only with every test passing. If a library lacks something you need, ei
 maintainer (p38 board request PKG 'what' 'why') and carry on with other work, or add it
 yourself in a clone of that library and propose it (the task you are on says how).
 
-The board: p38 board lists your tasks; p38 board show ID, claim ID, comment ID 'TEXT', done ID
+The board: p38 board lists your tasks; p38 board all [PKG] lists every task (done ones too, one package's with PKG); p38 board show ID, claim ID, comment ID 'TEXT', done ID
 'EVIDENCE' (done ID --no-change 'WHY' if nothing needed doing). Messages: p38 board msg AGENT
 'TEXT' sends one; p38 board inbox shows yours (new ones are also at the top of each task). The
 agents are named after what they maintain: {agents}.
@@ -142,7 +142,7 @@ git add -A then git commit -m 'WHY'          record your work
 git push origin HEAD                         publish it (a branch named after your task, or main
                                               for a maintainer in its own clone)
 git fetch origin then git merge origin/BRANCH -m 'WHY'   merge a contributor's branch (maintainer)
-git rm PATH                                  remove a term or directory
+p38 rm PATH                                  remove a term or directory (its file; then git add -A)
 git tag vN then git push origin main --tags  release (maintainer): v1, v2, …
 git submodule add REPO deps/NAME             depend on a library (REPO is the library's .git path)
 git -C deps/NAME checkout vN                 pin it to a release; then commit

@@ -1,0 +1,2 @@
+; p38: generated Harbor tasks and job records hold copies of the source
+(dirs :standard \ harbor-tasks jobs)

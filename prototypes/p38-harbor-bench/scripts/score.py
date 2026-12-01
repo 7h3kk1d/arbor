@@ -13,8 +13,9 @@ extract every @name[value], compare to the label exactly or as floats within
 For git, the maintainer's own clone as it stands (uncommitted work included)
 is scored too, as "worktree": the difference is work never pushed.
 
-An answer whose file contains one of its expected values literally (three
-characters or more) counts as pasted, and scores zero.
+An answer whose file contains one of its expected numeric values literally
+(three characters or more) counts as pasted, and scores zero. (Categories
+such as "normal" are left alone: the code that chooses one names it.)
 
 Library quality, per library on its published head: functions (terms that
 are not tests), how many have at least one test, tests, tests passing.
@@ -36,6 +37,14 @@ def is_equal(resp, label):
         return True
     try:
         return abs(float(resp) - float(label)) < 1e-6
+    except Exception:
+        return False
+
+
+def is_number(v):
+    try:
+        float(v)
+        return True
     except Exception:
         return False
 
@@ -87,7 +96,9 @@ def score_answers(terms, labels, qids):
         lab = {a: b for a, b in labels[q]["common_answers"]}
         t = by_path.get(f"answers/q{q}")
         resp = ocaml_unescape(t["value"]) if t and t.get("value") else None
-        pasted = bool(t) and any(len(v) >= 3 and v in (t.get("text") or "") for v in lab.values())
+        # a number typed into the answer (a category such as "normal" is
+        # naturally in the code that chooses it, so only numbers count)
+        pasted = bool(t) and any(len(v) >= 3 and is_number(v) and v in (t.get("text") or "") for v in lab.values())
         names, vals = extract_format(resp or "")
         got = dict(zip(names, vals))
         sub = {a: (not pasted) and is_equal(got.get(a), b) for a, b in lab.items()}

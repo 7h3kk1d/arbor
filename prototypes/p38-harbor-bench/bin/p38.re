@@ -1639,6 +1639,23 @@ let () = {
         print_endline("open, that you may take:");
         List.iter(t => print_endline("  " ++ Board.show(t)), open_);
         0;
+      /* p38: every task, done ones too, optionally only one package's (the
+         tiny runs: maintainers could not find the requests filed to them) */
+      | ("board", ["all", ...pkgs]) | ("board", ["ls", "--all", ...pkgs]) | ("board", ["list", ...pkgs]) =>
+        let b = board();
+        let pkgs = List.filter(p => p != "--all", pkgs);
+        let pkg_of = (t: Board.task) => {
+          let f = Filename.concat(Filename.concat(b, t.id), "package");
+          Sys.file_exists(f) ? String.trim(Disk.read_file(f)) : "";
+        };
+        List.iter(
+          (t: Board.task) =>
+            if (pkgs == [] || List.mem(pkg_of(t), pkgs)) {
+              print_endline("  " ++ Board.show(t));
+            },
+          Board.all(b),
+        );
+        0;
       | ("board", ["show", id]) =>
         switch (Board.load(board(), id)) {
         | Some(t) =>
@@ -2047,7 +2064,7 @@ let () = {
           0;
         }
       | _ =>
-        prerr_endline("p37: not a command, or the wrong arguments: " ++ String.concat(" ", argv) ++ "\n" ++ usage);
+        prerr_endline("p38: not a command, or the wrong arguments: " ++ String.concat(" ", argv) ++ "\n" ++ usage);
         2;
       }
       ) {
