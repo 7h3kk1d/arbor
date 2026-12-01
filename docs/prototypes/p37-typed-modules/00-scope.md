@@ -244,6 +244,36 @@ headless Chrome, and a person can file a bug from the page with a replay of what
 (decisions, 2026-11-30). On phase 12's final jsonedit the browser fails 4 of the 18 usage checks
 the command line passes, both causes real (a box the app clears on every key; undo by keystroke).
 
+## Phase 14 (`runs/phase14`, 2026-11-30): agents own whole user stories
+
+After phase 13 the user still found the editors confusing. Each screen passed every usage check
+but was a wall of equally weighted controls that no one owned. Phase 14 gave three opus agents
+one person's whole goal each: Maya tidies a contacts CSV (csvedit), Sam safely edits a JSON config
+(jsonedit), and Priya turns a CSV of orders into JSON (both). Each story ran in three steps:
+*live* (use the app in the browser as that person and write down where it fails them), *build*
+(change whatever the story needs, removing things and crossing packages), and *again* (walk the
+journey once more and give a verdict). A toolkit owner (`ui`, opus) read the three live reports,
+planned the widgets (K-plan), reviewed every ui proposal, and removed what nothing used (K-tidy).
+Then release trains ran. The cost was $26 for 41 runs over 5h20m.
+
+- **The owners' notes read as usability reviews, not bug lists.** Sam's worst finding: after Add
+  key, Apply value replaced the whole `timeouts` object, the exact breakage he feared, reached by
+  the natural next move. On his second walk-through he found the same trap by another route
+  (the value box for a container came first) and closed it there too. Maya counted 17 controls
+  before any table existed.
+- **All three verdicts are "yes, without help"**, with screenshots, and each names what is still
+  awkward. All three name the same missing piece: the host has no clipboard, so the only way to
+  copy the result out is select-all.
+- **The toolkit shrank.** ui v27 removed 10 widgets that no app used: card, grid, modal,
+  progress, selectList, statusBar, textInput, textArea, treeView and treeViewSel. It added
+  field, tree, choice, hint and theme-only styling. No story-specific code is left in ui. In
+  their again tasks, the story owners had each listed which widgets they used, and those lists
+  decided what K-tidy removed.
+- **What is still open** comes from the owners' "still awkward" lists. Undo labels use JSON
+  pointers while the panel uses "a › b". Adding a key takes two steps. jsonedit carries dead
+  state from older designs. The launcher must move to ui v27: BUG-89 has a fix proposed but not
+  merged.
+
 ## Limits
 
 - A functor applied in place, `(MakeBox M).unwrap`, cannot expose the result's abstract types:
