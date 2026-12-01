@@ -673,6 +673,7 @@ class Run:
             board.append({"id": tid, "title": task.split("\n")[0], "body": "\n".join(task.split("\n")[1:]),
                           "role": rd("role"), "claimed_by": rd("claim/by"), "proposal": rd("proposal"),
                           "done": rd("done"), "after": (rd("after") or "").split(), "state": self.state(tid),
+                          "filed_by": rd("filed-by"),
                           "comments": (rd("comments") or "").split("\n") if rd("comments") else []})
         lanes = []
         for s in sorted((self.root / "streams").glob("*.jsonl")):

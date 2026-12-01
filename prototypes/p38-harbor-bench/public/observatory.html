@@ -192,7 +192,7 @@ function render(run) {
     const tasks = run.board.filter(t => !fromDisruption.has(t.id) || injected.has(t.id));
     $('#board').innerHTML = `<div class="kanban">${cols.map(c => `<div class="col"><div class="muted">${c}</div>${
       tasks.filter(t => state(t.id) === c).map(t => `<div class="card task" data-task="${esc(t.id)}" title="the full task" style="border-left-color:${color(t.claimed_by)}">
-        <b>${esc(t.id)}</b> ${esc(t.title)}<div class="muted">${esc(t.role)}${t.claimed_by ? ' · ' + esc(t.claimed_by) : ''}${fromDisruption.has(t.id) ? ' · disruption' : ''}</div></div>`).join('')}</div>`).join('')}</div>`;
+        <b>${esc(t.id)}</b> ${esc(t.title)}<div class="muted">${t.filed_by ? 'from ' + esc(t.filed_by) + ' → ' : ''}${esc(t.role)}${t.claimed_by ? ' · ' + esc(t.claimed_by) : ''}${fromDisruption.has(t.id) ? ' · disruption' : ''}</div></div>`).join('')}</div>`).join('')}</div>`;
     $('#board').querySelectorAll('.card.task').forEach(c => c.onclick = () => issue(c.dataset.task));
   }
 
@@ -205,7 +205,9 @@ function render(run) {
     const row = (k, v) => v ? `<div class="call"><span class="tool">${k}</span>${v}</div>` : '';
     const sessions = run.lanes.filter(l => l.task === id);
     $('#calls').innerHTML =
-      row('role', esc(t.role) + (t.claimed_by ? ` · claimed by <b style="color:${color(t.claimed_by)}">${esc(t.claimed_by)}</b>` : ''))
+      row('filed by', t.filed_by ? `<b style="color:${color(t.filed_by)}">${esc(t.filed_by)}</b>` : '<span class="muted">the workload (seeded at the start)</span>')
+      + row('waited on by', run.board.filter(x => (x.after || []).includes(id)).map(x => `<a class="ref" data-task="${esc(x.id)}">${esc(x.id)}</a>`).join(', '))
+      + row('role', esc(t.role) + (t.claimed_by ? ` · claimed by <b style="color:${color(t.claimed_by)}">${esc(t.claimed_by)}</b>` : ''))
       + row('after', (t.after || []).map(a => `<a class="ref" data-task="${esc(a)}">${esc(a)}</a>`).join(', '))
       + `<div class="call"><span class="tool">task</span><div class="out">${esc(t.body || '')}</div></div>`
       + (t.comments || []).map(c => `<div class="call say">${esc(c)}</div>`).join('')
