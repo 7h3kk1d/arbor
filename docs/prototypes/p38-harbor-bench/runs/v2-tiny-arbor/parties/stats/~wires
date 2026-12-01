@@ -1,0 +1,3 @@
+stats stats/mean -> stats/mean
+stats stats/median -> stats/median
+stats stats/quantile -> stats/quantile

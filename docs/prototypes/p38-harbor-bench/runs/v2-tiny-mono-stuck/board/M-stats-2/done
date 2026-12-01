@@ -1,0 +1,1 @@
+merged C-4 (stats/skew + stats/skewTest) into main; verified G1 value 0.935220 for [1,2,4] by hand and fixed the test comment (sum of squares 42/9, not 26/9); p38 test 2/2 pass, p38 status done; pushed eac0fda

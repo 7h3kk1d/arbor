@@ -1,0 +1,6 @@
+merge 1 proposal(s) into stats
+Merge these proposals into stats, one after another:
+  C-2 (stats: stats/skew : [Float] -> Float, sample bias-corrected skewness as pandas Series.skew (G1 = n/((n-1)(n-2)) * sum((x-m)^3)/s^3, s with n-1)), by analyst-2-on-stats.C-2: p38 merge /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-arbor/parties/analyst-2-on-stats.C-2 'C-2: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p38 status must report done; release once (p38 release); then p38 board done M-stats-2 'merged … as vN'. The board closes each proposal that is in stats when this task is done. To reject one, say why with p38 board comment ID '…' and leave it out.
+
+Review each proposal as the package's steward: every new function has tests that check it on small inputs worked out by hand; it does not duplicate one already here (if it does, keep one, make the proposal use it, and tell its author); its name and types fit the package. Fix small things yourself rather than rejecting.

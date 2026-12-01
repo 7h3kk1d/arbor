@@ -1,0 +1,2 @@
+analyses: tidy and release (2 of 2)
+You steward analyses. Contributors have been adding to it. Make it something others can rely on: the shared helpers of the analyses package (each dataset's loaded table and derived columns, under the dataset's name): one of each, used by every answer that needs it; answers computed from the data, never typed in; every helper tested. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-analyses-tidy-2 and what you changed.

@@ -1,0 +1,47 @@
+-- csv/column text name: the values of the column headed `name`, parsed as Floats;
+-- cells that are empty or not numbers are skipped. Handles "quoted, fields" with ""
+-- escapes, and \r\n line ends. A missing header gives [].
+\text: Text. \name: Text.
+  let splitLine : Text -> [Text] = \line: Text.
+    case #split "\"" line of
+      { [] -> #split "," line
+      | q :: rest -> case rest of
+          { [] -> #split "," line
+          | r1 :: r2 ->
+            let n = #length line in
+            let rec go : Int -> Bool -> Text -> [Text] = \i: Int. \inq: Bool. \acc: Text.
+              if i == n then [acc]
+              else
+                let c = #code i line in
+                let ch = #slice i 1 line in
+                if inq then
+                  (if c == 34 then
+                    (if i + 1 < n then
+                      (if #code (i + 1) line == 34 then go (i + 2) true (acc ++ "\"")
+                       else go (i + 1) false acc)
+                     else go (i + 1) false acc)
+                   else go (i + 1) true (acc ++ ch))
+                else
+                  (if c == 34 then go (i + 1) true acc
+                   else if c == 44 then acc :: go (i + 1) false ""
+                   else go (i + 1) false (acc ++ ch))
+            in go 0 false "" } } in
+  let rec indexOf : [Text] -> Int -> Int = \hs: [Text]. \k: Int.
+    case hs of
+      { [] -> 0 - 1
+      | h :: t -> if #compareText h name == 0 then k else indexOf t (k + 1) } in
+  let rec nth : [Text] -> Int -> Text = \xs: [Text]. \k: Int.
+    case xs of
+      { [] -> ""
+      | x :: t -> if k == 0 then x else nth t (k - 1) } in
+  let rec parseAll : [Text] -> Int -> [Float] = \rows: [Text]. \k: Int.
+    case rows of
+      { [] -> ([] : [Float])
+      | r :: rest ->
+        let p = #parseFloat (nth (splitLine r) k) in
+        if p.ok then p.value :: parseAll rest k else parseAll rest k } in
+  case #lines text of
+    { [] -> ([] : [Float])
+    | h :: rows ->
+      let k = indexOf (splitLine h) 0 in
+      if k < 0 then ([] : [Float]) else parseAll rows k }

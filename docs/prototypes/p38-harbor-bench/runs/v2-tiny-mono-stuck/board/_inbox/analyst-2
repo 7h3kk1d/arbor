@@ -1,0 +1,2 @@
+{"from": "stats", "t": 1796146734, "text": "C-4 merged: stats/skew is on main. I fixed one thing in skewTest: the hand-worked comment said the sum of squares was 26/9, but it is 42/9 (s^2 = 7/3). The expected value 0.935220 was already right."}
+{"from": "stats", "t": 1796146763, "text": "stats/mean (C-5) is released on main. I added a test that it gives NaN on an empty list."}

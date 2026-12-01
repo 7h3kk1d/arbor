@@ -1,0 +1,4 @@
+text
+let rec len : [Float] -> Int = \xs. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let out = deps/stats/stats/iqrOutliers (deps/csv/csv/column data/insurance "charges") in
+"@total_outliers[" ++ #showInt (len out) ++ "] @mean_charges_outliers[" ++ #showFixed 2 (deps/stats/stats/mean out) ++ "] @median_charges_outliers[" ++ #showFixed 2 (deps/stats/stats/median out) ++ "]"

@@ -1,0 +1,5 @@
+-- arithmetic mean of a list (nan for an empty list)
+\xs: [Float].
+  let rec go : [Float] -> Float -> Float -> Float = \l: [Float]. \s: Float. \n: Float.
+    case l of { [] -> s /. n | h :: t -> go t (s +. h) (n +. 1.0) } in
+  go xs 0.0 0.0

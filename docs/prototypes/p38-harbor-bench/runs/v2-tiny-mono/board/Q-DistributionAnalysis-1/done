@@ -1,0 +1,1 @@
+answers/q25 = "@bmi_distribution[normal]" (computed via stats/skew of csv/column "bmi"; p38 status passes; pushed to main)

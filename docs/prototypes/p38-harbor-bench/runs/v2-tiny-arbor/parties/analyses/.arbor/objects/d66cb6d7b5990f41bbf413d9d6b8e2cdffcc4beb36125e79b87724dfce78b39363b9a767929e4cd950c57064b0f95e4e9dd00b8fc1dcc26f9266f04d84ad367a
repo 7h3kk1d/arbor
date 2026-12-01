@@ -1,0 +1,9 @@
+ns causal
+e stats C a3e118f44171718415f07e4d9035504ed0fd002b132109ae6c2a9f598e7d6bcc44e6ebd8b3d4839791159318bbebd2275c5b61571a1f5f15615ea915ab629e65
+w stats stats/iqrOutliers to stats/iqrOutliers
+w stats stats/mean to stats/mean
+w stats stats/median to stats/median
+w stats stats/pearson to stats/pearson
+w stats stats/quantile to stats/quantile
+w stats stats/skew to stats/skew
+w stats stats/sort to stats/sort

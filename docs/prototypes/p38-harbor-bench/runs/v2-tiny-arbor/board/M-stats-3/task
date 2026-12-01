@@ -1,0 +1,6 @@
+merge 1 proposal(s) into stats
+Merge these proposals into stats, one after another:
+  C-4 (stats: stats/mean, stats/median, stats/quantile (pandas linear interpolation: q -> [Float] -> Float), stats/iqrOutliers : [Float] -> [Float] (values below Q1-1.5*IQR or above Q3+1.5*IQR)), by analyst-1-on-stats.C-4: p38 merge /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-arbor/parties/analyst-1-on-stats.C-4 'C-4: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p38 status must report done; release once (p38 release); then p38 board done M-stats-3 'merged … as vN'. The board closes each proposal that is in stats when this task is done. To reject one, say why with p38 board comment ID '…' and leave it out.
+
+Review each proposal as the package's steward: every new function has tests that check it on small inputs worked out by hand; it does not duplicate one already here (if it does, keep one, make the proposal use it, and tell its author); its name and types fit the package. Fix small things yourself rather than rejecting.

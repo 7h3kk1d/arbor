@@ -1,0 +1,7 @@
+-- [1,2,4]: m=7/3, sum d^3 = 60/27, s^2 = 7/3, G1 = 1.5*(60/27)/s^3 = 0.9352
+-- symmetric data has zero skew; negated data has negated skew
+[expect #showFixed 4 (skewness [1.0, 2.0, 4.0]) == "0.9352",
+ expect #showFixed 4 (skewness [4.0, 2.0, 1.0]) == "0.9352",
+ expect #showFixed 4 (skewness [-1.0, -2.0, -4.0]) == "-0.9352",
+ expect skewness [1.0, 2.0, 3.0] == 0.0,
+ expect skewness [1.0, 5.0, 9.0, 5.0, 5.0] == 0.0]

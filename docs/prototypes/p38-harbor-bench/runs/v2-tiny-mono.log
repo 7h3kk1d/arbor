@@ -1,0 +1,105 @@
+[12:43:59] event=setup vcs=mono agents=['csv', 'stats', 'analyses', 'analyst-1', 'analyst-2'] tasks=11
+[12:43:59] event=phase name=dabench v2 tiny
+[12:43:59] event=start agent=analyst-1 task=Q-CorrelationAnalysis-1 n=1
+[12:43:59] event=start agent=analyst-2 task=Q-DistributionAnalysis-1 n=2
+[12:44:10] event=waiting task=Q-DistributionAnalysis-1 on=['C-1', 'C-3']
+[12:44:10] event=end agent=analyst-2 task=Q-DistributionAnalysis-1 n=2 seconds=11.6 state=open cost=0.0514585 turns=11
+[12:44:11] event=start agent=analyst-2 task=C-1 n=3
+[12:44:12] event=waiting task=Q-CorrelationAnalysis-1 on=['C-2', 'C-4']
+[12:44:12] event=end agent=analyst-1 task=Q-CorrelationAnalysis-1 n=1 seconds=13.3 state=open cost=0.058175899999999996 turns=12
+[12:44:13] event=start agent=analyst-1 task=C-2 n=4
+[12:44:39] event=merge-task task=M-stats-1 proposed=C-1 package=stats batch=['C-1']
+[12:44:39] event=start agent=stats task=M-stats-1 n=5
+[12:44:42] event=end agent=analyst-2 task=C-1 n=3 seconds=31.5 state=proposed cost=0.1015927 turns=17
+[12:44:43] event=start agent=analyst-2 task=C-3 n=6
+[12:44:51] event=waiting task=C-3 on=['C-2']
+[12:44:51] event=end agent=analyst-2 task=C-3 n=6 seconds=7.7 state=open cost=0.0393652 turns=7
+[12:44:51] event=start agent=analyst-2 task=Q-OutlierDetection-1 n=7
+[12:44:53] event=merged task=C-1 batch=M-stats-1 package=stats
+[12:44:53] event=merge-task task=M-csv-1 proposed=C-2 package=csv batch=['C-2']
+[12:44:53] event=start agent=csv task=M-csv-1 n=8
+[12:44:56] event=end agent=analyst-1 task=C-2 n=4 seconds=42.9 state=proposed cost=0.1522188 turns=25
+[12:44:57] event=start agent=analyst-1 task=C-4 n=9
+[12:44:58] event=end agent=stats task=M-stats-1 n=5 seconds=19.4 state=done cost=0.09063280000000001 turns=15
+[12:45:10] event=waiting task=Q-OutlierDetection-1 on=['C-5', 'C-2']
+[12:45:10] event=end agent=analyst-2 task=Q-OutlierDetection-1 n=7 seconds=18.7 state=open cost=0.08246429999999999 turns=13
+[12:45:11] event=start agent=analyst-2 task=C-5 n=10
+[12:45:15] event=merge-task task=M-csv-2 proposed=C-2 package=csv batch=['C-2']
+[12:45:17] event=merge-task task=M-stats-2 proposed=C-4 package=stats batch=['C-4']
+[12:45:17] event=start agent=stats task=M-stats-2 n=11
+[12:45:19] event=end agent=analyst-1 task=C-4 n=9 seconds=21.8 state=proposed cost=0.11242250000000001 turns=20
+[12:45:19] event=start agent=analyst-1 task=Q-SummaryStatistics-1 n=12
+[12:45:22] event=end agent=csv task=M-csv-1 n=8 seconds=28.7 state=done cost=0.17542359999999999 turns=25
+[12:45:23] event=start agent=csv task=M-csv-2 n=13
+[12:45:35] event=merged task=C-4 batch=M-stats-2 package=stats
+[12:45:36] event=waiting task=Q-SummaryStatistics-1 on=['C-2', 'C-5']
+[12:45:36] event=uncommitted agent=analyst-1 task=Q-SummaryStatistics-1 files=1
+[12:45:36] event=end agent=analyst-1 task=Q-SummaryStatistics-1 n=12 seconds=16.8 state=open cost=0.0622813 turns=13
+[12:45:41] event=end agent=stats task=M-stats-2 n=11 seconds=23.3 state=done cost=0.1448826 turns=24
+[12:45:44] event=merge-task task=M-stats-3 proposed=C-5 package=stats batch=['C-5']
+[12:45:44] event=start agent=stats task=M-stats-3 n=14
+[12:45:47] event=end agent=analyst-2 task=C-5 n=10 seconds=35.8 state=proposed cost=0.1430126 turns=27
+[12:45:48] event=start agent=analyst-2 task=Q-DistributionAnalysis-1 n=15
+[12:45:50] event=merged task=C-2 batch=M-csv-2 package=csv
+[12:45:50] event=start agent=analyst-1 task=Q-CorrelationAnalysis-1 n=16
+[12:45:57] event=end agent=csv task=M-csv-2 n=13 seconds=33.7 state=done cost=0.1868802 turns=27
+[12:46:02] event=merged task=C-5 batch=M-stats-3 package=stats
+[12:46:06] event=end agent=analyst-2 task=Q-DistributionAnalysis-1 n=15 seconds=18.8 state=done cost=0.0645815 turns=19
+[12:46:08] event=start agent=analyst-2 task=Q-OutlierDetection-1 n=17
+[12:46:08] event=end agent=stats task=M-stats-3 n=14 seconds=24.5 state=done cost=0.1451472 turns=20
+[12:46:14] event=disruption id=D-stats task=D-stats
+[12:46:14] event=start agent=csv task=K-csv-tidy-1 n=18
+[12:46:14] event=start agent=stats task=D-stats n=19
+[12:46:14] event=start agent=analyses task=K-analyses-tidy-1 n=20
+[12:46:16] event=end agent=analyst-1 task=Q-CorrelationAnalysis-1 n=16 seconds=25.9 state=done cost=0.0856492 turns=24
+[12:46:16] event=start agent=analyst-1 task=Q-SummaryStatistics-1 n=21
+[12:46:28] event=end agent=analyst-1 task=Q-SummaryStatistics-1 n=21 seconds=11.9 state=done cost=0.035714 turns=13
+[12:46:33] event=end agent=analyst-2 task=Q-OutlierDetection-1 n=17 seconds=24.8 state=done cost=0.111399 turns=25
+[12:46:42] event=end agent=csv task=K-csv-tidy-1 n=18 seconds=27.8 state=done cost=0.1567226 turns=21
+[12:46:42] event=start agent=csv task=K-csv-tidy-2 n=22
+[12:47:06] event=end agent=csv task=K-csv-tidy-2 n=22 seconds=24.0 state=done cost=0.1413872 turns=17
+[12:47:42] event=end agent=analyses task=K-analyses-tidy-1 n=20 seconds=88.0 state=done cost=0.500638 turns=54
+[12:47:42] event=start agent=analyses task=K-analyses-tidy-2 n=23
+[12:48:10] event=end agent=analyses task=K-analyses-tidy-2 n=23 seconds=28.1 state=done cost=0.18293979999999999 turns=18
+[12:48:24] event=end agent=stats task=D-stats n=19 seconds=130.3 state=done cost=0.8176508 turns=76
+[12:48:24] event=start agent=stats task=K-stats-tidy-1 n=24
+[12:49:10] event=end agent=stats task=K-stats-tidy-1 n=24 seconds=46.0 state=done cost=0.27367840000000004 turns=35
+[12:49:11] event=start agent=stats task=K-stats-tidy-2 n=25
+[12:49:37] event=start agent=analyses task=analyses-final n=26
+[12:49:44] event=end agent=stats task=K-stats-tidy-2 n=25 seconds=33.1 state=done cost=0.1937582 turns=24
+[12:50:04] event=end agent=analyses task=analyses-final n=26 seconds=27.5 state=done cost=0.1653554 turns=17
+[12:50:05] event=finished
+{
+ "questions": 4,
+ "accuracy": 1.0,
+ "subquestion_accuracy": 1.0,
+ "answered": 4,
+ "pasted": 0,
+ "library_functions": 13,
+ "library_functions_tested": 13,
+ "library_tests_passing": 13,
+ "worktree_accuracy": 1.0,
+ "cost_usd": 4.28,
+ "sessions": 26,
+ "turns": 599,
+ "wall_minutes": 6.1,
+ "merge_tasks": 5,
+ "merge_cost_usd": 0.74,
+ "proposals_merged": 4,
+ "proposals_blocked": 0,
+ "requests": 0,
+ "requests_done": 0,
+ "contributions": 5,
+ "contributions_merged": 4,
+ "contributions_no_change": 1,
+ "rebase_tasks": 0,
+ "pushes_refused": 16,
+ "done_but_unpushed": 0,
+ "waits": 5,
+ "messages": 20,
+ "sessions_leaving_uncommitted_work": 1,
+ "timeouts": 0,
+ "friction_reports": 10
+}
+wrote /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-mono/codebase.html
+/Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-mono/story.html: 172 lines

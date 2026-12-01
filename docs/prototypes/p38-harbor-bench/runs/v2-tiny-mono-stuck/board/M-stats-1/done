@@ -1,0 +1,1 @@
+merged C-2 (stats/pearson + 3 hand-checked tests: r=1, r=-1, r=0) into main at 911dd34; fixed the worked-out comment in pearsonTest; p38 test: 3/3 pass; p38 status: done; pushed

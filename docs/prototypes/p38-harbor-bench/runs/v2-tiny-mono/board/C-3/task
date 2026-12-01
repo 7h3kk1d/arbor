@@ -1,0 +1,4 @@
+csv: column: numeric column of a CSV text by header name as [Float] (quoted fields, header, missing skipped)
+needed to read data/insurance bmi column; example: column "b" "a,b\n1,2.5\n3,4.5\n" = [2.5,4.5]
+
+Filed by analyst-2, who does it in a clone of csv: add it with tests that check it on small inputs worked out by hand, check with p38 test, and propose it (p38 board propose C-3). csv's steward reviews, merges and releases it. If csv already has it, or another task is on it (p38 board all csv), do not write a second one: p38 board done C-3 --no-change 'use …', or p38 board wait THAT-ID.

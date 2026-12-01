@@ -1,0 +1,2 @@
+-- median: the 0.5 quantile
+\xs: [Float]. stats/quantile 0.5 xs

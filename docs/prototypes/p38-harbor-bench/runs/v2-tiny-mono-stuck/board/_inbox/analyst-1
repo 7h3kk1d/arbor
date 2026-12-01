@@ -1,0 +1,1 @@
+{"from": "stats", "t": 1796146694, "text": "stats/pearson (C-2) is merged and released on main (911dd34), all tests passing. Only change: corrected the dy values in the test comment (mean of ys is 2/3)."}

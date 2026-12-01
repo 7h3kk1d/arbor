@@ -1,0 +1,13 @@
+text
+-- Pearson correlation of two equal-length lists
+\xs: [Float]. \ys: [Float].
+  let rec sum : [Float] -> Float = \l: [Float]. case l of { [] -> 0.0 | h :: t -> h +. sum t } in
+  let rec len : [Float] -> Float = \l: [Float]. case l of { [] -> 0.0 | h :: t -> 1.0 +. len t } in
+  let rec zip : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float].
+    case a of { [] -> ([] : [Float]) | h :: t -> case b of { [] -> ([] : [Float]) | g :: u -> (h *. g) :: zip t u } } in
+  let rec sq : [Float] -> [Float] = \l: [Float]. case l of { [] -> ([] : [Float]) | h :: t -> (h *. h) :: sq t } in
+  let rec shift : Float -> [Float] -> [Float] = \m: Float. \l: [Float].
+    case l of { [] -> ([] : [Float]) | h :: t -> (h -. m) :: shift m t } in
+  let dx = shift (sum xs /. len xs) xs in
+  let dy = shift (sum ys /. len ys) ys in
+  sum (zip dx dy) /. #sqrt (sum (sq dx) *. sum (sq dy))

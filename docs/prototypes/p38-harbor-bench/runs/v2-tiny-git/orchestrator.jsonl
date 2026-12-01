@@ -1,0 +1,71 @@
+{"event": "setup", "vcs": "git", "agents": ["csv", "stats", "analyses", "analyst-1", "analyst-2"], "tasks": 11, "t": 1796146630.188}
+{"event": "phase", "name": "dabench v2 tiny", "t": 1796146630.189}
+{"event": "start", "agent": "analyst-1", "task": "Q-CorrelationAnalysis-1", "n": 1, "t": 1796146630.847}
+{"event": "start", "agent": "analyst-2", "task": "Q-DistributionAnalysis-1", "n": 2, "t": 1796146630.849}
+{"event": "waiting", "task": "Q-DistributionAnalysis-1", "on": ["C-1", "C-2"], "t": 1796146645.502}
+{"event": "end", "agent": "analyst-2", "task": "Q-DistributionAnalysis-1", "n": 2, "seconds": 14.7, "state": "open", "cost": 0.0661133, "turns": 11, "t": 1796146645.513}
+{"event": "start", "agent": "analyst-2", "task": "C-1", "n": 3, "t": 1796146646.422}
+{"event": "waiting", "task": "Q-CorrelationAnalysis-1", "on": ["C-3", "C-4"], "t": 1796146652.055}
+{"event": "uncommitted", "agent": "analyst-1", "task": "Q-CorrelationAnalysis-1", "files": 3, "t": 1796146652.131}
+{"event": "end", "agent": "analyst-1", "task": "Q-CorrelationAnalysis-1", "n": 1, "seconds": 21.3, "state": "open", "cost": 0.0874064, "turns": 16, "t": 1796146652.131}
+{"event": "start", "agent": "analyst-1", "task": "C-3", "n": 4, "t": 1796146652.78}
+{"event": "merge-task", "task": "M-stats-1", "proposed": "C-1", "package": "stats", "batch": ["C-1"], "t": 1796146666.464}
+{"event": "start", "agent": "stats", "task": "M-stats-1", "n": 5, "t": 1796146666.523}
+{"event": "end", "agent": "analyst-2", "task": "C-1", "n": 3, "seconds": 22.8, "state": "proposed", "cost": 0.095274, "turns": 14, "t": 1796146669.261}
+{"event": "merge-task", "task": "M-stats-2", "proposed": "C-3", "package": "stats", "batch": ["C-3"], "t": 1796146670.485}
+{"event": "start", "agent": "analyst-2", "task": "C-2", "n": 6, "t": 1796146670.636}
+{"event": "end", "agent": "analyst-1", "task": "C-3", "n": 4, "seconds": 20.9, "state": "proposed", "cost": 0.09182690000000002, "turns": 14, "t": 1796146673.717}
+{"event": "start", "agent": "analyst-1", "task": "C-4", "n": 7, "t": 1796146674.65}
+{"event": "merged", "task": "C-1", "batch": "M-stats-1", "package": "stats", "t": 1796146678.563}
+{"event": "waiting", "task": "C-4", "on": ["C-2"], "t": 1796146681.705}
+{"event": "end", "agent": "analyst-1", "task": "C-4", "n": 7, "seconds": 7.1, "state": "open", "cost": 0.049269999999999994, "turns": 7, "t": 1796146681.744}
+{"event": "start", "agent": "analyst-1", "task": "Q-OutlierDetection-1", "n": 8, "t": 1796146683.024}
+{"event": "end", "agent": "stats", "task": "M-stats-1", "n": 5, "seconds": 16.6, "state": "done", "cost": 0.0777642, "turns": 13, "t": 1796146683.106}
+{"event": "start", "agent": "stats", "task": "M-stats-2", "n": 9, "t": 1796146684.733}
+{"event": "merge-task", "task": "M-csv-1", "proposed": "C-2", "package": "csv", "batch": ["C-2"], "t": 1796146700.832}
+{"event": "start", "agent": "csv", "task": "M-csv-1", "n": 10, "t": 1796146700.893}
+{"event": "end", "agent": "analyst-2", "task": "C-2", "n": 6, "seconds": 32.1, "state": "proposed", "cost": 0.1196343, "turns": 16, "t": 1796146702.688}
+{"event": "start", "agent": "analyst-2", "task": "Q-SummaryStatistics-1", "n": 11, "t": 1796146702.982}
+{"event": "waiting", "task": "Q-OutlierDetection-1", "on": ["C-3", "C-4", "C-5", "C-2"], "t": 1796146703.47}
+{"event": "end", "agent": "analyst-1", "task": "Q-OutlierDetection-1", "n": 8, "seconds": 20.5, "state": "open", "cost": 0.0904666, "turns": 18, "t": 1796146703.495}
+{"event": "start", "agent": "analyst-1", "task": "C-5", "n": 12, "t": 1796146704.996}
+{"event": "merged", "task": "C-2", "batch": "M-csv-1", "package": "csv", "t": 1796146710.928}
+{"event": "merged", "task": "C-3", "batch": "M-stats-2", "package": "stats", "t": 1796146710.972}
+{"event": "end", "agent": "stats", "task": "M-stats-2", "n": 9, "seconds": 29.7, "state": "done", "cost": 0.12884920000000002, "turns": 19, "t": 1796146714.412}
+{"event": "end", "agent": "csv", "task": "M-csv-1", "n": 10, "seconds": 14.4, "state": "done", "cost": 0.082756, "turns": 13, "t": 1796146715.294}
+{"event": "waiting", "task": "Q-SummaryStatistics-1", "on": ["C-5"], "t": 1796146719.417}
+{"event": "uncommitted", "agent": "analyst-2", "task": "Q-SummaryStatistics-1", "files": 3, "t": 1796146719.448}
+{"event": "end", "agent": "analyst-2", "task": "Q-SummaryStatistics-1", "n": 11, "seconds": 16.5, "state": "open", "cost": 0.0841373, "turns": 19, "t": 1796146719.448}
+{"event": "start", "agent": "analyst-2", "task": "Q-DistributionAnalysis-1", "n": 13, "t": 1796146721.125}
+{"event": "merge-task", "task": "M-stats-3", "proposed": "C-5", "package": "stats", "batch": ["C-5"], "t": 1796146733.142}
+{"event": "start", "agent": "stats", "task": "M-stats-3", "n": 14, "t": 1796146733.208}
+{"event": "end", "agent": "analyst-1", "task": "C-5", "n": 12, "seconds": 29.5, "state": "proposed", "cost": 0.1394888, "turns": 23, "t": 1796146734.469}
+{"event": "start", "agent": "analyst-1", "task": "C-4", "n": 15, "t": 1796146735.403}
+{"event": "end", "agent": "analyst-1", "task": "C-4", "n": 15, "seconds": 7.7, "state": "done", "cost": 0.015274700000000002, "turns": 4, "t": 1796146743.134}
+{"event": "start", "agent": "analyst-1", "task": "Q-CorrelationAnalysis-1", "n": 16, "t": 1796146743.885}
+{"event": "end", "agent": "analyst-2", "task": "Q-DistributionAnalysis-1", "n": 13, "seconds": 24.5, "state": "done", "cost": 0.08384040000000001, "turns": 23, "t": 1796146745.672}
+{"event": "merged", "task": "C-5", "batch": "M-stats-3", "package": "stats", "t": 1796146773.545}
+{"event": "start", "agent": "analyst-2", "task": "Q-SummaryStatistics-1", "n": 17, "t": 1796146773.647}
+{"event": "end", "agent": "stats", "task": "M-stats-3", "n": 14, "seconds": 44.9, "state": "done", "cost": 0.2290008, "turns": 30, "t": 1796146778.135}
+{"event": "disruption", "id": "D-stats", "task": "D-stats", "t": 1796146789.663}
+{"event": "start", "agent": "csv", "task": "K-csv-tidy-1", "n": 18, "t": 1796146789.707}
+{"event": "start", "agent": "stats", "task": "D-stats", "n": 19, "t": 1796146789.711}
+{"event": "start", "agent": "analyses", "task": "K-analyses-tidy-1", "n": 20, "t": 1796146789.738}
+{"event": "end", "agent": "analyst-1", "task": "Q-CorrelationAnalysis-1", "n": 16, "seconds": 48.4, "state": "done", "cost": 0.1149703, "turns": 36, "t": 1796146792.322}
+{"event": "start", "agent": "analyst-1", "task": "Q-OutlierDetection-1", "n": 21, "t": 1796146793.921}
+{"event": "end", "agent": "analyst-2", "task": "Q-SummaryStatistics-1", "n": 17, "seconds": 27.6, "state": "done", "cost": 0.0933736, "turns": 29, "t": 1796146801.235}
+{"event": "end", "agent": "csv", "task": "K-csv-tidy-1", "n": 18, "seconds": 19.5, "state": "done", "cost": 0.09297499999999999, "turns": 15, "t": 1796146809.224}
+{"event": "start", "agent": "csv", "task": "K-csv-tidy-2", "n": 22, "t": 1796146825.875}
+{"event": "end", "agent": "analyst-1", "task": "Q-OutlierDetection-1", "n": 21, "seconds": 35.0, "state": "done", "cost": 0.11318600000000001, "turns": 29, "t": 1796146828.939}
+{"event": "end", "agent": "analyses", "task": "K-analyses-tidy-1", "n": 20, "seconds": 57.5, "state": "done", "cost": 0.3928585999999999, "turns": 45, "t": 1796146847.287}
+{"event": "start", "agent": "analyses", "task": "K-analyses-tidy-2", "n": 23, "t": 1796146847.969}
+{"event": "end", "agent": "csv", "task": "K-csv-tidy-2", "n": 22, "seconds": 22.6, "state": "done", "cost": 0.1162528, "turns": 19, "t": 1796146848.483}
+{"event": "end", "agent": "stats", "task": "D-stats", "n": 19, "seconds": 91.2, "state": "done", "cost": 0.4388674, "turns": 59, "t": 1796146880.914}
+{"event": "start", "agent": "stats", "task": "K-stats-tidy-1", "n": 24, "t": 1796146882.141}
+{"event": "end", "agent": "analyses", "task": "K-analyses-tidy-2", "n": 23, "seconds": 44.6, "state": "done", "cost": 0.2760598, "turns": 35, "t": 1796146892.539}
+{"event": "end", "agent": "stats", "task": "K-stats-tidy-1", "n": 24, "seconds": 45.7, "state": "done", "cost": 0.296268, "turns": 36, "t": 1796146927.832}
+{"event": "start", "agent": "stats", "task": "K-stats-tidy-2", "n": 25, "t": 1796146928.503}
+{"event": "start", "agent": "analyses", "task": "analyses-final", "n": 26, "t": 1796146962.619}
+{"event": "end", "agent": "stats", "task": "K-stats-tidy-2", "n": 25, "seconds": 39.4, "state": "done", "cost": 0.25601419999999997, "turns": 31, "t": 1796146967.892}
+{"event": "end", "agent": "analyses", "task": "analyses-final", "n": 26, "seconds": 36.1, "state": "done", "cost": 0.1904828, "turns": 24, "t": 1796146998.715}
+{"event": "finished", "t": 1796146998.992}

@@ -1,0 +1,5 @@
+text
+[expect stats/quantile 0.25 [1.0, 2.0, 3.0, 4.0, 5.0] == 2.0,
+ expect stats/quantile 0.25 [4.0, 1.0, 3.0, 2.0] == 1.75,
+ expect stats/quantile 0.0 [3.0, 1.0, 2.0] == 1.0,
+ expect stats/quantile 1.0 [3.0, 1.0, 2.0] == 3.0]

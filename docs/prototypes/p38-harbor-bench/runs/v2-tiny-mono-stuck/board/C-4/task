@@ -1,0 +1,4 @@
+stats: stats/skew: sample (bias-corrected, pandas-style) skewness of [Float] -> Float
+q25 needs pandas skew: G1 = n/((n-1)(n-2)) * sum((x-mean)^3)/s^3 with s the n-1 std. Example: skew [1.0,2.0,4.0] == 0.935219...
+
+Filed by analyst-2, who does it in a clone of stats: add it with tests that check it on small inputs worked out by hand, check with p38 test, and propose it (p38 board propose C-4). stats's steward reviews, merges and releases it. If stats already has it, or another task is on it (p38 board all stats), do not write a second one: p38 board done C-4 --no-change 'use …', or p38 board wait THAT-ID.

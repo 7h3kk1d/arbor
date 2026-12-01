@@ -1,0 +1,1 @@
+answers/q27 = "@total_outliers[139] @mean_charges_outliers[42103.95] @median_charges_outliers[40974.16]" (computed via csv/column and stats/iqrOutliers, mean, median; pushed to analyses)

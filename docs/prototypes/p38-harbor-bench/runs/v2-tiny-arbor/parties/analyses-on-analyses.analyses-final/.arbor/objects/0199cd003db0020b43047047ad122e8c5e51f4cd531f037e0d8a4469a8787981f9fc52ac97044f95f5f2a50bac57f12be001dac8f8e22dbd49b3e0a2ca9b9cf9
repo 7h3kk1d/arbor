@@ -1,0 +1,2 @@
+commit d66cb6d7b5990f41bbf413d9d6b8e2cdffcc4beb36125e79b87724dfce78b39363b9a767929e4cd950c57064b0f95e4e9dd00b8fc1dcc26f9266f04d84ad367a stats-3 1 b1c71ff5a2bdcb200059138067b67418de8d0a3b53b5906dbd183f452e7ef8412a6f1e19051286a5bd0c01b7960a63a9765d25afd9975ae13dea46c2dc00dfc5
+Merge C-4 (mean, median, quantile, iqrOutliers, sort); pearson and skew now use stats/mean

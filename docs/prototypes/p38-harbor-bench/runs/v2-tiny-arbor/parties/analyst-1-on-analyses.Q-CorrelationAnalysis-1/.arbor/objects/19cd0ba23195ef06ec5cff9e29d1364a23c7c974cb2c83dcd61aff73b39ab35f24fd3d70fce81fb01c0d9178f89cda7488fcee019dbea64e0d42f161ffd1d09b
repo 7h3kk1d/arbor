@@ -1,0 +1,10 @@
+ns causal
+e answers C 25d3c74ecf3a332ddd601ed6c7238f52c62f048184aefbbc6b8118efa6bedac534e38bae6d8e80e446a5f3ce0db65b9a64a7b69766a458e192554337b1eb891c
+e data C bfc4a7e1b75df09714464fa0f0170aba2d8b294c98ede766cd6c21961a8aa90f7b68af0299ee0b35faade386f80d04620f585cb6719de3400721d16fbc90e4e2
+e deps C a154bf1e976dd7f233859a52b93ce2bd68976534daaa180fc602121c97f7659348d6463777614751f3585ba248d58640184d790cc290a8363fc0fe1b1d9c26e2
+e scratch C ad7b93f7b42c778a88f6f8c90f1a1b97bf2acdf38f60f399c6405be045540f476222de39759473cf05b7615fd8e4b9737d02b773dc821fed903eae31f730ee12
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/column to deps/csv/csv/column
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w scratch data/insurance to data/insurance
+w scratch deps/csv/csv/column to deps/csv/csv/column

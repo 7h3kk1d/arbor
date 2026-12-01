@@ -1,0 +1,18 @@
+ns causal
+e answers C d7d86928bf515b8f38c35f6fd4ce8e056632c4eaaa5910d39f1aa34e1a79968009f9c4aafc3cbfd4fc3fef2c6d6f0c34246c9b60cf3e1f0df2a886077b3c3431
+e data C bfc4a7e1b75df09714464fa0f0170aba2d8b294c98ede766cd6c21961a8aa90f7b68af0299ee0b35faade386f80d04620f585cb6719de3400721d16fbc90e4e2
+e deps C d20ba6108fb44606a59595ef460007a3d52cc682b78e012cb847981677855588a2f1ad6a45f448ae3dcbb87a56a15a3551f480fddcd71d872ee3089be055278b
+e insurance C b3c04b3ffde7cc32d9c56728898a55a5d79f05ed5b80e5d817666e44ea571094aa1c8c8c0d995a5f578143729ef4cda79c28dd0c496f29dc002986de44b6f514
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/column to deps/csv/csv/column
+w answers deps/stats/stats/iqrOutliers to deps/stats/stats/iqrOutliers
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/skew to deps/stats/stats/skew
+w answers insurance/age to insurance/age
+w answers insurance/bmi to insurance/bmi
+w answers insurance/charges to insurance/charges
+w answers insurance/children to insurance/children
+w insurance data/insurance to data/insurance
+w insurance deps/csv/csv/column to deps/csv/csv/column

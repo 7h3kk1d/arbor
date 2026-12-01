@@ -1,0 +1,8 @@
+ns causal
+e answers C 50aeb74c85886fe9bb5987956f21199a6447e1006af8f9f995b03e2d371fbff82602c4b22ba359a989552ab860c175ac1f3083d3463f8a9950b4a74357347007
+e data C bfc4a7e1b75df09714464fa0f0170aba2d8b294c98ede766cd6c21961a8aa90f7b68af0299ee0b35faade386f80d04620f585cb6719de3400721d16fbc90e4e2
+e deps C 3868092dfab85881c5bcdeaee3b28016edf11a1779177619a91375f4b2727576a50baf24281c6ac8a9191a0732edb03d971722ecb932edb7f48e01a1dab5e190
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/column to deps/csv/csv/column
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/skew to deps/stats/stats/skew

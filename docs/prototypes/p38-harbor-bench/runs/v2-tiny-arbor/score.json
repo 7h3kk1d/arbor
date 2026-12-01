@@ -1,0 +1,102 @@
+{
+ "vcs": "arbor",
+ "packages": {
+  "analyses": {
+   "published": [
+    {
+     "id": 24,
+     "present": true,
+     "value": "@mean_age[39.21]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "mean_age": true
+     },
+     "status": "complete"
+    },
+    {
+     "id": 25,
+     "present": true,
+     "value": "@bmi_distribution[normal]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "bmi_distribution": true
+     },
+     "status": "complete"
+    },
+    {
+     "id": 26,
+     "present": true,
+     "value": "@correlation_coefficient[0.07]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "correlation_coefficient": true
+     },
+     "status": "complete"
+    },
+    {
+     "id": 27,
+     "present": true,
+     "value": "@total_outliers[139] @mean_charges_outliers[42103.95] @median_charges_outliers[40974.16]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "median_charges_outliers": true,
+      "mean_charges_outliers": true,
+      "total_outliers": true
+     },
+     "status": "complete"
+    }
+   ]
+  }
+ },
+ "libraries": {
+  "csv": {
+   "functions": 1,
+   "functions_tested": 1,
+   "tests": 1,
+   "tests_passing": 1,
+   "incomplete": 0
+  },
+  "stats": {
+   "functions": 6,
+   "functions_tested": 6,
+   "tests": 6,
+   "tests_passing": 6,
+   "incomplete": 0
+  }
+ },
+ "summary": {
+  "questions": 4,
+  "accuracy": 1.0,
+  "subquestion_accuracy": 1.0,
+  "answered": 4,
+  "pasted": 0,
+  "library_functions": 7,
+  "library_functions_tested": 7,
+  "library_tests_passing": 7,
+  "cost_usd": 4.02,
+  "sessions": 24,
+  "turns": 446,
+  "wall_minutes": 6.1,
+  "merge_tasks": 4,
+  "merge_cost_usd": 0.54,
+  "proposals_merged": 4,
+  "proposals_blocked": 0,
+  "requests": 0,
+  "requests_done": 0,
+  "contributions": 4,
+  "contributions_merged": 4,
+  "contributions_no_change": 0,
+  "rebase_tasks": 0,
+  "pushes_refused": 8,
+  "done_but_unpushed": 0,
+  "waits": 4,
+  "messages": 7,
+  "sessions_leaving_uncommitted_work": 0,
+  "timeouts": 0,
+  "friction_reports": 5
+ }
+}

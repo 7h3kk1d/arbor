@@ -1,0 +1,6 @@
+stats stats/iqrOutliers -> stats/iqrOutliers
+stats stats/mean -> stats/mean
+stats stats/median -> stats/median
+stats stats/pearson -> stats/pearson
+stats stats/quantile -> stats/quantile
+stats stats/sort -> stats/sort

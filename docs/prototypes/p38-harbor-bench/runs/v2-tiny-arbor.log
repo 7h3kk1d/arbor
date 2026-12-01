@@ -1,0 +1,97 @@
+[12:37:08] event=setup vcs=arbor agents=['csv', 'stats', 'analyses', 'analyst-1', 'analyst-2'] tasks=11
+[12:37:08] event=phase name=dabench v2 tiny
+[12:37:08] event=start agent=analyst-1 task=Q-CorrelationAnalysis-1 n=1
+[12:37:08] event=start agent=analyst-2 task=Q-DistributionAnalysis-1 n=2
+[12:37:26] event=waiting task=Q-DistributionAnalysis-1 on=['C-1', 'C-2']
+[12:37:26] event=end agent=analyst-2 task=Q-DistributionAnalysis-1 n=2 seconds=18.2 state=open cost=0.07583880000000001 turns=10
+[12:37:28] event=start agent=analyst-2 task=C-1 n=3
+[12:37:33] event=waiting task=Q-CorrelationAnalysis-1 on=['C-3', 'C-1']
+[12:37:33] event=end agent=analyst-1 task=Q-CorrelationAnalysis-1 n=1 seconds=24.5 state=open cost=0.09557600000000001 turns=16
+[12:37:34] event=start agent=analyst-1 task=C-3 n=4
+[12:37:56] event=merge-task task=M-stats-1 proposed=C-3 package=stats batch=['C-3']
+[12:37:56] event=start agent=stats task=M-stats-1 n=5
+[12:37:59] event=end agent=analyst-1 task=C-3 n=4 seconds=25.0 state=proposed cost=0.0963603 turns=12
+[12:38:00] event=merge-task task=M-csv-1 proposed=C-1 package=csv batch=['C-1']
+[12:38:00] event=start agent=csv task=M-csv-1 n=6
+[12:38:01] event=start agent=analyst-1 task=Q-OutlierDetection-1 n=7
+[12:38:04] event=end agent=analyst-2 task=C-1 n=3 seconds=35.8 state=proposed cost=0.114327 turns=14
+[12:38:05] event=start agent=analyst-2 task=C-2 n=8
+[12:38:25] event=waiting task=Q-OutlierDetection-1 on=['C-3', 'C-4', 'C-1']
+[12:38:25] event=merged task=C-1 batch=M-csv-1 package=csv
+[12:38:25] event=end agent=analyst-1 task=Q-OutlierDetection-1 n=7 seconds=24.1 state=open cost=0.0827651 turns=10
+[12:38:27] event=start agent=analyst-1 task=C-4 n=9
+[12:38:28] event=end agent=csv task=M-csv-1 n=6 seconds=28.0 state=done cost=0.1144776 turns=10
+[12:38:29] event=merged task=C-3 batch=M-stats-1 package=stats
+[12:38:29] event=merge-task task=M-stats-2 proposed=C-2 package=stats batch=['C-2']
+[12:38:32] event=end agent=stats task=M-stats-1 n=5 seconds=35.1 state=done cost=0.12157980000000002 turns=13
+[12:38:32] event=end agent=analyst-2 task=C-2 n=8 seconds=27.7 state=proposed cost=0.1008982 turns=13
+[12:38:33] event=start agent=stats task=M-stats-2 n=10
+[12:38:33] event=start agent=analyst-2 task=Q-SummaryStatistics-1 n=11
+[12:38:50] event=waiting task=Q-SummaryStatistics-1 on=['C-2', 'C-4']
+[12:38:50] event=end agent=analyst-2 task=Q-SummaryStatistics-1 n=11 seconds=17.3 state=open cost=0.08510039999999999 turns=12
+[12:38:53] event=merged task=C-2 batch=M-stats-2 package=stats
+[12:38:53] event=start agent=analyst-2 task=Q-DistributionAnalysis-1 n=12
+[12:38:57] event=end agent=stats task=M-stats-2 n=10 seconds=24.7 state=done cost=0.10076819999999999 turns=13
+[12:39:01] event=merge-task task=M-stats-3 proposed=C-4 package=stats batch=['C-4']
+[12:39:01] event=start agent=stats task=M-stats-3 n=13
+[12:39:04] event=end agent=analyst-1 task=C-4 n=9 seconds=36.8 state=proposed cost=0.13140190000000002 turns=20
+[12:39:05] event=start agent=analyst-1 task=Q-CorrelationAnalysis-1 n=14
+[12:39:22] event=end agent=analyst-2 task=Q-DistributionAnalysis-1 n=12 seconds=29.3 state=done cost=0.11283299999999999 turns=17
+[12:39:41] event=merged task=C-4 batch=M-stats-3 package=stats
+[12:39:41] event=start agent=analyst-2 task=Q-SummaryStatistics-1 n=15
+[12:39:46] event=end agent=stats task=M-stats-3 n=13 seconds=45.4 state=done cost=0.20125059999999997 turns=27
+[12:39:53] event=disruption id=D-stats task=D-stats
+[12:39:53] event=start agent=csv task=K-csv-tidy-1 n=16
+[12:39:53] event=start agent=stats task=D-stats n=17
+[12:39:53] event=start agent=analyses task=K-analyses-tidy-1 n=18
+[12:39:57] event=end agent=analyst-1 task=Q-CorrelationAnalysis-1 n=14 seconds=52.0 state=done cost=0.19531750000000006 turns=32
+[12:39:58] event=start agent=analyst-1 task=Q-OutlierDetection-1 n=19
+[12:40:08] event=end agent=analyst-2 task=Q-SummaryStatistics-1 n=15 seconds=26.6 state=done cost=0.07719179999999999 turns=18
+[12:40:19] event=end agent=csv task=K-csv-tidy-1 n=16 seconds=25.5 state=done cost=0.0935042 turns=11
+[12:40:34] event=start agent=csv task=K-csv-tidy-2 n=20
+[12:40:37] event=end agent=analyst-1 task=Q-OutlierDetection-1 n=19 seconds=39.1 state=done cost=0.13849129999999998 turns=28
+[12:40:55] event=end agent=csv task=K-csv-tidy-2 n=20 seconds=21.1 state=done cost=0.08003980000000001 turns=10
+[12:41:02] event=end agent=analyses task=K-analyses-tidy-1 n=18 seconds=68.3 state=done cost=0.4116708 turns=32
+[12:41:04] event=start agent=analyses task=K-analyses-tidy-2 n=21
+[12:41:24] event=end agent=stats task=D-stats n=17 seconds=90.7 state=done cost=0.4554058000000001 turns=49
+[12:41:26] event=start agent=stats task=K-stats-tidy-1 n=22
+[12:42:02] event=end agent=stats task=K-stats-tidy-1 n=22 seconds=36.5 state=done cost=0.21476900000000004 turns=17
+[12:42:03] event=end agent=analyses task=K-analyses-tidy-2 n=21 seconds=59.6 state=done cost=0.4291332 turns=27
+[12:42:04] event=start agent=stats task=K-stats-tidy-2 n=23
+[12:42:30] event=start agent=analyses task=analyses-final n=24
+[12:42:34] event=end agent=stats task=K-stats-tidy-2 n=23 seconds=29.9 state=done cost=0.2035944 turns=16
+[12:43:15] event=end agent=analyses task=analyses-final n=24 seconds=44.4 state=done cost=0.2889322 turns=19
+[12:43:17] event=finished
+{
+ "questions": 4,
+ "accuracy": 1.0,
+ "subquestion_accuracy": 1.0,
+ "answered": 4,
+ "pasted": 0,
+ "library_functions": 7,
+ "library_functions_tested": 7,
+ "library_tests_passing": 7,
+ "cost_usd": 4.02,
+ "sessions": 24,
+ "turns": 446,
+ "wall_minutes": 6.1,
+ "merge_tasks": 4,
+ "merge_cost_usd": 0.54,
+ "proposals_merged": 4,
+ "proposals_blocked": 0,
+ "requests": 0,
+ "requests_done": 0,
+ "contributions": 4,
+ "contributions_merged": 4,
+ "contributions_no_change": 0,
+ "rebase_tasks": 0,
+ "pushes_refused": 8,
+ "done_but_unpushed": 0,
+ "waits": 4,
+ "messages": 7,
+ "sessions_leaving_uncommitted_work": 0,
+ "timeouts": 0,
+ "friction_reports": 5
+}
+wrote /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-arbor/codebase.html
+/Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-arbor/story.html: 174 lines

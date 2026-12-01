@@ -1,0 +1,1 @@
+merged C-4 (stats/mean, stats/correlation; tests hand-checkable, 8/8 tests pass, p38 status done). Tidied stats/skew to reuse stats/mean. Pushed main b7db34d.

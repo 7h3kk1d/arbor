@@ -1,0 +1,1 @@
+no change needed: csv already tidy: 2 functions (column, splitLine), no duplicates, each tested directly (columnTest 9/9, splitLineTest 5/5), p38 status exit 0; C-2 merged, C-4 answered (use column); v2 tag = origin/main HEAD 10ce9aa, so no new release needed. Notified analyst-1 and analyst-2.

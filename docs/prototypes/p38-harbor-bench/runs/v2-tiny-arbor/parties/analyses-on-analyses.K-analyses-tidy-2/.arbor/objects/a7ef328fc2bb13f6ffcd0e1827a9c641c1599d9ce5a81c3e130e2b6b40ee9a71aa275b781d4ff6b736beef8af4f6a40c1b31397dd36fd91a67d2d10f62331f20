@@ -1,0 +1,2 @@
+text
+"@correlation_coefficient[" ++ #showFixed 2 (deps/stats/stats/pearson (deps/csv/csv/column data/insurance "charges") (deps/csv/csv/column data/insurance "children")) ++ "]"

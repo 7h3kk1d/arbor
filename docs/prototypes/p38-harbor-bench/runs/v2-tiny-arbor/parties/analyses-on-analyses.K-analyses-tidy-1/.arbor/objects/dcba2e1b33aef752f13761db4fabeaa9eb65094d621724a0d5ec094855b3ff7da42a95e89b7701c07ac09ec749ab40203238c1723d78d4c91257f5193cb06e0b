@@ -1,0 +1,16 @@
+ns causal
+e answers C 1465d3cf22e018591d5cf46711087cd8dec12011672da9ff81f61142d43f74f0ccd23c871ef2cbd731ab82627b5ab922c3ac6f842b288fd7ff7170fcd90df346
+e data C bfc4a7e1b75df09714464fa0f0170aba2d8b294c98ede766cd6c21961a8aa90f7b68af0299ee0b35faade386f80d04620f585cb6719de3400721d16fbc90e4e2
+e deps C 50bb2f24b61fe377467fbca366015fa097448485eef40717c7a35ede67a9b985043ed54119b0ce145ac24937a0cdf397c4552a14aefdc5d54f96685e9580d13d
+e insurance C b3c04b3ffde7cc32d9c56728898a55a5d79f05ed5b80e5d817666e44ea571094aa1c8c8c0d995a5f578143729ef4cda79c28dd0c496f29dc002986de44b6f514
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/column to deps/csv/csv/column
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/skew to deps/stats/stats/skew
+w answers insurance/age to insurance/age
+w answers insurance/bmi to insurance/bmi
+w answers insurance/charges to insurance/charges
+w answers insurance/children to insurance/children
+w insurance data/insurance to data/insurance
+w insurance deps/csv/csv/column to deps/csv/csv/column

@@ -1,0 +1,1 @@
+merged C-2 (origin/C-2 90ca61c now ancestor of main 99b3b93). Its csv content (fields, indexOf, cellFloat, column, numericPairs + tests) was already identical on main via 17e66e1, so the merge was content-neutral. Reviewed: hand-checkable tests, no duplicates, names/types fit. p38 test: 8/8 pass; p38 status: done.

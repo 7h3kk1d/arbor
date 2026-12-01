@@ -1,0 +1,104 @@
+{
+ "vcs": "mono",
+ "packages": {
+  "analyses": {
+   "published": [
+    {
+     "id": 24,
+     "present": false,
+     "value": null,
+     "pasted": false,
+     "correct": false,
+     "sub": {
+      "mean_age": false
+     },
+     "status": null
+    },
+    {
+     "id": 25,
+     "present": false,
+     "value": null,
+     "pasted": false,
+     "correct": false,
+     "sub": {
+      "bmi_distribution": false
+     },
+     "status": null
+    },
+    {
+     "id": 26,
+     "present": false,
+     "value": null,
+     "pasted": false,
+     "correct": false,
+     "sub": {
+      "correlation_coefficient": false
+     },
+     "status": null
+    },
+    {
+     "id": 27,
+     "present": true,
+     "value": "@total_outliers[139] @mean_charges_outliers[42103.95] @median_charges_outliers[40974.16]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "median_charges_outliers": true,
+      "mean_charges_outliers": true,
+      "total_outliers": true
+     },
+     "status": "complete"
+    }
+   ],
+   "worktree_correct": 0
+  }
+ },
+ "libraries": {
+  "csv": {
+   "functions": 0,
+   "functions_tested": 0,
+   "tests": 0,
+   "tests_passing": 0,
+   "incomplete": 0
+  },
+  "stats": {
+   "functions": 3,
+   "functions_tested": 3,
+   "tests": 3,
+   "tests_passing": 3,
+   "incomplete": 0
+  }
+ },
+ "summary": {
+  "questions": 4,
+  "accuracy": 0.25,
+  "subquestion_accuracy": 0.5,
+  "answered": 1,
+  "pasted": 0,
+  "library_functions": 3,
+  "library_functions_tested": 3,
+  "library_tests_passing": 3,
+  "worktree_accuracy": 0.0,
+  "cost_usd": 1.12,
+  "sessions": 11,
+  "turns": 183,
+  "wall_minutes": 2.3,
+  "merge_tasks": 3,
+  "merge_cost_usd": 0.44,
+  "proposals_merged": 3,
+  "proposals_blocked": 0,
+  "requests": 0,
+  "requests_done": 0,
+  "contributions": 5,
+  "contributions_merged": 3,
+  "contributions_no_change": 0,
+  "rebase_tasks": 0,
+  "pushes_refused": 4,
+  "done_but_unpushed": 0,
+  "waits": 4,
+  "messages": 3,
+  "sessions_leaving_uncommitted_work": 0,
+  "timeouts": 0,
+  "friction_reports": 3
+ }
+}

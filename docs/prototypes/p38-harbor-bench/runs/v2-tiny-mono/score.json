@@ -1,0 +1,104 @@
+{
+ "vcs": "mono",
+ "packages": {
+  "analyses": {
+   "published": [
+    {
+     "id": 24,
+     "present": true,
+     "value": "@mean_age[39.21]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "mean_age": true
+     },
+     "status": "complete"
+    },
+    {
+     "id": 25,
+     "present": true,
+     "value": "@bmi_distribution[normal]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "bmi_distribution": true
+     },
+     "status": "complete"
+    },
+    {
+     "id": 26,
+     "present": true,
+     "value": "@correlation_coefficient[0.07]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "correlation_coefficient": true
+     },
+     "status": "complete"
+    },
+    {
+     "id": 27,
+     "present": true,
+     "value": "@total_outliers[139] @mean_charges_outliers[42103.95] @median_charges_outliers[40974.16]",
+     "pasted": false,
+     "correct": true,
+     "sub": {
+      "median_charges_outliers": true,
+      "mean_charges_outliers": true,
+      "total_outliers": true
+     },
+     "status": "complete"
+    }
+   ],
+   "worktree_correct": 4
+  }
+ },
+ "libraries": {
+  "csv": {
+   "functions": 5,
+   "functions_tested": 5,
+   "tests": 5,
+   "tests_passing": 5,
+   "incomplete": 0
+  },
+  "stats": {
+   "functions": 8,
+   "functions_tested": 8,
+   "tests": 8,
+   "tests_passing": 8,
+   "incomplete": 0
+  }
+ },
+ "summary": {
+  "questions": 4,
+  "accuracy": 1.0,
+  "subquestion_accuracy": 1.0,
+  "answered": 4,
+  "pasted": 0,
+  "library_functions": 13,
+  "library_functions_tested": 13,
+  "library_tests_passing": 13,
+  "worktree_accuracy": 1.0,
+  "cost_usd": 4.28,
+  "sessions": 26,
+  "turns": 599,
+  "wall_minutes": 6.1,
+  "merge_tasks": 5,
+  "merge_cost_usd": 0.74,
+  "proposals_merged": 4,
+  "proposals_blocked": 0,
+  "requests": 0,
+  "requests_done": 0,
+  "contributions": 5,
+  "contributions_merged": 4,
+  "contributions_no_change": 1,
+  "rebase_tasks": 0,
+  "pushes_refused": 16,
+  "done_but_unpushed": 0,
+  "waits": 5,
+  "messages": 20,
+  "sessions_leaving_uncommitted_work": 1,
+  "timeouts": 0,
+  "friction_reports": 10
+ }
+}

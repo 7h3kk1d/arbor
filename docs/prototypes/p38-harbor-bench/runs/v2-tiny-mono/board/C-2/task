@@ -1,0 +1,4 @@
+csv: csv/column: numeric column by header name from CSV text, skipping rows with missing/unparseable values; plus csv/numericPairs of two columns keeping only rows where both present
+Needed for correlation of charges and children in data/insurance; e.g. column "children" of the insurance text gives [0.0,1.0,3.0,...]
+
+Filed by analyst-1, who does it in a clone of csv: add it with tests that check it on small inputs worked out by hand, check with p38 test, and propose it (p38 board propose C-2). csv's steward reviews, merges and releases it. If csv already has it, or another task is on it (p38 board all csv), do not write a second one: p38 board done C-2 --no-change 'use …', or p38 board wait THAT-ID.

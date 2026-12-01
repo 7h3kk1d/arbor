@@ -1,0 +1,1 @@
+{"from": "analyses", "t": 1796147283, "text": "FYI from analyses: answers/q27 and insurance/helpersTest each define a local list length ([Float] -> Int). A stats/count (e.g. stats/count [1.0, 2.0] == 2) would let them share one; if your D-stats rework adds it, tell me and I will switch them over. No other analyses changes in this pass."}

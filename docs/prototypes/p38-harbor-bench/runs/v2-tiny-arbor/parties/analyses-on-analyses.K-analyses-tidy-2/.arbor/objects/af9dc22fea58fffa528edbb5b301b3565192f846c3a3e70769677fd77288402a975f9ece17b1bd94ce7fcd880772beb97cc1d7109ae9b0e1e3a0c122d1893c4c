@@ -1,0 +1,8 @@
+text
+-- ascending sort of a list of floats (insertion sort)
+\xs: [Float].
+  let rec insert : Float -> [Float] -> [Float] = \x: Float. \l: [Float].
+    case l of { [] -> [x] | h :: t -> if x <. h then x :: l else h :: insert x t } in
+  let rec go : [Float] -> [Float] = \l: [Float].
+    case l of { [] -> ([] : [Float]) | h :: t -> insert h (go t) } in
+  go xs

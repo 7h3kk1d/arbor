@@ -1,0 +1,4 @@
+stats: skew: sample skewness (pandas Series.skew: bias-corrected G1 = n/((n-1)(n-2)) * sum((x-mean)^3)/s^3 with s sample std) of [Float] -> Float
+needed for q25 BMI normality check; e.g. skew [1.0,2.0,4.0] = 0.9352...
+
+Filed by analyst-2, who does it in a clone of stats: add it with tests that check it on small inputs worked out by hand, check with p38 test, and propose it (p38 board propose C-1). stats's steward reviews, merges and releases it. If stats already has it, or another task is on it (p38 board all stats), do not write a second one: p38 board done C-1 --no-change 'use …', or p38 board wait THAT-ID.

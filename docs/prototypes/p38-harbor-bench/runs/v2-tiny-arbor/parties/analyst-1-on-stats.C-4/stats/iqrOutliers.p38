@@ -1,0 +1,9 @@
+-- values below Q1-1.5*IQR or above Q3+1.5*IQR, in input order
+\xs: [Float].
+  let q1 = stats/quantile 0.25 xs in
+  let q3 = stats/quantile 0.75 xs in
+  let lo = q1 -. 1.5 *. (q3 -. q1) in
+  let hi = q3 +. 1.5 *. (q3 -. q1) in
+  let rec go : [Float] -> [Float] = \l: [Float].
+    case l of { [] -> ([] : [Float]) | h :: t -> if h <. lo then h :: go t else if hi <. h then h :: go t else go t } in
+  go xs

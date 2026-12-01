@@ -1,0 +1,1 @@
+merged C-5 (mean, median, quantile, iqrOutliers, sort; all hand-checked, 7/7 tests pass) as v4; also made pearson and skew reuse stats/mean instead of duplicating it

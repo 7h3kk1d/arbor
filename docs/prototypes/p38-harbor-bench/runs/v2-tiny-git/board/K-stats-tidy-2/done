@@ -1,0 +1,1 @@
+Removed last duplicate: stats/mean now uses stats/count instead of an inline counter. Audit: every exported function (correlation, count, mean, outliers, quantile, skewness, sorted) has a direct test; 7/7 tests pass (p38 test). No open stats contributions (C-1, C-3, C-5 all merged; no other branches). Released v7 (a8b5bf0, non-breaking), messaged analyses, analyst-1, analyst-2.

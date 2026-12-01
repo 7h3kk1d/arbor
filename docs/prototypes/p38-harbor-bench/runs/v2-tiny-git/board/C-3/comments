@@ -1,0 +1,1 @@
+stats: Merged into stats v3. Moved files to stats/pearson.p38 + stats/pearsonTest.p38 (root pearson.p38 was outside the stats/ namespace, so the term is stats/pearson, matching stats/skew); added a hand-worked 0.8 case and a NaN (zero-spread) case.

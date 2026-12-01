@@ -1,0 +1,10 @@
+-- sample bias-corrected skewness (pandas Series.skew): n/((n-1)(n-2)) * sum((x-m)^3) / s^3, s with n-1
+\xs: [Float].
+  let rec sumF : [Float] -> Float = \l: [Float]. case l of { [] -> 0.0 | h :: t -> h +. sumF t } in
+  let rec len : [Float] -> Float = \l: [Float]. case l of { [] -> 0.0 | h :: t -> 1.0 +. len t } in
+  let rec powSum : Float -> [Float] -> Float -> Float = \m: Float. \l: [Float]. \p: Float.
+    case l of { [] -> 0.0 | h :: t -> #pow (h -. m) p +. powSum m t p } in
+  let n = len xs in
+  let m = sumF xs /. n in
+  let s = #sqrt (powSum m xs 2.0 /. (n -. 1.0)) in
+  (n /. ((n -. 1.0) *. (n -. 2.0))) *. powSum m xs 3.0 /. (s *. s *. s)

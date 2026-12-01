@@ -1,0 +1,2 @@
+[expect stats/sort [3.0, 1.0, 2.0, 1.0] == [1.0, 1.0, 2.0, 3.0],
+ expect stats/sort ([] : [Float]) == ([] : [Float])]

@@ -1,0 +1,2 @@
+commit 8634a2404a3564a1f58aa6c45c78ab0786aeebe04541fb27ea21d0cd8b0798613b7b07b04128d9ab0d096965964992cffb5998ec87b5ff41bb977a49685e7699 stats-4 1 0199cd003db0020b43047047ad122e8c5e51f4cd531f037e0d8a4469a8787981f9fc52ac97044f95f5f2a50bac57f12be001dac8f8e22dbd49b3e0a2ca9b9cf9
+stats v5 (breaking): one naming scheme (each function named for the quantity it returns): skew->skewness, pearson->correlation, iqrOutliers->outliers, sort->sorted; median removed (use quantile 0.5); parameters first, data last

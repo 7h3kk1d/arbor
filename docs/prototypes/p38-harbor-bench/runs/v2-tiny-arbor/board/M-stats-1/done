@@ -1,0 +1,1 @@
+merged C-3 (stats/pearson, 4/4 hand-checked tests passing; renamed inner helper zip->mulPairs) as v2

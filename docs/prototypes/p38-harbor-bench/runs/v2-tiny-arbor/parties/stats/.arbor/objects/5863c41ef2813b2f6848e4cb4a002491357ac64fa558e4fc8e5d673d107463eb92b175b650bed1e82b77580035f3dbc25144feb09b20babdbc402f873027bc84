@@ -1,0 +1,3 @@
+ns causal
+e stats C 0c94681c9f3fe344470c3a4799bf2b39f1da9af3c003f547c07990444159861cacc8b6681dcdaf92b2f0f03f57d0f4245fad9bfebb19d34e22fc566f8ba683c3
+w stats stats/pearson to stats/pearson

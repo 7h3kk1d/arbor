@@ -1,0 +1,1 @@
+merged C-4 (stats/mean, median, quantile, iqrOutliers, sort, each with hand-checked tests) as v4; pearson and skew refactored to use stats/mean; all 7 test terms pass

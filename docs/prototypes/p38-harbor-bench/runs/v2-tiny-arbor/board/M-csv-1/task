@@ -1,0 +1,6 @@
+merge 1 proposal(s) into csv
+Merge these proposals into csv, one after another:
+  C-1 (csv: numeric column of a CSV text: csv/column : Text -> Text -> [Float] (header name, values parsed, missing skipped), handling quotes and \r\n), by analyst-2-on-csv.C-1: p38 merge /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/v2-tiny-arbor/parties/analyst-2-on-csv.C-1 'C-1: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p38 status must report done; release once (p38 release); then p38 board done M-csv-1 'merged … as vN'. The board closes each proposal that is in csv when this task is done. To reject one, say why with p38 board comment ID '…' and leave it out.
+
+Review each proposal as the package's steward: every new function has tests that check it on small inputs worked out by hand; it does not duplicate one already here (if it does, keep one, make the proposal use it, and tell its author); its name and types fit the package. Fix small things yourself rather than rejecting.

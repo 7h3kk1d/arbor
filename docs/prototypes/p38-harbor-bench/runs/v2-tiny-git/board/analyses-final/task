@@ -1,0 +1,2 @@
+analyses: final answers
+The libraries have their final releases. Move analyses to them, check every answers/qID still has the value its question's format asks for (p38 status), fix what the new releases changed, and publish analyses' final state (see your brief: it is what gets scored). Finish with p38 board done analyses-final and a table of question, value, and how sure you are.

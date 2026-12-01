@@ -1,0 +1,5 @@
+answers data/insurance -> data/insurance
+answers deps/csv/csv/column -> deps/csv/csv/column
+answers deps/stats/stats/mean -> deps/stats/stats/mean
+answers deps/stats/stats/pearson -> deps/stats/stats/pearson
+answers deps/stats/stats/skew -> deps/stats/stats/skew

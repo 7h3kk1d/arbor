@@ -1,0 +1,13 @@
+text
+-- quantile q (0..1) with linear interpolation, as pandas: position q*(n-1) in the sorted list
+\q: Float. \xs: [Float].
+  let s = stats/sort xs in
+  let rec len : [Float] -> Int = \l: [Float]. case l of { [] -> 0 | h :: t -> 1 + len t } in
+  let rec nth : Int -> [Float] -> Float = \i: Int. \l: [Float].
+    case l of { [] -> 0.0 | h :: t -> if i == 0 then h else nth (i - 1) t } in
+  let n = len s in
+  let pos = q *. #toFloat (n - 1) in
+  let lo = #floor pos in
+  let frac = pos -. #toFloat lo in
+  let a = nth lo s in
+  if frac == 0.0 then a else a +. frac *. (nth (lo + 1) s -. a)

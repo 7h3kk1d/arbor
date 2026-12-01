@@ -1,0 +1,6 @@
+merge 1 proposal(s) into stats
+Merge these proposals (branches) into stats's main, in your own clone, one after another:
+  C-5 (stats: stats/mean, stats/median, stats/quantile (pandas default linear interpolation, q in 0..1) on [Float]), by analyst-2-on-stats: git fetch origin, then git merge origin/C-5 -m 'C-5: WHY'
+After each merge, resolve any conflict markers, check with p38 status and p38 test, and fix what broke before the next; check each proposal still does what its task asks. When all are in, p38 status must report done; commit and git push origin main (if refused because main moved: git pull --rebase origin main, check again, push again); then p38 board done M-stats-3 'merged …'. The board closes each proposal whose branch is in main when this task is done. To reject one, say why with p38 board comment ID '…' and leave it out.
+
+Review each proposal as the package's steward: every new function has tests that check it on small inputs worked out by hand; it does not duplicate one already here (if it does, keep one, make the proposal use it, and tell its author); its name and types fit the package. Fix small things yourself rather than rejecting.

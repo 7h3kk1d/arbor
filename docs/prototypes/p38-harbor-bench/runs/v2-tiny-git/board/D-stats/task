@@ -1,0 +1,2 @@
+stats: rework the API (a breaking release)
+Look at stats as a whole, as its users now see it, and make it consistent even where that breaks them: one naming scheme; one shape for every test's result (a record such as {statistic, pvalue}); near-duplicates merged into one function; arguments in one order. Do not keep the old names beside the new ones. Every test passing, release, then tell every analyst what changed and how to move (p38 board msg AGENT '…', one message each). Finish with p38 board done D-stats and the list of changes.

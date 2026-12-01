@@ -1,0 +1,15 @@
+text
+-- the first row of data/insurance is: 19,female,27.9,0,yes,southwest,16884.924
+-- every column has one value per data line (all lines but the header)
+let first = \xs: [Float]. case xs of { [] -> -1.0 | x :: rest -> x } in
+let rec count : [Float] -> Int = \xs. case xs of { [] -> 0 | x :: rest -> 1 + count rest } in
+let rec countT : [Text] -> Int = \xs. case xs of { [] -> 0 | x :: rest -> 1 + countT rest } in
+let rows = countT (#lines data/insurance) - 1 in
+[expect first age == 19.0,
+ expect first bmi == 27.9,
+ expect first children == 0.0,
+ expect first charges == 16884.924,
+ expect count age == rows,
+ expect count bmi == rows,
+ expect count children == rows,
+ expect count charges == rows]

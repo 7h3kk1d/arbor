@@ -1,0 +1,1 @@
+q26 = @correlation_coefficient[0.07], computed with stats/pearson and csv/column from data/insurance; both columns have all 1338 values, so rows stay paired. Pushed to analyses.

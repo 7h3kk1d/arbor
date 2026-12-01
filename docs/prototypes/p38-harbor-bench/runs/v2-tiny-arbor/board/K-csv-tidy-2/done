@@ -1,0 +1,1 @@
+no change needed: csv has one exported function, csv/column, tested directly by csv/columnTest (9/9 passing); no duplicates, name says what it does; no open contributions (C-1 and M-csv-1 done); head is already released as v2, so there is nothing new to release or announce.

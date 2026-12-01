@@ -1,0 +1,4 @@
+text
+let len = let rec go : [Float] -> Int = \xs: [Float]. case xs of { [] -> 0 | x :: r -> 1 + go r } in go in
+let lines = let rec go : [Text] -> Int = \xs: [Text]. case xs of { [] -> 0 | x :: r -> 1 + go r } in go in
+{rows = lines (#lines data/insurance), charges = len (deps/csv/csv/column "charges" data/insurance), children = len (deps/csv/csv/column "children" data/insurance)}
