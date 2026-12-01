@@ -93,3 +93,46 @@ hashes), and whether a compiled backend is just another level.
 
 Size if ported: the rules are ~3–4k lines of arbor; the JavaScript game logic they sit in is
 ~12–15k lines more; the drawing is the bulk of `app.js`.
+
+## The experiment: the water, pure (2026-12-01)
+
+The user asked whether an efficient version is possible without mutation in the language, then
+"do it". Built in `prototypes/gnome-dig`:
+
+- **Persistent arrays** as values (`src/parr.re`): `Floats` (single precision, as a
+  `Float32Array` stores) and `Ints` (32-bit), new base types beside `Float` and `Int`. A spine of
+  1,024-element chunks: O(1) reads; `#floatsSet` makes a new array sharing every chunk but one;
+  `#floatsSetMany` writes a batch copying each touched chunk once. Built-ins `#floatsMake`,
+  `#floatsOfList`, `#floatsLength`, `#floatsGet`, `#floatsSet`, `#floatsSetMany`,
+  `#floatsDigest`, the same for `Ints`, and `#f32`. Values are hashed only when asked.
+- **A twin**: `world/water-ref.mjs` runs Matthew's `waterPasses` and `wakeNear` from
+  `world/app.js`, unchanged, on a synthetic world of Gnome world's size and kinds (896 × 208
+  tiles, World.hz's ten grounds, a water table, hills, tunnels, caves, roots) made by integer
+  formulas, and prints digests of every tile's water (FNV-1a over the Float32 bytes) and of the
+  wake table. 0.5 ms a step in Node (every block awake: harder than the real world's).
+- **The water in arbor, pure** (`world/arbor/`, 14 terms, ~150 lines): `down` is a fold from the
+  bottom row up, a row's writes made as one batch (each tile touches only itself and the one
+  below); `across` is a scan along each row in the pass's way that carries the one tile behind
+  and the one ahead, which is exactly "each tile sees what the tiles before it gave"; the wake
+  table is threaded through both passes, so a block woken mid-pass is processed later in it, as
+  in the page. `world/arbor/test/asJavaScript` expects the twin's digests.
+
+Findings:
+
+1. **The pure formulation is exact.** Every tile's water and every block's waking agree with
+   Matthew's in-place JavaScript, to the bit, at steps 0, 1, 30, 60, 90 and 120. Order
+   dependence is a fold, not a reason to mutate.
+2. **Purity costs a few milliseconds at most.** All of a step's batched writes, as if every wet
+   tile moved in both passes (123 rows × 896 tiles, twice), take 2.8 ms natively
+   (`p37 parr-bench`), against the JavaScript's whole step of 0.5 ms; a real step writes only the
+   tiles that move. The arrays do not appear in a profile of the arbor run.
+3. **The interpreter is the problem: about 0.58 s a step natively, ~1,150× the JavaScript.**
+   The profile is all VM: the machine loop, the write barrier on its registers (`caml_modify`),
+   list-held locals, closure environments, polymorphic compare in the loop test. Speeding the VM
+   up (closure compilation, array locals) would give a few times, not a thousand.
+
+So: no mutation is needed in the language, and the data structures are cheap. What Gnome world
+needs is a compiler. Hazel's history says the same (its interpreter is ~4,000× its compiled
+code; compiled, its water is 1.6–2.4 ms). The natural arbor shape is one more cached arrow,
+`code → js`, keyed by the code hash, with `Floats` as `Float32Array` chunks so the arithmetic is
+the twin's.

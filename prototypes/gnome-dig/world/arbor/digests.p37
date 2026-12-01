@@ -1,0 +1,6 @@
+-- the world after n steps: its water's and its wake table's digests every k steps (to compare with world/water-ref.mjs)
+\(n: Int) (k: Int).
+  let rec go : World -> Int -> [Text] = \w: World. \i: Int. if i > n then ([] : [Text]) else
+    let w2 = waterStep w in
+    if i % k == 0 || i == 1 then (#showInt i ++ ": " ++ #floatsDigest w2.wat ++ " " ++ #intsDigest w2.wake) :: go w2 (i + 1) else go w2 (i + 1) in
+  ("0: " ++ #floatsDigest gen.wat ++ " " ++ #intsDigest gen.wake) :: go gen 1

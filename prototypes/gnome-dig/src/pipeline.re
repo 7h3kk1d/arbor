@@ -286,10 +286,12 @@ let link_ty = (st, ctx, env: list(tbind), tenv: list(tyname), a: Named.ty): Ty.t
     /* p31: numbers are integers (the constructor keeps its old name) */
     | (None, "Int", []) => Ty.Nat
     | (None, "Float", []) => Ty.Float
+    | (None, "Floats", []) => Ty.Floats
+    | (None, "Ints", []) => Ty.Ints
     | (None, "Bool", []) => Ty.Bool
     | (None, "Text", []) => Ty.Text
     | (None, "Test", []) => Ty.Test /* p32 */
-    | (None, ("Int" | "Float" | "Bool" | "Text" | "Test"), _) => Ty.Bad(x ++ " (takes no arguments)")
+    | (None, ("Int" | "Float" | "Floats" | "Ints" | "Bool" | "Text" | "Test"), _) => Ty.Bad(x ++ " (takes no arguments)")
     | (None, _, _) =>
       switch (head_target(st, ctx, ~stack=[], x)) {
       | Ty.Path(h, _) => Ty.Data(h, args)

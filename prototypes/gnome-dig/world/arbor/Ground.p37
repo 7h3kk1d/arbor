@@ -1,0 +1,2 @@
+-- World.hz's kinds of ground: pores, water's flow through it, the share that clings (as the page keeps them: single precision)
+type alias Ground = {pores: Floats, flow: Floats, cling: Floats}

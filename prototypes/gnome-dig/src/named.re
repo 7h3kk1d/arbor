@@ -493,7 +493,7 @@ let of_stree = t => of_stree(number_expects(t));
    type's name (`Tree` in `Tree Int`), unless it is a type variable, a
    type member in scope, a declaration's own name or parameter, or built in.
    `tb` is the type names in scope. */
-let builtin_types = ["Int", "Float", "Bool", "Text", "Test"];
+let builtin_types = ["Int", "Float", "Floats", "Ints", "Bool", "Text", "Test"];
 
 let sig_type_names = cs =>
   List.filter_map(

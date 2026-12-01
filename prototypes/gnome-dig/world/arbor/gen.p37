@@ -1,0 +1,15 @@
+-- the world at its start: built as lists, tile by tile from the last, then made arrays once
+let table = 140 in
+let g = kinds in
+let rec build : Int -> [Int] -> [Float] -> [Int] -> {mat: [Int], wat: [Float], root: [Int]} =
+  \i: Int. \ms: [Int]. \ws: [Float]. \rs: [Int].
+  if i < 0 then {mat = ms, wat = ws, root = rs} else
+  let c = i % WW in let r = i / WW in let m = kindAt c r in let s = surf c in
+  let rt = if r >= s && r < s + 6 && c % 11 < 3 then c % 3 + 1 else 0 in
+  let w = if m == 0 then (if r >= table && r > s then 1.0 else 0.0)
+          else if #floatsGet g.pores m >. 0.0 then (if r >= table then 1.0 else if r < s + 1 then 0.3 else if m == 3 then 0.15 else 0.3) else 0.0 in
+  build (i - 1) (m :: ms) (w :: ws) (rt :: rs) in
+let b = build (WW * WH - 1) ([] : [Int]) ([] : [Float]) ([] : [Int]) in
+let rec low : Int -> Int -> Int = \c: Int. \m: Int. if c >= WW then m else low (c + 1) (if surf c < m then surf c else m) in
+{mat = #intsOfList b.mat, wat = #floatsOfList b.wat, root = #intsOfList b.root, wake = #intsMake (WBC * 26) 300, frame = 0, sweep = 1,
+ from = (let m = low 0 WH - 3 in if m < 0 then 0 else m)}

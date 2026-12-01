@@ -13,6 +13,8 @@
 type t =
   | Nat(int)
   | Float(float) /* after phase 8 */
+  | Floats(Parr.t(float)) /* gnome-dig: persistent arrays (Parr) */
+  | Ints(Parr.t(int))
   | Bool(bool)
   | Text(string)
   | List(list(t))
@@ -50,6 +52,15 @@ let rec put = (p: Hash.token => unit, v: t): unit =>
   | Float(x) =>
     p(Tag(10));
     List.iter(b => p(Tag(b)), Flt.bytes(x));
+  /* gnome-dig: an array by its length and every element (hashed only when asked) */
+  | Floats(a) =>
+    p(Tag(40));
+    p(Nat(Parr.length(a)));
+    Parr.iter(x => List.iter(b => p(Tag(b)), Flt.bytes(x)), a);
+  | Ints(a) =>
+    p(Tag(41));
+    p(Nat(Parr.length(a)));
+    Parr.iter(x => p(Nat(x)), a);
   | Bool(b) =>
     p(Tag(1));
     p(Tag(b ? 1 : 0));
@@ -104,6 +115,8 @@ let rec show = (v: t): string =>
   switch (v) {
   | Nat(n) => string_of_int(n)
   | Float(x) => Flt.show(x)
+  | Floats(a) => show_arr("floats", Flt.show, a)
+  | Ints(a) => show_arr("ints", string_of_int, a)
   | Bool(b) => b ? "true" : "false"
   | Text(s) => "\"" ++ String.escaped(s) ++ "\""
   | List(vs) => "[" ++ String.concat(", ", List.map(show, vs)) ++ "]"
@@ -114,6 +127,11 @@ let rec show = (v: t): string =>
   | Indet(why) => "?(" ++ why ++ ")"
   | Check(c) => show_check(c)
   | TypeV => "‹a type›"
+  }
+and show_arr: 'a. (string, 'a => string, Parr.t('a)) => string =
+  (what, f, a) => {
+    let first = List.filteri((i, _) => i < 6, Parr.to_list({...a, chunks: Array.sub(a.chunks, 0, min(1, Array.length(a.chunks)))}));
+    "‹" ++ what ++ " " ++ string_of_int(Parr.length(a)) ++ ": " ++ String.concat(", ", List.map(f, first)) ++ (Parr.length(a) > 6 ? ", …›" : "›");
   }
 and show_check = c =>
   switch (c.ok, c.expected) {
@@ -180,6 +198,8 @@ let rec equal = (a: t, b: t): result(bool, string) =>
   | (Nat(x), Nat(y)) => Ok(x == y)
   /* equal when the bits are (one NaN): what hashes alike is equal */
   | (Float(x), Float(y)) => Ok(Flt.same(x, y))
+  | (Floats(x), Floats(y)) => Ok(Parr.for_all2(Flt.same, x, y))
+  | (Ints(x), Ints(y)) => Ok(Parr.for_all2((==), x, y))
   | (Bool(x), Bool(y)) => Ok(x == y)
   | (Text(x), Text(y)) => Ok(x == y)
   | (Inj(l, x), Inj(m, y)) => l == m ? equal(x, y) : Ok(false)

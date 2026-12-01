@@ -1,0 +1,6 @@
+-- a step of the water (app.js waterStep, without the rivers, rain and drying): the frame on, the pass across the other way
+\w: World.
+  let fr = w.frame + 1 in let wt = fr + 90 in let sw = 0 - w.sweep in
+  let d = down kinds w fr wt in
+  let x = across kinds w d.wat d.wake fr wt sw in
+  {w with wat = x.wat, wake = x.wake, frame = fr, sweep = sw}

@@ -1,0 +1,3 @@
+-- the water's world: each tile's kind of ground (0 air … 9), water (a share, single precision), roots (0 to 3); each 8 x 8
+-- block's last awake frame; the frame, the way the pass across last went, the highest row with water in it
+type alias World = {mat: Ints, wat: Floats, root: Ints, wake: Ints, frame: Int, sweep: Int, from: Int}

@@ -34,6 +34,26 @@ let table: list((string, (Ty.t, int))) = [
   ("showFloat", (Ty.Arrow(Ty.Float, Ty.Text), 1)),
   /* {ok, value}: ok is false (and value 0.0) unless the text is a decimal */
   ("parseFloat", (Ty.Arrow(Ty.Text, Ty.Record([("ok", Ty.Bool), ("value", Ty.Float)])), 1)),
+  /* gnome-dig: persistent arrays (Parr). Floats store single precision (each
+     write rounded, as a Float32Array's); Ints 32-bit. A Set makes a new array
+     sharing every chunk it did not touch; SetMany writes a batch ({i, x}, in
+     order) copying each touched chunk once. Digest: FNV-1a over the elements'
+     little-endian bytes, as a JavaScript twin computes over its buffer */
+  ("f32", (Ty.Arrow(Ty.Float, Ty.Float), 1)),
+  ("floatsMake", (Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Float, Ty.Floats)), 2)),
+  ("floatsOfList", (Ty.Arrow(Ty.List(Ty.Float), Ty.Floats), 1)),
+  ("floatsLength", (Ty.Arrow(Ty.Floats, Ty.Nat), 1)),
+  ("floatsGet", (Ty.Arrow(Ty.Floats, Ty.Arrow(Ty.Nat, Ty.Float)), 2)),
+  ("floatsSet", (Ty.Arrow(Ty.Floats, Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Float, Ty.Floats))), 3)),
+  ("floatsSetMany", (Ty.Arrow(Ty.Floats, Ty.Arrow(Ty.List(Ty.Record([("i", Ty.Nat), ("x", Ty.Float)])), Ty.Floats)), 2)),
+  ("floatsDigest", (Ty.Arrow(Ty.Floats, Ty.Text), 1)),
+  ("intsMake", (Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Nat, Ty.Ints)), 2)),
+  ("intsOfList", (Ty.Arrow(Ty.List(Ty.Nat), Ty.Ints), 1)),
+  ("intsLength", (Ty.Arrow(Ty.Ints, Ty.Nat), 1)),
+  ("intsGet", (Ty.Arrow(Ty.Ints, Ty.Arrow(Ty.Nat, Ty.Nat)), 2)),
+  ("intsSet", (Ty.Arrow(Ty.Ints, Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Nat, Ty.Ints))), 3)),
+  ("intsSetMany", (Ty.Arrow(Ty.Ints, Ty.Arrow(Ty.List(Ty.Record([("i", Ty.Nat), ("x", Ty.Nat)])), Ty.Ints)), 2)),
+  ("intsDigest", (Ty.Arrow(Ty.Ints, Ty.Text), 1)),
 ];
 
 let signature = (b: string): option(Ty.t) => Option.map(fst, List.assoc_opt(b, table));
@@ -51,6 +71,61 @@ let eval = (b: string, args: list(Value.t)): Value.t =>
   | Some(v) => v
   | None =>
     switch (b, args) {
+    /* gnome-dig: persistent arrays */
+    | ("f32", [Value.Float(x)]) => Value.Float(Parr.f32(x))
+    | ("floatsMake", [Value.Nat(n), Value.Float(x)]) => Value.Floats(Parr.make(n, Parr.f32(x)))
+    | ("floatsOfList", [Value.List(xs)]) =>
+      Value.Floats(Parr.of_list(List.map(fun | Value.Float(x) => Parr.f32(x) | _ => 0., xs)))
+    | ("floatsLength", [Value.Floats(a)]) => Value.Nat(Parr.length(a))
+    | ("floatsGet", [Value.Floats(a), Value.Nat(i)]) =>
+      switch (Parr.get(a, i)) {
+      | Some(x) => Value.Float(x)
+      | None => Value.Indet("#floatsGet: no element " ++ string_of_int(i) ++ " of " ++ string_of_int(Parr.length(a)))
+      }
+    | ("floatsSet", [Value.Floats(a), Value.Nat(i), Value.Float(x)]) =>
+      switch (Parr.set(a, i, Parr.f32(x))) {
+      | Some(b) => Value.Floats(b)
+      | None => Value.Indet("#floatsSet: no element " ++ string_of_int(i))
+      }
+    | ("floatsSetMany", [Value.Floats(a), Value.List(ws)]) =>
+      let w =
+        List.map(
+          fun
+          | Value.Record([("i", Value.Nat(i)), ("x", Value.Float(x))]) => (i, Parr.f32(x))
+          | _ => ((-1), 0.),
+          ws,
+        );
+      switch (Parr.set_many(a, w)) {
+      | Some(b) => Value.Floats(b)
+      | None => Value.Indet("#floatsSetMany: an index out of range")
+      };
+    | ("floatsDigest", [Value.Floats(a)]) => Value.Text(Parr.digest_floats(a))
+    | ("intsMake", [Value.Nat(n), Value.Nat(x)]) => Value.Ints(Parr.make(n, x))
+    | ("intsOfList", [Value.List(xs)]) => Value.Ints(Parr.of_list(List.map(fun | Value.Nat(x) => x | _ => 0, xs)))
+    | ("intsLength", [Value.Ints(a)]) => Value.Nat(Parr.length(a))
+    | ("intsGet", [Value.Ints(a), Value.Nat(i)]) =>
+      switch (Parr.get(a, i)) {
+      | Some(x) => Value.Nat(x)
+      | None => Value.Indet("#intsGet: no element " ++ string_of_int(i) ++ " of " ++ string_of_int(Parr.length(a)))
+      }
+    | ("intsSet", [Value.Ints(a), Value.Nat(i), Value.Nat(x)]) =>
+      switch (Parr.set(a, i, x)) {
+      | Some(b) => Value.Ints(b)
+      | None => Value.Indet("#intsSet: no element " ++ string_of_int(i))
+      }
+    | ("intsSetMany", [Value.Ints(a), Value.List(ws)]) =>
+      let w =
+        List.map(
+          fun
+          | Value.Record([("i", Value.Nat(i)), ("x", Value.Nat(x))]) => (i, x)
+          | _ => ((-1), 0),
+          ws,
+        );
+      switch (Parr.set_many(a, w)) {
+      | Some(b) => Value.Ints(b)
+      | None => Value.Indet("#intsSetMany: an index out of range")
+      };
+    | ("intsDigest", [Value.Ints(a)]) => Value.Text(Parr.digest_ints(a))
     | ("length", [Value.Text(s)]) => Value.Nat(String.length(s))
     | ("slice", [Value.Nat(start), Value.Nat(len), Value.Text(s)]) =>
       let n = String.length(s);

@@ -1359,6 +1359,28 @@ let () = {
     };
   Option.iter(n => Pipeline.fuel_limit := int_of_string(n), flag("--fuel", argv));
   switch (argv) {
+  /* gnome-dig: what purity costs the water, natively: a step's batched
+     writes to a 896 x 208 world of Floats (Parr), as the pure water makes
+     them: a batch a row in each pass (two rows' tiles in the pass down, one in
+     the pass across), every tile of a wet row written. No arbor code runs. */
+  | ["parr-bench", ...rest] =>
+    let ww = 896 and wh = 208;
+    let from = 83;
+    let steps = Option.fold(~none=100, ~some=int_of_string, List.nth_opt(rest, 0));
+    let a = ref(Parr.make(ww * wh, 0.5));
+    let t0 = Unix.gettimeofday();
+    for (s in 1 to steps) {
+      for (r in wh - 2 downto from) {
+        let ws = List.init(2 * ww, k => k < ww ? (r * ww + k, float_of_int(s)) : ((r + 1) * ww + k - ww, 0.25));
+        a := Option.get(Parr.set_many(a^, ws));
+      };
+      for (r in from to wh - 2) {
+        let ws = List.init(ww, k => (r * ww + k, float_of_int(s)));
+        a := Option.get(Parr.set_many(a^, ws));
+      };
+    };
+    let dt = (Unix.gettimeofday() -. t0) *. 1000. /. float_of_int(steps);
+    print_endline(Printf.sprintf("a step's writes (every wet tile, %d rows, both passes): %.3f ms natively (chunks of %d)", wh - 2 - from, dt, Parr.csize));
   | ["init", ...rest] =>
     if (Disk.load_state(root) != None) {
       fail("already a checkout");

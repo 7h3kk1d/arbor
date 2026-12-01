@@ -1,0 +1,3 @@
+-- the pure water, 120 steps, against world/water-ref.mjs (Matthew Hammer's waterPasses, unchanged): every tile's water and
+-- every block's waking, to the bit, at steps 0, 1, 30, 60, 90 and 120
+expect digests 120 30 == ["0: e7ede5f6 ed8ab945", "1: ba6c8e33 ed8ab945", "30: 04fe1389 ed8ab945", "60: ef47a4fc 532cd414", "90: cb19ca9d 8804452a", "120: 832903df 3a45bb50"]

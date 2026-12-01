@@ -1,0 +1,2 @@
+-- the land's surface in each column: hills (as world/water-ref.mjs makes them)
+\c: Int. let t = ((c / 3) % 40) - 20 in 86 + (((c * 37) % 23) + 2 * (if t < 0 then 0 - t else t)) / 4
