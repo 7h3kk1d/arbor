@@ -1,0 +1,2 @@
+{game = levelOf 0 42 0 3 0 0, start = 42, keys = ([] : [Text]), flash = false, blast = false, robot = false, paused = false, party = false,
+ now = 0.0, fps = 60.0, fx = fxInit}

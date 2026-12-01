@@ -1,0 +1,7 @@
+-- sin x (radians), a polynomial after folding into [-pi/2, pi/2]; good to about 2e-4
+\x: Float.
+  let k = #toFloat (#floor ((x +. 3.14159265) /. 6.28318531)) in
+  let t = x -. k *. 6.28318531 in
+  let u = if t >. 1.57079633 then 3.14159265 -. t else if t <. (-1.57079633) then (-3.14159265) -. t else t in
+  let u2 = u *. u in
+  u *. (1.0 -. u2 /. 6.0 *. (1.0 -. u2 /. 20.0 *. (1.0 -. u2 /. 42.0)))

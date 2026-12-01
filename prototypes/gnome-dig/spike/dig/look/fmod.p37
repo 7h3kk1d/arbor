@@ -1,0 +1,2 @@
+-- x modulo m (m above 0), from 0 up to m
+\(x: Float) (m: Float). x -. m *. #toFloat (#floor (x /. m))

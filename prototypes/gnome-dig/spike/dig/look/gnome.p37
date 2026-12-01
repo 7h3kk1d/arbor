@@ -1,0 +1,72 @@
+-- the gnome (app.js gnome), standing, its middle at 0, 0, a cell 40 across: facing d (0 his back, 3 left), the lantern lit when
+-- ready, the diving gear on, the love shooter in his other hand, the lantern only once he has it; cheering: facing us, arms up,
+-- his eyes happy arcs, a wide smile. Drawn into a layer; his walk and hop are moves of it
+\(d0: Int) (ready: Bool) (diving: Bool) (loves: Bool) (lamp: Bool) (cheer: Bool).
+  let d = if cheer then 2 else d0 in
+  let back = d == 0 in let side = d == 1 || d == 3 in
+  let flip = if d == 3 then 0.0 -. 1.0 else 1.0 in
+  let e = \(x: Float) (y: Float) (rx: Float) (ry: Float) (col: Text). deps/host/Draw.Group (ell x y rx ry 0.0 col []) in
+  let er = \(x: Float) (y: Float) (rx: Float) (ry: Float) (rot: Float) (col: Text). deps/host/Draw.Group (ell x y rx ry rot col []) in
+  let r = \(x: Float) (y: Float) (w: Float) (h: Float) (rad: Float) (col: Text). deps/host/Draw.Group (rr x y w h rad col []) in
+  let tank = deps/host/Draw.Group [r (if back then (-5.0) else (-15.0)) (-7.0) (if back then 10.0 else 7.0) 17.0 3.5 "#facc15",
+                      deps/host/Draw.Fill "#a16207", deps/host/Draw.FillRect (if back then (-1.5) else (-13.0)) (-9.5) 3.0 3.0] in
+  let none = deps/host/Draw.Group ([] : [deps/host/Draw]) in
+  let lx = if cheer then 15.0 else if side then 14.0 else 13.0 in
+  let ly = if cheer then (-19.0) else if side then 2.0 else 5.0 in
+  let hx = if cheer then (-14.0) else (-11.0) in
+  let hy = if cheer then (-16.0) else 8.0 in
+  let s1 = if side then 1.0 else 0.0 in let s2 = if side then 2.0 else 0.0 in
+  let fx = if side then 2.5 else 0.0 in
+  let eye = \s: Float. let ex = fx +. s *. 3.2 in
+    deps/host/Draw.Group [if cheer then deps/host/Draw.Group [deps/host/Draw.Stroke "#1f2937", deps/host/Draw.LineWidth 1.1, deps/host/Draw.Begin, deps/host/Draw.Arc ex (-10.4) 1.7 3.5186 5.9076, deps/host/Draw.StrokePath]
+             else deps/host/Draw.Group [e ex (-11.2) 1.5 1.7 "#1f2937", e (ex +. 0.5) (-11.8) 0.5 0.5 "#ffffff"],
+             er (ex +. s *. 0.5) (if cheer then (-14.2) else (-13.4)) 3.0 1.4 (s *. 0.3) "#f8fafc",
+             deps/host/Draw.Stroke "#cbd5e1", deps/host/Draw.LineWidth 0.5, deps/host/Draw.Begin, deps/host/Draw.MoveTo (ex -. 2.0) (-13.2), deps/host/Draw.LineTo (ex +. 2.4) (-13.8), deps/host/Draw.StrokePath] in
+  let face = if back then
+      deps/host/Draw.Group [er (-7.5) (-6.0) 3.5 6.0 0.3 "#f1f5f9", er 7.5 (-6.0) 3.5 6.0 (-0.3) "#f1f5f9", e 0.0 (-9.5) 8.0 6.5 "#e5e7eb",
+               deps/host/Draw.Stroke "#cbd5e1", deps/host/Draw.LineWidth 0.8, deps/host/Draw.Begin,
+               deps/host/Draw.MoveTo (-5.0) (-14.0), deps/host/Draw.QuadTo (-4.0) (-9.0) (-5.0) (-4.0), deps/host/Draw.MoveTo (-2.0) (-14.0), deps/host/Draw.QuadTo (-1.0) (-9.0) (-2.0) (-4.0),
+               deps/host/Draw.MoveTo 1.0 (-14.0), deps/host/Draw.QuadTo 2.0 (-9.0) 1.0 (-4.0), deps/host/Draw.MoveTo 4.0 (-14.0), deps/host/Draw.QuadTo 5.0 (-9.0) 4.0 (-4.0), deps/host/Draw.StrokePath,
+               if diving then deps/host/Draw.Group [deps/host/Draw.Stroke "#0f172a", deps/host/Draw.LineWidth 1.3, deps/host/Draw.Begin, deps/host/Draw.MoveTo (-8.0) (-11.5), deps/host/Draw.LineTo 8.0 (-11.5), deps/host/Draw.StrokePath] else none]
+    else
+      let ox = if side then 1.5 else 0.0 in
+      deps/host/Draw.Group [e s1 (-10.5) 7.5 6.5 "#f2c9a0",
+               e (if side then (-3.0) else (-5.0)) (-8.0) 2.2 1.6 "rgba(244, 114, 114, 0.45)", e (if side then 6.0 else 5.0) (-8.0) 2.2 1.6 "rgba(244, 114, 114, 0.45)",
+               deps/host/Draw.Fill "#f8fafc", deps/host/Draw.Begin, deps/host/Draw.MoveTo ((-8.0) +. s1) (-8.0), deps/host/Draw.QuadTo (-10.0) 3.0 s2 12.0, deps/host/Draw.QuadTo 10.0 3.0 (8.0 +. s2) (-8.0),
+               deps/host/Draw.QuadTo s2 (-2.0) ((-8.0) +. s1) (-8.0), deps/host/Draw.FillPath,
+               deps/host/Draw.Stroke "#cbd5e1", deps/host/Draw.LineWidth 0.8, deps/host/Draw.Begin,
+               deps/host/Draw.MoveTo ((-4.0) +. ox) (-3.0), deps/host/Draw.QuadTo ((-2.4) +. ox) 3.0 ((-1.2) +. ox) 8.0, deps/host/Draw.MoveTo ((-1.0) +. ox) (-3.0), deps/host/Draw.QuadTo ((-0.6) +. ox) 3.0 ((-0.3) +. ox) 8.0,
+               deps/host/Draw.MoveTo (2.0 +. ox) (-3.0), deps/host/Draw.QuadTo (1.2 +. ox) 3.0 (0.6 +. ox) 8.0, deps/host/Draw.MoveTo (5.0 +. ox) (-3.0), deps/host/Draw.QuadTo (3.0 +. ox) 3.0 (1.5 +. ox) 8.0, deps/host/Draw.StrokePath,
+               eye (-1.0), eye 1.0,
+               if cheer then deps/host/Draw.Group [deps/host/Draw.Fill "#7f1d1d", deps/host/Draw.Begin, deps/host/Draw.Arc fx (-5.0) 3.4 0.08 3.0616, deps/host/Draw.Close, deps/host/Draw.FillPath, e fx (-2.5) 1.9 1.0 "#f472b6"] else none,
+               er (fx -. 3.6) (-6.4) 4.6 2.2 0.35 "#f1f5f9", er (fx +. 3.6) (-6.4) 4.6 2.2 (-0.35) "#f1f5f9",
+               deps/host/Draw.Stroke "#cbd5e1", deps/host/Draw.LineWidth 0.6, deps/host/Draw.Begin, deps/host/Draw.MoveTo fx (-7.0), deps/host/Draw.LineTo (fx -. 6.5) (-5.2), deps/host/Draw.MoveTo fx (-7.0), deps/host/Draw.LineTo (fx +. 6.5) (-5.2), deps/host/Draw.StrokePath,
+               e (fx +. s1) (-8.6) 2.9 2.6 "#f0997d", e (fx +. (if side then 0.2 else (-0.8))) (-9.4) 0.9 0.7 "rgba(255, 255, 255, 0.6)",
+               if diving then deps/host/Draw.Group [deps/host/Draw.Stroke "#0f172a", deps/host/Draw.LineWidth 1.3, deps/host/Draw.Begin, deps/host/Draw.MoveTo (fx -. 7.0) (-11.5), deps/host/Draw.LineTo (-9.5) (-11.0), deps/host/Draw.StrokePath,
+                                      r (fx -. 7.5) (-15.2) 15.0 7.6 3.0 "#0284c7", r (fx -. 6.0) (-14.0) 12.0 5.2 2.2 "rgba(224, 242, 254, 0.62)",
+                                      er (fx -. 3.5) (-13.0) 1.6 0.7 (-0.3) "rgba(255, 255, 255, 0.85)"] else none] in
+  let lantern = if lamp then
+      deps/host/Draw.Group [if ready then deps/host/Draw.Group [deps/host/Draw.RadialFill (lx +. 1.0) (ly +. 7.0) 0.0 (lx +. 1.0) (ly +. 7.0) 12.0 [deps/host/Stop.Stop 0.0 "rgba(254, 240, 138, 0.75)", deps/host/Stop.Stop 1.0 "rgba(254, 240, 138, 0)"],
+                                      deps/host/Draw.Begin, deps/host/Draw.Arc (lx +. 1.0) (ly +. 7.0) 12.0 0.0 6.2832, deps/host/Draw.FillPath] else none,
+               deps/host/Draw.Stroke "#1f2937", deps/host/Draw.LineWidth 1.2, deps/host/Draw.Begin, deps/host/Draw.Arc (lx +. 1.0) (ly +. 2.5) 2.2 3.1416 0.0, deps/host/Draw.StrokePath,
+               r (lx -. 2.5) (ly +. 2.5) 7.0 9.0 1.5 "#1f2937", r (lx -. 1.3) (ly +. 4.0) 4.6 6.0 1.0 (if ready then "#fef08a" else "#a16207")]
+    else none in
+  [deps/host/Draw.Scale flip 1.0,
+   e 0.0 19.0 13.0 3.4 "rgba(0, 0, 0, 0.32)",
+   r (-11.0) 13.0 9.0 6.0 2.5 "#4b5563", r (-10.0) 11.5 8.0 3.0 1.5 "#e5e7eb",
+   r 3.0 13.0 9.0 6.0 2.5 "#4b5563", r 2.0 11.5 8.0 3.0 1.5 "#e5e7eb",
+   if diving && back == false then tank else none,
+   deps/host/Draw.Fill "#3b5bab", deps/host/Draw.Begin, deps/host/Draw.MoveTo (-9.0) (-3.0), deps/host/Draw.LineTo 9.0 (-3.0), deps/host/Draw.LineTo 12.0 13.0, deps/host/Draw.QuadTo 0.0 15.0 (-12.0) 13.0, deps/host/Draw.Close, deps/host/Draw.FillPath,
+   deps/host/Draw.Fill "#2f4a8f", deps/host/Draw.Begin, deps/host/Draw.MoveTo 3.0 (-3.0), deps/host/Draw.LineTo 9.0 (-3.0), deps/host/Draw.LineTo 12.0 13.0, deps/host/Draw.QuadTo 7.0 14.3 4.0 14.5, deps/host/Draw.Close, deps/host/Draw.FillPath,
+   deps/host/Draw.Fill "#7c4a1e", deps/host/Draw.FillRect (-11.0) 5.5 22.0 3.6,
+   if diving && back then tank else none,
+   if back then none else deps/host/Draw.Group [r (-3.0) 4.8 6.0 5.0 1.0 "#eab308", deps/host/Draw.Fill "#7c4a1e", deps/host/Draw.FillRect (-1.2) 6.3 2.4 2.0],
+   deps/host/Draw.Stroke "#3b5bab", deps/host/Draw.LineWidth 4.5, deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (-8.0) (-1.0), deps/host/Draw.LineTo hx (hy -. 1.0), deps/host/Draw.MoveTo 8.0 (-1.0), deps/host/Draw.LineTo (lx -. 2.0) ly, deps/host/Draw.StrokePath,
+   e hx hy 2.4 2.4 "#f2c9a0", e (lx -. 1.5) (ly +. 0.5) 2.4 2.4 "#f2c9a0",
+   if loves && back == false then deps/host/Draw.Group (lover (hx -. 1.0) (hy +. 1.0) 26.0 []) else none,
+   lantern,
+   face,
+   deps/host/Draw.Fill "#dc2626", deps/host/Draw.Begin, deps/host/Draw.MoveTo (-10.0) (-14.5), deps/host/Draw.QuadTo (-7.0) (-25.0) (-1.0) (-34.0), deps/host/Draw.QuadTo 2.0 (-36.0) 4.0 (-32.5),
+   deps/host/Draw.QuadTo 7.0 (-24.0) 10.0 (-14.5), deps/host/Draw.QuadTo 0.0 (-16.0) (-10.0) (-14.5), deps/host/Draw.FillPath,
+   deps/host/Draw.Fill "#b91c1c", deps/host/Draw.Begin, deps/host/Draw.MoveTo 3.0 (-33.0), deps/host/Draw.QuadTo 7.0 (-24.0) 10.0 (-14.5), deps/host/Draw.QuadTo 6.0 (-15.3) 4.0 (-15.5), deps/host/Draw.QuadTo 4.0 (-24.0) 3.0 (-33.0), deps/host/Draw.FillPath,
+   deps/host/Draw.Stroke "rgba(255, 255, 255, 0.25)", deps/host/Draw.LineWidth 1.0, deps/host/Draw.Begin, deps/host/Draw.MoveTo (-6.0) (-17.5), deps/host/Draw.QuadTo (-4.0) (-26.0) (-0.5) (-32.0), deps/host/Draw.StrokePath]

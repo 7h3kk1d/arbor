@@ -1,1 +1,3 @@
-type Msg = Tick | Key Text
+-- Tick: a step (60 a second); Key / KeyUp: a key pressed or let go; Frame: a display frame, at this many ms;
+-- Robot: Hazel plays (or stops); NewGame
+type Msg = Tick | Key Text | KeyUp Text | Frame Float | Robot | NewGame

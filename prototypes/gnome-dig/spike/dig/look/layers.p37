@@ -1,0 +1,36 @@
+-- the level's pictures that do not change while it lasts, each a layer painted once (k names the level's scene): the sky and
+-- what grows on top; the earth (its bands, the ground water's tint, the burrows, the roots and threads laid on faintly, its
+-- speckles, the bedrock); the back wall of a tunnel (darker, the roots seen from behind); the roots crossing a hole. prime, drawn
+-- first, a 1 by 1 layer, paints the three pictures of the roots and the threads' from one growing of them (each costs the most of
+-- the scene); the layers that use them find them painted, and grow their own only if the host has let them go
+\(sc: Scene) (k: Text) (cs0: [Int]) (wt: Int).
+  let lw = 560.0 in let lh = 640.0 in
+  let bands = \(cols: [Text]). let rec go : Int -> [deps/host/Draw] -> [deps/host/Draw] = \r: Int. \acc: [deps/host/Draw]. if r >= 16 then acc else
+      let rec pick : [Text] -> Int -> Text = \l: [Text]. \i: Int. case l of { [] -> "#000" | c :: rest -> if i <= 0 then c else pick rest (i - 1) } in
+      go (r + 1) (deps/host/Draw.Fill (pick cols (let b = (r - 1) / 4 in if b > 3 then 3 else b)) :: deps/host/Draw.FillRect 0.0 (#toFloat r *. 40.0) lw 40.5 :: acc) in go 1 [] in
+  let rootsD = deps/host/Draw.Layer ("rootsD " ++ k) lw lh (\u: {}. drawRoots (roots sc false)) in
+  -- the light roots: the dark ones' picture, recoloured
+  let rootsL = deps/host/Draw.Layer ("rootsL " ++ k) lw lh (\u: {}. [rootsD, deps/host/Draw.Blend "source-in", deps/host/Draw.Fill "#b08a63", deps/host/Draw.FillRect 0.0 0.0 lw lh]) in
+  let thr = deps/host/Draw.Layer ("threads " ++ k) lw lh (\u: {}. drawThreads (roots sc true)) in
+  let foreL = deps/host/Draw.Layer ("fore " ++ k) lw lh (\u: {}. drawFore (roots sc false)) in
+  let prime = deps/host/Draw.Layer ("prime " ++ k) 1.0 1.0 (\u: {}. let ls = roots sc false in
+    [deps/host/Draw.Layer ("rootsD " ++ k) lw lh (\v: {}. drawRoots ls), rootsL,
+     deps/host/Draw.Layer ("fore " ++ k) lw lh (\v: {}. drawFore ls), deps/host/Draw.Layer ("threads " ++ k) lw lh (\v: {}. drawThreads (roots sc true))]) in
+  let flipped = \(a: Float) (l: deps/host/Draw). deps/host/Draw.Group [deps/host/Draw.Translate lw 18.0, deps/host/Draw.Scale (-1.0) 1.0, deps/host/Draw.Alpha a, l] in
+  let rec specks : [Int] -> Int -> [deps/host/Draw] -> [deps/host/Draw] = \cs: [Int]. \i: Int. \acc: [deps/host/Draw]. case cs of { [] -> acc | v :: rest ->
+    let x = #toFloat (i % w) *. 40.0 in let y = #toFloat (i / w) *. 40.0 in
+    if i < w then specks rest (i + 1) acc
+    else if v == 3 then specks rest (i + 1) (deps/host/Draw.Group (bedrock cs0 (i % w) (i / w) []) :: acc)
+    else specks rest (i + 1) (deps/host/Draw.FillRect (x +. 8.0) (y +. 12.0) 3.2 3.2 :: deps/host/Draw.FillRect (x +. 26.0) (y +. 28.0) 3.2 3.2 :: acc) } in
+  { sky = deps/host/Draw.Layer ("sky " ++ k) 560.0 160.0 (\u: {}. sky sc),
+    earth = deps/host/Draw.Layer ("earth " ++ k) lw lh (\u: {}.
+      [deps/host/Draw.Group (bands ["#a16207", "#92400e", "#7c2d12", "#5b2112"]),
+       if wt < 16 then deps/host/Draw.Group [deps/host/Draw.Fill "rgba(37, 99, 235, 0.16)", deps/host/Draw.FillRect 0.0 (#toFloat wt *. 40.0) lw (#toFloat (16 - wt) *. 40.0)] else deps/host/Draw.Group ([] : [deps/host/Draw]),
+       deps/host/Draw.Group (tubes sc.burrows "rgba(0, 0, 0, 0.25)"), deps/host/Draw.Group (tubes sc.run "rgba(0, 0, 0, 0.25)"), deps/host/Draw.Group (tubes sc.ants "rgba(0, 0, 0, 0.2)"),
+       deps/host/Draw.Group (chambers sc.below),
+       deps/host/Draw.Group [deps/host/Draw.Alpha 0.3, rootsD], deps/host/Draw.Group [deps/host/Draw.Alpha 0.4, thr],
+       deps/host/Draw.Group (deps/host/Draw.Fill "rgba(0, 0, 0, 0.12)" :: specks cs0 0 [])]),
+    back = deps/host/Draw.Layer ("back " ++ k) lw lh (\u: {}.
+      [deps/host/Draw.Group (bands ["#4a2b06", "#441f08", "#3c170a", "#2f130a"]),
+       flipped 0.42 rootsD, flipped 0.1 thr, deps/host/Draw.Group [deps/host/Draw.Alpha 0.2, rootsL], deps/host/Draw.Group [deps/host/Draw.Alpha 0.14, thr]]),
+    fore = foreL, prime = prime }

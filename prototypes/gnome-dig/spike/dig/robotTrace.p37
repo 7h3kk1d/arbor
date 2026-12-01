@@ -1,0 +1,9 @@
+-- the robot plays n steps from seed s: every k steps, [t, px, py, score, level, lives, gems, mons, hit] (to compare with dig/plain.js)
+\(s: Int) (n: Int) (k: Int).
+  let rec run : Game -> Int -> [[Int]] = \g: Game. \i: Int.
+    if i >= n then ([] : [[Int]]) else
+    let c = robot g in
+    let g2 = step g c.dir c.flash c.blast in
+    let rec len : [Mon] -> Int = \l: [Mon]. case l of { [] -> 0 | x :: r -> 1 + len r } in
+    if (i + 1) % k == 0 then [g2.t, g2.px, g2.py, g2.score, g2.level, g2.lives, g2.gems, len g2.mons, g2.hit] :: run g2 (i + 1) else run g2 (i + 1) in
+  run (levelOf 0 s 0 3 0 0) 0

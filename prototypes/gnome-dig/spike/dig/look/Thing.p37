@@ -1,0 +1,4 @@
+-- a thing in the scene (Scene.hz): its kind (on top 0 oak, 1 pine, 2 birch, 3 bush, 4 grass, 5 flower, 6 fern, 7 red mushroom,
+-- 8 brown one, 9 anthill; below 11 ants' chamber, 12 worm, 13 grub, 14 beetle, 16 mole's chamber, 18 rabbit's, 20 badger's sett),
+-- where (hundredths of a cell; y 100 the surface), its size, a number to vary it by
+type alias Thing = {kind: Int, x: Int, y: Int, size: Int, v: Int}

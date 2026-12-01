@@ -1,0 +1,43 @@
+-- the party after a level (app.js party): a burst of confetti, stars and bubbles from the gnome, then a fountain from him and
+-- from the ground's bottom corners, bubbles rising; each bit worked out from its own numbers and the time since the party began
+\(g: Game) (age: Float) (acc: [deps/host/Draw]).
+  let u = 40.0 in
+  let cols = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#22d3ee", "#818cf8", "#e879f9", "#ffffff"] in
+  let rec pick : [Text] -> Int -> Text = \l: [Text]. \i: Int. case l of { [] -> "#fff" | c :: rest -> if i <= 0 then c else pick rest (i - 1) } in
+  let gx = #toFloat g.px +. 0.5 in let gy = #toFloat g.py +. 0.1 in
+  let rec bits : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 100 then a else
+    let h1 = hsh i 1 in let h2 = hsh i 2 in let hk = hsh i 3 in let ph = hsh i 4 *. 6.3 in
+    let burst = i < 40 in
+    let start = if burst then 0.0 else #toFloat (i - 40) *. 0.06 in
+    let tt = if burst then age else fmod (age -. start) 3.6 in
+    if age <. start || (burst && age >. 3.5) then bits (i + 1) a else
+    let src = i % 3 in
+    let x0 = if burst || src == 0 then gx else if src == 1 then 0.3 else 13.7 in
+    let y0 = if burst || src == 0 then gy else 15.7 in
+    let vx = if burst then (h1 -. 0.5) *. 9.0 else if src == 0 then (h1 -. 0.5) *. 5.0 else if src == 1 then 4.5 +. (h1 -. 0.5) *. 3.0 else (-4.5) +. (h1 -. 0.5) *. 3.0 in
+    let vy = if burst then (-7.0) -. h2 *. 5.4 else if src == 0 then (-8.0) -. h2 *. 3.0 else (-11.0) -. h2 *. 1.8 in
+    let kind = if hk <. 0.62 then 0 else if hk <. 0.86 then 1 else 2 in
+    let z = (0.1 +. hsh i 5 *. 0.1) *. u in
+    let col = pick cols (#floor (hsh i 6 *. 8.0)) in
+    if kind == 2 then
+      let bx = (if burst then x0 else hsh i 7 *. 14.0) +. sin (tt *. 3.0 +. ph) *. 0.5 in
+      let by = (if burst then y0 else 16.0) -. (1.4 +. h2) *. tt in
+      if by <. (-4.0) then bits (i + 1) a else
+      bits (i + 1) (deps/host/Draw.Stroke "rgba(224, 242, 254, 0.85)" :: deps/host/Draw.LineWidth 1.0 :: deps/host/Draw.Begin :: deps/host/Draw.Arc (bx *. u) (by *. u) (z *. 1.6) 0.0 6.2832 :: deps/host/Draw.StrokePath
+        :: deps/host/Draw.Fill "rgba(255, 255, 255, 0.7)" :: deps/host/Draw.Begin :: deps/host/Draw.Arc (bx *. u -. z *. 0.55) (by *. u -. z *. 0.55) (z *. 0.35) 0.0 6.2832 :: deps/host/Draw.FillPath :: a)
+    else
+      let vmax = if kind == 0 then 2.2 else 4.0 in
+      let tc = (vmax -. vy) /. 9.0 in
+      let y = if tt <. tc then y0 +. vy *. tt +. 4.5 *. tt *. tt else y0 +. vy *. tc +. 4.5 *. tc *. tc +. vmax *. (tt -. tc) in
+      let x = x0 +. vx *. tt /. (1.0 +. 0.6 *. tt) +. (if kind == 0 then sin (tt *. 5.0 +. ph) *. 0.12 else 0.0) in
+      if y >. 17.0 || x <. (-1.0) || x >. 15.0 then bits (i + 1) a else
+      let rot = ph +. (hsh i 8 -. 0.5) *. 14.0 *. tt in
+      if kind == 0 then
+        bits (i + 1) (deps/host/Draw.Group [deps/host/Draw.Translate (x *. u) (y *. u), deps/host/Draw.Rotate rot, deps/host/Draw.Scale 1.0 (cos (tt *. 9.0 +. ph)), deps/host/Draw.Fill col, deps/host/Draw.FillRect (0.0 -. z) (0.0 -. z *. 0.45) (z *. 2.0) (z *. 0.9)] :: a)
+      else
+        let tw = 0.75 +. 0.25 *. sin (tt *. 14.0 +. ph) in
+        let rec pts : Int -> [deps/host/Draw] -> [deps/host/Draw] = \j: Int. \b: [deps/host/Draw]. if j < 0 then b else
+          let an = rot +. #toFloat j *. 0.6283 in let rr2 = (if j % 2 == 1 then 0.45 else 1.15) *. z *. tw in
+          pts (j - 1) ((if j == 0 then deps/host/Draw.MoveTo else deps/host/Draw.LineTo) (x *. u +. cos an *. rr2) (y *. u +. sin an *. rr2) :: b) in
+        bits (i + 1) (deps/host/Draw.Fill (if col == "#ffffff" then "#fef08a" else col) :: deps/host/Draw.Begin :: pts 9 (deps/host/Draw.Close :: deps/host/Draw.FillPath :: a)) in
+  bits 0 acc

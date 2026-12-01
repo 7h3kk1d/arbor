@@ -1,0 +1,6 @@
+-- the robot plays: turn it on, then steps, with a key now and then to end a level's party
+let rec ticks : Int -> [Msg] = \n: Int. if n < 1 then ([] : [Msg]) else Msg.Tick :: ticks (n - 1) in
+let rec rounds : Int -> [Msg] = \n: Int. if n < 1 then ([] : [Msg]) else
+  let rec cat : [Msg] -> [Msg] -> [Msg] = \a: [Msg]. \b: [Msg]. case a of { [] -> b | x :: rest -> x :: cat rest b } in
+  cat (ticks 50) (Msg.Key "x" :: rounds (n - 1)) in
+Msg.Robot :: rounds 60

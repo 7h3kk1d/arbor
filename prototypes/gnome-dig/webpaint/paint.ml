@@ -17,16 +17,23 @@ let gradient ctx make args stops =
   List.iter (fun (at, c) -> call g "addColorStop" [| f (Float.min 1. (Float.max 0. at)); s c |]) stops;
   g
 
-(* the layers painted so far, by key: an offscreen canvas each *)
-let layers : (string, Dom_html.element Js.t) Hashtbl.t = Hashtbl.create 16
+(* the layers painted so far, by key: an offscreen canvas each, and when it
+   was last used. At 64 the least recently used goes (emptying them all
+   repainted a level's static layers every few dozen new keys). *)
+let layers : (string, Dom_html.element Js.t * int ref) Hashtbl.t = Hashtbl.create 16
 let layer_misses = ref 0
+let clock = ref 0
 let clear_layers () = Hashtbl.reset layers
+let evict_one () =
+  let oldest = Hashtbl.fold (fun k (_, u) acc -> match acc with Some (_, v) when v <= !u -> acc | _ -> Some (k, !u)) layers None in
+  Option.iter (fun (k, _) -> Hashtbl.remove layers k) oldest
 
 let ratio () =
   let r = Js.Unsafe.get Js.Unsafe.global "devicePixelRatio" in
   if Js.Optdef.test r then Float.max 1. (Js.float_of_number r) else 1.
 
-(* [resolve f] computes a layer's commands from its function (on the VM) *)
+(* [resolve f] computes a layer's commands from its function (on the VM);
+   None when it could not, and then nothing is kept *)
 let rec run ~resolve ctx (d : H.draw) =
   let run = run ~resolve in
   match d with
@@ -69,24 +76,28 @@ let rec run ~resolve ctx (d : H.draw) =
     List.iter (run ctx) ds;
     call ctx "restore" [||]
   | H.DLayer (key, w, h, fn) ->
+    incr clock;
     let img =
       match Hashtbl.find_opt layers key with
-      | Some c -> c
+      | Some (c, used) -> used := !clock; Some c
       | None ->
         incr layer_misses;
-        if Hashtbl.length layers >= 64 then Hashtbl.reset layers;
+        (match resolve fn with
+         | None -> None
+         | Some ds ->
+        if Hashtbl.length layers >= 64 then evict_one ();
         let r = ratio () in
         let c = Dom_html.createCanvas Dom_html.document in
         c##.width := int_of_float (Float.ceil (w *. r));
         c##.height := int_of_float (Float.ceil (h *. r));
         let lc = Js.Unsafe.meth_call c "getContext" [| s "2d" |] in
         call lc "setTransform" [| f r; f 0.; f 0.; f r; f 0.; f 0. |];
-        List.iter (run lc) (resolve fn);
+        List.iter (run lc) ds;
         let c = (c :> Dom_html.element Js.t) in
-        Hashtbl.replace layers key c;
-        c
+        Hashtbl.replace layers key (c, ref !clock);
+        Some c)
     in
-    call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |]
+    Option.iter (fun img -> call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |]) img
 
 (* paint [ds] on [canvas] (an HTMLCanvasElement), a [w] x [h] picture *)
 let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =

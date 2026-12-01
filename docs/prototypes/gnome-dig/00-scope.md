@@ -87,12 +87,57 @@ Times are medians in headless Chrome, 1280×900, DPR 1, unless said; native is t
    release grafted as empty). With a `p37 status` before the release it is fine. README says
    each command takes in edits first.
 
+## The whole game (second round, 2026-12-01)
+
+The user played the spike and asked for the rest of the real game, an fps counter, and a page
+showing the game's code. Done by hand (the rules) and by one subagent (the look), not a swarm.
+
+- **The rules, exactly.** All of `Dig.hz` is ported (bedrock, the reachability prune, the
+  lantern and love-shooter pickups, the love blast, the diving gear, and the robot), in `Int`s.
+  `dig/test/robotAsPlain{42,7,1234}` let the robot play 1,000 steps from three seeds and expect,
+  every 50 steps, what `dig/plain.js` (Matthew's JavaScript twin) gives: position, points,
+  level, lives, gems, ghosts, what happened. All three agree; at 3,000 steps (four levels,
+  lives lost) they agreed too, under a larger budget.
+- **The page as an app**: held keys (`Sub.KeyUps`), Enter/F the lantern, L the blast, space
+  pauses, H or a button for 🤖 Hazel plays, a party after a level until a key, New game.
+- **`Sub.Frame (Float -> msg)`**: once a display frame, with its time; the game keeps `now`
+  and a smoothed `fps` in its model and draws them. The play page's header also shows its own
+  meter ("NN fps · X ms a frame") for any app.
+- **The look** (`dig/look` and 47 terms under `dig/look/`): `Scene.hz` ported, the real page's
+  drawing (trees, plants, roots, mycelium, burrows and their creatures, tunnels with a back
+  wall and roots in front, bedrock, gems, boulders, ghosts, animals, the gnome, water, items,
+  the blast, sunlight shafts, the party) with static layers per level and a tunnel layer keyed
+  by the cells. Animation state the real page keeps in JavaScript (slides, puffs, the party's
+  start) is in the model (`Fx`, updated by `fxStep` after each step).
+- **Times** (headless Chrome): playing by keys, frame 2.1 ms (view 1.8), 60 fps; with Hazel
+  playing, frame 2.5 ms median, 6.5 p90, 59 fps. About 800 commands a frame.
+- **Code page**: `scripts/game.sh OUT` builds the checkout with a five-change history (rules →
+  robot → the app → measuring views → the look) and two pages: `OUT/play/play.html?app=dig/play`
+  and `OUT/code/index.html`, the workbench showing that checkout (`p37 export --history`;
+  the workbench reads `window.PARTY` instead of its demo app).
+
+Findings:
+
+9. **The robot's cost was the grid as a list.** Its searches ask about cells thousands of times
+   a move, and each `cell` walks the 224-element list: 2% of steps took over 5 ms natively (up
+   to 30). Reading the cells as a byte text built once a move (`#code`), and a byte-text set for
+   the search's `seen`, brought that to 0.1% and p99 to 3 ms, every answer the same. A sealed
+   grid module with this representation is the obvious swarm exercise.
+10. **Animation state belongs in the model**, and needs a clock: without `Frame` an app cannot
+    know the time, so cannot draw a bob or a fade or count frames a second.
+11. **The level-start frame takes about 300 ms**: one scene grows 7,424 root segments (100 ms
+    in the VM) and its layers are painted. It falls when the party starts.
+12. **Host fixes found by the look**: the play page printed the whole model every frame (now
+    only while it is open); the layer cache emptied all 64 at once (now the least recently used
+    goes); a layer whose commands could not be computed was kept, blank (now not kept).
+13. **Names and files**: arbor names are case-sensitive, macOS files are not, so `game.p37`
+    overwrote the `Game` type. (Matthew's repository has the same collision: `Water.hz`,
+    `water.hz`.)
+
 ## Limits
 
-- The robot (Hazel's 🤖 player) is not ported. It is a breadth-first search over the grid with
-  list membership (`has`), several searches a move. Compiled Hazel takes up to 2.1 ms a move;
-  through this VM it may take tens. Not measured yet (see open questions).
-- The spike has no tests, no robot, no scene generator and no sound.
+- No sound; no ladders and timbers in the tunnels; animals and worms do not fall smoothly.
+- Done by hand and by one subagent: the swarm run is still to come.
 - `Layer` keys are trusted: a key reused for a different picture shows the old one. The cache
   holds 64 layers and is cleared when the app starts.
 - The workbench (`web/`) shows a painting as a placeholder line; only the play page paints.

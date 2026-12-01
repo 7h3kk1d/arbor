@@ -1,0 +1,3 @@
+-- a filled ellipse
+\(x: Float) (y: Float) (rx: Float) (ry: Float) (rot: Float) (col: Text) (acc: [deps/host/Draw]).
+  deps/host/Draw.Fill col :: deps/host/Draw.Begin :: deps/host/Draw.Ellipse x y rx ry rot 0.0 6.2832 :: deps/host/Draw.FillPath :: acc

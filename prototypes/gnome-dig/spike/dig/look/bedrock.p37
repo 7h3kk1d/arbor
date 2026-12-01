@@ -1,0 +1,18 @@
+-- a cell of bedrock (app.js bedrockAt): grey stone, its run one piece (light along the top, dark along the bottom only where the
+-- earth is), cracked and speckled the same way each time
+\(cs: [Int]) (k: Int) (r: Int) (acc: [deps/host/Draw]).
+  let u = 40.0 in let x = #toFloat k *. u in let y = #toFloat r *. u in
+  let stone = \(kk: Int) (rr: Int). inside kk rr && cell cs kk rr == 3 in
+  let ed = u *. 0.07 in
+  let a = hsh k r in let b = hsh (r + 7) (k + 3) in
+  let rec specks : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \l: [deps/host/Draw]. if i >= 4 then l else
+    specks (i + 1) (deps/host/Draw.FillRect (x +. u *. (0.1 +. 0.8 *. hsh (k * 5 + i) (r * 3))) (y +. u *. (0.1 +. 0.8 *. hsh (r * 7 + i) (k * 11))) (u *. 0.05) (u *. 0.05) :: l) in
+  deps/host/Draw.LinearFill 0.0 y 0.0 (y +. u) [deps/host/Stop.Stop 0.0 "#6b6863", deps/host/Stop.Stop 1.0 "#4a4744"] :: deps/host/Draw.FillRect x y (u +. 0.5) (u +. 0.5)
+  :: deps/host/Draw.Group (if stone k (r - 1) then ([] : [deps/host/Draw]) else [deps/host/Draw.Fill "rgba(255, 255, 255, 0.22)", deps/host/Draw.FillRect x y (u +. 0.5) ed])
+  :: deps/host/Draw.Group (if stone k (r + 1) then ([] : [deps/host/Draw]) else [deps/host/Draw.Fill "rgba(0, 0, 0, 0.38)", deps/host/Draw.FillRect x (y +. u -. ed) (u +. 0.5) ed])
+  :: deps/host/Draw.Group (if stone (k - 1) r then ([] : [deps/host/Draw]) else [deps/host/Draw.Fill "rgba(255, 255, 255, 0.12)", deps/host/Draw.FillRect x y ed (u +. 0.5)])
+  :: deps/host/Draw.Group (if stone (k + 1) r then ([] : [deps/host/Draw]) else [deps/host/Draw.Fill "rgba(0, 0, 0, 0.28)", deps/host/Draw.FillRect (x +. u -. ed) y ed (u +. 0.5)])
+  :: deps/host/Draw.Stroke "rgba(30, 28, 26, 0.55)" :: deps/host/Draw.LineWidth 1.0 :: deps/host/Draw.Cap "round" :: deps/host/Draw.Begin
+  :: deps/host/Draw.MoveTo (x +. u *. (0.15 +. 0.5 *. a)) (y +. u *. 0.15) :: deps/host/Draw.LineTo (x +. u *. (0.3 +. 0.3 *. b)) (y +. u *. 0.5) :: deps/host/Draw.LineTo (x +. u *. (0.2 +. 0.5 *. a)) (y +. u *. 0.85)
+  :: deps/host/Draw.MoveTo (x +. u *. (0.3 +. 0.3 *. b)) (y +. u *. 0.5) :: deps/host/Draw.LineTo (x +. u *. (0.75 +. 0.2 *. a)) (y +. u *. (0.4 +. 0.3 *. b)) :: deps/host/Draw.StrokePath
+  :: deps/host/Draw.Fill "rgba(226, 232, 240, 0.35)" :: specks 0 acc

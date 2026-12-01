@@ -1,0 +1,19 @@
+-- the things lying in the ground, each glowing so it can be found through the earth (app.js gearAt, lampAt, loverAt): the diving
+-- gear (kind 0), the lantern (1), the love shooter (2), at a cell; its picture a layer, its glow each frame
+\(kind: Int) (cellAt: Int) (now: Float) (acc: [deps/host/Draw]).
+  if cellAt < 0 then acc else
+  let u = 40.0 in
+  let x = (#toFloat (cellAt % w) +. 0.5) *. u in let y = (#toFloat (cellAt / w) +. 0.5) *. u in
+  let gl = 0.5 +. 0.5 *. sin (now /. (if kind == 2 then 280.0 else 300.0)) in
+  let col = if kind == 0 then "rgba(125, 211, 252, " else if kind == 1 then "rgba(254, 240, 138, " else "rgba(249, 168, 212, " in
+  let rad = u *. (if kind == 1 then 0.65 else 0.6) in
+  let body = if kind == 0 then
+      rr (-12.8) (-10.4) 6.8 20.0 3.2 "#facc15" (deps/host/Draw.Fill "#a16207" :: deps/host/Draw.FillRect (-11.2) (-13.2) 3.6 2.8
+      :: deps/host/Draw.Stroke "#111827" :: deps/host/Draw.LineWidth 1.4 :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (-6.4) (-0.8) :: deps/host/Draw.QuadTo 1.6 12.0 12.0 0.8 :: deps/host/Draw.StrokePath
+      :: rr (-3.2) (-8.0) 16.0 9.2 3.6 "#0284c7" (rr (-1.6) (-6.4) 12.8 6.0 2.4 "rgba(224, 242, 254, 0.9)" (ell 1.2 (-4.8) 1.8 0.8 (-0.3) "#ffffff" [])))
+    else if kind == 1 then
+      deps/host/Draw.Stroke "#1f2937" :: deps/host/Draw.LineWidth 1.6 :: deps/host/Draw.Begin :: deps/host/Draw.Arc 0.0 (-8.8) 3.6 3.1416 0.0 :: deps/host/Draw.StrokePath
+      :: rr (-5.6) (-8.8) 11.2 16.8 2.0 "#1f2937" (rr (-3.6) (-6.0) 7.2 11.2 1.6 "#fef08a" (ell 0.0 (-0.8) 1.4 2.4 0.0 "#f59e0b" []))
+    else lover 0.0 0.0 u [] in
+  deps/host/Draw.Group [deps/host/Draw.Alpha (0.35 +. 0.3 *. gl), deps/host/Draw.RadialFill x y 0.0 x y rad [deps/host/Stop.Stop 0.0 (col ++ "1)"), deps/host/Stop.Stop 1.0 (col ++ "0)")], deps/host/Draw.FillRect (x -. rad) (y -. rad) (rad *. 2.0) (rad *. 2.0)]
+  :: deps/host/Draw.Group [deps/host/Draw.Translate (x -. 24.0) (y -. 24.0), deps/host/Draw.Layer ("item " ++ #showInt kind) 48.0 48.0 (\z: {}. deps/host/Draw.Translate 24.0 24.0 :: body)] :: acc

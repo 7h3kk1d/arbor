@@ -1,0 +1,24 @@
+-- a point along a path of lines (newest first, as the scene builds them), t from 0 to 1 and back (app.js along): a creature going
+-- to and fro along it; its heading (dx) and whether it is on its way back
+-- (applied to the lines once, it measures them once: then to each t)
+\ls: [Line].
+  let rec rev : [Line] -> [Line] -> [Line] = \a: [Line]. \b: [Line]. case a of { [] -> b | x :: rest -> rev rest (x :: b) } in
+  let len = \l: Line. let dx = #toFloat (l.x1 - l.x0) in let dy = #toFloat (l.y1 - l.y0) in #sqrt (dx *. dx +. dy *. dy) in
+  let rec measured : [Line] -> [{l: Line, d: Float}] -> [{l: Line, d: Float}] = \a: [Line]. \b: [{l: Line, d: Float}]. case a of { [] -> b | x :: rest -> measured rest ({l = x, d = len x} :: b) } in
+  -- (newest first, so measured in this order comes out oldest first)
+  let ms = measured ls ([] : [{l: Line, d: Float}]) in
+  let rec total : [{l: Line, d: Float}] -> Float = \a: [{l: Line, d: Float}]. case a of { [] -> 0.0 | x :: rest -> x.d +. total rest } in
+  let tot = total ms in
+  \t: Float.
+  let tm = fmod t 2.0 in
+  let back = tm >=. 1.0 in
+  let q = (if back then 2.0 -. tm else tm) *. tot in
+  let rec walk : [{l: Line, d: Float}] -> Float -> {x: Float, y: Float, dx: Float, back: Bool} = \a: [{l: Line, d: Float}]. \acc: Float. case a of {
+      [] -> {x = 0.0, y = 0.0, dx = 1.0, back = back}
+    | m :: rest -> let l = m.l in let d = m.d in
+        if acc +. d >=. q || (case rest of { [] -> true | z :: zs -> false }) then
+          let f = if d >. 0.0 then (q -. acc) /. d else 0.0 in
+          let f1 = if f >. 1.0 then 1.0 else f in
+          {x = #toFloat l.x0 +. #toFloat (l.x1 - l.x0) *. f1, y = #toFloat l.y0 +. #toFloat (l.y1 - l.y0) *. f1, dx = #toFloat (l.x1 - l.x0), back = back}
+        else walk rest (acc +. d) } in
+  walk ms 0.0

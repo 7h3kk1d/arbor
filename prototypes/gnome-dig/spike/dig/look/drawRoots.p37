@@ -1,0 +1,5 @@
+-- the roots in solid colours (app.js drawRoots), dark (a shade darker than the earth, laid on faintly): the big roots a little
+-- lighter along their length. In the ground's frame (row 0 at the top), 40 a cell. (The light ones for the dug squares are this
+-- picture recoloured: look/layers)
+\ls: [Line].
+  deps/host/Draw.Cap "round" :: deps/host/Draw.Stroke "#24120a" :: strokes ls 1.0 0.0 0.0 1.0 0 (deps/host/Draw.Stroke "#3d2414" :: strokes ls 0.35 (-1.0) (-1.0) 0.6 9 [])

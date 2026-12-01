@@ -1,0 +1,22 @@
+-- a pine (app.js pineTree): a trunk, then five tiers of drooping boughs, ragged at their tips, darker underneath; about 200 tall
+\(seed: Int) (col: Text).
+  let sd = #toFloat seed in
+  let r = \i: Int. fract (sin (sd *. 71.3 +. #toFloat i *. 13.7) *. 43758.5453) in
+  let tier = \j: Int.
+    let u = #toFloat j /. 5.0 in
+    let y = (-22.0) -. u *. 158.0 in let hw = 60.0 *. (1.0 -. u *. 0.84) in let th = 62.0 -. 22.0 *. u in let tip = y -. th in
+    let rp = \q: Int. let v = #toFloat q /. 3.0 in let x = hw *. v in
+      [{x = x -. hw /. 6.0, y = y -. 4.0 -. 6.0 *. r (j * 10 + q)}, {x = x, y = y +. 6.0 +. 6.0 *. r (j * 10 + q + 5) -. 4.0 *. v}] in
+    let a = rp 1 in let b = rp 2 in let c = rp 3 in
+    let m = 0.94 +. 0.1 *. r (j + 40) in let dy = 2.0 *. (r (j + 41) -. 0.5) in
+    let rec flipped : [Pt] -> [Pt] -> [Pt] = \l: [Pt]. \acc: [Pt]. case l of { [] -> acc | p :: rest -> flipped rest ({x = 0.0 -. p.x *. m, y = p.y +. dy} :: acc) } in
+    let right = case a of { [] -> a | a1 :: ar -> case ar of { [] -> a | a2 :: x1 -> case b of { [] -> a | b1 :: br -> case br of { [] -> a | b2 :: x2 ->
+                case c of { [] -> a | c1 :: cr -> case cr of { [] -> a | c2 :: x3 -> [a1, a2, b1, b2, c1, c2] } } } } } } in
+    let pts = {x = 0.0, y = tip} :: right in
+    let rec rev : [Pt] -> [Pt] -> [Pt] = \l: [Pt]. \acc: [Pt]. case l of { [] -> acc | p :: rest -> rev rest (p :: acc) } in
+    let rec app : [Pt] -> [Pt] -> [Pt] = \l: [Pt]. \b2: [Pt]. case l of { [] -> b2 | p :: rest -> p :: app rest b2 } in
+    let all = app pts (flipped right ([] : [Pt])) in
+    deps/host/Draw.Group (deps/host/Draw.Join "round" :: deps/host/Draw.Stroke col :: deps/host/Draw.LineWidth 3.0 :: poly all col
+      (deps/host/Draw.StrokePath :: poly [{x = 0.0 -. hw *. 0.85, y = y +. 2.0}, {x = hw *. 0.85, y = y +. 2.0}, {x = hw *. 0.5, y = y -. th *. 0.3}, {x = 0.0 -. hw *. 0.5, y = y -. th *. 0.3}] "rgba(0, 0, 0, 0.16)"
+      (poly [{x = 0.0, y = tip +. 4.0}, {x = 0.0 -. hw *. 0.6, y = y -. th *. 0.15}, {x = 0.0 -. hw *. 0.18, y = y -. th *. 0.5}] "rgba(255, 255, 255, 0.1)" []))) in
+  [deps/host/Draw.Fill "#5e3d22", deps/host/Draw.FillRect (-6.0) (-34.0) 12.0 36.0, tier 0, tier 1, tier 2, tier 3, tier 4]

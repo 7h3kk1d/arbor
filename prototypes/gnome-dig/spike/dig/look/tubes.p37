@@ -1,0 +1,7 @@
+-- tunnels: dark, with rounded ends and a darker edge (app.js drawBurrows tube)
+\(ls: [Line]) (edge: Text).
+  let px = \v: Int. #toFloat v *. 0.4 in
+  let rec go : [Line] -> Float -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Line]. \k: Float. \acc: [deps/host/Draw]. case l of { [] -> acc | x :: rest ->
+    let lw = px x.w *. k in
+    go rest k (deps/host/Draw.LineWidth (if lw <. 1.0 then 1.0 else lw) :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (px x.x0) (px x.y0) :: deps/host/Draw.LineTo (px x.x1) (px x.y1) :: deps/host/Draw.StrokePath :: acc) } in
+  deps/host/Draw.Cap "round" :: deps/host/Draw.Join "round" :: deps/host/Draw.Stroke edge :: go ls 1.25 (deps/host/Draw.Stroke "#2b170b" :: go ls 1.0 [])

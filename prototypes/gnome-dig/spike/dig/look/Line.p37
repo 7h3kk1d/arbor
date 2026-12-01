@@ -1,0 +1,2 @@
+-- a line of the scene (a root, a thread of mycelium, a tunnel), in hundredths of a cell, and its width
+type alias Line = {x0: Int, y0: Int, x1: Int, y1: Int, w: Int}

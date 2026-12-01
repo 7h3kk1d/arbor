@@ -742,12 +742,12 @@ let contains_sub = (s, sub) => {
    objects}`, for the play page: only what the head reaches (its tree and its
    grafts' trees, not the history behind them); the page verifies and builds
    each object. The number of objects written. */
-let write_party = (c: co, file) => {
+let write_party = (~history=false, c: co, file) => {
   let seen = Hashtbl.create(1024);
   let rec reach = h =>
     if (!Hashtbl.mem(seen, h)) {
       Hashtbl.add(seen, h, ());
-      List.iter(((label, k)) => label == "parent" ? () : reach(k), Store.children(c.p.st, h));
+      List.iter(((label, k)) => label == "parent" && !history ? () : reach(k), Store.children(c.p.st, h));
     };
   reach(c.wt.head);
   let objs =
@@ -1144,7 +1144,10 @@ let bench_app = (c: co, rest) => {
         let s = Array.copy(xs);
         Array.sort(compare, s);
         let mean = Array.fold_left((+.), 0., s) /. float_of_int(n);
-        print_endline(Printf.sprintf("%-8s median %7.3f ms  p90 %7.3f  max %7.3f  mean %7.3f", name, s[n / 2], s[n * 9 / 10], s[n - 1], mean));
+        let over = Array.fold_left((k, x) => x > 5. ? k + 1 : k, 0, s);
+        print_endline(
+          Printf.sprintf("%-8s median %7.3f ms  p90 %7.3f  p99 %7.3f  max %7.3f  mean %7.3f  over 5 ms: %d", name, s[n / 2], s[n * 9 / 10], s[n * 99 / 100], s[n - 1], mean, over),
+        );
       };
       stats("update", up);
       stats("view", vw);
@@ -1401,9 +1404,10 @@ let () = {
      script, `window.PARTY = {name, head, objects}`, for the play page
      (public/play.html), which runs its apps in a browser from disk */
   | ["board", "report", file, ..._] => board_report(file)
-  | ["export", file, ..._] =>
+  | ["export", file, ...rest] =>
     let c = open_co(root);
-    let n = write_party(c, file);
+    /* gnome-dig: --history takes the commits before the head too (the workbench shows them) */
+    let n = write_party(~history=List.mem("--history", rest), c, file);
     print_endline("exported " ++ string_of_int(n) ++ " objects of " ++ c.wt.name ++ " to " ++ file);
   /* p36, after phase 5: read only. Would merging SRC (at HASH, or its head)
      change anything here? Exit 0 "contained" when the merge would leave every

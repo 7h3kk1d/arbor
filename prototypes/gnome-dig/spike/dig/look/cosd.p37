@@ -1,0 +1,6 @@
+-- the cosine of a direction (every 10 degrees: 0 right, 9 down), in thousandths (Scene.hz cosd: 1000, 985, 940, 866, 766, 643,
+-- 500, 342, 174, 0 for 0 to 9 tens of degrees, and so on round), by comparisons rather than a walk along the table
+let t = \k: Int. if k < 5 then (if k < 2 then (if k < 1 then 1000 else 985) else if k < 3 then 940 else if k < 4 then 866 else 766)
+                 else if k < 7 then (if k < 6 then 643 else 500) else if k < 8 then 342 else if k < 9 then 174 else 0 in
+\a0: Int. let a = a0 % 36 in
+  if a <= 9 then t a else if a <= 18 then 0 - t (18 - a) else if a <= 27 then 0 - t (a - 18) else t (36 - a)

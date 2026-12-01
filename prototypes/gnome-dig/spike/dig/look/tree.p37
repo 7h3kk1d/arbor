@@ -1,0 +1,64 @@
+-- a broadleaf tree as Messed Up Dress Up grows it (app.js leafyTree): a trunk flaring at the roots, curved tapering limbs
+-- forking up and out, leaf pads clustered at their tips; its foot at 0, 0, about 320 tall. greens: five, dark to light
+\(seed: Int) (wide: Float) (bark: Text) (dk: Text) (marks: Bool) (greens: [Text]).
+  let sd = #toFloat seed in
+  let r = \i: Int. fract (sin (sd *. 71.3 +. #toFloat i *. 13.7) *. 43758.5453) in
+  let rec green : [Text] -> Int -> Text = \l: [Text]. \i: Int. case l of { [] -> "#2f7d32" | c :: rest -> if i <= 0 then c else green rest (i - 1) } in
+  let h2 = 320.0 in
+  let lean = (r 1 -. 0.5) *. 0.18 in
+  let tx = sin lean *. h2 *. 0.45 in let ty = 0.0 -. h2 *. 0.44 in
+  -- the limbs: {x, y} to {ex, ey} by way of {mx, my}, w wide; tip: an end with no limb beyond
+  let rec grow : Float -> Float -> Float -> Float -> Float -> Int -> Int -> [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}]
+                 -> [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] =
+    \x: Float. \y: Float. \a: Float. \len: Float. \w: Float. \lvl: Int. \id: Int. \acc: [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}].
+    let bend = (r (id * 7 + 1) -. 0.5) *. 0.6 in
+    let mx = x +. cos a *. len *. 0.5 in let my = y +. sin a *. len *. 0.5 in
+    let ex = mx +. cos (a +. bend) *. len *. 0.5 in let ey = my +. sin (a +. bend) *. len *. 0.5 in
+    let acc1 = {x = x, y = y, mx = mx, my = my, ex = ex, ey = ey, w = w, tip = lvl == 0} :: acc in
+    if lvl == 0 then acc1 else
+    let n = if r (id * 7 + 2) >. 0.45 then 3 else 2 in
+    let rec kids : Int -> [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] -> [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] =
+      \k: Int. \l: [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}]. if k >= n then l else
+      kids (k + 1) (grow ex ey (a +. bend +. (#toFloat k -. #toFloat (n - 1) /. 2.0) *. (0.55 +. 0.3 *. r (id * 7 + 3 + k)) *. wide)
+                       (len *. (0.6 +. 0.18 *. r (id * 11 + k))) (w *. 0.6) (lvl - 1) (id * 3 + k + 1) l) in
+    kids 0 acc1 in
+  let rec limbs3 : Int -> [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] -> [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] =
+    \k: Int. \l: [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}]. if k >= 3 then l else
+    limbs3 (k + 1) (grow tx ty ((-1.5708) +. #toFloat (k - 1) *. 0.7 *. wide +. (r (10 + k) -. 0.5) *. 0.3) (h2 *. (0.25 +. 0.06 *. r (20 + k))) 16.0 1 (k + 2) l) in
+  let limbs = limbs3 0 ([] : [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}]) in
+  let rec drawLimbs : [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] -> [deps/host/Draw] -> [deps/host/Draw] =
+    \l: [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}]. \acc: [deps/host/Draw]. case l of { [] -> acc | b :: rest ->
+      drawLimbs rest (taper b.x b.y b.mx b.my b.ex b.ey b.w (b.w *. 0.6) bark acc) } in
+  -- the pads: four big ones behind, then two at each tip, the upper ones before the lower
+  let rec big : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i >= 4 then acc else
+    let sc = 0.55 +. 0.2 *. r (38 + i) in
+    let j = #floor (r (80 + i) *. 8.0) in
+    let sx = sc *. (if r (90 + i) <. 0.5 then (-1.0) else 1.0) *. wide in
+    big (i + 1) (pad j (tx +. (r (30 + i) -. 0.5) *. 140.0 *. wide) (ty -. 60.0 -. 70.0 *. r (34 + i)) sx sc (green greens (#floor (r (100 + i) *. 3.0))) :: acc) in
+  let rec tips : [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}] -> Int -> Int -> [deps/host/Draw] -> [deps/host/Draw] =
+    \l: [{x: Float, y: Float, mx: Float, my: Float, ex: Float, ey: Float, w: Float, tip: Bool}]. \i: Int. \layer: Int. \acc: [deps/host/Draw]. case l of { [] -> acc | b :: rest ->
+      if b.tip == false then tips rest i layer acc else
+      let up = layer == 1 in
+      let sc = if up then 0.42 +. 0.16 *. r (50 + i) else 0.36 +. 0.14 *. r (70 + i) in
+      let x = if up then b.ex +. (r (40 + i) -. 0.5) *. 30.0 else b.ex +. (r (60 + i) -. 0.5) *. 40.0 in
+      let y = if up then b.ey -. 16.0 else b.ey +. 8.0 in
+      let k = i * 2 + layer + 4 in
+      let j = #floor (r (80 + k) *. 8.0) in
+      let sx = sc *. (if r (90 + k) <. 0.5 then (-1.0) else 1.0) *. wide in
+      let gi = layer + #floor (r (100 + k) *. 3.0) in
+      tips rest (i + 1) layer (pad j x y sx sc (green greens (if gi > 4 then 4 else gi)) :: acc) } in
+  let rec rev : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: rest -> rev rest (x :: b) } in
+  let rec birch : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i >= 7 then acc else
+    let q = 0.08 +. #toFloat i *. 0.12 in
+    birch (i + 1) (deps/host/Draw.FillRect (tx *. q *. 0.9 -. 8.0 +. #toFloat (i % 2) *. 6.0) (0.0 -. h2 *. 0.44 *. q -. 6.0) 9.0 3.0 :: acc) in
+  let flare = \e: Float. deps/host/Draw.Group [deps/host/Draw.Fill bark, deps/host/Draw.Begin, deps/host/Draw.MoveTo (e *. 10.0) (-24.0), deps/host/Draw.QuadTo (e *. 16.0) (-4.0) (e *. (30.0 +. 8.0 *. r (if e <. 0.0 then 1 else 3))) 2.0,
+                                  deps/host/Draw.LineTo (e *. 6.0) 2.0, deps/host/Draw.Close, deps/host/Draw.FillPath] in
+  [deps/host/Draw.Group (ell 0.0 2.0 (70.0 *. wide) 11.0 0.0 "rgba(0, 0, 0, 0.15)" []),
+   flare (-1.0), flare 1.0,
+   deps/host/Draw.Group (taper 0.0 2.0 (tx *. 0.4) (0.0 -. h2 *. 0.24) tx ty 30.0 19.0 bark []),
+   deps/host/Draw.Group (drawLimbs limbs []),
+   deps/host/Draw.Group [deps/host/Draw.Stroke dk, deps/host/Draw.Alpha 0.5, deps/host/Draw.LineWidth 3.0, deps/host/Draw.Begin, deps/host/Draw.MoveTo (-4.0) (-20.0), deps/host/Draw.QuadTo (tx *. 0.3 -. 6.0) (0.0 -. h2 *. 0.22) (tx -. 4.0) (ty +. 10.0), deps/host/Draw.StrokePath],
+   if marks then deps/host/Draw.Group (deps/host/Draw.Fill "#292524" :: birch 0 []) else deps/host/Draw.Group ([] : [deps/host/Draw]),
+   deps/host/Draw.Group (rev (big 0 []) []),
+   deps/host/Draw.Group (rev (tips limbs 0 1 []) []),
+   deps/host/Draw.Group (rev (tips limbs 0 2 []) [])]

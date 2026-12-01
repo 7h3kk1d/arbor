@@ -1,0 +1,5 @@
+-- a filled rectangle with rounded corners (the canvas's roundRect)
+\(x: Float) (y: Float) (w: Float) (h: Float) (r: Float) (col: Text) (acc: [deps/host/Draw]).
+  deps/host/Draw.Fill col :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (x +. r) y :: deps/host/Draw.LineTo (x +. w -. r) y :: deps/host/Draw.QuadTo (x +. w) y (x +. w) (y +. r)
+  :: deps/host/Draw.LineTo (x +. w) (y +. h -. r) :: deps/host/Draw.QuadTo (x +. w) (y +. h) (x +. w -. r) (y +. h) :: deps/host/Draw.LineTo (x +. r) (y +. h)
+  :: deps/host/Draw.QuadTo x (y +. h) x (y +. h -. r) :: deps/host/Draw.LineTo x (y +. r) :: deps/host/Draw.QuadTo x y (x +. r) y :: deps/host/Draw.Close :: deps/host/Draw.FillPath :: acc

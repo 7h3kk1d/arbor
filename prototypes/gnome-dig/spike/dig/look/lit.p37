@@ -1,0 +1,25 @@
+-- the sunlight in the ground: the dug cells (no boulder) whose middle sees the sun (as dig/sunlit: a straight line from it to the
+-- sun through dug cells only), and the openings along row 1 as text (1 open), which the beams come down through. The cells are
+-- looked up by row, so a ray's step walks two short lists, not the whole ground
+\(cs: [Int]) (rs: [Rock]).
+  let rec take : Int -> [Int] -> [Int] = \n: Int. \l: [Int]. if n <= 0 then ([] : [Int]) else case l of { [] -> l | v :: rest -> v :: take (n - 1) rest } in
+  let rec drop : Int -> [Int] -> [Int] = \n: Int. \l: [Int]. if n <= 0 then l else case l of { [] -> l | v :: rest -> drop (n - 1) rest } in
+  let rec rowsOf : [Int] -> [[Int]] = \l: [Int]. case l of { [] -> ([] : [[Int]]) | v :: rest -> take w l :: rowsOf (drop w l) } in
+  let rows = rowsOf cs in
+  let rec nthRow : [[Int]] -> Int -> [Int] = \l: [[Int]]. \i: Int. case l of { [] -> ([] : [Int]) | r :: rest -> if i <= 0 then r else nthRow rest (i - 1) } in
+  let at2 = \(c: Int) (r: Int). at (nthRow rows r) c in
+  let sees = \(c: Int) (r: Int).
+    let x0 = c * 100 + 50 in let y0 = r * 100 + 50 in
+    let ex = 1220 - x0 in let ey = 0 - 210 - y0 in
+    let n = (let a = absi ex in let b = absi ey in (if a > b then a else b) / 16 + 1) in
+    let rec go : Int -> Bool = \i: Int. if i > n then true else
+      let qx = x0 + quot (ex * i) n in let qy = y0 + quot (ey * i) n in
+      if qy < 100 then true else if qx < 0 || qx >= 1400 then false else
+      if at2 (qx / 100) (qy / 100) != 0 || rockAt rs (qx / 100) (qy / 100) then false else go (i + 1) in
+    go 1 in
+  let rec go : [Int] -> Int -> [Int] -> Text -> {cells: [Int], opening: Text} = \l: [Int]. \i: Int. \acc: [Int]. \op: Text. case l of { [] -> {cells = acc, opening = op} | v :: rest ->
+    let c = i % w in let r = i / w in
+    let clear = r >= 1 && v == 0 && rockAt rs c r == false in
+    let op1 = if r == 1 then op ++ (if clear then "1" else "0") else op in
+    if clear && sees c r then go rest (i + 1) (i :: acc) op1 else go rest (i + 1) acc op1 } in
+  go cs 0 ([] : [Int]) ""

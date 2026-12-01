@@ -32,7 +32,7 @@ HOST = {
     "Node": "type Node msg = Txt Text | El Text [Attr msg] [Node msg] | Canvas Int Int [Shape] | Paint Int Int [Draw]",
     "Attr": "type Attr msg = Class Text | Style Text Text | OnClick msg | OnInput (Text -> msg) | Value Text | Title Text",
     "Shape": "type Shape = Rect Int Int Int Int Text | Circle Int Int Int Text | Label Int Int Text Text",
-    "Sub": "type Sub msg = Every Int msg | Keys (Text -> msg) | KeyUps (Text -> msg)",
+    "Sub": "type Sub msg = Every Int msg | Keys (Text -> msg) | KeyUps (Text -> msg) | Frame (Float -> msg)",
     # gnome-dig: a painting, canvas-2D commands run in order (see src/host.re)
     "Draw": ("type Draw = Fill Text | Stroke Text | LineWidth Float | Alpha Float | Font Text | Cap Text | Join Text | Blend Text"
              " | Save | Restore | Translate Float Float | Rotate Float | Scale Float Float"
@@ -66,7 +66,7 @@ HOST = {
   | Paint w h ds -> Node.Paint w h ds
   } in go""",
     "mapSub": """-- a subscription whose messages are passed through f
-/\\a. /\\b. \\f: a -> b. \\s: Sub a. case s of { Every n m -> Sub.Every n (f m) | Keys g -> Sub.Keys (\\k: Text. f (g k)) | KeyUps g -> Sub.KeyUps (\\k: Text. f (g k)) }""",
+/\\a. /\\b. \\f: a -> b. \\s: Sub a. case s of { Every n m -> Sub.Every n (f m) | Keys g -> Sub.Keys (\\k: Text. f (g k)) | KeyUps g -> Sub.KeyUps (\\k: Text. f (g k)) | Frame g -> Sub.Frame (\\t: Float. f (g t)) }""",
     "test/mapsWork": """let inner = Node.El "button" [Attr.OnClick 3, Attr.Title "t"] [Node.Txt "go"] in
 let outer = mapNode (\\n: Int. n * 10) inner in
 [ expect (case outer of { El tag ats ks -> case ats of { [] -> 0 | a :: rest -> case a of { OnClick m -> m | _ -> 0 } } | _ -> 0 }) == 30

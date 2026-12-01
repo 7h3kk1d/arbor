@@ -1,37 +1,83 @@
--- a level's ground by chance: earth, monsters in pockets, gems, boulders, animals, maybe ground water
+-- a level (Dig.hz level_of): the surface open, a shaft down from the middle; monsters in pockets, bedrock (from the
+-- second level), gems, boulders; gems nobody can reach from the top become earth; ground water and its diving gear on
+-- half the levels from the second; the animals; the love shooter on half the levels from the second; the lantern to
+-- find from the fourth. hit: what to show as the level starts
 \(lv: Int) (seed: Int) (score: Int) (lives: Int) (t: Int) (hit: Int).
   let mini = \(a: Int) (b: Int). if a < b then a else b in
   let rec ground : Int -> [Int] = \i: Int. if i >= w * h then ([] : [Int]) else (if i < w then 0 else 1) :: ground (i + 1) in
+  let rec zeros : Int -> [Int] = \i: Int. if i >= w * h then ([] : [Int]) else 0 :: zeros (i + 1) in
   let cs0 = setAt (setAt (ground 0) (w + 7) 0) (2 * w + 7) 0 in
+  -- n monsters, each in a pocket of three dug cells (rows 5 to 14)
   let rec pockets : Int -> Int -> [Int] -> [Mon] -> {cs: [Int], ms: [Mon], s: Int} = \n: Int. \s: Int. \cs: [Int]. \ms: [Mon].
     if n <= 0 then {cs = cs, ms = ms, s = s} else
     let s1 = next s in
     let c = 1 + (s1 / 7) % (w - 4) in let r = 5 + (s1 / 1000) % 10 in
     if cell cs (c + 1) r == 0 then pockets n s1 cs ms else
     pockets (n - 1) s1 (setAt (setAt (setAt cs (r * w + c) 0) (r * w + c + 1) 0) (r * w + c + 2) 0) ({c = c + 1, r = r, stun = 0} :: ms) in
+  -- bedrock: over each pocket a run of five, as likely as the level is high in tens; then k runs of 2 to 4, never touching another
+  let rec lay : [Int] -> Int -> Int -> Int -> [Int] = \l: [Int]. \c: Int. \r: Int. \n: Int.
+    if n <= 0 then l else lay (if inside c r && cell l c r == 1 then setAt l (r * w + c) 3 else l) (c + 1) r (n - 1) in
+  let rec near : [Int] -> Int -> Int -> Int -> Bool = \l: [Int]. \c: Int. \r: Int. \n: Int.
+    if n < 0 - 1 then false else cell l (c + n) (r - 1) == 3 || cell l (c + n) r == 3 || cell l (c + n) (r + 1) == 3 || near l c r (n - 1) in
+  let slab = \(l: [Int]) (c: Int) (r: Int) (n: Int). if near l c r n then l else lay l c r n in
+  let rec bedrock : [Int] -> [Mon] -> Int -> Int -> {cs: [Int], s: Int} = \cs: [Int]. \ms: [Mon]. \k: Int. \s: Int.
+    case ms of {
+      m :: rest -> let s1 = next s in bedrock (if lv >= 1 && (s1 / 7) % 10 < lv then slab cs (m.c - 2) (m.r - 1) 5 else cs) rest k s1
+    | [] -> if k <= 0 then {cs = cs, s = s} else
+              let s1 = next s in bedrock (slab cs ((s1 / 7) % w) (3 + (s1 / 1000) % 12) (2 + (s1 / 31) % 3)) ([] : [Mon]) (k - 1) s1 } in
   let rec gemsIn : Int -> Int -> [Int] -> {cs: [Int], s: Int} = \n: Int. \s: Int. \cs: [Int].
     if n <= 0 then {cs = cs, s = s} else
     let s1 = next s in
     let c = (s1 / 7) % w in let r = 2 + (s1 / 1000) % (h - 2) in
     if cell cs c r != 1 then gemsIn n s1 cs else gemsIn (n - 1) s1 (setAt cs (r * w + c) 2) in
-  let rec rocksIn : Int -> Int -> [Int] -> [Rock] -> {rs: [Rock], s: Int} = \n: Int. \s: Int. \cs: [Int]. \rs: [Rock].
-    if n <= 0 then {rs = rs, s = s} else
+  -- boulders, each in earth over earth; its own cell is dug
+  let rec rocksIn : Int -> Int -> [Int] -> [Rock] -> {cs: [Int], rs: [Rock], s: Int} = \n: Int. \s: Int. \cs: [Int]. \rs: [Rock].
+    if n <= 0 then {cs = cs, rs = rs, s = s} else
     let s1 = next s in
     let c = (s1 / 7) % w in let r = 2 + (s1 / 1000) % 11 in
-    if cell cs c r != 1 || rockAt rs c r then rocksIn n s1 cs rs else rocksIn (n - 1) s1 cs ({c = c, r = r, wob = 0 - 1, falling = false} :: rs) in
-  let rec animalsIn : [Int] -> Int -> [Rock] -> [Animal] -> {ans: [Animal], s: Int} = \ks: [Int]. \s: Int. \rs: [Rock]. \acc: [Animal].
-    case ks of { [] -> {ans = acc, s = s} | k :: more ->
-      let s1 = next s in
-      let c = (s1 / 7) % w in let r = 4 + (s1 / 1000) % 10 in
-      if rockAt rs c r || animalAt acc c r then animalsIn ks s1 rs acc
-      else animalsIn more s1 rs ({kind = k, c = c, r = r, fall = 0 - 1, walk = 0 - 1} :: acc) } in
+    if cell cs c r != 1 || cell cs c (r + 1) != 1 || rockAt rs c r then rocksIn n s1 cs rs
+    else rocksIn (n - 1) s1 (setAt cs (r * w + c) 0) ({c = c, r = r, wob = 0 - 1, falling = false} :: rs) in
+  -- the cells you can get to from the top, round the bedrock and the boulders
+  let rec reach : [Int] -> [Rock] -> [Int] -> [Int] -> [Int] = \cs: [Int]. \rs: [Rock]. \frontier: [Int]. \got: [Int].
+    case frontier of { [] -> got | i :: rest ->
+      let c = i % w in let r = i / w in
+      let add = \(f: [Int]) (gt: [Int]) (d: Int). let c1 = c + dx d in let r1 = r + dy d in let k = r1 * w + c1 in
+        if inside c1 r1 && at gt k == 0 && cell cs c1 r1 != 3 && rockAt rs c1 r1 == false then {f = k :: f, g = setAt gt k 1} else {f = f, g = gt} in
+      let a0 = add rest got 0 in let a1 = add a0.f a0.g 1 in let a2 = add a1.f a1.g 2 in let a3 = add a2.f a2.g 3 in
+      reach cs rs a3.f a3.g } in
+  let rec prune : [Int] -> [Int] -> [Int] = \l: [Int]. \o: [Int]. case l of { [] -> ([] : [Int]) | v :: rest ->
+    case o of { [] -> ([] : [Int]) | x :: orest -> (if v == 2 && x == 0 then 1 else v) :: prune rest orest } } in
   let p = pockets (mini (2 + lv / 2) 4) (next (seed + 1)) cs0 ([] : [Mon]) in
-  let g = gemsIn (mini (10 + 2 * lv) 18) p.s p.cs in
+  let b = bedrock p.cs p.ms (mini (lv / 2) 6) p.s in
+  let g = gemsIn (mini (10 + 2 * lv) 18) b.s b.cs in
   let k = rocksIn (mini (5 + lv) 8) g.s g.cs ([] : [Rock]) in
-  let s3 = k.s in
+  let rs = k.rs in let s3 = k.s in
+  let okmap = reach k.cs rs [7] (setAt (zeros 0) 7 1) in
+  let cs3 = if lv >= 1 then prune k.cs okmap else k.cs in
   let wt = if lv >= 1 && (s3 / 13) % 2 == 0 then 10 + (s3 / 17) % 2 else h in
-  let a = animalsIn [17, 15, 19] (next (s3 + 5)) k.rs ([] : [Animal]) in
-  {px = 7, py = 0, pd = 2, pwait = 0, cells = g.cs, rocks = k.rs, mons = p.ms, gems = countGems g.cs, score = score, lives = lives,
-   level = lv, seed = a.s, flash = 0, mwait = 30, mpace = mini 30 (40 - 3 * lv), dead = 0, over = false, hit = hit, t = t,
-   animals = a.ans, wt = wt, gear = if wt < h then (h - 1) * w + 3 else 0 - 1, diving = false, air = 100,
-   lover = 0 - 1, loves = false, lamp = 0 - 1, lantern = true, blast = 0, beam = 0 - 1}
+  let rec rocky : [Rock] -> Int -> Bool = \l: [Rock]. \c: Int. case l of { [] -> false | x :: more -> x.c == c % w || rocky more c } in
+  let rec freeCol : Int -> Int = \c: Int. if rocky rs c then freeCol (c + 1) else c % w in
+  let gc = if wt < h then freeCol ((s3 / 19) % w) else 0 - 1 in
+  let rec unstone : [Int] -> Int -> [Int] = \l: [Int]. \r: Int. if r >= h then l else unstone (if cell l gc r == 3 then setAt l (r * w + gc) 1 else l) (r + 1) in
+  let cs4 = if gc >= 0 then unstone cs3 0 else cs3 in
+  -- the animals: the rabbit in rows 2 to 4, the mole 5 to 8, the badger 12 to 14 (or just above the water)
+  let rec animalsIn : [Int] -> Int -> [Animal] -> {ans: [Animal], s: Int} = \ks: [Int]. \s: Int. \acc: [Animal].
+    case ks of { [] -> {ans = acc, s = s} | kd :: more ->
+      let s1 = next s in
+      let c = (s1 / 7) % w in
+      let r = if kd == 17 then 2 + (s1 / 1000) % 3 else if kd == 15 then 5 + (s1 / 1000) % 4 else if wt < h then wt - 3 + (s1 / 1000) % 3 else 12 + (s1 / 1000) % 3 in
+      if cell cs4 c r != 1 || c == gc || animalAt acc c r then animalsIn ks s1 acc
+      else animalsIn more s1 ({kind = kd, c = c, r = r, fall = 0 - 1, walk = 0 - 1} :: acc) } in
+  let a = animalsIn [17, 15, 19] (next (s3 + 5)) ([] : [Animal]) in
+  let ans = a.ans in
+  let rec spot : Int -> Int = \s: Int. let s1 = next s in let c = (s1 / 7) % w in let r = 3 + (s1 / 1000) % 6 in
+    if cell cs4 c r == 1 && animalAt ans c r == false && c != gc then r * w + c else spot s1 in
+  let rec lampSpot : Int -> Int -> Int = \s: Int. \n: Int. let s1 = next s in let c = 3 + (s1 / 7) % 9 in let r = 2 + (s1 / 1000) % 3 in
+    if cell cs4 c r == 1 && animalAt ans c r == false && c != gc && (n > 400 || at okmap (r * w + c) == 1) then r * w + c else lampSpot s1 (n + 1) in
+  let love = if lv >= 1 && (s3 / 29) % 2 == 0 then spot (s3 + 11) else 0 - 1 in
+  {px = 7, py = 0, pd = 2, pwait = 0, cells = cs4, rocks = rs, mons = p.ms, gems = countGems cs4, score = score, lives = lives,
+   level = lv, seed = a.s, flash = 0, mwait = 30, mpace = (let q = 14 - lv in if q < 12 then 12 else q), dead = 0, over = false, hit = hit, t = t,
+   animals = ans, wt = wt, gear = if wt < h then (wt + 2 + (s3 / 23) % 2) * w + gc else 0 - 1, diving = false, air = 100,
+   lover = love, loves = false,
+   lamp = if lv < 3 then 0 - 1 else (let l = lampSpot (s3 + 13) 0 in if l == love then lampSpot (s3 + 17) 0 else l),
+   lantern = lv < 3, blast = 0, beam = 0 - 1}

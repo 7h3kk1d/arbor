@@ -1,0 +1,6 @@
+-- the threads of mycelium, fine and pale (app.js drawThreads)
+\ls: [Line].
+  let px = \v: Int. #toFloat v *. 0.4 in
+  let rec go : [Line] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Line]. \acc: [deps/host/Draw]. case l of { [] -> acc | x :: rest ->
+    go rest (deps/host/Draw.MoveTo (px x.x0) (px x.y0) :: deps/host/Draw.LineTo (px x.x1) (px x.y1) :: acc) } in
+  deps/host/Draw.Cap "round" :: deps/host/Draw.Stroke "#fafaf5" :: deps/host/Draw.LineWidth 1.2 :: deps/host/Draw.Begin :: go ls [deps/host/Draw.StrokePath]

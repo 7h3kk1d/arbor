@@ -1,0 +1,2 @@
+-- the cells as text, a digit each: what a picture of the tunnels is keyed by
+let rec go : [Int] -> Text = \cs: [Int]. case cs of { [] -> "" | c :: rest -> #showInt c ++ go rest } in go

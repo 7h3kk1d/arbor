@@ -1,0 +1,17 @@
+-- the chambers below (app.js drawBurrows): the ants' (with eggs), the mole's, the rabbit's, the badger's sett (lined with grass)
+\ts: [Thing].
+  let u = 40.0 in
+  let rec go : [Thing] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Thing]. \acc: [deps/host/Draw]. case l of { [] -> acc | t :: rest ->
+    let x = #toFloat t.x *. 0.4 in let y = #toFloat t.y *. 0.4 in
+    if t.kind == 11 then
+      let s = #toFloat t.size /. 80.0 in
+      let egg = \i: Float. deps/host/Draw.Group (ell (x +. (i -. 1.5) *. u *. 0.06) (y +. u *. 0.05) (u *. 0.025) (u *. 0.035) 0.0 "#f5f5f0" []) in
+      go rest (deps/host/Draw.Group (ell x y (u *. 0.24 *. s) (u *. 0.13 *. s) 0.0 "#2b170b" [egg 0.0, egg 1.0, egg 2.0, egg 3.0]) :: acc)
+    else if t.kind == 16 || t.kind == 18 || t.kind == 20 then
+      let big = if t.kind == 20 then 1.35 else if t.kind == 18 then 1.05 else 0.8 in
+      let rec straws : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 9 then a else
+        let an = 3.1416 *. (0.15 +. 0.7 *. #toFloat i /. 8.0) in
+        straws (i + 1) (deps/host/Draw.MoveTo (x -. cos an *. u *. 0.42 *. big) (y +. u *. 0.2 *. big) :: deps/host/Draw.LineTo (x -. cos an *. u *. 0.3 *. big) (y +. u *. 0.12 *. big) :: a) in
+      go rest (deps/host/Draw.Group (ell x y (u *. 0.5 *. big) (u *. 0.3 *. big) 0.0 "#2b170b" (deps/host/Draw.Stroke "#a3a35a" :: deps/host/Draw.LineWidth (u *. 0.025) :: deps/host/Draw.Begin :: straws 0 [deps/host/Draw.StrokePath])) :: acc)
+    else go rest acc } in
+  go ts []

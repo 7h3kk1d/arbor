@@ -22,7 +22,7 @@ let decls = [
   ("Attr", "type Attr msg = Class Text | Style Text Text | OnClick msg | OnInput (Text -> msg) | Value Text | Title Text"),
   /* x y w h colour; cx cy r colour; x y text colour */
   ("Shape", "type Shape = Rect Int Int Int Int Text | Circle Int Int Int Text | Label Int Int Text Text"),
-  ("Sub", "type Sub msg = Every Int msg | Keys (Text -> msg) | KeyUps (Text -> msg)"),
+  ("Sub", "type Sub msg = Every Int msg | Keys (Text -> msg) | KeyUps (Text -> msg) | Frame (Float -> msg)"),
   /* gnome-dig: a painting is a list of canvas-2D commands, run in order on a
      W x H canvas, in its coordinates (floats). As the canvas does: styles and
      transforms persist until changed or restored; a path is begun, built,
@@ -400,7 +400,8 @@ let rec render_text = (~indent="", n: node): string =>
 type sub =
   | Every(int, Value.t)
   | Keys(Value.t)
-  | KeyUps(Value.t);
+  | KeyUps(Value.t)
+  | Frame(Value.t); /* gnome-dig: once a display frame, with its time in ms */
 
 let subs = (st, app: app, model: Value.t): list(sub) =>
   switch (app.subs) {
@@ -422,6 +423,11 @@ let subs = (st, app: app, model: Value.t): list(sub) =>
         | Value.Inj("KeyUps", p) =>
           switch (fields(p)) {
           | [f] => Some(KeyUps(f))
+          | _ => None
+          }
+        | Value.Inj("Frame", p) =>
+          switch (fields(p)) {
+          | [f] => Some(Frame(f))
           | _ => None
           }
         | _ => None

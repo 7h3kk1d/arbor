@@ -1,0 +1,4 @@
+-- a filled polygon through the points
+\(pts: [Pt]) (col: Text) (acc: [deps/host/Draw]).
+  let rec go : [Pt] -> [deps/host/Draw] = \ps: [Pt]. case ps of { [] -> deps/host/Draw.Close :: deps/host/Draw.FillPath :: acc | p :: rest -> deps/host/Draw.LineTo p.x p.y :: go rest } in
+  case pts of { [] -> acc | p :: rest -> deps/host/Draw.Fill col :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo p.x p.y :: go rest }

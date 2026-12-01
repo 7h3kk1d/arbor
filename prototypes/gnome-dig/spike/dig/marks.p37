@@ -1,0 +1,8 @@
+-- a set of cells as a text of w * h bytes (1: in the set): asking is one #code, adding copies the bytes (natively);
+-- far cheaper through the VM than a list's has, which walks it
+let rec zeros : Int -> Text = \n: Int. if n <= 0 then "" else "\x00" ++ zeros (n - 1) in
+let none = zeros (w * h) in
+let has = \(m: Text) (k: Int). k >= 0 && k < w * h && #code k m == 1 in
+let add = \(m: Text) (k: Int). if has m k || k < 0 || k >= w * h then m else #slice 0 k m ++ "\x01" ++ #slice (k + 1) (w * h - k - 1) m in
+let rec ofList : [Int] -> Text = \l: [Int]. case l of { [] -> none | x :: rest -> add (ofList rest) x } in
+{none = none, has = has, add = add, ofList = ofList}

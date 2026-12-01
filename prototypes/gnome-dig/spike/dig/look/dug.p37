@@ -1,0 +1,30 @@
+-- the dug squares (app.js dugLayer): the back wall (a layer) seen through them, the shadows the earth casts into each (down from
+-- earth above, in from either side), a lighter floor; and under the ground water, the water in them, clear and blue
+\(cs: [Int]) (back: deps/host/Draw) (wt: Int).
+  let u = 40.0 in
+  let dug = \(c: Int) (r: Int). inside c r && cell cs c r == 0 in
+  let rec rects : [Int] -> Int -> Int -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Int]. \i: Int. \from: Int. \acc: [deps/host/Draw]. case l of { [] -> acc | v :: rest ->
+    if v == 0 && i / w >= from then rects rest (i + 1) from (deps/host/Draw.RectPath (#toFloat (i % w) *. u) (#toFloat (i / w) *. u) (u +. 0.5) (u +. 0.5) :: acc)
+    else rects rest (i + 1) from acc } in
+  let shade = \(x0: Float) (y0: Float) (x1: Float) (y1: Float) (a: Text) (acc: [deps/host/Draw]).
+    deps/host/Draw.LinearFill x0 y0 x1 y1 [deps/host/Stop.Stop 0.0 a, deps/host/Stop.Stop 1.0 "rgba(8, 4, 2, 0)"] :: acc in
+  let rec shades : [Int] -> Int -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Int]. \i: Int. \acc: [deps/host/Draw]. case l of { [] -> acc | v :: rest ->
+    let c = i % w in let r = i / w in
+    if v != 0 || r < 1 then shades rest (i + 1) acc else
+    let x = #toFloat c *. u in let y = #toFloat r *. u in
+    let a1 = if r > 1 && dug c (r - 1) == false then shade 0.0 y 0.0 (y +. u *. 0.34) "rgba(8, 4, 2, 0.55)" (deps/host/Draw.FillRect x y (u +. 0.5) (u *. 0.34) :: acc) else acc in
+    let a2 = if dug (c - 1) r == false then shade x 0.0 (x +. u *. 0.16) 0.0 "rgba(8, 4, 2, 0.35)" (deps/host/Draw.FillRect x y (u *. 0.16) (u +. 0.5) :: a1) else a1 in
+    let a3 = if dug (c + 1) r == false then shade (x +. u) 0.0 (x +. u *. 0.84) 0.0 "rgba(8, 4, 2, 0.35)" (deps/host/Draw.FillRect (x +. u *. 0.84) y (u *. 0.16 +. 0.5) (u +. 0.5) :: a2) else a2 in
+    let a4 = if dug c (r + 1) == false then deps/host/Draw.Fill "rgba(255, 228, 196, 0.07)" :: deps/host/Draw.FillRect x (y +. u *. 0.9) (u +. 0.5) (u *. 0.1) :: a3 else a3 in
+    shades rest (i + 1) a4 } in
+  let rec ripples : Int -> Int -> [deps/host/Draw] -> [deps/host/Draw] = \r: Int. \i: Int. \acc: [deps/host/Draw]. if r >= 16 then acc else if i >= 3 then ripples (r + 1) 0 acc else
+    let y = (#toFloat r +. 0.25 +. #toFloat i *. 0.25) *. u in
+    let rec pts : Int -> [deps/host/Draw] -> [deps/host/Draw] = \j: Int. \a: [deps/host/Draw]. if j < 0 then a else
+      let x = #toFloat j *. 10.0 in
+      pts (j - 1) ((if j == 0 then deps/host/Draw.MoveTo x else deps/host/Draw.LineTo x) (y +. sin (x /. u *. 3.0 +. #toFloat (i * 2 + r)) *. u *. 0.03) :: a) in
+    ripples r (i + 1) (pts 56 acc) in
+  let water = if wt < 16 then
+      [deps/host/Draw.Group (deps/host/Draw.Begin :: rects cs 0 wt [deps/host/Draw.Clip, deps/host/Draw.Fill "rgba(37, 99, 235, 0.36)", deps/host/Draw.FillRect 0.0 (#toFloat wt *. u) 560.0 (#toFloat (16 - wt) *. u),
+                deps/host/Draw.Stroke "rgba(191, 219, 254, 0.2)", deps/host/Draw.LineWidth (u *. 0.03), deps/host/Draw.Begin, deps/host/Draw.Group (ripples wt 0 []), deps/host/Draw.StrokePath])]
+    else ([] : [deps/host/Draw]) in
+  deps/host/Draw.Group (deps/host/Draw.Begin :: rects cs 0 1 [deps/host/Draw.Clip, back]) :: shades cs 0 water

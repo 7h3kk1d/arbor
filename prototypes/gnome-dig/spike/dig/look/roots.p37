@@ -1,0 +1,19 @@
+-- a scene's roots (Scene.hz tree_roots: each tree's taproot and six side roots) or, threads true, its mycelium (seven fine
+-- threads under each mushroom); from the seed the scene keeps
+\(sc: Scene) (threads: Bool).
+  let rec trees : [Thing] -> Int -> [Line] -> [Line] = \ts: [Thing]. \seed: Int. \acc: [Line]. case ts of { [] -> acc | t :: rest ->
+    if t.kind > 2 then trees rest seed acc else
+    let k = t.size in
+    let side = \(a: Int) (s: Int) (l: [Line]). grow t.x 100 a (55 * k) (15 * k) 30 s 0 l in
+    let s1 = next (seed + t.x) in
+    let l0 = grow t.x 100 9 (58 * k) (22 * k) 60 s1 2 acc in
+    let l1 = side 1 (next (s1 + 1)) (side 17 (next (s1 + 2)) l0) in
+    let l2 = side 2 (next (s1 + 3)) (side 16 (next (s1 + 4)) l1) in
+    trees rest (next (s1 + 9)) (side 4 (next (s1 + 5)) (side 14 (next (s1 + 6)) l2)) } in
+  let rec myc : [Thing] -> Int -> [Line] -> [Line] = \ms: [Thing]. \seed: Int. \acc: [Line]. case ms of { [] -> acc | m :: rest ->
+    if m.kind == 7 || m.kind == 8 then
+      let one = \(a: Int) (s: Int) (l: [Line]). grow m.x 104 a 2400 300 14 s 1 l in
+      let s1 = next (seed + m.x) in
+      myc rest (next (s1 + 9)) (one 1 (next (s1 + 1)) (one 4 (next (s1 + 2)) (one 7 (next (s1 + 3)) (one 9 (next (s1 + 4)) (one 11 (next (s1 + 5)) (one 14 (next (s1 + 6)) (one 17 (next (s1 + 7)) acc)))))))
+    else myc rest seed acc } in
+  if threads then myc sc.above (next (sc.rs + 2)) ([] : [Line]) else trees sc.above (next (sc.rs + 1)) ([] : [Line])

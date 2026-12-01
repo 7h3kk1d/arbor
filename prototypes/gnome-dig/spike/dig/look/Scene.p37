@@ -1,0 +1,3 @@
+-- a level's scene (Scene.hz), without its roots and threads (look/roots grows those from rs, in the layers that draw them):
+-- the things on top, the burrows' tunnels, the ants' tunnels, the mole's run, the things below, the seed the roots grow from
+type alias Scene = {above: [Thing], burrows: [Line], ants: [Line], run: [Line], below: [Thing], rs: Int}

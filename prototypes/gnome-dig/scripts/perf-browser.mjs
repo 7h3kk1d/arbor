@@ -44,10 +44,13 @@ const press = async key => {
 };
 const profiling = !!process.env.PROFILE;
 if (profiling) { await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 200 }); await send('Profiler.start'); }
+// FIRST=KEY presses a key once before measuring (e.g. FIRST=h: Hazel plays); ROBOT=1 then presses no arrows
+const press1 = async key => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key }); };
+if (process.env.FIRST) { await press1(process.env.FIRST); await sleep(300); }
 const before = JSON.parse(await ev('p37.perf()'));
 const t0 = Date.now();
 let k = 0;
-while (Date.now() - t0 < +secs * 1000) { await press(keys[k++ % keys.length]); await sleep(250); }
+while (Date.now() - t0 < +secs * 1000) { if (!process.env.ROBOT) await press(keys[k++ % keys.length]); else if (++k % 12 === 0) await press1('x'); await sleep(250); }
 const elapsed = (Date.now() - t0) / 1000;
 const after = JSON.parse(await ev('p37.perf()'));
 const frames = (after.frame?.n || 0) - (before.frame?.n || 0);

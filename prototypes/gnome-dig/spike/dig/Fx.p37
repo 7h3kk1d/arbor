@@ -1,0 +1,7 @@
+-- what only the picture needs, kept between frames: the level's scene (sk its seed, -1 none yet; slevel its level); when the
+-- party began; the love blast (when, from where, which way, how far); the lantern's flash (when, where); ghosts burnt up (k 0)
+-- or won over (k 1); the gnome's slide from the cell before (sc, sr, from st, for sd ms); each ghost's slide; the cells as
+-- text (the tunnels' picture's key), the sunlit cells and the openings in row 1, worked out again when the ground changes
+type alias Fx = {sk: Int, slevel: Int, scene: look/Scene, partyAt: Float, beamAt: Float, beamC: Int, beamR: Int, beamD: Int, beamN: Int,
+  litAt: Float, litC: Int, litR: Int, puffs: [{c: Int, r: Int, t: Float, k: Int}], sc: Int, sr: Int, st: Float, sd: Float,
+  ms: [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}], ck: Text, lit: [Int], opening: Text}

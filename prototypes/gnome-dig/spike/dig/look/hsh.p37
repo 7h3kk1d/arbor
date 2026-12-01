@@ -1,0 +1,2 @@
+-- a number from 0 to 1 that two whole numbers pick, the same each time (app.js hsh, not the same numbers)
+\(a: Int) (b: Int). #toFloat (next (next (absi (a * 7919 + b * 1031 + 12345) % 2000000000 + 1)) % 100000) /. 100000.0

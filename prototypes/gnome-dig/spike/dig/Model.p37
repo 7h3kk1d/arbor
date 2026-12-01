@@ -1,1 +1,4 @@
-type alias Model = {game: Game, want: Int, flash: Bool}
+-- the game; the game's first seed (the scene's seed: start + 7919 a restart); the keys held, newest first;
+-- the lantern or the blast asked for; Hazel playing; paused; the party after a level (until a key or a click);
+-- the time (ms) and frames a second; the look's own state
+type alias Model = {game: Game, start: Int, keys: [Text], flash: Bool, blast: Bool, robot: Bool, paused: Bool, party: Bool, now: Float, fps: Float, fx: Fx}

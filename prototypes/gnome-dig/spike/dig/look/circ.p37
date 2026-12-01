@@ -1,0 +1,2 @@
+-- a filled circle
+\(x: Float) (y: Float) (r: Float) (col: Text) (acc: [deps/host/Draw]). deps/host/Draw.Fill col :: deps/host/Draw.Begin :: deps/host/Draw.Arc x y r 0.0 6.2832 :: deps/host/Draw.FillPath :: acc

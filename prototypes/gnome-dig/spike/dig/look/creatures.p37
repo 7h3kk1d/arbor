@@ -1,0 +1,66 @@
+-- the creatures, each frame (app.js creatures): ants going to and fro along their tunnels, worms wriggling, grubs curled, beetles
+-- creeping; the rules' animals where the rules have them (on their cell's floor once it is dug out): the mole, its hands
+-- paddling, the rabbit, an ear twitching, the badger asleep. In the ground's frame, 40 a cell
+\(sc: Scene) (g: Game) (now: Float) (acc: [deps/host/Draw]).
+  let u = 40.0 in
+  let e = \(x: Float) (y: Float) (rx: Float) (ry: Float) (rot: Float) (col: Text) (a: [deps/host/Draw]). ell x y rx ry rot col a in
+  let antL = \s: Float. deps/host/Draw.Layer (if s >. 0.0 then "ant r" else "ant l") 12.0 8.0 (\v: {}. deps/host/Draw.Translate 6.0 4.0 :: deps/host/Draw.Stroke "#1c1917" :: deps/host/Draw.LineWidth 0.5 :: deps/host/Draw.Begin
+      :: deps/host/Draw.MoveTo (-1.2) 0.0 :: deps/host/Draw.LineTo (-1.6) 1.6 :: deps/host/Draw.MoveTo 0.0 0.0 :: deps/host/Draw.LineTo 0.3 1.6 :: deps/host/Draw.MoveTo 1.2 0.0 :: deps/host/Draw.LineTo 1.6 1.6 :: deps/host/Draw.StrokePath
+      :: e (0.0 -. s *. 2.0) 0.0 1.12 0.88 0.0 "#3f1d0b" (e 0.0 0.0 0.88 0.72 0.0 "#451a03" (e (s *. 1.8) (-0.2) 0.88 0.8 0.0 "#3f1d0b" []))) in
+  let path = along sc.ants in
+  let rec ants : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 9 then a else
+    case sc.ants of { [] -> a | z :: zs ->
+      let p = path (now /. 9000.0 +. #toFloat i *. 0.23) in
+      let s = if (p.dx >=. 0.0) == (p.back == false) then 1.0 else (-1.0) in
+      ants (i + 1) (deps/host/Draw.Group [deps/host/Draw.Translate (p.x *. 0.4 -. 6.0) (p.y *. 0.4 -. 4.0), antL s] :: a) } in
+  let rec below : [Thing] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Thing]. \a: [deps/host/Draw]. case l of { [] -> a | t :: rest ->
+    let x = #toFloat t.x *. 0.4 in let y = #toFloat t.y *. 0.4 in let v = #toFloat t.v in
+    if t.kind == 12 then
+      let ph = now /. 500.0 +. v in let dir = if t.v % 2 == 1 then 1.0 else (-1.0) in let off = sin (now /. 3000.0 +. v) *. u *. 0.25 in
+      -- (the wriggle's sines by the angle-addition rule: one sine and one cosine a worm)
+      let s0 = sin ph in let c0 = cos ph in
+      let rec pts : Int -> Float -> Float -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \sn: Float. \cn: Float. \b: [deps/host/Draw]. if i > 8 then b else
+        pts (i + 1) (sn *. 0.6967 +. cn *. 0.7174) (cn *. 0.6967 -. sn *. 0.7174)
+          (deps/host/Draw.LineTo (x +. off +. dir *. (#toFloat i -. 4.0) *. u *. 0.045) (y +. sn *. u *. 0.04) :: b) in
+      let rec rev : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \l2: [deps/host/Draw]. \b: [deps/host/Draw]. case l2 of { [] -> b | d :: rest -> rev rest (d :: b) } in
+      let s6 = sin (ph +. 4.8) in let s7 = sin (ph +. 5.6) in
+      below rest (deps/host/Draw.Stroke "#f9a8d4" :: deps/host/Draw.LineWidth (u *. 0.06) :: deps/host/Draw.Cap "round" :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (x +. off -. dir *. 4.0 *. u *. 0.045) (y +. s0 *. u *. 0.04)
+        :: rev (pts 1 (s0 *. 0.6967 +. c0 *. 0.7174) (c0 *. 0.6967 -. s0 *. 0.7174) [])
+        (deps/host/Draw.StrokePath :: deps/host/Draw.Stroke "#f472b6" :: deps/host/Draw.LineWidth (u *. 0.07) :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (x +. off +. dir *. u *. 0.04) (y +. s6 *. u *. 0.04)
+         :: deps/host/Draw.LineTo (x +. off +. dir *. u *. 0.07) (y +. s7 *. u *. 0.04) :: deps/host/Draw.StrokePath :: a))
+    else if t.kind == 13 then
+      below rest (deps/host/Draw.Stroke "#fef3c7" :: deps/host/Draw.LineWidth (u *. 0.07) :: deps/host/Draw.Cap "round" :: deps/host/Draw.Begin :: deps/host/Draw.Arc x y (u *. 0.07 *. (1.0 +. 0.04 *. sin (now /. 700.0 +. v))) 0.3 4.8 :: deps/host/Draw.StrokePath
+        :: e (x +. 0.955 *. u *. 0.07) (y +. 0.2955 *. u *. 0.07) (u *. 0.035) (u *. 0.035) 0.0 "#92400e" a)
+    else if t.kind == 14 then
+      let an = now /. 4000.0 +. v in let bx = x +. cos an *. u *. 0.15 in let by = y +. sin an *. u *. 0.08 in let rot = an +. 1.5708 in
+      let col = if t.v % 3 == 0 then "#1e3a8a" else if t.v % 3 == 1 then "#14532d" else "#7f1d1d" in
+      below rest (deps/host/Draw.Stroke "#1c1917" :: deps/host/Draw.LineWidth (u *. 0.012) :: deps/host/Draw.Begin
+        :: deps/host/Draw.MoveTo (bx -. 2.8) (by -. 1.6) :: deps/host/Draw.LineTo (bx +. 2.8) (by -. 1.6) :: deps/host/Draw.MoveTo (bx -. 2.8) by :: deps/host/Draw.LineTo (bx +. 2.8) by
+        :: deps/host/Draw.MoveTo (bx -. 2.8) (by +. 1.6) :: deps/host/Draw.LineTo (bx +. 2.8) (by +. 1.6) :: deps/host/Draw.StrokePath
+        :: e bx by (u *. 0.06) (u *. 0.045) rot col (e (bx -. u *. 0.015) (by -. u *. 0.015) (u *. 0.02) (u *. 0.012) rot "rgba(255, 255, 255, 0.5)" a))
+    else below rest a } in
+  let runS = case sc.run of { [] -> 1.0 | l :: rest -> if l.x1 < l.x0 then (-1.0) else 1.0 } in
+  let rec animals : [Animal] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Animal]. \a: [deps/host/Draw]. case l of { [] -> a | an :: rest ->
+    let foot = if an.kind == 15 then 14 else if an.kind == 17 then 21 else 30 in
+    let dug = cell g.cells an.c an.r == 0 in
+    let x = #toFloat (an.c * 100 + 50) *. 0.4 in
+    let y = #toFloat (if dug then (an.r + 1) * 100 - foot else an.r * 100 + 55) *. 0.4 in
+    let v = #toFloat (an.kind * 37 + an.c) in
+    if an.kind == 15 then
+      let s = runS in let pad = sin (now /. 160.0 +. v) *. u *. 0.02 in
+      animals rest (e x y (u *. 0.2) (u *. 0.13) 0.0 "#374151" (e (x +. s *. u *. 0.17) (y +. u *. 0.02) (u *. 0.06) (u *. 0.045) 0.0 "#f9a8d4"
+        (e (x +. s *. u *. 0.08 +. pad) (y +. u *. 0.1) (u *. 0.07) (u *. 0.035) (s *. 0.5) "#fbcfe8" (e (x -. s *. u *. 0.12 -. pad) (y +. u *. 0.1) (u *. 0.05) (u *. 0.03) 0.0 "#fbcfe8"
+        (e (x +. s *. u *. 0.1) (y -. u *. 0.04) (u *. 0.012) (u *. 0.012) 0.0 "#111827" a)))))
+    else if an.kind == 17 then
+      let tw = if sin (now /. 400.0 +. v) >. 0.9 then 0.25 else 0.0 in
+      animals rest (e x (y +. u *. 0.05) (u *. 0.22) (u *. 0.16) 0.0 "#a8a29e" (e (x +. u *. 0.16) (y -. u *. 0.04) (u *. 0.11) (u *. 0.1) 0.0 "#a8a29e"
+        (e (x +. u *. 0.12) (y -. u *. 0.2) (u *. 0.03) (u *. 0.11) ((-0.3) -. tw) "#a8a29e" (e (x +. u *. 0.19) (y -. u *. 0.2) (u *. 0.03) (u *. 0.11) 0.2 "#a8a29e"
+        (e (x +. u *. 0.12) (y -. u *. 0.2) (u *. 0.015) (u *. 0.07) ((-0.3) -. tw) "#fbcfe8" (e (x -. u *. 0.2) (y +. u *. 0.02) (u *. 0.06) (u *. 0.06) 0.0 "#f5f5f4"
+        (e (x +. u *. 0.2) (y -. u *. 0.06) (u *. 0.016) (u *. 0.016) 0.0 "#111827" (e (x +. u *. 0.26) (y -. u *. 0.02 +. sin (now /. 90.0) *. u *. 0.006) (u *. 0.015) (u *. 0.012) 0.0 "#f472b6" a))))))))
+    else if an.kind == 19 then
+      let s = if an.c % 2 == 1 then 1.0 else (-1.0) in
+      let br = sin (now /. 900.0 +. v) in
+      animals rest (deps/host/Draw.Group [deps/host/Draw.Translate (x -. 30.0) (y -. 16.0), deps/host/Draw.Layer (if s >. 0.0 then "badger r" else "badger l") 60.0 40.0 (\z: {}. deps/host/Draw.Translate 30.0 16.0 :: badger s u)]
+        :: deps/host/Draw.Group [deps/host/Draw.Alpha (0.4 +. 0.4 *. br), deps/host/Draw.Fill "#ffffff", deps/host/Draw.Font "9px system-ui", deps/host/Draw.FillText "z" (x +. s *. u *. 0.45 -. 2.5) (y -. u *. 0.18 -. fmod (now /. 60.0) 20.0 *. u *. 0.005)] :: a)
+    else animals rest a } in
+  deps/host/Draw.Group (deps/host/Draw.Alpha 0.9 :: ants 0 (below sc.below (animals g.animals []))) :: acc

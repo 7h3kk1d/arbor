@@ -1,0 +1,4 @@
+-- how far the love blast's hearts fly from (c, r) the way d: dug cells, no boulder, until earth, bedrock, a boulder or the edge
+let rec go : [Int] -> [Rock] -> Int -> Int -> Int -> Int = \cs: [Int]. \rs: [Rock]. \c: Int. \r: Int. \d: Int.
+  let c1 = c + dx d in let r1 = r + dy d in
+  if inside c1 r1 && cell cs c1 r1 == 0 && rockAt rs c1 r1 == false then 1 + go cs rs c1 r1 d else 0 in go

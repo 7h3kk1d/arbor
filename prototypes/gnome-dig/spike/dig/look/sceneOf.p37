@@ -1,0 +1,68 @@
+-- a level's scene from its seed (Scene.hz scene, ported to Int: every number there is whole): the trees, bushes, grass, flowers,
+-- ferns and mushrooms on top, the anthill and its nest, the rabbit's burrow, the mole's run and the badger's sett where the
+-- game's animals are, worms, grubs and beetles; the roots and threads are grown later from rs (look/roots)
+\(seed: Int) (level: Int) (ans: [Animal]).
+  let rec app : [Thing] -> [Thing] -> [Thing] = \xs: [Thing]. \ys: [Thing]. case xs of { [] -> ys | x :: rest -> x :: app rest ys } in
+  let rec scatter : Int -> Int -> Int -> Int -> Int -> Int -> Int -> [Thing] -> {ts: [Thing], s: Int} =
+    \n: Int. \kind: Int. \x0: Int. \x1: Int. \y0: Int. \y1: Int. \s: Int. \acc: [Thing].
+    if n <= 0 then {ts = acc, s = s} else
+    let s1 = next s in
+    scatter (n - 1) kind x0 x1 y0 y1 s1 ({kind = kind, x = x0 + (s1 / 7) % (x1 - x0), y = y0 + (s1 / 1000) % (y1 - y0), size = 70 + (s1 / 31) % 61, v = (s1 / 97) % 1000} :: acc) in
+  let rec trees : [Int] -> Int -> [Thing] -> {ts: [Thing], s: Int} = \xs: [Int]. \s: Int. \acc: [Thing]. case xs of { [] -> {ts = acc, s = s} | x :: rest ->
+    let s1 = next s in
+    let have = case acc of { [] -> 0 | a :: more -> case more of { [] -> 1 | b :: c -> 2 } } in
+    let last2 = case rest of { [] -> true | a :: more -> case more of { [] -> true | b :: c -> false } } in
+    if (s1 / 7) % 2 == 0 || (have < 2 && last2)
+    then trees rest s1 ({kind = (s1 / 13) % 3, x = x + (s1 / 101) % 60 - 30, y = 100, size = 80 + (s1 / 31) % 40, v = (s1 / 97) % 1000} :: acc)
+    else trees rest s1 acc } in
+  let rec tunnel : Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> [Line] -> {ls: [Line], x: Int, y: Int} =
+    \x: Int. \y: Int. \a: Int. \lo: Int. \hi: Int. \len: Int. \wd: Int. \n: Int. \s: Int. \acc: [Line].
+    if n <= 0 then {ls = acc, x = x, y = y} else
+    let s1 = next s in
+    let b = a + (s1 / 11) % 3 - 1 in
+    let a1 = if b < lo then lo else if b > hi then hi else b in
+    let v = x + quot (cosd a1 * len) 1000 in
+    let x1 = if v < 40 then 40 else if v > 1360 then 1360 else v in
+    let y1 = y + quot (sind a1 * len) 1000 in
+    tunnel x1 y1 a1 lo hi len wd (n - 1) s1 ({x0 = x, y0 = y, x1 = x1, y1 = y1, w = wd} :: acc) in
+  let rec nest : Int -> Int -> Int -> Int -> Int -> [Line] -> [Thing] -> {ls: [Line], rooms: [Thing]} =
+    \x: Int. \y: Int. \k: Int. \n: Int. \s: Int. \lines: [Line]. \rooms: [Thing].
+    if k >= n then {ls = lines, rooms = rooms} else
+    let s1 = next s in
+    let t1 = tunnel x y 9 7 11 60 9 1 s1 lines in
+    if k % 2 == 1 then
+      let right = k % 4 == 1 in
+      let t2 = tunnel t1.x t1.y (if right then 2 else 16) (if right then 0 else 14) (if right then 4 else 18) 45 7 2 (next (s1 + 3)) t1.ls in
+      nest t1.x t1.y (k + 1) n s1 t2.ls ({kind = 11, x = t2.x, y = t2.y, size = 60 + (s1 / 31) % 30, v = (s1 / 97) % 1000} :: rooms)
+    else nest t1.x t1.y (k + 1) n s1 t1.ls rooms in
+  let rec spot : [Animal] -> Int -> {x: Int, y: Int} = \xs: [Animal]. \k: Int. case xs of { [] -> {x = 700, y = 600} | a :: rest ->
+    if a.kind == k then {x = a.c * 100 + 50, y = a.r * 100 + 55} else spot rest k } in
+  let s0 = next (seed + 17 + level * 101) in
+  let ax = if (s0 / 7) % 2 == 0 then 160 + (s0 / 11) % 200 else 1040 + (s0 / 11) % 200 in
+  let ts = trees [70, 230, 390, 530, 970, 1120, 1300] (next (s0 + 1)) ([] : [Thing]) in
+  let bushes = scatter 2 3 40 1360 100 101 ts.s ([] : [Thing]) in
+  let grass = scatter 22 4 10 1390 100 101 bushes.s ([] : [Thing]) in
+  let flowers = scatter 8 5 20 1380 100 101 grass.s ([] : [Thing]) in
+  let ferns = scatter 3 6 30 1370 100 101 flowers.s ([] : [Thing]) in
+  let reds = scatter 2 7 40 620 100 101 ferns.s ([] : [Thing]) in
+  let browns = scatter 2 8 880 1360 100 101 reds.s ([] : [Thing]) in
+  let s7 = browns.s in
+  let ants = nest ax 100 0 6 (next (s7 + 3)) ([] : [Line]) ([] : [Thing]) in
+  let rc = spot ans 17 in
+  let toR = rc.x < 700 in
+  let rab0 = tunnel rc.x rc.y (if toR then 30 else 24) (if toR then 29 else 22) (if toR then 32 else 25) 70 40
+               (let n = quot (rc.y - 130) 60 in if n < 1 then 1 else n) (next (s7 + 5)) ([] : [Line]) in
+  let rab = if rab0.y > 100 then {x0 = rab0.x, y0 = rab0.y, x1 = rab0.x, y1 = 100, w = 40} :: rab0.ls else rab0.ls in
+  let mo = spot ans 15 in
+  let f = (s7 / 37) % 2 == 0 in
+  let run = tunnel mo.x mo.y (if f then 0 else 18) (if f then 0 - 1 else 17) (if f then 1 else 19) 60 30 8 (next (s7 + 7)) ([] : [Line]) in
+  let bd = spot ans 19 in
+  let sett = tunnel bd.x bd.y (if bd.x < 700 then 0 else 18) (if bd.x < 700 then 0 - 1 else 17) (if bd.x < 700 then 1 else 19) 70 46 3 (next (s7 + 9)) rab in
+  let worms = scatter 9 12 60 1340 230 1560 (next (s7 + 11)) ([] : [Thing]) in
+  let grubs = scatter 5 13 60 1340 300 1500 worms.s worms.ts in
+  let beetles = scatter 4 14 60 1340 260 1520 grubs.s grubs.ts in
+  let shrooms = case reds.ts of { [] -> browns.ts | r :: more -> r :: (case more of { [] -> browns.ts | r2 :: x -> r2 :: browns.ts }) } in
+  {above = {kind = 9, x = ax, y = 100, size = 100, v = 0} :: app ts.ts (app bushes.ts (app ferns.ts (app shrooms (app flowers.ts grass.ts)))),
+   burrows = sett.ls, ants = ants.ls, run = run.ls,
+   below = {kind = 16, x = mo.x, y = mo.y, size = 100, v = 0} :: {kind = 18, x = rc.x, y = rc.y, size = 100, v = 0} :: {kind = 20, x = bd.x, y = bd.y, size = 100, v = 0} :: app ants.rooms beetles.ts,
+   rs = beetles.s}

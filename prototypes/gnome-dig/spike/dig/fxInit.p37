@@ -1,0 +1,4 @@
+({sk = 0 - 1, slevel = 0, scene = {above = ([] : [look/Thing]), burrows = ([] : [look/Line]), ants = ([] : [look/Line]), run = ([] : [look/Line]), below = ([] : [look/Thing]), rs = 0},
+  partyAt = (-99999.0), beamAt = (-99999.0), beamC = 0, beamR = 0, beamD = 0, beamN = 0, litAt = (-99999.0), litC = 0, litR = 0,
+  puffs = ([] : [{c: Int, r: Int, t: Float, k: Int}]), sc = 0, sr = 0, st = 0.0, sd = 0.0,
+  ms = ([] : [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}]), ck = "", lit = ([] : [Int]), opening = ""} : Fx)

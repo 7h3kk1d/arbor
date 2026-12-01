@@ -1,0 +1,55 @@
+-- a thing on top, its foot at x, base, a cell u across (app.js plant): trees, a bush, grass, a flower, a fern, mushrooms, the anthill
+\(x: Float) (base: Float) (u: Float) (t: Thing).
+  let k = #toFloat t.size /. 100.0 in let v = t.v in
+  let e = \(cx: Float) (cy: Float) (rx: Float) (ry: Float) (col: Text). deps/host/Draw.Group (ell cx cy rx ry 0.0 col []) in
+  let rec pick : [Text] -> Int -> Text = \l: [Text]. \i: Int. case l of { [] -> "#000" | c :: rest -> if i <= 0 then c else pick rest (i - 1) } in
+  if t.kind <= 2 then
+    let hgt = u *. (if t.kind == 1 then 2.7 else 2.5) *. k in
+    let sc = hgt /. (if t.kind == 1 then 200.0 else 330.0) in
+    deps/host/Draw.Group (deps/host/Draw.Translate x base :: deps/host/Draw.Scale sc sc ::
+      (if t.kind == 1 then pine (v + 1) (pick ["#1f5f3a", "#245f34", "#2a6b3c"] (v % 3))
+       else if t.kind == 0 then tree (v + 1) (0.95 +. #toFloat (v % 5) *. 0.04) "#6b4a2b" "#46301c" false ["#285e2a", "#2f7d32", "#3a8a3c", "#47a047", "#58b050"]
+       else tree (v + 1) 0.8 "#e9e4dc" "#979490" true ["#4d7c0f", "#5a8f2a", "#6aa832", "#7cbf3a", "#93d04a"]))
+  else if t.kind == 3 then
+    let rec berries : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i >= 5 then acc else
+      berries (i + 1) (deps/host/Draw.Begin :: deps/host/Draw.Arc (x +. (hsh v i -. 0.5) *. u *. 0.6 *. k) (base -. (0.15 +. hsh i v *. 0.3) *. u *. k) (u *. 0.035) 0.0 6.2832 :: deps/host/Draw.FillPath :: acc) in
+    deps/host/Draw.Group [e (x -. 0.22 *. u *. k) (base -. 0.2 *. u *. k) (0.24 *. u *. k) (0.24 *. u *. k *. 0.8) "#3f7d2b",
+             e (x +. 0.22 *. u *. k) (base -. 0.2 *. u *. k) (0.24 *. u *. k) (0.24 *. u *. k *. 0.8) "#3f7d2b",
+             e x (base -. 0.32 *. u *. k) (0.27 *. u *. k) (0.27 *. u *. k *. 0.8) "#4d8f33",
+             deps/host/Draw.Group (deps/host/Draw.Fill "#dc2626" :: berries 0 [])]
+  else if t.kind == 4 then
+    let rec blades : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i > 2 then acc else
+      let fi = #toFloat i in
+      blades (i + 1) (deps/host/Draw.MoveTo (x +. fi *. u *. 0.03) base :: deps/host/Draw.QuadTo (x +. fi *. u *. 0.06) (base -. u *. 0.2 *. k) (x +. fi *. u *. 0.11) (base -. u *. (0.26 +. (if i % 2 == 1 then 0.06 else 0.0)) *. k) :: acc) in
+    deps/host/Draw.Group (deps/host/Draw.Stroke (if v % 2 == 1 then "#4d7c0f" else "#65a30d") :: deps/host/Draw.LineWidth (u *. 0.035) :: deps/host/Draw.Begin :: blades (0 - 2) [deps/host/Draw.StrokePath])
+  else if t.kind == 5 then
+    let hh = u *. 0.32 *. k in
+    let col = pick ["#f472b6", "#facc15", "#a78bfa", "#fb923c", "#f8fafc", "#60a5fa"] (v % 6) in
+    let petal = \a: Float. deps/host/Draw.Group (circ (x +. cos a *. u *. 0.05) (base -. hh +. sin a *. u *. 0.05) (u *. 0.045) col []) in
+    deps/host/Draw.Group [deps/host/Draw.Stroke "#4d7c0f", deps/host/Draw.LineWidth (u *. 0.03), deps/host/Draw.Begin, deps/host/Draw.MoveTo x base, deps/host/Draw.LineTo x (base -. hh), deps/host/Draw.StrokePath,
+             petal 0.0, petal 1.2566, petal 2.5133, petal 3.7699, petal 5.0265, deps/host/Draw.Group (circ x (base -. hh) (u *. 0.03) "#ca8a04" [])]
+  else if t.kind == 6 then
+    let frond = \s: Float.
+      let ex = x +. s *. u *. 0.32 *. k in
+      let ey = base -. u *. (0.38 -. (if s <. 0.0 then 0.0 -. s else s) *. 0.12) *. k in
+      let rec leaves : Int -> [deps/host/Draw] -> [deps/host/Draw] = \j: Int. \acc: [deps/host/Draw]. if j >= 6 then acc else
+        let q = #toFloat j /. 6.0 in let px = x +. (ex -. x) *. q in let py = base +. (ey -. base) *. q -. u *. 0.05 *. sin (q *. 3.0) in
+        leaves (j + 1) (deps/host/Draw.MoveTo px py :: deps/host/Draw.LineTo (px +. s *. u *. 0.05) (py -. u *. 0.05) :: deps/host/Draw.MoveTo px py :: deps/host/Draw.LineTo (px -. s *. u *. 0.03) (py -. u *. 0.06) :: acc) in
+      deps/host/Draw.Group (deps/host/Draw.Begin :: deps/host/Draw.MoveTo x base :: deps/host/Draw.QuadTo (x +. s *. u *. 0.1) (base -. u *. 0.4 *. k) ex ey :: leaves 1 [deps/host/Draw.StrokePath]) in
+    deps/host/Draw.Group [deps/host/Draw.Stroke "#15803d", deps/host/Draw.LineWidth (u *. 0.025), frond (-1.0), frond (-0.4), frond 0.4, frond 1.0]
+  else if t.kind == 7 || t.kind == 8 then
+    let red = t.kind == 7 in let hh = u *. 0.28 *. k in let cw = u *. 0.2 *. k in
+    let rec spots : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i >= 4 then acc else
+      spots (i + 1) (deps/host/Draw.Begin :: deps/host/Draw.Arc (x +. (#toFloat i -. 1.5) *. cw *. 0.45) (base -. hh -. cw *. (0.2 +. (if i % 2 == 1 then 0.25 else 0.0))) (u *. 0.025 *. k) 0.0 6.2832 :: deps/host/Draw.FillPath :: acc) in
+    deps/host/Draw.Group [deps/host/Draw.Fill "#f5f5f0", deps/host/Draw.FillRect (x -. u *. 0.04 *. k) (base -. hh) (u *. 0.08 *. k) hh,
+             deps/host/Draw.Fill (if red then "#dc2626" else "#92400e"), deps/host/Draw.Begin, deps/host/Draw.Ellipse x (base -. hh) cw (cw *. 0.7) 0.0 3.1416 0.0, deps/host/Draw.FillPath,
+             deps/host/Draw.Group (deps/host/Draw.Fill (if red then "#ffffff" else "#d6a46b") :: spots 0 []),
+             if v % 2 == 1 then deps/host/Draw.Group [deps/host/Draw.Fill (if red then "#ef4444" else "#a16207"), deps/host/Draw.FillRect (x +. cw *. 1.1 -. u *. 0.025) (base -. hh *. 0.6) (u *. 0.05) (hh *. 0.6),
+                                        deps/host/Draw.Begin, deps/host/Draw.Ellipse (x +. cw *. 1.1) (base -. hh *. 0.6) (cw *. 0.5) (cw *. 0.35) 0.0 3.1416 0.0, deps/host/Draw.FillPath]
+             else deps/host/Draw.Group ([] : [deps/host/Draw])]
+  else if t.kind == 9 then
+    let rec grains : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i >= 12 then acc else
+      grains (i + 1) (deps/host/Draw.Begin :: deps/host/Draw.Arc (x +. (hsh i 9 -. 0.5) *. u *. 0.6) (base -. hsh 9 i *. u *. 0.18) (u *. 0.02) 0.0 6.2832 :: deps/host/Draw.FillPath :: acc) in
+    deps/host/Draw.Group [deps/host/Draw.Fill "#a16207", deps/host/Draw.Begin, deps/host/Draw.Ellipse x base (u *. 0.38) (u *. 0.24) 0.0 3.1416 0.0, deps/host/Draw.FillPath,
+             deps/host/Draw.Group (deps/host/Draw.Fill "#854d0e" :: grains 0 []), e x (base -. u *. 0.2) (u *. 0.05) (u *. 0.03) "#1c1009"]
+  else deps/host/Draw.Group ([] : [deps/host/Draw])

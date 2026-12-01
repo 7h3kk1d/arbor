@@ -1,0 +1,15 @@
+-- lines (in hundredths of a cell) stroked in the current colour, each min wide or more (k times its own width, shifted by dx, dy;
+-- only those minW wide or more), then tail. Lines of one width go in one path, so a run of segments of one root is one stroke
+\(ls: [Line]) (k: Float) (dx: Float) (dy: Float) (mn: Float) (minW: Int) (tail: [deps/host/Draw]).
+  let px = \v: Int. #toFloat v *. 0.4 in
+  let rec rev : [Line] -> [Line] -> [Line] = \a: [Line]. \b: [Line]. case a of { [] -> b | x :: rest -> rev rest (x :: b) } in
+  -- from the last line back to the first: cur, the width of the run already laid down (-1 none yet)
+  let rec go : [Line] -> Float -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Line]. \cur: Float. \acc: [deps/host/Draw]. case l of {
+      [] -> if cur <. 0.0 then tail else deps/host/Draw.LineWidth cur :: deps/host/Draw.Begin :: acc
+    | x :: rest ->
+      if x.w < minW then go rest cur acc else
+      let lw0 = px x.w *. k in let lw = if lw0 <. mn then mn else lw0 in
+      let seg = \a: [deps/host/Draw]. deps/host/Draw.MoveTo (px x.x0 +. dx) (px x.y0 +. dy) :: deps/host/Draw.LineTo (px x.x1 +. dx) (px x.y1 +. dy) :: a in
+      if cur <. 0.0 || lw == cur then go rest lw (seg acc)
+      else go rest lw (seg (deps/host/Draw.StrokePath :: deps/host/Draw.LineWidth cur :: deps/host/Draw.Begin :: acc)) } in
+  go (rev ls ([] : [Line])) (-1.0) (deps/host/Draw.StrokePath :: tail)

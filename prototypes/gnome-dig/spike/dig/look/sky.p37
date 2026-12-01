@@ -1,0 +1,29 @@
+-- the sky layer (app.js drawSky): a sky, the sun, clouds, far hills; then trees, then bushes, ferns, mushrooms, flowers, grass,
+-- the anthill; the grass along the surface. 560 by 160: three rows of sky and the surface row, its foot at 160
+\sc: Scene.
+  let u = 40.0 in let base = 160.0 in
+  let X = \v: Int. #toFloat v *. 0.4 in
+  let Y = \v: Float. (v +. 300.0) *. 0.4 in
+  let rec clouds : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \acc: [deps/host/Draw]. if i >= 4 then acc else
+    let cx = (150.0 +. #toFloat i *. 330.0 +. hsh i 5 *. 120.0) *. 0.4 in let cy = Y ((-250.0) +. hsh i 6 *. 90.0) in
+    let one = \j: Int. deps/host/Draw.Begin :: deps/host/Draw.Ellipse (cx +. (#toFloat j -. 1.5) *. u *. 0.3) (cy +. #toFloat (j % 2) *. u *. 0.06) (u *. 0.32) (u *. 0.2) 0.0 0.0 6.2832 :: [deps/host/Draw.FillPath] in
+    let rec puffs : Int -> [deps/host/Draw] -> [deps/host/Draw] = \j: Int. \a: [deps/host/Draw]. if j >= 4 then a else
+      puffs (j + 1) (deps/host/Draw.Begin :: deps/host/Draw.Ellipse (cx +. (#toFloat j -. 1.5) *. u *. 0.3) (cy +. #toFloat (j % 2) *. u *. 0.06) (u *. 0.32) (u *. 0.2) 0.0 0.0 6.2832 :: deps/host/Draw.FillPath :: a) in
+    clouds (i + 1) (puffs 0 acc) in
+  let rec hills : Int -> [deps/host/Draw] -> [deps/host/Draw] = \x: Int. \acc: [deps/host/Draw]. if x > 1400 then acc else
+    let fx = #toFloat x in
+    hills (x + 50) (deps/host/Draw.LineTo (fx *. 0.4) (Y (10.0 +. 30.0 *. sin (fx /. 160.0) +. 20.0 *. sin (fx /. 70.0))) :: acc) in
+  let rec rev : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: rest -> rev rest (x :: b) } in
+  let rec plants : [Thing] -> Bool -> [deps/host/Draw] -> [deps/host/Draw] = \ts: [Thing]. \trees: Bool. \acc: [deps/host/Draw]. case ts of { [] -> acc | t :: rest ->
+    if (t.kind <= 2) == trees then plants rest trees (plant (X t.x) base u t :: acc) else plants rest trees acc } in
+  let rec blades : Int -> [deps/host/Draw] -> [deps/host/Draw] = \x: Int. \acc: [deps/host/Draw]. if x >= 1400 then acc else
+    let hh = 6.0 +. hsh x 3 *. 9.0 in
+    blades (x + 9) (deps/host/Draw.MoveTo (X x) base :: deps/host/Draw.LineTo ((#toFloat x +. (hsh x 4 -. 0.5) *. 6.0) *. 0.4) (base -. hh *. 0.4) :: acc) in
+  [deps/host/Draw.LinearFill 0.0 0.0 0.0 base [deps/host/Stop.Stop 0.0 "#38bdf8", deps/host/Stop.Stop 1.0 "#bae6fd"], deps/host/Draw.FillRect 0.0 0.0 560.0 (base +. 2.0),
+   deps/host/Draw.Group (circ (X 1220) (Y (-210.0)) (u *. 0.45) "#fde68a" (circ (X 1220) (Y (-210.0)) (u *. 0.7) "rgba(253, 230, 138, 0.35)" [])),
+   deps/host/Draw.Group (deps/host/Draw.Fill "rgba(255, 255, 255, 0.85)" :: clouds 0 []),
+   deps/host/Draw.Group (deps/host/Draw.Fill "#86c66b" :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo 0.0 base :: rev (hills 0 []) [deps/host/Draw.LineTo 560.0 base, deps/host/Draw.Close, deps/host/Draw.FillPath]),
+   deps/host/Draw.Group (rev (plants sc.above true []) []),
+   deps/host/Draw.Group (rev (plants sc.above false []) []),
+   deps/host/Draw.Fill "#4d7c0f", deps/host/Draw.FillRect 0.0 (base -. u *. 0.06) 560.0 (u *. 0.1),
+   deps/host/Draw.Group (deps/host/Draw.Stroke "#65a30d" :: deps/host/Draw.LineWidth (u *. 0.03) :: deps/host/Draw.Begin :: blades 4 [deps/host/Draw.StrokePath])]

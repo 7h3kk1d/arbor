@@ -1,0 +1,36 @@
+-- the look's state after a step: from the game before and after it, at time now (ms)
+\(fx: Fx) (before: Game) (after: Game) (now: Float).
+  let newLevel = after.level != before.level || after.hit == 8 in
+  -- the scene: a new one for a new level (or a level begun again), from the game's seed then; the first from the game shown
+  let sg = if newLevel then after else before in
+  let fx1 = if newLevel || fx.sk < 0 then {fx with sk = sg.seed % 1000000, slevel = sg.level, scene = look/sceneOf (sg.seed % 1000000) sg.level sg.animals} else fx in
+  let stepMs = 16.667 in
+  let ad = absi (after.px - before.px) + absi (after.py - before.py) in
+  let fx2 = if newLevel == false && after.dead == 0 && ad == 1 then {fx1 with sc = before.px, sr = before.py, st = now, sd = #toFloat (after.pwait + 1) *. stepMs}
+            else if ad == 0 then fx1 else {fx1 with sd = 0.0} in
+  -- each ghost: one in the same cell as before keeps its slide; one a cell from where one was slides from there
+  let rec old : [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}] -> Int -> Int -> [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}] =
+    \l: [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}]. \c: Int. \r: Int. case l of { [] -> l | s :: rest -> if s.c == c && s.r == r then [s] else old rest c r } in
+  let rec near : [Mon] -> Int -> Int -> [Mon] = \l: [Mon]. \c: Int. \r: Int. case l of { [] -> l | m :: rest -> if absi (m.c - c) + absi (m.r - r) == 1 then [m] else near rest c r } in
+  let rec slides : [Mon] -> [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}] = \l: [Mon]. case l of { [] -> ([] : [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}]) | m :: rest ->
+    if monAt before.mons m.c m.r then (case old fx.ms m.c m.r of { [] -> slides rest | s :: x -> s :: slides rest })
+    else case near before.mons m.c m.r of { [] -> slides rest | p :: x -> {c = m.c, r = m.r, fc = p.c, fr = p.r, t = now, d = #toFloat after.mpace *. stepMs} :: slides rest } } in
+  let fx3 = {fx2 with ms = if newLevel then ([] : [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}]) else slides after.mons} in
+  -- ghosts gone this step: burnt up in the sunlight (11) or won over by the love blast (14)
+  let rec gone : [Mon] -> Int -> [{c: Int, r: Int, t: Float, k: Int}] -> [{c: Int, r: Int, t: Float, k: Int}] = \l: [Mon]. \k: Int. \acc: [{c: Int, r: Int, t: Float, k: Int}]. case l of { [] -> acc | m :: rest ->
+    if monAt after.mons m.c m.r || monAt after.mons (m.c + 1) m.r || monAt after.mons (m.c - 1) m.r || monAt after.mons m.c (m.r + 1) || monAt after.mons m.c (m.r - 1)
+    then gone rest k acc else gone rest k ({c = m.c, r = m.r, t = now, k = k} :: acc) } in
+  let rec fresh : [{c: Int, r: Int, t: Float, k: Int}] -> [{c: Int, r: Int, t: Float, k: Int}] = \l: [{c: Int, r: Int, t: Float, k: Int}]. case l of { [] -> l | p :: rest ->
+    if now -. p.t <. 1800.0 then p :: fresh rest else fresh rest } in
+  let ps = case fx.puffs of { [] -> fx.puffs | p :: x -> fresh fx.puffs } in
+  let fx4 = if newLevel == false && (after.hit == 11 || after.hit == 14) then {fx3 with puffs = gone before.mons (if after.hit == 11 then 0 else 1) ps} else {fx3 with puffs = ps} in
+  let fx5 = if after.beam >= 0 && newLevel == false then {fx4 with beamAt = now, beamC = after.px, beamR = after.py, beamD = after.pd, beamN = after.beam} else fx4 in
+  let fx6 = if after.flash > before.flash then {fx5 with litAt = now, litC = after.px, litR = after.py} else fx5 in
+  let fx7 = if after.hit == 3 && after.level > before.level then {fx6 with partyAt = now} else fx6 in
+  -- the tunnels and the sunlight in them, when the ground or a boulder's place changes
+  -- (the boulders' places, in any order: how many, their sum, the sum of their squares)
+  let rec spots : [Rock] -> {n: Int, s: Int, q: Int} = \l: [Rock]. case l of { [] -> {n = 0, s = 0, q = 0} | x :: rest ->
+    let p = x.r * w + x.c in let t = spots rest in {n = t.n + 1, s = t.s + p, q = t.q + p * p} } in
+  if newLevel || fx.sk < 0 || (before.cells == after.cells) == false || (spots before.rocks == spots after.rocks) == false
+  then (let s = look/lit after.cells after.rocks in {fx7 with ck = look/cellsKey after.cells, lit = s.cells, opening = s.opening})
+  else fx7

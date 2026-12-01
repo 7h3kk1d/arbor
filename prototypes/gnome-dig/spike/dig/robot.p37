@@ -1,0 +1,89 @@
+-- the robot's choice for a step (Dig.hz robot, 🤖 Hazel plays): a way to go (-1 none), flash, fire the blast
+\g: Game.
+  let none = {dir = 0 - 1, flash = false, blast = false} in
+  if g.over || g.dead > 0 then none else
+  let rec has : [Int] -> Int -> Bool = \l: [Int]. \v: Int. case l of { [] -> false | x :: more -> x == v || has more v } in
+  let rec cat : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: rest -> x :: cat rest b } in
+  let reach = \(m: Mon) (x: Int) (y: Int). absi (m.c - x) + absi (m.r - y) in
+  -- the cells an awake monster could get to in k moves, round the bedrock and the boulders
+  -- the robot reads the ground a great deal: as bytes (one #code a cell) rather than by walking the list
+  let rec bytes : [Int] -> Text = \l: [Int]. case l of { [] -> "" | x :: rest -> #fromCode x ++ bytes rest } in
+  let ground = bytes g.cells in
+  let cellAt = \(c: Int) (r: Int). if inside c r then #code (r * w + c) ground else 1 in
+  let ok = \(c: Int) (r: Int). inside c r && cellAt c r != 3 && rockAt g.rocks c r == false in
+  let rec more : [Int] -> [Int] -> [Int] = \src: [Int]. \acc: [Int]. case src of { [] -> acc | x :: rest ->
+    let c = x % w in let r = x / w in
+    let add = \(a: [Int]) (d: Int). let c1 = c + dx d in let r1 = r + dy d in let k1 = r1 * w + c1 in if ok c1 r1 && has a k1 == false then k1 :: a else a in
+    more rest (add (add (add (add acc 0) 1) 2) 3) } in
+  let rec grow : [Int] -> Int -> [Int] = \l: [Int]. \n: Int. if n <= 0 then l else grow (more l l) (n - 1) in
+  let rec danger : [Mon] -> Int -> [Int] = \ms: [Mon]. \k: Int. case ms of { [] -> ([] : [Int]) | m :: rest ->
+    cat (if m.stun > 0 then ([] : [Int]) else grow [m.r * w + m.c] k) (danger rest k) } in
+  let rec underLoose : [Rock] -> Int -> Int -> Bool = \rs: [Rock]. \c: Int. \r: Int. case rs of { [] -> false | x :: more ->
+    (x.c == c && r > x.r && r <= x.r + 3 && (x.falling || x.wob >= 0)) || underLoose more c r } in
+  let rec above : [Rock] -> Int -> Int -> Bool = \rs: [Rock]. \c: Int. \r: Int. case rs of { [] -> false | x :: more -> (x.c == c && x.r < r) || above more c r } in
+  let blocked = \(c: Int) (r: Int).
+    let rec down : Int -> Bool = \k: Int. if k >= h || (k > r && cellAt c k != 0) then false else animalAt g.animals c k || down (k + 1) in
+    inside c r == false || rockAt g.rocks c r || underLoose g.rocks c r || cellAt c r == 3
+    || (animalAt g.animals c r && cellAt c r != 0 && above g.rocks c r)
+    || (rockAt g.rocks c (r - 1) && cellAt c r != 0 && down r)
+    || (g.diving == false && r >= g.wt && (g.gear >= 0 && c == g.gear % w && r <= g.gear / w) == false) in
+  let dz = danger g.mons (if g.flash > 0 || g.lantern == false then 2 else 1) in
+  let dzm = marks.ofList dz in
+  let risky = \(c: Int) (r: Int). blocked c r || marks.has dzm (r * w + c) in
+  let rec gemCells : [Int] -> Int -> [Int] = \cs: [Int]. \i: Int. case cs of { [] -> ([] : [Int]) | x :: rest ->
+    if x == 2 && risky (i % w) (i / w) == false then i :: gemCells rest (i + 1) else gemCells rest (i + 1) } in
+  -- a search from every cell of the frontier at once, a layer at a time, until it is beside you: the next cell on your way
+  let rec search : [Int] -> Text -> [Int] -> Bool -> Int = \frontier: [Int]. \seen: Text. \out: [Int]. \plain: Bool.
+    case frontier of {
+      [] -> (case out of { [] -> 0 - 1 | q :: qs -> search out seen ([] : [Int]) plain })
+    | x :: rest ->
+      let c = x % w in let r = x / w in
+      let near = \d: Int. c + dx d == g.px && r + dy d == g.py in
+      if near 0 || near 1 || near 2 || near 3 then x else
+      let add = \(sn: Text) (o: [Int]) (d: Int).
+        let c1 = c + dx d in let r1 = r + dy d in let k = r1 * w + c1 in
+        if inside c1 r1 == false || marks.has sn k || (if plain then blocked c1 r1 else risky c1 r1) then {s = sn, o = o} else {s = marks.add sn k, o = k :: o} in
+      let a0 = add seen out 0 in let a1 = add a0.s a0.o 1 in let a2 = add a1.s a1.o 2 in let a3 = add a2.s a2.o 3 in
+      search rest a3.s a3.o plain } in
+  let spread = \(frontier: [Int]) (seen: [Int]) (out: [Int]) (plain: Bool). search frontier (marks.ofList seen) out plain in
+  let way = \x: Int. let c = x % w in let r = x / w in if c > g.px then 1 else if c < g.px then 3 else if r > g.py then 2 else 0 in
+  let rec awakeCells : [Mon] -> [Int] = \ms: [Mon]. case ms of { [] -> ([] : [Int]) | m :: rest -> if m.stun <= 0 then (m.r * w + m.c) :: awakeCells rest else awakeCells rest } in
+  let rec threat : [Mon] -> Bool = \ms: [Mon]. case ms of { [] -> false | m :: more -> (m.stun <= 0 && reach m g.px g.py >= 1 && reach m g.px g.py <= 3) || threat more } in
+  let fl = g.lantern && g.flash <= 0 && threat g.mons in
+  let go = \d: Int. {dir = d, flash = fl, blast = false} in
+  let rec stunnedDir : Int -> Int = \d: Int. if d > 3 then 0 - 1 else
+    (if monAt g.mons (g.px + dx d) (g.py + dy d) && awakeAt g.mons (g.px + dx d) (g.py + dy d) == false && blocked (g.px + dx d) (g.py + dy d) == false then d else stunnedDir (d + 1)) in
+  let sd = stunnedDir 0 in
+  if sd >= 0 then go sd else
+  let rec on : [Mon] -> Int -> Int -> Bool = \ms: [Mon]. \d: Int. \n: Int. case ms of { [] -> false | m :: more ->
+    (let k = (m.c - g.px) * dx d + (m.r - g.py) * dy d in k >= 1 && k <= n && (if dx d == 0 then m.c == g.px else m.r == g.py)) || on more d n } in
+  let rec aim : Int -> Int = \d: Int. if d > 3 then 0 - 1 else (if on g.mons d (ray g.cells g.rocks g.px g.py d) then d else aim (d + 1)) in
+  let bd = if g.loves && g.blast <= 0 && g.pwait > 0 then aim 0 else 0 - 1 in
+  if bd >= 0 then {dir = bd, flash = fl, blast = true} else
+  if g.pwait > 0 then go (0 - 1) else
+  if g.diving == false && g.py >= g.wt && g.air < 12 * (quot g.gear w - g.py + 1) + 16 && rockAt g.rocks g.px (g.py - 1) == false then go 0 else
+  let am = awakeCells g.mons in
+  let hunting = ((g.t / 300) % 6) == 5 in
+  let y0 = if hunting && g.lantern && g.flash <= 0 then (case am of { [] -> 0 - 1 | q :: qs -> spread am am ([] : [Int]) true }) else 0 - 1 in
+  if y0 >= 0 && has am y0 == false then go (way y0) else
+  let xl = if g.lamp >= 0 && g.lantern == false then (let a = spread [g.lamp] [g.lamp] ([] : [Int]) false in if a >= 0 || hunting == false then a else spread [g.lamp] [g.lamp] ([] : [Int]) true) else 0 - 1 in
+  if xl >= 0 then go (way xl) else
+  let gs = (let gs0 = gemCells g.cells 0 in if g.lover >= 0 && g.loves == false && risky (g.lover % w) (g.lover / w) == false then g.lover :: gs0 else gs0) in
+  let x = spread gs gs ([] : [Int]) false in
+  if x >= 0 then
+    (let d0 = way x in
+     if d0 == (g.pd + 2) % 4 && (g.seed / 7) % 3 == 0 && risky (g.px + dx g.pd) (g.py + dy g.pd) == false then go g.pd else go d0) else
+  let xg = if g.gear >= 0 && g.diving == false then spread [g.gear] [g.gear] ([] : [Int]) false else 0 - 1 in
+  if xg >= 0 then go (way xg) else
+  let rec stunnedCells : [Mon] -> [Int] = \ms: [Mon]. case ms of { [] -> ([] : [Int]) | m :: rest -> if m.stun > 0 then (m.r * w + m.c) :: stunnedCells rest else stunnedCells rest } in
+  let sm = stunnedCells g.mons in
+  let z = case sm of { [] -> 0 - 1 | q :: qs -> spread sm sm ([] : [Int]) false } in
+  if z >= 0 then go (way z) else
+  let y = if g.lantern && g.flash <= 0 then (case am of { [] -> 0 - 1 | q :: qs -> spread am am ([] : [Int]) true }) else 0 - 1 in
+  if y >= 0 && has am y == false then go (way y) else
+  let far = \d: Int. let c = g.px + dx d in let r = g.py + dy d in
+    if blocked c r || awakeAt g.mons c r then 0 - 1 else
+    (let rec nearest : [Mon] -> Int = \ms: [Mon]. case ms of { [] -> 100 | m :: more ->
+       let v = if m.stun > 0 then 100 else absi (m.c - c) + absi (m.r - r) in let u = nearest more in if v < u then v else u } in nearest g.mons) in
+  let rec pick : Int -> Int -> Int -> Int = \d: Int. \bd: Int. \bv: Int. if d > 3 then bd else (let v = far d in if v > bv then pick (d + 1) d v else pick (d + 1) bd bv) in
+  go (pick 0 (0 - 1) (0 - 1))

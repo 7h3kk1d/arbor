@@ -1,0 +1,22 @@
+-- Dress Up's leaf pads (app.js PADS): eight shapes, each a scalloped top over a flat bottom; its shade beneath and its lit top
+let mk = \j: Int.
+  let fj = #toFloat j in
+  let r = \v: Float. fract (sin (fj *. 57.1 +. v *. 13.9) *. 43758.5453) in
+  let w = 170.0 +. 70.0 *. r 1.0 in let h = 34.0 +. 22.0 *. r 2.0 in
+  let bumps = #toFloat (3 + j % 5) in let amp = 7.0 +. 7.0 *. r 3.0 in let lean = (r 4.0 -. 0.5) *. 0.6 in
+  let rec top : Int -> [Pt] = \i: Int. if i > 20 then ([] : [Pt]) else
+    let u = #toFloat i /. 20.0 in
+    let s = sin (3.14159265 *. (u -. lean *. u *. (1.0 -. u))) in
+    let s1 = if s <. 0.0 then 0.0 else s in
+    let env = #sqrt s1 *. #sqrt (#sqrt s1) in
+    let b = sin (3.14159265 *. bumps *. u) in
+    {x = (u -. 0.5) *. w, y = 0.0 -. h *. env -. amp *. (if b <. 0.0 then 0.0 -. b else b) *. env} :: top (i + 1) in
+  let rec bottom : Int -> [Pt] = \i: Int. if i < 0 then ([] : [Pt]) else
+    let u = #toFloat i /. 6.0 in {x = (u -. 0.5) *. w, y = 5.0 *. sin (3.14159265 *. u)} :: bottom (i - 1) in
+  let t = top 0 in let bt = bottom 6 in
+  let rec app : [Pt] -> [Pt] -> [Pt] = \a: [Pt]. \b: [Pt]. case a of { [] -> b | p :: rest -> p :: app rest b } in
+  let rec shade : [Pt] -> [Pt] = \a: [Pt]. case a of { [] -> bt | p :: rest -> {x = p.x, y = p.y *. 0.3} :: shade rest } in
+  let rec lit : [Pt] -> Int -> [Pt] = \a: [Pt]. \i: Int. case a of { [] -> a | p :: rest ->
+    if i > 2 && i < 15 then {x = p.x *. 0.7 -. w *. 0.06, y = p.y *. 0.85 -. 4.0} :: lit rest (i + 1) else lit rest (i + 1) } in
+  {all = app t bt, shade = shade t, lit = lit t 0} in
+[mk 0, mk 1, mk 2, mk 3, mk 4, mk 5, mk 6, mk 7]

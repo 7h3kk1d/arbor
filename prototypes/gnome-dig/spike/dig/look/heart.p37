@@ -1,0 +1,5 @@
+-- a heart, its middle at x, y, s across
+\(x: Float) (y: Float) (s: Float) (col: Text) (acc: [deps/host/Draw]).
+  deps/host/Draw.Fill col :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo x (y +. s *. 0.45)
+  :: deps/host/Draw.BezierTo (x -. s *. 0.95) (y -. s *. 0.15) (x -. s *. 0.45) (y -. s *. 0.8) x (y -. s *. 0.3)
+  :: deps/host/Draw.BezierTo (x +. s *. 0.45) (y -. s *. 0.8) (x +. s *. 0.95) (y -. s *. 0.15) x (y +. s *. 0.45) :: deps/host/Draw.FillPath :: acc

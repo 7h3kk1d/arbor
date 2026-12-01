@@ -1,0 +1,202 @@
+-- Gnome dig as the real page draws it (Matthew Hammer's hazeljs-examples dig/app.js, CC-BY): three rows of sky over the 14 by 16
+-- ground, 40 a cell. What does not change in a level is in layers (look/layers: the sky and what grows, the earth, the tunnels'
+-- back wall, the roots in front; look/dug: the tunnels as dug so far); each frame draws what moves over them
+\m: Model.
+  let g = m.game in let fx = m.fx in let now = m.now in let u = 40.0 in
+  let have = fx.sk >= 0 in
+  let sk = if have then fx.sk else g.seed % 1000000 in
+  let sc = if have then fx.scene else look/sceneOf sk g.level g.animals in
+  let K = #showInt sk ++ "/" ++ #showInt g.level ++ "/" ++ #showInt g.wt in
+  let L = look/layers sc K g.cells g.wt in
+  let ck = if have then fx.ck else look/cellsKey g.cells in
+  let lit = if have then fx.lit else ([] : [Int]) in
+  let sin = look/sin in let cos = look/cos in
+  let fl = \n: Int. #toFloat n in
+  let none = deps/host/Draw.Group ([] : [deps/host/Draw]) in
+  -- one pass over the cells: the gems (twinkling); the dug cells, as a clip; the columns where a tunnel comes down into the
+  -- ground water (dug at row wt and the row above it)
+  let rec has : [Int] -> Int -> Bool = \l: [Int]. \k: Int. case l of { [] -> false | x :: rest -> x == k || has rest k } in
+  let rec pass : [Int] -> Int -> [deps/host/Draw] -> [deps/host/Draw] -> Int -> [Int] -> [Int] -> {gems: [deps/host/Draw], rects: [deps/host/Draw], n: Int, rip: [Int]} =
+    \cs: [Int]. \i: Int. \gs: [deps/host/Draw]. \rs: [deps/host/Draw]. \n: Int. \above: [Int]. \rip: [Int]. case cs of { [] -> {gems = gs, rects = rs, n = n, rip = rip} | v :: rest ->
+    let c = i % w in let r = i / w in
+    if v == 0 then
+      let x = fl c *. u in let y = fl r *. u in
+      let above1 = if r == g.wt - 1 then c :: above else above in
+      let rip1 = if r == g.wt && has above c then c :: rip else rip in
+      if r >= 1 then pass rest (i + 1) gs (deps/host/Draw.RectPath x y (u +. 0.5) (u +. 0.5) :: rs) (n + 1) above1 rip1 else pass rest (i + 1) gs rs n above1 rip1
+    else if v == 2 then
+      let x = fl c *. u in let y = fl r *. u in
+      let tw = 0.6 +. 0.4 *. sin (now /. 250.0 +. fl (r * 3 + c)) in
+      pass rest (i + 1) (deps/host/Draw.Fill "#22d3ee" :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (x +. 20.0) (y +. 8.8) :: deps/host/Draw.LineTo (x +. 30.0) (y +. 18.0) :: deps/host/Draw.LineTo (x +. 20.0) (y +. 31.2)
+        :: deps/host/Draw.LineTo (x +. 10.0) (y +. 18.0) :: deps/host/Draw.Close :: deps/host/Draw.FillPath :: deps/host/Draw.Alpha tw :: deps/host/Draw.Fill "#ffffff" :: deps/host/Draw.Begin :: deps/host/Draw.Arc (x +. 16.8) (y +. 16.0) 2.4 0.0 6.2832 :: deps/host/Draw.FillPath :: deps/host/Draw.Alpha 1.0 :: gs) rs n above rip
+    else pass rest (i + 1) gs rs n above rip } in
+  -- (the dug cells' rects end in the roots in front, clipped to them)
+  let cp = pass g.cells 0 ([] : [deps/host/Draw]) [deps/host/Draw.Clip, deps/host/Draw.Alpha 0.92, L.fore] 0 ([] : [Int]) ([] : [Int]) in
+  let anyDug = cp.n > 0 in
+  -- the ground water's table, a wavy line
+  let rec wave : Int -> [deps/host/Draw] -> [deps/host/Draw] = \j: Int. \a: [deps/host/Draw]. if j < 0 then a else
+    let x = fl j *. 20.0 in
+    wave (j - 1) ((if j == 0 then deps/host/Draw.MoveTo else deps/host/Draw.LineTo) x (fl g.wt *. u +. sin (x /. u *. 2.2 +. now /. 700.0) *. u *. 0.035) :: a) in
+  let table = if g.wt < h then deps/host/Draw.Group (deps/host/Draw.Stroke "rgba(147, 197, 253, 0.55)" :: deps/host/Draw.LineWidth 1.4 :: deps/host/Draw.Begin :: wave 28 [deps/host/Draw.StrokePath]) else none in
+  -- the boulders, shaking before they fall, sliding down a cell as they drop
+  let rec rocks : [Rock] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Rock]. \a: [deps/host/Draw]. case l of { [] -> a | b :: rest ->
+    let per = if b.r >= g.wt then 10 else 4 in
+    let shake = if b.falling == false && b.wob >= 0 then sin (now /. 30.0) *. u *. 0.05 else 0.0 in
+    let fallBy = if b.falling then (let d = per - b.wob in if d < 0 then 0.0 else fl d /. fl per *. u) else 0.0 in
+    let x = (fl b.c +. 0.5) *. u +. shake in let y = (fl b.r +. 0.5) *. u +. fallBy in
+    rocks rest (look/ell x y (u *. 0.44) (u *. 0.4) 0.0 "#78716c" (look/ell (x -. u *. 0.12) (y -. u *. 0.12) (u *. 0.18) (u *. 0.12) (-0.4) "#a8a29e" a)) } in
+  -- the ghosts: sliding from the cell before, bobbing; scared in the sunlight or near the love shooter; stunned, stars going round
+  let rec slideOf : [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}] -> Int -> Int -> {x: Float, y: Float} =
+    \l: [{c: Int, r: Int, fc: Int, fr: Int, t: Float, d: Float}]. \c: Int. \r: Int. case l of { [] -> {x = fl c, y = fl r} | s :: rest ->
+      if s.c == c && s.r == r then (let q = (now -. s.t) /. s.d in if q >=. 1.0 || q <. 0.0 then {x = fl c, y = fl r} else {x = fl s.fc +. fl (c - s.fc) *. q, y = fl s.fr +. fl (r - s.fr) *. q})
+      else slideOf rest c r } in
+  let ghostL = \mood: Int. deps/host/Draw.Layer ("ghost " ++ #showInt mood) 40.0 56.0 (\z: {}. deps/host/Draw.Translate 20.0 40.0 :: look/ghost mood) in
+  let rec stars : Int -> Float -> Float -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \x: Float. \y: Float. \a: [deps/host/Draw]. if i >= 3 then a else
+    let an = now /. 260.0 +. fl i *. 2.094 in let sx = x +. cos an *. u *. 0.3 in let sy = y -. u *. 0.52 +. sin an *. u *. 0.08 in let z = u *. 0.08 in
+    stars (i + 1) x y (deps/host/Draw.Begin :: deps/host/Draw.MoveTo sx (sy -. z) :: deps/host/Draw.LineTo (sx +. z *. 0.3) (sy -. z *. 0.3) :: deps/host/Draw.LineTo (sx +. z) sy :: deps/host/Draw.LineTo (sx +. z *. 0.3) (sy +. z *. 0.3)
+      :: deps/host/Draw.LineTo sx (sy +. z) :: deps/host/Draw.LineTo (sx -. z *. 0.3) (sy +. z *. 0.3) :: deps/host/Draw.LineTo (sx -. z) sy :: deps/host/Draw.LineTo (sx -. z *. 0.3) (sy -. z *. 0.3) :: deps/host/Draw.Close :: deps/host/Draw.FillPath :: a) in
+  let rec ghosts : [Mon] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Mon]. \a: [deps/host/Draw]. case l of { [] -> a | mo :: rest ->
+    let scared = mo.stun <= 0 && (has lit (mo.r * w + mo.c) || (g.loves && absi (mo.c - g.px) + absi (mo.r - g.py) <= 3)) in
+    let p = slideOf fx.ms mo.c mo.r in
+    let x = (p.x +. 0.5) *. u +. (if scared then sin (now /. 25.0) *. u *. 0.025 else 0.0) in
+    let y = (p.y +. 0.5) *. u in let bob = sin (now /. 160.0 +. p.x) *. u *. 0.04 in
+    let mood = if mo.stun > 0 then 2 else if scared then 1 else 0 in
+    ghosts rest (deps/host/Draw.Group [deps/host/Draw.Translate (x -. 20.0) (y +. bob -. 40.0), ghostL mood]
+      :: (if mood == 2 then deps/host/Draw.Group (deps/host/Draw.Fill "#fde047" :: stars 0 x (y +. bob) []) :: a else a)) } in
+  -- the gnome: sliding from the cell before, bobbing as he walks or digs, blinking while caught
+  let gq = if fx.sd >. 0.0 && now >=. fx.st && now -. fx.st <. fx.sd then (now -. fx.st) /. fx.sd else 1.0 in
+  let gcx = fl fx.sc +. fl (g.px - fx.sc) *. gq in let gcy = fl fx.sr +. fl (g.py - fx.sr) *. gq in
+  let gx = (gcx +. 0.5) *. u in let gy = (gcy +. 0.5) *. u in
+  let ready = g.flash <= 0 in
+  let gnomeL = \(d: Int) (cheer: Bool).
+    deps/host/Draw.Layer ("gnome " ++ #showInt d ++ (if ready then "r" else "-") ++ (if g.diving then "d" else "-") ++ (if g.loves then "l" else "-") ++ (if g.lantern then "L" else "-") ++ (if cheer then "c" else "-"))
+      72.0 72.0 (\z: {}. deps/host/Draw.Translate 36.0 46.0 :: look/gnome d ready g.diving g.loves g.lantern cheer) in
+  let walking = g.pwait > 0 in
+  let bobG = if walking then 0.0 -. (let s = sin (now /. 70.0) in if s <. 0.0 then 0.0 -. s else s) *. 1.4 else 0.0 in
+  let showG = m.party == false && (g.dead == 0 || (#floor (now /. 120.0)) % 2 == 1) in
+  let gnome = if showG then deps/host/Draw.Group [deps/host/Draw.Translate (gx -. 36.0) (gy -. 46.0 +. bobG), gnomeL g.pd false] else none in
+  -- with the love shooter: hearts flying from him to every awake ghost within three cells
+  let rec hearts : [Mon] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Mon]. \a: [deps/host/Draw]. case l of { [] -> a | mo :: rest ->
+    if mo.stun > 0 || absi (mo.c - g.px) + absi (mo.r - g.py) > 3 then hearts rest a else
+    let p = slideOf fx.ms mo.c mo.r in let x1 = (p.x +. 0.5) *. u in let y1 = (p.y +. 0.5) *. u in
+    let one = \i: Int. let q = look/fmod (now /. 450.0 +. fl i /. 3.0) 1.0 in
+      deps/host/Draw.Group (deps/host/Draw.Alpha (let v = (1.0 -. q) *. 2.0 in if v >. 1.0 then 1.0 else v)
+        :: look/heart (gx +. (x1 -. gx) *. q) (gy +. (y1 -. gy) *. q -. sin (q *. 3.1416) *. u *. 0.3) (u *. (0.16 +. 0.06 *. sin (now /. 120.0 +. fl i))) (if i == 1 then "#f472b6" else "#ec4899") []) in
+    hearts rest (one 0 :: one 1 :: one 2 :: a) } in
+  let loveHearts = if g.loves && g.dead == 0 && m.party == false then deps/host/Draw.Group (hearts g.mons []) else none in
+  -- the love blast: a stream of hearts from where he fired, as far as the rules say it flew, and a burst where it stopped
+  let bAge = now -. fx.beamAt in
+  let beam = if bAge >. 650.0 || bAge <. 0.0 then none else
+    let q = bAge /. 650.0 in
+    let ddx = if fx.beamD == 1 then 1.0 else if fx.beamD == 3 then (-1.0) else 0.0 in
+    let ddy = if fx.beamD == 0 then (-1.0) else if fx.beamD == 2 then 1.0 else 0.0 in
+    let x0 = (fl fx.beamC +. 0.5) *. u in let y0 = (fl fx.beamR +. 0.5) *. u in
+    let far = fl fx.beamN +. 0.45 in let front = if q *. 40.0 <. far then q *. 40.0 else far in
+    let rec hs : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. let at = front -. fl i *. 0.5 in
+      if at <. 0.4 || fl i >. 2.0 *. far +. 2.0 then a else
+      let wob = sin (now /. 60.0 +. fl i *. 1.7) *. u *. 0.1 in
+      hs (i + 1) (look/heart (x0 +. ddx *. u *. at +. ddy *. wob) (y0 +. ddy *. u *. at +. ddx *. wob) (u *. (0.26 -. 0.015 *. fl (i % 4))) (if i % 2 == 1 then "#f472b6" else "#ec4899") a) in
+    let rec burst : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 6 then a else
+      let an = fl i *. 1.047 +. fx.beamAt in let rd = u *. (0.15 +. q *. 0.7) in
+      burst (i + 1) (look/heart (x0 +. ddx *. u *. far +. cos an *. rd) (y0 +. ddy *. u *. far +. sin an *. rd) (u *. 0.14) "#fbcfe8" a) in
+    deps/host/Draw.Group [deps/host/Draw.Group [deps/host/Draw.Alpha (0.45 *. (1.0 -. q)), deps/host/Draw.Stroke "#f9a8d4", deps/host/Draw.LineWidth (u *. 0.36), deps/host/Draw.Cap "round", deps/host/Draw.Begin,
+                      deps/host/Draw.MoveTo (x0 +. ddx *. u *. 0.4) (y0 +. ddy *. u *. 0.4), deps/host/Draw.LineTo (x0 +. ddx *. u *. front) (y0 +. ddy *. u *. front), deps/host/Draw.StrokePath],
+             deps/host/Draw.Group (deps/host/Draw.Alpha (1.0 -. q *. 0.9) :: hs 0 []),
+             if front >=. far && fx.beamN >= 0 then deps/host/Draw.Group (deps/host/Draw.Alpha (1.0 -. q) :: burst 0 []) else none] in
+  -- ghosts burnt up (smoke rising, sparks flying) or won over (pink and smiling, rising, little hearts round it)
+  let rec puffs : [{c: Int, r: Int, t: Float, k: Int}] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [{c: Int, r: Int, t: Float, k: Int}]. \a: [deps/host/Draw]. case l of { [] -> a | p :: rest ->
+    let age = now -. p.t in
+    if p.k == 0 then
+      if age >. 900.0 || age <. 0.0 then puffs rest a else
+      let q = age /. 900.0 in let x = (fl p.c +. 0.5) *. u in let y = (fl p.r +. 0.5) *. u in
+      let rec smoke : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \b: [deps/host/Draw]. if i >= 4 then b else
+        smoke (i + 1) (deps/host/Draw.Begin :: deps/host/Draw.Arc (x +. (fl i -. 1.5) *. u *. 0.15) (y -. q *. u *. 0.8 -. fl (i % 2) *. u *. 0.1) (u *. (0.15 +. q *. 0.25)) 0.0 6.2832 :: deps/host/Draw.FillPath :: b) in
+      let rec sparks : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \b: [deps/host/Draw]. if i >= 8 then b else
+        let an = fl i *. 0.785 in sparks (i + 1) (deps/host/Draw.Begin :: deps/host/Draw.Arc (x +. cos an *. q *. u *. 0.7) (y +. sin an *. q *. u *. 0.7) (u *. 0.05) 0.0 6.2832 :: deps/host/Draw.FillPath :: b) in
+      puffs rest (deps/host/Draw.Group (deps/host/Draw.Alpha (1.0 -. q) :: deps/host/Draw.Fill "rgba(120, 113, 108, 0.8)" :: smoke 0 (deps/host/Draw.Fill "#fb923c" :: sparks 0 [])) :: a)
+    else
+      if age >. 1800.0 || age <. 0.0 then puffs rest a else
+      let q = age /. 1800.0 in let x = (fl p.c +. 0.5) *. u +. sin (now /. 200.0 +. fl p.c) *. u *. 0.15 in let y = (fl p.r +. 0.5 -. q *. 3.5) *. u in
+      let hh = \i: Int. let an = now /. 400.0 +. fl i *. 2.09 in deps/host/Draw.Group (look/heart (x +. cos an *. u *. 0.55) (y -. u *. 0.1 +. sin an *. u *. 0.3) (u *. 0.15) "#ec4899" []) in
+      puffs rest (deps/host/Draw.Group [deps/host/Draw.Alpha (let v = (1.0 -. q) *. 1.6 in if v >. 1.0 then 1.0 else v), deps/host/Draw.Group [deps/host/Draw.Translate (x -. 20.0) (y -. 40.0), ghostL 3], hh 0, hh 1, hh 2] :: a) } in
+  -- under the water: bubbles rising from him; without the gear, his breath over his head, a bubble for every 20 steps of it
+  let under = g.wt < h && g.py >= g.wt && g.dead == 0 in
+  let rec bubbles : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 4 then a else
+    let q = look/fmod (now /. 900.0 +. fl i /. 4.0) 1.0 in
+    let s2 = if g.pd == 3 then (-1.0) else 1.0 in
+    bubbles (i + 1) (deps/host/Draw.Alpha (1.0 -. q) :: deps/host/Draw.Begin :: deps/host/Draw.Arc (gx +. s2 *. u *. 0.08 +. sin (now /. 200.0 +. fl i *. 2.0) *. u *. 0.05) (gy -. u *. 0.3 -. q *. u *. 0.9) (u *. (if i % 2 == 1 then 0.05 else 0.03)) 0.0 6.2832 :: deps/host/Draw.StrokePath :: a) in
+  let n = (g.air + 19) / 20 in let low = g.air <= 40 in let blink = low && (#floor (now /. 200.0)) % 2 == 1 in
+  let rec breath : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 5 then a else
+    let bx = gx +. (fl i -. 2.0) *. u *. 0.2 in let by = gy -. u *. 1.02 in
+    breath (i + 1) (deps/host/Draw.Begin :: deps/host/Draw.Arc bx by (u *. 0.075) 0.0 6.2832 :: (if i < n then deps/host/Draw.Group [deps/host/Draw.Fill (if low then (if blink then "#fca5a5" else "#ef4444") else "#bae6fd"), deps/host/Draw.FillPath] else none)
+      :: deps/host/Draw.Stroke "rgba(255, 255, 255, 0.85)" :: deps/host/Draw.LineWidth (u *. 0.022) :: deps/host/Draw.StrokePath :: a) in
+  let rec surface : [Int] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Int]. \a: [deps/host/Draw]. case l of { [] -> a | k :: rest ->
+      let rec pts : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \b: [deps/host/Draw]. if i < 0 then b else
+        pts (i - 1) ((if i == 0 then deps/host/Draw.MoveTo else deps/host/Draw.LineTo) (fl k *. u +. fl i *. u /. 8.0) (fl g.wt *. u +. sin (fl i *. 1.3 +. now /. 260.0 +. fl k) *. u *. 0.035) :: b) in
+      surface rest (deps/host/Draw.Begin :: pts 8 (deps/host/Draw.StrokePath :: a)) } in
+  let water = if g.wt < h then deps/host/Draw.Group [deps/host/Draw.Group (deps/host/Draw.Stroke "rgba(219, 234, 254, 0.85)" :: deps/host/Draw.LineWidth 2.0 :: surface cp.rip []),
+      if under then deps/host/Draw.Group (deps/host/Draw.Stroke "#e0f2fe" :: deps/host/Draw.LineWidth (u *. 0.02) :: bubbles 0 [deps/host/Draw.Alpha 1.0, if g.diving then none else deps/host/Draw.Group (breath 0 [])]) else none] else none in
+  -- the sunlight in the holes, over all in them
+  let rec litRects : [Int] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [Int]. \a: [deps/host/Draw]. case l of { [] -> a | k :: rest -> litRects rest (deps/host/Draw.RectPath (fl (k % w) *. u) (fl (k / w) *. u) (u +. 0.5) (u +. 0.5) :: a) } in
+  let light = case lit of { [] -> none | z :: zs ->
+    deps/host/Draw.Group (deps/host/Draw.Blend "screen" :: deps/host/Draw.Alpha (0.85 +. 0.15 *. sin (now /. 1700.0)) :: deps/host/Draw.Begin :: litRects lit
+      [deps/host/Draw.Clip, deps/host/Draw.Layer ("beams " ++ fx.opening) 560.0 680.0 (\v: {}. look/beams fx.opening)]) } in
+  -- the lantern's flash: the cells it reached lit, and a ring spreading out
+  let fAge = now -. fx.litAt in
+  let flash = if fAge >. 450.0 || fAge <. 0.0 then none else
+    let q = 1.0 -. fAge /. 450.0 in
+    let rec cells : Int -> [deps/host/Draw] -> [deps/host/Draw] = \i: Int. \a: [deps/host/Draw]. if i >= 49 then a else
+      let c = fx.litC + i % 7 - 3 in let r = fx.litR + i / 7 - 3 in let d = absi (c - fx.litC) + absi (r - fx.litR) in
+      if d >= 1 && d <= 3 && inside c r then cells (i + 1) (deps/host/Draw.FillRect (fl c *. u) (fl r *. u) u u :: a) else cells (i + 1) a in
+    deps/host/Draw.Group (deps/host/Draw.Alpha (0.45 *. q) :: deps/host/Draw.Fill "#fef08a" :: cells 0 [deps/host/Draw.Alpha q, deps/host/Draw.Stroke "#fef9c3", deps/host/Draw.LineWidth (u *. 0.12), deps/host/Draw.Begin,
+      deps/host/Draw.Arc ((fl fx.litC +. 0.5) *. u) ((fl fx.litR +. 0.5) *. u) (u *. (0.6 +. 3.0 *. (1.0 -. q))) 0.0 6.2832, deps/host/Draw.StrokePath]) in
+  -- a level cleared: the gnome cheering, half again as big, in a warm glow; confetti, stars and bubbles over everything
+  let party = if m.party then
+      let age = (now -. fx.partyAt) /. 1000.0 in
+      let cx = (fl g.px +. 0.5) *. u in let cy = (fl g.py +. 0.3) *. u in
+      let hop = 0.0 -. (let s = sin (now /. 150.0) in if s <. 0.0 then 0.0 -. s else s) *. 9.0 in
+      deps/host/Draw.Group [deps/host/Draw.Alpha (0.75 +. 0.25 *. sin (now /. 200.0)),
+               deps/host/Draw.RadialFill cx cy 0.0 cx cy (u *. 1.3) [deps/host/Stop.Stop 0.0 "rgba(254, 240, 138, 0.6)", deps/host/Stop.Stop 1.0 "rgba(254, 240, 138, 0)"],
+               deps/host/Draw.FillRect (cx -. u *. 1.3) (cy -. u *. 1.3) (u *. 2.6) (u *. 2.6), deps/host/Draw.Alpha 1.0,
+               deps/host/Draw.Group [deps/host/Draw.Translate cx (cy +. hop), deps/host/Draw.Scale 1.5 1.5, deps/host/Draw.Translate (-36.0) (-46.0), gnomeL 2 true],
+               deps/host/Draw.Group (look/party g (if age <. 0.0 then 0.0 else age) [])]
+    else none in
+  let front = if anyDug then deps/host/Draw.Group (deps/host/Draw.Begin :: cp.rects) else none in
+  let picture =
+    [L.prime, L.sky,
+     deps/host/Draw.Translate 0.0 120.0,
+     L.earth,
+     table,
+     deps/host/Draw.Group cp.gems,
+     deps/host/Draw.Layer ("dug " ++ K ++ " " ++ ck) 560.0 640.0 (\v: {}. look/dug g.cells L.back g.wt),
+     deps/host/Draw.Group (look/creatures sc g now []),
+     deps/host/Draw.Group (look/items 0 g.gear now (look/items 2 g.lover now (look/items 1 g.lamp now []))),
+     deps/host/Draw.Group (rocks g.rocks []),
+     deps/host/Draw.Group (ghosts g.mons []),
+     gnome, loveHearts,
+     front,
+     beam, deps/host/Draw.Group (puffs fx.puffs []), water, light, flash, party] in
+  -- around the picture: the score, the lives, the level, the gems left, the frames a second; New game and Hazel's robot; over it,
+  -- the game over, or a level cleared
+  let rec rep : Int -> Text -> Text = \k: Int. \t: Text. if k <= 0 then "" else t ++ rep (k - 1) t in
+  let st = \(k: Text) (v: Text). deps/host/Attr.Style k v in
+  let span = \t: Text. deps/host/Node.El "span" [st "margin-right" "14px", st "white-space" "nowrap"] [deps/host/Node.Txt t] in
+  let btn = \(t: Text) (msg: Msg). deps/host/Node.El "button" [deps/host/Attr.OnClick msg, st "margin-left" "6px", st "font-size" "13px", st "padding" "3px 8px", st "white-space" "nowrap"] [deps/host/Node.Txt t] in
+  let hud = deps/host/Node.El "div" [st "display" "flex", st "align-items" "center", st "font" "600 15px system-ui", st "padding" "6px 10px", st "color" "#fef3c7", st "background" "#3b2416", st "border-radius" "10px 10px 0 0"]
+    [span ("\xe2\xad\x90 " ++ #showInt g.score), span (rep g.lives "\xe2\x9b\x8f\xef\xb8\x8f"),
+     span ("level " ++ #showInt (g.level + 1) ++ (if g.diving then " \xf0\x9f\xa4\xbf" else if g.wt < h then " \xf0\x9f\x92\xa7" else "") ++ (if g.loves then " \xf0\x9f\x92\x98" else "")),
+     span ("\xf0\x9f\x92\x8e " ++ #showInt g.gems ++ " left"),
+     span (#showInt (#round m.fps) ++ " fps"),
+     deps/host/Node.El "span" [st "flex" "1"] [],
+     btn "New game" Msg.NewGame, btn (if m.robot then "Stop Hazel" else "Hazel plays") Msg.Robot] in
+  let banner = \(top: Text) (hgt: Text) (bg: Text) (kids: [deps/host/Node Msg]). deps/host/Node.El "div" [st "position" "absolute", st "left" "24px", st "right" "24px", st "top" top, st "height" hgt,
+      st "background" bg, st "border-radius" "16px", st "display" "flex", st "flex-direction" "column", st "align-items" "center", st "justify-content" "center",
+      st "text-align" "center", st "font-family" "system-ui", st "pointer-events" "none"] kids in
+  let line = \(size: Text) (col: Text) (t: Text). deps/host/Node.El "div" [st "font-size" size, st "font-weight" "700", st "color" col, st "margin" "2px"] [deps/host/Node.Txt t] in
+  let over = if g.over then [banner "40%" "20%" "rgba(20, 10, 5, 0.8)" [line "32px" "#ffffff" ("Game over: " ++ #showInt g.score ++ " points"), line "18px" "#ffffff" "New game: the button above"]]
+    else if m.party then [banner "10px" "102px" "rgba(30, 12, 50, 0.62)"
+      [line "32px" "#fde047" ("\xf0\x9f\x8e\x89 Level " ++ #showInt g.level ++ " cleared! \xf0\x9f\x8e\x89"), line "19px" "#fbcfe8" ("+300 \xc2\xb7 \xe2\xad\x90 " ++ #showInt g.score ++ " points"),
+       line "16px" "#e0f2fe" ("Press a key for level " ++ #showInt (g.level + 1))]]
+    else if m.paused then [banner "45%" "10%" "rgba(20, 10, 5, 0.6)" [line "26px" "#ffffff" "Paused (the space bar goes on)"]]
+    else ([] : [deps/host/Node Msg]) in
+  (deps/host/Node.El "div" [st "width" "560px"] [hud, deps/host/Node.El "div" [st "position" "relative", st "width" "560px", st "height" "760px"] (deps/host/Node.Paint 560 760 picture :: over)] : deps/host/Node Msg)

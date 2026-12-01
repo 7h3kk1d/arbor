@@ -1,0 +1,1 @@
+{ init = init, update = update, view = (look : Model -> deps/host/Node Msg), subs = subs }

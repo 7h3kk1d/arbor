@@ -1,0 +1,18 @@
+-- the sun's light down into the holes (app.js shafts): from the sun (12.2 cells across, 2.1 above the ground) a beam through each
+-- opening in row 1 (open: a digit a column, 1 open), spreading as it goes down, bright at the top and fading, and rays within it.
+-- Drawn clipped to the cells that see the sun
+\op: Text.
+  let u = 40.0 in let sx = 12.2 *. u in let sy = (-2.1) *. u in
+  let far = 16.0 *. u +. u in let t = (far -. sy) /. (u -. sy) in
+  let isOpen = \k: Int. #slice k 1 op == "1" in
+  let rec beams : Int -> [deps/host/Draw] -> [deps/host/Draw] = \k: Int. \acc: [deps/host/Draw]. if k >= 14 then acc else if isOpen k == false then beams (k + 1) acc else
+    let ax = #toFloat k *. u in let bx = ax +. u in
+    beams (k + 1) (deps/host/Draw.MoveTo ax u :: deps/host/Draw.LineTo bx u :: deps/host/Draw.LineTo (sx +. (bx -. sx) *. t) far :: deps/host/Draw.LineTo (sx +. (ax -. sx) *. t) far :: deps/host/Draw.Close :: acc) in
+  let rec rays : Int -> [deps/host/Draw] -> [deps/host/Draw] = \k: Int. \acc: [deps/host/Draw]. if k >= 14 then acc else if isOpen k == false then rays (k + 1) acc else
+    let one = \(f: Float) (w2: Float) (a: [deps/host/Draw]).
+      let ox = (#toFloat k +. f) *. u in let ex = sx +. (ox -. sx) *. t in let hw = u *. w2 /. 2.0 in
+      deps/host/Draw.LinearFill ox u ex far [deps/host/Stop.Stop 0.0 "rgba(255, 250, 225, 0.4)", deps/host/Stop.Stop 0.5 "rgba(255, 245, 210, 0.16)", deps/host/Stop.Stop 1.0 "rgba(255, 245, 210, 0)"]
+      :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (ox -. hw) u :: deps/host/Draw.LineTo (ox +. hw) u :: deps/host/Draw.LineTo (ex +. hw *. t) far :: deps/host/Draw.LineTo (ex -. hw *. t) far :: deps/host/Draw.Close :: deps/host/Draw.FillPath :: a in
+    rays (k + 1) (one 0.2 0.05 (one 0.5 0.09 (one 0.8 0.04 acc))) in
+  deps/host/Draw.LinearFill 0.0 u 0.0 far [deps/host/Stop.Stop 0.0 "rgba(255, 240, 190, 0.32)", deps/host/Stop.Stop 0.35 "rgba(255, 232, 170, 0.16)", deps/host/Stop.Stop 1.0 "rgba(255, 225, 160, 0.06)"]
+  :: deps/host/Draw.Begin :: beams 0 (deps/host/Draw.FillPath :: rays 0 [])

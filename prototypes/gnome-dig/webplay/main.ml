@@ -242,7 +242,11 @@ let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
   | H.Paint (w, h, ds) ->
     let c : Dom_html.element Js.t = Js.Unsafe.coerce d in
     if Js.to_string c##.className <> "painting" then c##.className := str "painting";
-    let resolve fn = List.filter_map H.draw (H.list (S.Pipeline.apply st fn (S.Value.Record []))) in
+    let resolve fn =
+      match S.Pipeline.apply st fn (S.Value.Record []) with
+      | S.Value.Indet _ -> None (* not computed: painted blank this frame, tried again next *)
+      | v -> Some (List.filter_map H.draw (H.list v))
+    in
     timed "paint" (fun () -> P37_paint.Paint.paint ~resolve c w h ds)
 
 and patch_kids dispatch (parent : Dom.node Js.t) (kids : H.node list) =
@@ -269,6 +273,9 @@ let short v = let s = S.Value.show v in if String.length s > 1500 then String.su
 let sub_key = ref ""
 let keys_fn : S.Value.t option ref = ref None
 let keyups_fn : S.Value.t option ref = ref None
+let frame_fn : S.Value.t option ref = ref None
+(* the page's own frames-a-second: when each of the last frames was drawn *)
+let drawn_at : float Queue.t = Queue.create ()
 
 let rec draw () =
   match !current with
@@ -282,6 +289,10 @@ let rec draw () =
        timed "dom" (fun () -> patch_kids dispatch (stage :> Dom.node Js.t) [ n ])
      with e -> clear stage; Dom.appendChild stage (text ("the view failed: " ^ Printexc.to_string e)));
     timed "info" (fun () ->
+      (* only while the person has the model open: showing a large model
+         every frame cost more than the frame *)
+      let box = by_id "model-box" in
+      if Js.to_bool (Js.Unsafe.get box "open") then
       let info = by_id "model" in
       clear info;
       Dom.appendChild info (text (Printf.sprintf "%s · %d message(s)%s\n\nmodel: %s" ses.path ses.steps
@@ -310,10 +321,11 @@ and subscribe ses =
   let subs = try H.subs st ses.app ses.model with _ -> [] in
   let k =
     String.concat ";"
-      (List.map (function H.Every (ms, msg) -> string_of_int ms ^ ":" ^ S.Value.show msg | H.Keys _ -> "keys" | H.KeyUps _ -> "keyups") subs)
+      (List.map (function H.Every (ms, msg) -> string_of_int ms ^ ":" ^ S.Value.show msg | H.Keys _ -> "keys" | H.KeyUps _ -> "keyups" | H.Frame _ -> "frame") subs)
   in
   keys_fn := List.fold_left (fun acc s -> match s with H.Keys f -> Some f | _ -> acc) None subs;
   keyups_fn := List.fold_left (fun acc s -> match s with H.KeyUps f -> Some f | _ -> acc) None subs;
+  frame_fn := List.fold_left (fun acc s -> match s with H.Frame f -> Some f | _ -> acc) None subs;
   if k <> !sub_key then begin
     sub_key := k;
     let t = now () in
@@ -347,10 +359,33 @@ let rec frame _ =
       done;
       if tm.due < t -. 4. *. tm.ms then tm.due <- t +. tm.ms)
     !timers;
-  if !dirty then (dirty := false; draw ());
+  (match !frame_fn with
+   | Some f when not !paused -> dispatch (fun () -> S.Pipeline.apply st f (S.Value.Float t))
+   | _ -> ());
+  if !dirty then begin
+    dirty := false;
+    draw ();
+    Queue.push t drawn_at;
+    while (not (Queue.is_empty drawn_at)) && Queue.peek drawn_at < t -. 1000. do ignore (Queue.pop drawn_at) done
+  end;
   ignore (Js.Unsafe.meth_call Js.Unsafe.global "requestAnimationFrame" [| Js.Unsafe.inject (Js.wrap_callback frame) |])
 
 let () = frame 0.
+
+(* the page's frame meter (the header's #fps): pictures drawn in the last
+   second, and the median time a frame took to compute and draw *)
+let () =
+  ignore
+    (Dom_html.window##setInterval
+       (Js.wrap_callback (fun () ->
+            Js.Opt.iter (doc##getElementById (str "fps")) (fun e ->
+                let a, n = Hashtbl.find perf_tbl "frame" in
+                let k = min !n 600 in
+                let recent = Array.init (min k 60) (fun i -> a.((!n - 1 - i + 6000) mod 600)) in
+                Array.sort compare recent;
+                let med = if Array.length recent = 0 then 0. else recent.(Array.length recent / 2) in
+                e##.textContent := Js.some (str (Printf.sprintf "%d fps · %.1f ms a frame" (Queue.length drawn_at) med)))))
+       500.)
 
 (* keys go to the app unless the person is typing in a box or using the page
    (the app picker, Tab to move focus, a shortcut with a modifier) *)

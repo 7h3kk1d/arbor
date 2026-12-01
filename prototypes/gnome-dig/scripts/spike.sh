@@ -21,7 +21,7 @@ for n, t in ns['HOST'].items():
     f = os.path.join(sys.argv[1], n + '.p37'); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'w').write(t)
 PY
 (cd "$out/registry" && $P init registry >/dev/null && $P status >/dev/null && $P release v1 >/dev/null)
-cp spike/dig/*.p37 "$out/dig/dig/"
+cp -R spike/dig/. "$out/dig/dig/"
 (cd "$out/dig" && $P init dig >/dev/null && $P graft deps/host "$out/registry@v1" >/dev/null && $P status | tail -1)
 (cd "$out/dig" && $P bench "$app" dig/script --n 600)
 scripts/play.sh "$out/dig" "$out/page" >/dev/null

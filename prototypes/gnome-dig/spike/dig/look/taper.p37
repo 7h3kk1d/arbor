@@ -1,0 +1,11 @@
+-- a curved, tapering limb from p0 by way of p1 to p2, w0 wide to w1 (app.js taper, six steps along)
+\(x0: Float) (y0: Float) (x1: Float) (y1: Float) (x2: Float) (y2: Float) (w0: Float) (w1: Float) (col: Text) (acc: [deps/host/Draw]).
+  let rec side : Int -> Float -> [Pt] -> [Pt] = \i: Int. \sg: Float. \l: [Pt]. if i > 6 then l else
+    let u = #toFloat i /. 6.0 in let v = 1.0 -. u in
+    let x = v *. v *. x0 +. 2.0 *. u *. v *. x1 +. u *. u *. x2 in let y = v *. v *. y0 +. 2.0 *. u *. v *. y1 +. u *. u *. y2 in
+    let dx = 2.0 *. v *. (x1 -. x0) +. 2.0 *. u *. (x2 -. x1) in let dy = 2.0 *. v *. (y1 -. y0) +. 2.0 *. u *. (y2 -. y1) in
+    let d0 = #sqrt (dx *. dx +. dy *. dy) in let d = if d0 <. 0.0001 then 1.0 else d0 in
+    let ww = (w0 +. (w1 -. w0) *. u) /. 2.0 *. sg in
+    side (i + 1) sg ({x = x -. dy /. d *. ww, y = y +. dx /. d *. ww} :: l) in
+  let rec rev : [Pt] -> [Pt] -> [Pt] = \a: [Pt]. \b: [Pt]. case a of { [] -> b | p :: rest -> rev rest (p :: b) } in
+  poly (rev (side 0 1.0 ([] : [Pt])) (side 0 (0.0 -. 1.0) ([] : [Pt]))) col acc

@@ -25,7 +25,28 @@ open P37_substrate
 
 (* the demo world: an app with a real-looking history, a teammate's clone
    with work of their own, and a registry of seven packages (src/demo.re) *)
-let world = Demo.world ()
+let from_party = Js_of_ocaml.Js.Optdef.test Js_of_ocaml.Js.Unsafe.global##._PARTY
+
+let world =
+  let demo = Demo.world () in
+  (* gnome-dig: a page that defines window.PARTY (`p37 export --history`) shows
+     that checkout as the app tree instead of the demo's *)
+  let party = Js_of_ocaml.Js.Unsafe.global##._PARTY in
+  if not (Js_of_ocaml.Js.Optdef.test party) then demo
+  else begin
+    let name = Js_of_ocaml.Js.to_string party##.name in
+    let head = Js_of_ocaml.Js.to_string party##.head in
+    let p = Remote.party name in
+    let objs = party##.objects in
+    Array.iter (Js_of_ocaml.Js.to_array (Js_of_ocaml.Js.object_keys objs)) ~f:(fun k ->
+      let h = Js_of_ocaml.Js.to_string k in
+      match Disk.decode (Js_of_ocaml.Js.to_string (Js_of_ocaml.Js.Unsafe.get objs k)) with
+      | Some o -> ignore (Store.insert_verified p.st h o : bool)
+      | None -> ());
+    let wt = Working.create p.st ~id:"app" ~name in
+    let wt = Working.checkout p.st { wt with head; base = head } head in
+    { demo with app = p; app_wt = wt }
+  end
 let registry = world.reg
 let mate = world.mate
 
@@ -370,8 +391,8 @@ let initial =
   ; history_open = true
   ; cursor = None
   ; against = None
-  ; focus = Some [ "pages"; "post" ]
-  ; focus_by = [ "app", [ "pages"; "post" ]; "mate", [ "config"; "postsPerPage" ] ]
+  ; focus = Some (if from_party then [ "dig"; "play" ] else [ "pages"; "post" ])
+  ; focus_by = [ "app", (if from_party then [ "dig"; "play" ] else [ "pages"; "post" ]); "mate", [ "config"; "postsPerPage" ] ]
   ; selected = None
   ; hover = None
   ; expanded = String.Set.empty

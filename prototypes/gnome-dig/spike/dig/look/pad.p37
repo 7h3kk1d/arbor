@@ -1,0 +1,6 @@
+-- leaf pad j at x, y, scaled sx, sy, in a colour; shaded beneath, lit on top
+\(j: Int) (x: Float) (y: Float) (sx: Float) (sy: Float) (col: Text).
+  let rec nth : [{all: [Pt], shade: [Pt], lit: [Pt]}] -> Int -> {all: [Pt], shade: [Pt], lit: [Pt]} =
+    \l: [{all: [Pt], shade: [Pt], lit: [Pt]}]. \i: Int. case l of { [] -> {all = ([] : [Pt]), shade = ([] : [Pt]), lit = ([] : [Pt])} | p :: rest -> if i <= 0 then p else nth rest (i - 1) } in
+  let p = nth pads (j % 8) in
+  deps/host/Draw.Group (deps/host/Draw.Translate x y :: deps/host/Draw.Scale sx sy :: poly p.all col (poly p.shade "rgba(0, 0, 0, 0.2)" (poly p.lit "rgba(255, 255, 255, 0.13)" [])))

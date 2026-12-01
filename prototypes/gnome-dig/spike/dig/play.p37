@@ -1,0 +1,2 @@
+-- Gnome dig in arbor (after Matthew Hammer's, hazeljs-examples/dig): the rules, Hazel's robot, and the look
+{ init = init, update = update, view = (look : Model -> deps/host/Node Msg), subs = subs }

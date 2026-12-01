@@ -1,0 +1,26 @@
+-- a ghost (app.js draw), its middle at 0, 0, a cell 40 across: mood 0 awake (red), 1 scared (pale, eyes wide, mouth an O, a "!"
+-- over it), 2 stunned (lilac, crossed eyes; the stars going round are drawn each frame), 3 won over (pink, smiling)
+\mood: Int.
+  let col = if mood == 2 then "#c4b5fd" else if mood == 1 then "#fca5a5" else if mood == 3 then "#f9a8d4" else "#ef4444" in
+  let body = [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 15.2 3.1416 0.0, deps/host/Draw.LineTo 15.2 14.4, deps/host/Draw.LineTo 13.2 14.4, deps/host/Draw.LineTo 4.4 10.4,
+              deps/host/Draw.LineTo (-4.4) 14.4, deps/host/Draw.LineTo (-13.2) 10.4, deps/host/Draw.LineTo (-15.2) 14.4, deps/host/Draw.Close, deps/host/Draw.FillPath] in
+  let whites = \(r: Float) (y: Float). deps/host/Draw.Group [deps/host/Draw.Fill "#fff", deps/host/Draw.Begin, deps/host/Draw.Arc (-5.2) y r 0.0 6.2832, deps/host/Draw.FillPath, deps/host/Draw.Begin, deps/host/Draw.Arc 5.2 y r 0.0 6.2832, deps/host/Draw.FillPath] in
+  let face =
+    if mood == 2 then
+      [whites 4.0 (-2.0), deps/host/Draw.Stroke "#111827", deps/host/Draw.LineWidth 1.4, deps/host/Draw.Cap "round", deps/host/Draw.Begin,
+       deps/host/Draw.MoveTo (-7.2) (-4.0), deps/host/Draw.LineTo (-3.2) 0.0, deps/host/Draw.MoveTo (-3.2) (-4.0), deps/host/Draw.LineTo (-7.2) 0.0,
+       deps/host/Draw.MoveTo 3.2 (-4.0), deps/host/Draw.LineTo 7.2 0.0, deps/host/Draw.MoveTo 7.2 (-4.0), deps/host/Draw.LineTo 3.2 0.0, deps/host/Draw.StrokePath]
+    else if mood == 1 then
+      [whites 4.8 (-2.8), deps/host/Draw.Fill "#111827", deps/host/Draw.Begin, deps/host/Draw.Arc (-5.2) (-2.8) 1.4 0.0 6.2832, deps/host/Draw.FillPath, deps/host/Draw.Begin, deps/host/Draw.Arc 5.2 (-2.8) 1.4 0.0 6.2832, deps/host/Draw.FillPath,
+       deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 5.2 2.4 3.2 0.0 0.0 6.2832, deps/host/Draw.FillPath,
+       deps/host/Draw.Stroke "#7f1d1d", deps/host/Draw.LineWidth 1.2, deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (-9.6) (-10.8), deps/host/Draw.LineTo (-2.4) (-8.8), deps/host/Draw.MoveTo 9.6 (-10.8), deps/host/Draw.LineTo 2.4 (-8.8), deps/host/Draw.StrokePath,
+       deps/host/Draw.Fill "#fef08a", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 (-28.8) 6.0 8.0 0.0 0.0 6.2832, deps/host/Draw.FillPath, deps/host/Draw.Stroke "#a16207", deps/host/Draw.LineWidth 1.0, deps/host/Draw.StrokePath,
+       deps/host/Draw.Fill "#b91c1c", deps/host/Draw.Font "900 13px system-ui", deps/host/Draw.FillText "!" (-2.2) (-24.0)]
+    else if mood == 3 then
+      [deps/host/Draw.Stroke "#831843", deps/host/Draw.LineWidth 1.4, deps/host/Draw.Cap "round", deps/host/Draw.Begin,
+       deps/host/Draw.Arc (-5.2) (-0.8) 2.8 3.6128 5.8119, deps/host/Draw.MoveTo 8.0 (-1.6), deps/host/Draw.Arc 5.2 (-0.8) 2.8 3.6128 5.8119,
+       deps/host/Draw.MoveTo (-4.0) 4.0, deps/host/Draw.QuadTo 0.0 8.0 4.0 4.0, deps/host/Draw.StrokePath,
+       deps/host/Draw.Group (ell (-8.8) 2.4 2.4 1.4 0.0 "rgba(236, 72, 153, 0.6)" (ell 8.8 2.4 2.4 1.4 0.0 "rgba(236, 72, 153, 0.6)" []))]
+    else
+      [whites 4.0 (-2.0), deps/host/Draw.Fill "#111827", deps/host/Draw.Begin, deps/host/Draw.Arc (-4.4) (-1.6) 2.0 0.0 6.2832, deps/host/Draw.FillPath, deps/host/Draw.Begin, deps/host/Draw.Arc 6.0 (-1.6) 2.0 0.0 6.2832, deps/host/Draw.FillPath] in
+  [deps/host/Draw.Group body, deps/host/Draw.Group face]

@@ -1,0 +1,26 @@
+-- Gnome dig's page as an update: held keys move the gnome (the newest held way), Enter or F the lantern, L the love blast,
+-- the space bar pauses; H or the button: 🤖 Hazel plays; a level cleared holds a party until a key or a click
+\msg: Msg. \m: Model.
+  let rec without : [Text] -> Text -> [Text] = \l: [Text]. \k: Text. case l of { [] -> ([] : [Text]) | x :: rest -> if x == k then without rest k else x :: without rest k } in
+  let rec want : [Text] -> Int = \l: [Text]. case l of { [] -> 0 - 1 | k :: rest -> let d = keyDir k in if d >= 0 then d else want rest } in
+  case msg of {
+    Frame t ->
+      let dt = t -. m.now in
+      {m with now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps}
+  | Key k ->
+      if m.party then {m with party = false, keys = ([] : [Text])}
+      else if k == " " then {m with paused = m.paused == false}
+      else if k == "Enter" || k == "f" || k == "F" then {m with flash = true}
+      else if k == "l" || k == "L" then {m with blast = true}
+      else if k == "h" || k == "H" then {m with robot = m.robot == false, keys = ([] : [Text])}
+      else if keyDir k >= 0 then {m with keys = k :: without m.keys k}
+      else m
+  | KeyUp k -> {m with keys = without m.keys k}
+  | Robot -> {m with robot = m.robot == false, keys = ([] : [Text])}
+  | NewGame -> let s = m.start + 7919 in {init with game = levelOf 0 s 0 3 0 0, start = s, robot = m.robot, now = m.now, fps = m.fps}
+  | Tick ->
+      if m.paused || m.party || m.game.over then m else
+      let c = if m.robot then robot m.game else {dir = want m.keys, flash = m.flash, blast = m.blast} in
+      let g = step m.game c.dir c.flash c.blast in
+      {m with game = g, fx = fxStep m.fx m.game g m.now, flash = false, blast = false, party = g.hit == 3 && g.level > m.game.level}
+  }

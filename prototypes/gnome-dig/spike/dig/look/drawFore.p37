@@ -1,0 +1,5 @@
+-- the roots still crossing a hole, nearest of all (app.js drawFore): each with its shadow on the wall behind, its bark, and a
+-- lighter top; the finest left out
+\ls: [Line].
+  deps/host/Draw.Cap "round" :: deps/host/Draw.Stroke "rgba(5, 2, 1, 0.45)" :: strokes ls 1.05 2.0 2.8 1.0 5
+    (deps/host/Draw.Stroke "#5b3a22" :: strokes ls 1.0 0.0 0.0 1.0 5 (deps/host/Draw.Stroke "#8a6440" :: strokes ls 0.35 (-0.48) (-0.48) 0.8 5 []))
