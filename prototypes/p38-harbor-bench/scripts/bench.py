@@ -102,7 +102,8 @@ The code is in packages: libraries ({libs}) of reusable functions, and analyses,
 every dataset (data/NAME.csv is the term data/NAME, the file's text), each dataset's shared
 helpers under its name (titanic/…), and the answers. Each package has a steward who owns it:
 reviews and merges what others contribute, keeps it free of duplicates, tested and well named,
-and releases it. {role}
+and releases it. The libraries start empty (an empty first release): analysts add what they
+need. {role}
 
 An answer is a term answers/qID of type Text whose value is exactly the line the question's
 format asks for, e.g. "@mean_fare[34.65]" (several parts: "@a[1.00] @b[2.00]"). It must be
@@ -321,6 +322,13 @@ class Bench(swarm.Run):
                 if pkg.get("data"):
                     self.p38(d, "describe", "the data")
                     self.p38(d, "new")
+                elif self.cfg.get("style") == "shared":
+                    # v2: an empty first release, so users can depend on a
+                    # library before anything is in it (the tiny run's analyst
+                    # could not graft, and waited for the final tidy)
+                    self.p38(d, "describe", "empty: contributions welcome")
+                    self.p38(d, "release")
+                    self.p38(d, "new")
             else:
                 bare = self.git_root / f"{pkg['name']}.git"
                 seed = self.root / "seed" / pkg["name"]
@@ -332,6 +340,8 @@ class Bench(swarm.Run):
                 self.sh(seed, "git", "init", "-q", check=True)
                 self.sh(seed, "git", "add", "-A", check=True)
                 self.sh(seed, "git", "commit", "-q", "-m", "seed" + (": the data" if pkg.get("data") else ""), check=True)
+                if not pkg.get("data") and self.cfg.get("style") == "shared":
+                    self.sh(seed, "git", "tag", "v1", check=True)
                 bare.parent.mkdir(parents=True, exist_ok=True)
                 self.sh(self.root, "git", "clone", "-q", "--bare", str(seed), str(bare), check=True)
                 self.sh(self.root, "git", "clone", "-q", str(bare), str(d), check=True)
@@ -503,7 +513,21 @@ class Bench(swarm.Run):
         if f.exists():
             said = [l.strip() for l in f.read_text().split("\n") if l.strip() and self.state(l.strip()) != "done"]
             f.unlink()
-        return list(dict.fromkeys(mine + said))
+        return mine, said
+
+    def reaches(self, a, b):
+        """a waits (through after, transitively) for b"""
+        seen, todo = set(), [a]
+        while todo:
+            t = todo.pop()
+            if t == b:
+                return True
+            if t in seen:
+                continue
+            seen.add(t)
+            f = self.board / t / "after"
+            todo += f.read_text().split() if f.exists() else []
+        return False
 
     def work_(self, agent, tid):
         self.invocations += 1
@@ -521,7 +545,7 @@ class Bench(swarm.Run):
                        + self.last_words[tid][-1500:])
         env = dict(os.environ, PATH=f"{self.root / '.bin'}:{os.environ['PATH']}",
                    ARBOR_EVENTS=str(self.root / "events.jsonl"), ARBOR_BOARD=str(self.board),
-                   ARBOR_ROLES=",".join(agent.get("roles", [])), ARBOR_AGENT=agent["name"],
+                   ARBOR_ROLES=",".join(agent.get("roles", []) + [agent["name"]]), ARBOR_AGENT=agent["name"],
                    P38_FUEL=str(self.cfg.get("fuel", 200_000_000)))
         allowed = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(p38 *)", "Bash(p38)"]
         if self.gitlike():
@@ -555,10 +579,18 @@ class Bench(swarm.Run):
         # requests or contributions, or what it said to wait for) waits for
         # them, and the attempt is not counted (the pilot: such analysts were
         # blocked after two attempts)
-        waiting = self.waits(agent)
+        mine, said = self.waits(agent)
+        # a contribution waits only for what its author named (v2 tiny: an
+        # analyst's contributions waited for each other)
+        waiting = list(dict.fromkeys(([] if tid.startswith("C-") else mine) + said))
         after_f = self.board / tid / "after"
         before = after_f.read_text().split() if after_f.exists() else []
-        new_waits = [r for r in waiting if r not in before and r != tid]
+        cyclic = [r for r in waiting if r != tid and self.reaches(r, tid)]
+        new_waits = [r for r in waiting if r not in before and r != tid and r not in cyclic]
+        if cyclic:
+            self.log(event="wait-refused", task=tid, on=cyclic)
+            text += ("\n\n(The orchestrator: waiting for " + ", ".join(cyclic) + " was refused: it waits for this task, "
+                     "so neither would ever start.)")
         left_open = self.state(tid) in ("claimed", "open")
         if left_open and self.cfg.get("style") == "shared":
             # v2: a shared-role task stays with whoever started it (its work is
