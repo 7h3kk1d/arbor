@@ -1,0 +1,13 @@
+text
+let t = deps/ui/ui/TreeNode.TreeNode "o" [deps/ui/ui/TreeNode.TreeNode "a" [deps/ui/ui/TreeNode.TreeNode "x" ([] : [deps/ui/ui/TreeNode])], deps/ui/ui/TreeNode.TreeNode "b" ([] : [deps/ui/ui/TreeNode])] in
+let m = Msg.Edit "{\"a\":{\"x\":1},\"b\":2}" in
+let c = app.update (Msg.Toggle [0]) (app.update m app.init) in
+let c2 = app.update (Msg.Toggle ([] : [Int])) c in
+let r = app.update (Msg.Select [0, 0]) c2 in
+[ expect #show (mark [0, 0] t) == #show (deps/ui/ui/TreeNode.TreeNode "o" [deps/ui/ui/TreeNode.TreeNode "a" [deps/ui/ui/TreeNode.TreeNode "x *" ([] : [deps/ui/ui/TreeNode])], deps/ui/ui/TreeNode.TreeNode "b" ([] : [deps/ui/ui/TreeNode])])
+, expect #show (mark [1] t) == #show (deps/ui/ui/TreeNode.TreeNode "o" [deps/ui/ui/TreeNode.TreeNode "a" [deps/ui/ui/TreeNode.TreeNode "x" ([] : [deps/ui/ui/TreeNode])], deps/ui/ui/TreeNode.TreeNode "b *" ([] : [deps/ui/ui/TreeNode])])
+, expect #show (mark ([] : [Int]) t) == #show (deps/ui/ui/TreeNode.TreeNode "o *" [deps/ui/ui/TreeNode.TreeNode "a" [deps/ui/ui/TreeNode.TreeNode "x" ([] : [deps/ui/ui/TreeNode])], deps/ui/ui/TreeNode.TreeNode "b" ([] : [deps/ui/ui/TreeNode])])
+, expect deps/collections/collections/TextSet.member "0" c2.collapsed
+, expect deps/collections/collections/TextSet.member "" c2.collapsed
+, expect deps/collections/collections/TextSet.member "0" r.collapsed == false
+, expect deps/collections/collections/TextSet.member "" r.collapsed == false ]

@@ -1,0 +1,20 @@
+text
+-- Undo and Redo keep the person on the picked node: the next Apply value edits it, not the whole document
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"a\", \"port\": 80}, \"debug\": true}",
+  "click host: \"a\"",
+  "type value \"b\"",
+  "click Apply value",
+  "click Undo",
+  "expect [host: \"a\"] (selected)",
+  "expect db › host",
+  "type value \"c\"",
+  "click Apply value",
+  "expect [host: \"c\"] (selected)",
+  "expect [debug: true]",
+  "expect port: 80",
+  "expect ⟨1 JSON text: {\\\"db\\\": {\\\"host\\\": \\\"c\\\", \\\"port\\\": 80}, \\\"debug\\\": true}⟩",
+  "click Undo",
+  "click Redo",
+  "expect db › host",
+  "expect host: \"c\""]}

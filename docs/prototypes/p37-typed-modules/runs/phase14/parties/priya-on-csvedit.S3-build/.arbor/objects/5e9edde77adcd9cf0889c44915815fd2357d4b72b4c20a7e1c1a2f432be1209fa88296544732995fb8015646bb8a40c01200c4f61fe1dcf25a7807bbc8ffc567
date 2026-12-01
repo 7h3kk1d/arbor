@@ -1,0 +1,2 @@
+text
+{app = "play/kit/app", steps = ["show", "expect port: 8080", "expect connect: 5", "type \"find key\" connect", "expect connect: 5", "expect-no port: 8080", "click connect: 5", "expect (selected)", "type \"find key\" zzz", "expect-no connect: 5"]}

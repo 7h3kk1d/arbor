@@ -1,0 +1,6 @@
+let err = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Int) in
+[ expect parse/run parse/anyChar "z" == parse/Result.Ok 122 1,
+  expect parse/run parse/anyChar "" == err "unexpected end of input" ([] : [Text]) 0,
+  expect parse/run parse/anyChar "zz" == err "unexpected input left over" ["end of input"] 1,
+  expect parse/anyChar "xy" 1 == parse/Result.Ok 121 2
+]

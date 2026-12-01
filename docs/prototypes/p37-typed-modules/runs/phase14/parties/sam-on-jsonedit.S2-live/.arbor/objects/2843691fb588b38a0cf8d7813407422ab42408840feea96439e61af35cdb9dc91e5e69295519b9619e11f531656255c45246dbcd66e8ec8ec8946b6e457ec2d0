@@ -1,0 +1,8 @@
+text
+-- JSON whitespace as a parser: any run (possibly empty) of space, tab, newline, carriage return
+(\t: Text. \i: Int.
+  let n = #length t in
+  let isWs = \k: Int. if k < n then (let c = #code k t in if c == 32 then true else if c == 9 then true else if c == 10 then true else c == 13) else false in
+  let rec skip : Int -> Int = \k. if isWs k then skip (k + 1) else k in
+  deps/parse/parse/Result.Ok 0 (skip i)
+ : deps/parse/parse/Parser Int)

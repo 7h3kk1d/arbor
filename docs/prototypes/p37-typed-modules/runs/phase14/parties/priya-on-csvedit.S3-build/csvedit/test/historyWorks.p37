@@ -1,0 +1,43 @@
+-- the undo history is an IntMap from version number to table text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+-- version 0 is the empty first screen
+let a = "" in
+let b = "a,b\n1,3\n" in
+let c = "a,b\n1,4\n" in
+let d = "a,b\n1,5\n" in
+let keys = \m: csvedit/Model.
+  deps/collections/collections/map/keys deps/collections/collections/IntMap m.hist.texts in
+let vals = \m: csvedit/Model.
+  deps/collections/collections/map/values deps/collections/collections/IntMap m.hist.texts in
+let init = csvedit/app.init in
+-- consecutive keys in one box are one version, so a Pick (sep) separates the edits that are meant as two
+let sep = csvedit/Msg.Pick 0 0 in
+let three = run [csvedit/Msg.Edit b, sep, csvedit/Msg.Edit c] init in
+let back2 = run [csvedit/Msg.Edit b, sep, csvedit/Msg.Edit c, csvedit/Msg.Undo, csvedit/Msg.Undo] init in
+let tooFar = run [csvedit/Msg.Edit b, csvedit/Msg.Undo, csvedit/Msg.Undo, csvedit/Msg.Undo] init in
+let fwd = run [csvedit/Msg.Edit b, sep, csvedit/Msg.Edit c, csvedit/Msg.Undo, csvedit/Msg.Undo, csvedit/Msg.Redo, csvedit/Msg.Redo, csvedit/Msg.Redo] init in
+let fork = run [csvedit/Msg.Edit b, sep, csvedit/Msg.Edit c, csvedit/Msg.Undo, csvedit/Msg.Edit d] init in
+let forkRedo = run [csvedit/Msg.Edit b, sep, csvedit/Msg.Edit c, csvedit/Msg.Undo, csvedit/Msg.Edit d, csvedit/Msg.Redo] init in
+[ expect keys init == [0]
+, expect vals init == [a]
+, expect init.hist.cur == 0
+, expect keys three == [0, 1, 2]
+, expect vals three == [a, b, c]
+, expect three.hist.cur == 2
+, expect three.hist.top == 2
+, expect back2.raw == a
+, expect back2.hist.cur == 0
+, expect back2.hist.top == 2
+, expect keys back2 == [0, 1, 2]
+, expect tooFar.raw == a
+, expect tooFar.hist.cur == 0
+, expect fwd.raw == c
+, expect fwd.hist.cur == 2
+, expect fork.raw == d
+, expect fork.hist.cur == 2
+, expect fork.hist.top == 2
+, expect vals fork == [a, b, d]
+, expect forkRedo.raw == d
+, expect forkRedo.hist.cur == 2
+]

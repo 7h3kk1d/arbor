@@ -1,0 +1,16 @@
+text
+let im = deps/collections/collections/IntMap in
+let texts = \m: Model. deps/collections/collections/map/values im m.hist in
+let m = commit app.init "{}" ([] : [Int]) in
+let m2 = commit m "[1]" [0] in
+[ expect m.text == "{}"
+, expect texts m == ["", "{}"]
+, expect texts m2 == ["", "{}", "[1]"]
+, expect m2.cur == 2
+, expect m2.top == 2
+, expect m2.sel == [0]
+, expect (texts (commit m2 m2.text [1])) == texts m2
+, expect (commit m2 m2.text [1]).cur == 2
+, expect (commit m2 m2.text [1]).sel == [1]
+, expect (commit (undo m2) "[]" ([] : [Int])).top == 2
+, expect (texts (commit (undo m2) "[]" ([] : [Int]))) == ["", "{}", "[]"] ]

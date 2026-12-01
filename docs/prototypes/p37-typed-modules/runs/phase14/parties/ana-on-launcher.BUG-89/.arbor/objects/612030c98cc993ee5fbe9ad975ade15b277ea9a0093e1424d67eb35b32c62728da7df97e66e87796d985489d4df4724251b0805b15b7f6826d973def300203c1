@@ -1,0 +1,2 @@
+commit 9249b03783601e23e6c4dbc4fd9eda29029c08c38f82525622e41c363f867464c823c5d215b83f56fbbe49c73876edec268d1e8b6c1a01abb760c81ae04fbfb9 ben-on-launcher.BUG-53-1 1 bd75b904b91150e2e27863e4b2157ffac1725082dc86d7497277ab731e3ba4db74922e67003d4ecfb4341abaaae53e6cbd8d12dbf4b1822e33e62d8c5183740c
+BUG-53: usage check showing orchard card text follows the real state (fruit 1: sell/ladder/ciderPress amounts, marketDay no effect)

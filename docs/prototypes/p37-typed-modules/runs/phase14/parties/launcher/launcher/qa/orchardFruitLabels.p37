@@ -1,0 +1,2 @@
+-- BUG-53: card text comes from the real state, not a sample: with 1 fruit marketDay (fruit/2) gives nothing, sell/ladder/ciderPress show their real amounts
+{app = "launcher/play/app", steps = ["click Orchard", "click seed", "click end turn", "click end turn", "expect fruit 1", "expect [marketDay: 0 coins, no effect now]", "expect [sell: 0 coins, +1 coins, -1 fruit]", "expect [ladder: 2 coins, +1 coins, -1 fruit]", "expect [ciderPress: 2 coins, +2 coins, -1 fruit]", "click sell", "expect fruit 0", "expect [sell: 0 coins, no effect now]"]}

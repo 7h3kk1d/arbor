@@ -1,0 +1,12 @@
+jsonedit: can you make the buttons for certain actions only show up if they'r…
+can you make the buttons for certain actions only show up if they're possible to use?
+
+Reported by a person using app in jsonedit's play page (at #50ff4da3), after these gestures from the app's start (none: the problem is in what it shows at the start):
+
+
+
+See it as they did: add this usage check as qa/reportedCanYouMakeThe.p37, replacing the last step with an expect for what the person expected, and run p37 qa --browser qa/reportedCanYouMakeThe (the play page in a browser, with real clicks and keys; without --browser you see the app's logic alone):
+
+  {app = "app", steps = ["expect …"]}
+
+Fix it in jsonedit (your clone of it): make that check pass with p37 qa --browser, keep every test passing, and propose it.

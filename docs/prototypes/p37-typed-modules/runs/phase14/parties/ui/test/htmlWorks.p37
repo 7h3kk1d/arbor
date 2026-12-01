@@ -1,0 +1,30 @@
+-- Node holds functions (OnInput), so no ==: describe each node as Text and compare that
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ #showInt m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+[ expect show (ui/text "tt" "hi") == "<span title=tt;>'hi'</>"
+, expect show (ui/div "d" [deps/host/Attr.Class "box"] [ui/text "ta" "a", ui/text "tb" "b"]) == "<div title=d;class=box;><span title=ta;>'a'</><span title=tb;>'b'</></>"
+, expect show (ui/div "d" ([] : [deps/host/Attr Int]) []) == "<div title=d;>" ++ "</>"
+, expect show (ui/button "plus" {label = "+", msg = 7}) == "<button title=plus;click=7;>'+'</>"
+, expect show (ui/row "r" [ui/text "tx" "x", ui/button "g" {label = "go", msg = 1}]) == "<div title=r;class=row;display:flex;flex-direction:row;><span title=tx;>'x'</><button title=g;click=1;>'go'</></>"
+, expect show (ui/column "c" [ui/text "tx" "x", ui/text "ty" "y"]) == "<div title=c;display:flex;flex-direction:column;><span title=tx;>'x'</><span title=ty;>'y'</></>"
+, expect show (ui/column "c" [ui/row "r" [ui/text "tn" "n"]]) == "<div title=c;display:flex;flex-direction:column;><div title=r;class=row;display:flex;flex-direction:row;><span title=tn;>'n'</></></>"
+]

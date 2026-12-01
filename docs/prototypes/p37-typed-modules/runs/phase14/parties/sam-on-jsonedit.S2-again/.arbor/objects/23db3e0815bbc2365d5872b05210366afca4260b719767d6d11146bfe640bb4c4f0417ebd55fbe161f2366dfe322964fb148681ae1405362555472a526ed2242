@@ -1,0 +1,9 @@
+text
+-- story 8: each recent edit says what changed (path and new value), not the whole document again
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"a\", \"port\": 80}, \"debug\": true}",
+  "click host: \"a\"",
+  "type \"selected value\" \"b\"",
+  "click Apply value",
+  "expect set /db/host = \"b\"",
+  "expect-no set /db/host: {"]}

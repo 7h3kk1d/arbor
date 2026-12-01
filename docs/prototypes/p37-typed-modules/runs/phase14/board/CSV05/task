@@ -1,0 +1,2 @@
+csv: column
+In csv (your clone of it): write csv/column (a header name: the column's values, as a Maybe). Read csv/ first and follow what is there. Add its own test term at csv/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

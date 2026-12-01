@@ -1,0 +1,7 @@
+-- a boxed section with a heading: the place for what belongs to one thing the person chose
+-- (the chosen cell or column, the selected tree node): its heading names that thing
+-- ("Doe, Jane · city", "service › http › timeouts"), its body holds that thing's value box and actions.
+-- Use ui/disclosure instead for tools a person opens only when wanted.
+/\msg. \(title: Text) (body: [deps/host/Node msg]).
+  deps/host/Node.El "section" [deps/host/Attr.Class "panel"]
+    (deps/host/Node.El "h3" ([] : [deps/host/Attr msg]) [deps/host/Node.Txt title] :: body)

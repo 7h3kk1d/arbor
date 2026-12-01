@@ -1,0 +1,2 @@
+commit 51b151c6712a07a46e278fa2ffe5122e2ca029ead272588bc10570db4296a9afd933e6ea28c1fffce5bd360592f44bca81394aecaed5fdf6d5eb2907109f506e ben-on-json.JSN04-1 1 ed632c7d48666f2fdbc11771a12ef0714ab80de5a56483af401dcb042d3bf06c5bc97f144e7b5f577a4cc9d7b0d0ea1bd15335be58ef50df6779e6237ce28ccf
+json/parse: arrays (nested, self-referring grammar via let rec ... and), with test/parseWorks

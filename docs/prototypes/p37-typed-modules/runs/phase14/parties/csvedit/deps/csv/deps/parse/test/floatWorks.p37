@@ -1,0 +1,23 @@
+let err = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Float) in
+[ expect parse/run parse/float "0" == parse/Result.Ok 0.0 1,
+  expect parse/run parse/float "12" == parse/Result.Ok 12.0 2,
+  expect parse/run parse/float "-0.25" == parse/Result.Ok -0.25 5,
+  expect parse/run parse/float "1.5" == parse/Result.Ok 1.5 3,
+  expect parse/run parse/float "2.5e3" == parse/Result.Ok 2500.0 5,
+  expect parse/run parse/float "1E+2" == parse/Result.Ok 100.0 4,
+  expect parse/run parse/float "25e-1" == parse/Result.Ok 2.5 5,
+  -- stops where the number ends, from where it is given
+  expect parse/float "x7.5,y" 1 == parse/Result.Ok 7.5 4,
+  -- a leading zero ends the integer part
+  expect parse/float "012" 0 == parse/Result.Ok 0.0 1,
+  -- errors say what is missing
+  expect parse/run parse/float "" == err "digit expected" ["digit"] 0,
+  expect parse/run parse/float "-" == err "digit expected" ["digit"] 1,
+  expect parse/run parse/float "a" == err "digit expected" ["digit"] 0,
+  expect parse/run parse/float "1." == err "digit expected after ." ["digit"] 2,
+  expect parse/run parse/float "1e" == err "digit expected in exponent" ["digit"] 2,
+  expect parse/run parse/float "1e+" == err "digit expected in exponent" ["digit"] 3,
+  expect parse/run parse/float "1.5x" == err "unexpected input left over" ["end of input"] 3,
+  -- composes with the other parsers
+  expect parse/run (parse/many (parse/map (\x: Float. x +. 1.0) parse/float)) "1" == parse/Result.Ok [2.0] 1
+]

@@ -1,0 +1,8 @@
+text
+-- story 1: the grid sits under its header row (the column names, which also sort), so a person
+-- can tell which column a value is in; the filter controls are not between the header and the rows.
+-- (The indentation follows the current view; a fix may put the header in the table itself.)
+{app = "csvedit/app", steps = [
+  "type 1 name,age,city\nann,30,Oslo\nbob,4,Rome",
+  "expect [name]  [age]  [city]\n        [ann\xC2\xA0]  [30\xC2\xA0]  [Oslo]"
+]}

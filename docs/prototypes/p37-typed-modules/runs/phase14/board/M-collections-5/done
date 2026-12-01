@@ -1,0 +1,1 @@
+merged COL15 (set/fromList, set/toList) and COL14 (set/union, intersect, difference), both clean, no conflicts; all over \S: Set with one test term each; status done, 44/44 tests pass; released as v6

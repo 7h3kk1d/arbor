@@ -1,0 +1,18 @@
+let digit = parse/satisfy (\c: Int. if c < 48 then false else c < 58) in
+let digitVal = parse/map (\c: Int. c - 48) digit in
+let twoDigits = parse/andThen (\a: Int. parse/map (\b: Int. a * 10 + b) digitVal) digitVal in
+let none = ([] : [Text]) in
+let err = \m: Text. \e: [Text]. \j: Int. (parse/Result.Err {message = m, expected = e} j : parse/Result Int) in
+[ expect parse/run (parse/succeed 7) "" == parse/Result.Ok 7 0,
+  expect parse/run (parse/succeed 7) "x" == err "unexpected input left over" ["end of input"] 0,
+  expect parse/run (parse/fail @Int "nope") "abc" == err "nope" none 0,
+  expect parse/run digit "5" == parse/Result.Ok 53 1,
+  expect parse/run digit "a" == err "unexpected a" none 0,
+  expect parse/run digit "" == err "unexpected end of input" none 0,
+  expect parse/run digitVal "5" == parse/Result.Ok 5 1,
+  expect parse/run twoDigits "42" == parse/Result.Ok 42 2,
+  expect parse/run twoDigits "4x" == err "unexpected x" none 1,
+  expect parse/run twoDigits "423" == err "unexpected input left over" ["end of input"] 2,
+  expect digit "a7" 1 == parse/Result.Ok 55 2,
+  expect parse/andThen (\a: Int. parse/fail @Int "stop") digit "1" 0 == err "stop" none 1
+]

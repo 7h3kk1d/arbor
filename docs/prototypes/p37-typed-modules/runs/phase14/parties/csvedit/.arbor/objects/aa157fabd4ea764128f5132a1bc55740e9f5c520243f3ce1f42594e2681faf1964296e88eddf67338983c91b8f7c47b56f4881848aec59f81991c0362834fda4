@@ -1,0 +1,16 @@
+text
+let rows = [["Jane", "portland"], ["Ada", "London"], ["Bo", "Portland"], ["Linus", "Portland "], ["Grace", "Arlington"]] in
+let vs = csvedit/variants 1 rows in
+[ expect csvedit/fold " Portland " == "portland"
+, expect csvedit/matches "portland" ["Linus", "Portland "]
+, expect csvedit/matches " PORT" ["Jane", "portland"]
+, expect csvedit/matches "" ["x"]
+, expect csvedit/matches "oslo" ["Jane", "portland"] == false
+, expect vs == [
+    {key = "portland", count = 3, best = "Portland", others = ["portland", "Portland "]},
+    {key = "arlington", count = 1, best = "Arlington", others = ([] : [Text])},
+    {key = "london", count = 1, best = "London", others = ([] : [Text])}]
+, expect csvedit/spellAll 1 "portland" "Portland" rows
+    == [["Jane", "Portland"], ["Ada", "London"], ["Bo", "Portland"], ["Linus", "Portland"], ["Grace", "Arlington"]]
+, expect csvedit/variants 0 ([] : [[Text]]) == ([] : [{key: Text, count: Int, best: Text, others: [Text]}])
+]

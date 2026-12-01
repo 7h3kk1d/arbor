@@ -1,0 +1,2 @@
+commit 984a47a6c3fb1ecd1adccf7ea0e40740d0e207904832c890ea913fbb327d5356146c14a0e5f44ea5556841efdbb3eb05edd4b0eaad4b1ddfee82e9dc20cf55e2 eve-on-jsonedit.BUG-77-1 1 21690272fbb3783d37ad454951a633734f181827081e1476234707cbe685a430fa636d44a824353cdfe5a242b8da39970fe38b8ae087b7ab5d1e82d5d434343e
+BUG-77: Apply value with an unchanged value is a no-op (keeps layout, no edit)

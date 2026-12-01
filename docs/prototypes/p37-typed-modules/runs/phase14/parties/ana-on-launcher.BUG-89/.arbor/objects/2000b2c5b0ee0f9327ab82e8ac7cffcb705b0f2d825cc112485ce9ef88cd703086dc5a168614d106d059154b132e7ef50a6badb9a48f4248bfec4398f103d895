@@ -1,0 +1,4 @@
+text
+-- story 4: Orchard played for several seasons; each card says what it costs (in coins) and what it does now
+-- (harvestMoon only works in autumn, so in summer its label says it does nothing yet)
+{app = "launcher/play/app", steps = ["click Orchard", "expect spring", "expect [seed: 0 coins, +1 blossom]", "expect [well: 4 coins, +3 water]", "expect-no same cost all year", "click seed", "click end turn", "click end turn", "click end turn", "click end turn", "expect summer", "expect [harvestMoon: 3 coins, no effect now]"]}

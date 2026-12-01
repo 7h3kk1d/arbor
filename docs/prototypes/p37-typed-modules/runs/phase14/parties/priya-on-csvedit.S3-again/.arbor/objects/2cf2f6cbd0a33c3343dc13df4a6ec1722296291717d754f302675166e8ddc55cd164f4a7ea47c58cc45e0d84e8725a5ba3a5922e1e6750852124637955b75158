@@ -1,0 +1,15 @@
+text
+-- story 11: each control appears once, with a label that says what it does; controls for a
+-- choice appear only once something is chosen
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30",
+  "expect [Undo]",
+  "expect [Redo]",
+  "expect [More: add row or column]",
+  "expect-no [Delete row",
+  "expect-no [Remove column",
+  "click 30",
+  "expect [Delete row ann]",
+  "expect [Remove column age]",
+  "expect-no [Remove column name]"
+]}

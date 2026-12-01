@@ -1,0 +1,11 @@
+text
+-- story 4: a numeric column sorts as numbers, both ways (4 < 7 < 30 < 100, not as text)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100\ndee,7",
+  "click age",
+  "expect all numbers",
+  "click Sort smallest first",
+  "expect CSV text: name,age\\nbob,4\\ndee,7\\nann,30\\ncy,100\\n",
+  "click Sort largest first",
+  "expect CSV text: name,age\\ncy,100\\nann,30\\ndee,7\\nbob,4\\n"
+]}

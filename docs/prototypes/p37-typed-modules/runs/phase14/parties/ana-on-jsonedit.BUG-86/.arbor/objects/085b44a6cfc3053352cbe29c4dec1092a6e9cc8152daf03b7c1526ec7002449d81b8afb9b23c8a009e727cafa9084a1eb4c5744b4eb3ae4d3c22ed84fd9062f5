@@ -1,0 +1,17 @@
+text
+-- how many members or items the object or array at a selection path has (0 for anything else): the index a key added at the end gets
+\(t: Text) (sel: [Int]).
+  let rec at = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> (case j of { JObj kvs -> deps/ui/deps/core/core/list/length kvs | JArr xs -> deps/ui/deps/core/core/list/length xs | _ -> 0 })
+    | i :: rest ->
+        (case j of {
+          JArr xs -> (case deps/collections/collections/list/nth i xs of { Nothing -> 0 | Just c -> at c rest })
+        | JObj kvs -> (case deps/collections/collections/list/nth i kvs of { Nothing -> 0 | Just kv -> at kv.value rest })
+        | _ -> 0
+        })
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> 0
+  | Ok j n -> at j sel
+  }

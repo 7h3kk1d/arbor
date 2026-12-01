@@ -1,0 +1,8 @@
+text
+-- lay children out left to right (class "row": ui/theme centres them on one line, with a gap),
+-- e.g. a text and the button that acts on it. tip is the row's tooltip ("" for none).
+-- Use ui/toolbar instead for a row of action buttons, ui/column for top to bottom.
+/\msg. \(tip: Text) (children: [deps/host/Node msg]).
+  deps/host/Node.El "div"
+    [deps/host/Attr.Title tip, deps/host/Attr.Class "row", deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "row"]
+    children

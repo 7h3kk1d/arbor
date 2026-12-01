@@ -1,0 +1,4 @@
+text
+-- where the value (scalar, array or object) a path selects sits in the raw text: {ok, start, end} (end exclusive); ok is false when the text is not well formed enough to walk or the path leaves the document. Everything outside the span is untouched
+\(t: Text) (sel: [Int]).
+  nodeSpan t sel

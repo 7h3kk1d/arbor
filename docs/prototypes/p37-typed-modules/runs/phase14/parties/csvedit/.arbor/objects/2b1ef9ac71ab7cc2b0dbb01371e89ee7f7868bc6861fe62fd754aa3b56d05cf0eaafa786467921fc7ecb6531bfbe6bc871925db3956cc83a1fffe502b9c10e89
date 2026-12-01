@@ -1,0 +1,15 @@
+text
+-- story 1: paste CSV, see a grid under a header row; a broken table says what is wrong, with its line
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4",
+  "expect [name]",
+  "expect [ann]\n          [30]",
+  "expect [bob]\n          [4]",
+  -- rows with the wrong number of cells: which lines
+  "type 1 name,age\nann,30,x\nbob",
+  "expect lines 2, 3",
+  -- a quote never closed: an error naming its line, not the rest of the file swallowed into one cell
+  "type 1 name,age\nann,\"30\nbob,4",
+  "expect line 2",
+  "expect-no [30\nbob,4]"
+]}

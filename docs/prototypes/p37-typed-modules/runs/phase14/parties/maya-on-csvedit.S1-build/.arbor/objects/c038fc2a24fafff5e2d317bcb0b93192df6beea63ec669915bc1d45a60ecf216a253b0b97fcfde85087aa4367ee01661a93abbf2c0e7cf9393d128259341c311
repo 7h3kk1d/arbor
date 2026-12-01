@@ -1,0 +1,12 @@
+text
+-- story 2: a value with a comma typed into a cell stays one cell (the csv text quotes it),
+-- and the table does not grow a column
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo",
+  "click Oslo",
+  "type value Oslo, NO",
+  "expect [Oslo, NO]",
+  "expect-no [ NO]",
+  "expect 1 row, 2 columns",
+  "expect CSV text: name,city\\nann,\"Oslo, NO\"\\n"
+]}

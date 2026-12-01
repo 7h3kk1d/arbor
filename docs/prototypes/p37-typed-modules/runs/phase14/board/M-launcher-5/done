@@ -1,0 +1,1 @@
+merged BUG-20, BUG-24, BUG-19, BUG-21 as v16. Resolved 5 conflicts: gamesPanel (menu scores/plays + Restart + lanternsInfo/prismsHelp), playCountWorks, three qa checks. status done; qa: achievementsWhenEarned and settingVisible fail, not from these proposals. deps/orchard is still the BUG-21 checkout, not a release.

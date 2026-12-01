@@ -1,0 +1,60 @@
+-- An array of flat objects to a Table. The header is every key, first-seen order.
+-- A key an object lacks gives "". Nothing when the input is not an array of objects,
+-- or a value is itself an array or object.
+\j: deps/json/json/Json.
+  let rec cell : deps/json/json/Json -> Maybe Text = \v: deps/json/json/Json.
+    case v of {
+      JStr s -> Maybe.Just s
+    | JNum n -> Maybe.Just (deps/json/json/number n)
+    | JBool b -> Maybe.Just (if b then "true" else "false")
+    | JNull -> Maybe.Just ""
+    | _ -> Maybe.Nothing } in
+  let rec has : [Text] -> Text -> Bool = \ks: [Text]. \k: Text.
+    case ks of { [] -> false | x :: rest -> if x == k then true else has rest k } in
+  let rec snoc : [Text] -> Text -> [Text] = \xs: [Text]. \k: Text.
+    case xs of { [] -> [k] | x :: rest -> x :: snoc rest k } in
+  let rec addKeys : [Text] -> [{key: Text, value: deps/json/json/Json}] -> [Text] =
+    \acc: [Text]. \o: [{key: Text, value: deps/json/json/Json}].
+    case o of {
+      [] -> acc
+    | f :: rest -> addKeys (if has acc f.key then acc else snoc acc f.key) rest } in
+  let rec objs : [deps/json/json/Json] -> Maybe [[{key: Text, value: deps/json/json/Json}]] =
+    \xs: [deps/json/json/Json].
+    case xs of {
+      [] -> Maybe.Just ([] : [[{key: Text, value: deps/json/json/Json}]])
+    | x :: rest -> case x of {
+        JObj o -> (case objs rest of { Nothing -> Maybe.Nothing | Just os -> Maybe.Just (o :: os) })
+      | _ -> Maybe.Nothing } } in
+  let rec header : [Text] -> [[{key: Text, value: deps/json/json/Json}]] -> [Text] =
+    \acc: [Text]. \os: [[{key: Text, value: deps/json/json/Json}]].
+    case os of { [] -> acc | o :: rest -> header (addKeys acc o) rest } in
+  let rec find : [{key: Text, value: deps/json/json/Json}] -> Text -> Maybe deps/json/json/Json =
+    \o: [{key: Text, value: deps/json/json/Json}]. \k: Text.
+    case o of {
+      [] -> Maybe.Nothing
+    | f :: rest -> if f.key == k then Maybe.Just f.value else find rest k } in
+  let rec row : [Text] -> [{key: Text, value: deps/json/json/Json}] -> Maybe [Text] =
+    \ks: [Text]. \o: [{key: Text, value: deps/json/json/Json}].
+    case ks of {
+      [] -> Maybe.Just ([] : [Text])
+    | k :: krest ->
+        let c : Maybe Text = (case find o k of { Nothing -> Maybe.Just "" | Just v -> cell v }) in
+        case c of {
+          Nothing -> Maybe.Nothing
+        | Just t -> (case row krest o of { Nothing -> Maybe.Nothing | Just r -> Maybe.Just (t :: r) }) } } in
+  let rec rows : [Text] -> [[{key: Text, value: deps/json/json/Json}]] -> Maybe [[Text]] =
+    \ks: [Text]. \os: [[{key: Text, value: deps/json/json/Json}]].
+    case os of {
+      [] -> Maybe.Just ([] : [[Text]])
+    | o :: rest -> case row ks o of {
+        Nothing -> Maybe.Nothing
+      | Just r -> (case rows ks rest of { Nothing -> Maybe.Nothing | Just rs -> Maybe.Just (r :: rs) }) } } in
+  case j of {
+    JArr xs -> (case objs xs of {
+      Nothing -> Maybe.Nothing
+    | Just os ->
+        let ks = header ([] : [Text]) os in
+        (case rows ks os of {
+          Nothing -> Maybe.Nothing
+        | Just rs -> Maybe.Just ({header = ks, name = "", rows = rs} : deps/csv/csv/Table) }) })
+  | _ -> Maybe.Nothing }

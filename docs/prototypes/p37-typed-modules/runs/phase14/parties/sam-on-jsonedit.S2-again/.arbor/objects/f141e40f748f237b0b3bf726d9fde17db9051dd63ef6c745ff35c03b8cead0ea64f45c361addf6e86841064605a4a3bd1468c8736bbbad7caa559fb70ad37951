@@ -1,0 +1,2 @@
+commit b484be589dfea83c736f49c57d13b9e176a8d6f6ae60121cf36d626d5ae0299b38dd350d22b96fb8c900484c60ad1c1de9785596d06621b2cf5252047f32539f cy-on-jsonedit.BUG-75-1 1 a20e54fcd3621a26c7c0a4ee4b3febc542513daaeef946f9434865dde8ba1c298bdd0a8022ff34eb99056f81f72b46cfe0300f0529f21d61a89bff270085c93e
+BUG-75: recent edits name the change (set /p = v, add key /k, delete /p, pretty) instead of repeating the document

@@ -1,0 +1,3 @@
+let T = deps/collections/collections/TextMap in
+[ expect deps/json/json/print (convert/countsToJson (T.insert "b" 2 (T.insert "a" 5 (T.empty @Int)))) == "{\"a\":5,\"b\":2}",
+  expect deps/json/json/print (convert/countsToJson (T.empty @Int)) == "{}" ]

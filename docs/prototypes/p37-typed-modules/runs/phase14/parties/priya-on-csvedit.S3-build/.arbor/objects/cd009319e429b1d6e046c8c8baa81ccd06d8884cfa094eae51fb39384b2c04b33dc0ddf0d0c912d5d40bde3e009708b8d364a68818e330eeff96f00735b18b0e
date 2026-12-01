@@ -1,0 +1,2 @@
+commit 08acb70b7e6d53f9491c122ae15f8d0537e563f3cd1fcb64be8fa334741e2b1474bb2df3329eb01ed66569fe037269f84df505ab9bacfae557883db5044cdf3b cy-on-parse.PAR07-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+parse/optional: a parser giving Maybe (Just on success, Nothing without consuming on failure), using collections Maybe

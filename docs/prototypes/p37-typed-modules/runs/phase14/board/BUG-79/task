@@ -1,0 +1,4 @@
+csvedit: decimal numbers sort as text: 10 before 2.50
+p37 use --browser csvedit/app with csv item,price / tea,2.50 / jam,-1 / egg,10 / oat, / milk,1.2 then click price. Got order (blank), -1, 1.2, 10, 2.50: integers sort as numbers but a column with decimals (prices, the usual spreadsheet export) does not. Expected -1, 1.2, 2.50, 10 (blank first or last). Use #parseFloat for numeric columns. Usage check to add: steps type 1 item,price\ntea,2.50\negg,10\nmilk,1.2 / click price / expect [milk] above [tea] above [egg].
+
+Filed by qa-csv-on-csvedit.B2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,9 @@
+let v = ui/choice {label = "Format:", options = [{label = "Pretty", msg = 1}, {label = "Compact", msg = 2}], current = 1} in
+let none = ui/choice {label = "Format:", options = [{label = "Pretty", msg = 1}], current = -1} in
+[ expect #show v == #show (deps/host/Node.El "div" [deps/host/Attr.Title "Format:", deps/host/Attr.Class "toolbar"]
+    [ deps/host/Node.Txt "Format:"
+    , deps/host/Node.El "button" [deps/host/Attr.Class "choice", deps/host/Attr.OnClick 1] [deps/host/Node.Txt "Pretty"]
+    , deps/host/Node.El "button" [deps/host/Attr.Class "choice selected", deps/host/Attr.OnClick 2] [deps/host/Node.Txt "Compact"] ])
+, expect #show none == #show (deps/host/Node.El "div" [deps/host/Attr.Title "Format:", deps/host/Attr.Class "toolbar"]
+    [ deps/host/Node.Txt "Format:"
+    , deps/host/Node.El "button" [deps/host/Attr.Class "choice", deps/host/Attr.OnClick 1] [deps/host/Node.Txt "Pretty"] ]) ]

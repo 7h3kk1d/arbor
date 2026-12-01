@@ -1,0 +1,20 @@
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let rec len = \xs: [Text]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let rec lens = \rs: [[Text]]. case rs of { [] -> ([] : [Int]) | r :: rest -> len r :: lens rest } in
+let rec plus = \k: Int. \ns: [Int]. case ns of { [] -> ([] : [Int]) | n :: rest -> (n + k) :: plus k rest } in
+let before = run [csvedit/Msg.Edit "x,y,z\n1,2,3\n4,5,6\n"] csvedit/app.init in
+let after = run [csvedit/Msg.Edit "x,y,z\n1,2,3\n4,5,6\n", csvedit/Msg.RemoveColumn "y"] csvedit/app.init in
+let col = \m: csvedit/Model. \name: Text.
+  deps/csv/csv/column name {header = m.header, name = "", rows = m.rows} in
+let back = run [csvedit/Msg.Edit "x,y\n1,2\n", csvedit/Msg.AddColumn "z" "0", csvedit/Msg.RemoveColumn "z"] csvedit/app.init in
+let orig = run [csvedit/Msg.Edit "x,y\n1,2\n"] csvedit/app.init in
+[ expect len after.header + 1 == len before.header
+, expect after.err == ""
+, expect lens after.rows == plus -1 (lens before.rows)
+, expect #show (col after "y") == #show (deps/csv/csv/Maybe.Nothing)
+, expect #show (col after "x") == #show (col before "x")
+, expect #show (col after "z") == #show (col before "z")
+, expect back.header == orig.header
+, expect back.rows == orig.rows
+]

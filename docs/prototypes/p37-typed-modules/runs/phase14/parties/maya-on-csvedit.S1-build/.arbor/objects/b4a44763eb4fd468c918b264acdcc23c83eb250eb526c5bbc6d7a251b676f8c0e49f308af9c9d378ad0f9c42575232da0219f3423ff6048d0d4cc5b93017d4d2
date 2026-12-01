@@ -1,0 +1,17 @@
+text
+-- a tree with the node at a path marked by a trailing " *" (the selection); the root is marked too when selected
+\(p: [Int]) (n: deps/ui/ui/TreeNode).
+  let rec at = \(q: [Int]) (m: deps/ui/ui/TreeNode) (top: Bool).
+    case m of {
+      TreeNode l ks ->
+        case q of {
+          [] -> deps/ui/ui/TreeNode.TreeNode (l ++ " *") ks
+        | i :: rest -> deps/ui/ui/TreeNode.TreeNode l (nth i 0 rest ks)
+        }
+    }
+  and nth = \(i: Int) (j: Int) (rest: [Int]) (ks: [deps/ui/ui/TreeNode]).
+    case ks of {
+      [] -> ([] : [deps/ui/ui/TreeNode])
+    | k :: more -> (if i == j then at rest k false else k) :: nth i (j + 1) rest more
+    }
+  in at p n true

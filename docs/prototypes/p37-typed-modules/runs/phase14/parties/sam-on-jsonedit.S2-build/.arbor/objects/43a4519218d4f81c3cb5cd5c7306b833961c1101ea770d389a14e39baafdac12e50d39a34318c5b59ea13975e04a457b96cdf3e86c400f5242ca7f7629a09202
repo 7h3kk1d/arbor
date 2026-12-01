@@ -1,0 +1,16 @@
+text
+-- story 8: find keys in a titled box; the tree narrows to the matching keys and the way down to them, and clicking one picks it
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"owner\": {\"name\": \"ada\"}, \"n\": 3}",
+  "type find name",
+  "expect 2 keys match",
+  "expect [name: \"arbor\"]",
+  "expect [owner: object (1)]",
+  "expect [name: \"ada\"]",
+  "expect-no [n: 3]",
+  "click name: \"ada\"",
+  "expect owner › name",
+  "type find zzz",
+  "expect no key contains zzz",
+  "type find ",
+  "expect [n: 3]"]}

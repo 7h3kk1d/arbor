@@ -1,0 +1,2 @@
+commit 2baf1010e8c0ef07bdfb8bd8f3ce249e6585dcdc56467bff092f360f9717305ec6ee1896baf0a2b485790f1f95ab25bdd0d2e0bf2bb41a8f0a8eeb1fe0b71aee ana-on-jsonedit.BUG-88-1 1 138d7d69fbcefd50a33a0c5950ceca5576dac73c6a42a890c0266797ca17ce5b01fa06b4cf5b821a11368fb060e45269dbe14910e698d42764a8d58d2abb9a96
+BUG-88: array items that are objects or arrays are labelled by position and first field, e.g. "item 3: object (4) {order: 1003, …}"

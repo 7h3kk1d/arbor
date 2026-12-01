@@ -1,0 +1,1 @@
+merged BUG-52 and BUG-53 as v22. BUG-52: two conflicts (deps/orchard/orchard/app, qa/orchardSeveralSeasons) resolved keeping launcher side, which already derives card labels from the current state (springFair +1 coins in autumn, marketDay follows fruit). BUG-53 merged clean, adds qa/orchardFruitLabels. p37 status done; 13 qa checks pass; tests 9 ok, deps 1365 ok.

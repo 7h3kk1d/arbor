@@ -1,0 +1,7 @@
+text
+-- reported: column names did not line up with the cells under them. The table is now a real table
+-- (columns line up on the page); in the text view each name is followed by its row's cells in order
+{app = "csvedit/app", steps = [
+  "type \"csv text\" Name,Last,Zip\nJohn,Doe,08075\nJo,Li,1",
+  "expect [Name]\n          [Last]\n          [Zip]\n          [John]\n          [Doe]\n          [08075]\n          [Jo]\n          [Li]\n          [1]"
+]}

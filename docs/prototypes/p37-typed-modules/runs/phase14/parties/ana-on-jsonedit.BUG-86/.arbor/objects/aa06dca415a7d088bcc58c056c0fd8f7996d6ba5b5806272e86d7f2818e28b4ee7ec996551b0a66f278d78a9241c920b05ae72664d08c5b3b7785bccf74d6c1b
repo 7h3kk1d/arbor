@@ -1,0 +1,3 @@
+text
+-- a picked array's whole value can be replaced from the value box
+{app = "app", steps = ["type JSON {\"tags\": [\"a\", \"b\"]}", "click tags: array (2)", "expect value: [", "expect the whole array, as JSON", "type value [\"x\"]", "click Apply value", "expect [tags: array (1)] (selected)", "expect ⟨3 value: [\\\"x\\\"]⟩"]}

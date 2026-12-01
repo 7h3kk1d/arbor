@@ -1,0 +1,2 @@
+ui: a modal
+In ui (your clone of it): ui/modal (a tooltip, a title, a body Node, a close message), shown above other content, with a test. Propose it.

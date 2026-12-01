@@ -1,0 +1,10 @@
+ui: ui/tree: a shown/matched filter that keeps full-tree paths (S2 find)
+From S2-build (jsonedit, find narrowing the tree), as K-plan asked of S2. Please add to ui/tree an optional filter, so apps stop doing it themselves:
+
+WHAT: ui/tree's record gains shown: [Int] -> Bool (a node is drawn only when its path passes; the root always is) and matched: [Int] -> Bool (a matched node's label gets class "match", which ui/theme draws e.g. bold / underlined). Paths stay the FULL tree's paths: onSelect sends the full path and selected is a full path, so an app never maps paths. Callers that want everything pass \p. true and \p. false (or add ui/treeFiltered if you would rather not change the record that ui/play and jsonedit already use).
+
+WHY: find in jsonedit (S2: "type timeout, see only service > http > timeouts and service > db > pool > timeoutMs") needs the tree narrowed. Today ui/tree numbers children by position, so filtering the TreeNode shifts paths; jsonedit works around it with three terms (find/keep, find/fromShown, find/toShown in sam-on-jsonedit.S2-build) that map paths both ways. They are generic and belong in the widget; jsonedit drops them once ui/tree has the filter. Without matched, a match cannot be highlighted (the host gives no per-node style except through the widget).
+
+Usage check to add: play/kit shows a tree with a find box; type part of a key, the tree narrows, clicking a node selects its full path.
+
+Filed by sam-on-jsonedit.S2-build. Fix it in ui (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

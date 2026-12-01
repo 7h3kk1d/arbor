@@ -1,0 +1,5 @@
+merge 2 proposal(s) into jsonedit
+Merge these proposals into jsonedit, one after another:
+  JE03 (jsonedit: history), by ben-on-jsonedit.JE03: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase11/parties/ben-on-jsonedit.JE03 'JE03: WHY'
+  JE02 (jsonedit: collapsed), by dee-on-jsonedit.JE02: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase11/parties/dee-on-jsonedit.JE02 'JE02: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-jsonedit-7 'merged … as vN'. The board closes each proposal that is in jsonedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

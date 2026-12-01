@@ -1,0 +1,149 @@
+text
+-- model: the raw text, its parse (header, rows, error text; error is "" when fine), the selected cell
+-- (a row index among the visible rows), and the filter: text to find (ftext) in column fcol
+-- events: the achievements reached so far ("parsed", "edited", "sorted"), each recorded once, in order
+let rec addEvent = \e: Text. \es: [Text].
+  case es of { [] -> [e] | x :: rest -> if x == e then es else x :: addEvent e rest }
+in
+-- undo history: an IntMap from version number to raw text. cur is the version shown, top the newest
+-- version; undo moves cur down, redo moves it up, a new edit becomes cur + 1 and ends the history there
+let parseModel = \raw: Text. \sel: {row: Int, col: Int}. \ftext: Text. \fcol: Int. \filters: deps/collections/collections/TextMap.map Text. \events: [Text]. \hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}. \gcol: Int.
+  case deps/csv/csv/parse raw of {
+    Ok t pos -> {raw = raw, header = t.header, rows = t.rows, err = "", sel = sel, ftext = ftext, fcol = fcol, filters = filters, events = addEvent "parsed" events, hist = hist, picked = deps/collections/collections/IntSet.empty, gcol = gcol}
+  | Err msg pos -> {raw = raw, header = ([] : [Text]), rows = ([] : [[Text]]), err = "error at " ++ #showInt pos ++ ": " ++ msg.message, sel = sel, ftext = ftext, fcol = fcol, filters = filters, events = events, hist = hist, picked = deps/collections/collections/IntSet.empty, gcol = gcol}
+  }
+in
+-- a new raw text becomes the current one: it is stored as the next version and the later versions end there
+-- (the same text again changes nothing)
+let commitSel = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}. \t: Text. \sel: {row: Int, col: Int}.
+  if t == model.raw then model
+  else parseModel t sel model.ftext model.fcol model.filters model.events
+    {cur = model.hist.cur + 1, top = model.hist.cur + 1, texts = deps/collections/collections/IntMap.insert (model.hist.cur + 1) t model.hist.texts} model.gcol
+in
+-- show version v of the history (the model is unchanged when v is outside 0 .. top)
+let goVersion = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}. \v: Int.
+  if v < 0 then model
+  else if model.hist.top < v then model
+  else case deps/collections/collections/IntMap.get v model.hist.texts of {
+    Nothing -> model
+  | Just p -> parseModel p model.sel model.ftext model.fcol model.filters model.events {cur = v, top = model.hist.top, texts = model.hist.texts} model.gcol
+  }
+in
+-- the text at position i of a list, "" when there is none
+let rec nth = \i: Int. \xs: [Text].
+  case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest }
+in
+-- the list with position i replaced (unchanged when i is out of range)
+let rec setAt = \i: Int. \v: Text. \xs: [Text].
+  case xs of { [] -> ([] : [Text]) | x :: rest -> if i == 0 then v :: rest else x :: setAt (i - 1) v rest }
+in
+let rec setRow = \i: Int. \f: [Text] -> [Text]. \rs: [[Text]].
+  case rs of { [] -> ([] : [[Text]]) | r :: rest -> if i == 0 then f r :: rest else r :: setRow (i - 1) f rest }
+in
+-- the index in model.rows of the k-th visible (filtered) row; -1 when there is none
+let realIdx = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}.
+  let rec go = \i: Int. \k: Int. \rs: [[Text]].
+    case rs of {
+      [] -> -1
+    | r :: rest ->
+        case csvedit/applyFilters model.header model.filters (csvedit/filterRows model.fcol model.ftext [r]) of {
+          [] -> go (i + 1) k rest
+        | y :: ys -> if k == 0 then i else go (i + 1) (k - 1) rest
+        }
+    } in
+  go 0 model.sel.row model.rows
+in
+-- the text of the selected cell ("" when nothing is selected)
+let cellText = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}.
+  let rec row = \i: Int. \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> if i == 0 then r else row (i - 1) rest } in
+  nth model.sel.col (row (realIdx model) model.rows)
+in
+-- a row of empty cells, one per header column
+let blanks = \header: [Text].
+  let rec go = \h: [Text]. case h of { [] -> ([] : [Text]) | x :: rest -> "" :: go rest } in go header
+in
+let rec append = \rows: [[Text]]. \r: [Text]. case rows of { [] -> [r] | x :: rest -> x :: append rest r } in
+-- the rows without the one at index i (unchanged when i is out of range)
+let rec dropAt = \i: Int. \rows: [[Text]]. case rows of { [] -> ([] : [[Text]]) | x :: rest -> if i == 0 then rest else x :: dropAt (i - 1) rest } in
+-- the rows whose index (counting from i) is not in the picked set
+let rec dropPicked = \p: deps/collections/collections/IntSet.set. \i: Int. \rows: [[Text]].
+  case rows of { [] -> ([] : [[Text]]) | x :: rest ->
+    if deps/collections/collections/IntSet.member i p then dropPicked p (i + 1) rest else x :: dropPicked p (i + 1) rest } in
+-- re-print the table into the raw text, so the text area follows the grid
+let reprint = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}. \header: [Text]. \rows: [[Text]]. \sel: {row: Int, col: Int}.
+  commitSel model (deps/csv/csv/print {header = header, name = "", rows = rows}) sel
+in
+{ init = parseModel "a,b\n1,2\n" {row = -1, col = -1} "" 0 deps/collections/collections/TextMap.empty ([] : [Text]) {cur = 0, top = 0, texts = deps/collections/collections/IntMap.insert 0 "a,b\n1,2\n" deps/collections/collections/IntMap.empty} -1
+, update = \m: csvedit/Msg. \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}.
+    case m of {
+      Edit t -> commitSel model t model.sel
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    | Undo -> goVersion model (model.hist.cur - 1)
+    | Redo -> goVersion model (model.hist.cur + 1)
+    | SetCell t ->
+        let rows = setRow (realIdx model) (setAt model.sel.col t) model.rows in
+        let next = commitSel model (deps/csv/csv/print {header = model.header, name = "", rows = rows}) model.sel in
+        {next with events = addEvent "edited" next.events}
+    | AddRow -> if model.err == "" then reprint model model.header (append model.rows (blanks model.header)) model.sel else model
+    | Toggle r ->
+        let i = realIdx {model with sel = {row = r, col = 0}} in
+        if i < 0 then model
+        else if deps/collections/collections/IntSet.member i model.picked
+          then {model with picked = deps/collections/collections/IntSet.remove i model.picked}
+          else {model with picked = deps/collections/collections/IntSet.insert i model.picked}
+    | DeleteRow -> if model.err == "" then reprint model model.header (dropAt (realIdx model) model.rows) {row = -1, col = -1} else model
+    | DeletePicked ->
+        if model.err == "" then
+          let keep = dropPicked model.picked 0 model.rows in
+          let next = reprint model model.header keep {row = -1, col = -1} in
+          {next with picked = deps/collections/collections/IntSet.empty}
+        else model
+    | Sort c -> {model with rows = csvedit/sortRows c model.rows, events = addEvent "sorted" model.events, picked = deps/collections/collections/IntSet.empty}
+    | AddColumn name d ->
+        if model.err == "" then
+          commitSel model (deps/csv/csv/print (deps/csv/csv/addColumn {header = model.header, name = "", rows = model.rows} name d)) model.sel
+        else model
+    | RemoveColumn name ->
+        if model.err == "" then
+          commitSel model (deps/csv/csv/print (deps/csv/csv/removeColumn {header = model.header, name = "", rows = model.rows} name)) model.sel
+        else model
+    | Filter t -> {model with ftext = t, sel = {row = -1, col = -1}, picked = deps/collections/collections/IntSet.empty}
+    | SetFilter h t ->
+        {model with filters = if t == "" then deps/collections/collections/TextMap.remove h model.filters else deps/collections/collections/TextMap.insert h t model.filters, sel = {row = -1, col = -1}, picked = deps/collections/collections/IntSet.empty}
+    | GroupBy c -> {model with gcol = c}
+    | FilterCol c -> {model with fcol = c, sel = {row = -1, col = -1}, picked = deps/collections/collections/IntSet.empty}
+    | FilterBy name ->
+        let c = csvedit/columnOf name model.header in
+        if c < 0 then model else {model with fcol = c, sel = {row = -1, col = -1}, picked = deps/collections/collections/IntSet.empty}
+    }
+, view = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}.
+    -- a grouped view (the groups of column gcol with their row counts) is added only once a column is picked
+    let rec cat = \xs: [deps/host/Node csvedit/Msg]. \ys: [deps/host/Node csvedit/Msg]. case xs of { [] -> ys | x :: rest -> x :: cat rest ys } in
+    let rec lines = \gs: [{group: Text, count: Int}]. case gs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | g :: rest -> deps/ui/ui/text "group" (g.group ++ ": " ++ #showInt g.count) :: lines rest } in
+    let rec prefix = \hs: [Text]. case hs of { [] -> ([] : [Text]) | h :: rest -> ("Group by " ++ h) :: prefix rest } in
+    let rec labelsOf = \hs: [Text]. case hs of { [] -> ([] : [Text]) | h :: rest -> ("Filter by " ++ h) :: labelsOf rest } in
+    let rec len = \rs: [[Text]]. case rs of { [] -> 0 | r :: rest -> 1 + len rest } in
+    let shown = csvedit/applyFilters model.header model.filters (csvedit/filterRows model.fcol model.ftext model.rows) in
+    let filtering = if #length model.ftext == 0 then (case model.header of { [] -> false | h :: hs -> len shown < len model.rows }) else true in
+    let groups = deps/ui/ui/tabs {tip = "group column", labels = prefix model.header, selected = model.gcol, msg = csvedit/Msg.GroupBy} :: (if model.gcol < 0 then ([] : [deps/host/Node csvedit/Msg]) else lines (csvedit/groupView model.header model.rows model.gcol)) in
+    deps/ui/ui/column "csvedit" (cat [
+      deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+      deps/ui/ui/textArea "csv text" 8 model.raw csvedit/Msg.Edit,
+      deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete row", msg = csvedit/Msg.DeleteRow}],
+      deps/ui/ui/text "error" model.err,
+      deps/ui/ui/text "ragged" (csvedit/raggedNote model),
+      deps/ui/ui/row "sort" (let rec heads = \i: Int. \hs: [Text]. case hs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | h :: rest -> deps/ui/ui/button "sort" {label = h, msg = csvedit/Msg.Sort i} :: heads (i + 1) rest } in heads 0 model.header),
+      deps/ui/ui/tabs {tip = "filter column", labels = labelsOf model.header, selected = model.fcol, msg = csvedit/Msg.FilterCol},
+      deps/ui/ui/textInput "filter" model.ftext csvedit/Msg.Filter,
+      deps/ui/ui/text "count" (if filtering then #showInt (len shown) ++ " of " ++ #showInt (len model.rows) ++ " rows" else ""),
+      deps/ui/ui/table {tip = "grid", header = model.header, rows = shown, selected = model.sel, onCell = csvedit/Msg.Pick},
+      deps/ui/ui/row "pick" (let rec pbs = \i: Int. \rs: [[Text]]. case rs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | r :: rest -> deps/ui/ui/button "pick" {label = "Pick row " ++ #showInt (i + 1), msg = csvedit/Msg.Toggle i} :: pbs (i + 1) rest } in pbs 0 (csvedit/applyFilters model.header model.filters (csvedit/filterRows model.fcol model.ftext model.rows))),
+      deps/ui/ui/text "picked" (let n = deps/collections/collections/IntSet.fold (\c: Int. \x: Int. c + 1) 0 model.picked in #showInt n ++ (if n == 1 then " row picked" else " rows picked")),
+      deps/ui/ui/toolbar "delete" [{label = "Delete picked rows", msg = csvedit/Msg.DeletePicked}],
+      deps/ui/ui/textInput "cell" (cellText model) csvedit/Msg.SetCell,
+      deps/ui/ui/text "stats" (csvedit/statusBar model),
+      deps/ui/ui/text "distinct" (csvedit/distinctNote model)
+    ] groups)
+, subs = \model: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int}. ([] : [deps/host/Sub csvedit/Msg])
+}

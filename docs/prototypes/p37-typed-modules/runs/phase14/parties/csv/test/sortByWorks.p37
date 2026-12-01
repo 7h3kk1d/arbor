@@ -1,0 +1,7 @@
+let t = {name = "", header = ["name", "n"], rows = [["b", "10"], ["a", "9"], ["c", "-2"], ["a2", "9"]]} in
+[ expect (csv/sortBy "name" false t).rows == [["a", "9"], ["a2", "9"], ["b", "10"], ["c", "-2"]],
+  expect (csv/sortBy "n" true t).rows == [["c", "-2"], ["a", "9"], ["a2", "9"], ["b", "10"]],
+  expect (csv/sortBy "n" false t).rows == [["c", "-2"], ["b", "10"], ["a", "9"], ["a2", "9"]],
+  expect (csv/sortBy "zzz" true t) == t,
+  expect (csv/sortBy "n" true t).header == t.header,
+  expect (csv/sortBy "n" true {name = "", header = ["n"], rows = ([] : [[Text]])}).rows == ([] : [[Text]]) ]

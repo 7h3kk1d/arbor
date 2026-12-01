@@ -1,0 +1,10 @@
+-- a notes page: ui/field with 12 lines (a monospace text area) and a button to clear it
+{ init = ""
+, update = \m: Msg. \model: Text. case m of { Edit t -> t | Clear -> "" }
+, view = \model: Text.
+    ui/column "notes"
+      [ ui/theme
+      , ui/field {label = "note text", hint = "as many lines as you like", error = "", value = model, lines = 12, onInput = Msg.Edit}
+      , ui/button "" {label = "Clear the note", msg = Msg.Clear} ]
+, subs = \model: Text. ([] : [deps/host/Sub Msg])
+}

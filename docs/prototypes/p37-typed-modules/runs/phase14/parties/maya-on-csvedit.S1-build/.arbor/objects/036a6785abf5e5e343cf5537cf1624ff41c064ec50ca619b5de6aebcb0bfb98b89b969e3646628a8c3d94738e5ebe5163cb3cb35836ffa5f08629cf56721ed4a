@@ -1,0 +1,2 @@
+commit f2cf2e97b210c73c4709d37487e4db24772b9e2405a0f5209a3e7448be1daacf45f21191e1c33b9322a3b1dddb39e7cebcdeb4a623ea611b104f94179316dd2c cy-on-jsonedit.JE05-1 1 1871292087eda11359afddf62dcc7f7ecd902ac34d162fd3019314404e2a4c29ae17da2e401a5aa09e2c0662024c67439bd6355f09340181fb32f9df4cf79034
+recent-edits panel: last 10 edits in a collections/Queue (recentPush, recentList), shown in the view, with tests

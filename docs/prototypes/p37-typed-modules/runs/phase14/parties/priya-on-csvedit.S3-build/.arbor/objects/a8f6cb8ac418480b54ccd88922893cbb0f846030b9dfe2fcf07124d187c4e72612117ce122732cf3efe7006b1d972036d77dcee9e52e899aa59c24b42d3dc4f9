@@ -1,0 +1,2 @@
+text
+{app = "play/kit/app", steps = ["expect [name]", "expect-no (selected)", "click city", "expect [city] (selected)", "expect column city", "type find portland", "expect-no [Bo]", "click portland", "expect [portland] (selected)", "expect Jane · city", "expect value: portland"]}

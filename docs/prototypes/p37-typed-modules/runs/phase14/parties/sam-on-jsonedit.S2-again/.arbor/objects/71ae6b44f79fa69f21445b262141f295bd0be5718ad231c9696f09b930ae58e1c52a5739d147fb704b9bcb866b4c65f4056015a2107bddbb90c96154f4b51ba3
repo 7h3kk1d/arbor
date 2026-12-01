@@ -1,0 +1,115 @@
+text
+-- the JSON editor. One status line ("Paste JSON to start", "valid JSON", "not valid JSON: line L, column C: …"), then Format (Pretty | Compact);
+-- below, two panes: left the document's text (paste into it, copy from it) and the changes made so far with Undo/Redo labelled by what they undo;
+-- right, once the text is valid, a find box that narrows the tree to the keys that match, the tree, and a panel for the node picked in it
+-- (its value, Apply value, Delete, Add key / Add item). Nothing is selected until the person picks a node. The model's events record
+-- achievements ("parsed", "edited", "pretty")
+{ init = {text = "", sel = [-1], hist = deps/collections/collections/IntMap.insert 0 "" deps/collections/collections/IntMap.empty, cur = 0, top = 0, events = ([] : [Text]), collapsed = deps/collections/collections/TextSet.empty, marks = deps/collections/collections/TextMap.empty @[Int], recent = deps/collections/collections/Queue.empty @Text, index = deps/collections/collections/TextMap.empty @[[Int]], newKey = "", draft = "", needle = "", did = ([] : [Text]), markName = "", valueError = "", typing = false, keyNote = "", names = deps/collections/collections/IntMap.empty @Text},
+  update = \(m: Msg) (model: Model).
+    let keepSel = \t: Text. if kindAt t model.sel == "" then [-1] else model.sel in
+    let parentOf = \p: [Int]. case deps/ui/deps/core/core/list/reverse p of { [] -> [-1] | x :: r -> (case r of { [] -> [-1] | y :: more -> deps/ui/deps/core/core/list/reverse r }) } in
+    let next = achieve m model (
+    case m of {
+      Edit t -> if joins model t then reindex {model with text = t, sel = keepSel t, hist = deps/collections/collections/IntMap.insert model.cur t model.hist} else commit model t (keepSel t)
+    | Select p -> reveal {model with sel = p, newKey = "", keyNote = ""} p
+    | AddKey k ->
+        if k == "" then {model with keyNote = "type the new key's name first"}
+        else if keyTaken model.text model.sel k then model
+        else if addKey model.text model.sel k == model.text then {model with keyNote = "a key can only be added to an object: pick one in the tree"}
+        else {(commit model (addKey model.text model.sel k) (deps/ui/deps/core/core/list/concat model.sel [childCount model.text model.sel])) with keyNote = "", newKey = ""}
+    | EditScalar t -> model
+    | ApplyValue -> let r = editScalar model.draft model in commit model r.text model.sel
+    | AddItem -> commit model (addItem model.text model.sel) (deps/ui/deps/core/core/list/concat model.sel [childCount model.text model.sel])
+    | Delete -> let c = commit model (delete model.text model.sel) (parentOf model.sel) in if c.text == model.text then {c with sel = model.sel} else {c with marks = afterDelete model.sel c.marks, collapsed = shiftCollapsed model.sel model.collapsed}
+    | Pretty -> commit model (reformat layout model.text) model.sel
+    | Compact -> commit model (reformat deps/json/json/print model.text) model.sel
+    | Undo -> undo model
+    | Redo -> redo model
+    | Toggle p -> toggle model p
+    | Bookmark n -> bookmark n model
+    | Jump n -> jump n model
+    | KeyName k -> {model with newKey = k, keyNote = ""}
+    | Search n -> {model with needle = n}
+    | BookmarkName n -> {model with markName = n}
+    | BookmarkSelection -> bookmark model.markName model
+    }) in
+    let d = describe m model next in
+    let joined = (case m of { Edit t -> joins model t | _ -> false }) in
+    let logged = if d == "" then next else if joined then {next with did = didJoin d next.did} else {next with did = didPush d next.did} in
+    let isHist = (case m of { Undo -> true | Redo -> true | _ -> false }) in
+    let had = (case deps/collections/collections/IntMap.get next.cur model.names of { Nothing -> "" | Just s -> s }) in
+    let nm = if d == "typed" then (if joined then (if had == "" then "edit the text" else had) else if model.text == "" then "paste the text" else "edit the text") else d in
+    let named = if isHist then logged else if d == "" then logged else {logged with names = deps/collections/collections/IntMap.insert next.cur nm logged.names} in
+    let isTyped = (case m of { Edit t -> true | _ -> false }) in
+    case m of {
+      EditScalar t -> {next with draft = t, valueError = "", typing = false}
+    | ApplyValue ->
+        (case deps/json/json/parse model.draft of {
+          Err msg off -> {next with valueError = "value must be JSON (for text, use quotes: \"" ++ model.draft ++ "\")"}
+        | Ok v n -> {named with draft = valueText next.text next.sel, valueError = ""}
+        })
+    | KeyName k -> next
+    | Search n -> next
+    | BookmarkName n -> next
+    | BookmarkSelection -> next
+    | _ -> {named with draft = valueText next.text next.sel, valueError = "", typing = isTyped}
+    },
+  view = \model: Model.
+    let list = deps/ui/deps/core/core/list/concat in
+    let none = ([] : [deps/host/Node Msg]) in
+    let kindDoc = kindAt model.text ([] : [Int]) in
+    let valid = kindDoc == "" == false in
+    let nameAt = \v: Int. case deps/collections/collections/IntMap.get v model.names of { Nothing -> "change" | Just s -> s } in
+    -- the text pane, and the changes made so far (newest first)
+    let rec changeRows = \(v: Int) (left: Int). if v < 1 then none else if left < 1 then none else deps/ui/ui/text "change" (nameAt v) :: changeRows (v - 1) (left - 1) in
+    let history = deps/ui/ui/toolbar "history" (usable
+      [ {ok = 0 < model.cur, label = "Undo " ++ nameAt model.cur, msg = Msg.Undo}
+      , {ok = model.cur < model.top, label = "Redo " ++ nameAt (model.cur + 1), msg = Msg.Redo} ]) in
+    let changes = if model.top < 1 then none else
+      [ deps/ui/ui/panel "Your changes, newest first" [history, deps/ui/ui/column "changes" (changeRows model.cur 8)] ] in
+    let textPane = deps/ui/ui/column "text"
+      (deps/ui/ui/field {label = "JSON text", lines = 16, value = model.text, onInput = Msg.Edit, error = "",
+                         hint = if model.text == "" then "paste your JSON here" else "to copy it back: click in this box, select all, copy"}
+       :: changes) in
+    -- find, the tree it narrows, and the panel for the picked node
+    let matches = search model model.needle in
+    let count = deps/ui/deps/core/core/list/length matches in
+    let shown = \p: [Int]. if model.needle == "" then true else find/near matches p in
+    let full = root model.text in
+    let kind = kindAt model.text model.sel in
+    let here = steps model.text model.sel in
+    let last = (case deps/ui/deps/core/core/list/reverse here of { [] -> "" | x :: r -> x }) in
+    let findBox = deps/ui/ui/field {label = "find", lines = 1, value = model.needle, onInput = Msg.Search, error = "",
+      hint = if model.needle == "" then "type part of a key's name to show only the keys that match"
+             else if count == 0 then "no key contains " ++ model.needle
+             else if count == 1 then "1 key matches" else #showInt count ++ " keys match"} in
+    let matched = \p: [Int]. if model.needle == "" then false else deps/ui/deps/core/core/list/length (deps/ui/deps/core/core/list/filter (\q: [Int]. q == p) matches) == 0 == false in
+    let treeView = deps/ui/ui/tree {root = full, selected = model.sel, onSelect = Msg.Select, shown = shown, matched = matched} in
+    let keyError = if model.keyNote == "" == false then model.keyNote else if keyTaken model.text model.sel model.newKey then "there is already a key " ++ model.newKey ++ " here" else "" in
+    let panel = if kind == "" then [deps/ui/ui/text "pick hint" "Pick a key in the tree to change it."] else
+      [ deps/ui/ui/panel (nodeName model.text model.sel)
+          (list
+            [ deps/ui/ui/field {label = "value", lines = 1, value = model.draft, onInput = Msg.EditScalar, error = model.valueError,
+                                hint = if kind == "value" then "" else "the whole " ++ kind ++ ", as JSON"}
+            , deps/ui/ui/toolbar "value actions" (usable
+                [ {ok = model.draft == "" == false, label = "Apply value", msg = Msg.ApplyValue}
+                , {ok = (case model.sel of { [] -> false | i :: r -> true }), label = "Delete " ++ last, msg = Msg.Delete} ]) ]
+            (if kind == "object" then
+               [ deps/ui/ui/field {label = "new key name", lines = 1, value = model.newKey, onInput = Msg.KeyName, error = keyError, hint = ""}
+               , deps/ui/ui/toolbar "object actions" [{label = "Add key", msg = Msg.AddKey model.newKey}] ]
+             else if kind == "array" then [deps/ui/ui/toolbar "array actions" [{label = "Add item", msg = Msg.AddItem}]]
+             else none)) ] in
+    let structure = deps/ui/ui/column "structure"
+      (if valid then list [findBox, treeView] panel
+       else if model.text == "" then none
+       else [deps/ui/ui/text "broken hint" "Fix the text to see its structure."]) in
+    -- the Format row keeps its place (empty) while the text is broken: if it went away, the text box would move
+    -- in the page and the browser would drop the cursor in the middle of typing
+    deps/ui/ui/column "jsonedit"
+      [ deps/ui/ui/theme
+      , deps/ui/ui/status (statusTone model.text) (status model.text)
+      , if valid then deps/ui/ui/choice {label = "Format:", current = formatNow model.text,
+                        options = [{label = "Pretty", msg = Msg.Pretty}, {label = "Compact", msg = Msg.Compact}]} else deps/host/Node.El "div" [deps/host/Attr.Class "toolbar"] none
+      , deps/ui/ui/split "document" 50 textPane structure ],
+  subs = \model: Model. ([] : [deps/host/Sub Msg])
+}

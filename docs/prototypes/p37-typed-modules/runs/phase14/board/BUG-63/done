@@ -1,0 +1,1 @@
+no change needed: Already fixed in this clone head (jsonedit-29): BUG-57 merged afterDelete, which drops bookmarks on a deleted node and shifts later siblings. qa/bookmarkFollowsNode passes with p37 qa and p37 qa --browser; p37 status: 26 tests pass. Separate browser-only failures: qa/collapseFollowsNode (fix pending in BUG-58 proposal) and qa/undoRedo.

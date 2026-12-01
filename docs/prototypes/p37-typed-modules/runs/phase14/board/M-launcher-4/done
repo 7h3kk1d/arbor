@@ -1,0 +1,1 @@
+merged BUG-18 as v15: one conflict, the qa check menuChooseAndComeBack, resolved by combining both versions (my story steps plus click Restart, expect turn 0). p37 status exit 0, 9 tests pass, menuChooseAndComeBack passes. 6 other qa checks fail because the game dependencies no longer show text like arrow keys; they are not from this merge, and BUG-19 and BUG-20 are open for it.

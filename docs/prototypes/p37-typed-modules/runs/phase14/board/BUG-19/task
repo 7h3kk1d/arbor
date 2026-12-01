@@ -1,0 +1,4 @@
+launcher: Lanterns shows no controls, progress or win: only a picture
+p37 use launcher/play/app "click Lanterns" show -- the view is the 160x160 picture and nothing else. A player cannot learn that arrows move the cursor and Space rotates a mirror, how many lanterns are lit of how many, or that the level is solved: after ArrowRight, key " ", ArrowDown, ArrowDown, key " " both lanterns turn yellow but no text says solved or what comes next. Expected: controls written out, N of M lit, solved. Usage check: launcher/qa/lanternsPlayedToWin
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,12 @@
+text
+-- story 11: each control appears once, with a label that says what it does
+-- (the column names should not appear as two unlabelled rows of identical buttons)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30",
+  "expect-no [name]  [age]\n  [name]  [age]",
+  "expect [Filter by name]",
+  "expect [Undo]",
+  "expect [Redo]",
+  "expect [Add row]",
+  "expect [Delete row]"
+]}

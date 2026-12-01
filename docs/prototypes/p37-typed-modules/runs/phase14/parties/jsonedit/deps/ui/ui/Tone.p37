@@ -1,0 +1,2 @@
+-- how a ui/status line reads: Good (green), Bad (red), Neutral (plain)
+type Tone = Neutral | Good | Bad

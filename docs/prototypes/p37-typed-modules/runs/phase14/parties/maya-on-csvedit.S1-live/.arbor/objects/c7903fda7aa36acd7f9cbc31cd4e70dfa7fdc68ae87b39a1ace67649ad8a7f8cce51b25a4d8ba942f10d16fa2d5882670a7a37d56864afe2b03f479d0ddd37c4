@@ -1,0 +1,53 @@
+ns causal
+e deps C b9f771fb7b68ebb688f96543f8881454e8b4114abb17a656bddeba68bda2df4e0422b60d21424ff17c77d28f63df81507a806e8e705f8452f2fa7aa98a97074a
+e test C cc304e172a73bc2f95e24c4d14a02cd9a90cdafd4707f2a4b089a119d13a84fd173c6fd1bce746a9fbf5e938a8bbffbe1573c6f0f19e3c31cb8799ae41033e25
+e text C 16cfaf3410eb7a849a72e9e0cbbe92c83cc5728c06a2c682da77c96454083a69b1c41bd68d5cfa19fffb2eacdeda637b90a86adbd0fb6d9a5645400fb8b80147
+w test text/chars to text/chars
+w test text/concat to text/concat
+w test text/isAlpha to text/isAlpha
+w test text/isDigit to text/isDigit
+w test text/isSpace to text/isSpace
+w test text/join to text/join
+w test text/split to text/split
+w test text/splitKeep to text/splitKeep
+w text deps/collections/collections/Maybe to deps/collections/collections/Maybe
+w text deps/collections/collections/TextMap to deps/collections/collections/TextMap
+w text deps/collections/collections/TextSet to deps/collections/collections/TextSet
+w text deps/collections/collections/map/size to deps/collections/collections/map/size
+w text deps/collections/collections/map/toList to deps/collections/collections/map/toList
+w text text/between to text/between
+w text text/compareIgnoreCase to text/compareIgnoreCase
+w text text/contains to text/contains
+w text text/count to text/count
+w text text/dedupLines to text/dedupLines
+w text text/endsWith to text/endsWith
+w text text/equalsIgnoreCase to text/equalsIgnoreCase
+w text text/escape to text/escape
+w text text/indexOf to text/indexOf
+w text text/isBlank to text/isBlank
+w text text/isDigit to text/isDigit
+w text text/isNumeric to text/isNumeric
+w text text/isSpace to text/isSpace
+w text text/join to text/join
+w text text/lines to text/lines
+w text text/padLeft to text/padLeft
+w text text/padRight to text/padRight
+w text text/parseInt to text/parseInt
+w text text/repeat to text/repeat
+w text text/replace to text/replace
+w text text/reverse to text/reverse
+w text text/showFixed to text/showFixed
+w text text/split to text/split
+w text text/splitKeep to text/splitKeep
+w text text/startsWith to text/startsWith
+w text text/toLower to text/toLower
+w text text/toUpper to text/toUpper
+w text text/topWords to text/topWords
+w text text/trim to text/trim
+w text text/trimEnd to text/trimEnd
+w text text/trimStart to text/trimStart
+w text text/truncate to text/truncate
+w text text/unescape to text/unescape
+w text text/wordCounts to text/wordCounts
+w text text/words to text/words
+w text text/wrap to text/wrap

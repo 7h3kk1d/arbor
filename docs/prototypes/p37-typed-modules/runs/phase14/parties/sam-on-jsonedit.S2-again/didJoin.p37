@@ -1,0 +1,4 @@
+-- replace the newest description in the did list (a typing run keeps one row, showing the text as it is now)
+\(d: Text) (ds: [Text]).
+  let rec go = \es: [Text]. case es of { [] -> [d] | x :: r -> (case r of { [] -> [d] | y :: z -> x :: go r }) } in
+  go ds

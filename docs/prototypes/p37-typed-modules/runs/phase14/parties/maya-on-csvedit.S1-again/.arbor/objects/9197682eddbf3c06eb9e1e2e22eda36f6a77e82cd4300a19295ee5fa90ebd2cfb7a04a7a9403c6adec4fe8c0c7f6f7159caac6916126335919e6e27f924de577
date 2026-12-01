@@ -1,0 +1,11 @@
+text
+-- story 5: type text in find; only the rows with it in some column show, whatever its case,
+-- and the view says how many of how many
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "type find OSLO",
+  "expect [ann]",
+  "expect [cy]",
+  "expect-no [bob]",
+  "expect 2 of 3 rows"
+]}

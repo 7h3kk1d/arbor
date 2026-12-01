@@ -1,0 +1,20 @@
+-- what a selection path selects in a text's document: "object", "array", "value" (text, number, true/false, null), or "" when nothing (a broken text, no such path, [-1])
+\(t: Text) (sel: [Int]).
+  let rec nthKv = \(xs: [{key: Text, value: deps/json/json/Json}]) (i: Int).
+    case xs of { [] -> ([] : [deps/json/json/Json]) | x :: rest -> if i == 0 then [x.value] else nthKv rest (i - 1) } in
+  let rec nthJ = \(xs: [deps/json/json/Json]) (i: Int).
+    case xs of { [] -> ([] : [deps/json/json/Json]) | x :: rest -> if i == 0 then [x] else nthJ rest (i - 1) } in
+  let rec find = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> (case j of { JObj kvs -> "object" | JArr xs -> "array" | _ -> "value" })
+    | i :: rest ->
+        (case j of {
+          JArr xs -> (case nthJ xs i of { [] -> "" | c :: more -> find c rest })
+        | JObj kvs -> (case nthKv kvs i of { [] -> "" | c :: more -> find c rest })
+        | _ -> ""
+        })
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> ""
+  | Ok j n -> find j sel
+  }

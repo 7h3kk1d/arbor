@@ -1,0 +1,1 @@
+type Msg = Edit Text | Pick Int Int | SetCell Text | AddRow | DeleteRow | Sort Int | AddColumn Text Text | RemoveColumn Text | Filter Text | FilterCol Int | Undo | Redo | Toggle Int | DeletePicked | SetFilter Text Text | FilterBy Text | GroupBy Int | OpenJson | Json deps/jsonedit/Msg | BackToTable | NewColName Text

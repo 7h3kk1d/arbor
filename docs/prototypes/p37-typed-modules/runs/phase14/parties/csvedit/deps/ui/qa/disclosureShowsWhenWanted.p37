@@ -1,0 +1,1 @@
+{app = "play/kit/app", steps = ["expect [More: notes]", "expect-no notes:", "click More: notes", "type notes hello", "expect ⟨2 notes: hello⟩", "click More: notes", "expect-no notes: hello"]}

@@ -1,0 +1,4 @@
+launcher: Orchard: cards that give coins do not give them
+p37 use launcher/play/app "click Orchard" then 8x "click end turn" (coins 8), "click springFair" (label: 2 coins, +3 coins): coins 7, expected 9. "click marketDay" (0 coins, +2 coins): coins unchanged, expected +2. ladder/sell with 0 fruit take their cost and do nothing, with no message. The card labels do not match what playing them does, so a person cannot plan. launcher/qa/orchardSeveralSeasons now checks this and fails. Note deps/orchard is grafted at ana-on-launcher.BUG-21 #eebc41c9, not a release: graft a release that fixes it.
+
+Filed by qa-games-on-launcher.QA2-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

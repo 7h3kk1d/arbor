@@ -1,0 +1,21 @@
+-- like csv/stats, but over Floats: decimals (250.00, 99.5) and whole numbers both count.
+-- Err when the column is missing, has no rows, or a cell is not a number.
+\t: csv/Table. \col: Text.
+  let err = \m: Text. deps/parse/parse/run (deps/parse/parse/fail m) "" in
+  let rec fold : [Float] -> {count: Int, sum: Float, min: Float, max: Float} -> {count: Int, sum: Float, min: Float, max: Float} =
+    \xs: [Float]. \a: {count: Int, sum: Float, min: Float, max: Float}.
+    case xs of {
+      [] -> a
+    | x :: rest -> fold rest {count = a.count + 1, sum = a.sum +. x,
+                              min = if x <. a.min then x else a.min,
+                              max = if a.max <. x then x else a.max} } in
+  case csv/numbers col t of {
+    NoColumn -> err ("no column " ++ col)
+  | BadRows _ -> err ("not a number in column " ++ col)
+  | Floats xs -> case xs of {
+      [] -> err ("no rows in column " ++ col)
+    | x :: rest ->
+        let a = fold rest {count = 1, sum = x, min = x, max = x} in
+        deps/parse/parse/Result.Ok
+          {count = a.count, sum = a.sum, mean = a.sum /. #toFloat a.count, min = a.min, max = a.max}
+          0 } }

@@ -1,0 +1,11 @@
+-- story 1: paste a document and see it as a tree, nothing picked yet; a broken one shows the error with line and column
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"], \"n\": 3}",
+  "expect valid JSON",
+  "expect [object (3)]",
+  "expect-no (selected)",
+  "expect [tags: array (2)]",
+  "expect [n: 3]",
+  "type JSON {\"a\": 1,\n \"b\": }",
+  "expect not valid JSON: line 2, column 7",
+  "expect-no [object"]}

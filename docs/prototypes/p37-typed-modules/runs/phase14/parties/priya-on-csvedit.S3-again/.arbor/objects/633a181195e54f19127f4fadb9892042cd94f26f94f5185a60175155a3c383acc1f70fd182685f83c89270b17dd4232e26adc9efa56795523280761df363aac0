@@ -1,0 +1,2 @@
+commit efd041d683ad7e573aa6a2879a8b800e195b26d19cab74dfda798460560ec6f4049823b854c4991ef2f48bd71f702c77c232d25e461fa902f3b02d6f08abe4ce priya-on-csvedit.S3-live-1 1 dee6193480001392b9befbd278771f0207b167346340ba4bfffca4f8ad9164a38d8f6ec6dd203f87657919ac9576b186ceb2264aa002a059d6110b10219aeab1
+S3-live: journey check csvedit/qa/storyS3 (Priya: orders CSV to typed JSON, opened in the embedded JSON editor, one amount fixed, copy hint), failing until S3-build; graft deps/jsonedit v36 for the embed. Findings and plan are on the S3-live board comment.

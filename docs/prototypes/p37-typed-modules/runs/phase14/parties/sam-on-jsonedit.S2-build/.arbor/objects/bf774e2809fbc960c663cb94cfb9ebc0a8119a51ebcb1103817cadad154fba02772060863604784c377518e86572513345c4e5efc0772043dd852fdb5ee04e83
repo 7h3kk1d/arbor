@@ -1,0 +1,2 @@
+commit a142fb38b4593a9059c7b2489393847fe5d97e87edb4b14b67efaa74be1a56ba764bde7fd2ea56aa867d97f1afc44da9c1b83ae513390bd60e8607b26e5c4397 ben-on-jsonedit.BUG-74-1 1 21690272fbb3783d37ad454951a633734f181827081e1476234707cbe685a430fa636d44a824353cdfe5a242b8da39970fe38b8ae087b7ab5d1e82d5d434343e
+BUG-74: Add key is always shown; pressing it with an empty new key (or no object selected) shows a message beside the box

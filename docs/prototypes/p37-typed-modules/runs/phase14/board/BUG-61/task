@@ -1,0 +1,4 @@
+jsonedit: qa/undoRedo fails in the browser: Undo steps back one keystroke
+p37 qa --browser qa/undoRedo: after typing {"n": 3} then {"n": 4} in the browser, click Undo gives {"n": 4 (one key back), not [n: 3]. Expected one Undo per typed edit, or the check should be changed. Not caused by BUG-54.
+
+Filed by ana-on-jsonedit.BUG-54. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

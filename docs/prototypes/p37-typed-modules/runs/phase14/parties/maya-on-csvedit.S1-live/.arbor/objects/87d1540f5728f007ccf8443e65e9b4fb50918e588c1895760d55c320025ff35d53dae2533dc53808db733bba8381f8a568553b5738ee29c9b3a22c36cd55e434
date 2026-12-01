@@ -1,0 +1,9 @@
+text
+[ expect csv/dedupRows {header = ["k", "v"], rows = [["a", "1"], ["b", "2"], ["a", "1"], ["a", "3"], ["b", "2"]]}
+    == {header = ["k", "v"], rows = [["a", "1"], ["b", "2"], ["a", "3"]]},
+  expect csv/dedupRows {header = ["k"], rows = ([] : [[Text]])} == {header = ["k"], rows = ([] : [[Text]])},
+  expect csv/dedupRows {header = ["k", "v"], rows = [["a", "1"], ["b", "2"]]}
+    == {header = ["k", "v"], rows = [["a", "1"], ["b", "2"]]},
+  expect csv/dedupRows {header = ["a", "b"], rows = [["x;", "y"], ["x", ";y"], ["", "xy"], ["x", ";y"]]}
+    == {header = ["a", "b"], rows = [["x;", "y"], ["x", ";y"], ["", "xy"]]},
+  expect csv/dedupRows {header = ["a"], rows = [["z"], ["z"], ["z"]]} == {header = ["a"], rows = [["z"]]} ]

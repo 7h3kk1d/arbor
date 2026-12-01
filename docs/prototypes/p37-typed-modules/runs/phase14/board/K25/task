@@ -1,0 +1,2 @@
+orchard: the Old Almanac card
+In orchard (your clone of it): add the card Old Almanac as orchard/cards/oldAlmanac: cost 1; when played: in summer (season 1): +2 sun; otherwise +1 sun. Follow the rules and the other cards in orchard/ (read orchard/ first), add it to the end of orchard/cards/all, and add its own test term orchard/test/cards/oldAlmanacWorks that plays it from a known state. Do not edit other tests (if one hard-codes the number of cards or a card's position, say so in p36 friction). Every test passes. Propose it.

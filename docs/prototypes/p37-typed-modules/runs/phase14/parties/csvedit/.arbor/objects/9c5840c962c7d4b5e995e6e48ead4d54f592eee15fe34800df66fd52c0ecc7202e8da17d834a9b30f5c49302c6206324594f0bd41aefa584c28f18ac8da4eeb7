@@ -1,0 +1,3 @@
+text
+-- the panel for a picked node names it as a person reads it and holds its value (an array's whole value behind "Edit … as JSON")
+{app = "app", steps = ["type 1 {\"name\": \"arbor\", \"tags\": [\"red\"], \"n\": 3}", "click tags: array (1)", "expect-no value:", "click Edit tags as JSON", "expect ⟨3 value: [\\\"red\\\"]⟩", "click \"red\"", "expect tags › item 1", "click name: \"arbor\"", "expect ⟨3 value: \\\"arbor\\\"⟩", "click n: 3", "expect ⟨3 value: 3⟩"]}

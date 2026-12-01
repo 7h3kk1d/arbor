@@ -1,0 +1,8 @@
+text
+-- the colour of status's line: Neutral for an empty box, Good for valid JSON, Bad for a broken text
+\t: Text.
+  if t == "" then deps/ui/ui/Tone.Neutral else
+  case deps/json/json/parse t of {
+    Err msg off -> deps/ui/ui/Tone.Bad
+  | Ok j n -> deps/ui/ui/Tone.Good
+  }

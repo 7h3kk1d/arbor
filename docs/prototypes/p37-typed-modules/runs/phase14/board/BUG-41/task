@@ -1,0 +1,4 @@
+csvedit: Delete row does nothing without a selection, and the grid header shows twice
+p37 use csvedit/app: type 1 name,age/ann,30, click Delete row: nothing happens and nothing says why. Expected the button to say Delete selected row (and say select a cell first). Also every show has the header twice: the sort buttons [name] [age] and then the grid header as stacked lines name / age, which reads as clutter, not one header row.
+
+Filed by qa-csv-on-csvedit.QA2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

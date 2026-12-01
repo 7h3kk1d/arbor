@@ -1,0 +1,13 @@
+-- BUG-41: deleting a row is offered only for a chosen cell, and names the row it deletes
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4",
+  "expect-no [Delete row",
+  "expect-no select a cell first",
+  "click ann",
+  "expect [Delete row ann]",
+  "click Delete row ann",
+  "expect-no [ann]",
+  "expect [bob]",
+  "expect 1 row, 2 columns",
+  "expect-no [Delete row"
+]}

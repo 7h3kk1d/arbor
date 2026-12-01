@@ -1,0 +1,10 @@
+[ expect text/between "[" "]" "a[bc]d" == deps/collections/collections/Maybe.Just "bc",
+  expect text/between "<<" ">>" "x<<hello>>y" == deps/collections/collections/Maybe.Just "hello",
+  expect text/between "(" ")" "f()" == deps/collections/collections/Maybe.Just "",
+  expect text/between "[" "]" "[a][b]" == deps/collections/collections/Maybe.Just "a",
+  expect text/between "[" "]" "]x[y]" == deps/collections/collections/Maybe.Just "y",
+  expect text/between "[" "]" "abc" == deps/collections/collections/Maybe.Nothing,
+  expect text/between "[" "]" "a[bc" == deps/collections/collections/Maybe.Nothing,
+  expect text/between "[" "]" "a]bc" == deps/collections/collections/Maybe.Nothing,
+  expect text/between "[" "]" "" == deps/collections/collections/Maybe.Nothing,
+  expect text/between "-" "-" "a-b-c" == deps/collections/collections/Maybe.Just "b" ]

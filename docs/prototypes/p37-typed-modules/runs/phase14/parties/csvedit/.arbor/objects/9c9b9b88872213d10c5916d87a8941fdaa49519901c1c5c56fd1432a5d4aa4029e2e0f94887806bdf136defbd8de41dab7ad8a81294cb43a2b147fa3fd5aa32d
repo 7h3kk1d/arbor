@@ -1,0 +1,10 @@
+text
+-- story 4: a numeric column sorts as numbers, both ways (4 < 7 < 30 < 100, not as text)
+-- (cells are padded with non-breaking spaces to their column's width, the marked name included)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100\ndee,7",
+  "click age",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]\n      [dee\xC2\xA0]  [7\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]\n      [ann\xC2\xA0]  [30\xC2\xA0\xC2\xA0\xC2\xA0]\n      [cy\xC2\xA0\xC2\xA0]  [100\xC2\xA0\xC2\xA0]",
+  "click age ▲",
+  "expect [cy\xC2\xA0\xC2\xA0]  [100\xC2\xA0\xC2\xA0]\n      [ann\xC2\xA0]  [30\xC2\xA0\xC2\xA0\xC2\xA0]\n      [dee\xC2\xA0]  [7\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]\n      [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]"
+]}

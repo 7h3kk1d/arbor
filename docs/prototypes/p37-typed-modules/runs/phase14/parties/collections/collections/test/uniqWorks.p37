@@ -1,0 +1,14 @@
+let cmp = \a: Int. \b: Int. a - b in
+let byAbs = \a: Int. \b: Int. (if a < 0 then 0 - a else a) - (if b < 0 then 0 - b else b) in
+let rec upTo : Int -> [Int] -> [Int] = \n: Int. \acc: [Int].
+  if n == 0 then acc else upTo (n - 1) (n :: n :: acc) in
+let rec len : [Int] -> Int = \xs: [Int]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let big = upTo 50 [] in
+[ expect list/uniq cmp [1, 2, 1, 3, 2] == [1, 2, 3],
+  expect list/uniq cmp ([] : [Int]) == ([] : [Int]),
+  expect list/uniq cmp [4, 5, 6] == [4, 5, 6],
+  expect list/uniq cmp [7, 7, 7] == [7],
+  expect list/uniq byAbs [3, -3, 2, -2, 3] == [3, 2],
+  expect list/uniq byAbs [-3, 3] == [-3],
+  expect len (list/uniq cmp big) == len (list/uniq cmp (list/uniq cmp big)),
+  expect len (list/uniq cmp big) < len big ]

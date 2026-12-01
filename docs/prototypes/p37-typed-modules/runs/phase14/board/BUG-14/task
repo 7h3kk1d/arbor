@@ -1,0 +1,4 @@
+csvedit: Sorted column is not marked and cannot sort descending
+p37 use csvedit/app "type 1 name,age\nann,30\nbob,4\ncy,12" "click age" show -- rows sort numerically (good: 4, 12, 30) but the header still reads [age], not [age ▲], and clicking it again keeps the same order. Expected: [age ▲] then, clicked again, [age ▼] with 30, 12, 4. Usage check: csvedit/qa/sortByHeader.
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

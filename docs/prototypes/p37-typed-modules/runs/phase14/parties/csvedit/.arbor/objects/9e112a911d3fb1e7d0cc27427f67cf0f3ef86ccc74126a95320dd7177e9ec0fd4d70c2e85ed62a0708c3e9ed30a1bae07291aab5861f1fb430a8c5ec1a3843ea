@@ -1,0 +1,2 @@
+commit 977abbb08cf498295a7539c90e89179193851d5fbbd45c4483c963428cdeb1fb13520fac9e301ee9314acbdb65bee50c2c2bc80296846b7bd1758211ce1295a3 cy-on-jsonedit.JED07-1 1 1ebf99725a6c10827d62f32d793272f9efde8ee6b55120182ec38676f2538a0fceb6d88d78ed70c530032f30237d3ebfe33c28f332a724ed2ef3fafac7afccc1
+undo and redo: Model with past and future texts; commit, undo, redo; Msg Undo and Redo

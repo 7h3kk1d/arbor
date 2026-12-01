@@ -1,0 +1,6 @@
+\p: Text. \s: Text.
+  let rec go : Int -> Bool = \i: Int.
+    if #length s < i + #length p then false
+    else if #slice i (#length p) s == p then true
+    else go (i + 1)
+  in go 0

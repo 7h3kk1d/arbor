@@ -1,0 +1,8 @@
+text
+-- lay children out top to bottom. An app's outer column, with ui/theme first in it, is the page
+-- (ui/theme pads it; a themed column embedded in another, as through deps/host/mapNode, is not
+-- padded again). tip is the column's tooltip ("" for none). Use ui/row for left to right.
+/\msg. \(tip: Text) (children: [deps/host/Node msg]).
+  deps/host/Node.El "div"
+    [deps/host/Attr.Title tip, deps/host/Attr.Style "display" "flex", deps/host/Attr.Style "flex-direction" "column"]
+    children

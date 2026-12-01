@@ -1,0 +1,4 @@
+jsonedit: Apply value silently drops a value that is not JSON
+p37 use jsonedit/app with type JSON {"name": "arbor"}, click name: "arbor", type "selected value" arbor2, click Apply value, show. Expected: an error beside the selected value box saying the value must be JSON (for text, "arbor2" with quotes). Got: nothing changes, the box quietly reverts to "arbor", no message - the person thinks it applied or does not know why not.
+
+Filed by qa-json-on-jsonedit.QA2-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

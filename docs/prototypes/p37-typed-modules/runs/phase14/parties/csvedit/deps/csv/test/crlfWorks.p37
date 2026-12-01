@@ -1,0 +1,9 @@
+let same = \a: deps/parse/parse/Result csv/Table. \b: deps/parse/parse/Result csv/Table.
+  case a of {
+    Ok x _ -> case b of { Ok y _ -> x == y | Err _ _ -> false }
+  | Err _ _ -> false } in
+-- CRLF input parses to the same table as LF input, with or without a final line ending
+[ expect same (csv/parse "a,b\r\n1,2\r\n3,4\r\n") (csv/parse "a,b\n1,2\n3,4\n"),
+  expect same (csv/parse "a,b\r\n1,2") (csv/parse "a,b\n1,2"),
+  expect same (csv/parse "a\r\n") (csv/parse "a\n"),
+  expect same (csv/parse "a,b\r\n,x\r\n") (csv/parse "a,b\n,x\n") ]

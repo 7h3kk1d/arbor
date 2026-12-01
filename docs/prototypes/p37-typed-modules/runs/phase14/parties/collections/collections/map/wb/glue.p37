@@ -1,0 +1,29 @@
+-- join the two balanced children of a removed node (every key of a below every key of b):
+-- the heavier side gives up its extreme entry to be the new root
+/\k. /\v. \a: map/Tree k v. \b: map/Tree k v.
+  let rec popMin : map/Tree k v -> k -> v -> map/Tree k v -> {key: k, value: v, rest: map/Tree k v} =
+    \l: map/Tree k v. \nk: k. \nx: v. \r: map/Tree k v.
+      case l of {
+        Leaf -> {key = nk, value = nx, rest = r}
+      | Node n ll lk lx lr ->
+          let p = popMin ll lk lx lr in
+          {key = p.key, value = p.value, rest = balance p.rest nk nx r}
+      } in
+  let rec popMax : map/Tree k v -> k -> v -> map/Tree k v -> {key: k, value: v, rest: map/Tree k v} =
+    \l: map/Tree k v. \nk: k. \nx: v. \r: map/Tree k v.
+      case r of {
+        Leaf -> {key = nk, value = nx, rest = l}
+      | Node n rl rk rx rr ->
+          let p = popMax rl rk rx rr in
+          {key = p.key, value = p.value, rest = balance l nk nx p.rest}
+      } in
+  case a of {
+    Leaf -> b
+  | Node an al ak ax ar ->
+      case b of {
+        Leaf -> a
+      | Node bn bl bk bx br ->
+          if bn < an then (let p = popMax al ak ax ar in balance p.rest p.key p.value b)
+          else (let p = popMin bl bk bx br in balance a p.key p.value p.rest)
+      }
+  }

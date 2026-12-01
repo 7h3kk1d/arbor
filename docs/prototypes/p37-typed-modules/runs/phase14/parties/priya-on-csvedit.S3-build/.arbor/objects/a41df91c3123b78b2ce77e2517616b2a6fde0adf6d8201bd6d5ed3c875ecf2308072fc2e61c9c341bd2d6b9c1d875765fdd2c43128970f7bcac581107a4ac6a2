@@ -1,0 +1,10 @@
+text
+-- story 8: search keys in a titled box; the matching paths are listed, and clicking one selects it
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"owner\": {\"name\": \"ada\"}, \"n\": 3}",
+  "type search name",
+  "expect [/name]",
+  "expect [/owner/name]",
+  "expect-no [/n]",
+  "click /owner/name",
+  "expect selected: /owner/name"]}

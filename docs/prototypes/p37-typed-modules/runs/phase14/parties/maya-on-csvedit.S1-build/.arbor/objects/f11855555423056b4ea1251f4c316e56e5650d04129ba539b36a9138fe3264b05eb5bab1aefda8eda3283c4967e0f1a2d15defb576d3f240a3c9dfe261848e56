@@ -1,0 +1,2 @@
+commit fd8aab0abd09e2546dc26308cc2b62836c6073e7c9c73a19f0a7a0184fe44506651d1f2f39bf0af0b4a7bdfa4a6c19be64228895b78e230c2381637bdc5e379f ben-on-csvedit.BUG-69-1 1 254233fd3a6aad2397073cfe3125428d7f72c8063437926bccdcfed04b589c59a70eb5e99a7b0dd658e488ac06782d974e1eac2fd3d6cb01efceea508ef98a09
+csvedit: sorting keeps the selection on its row (BUG-69); qa/sortKeepsSelection

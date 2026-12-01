@@ -1,0 +1,4 @@
+jsonedit: Strings in the tree show two pairs of quotes
+p37 use app "type JSON {\"name\": \"arbor\"}" show -- the tree shows [name: ""arbor""]. Expected [name: "arbor"]. tree.p37 writes "\"" ++ json/escape s ++ "\"" but json/escape already adds the quotes (json test: json/print (JStr ..) == json/escape ..). Usage check: qa/stringsShowAsText.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

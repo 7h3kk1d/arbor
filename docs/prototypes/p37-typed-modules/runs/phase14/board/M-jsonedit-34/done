@@ -1,0 +1,1 @@
+merged BUG-88 (array items labelled by position and content) cleanly as v40; p37 status done, 29 tests and 29 qa checks pass, incl. qa/arrayItemsNamedByContent

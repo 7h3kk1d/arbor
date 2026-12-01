@@ -1,0 +1,11 @@
+text
+-- scratch: living S1 step by step (removed before proposing)
+{app = "csvedit/app", steps = [
+  "type 1 name,city,phone,email\n\"Doe, Jane\",portland,555-0101,jane@example.com\nAda Lovelace,London,555-0102,ada@example.com\n\"Smith, Bo\",Portland,555-0103,bo@example.com\nLinus T,Portland ,555-0104,linus@example.com\nGrace H,Arlington,555-0105,grace@example.com",
+  "show",
+  "click Filter by city",
+  "type \"filter city\" Portland",
+  "show",
+  "type \"filter city\" portland",
+  "show"
+]}

@@ -1,0 +1,4 @@
+-- the name of a selected node as a person reads it: "service › http › timeouts", "features › item 0"; "the whole document" for the root
+\(t: Text) (sel: [Int]).
+  let rec join = \ss: [Text]. case ss of { [] -> "" | s :: rest -> (case rest of { [] -> s | r :: more -> s ++ " › " ++ join rest }) } in
+  case sel of { [] -> "the whole document" | i :: rest -> join (steps t sel) }

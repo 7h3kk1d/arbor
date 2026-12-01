@@ -1,0 +1,2 @@
+text
+{app = "launcher/play/app", steps = ["click Orchard", "expect Goal: grow fruit and sell it", "expect End turn: each blossom", "expect Score (best on the menu)", "expect 4 turns until the season changes", "click end turn", "expect Turn 1: 3 turns until the season changes"]}

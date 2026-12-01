@@ -1,0 +1,6 @@
+ns causal
+e deps C 9147a19c4c4e66f7a1de0c0e2ffd4364e6f4e1389388a417e78f1ceff321ecf274de4a2fbf30b38142ecb3f29f35f3bed33942c3743a5855d41db7b5e8999d69
+e launcher C c34cb8d664f450b1fe3b24bbd90b6c707796f73cfa30285bcd7c7d6990936a96d2c5ebf6c43eac2a2a240c0657347217123ecaa912b17cd816294dc2a240b939
+w launcher launcher/achievements/Achievement to launcher/achievements/Achievement
+w launcher launcher/achievements/all to launcher/achievements/all
+w launcher launcher/achievements/unlocked to launcher/achievements/unlocked

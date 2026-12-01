@@ -1,0 +1,2 @@
+commit 1cfa39a48b6ea5ee6f646ee70782b1583fcc6e2bfcafb1abd11366a2a7944298cf46d9c9845feb17b1b13c6b37786dee24ea8bcfc37202c770f48a12ffac9c4f sam-on-jsonedit.S2-live-1 1 75ba9749cdf3eb55cb46bdc4fc9b37ea66f667352d1867053b9c65874ee5da894288dd25bf98610241ecf35b14b9dda7ba0ed7c152f157cfd7d01c2a2fce8743
+S2-live: journey check qa/storyS2 for Sam (find timeouts, edit two, add retries, undo one, delete deprecated, pretty, valid JSON). Expected to fail until S2-build.

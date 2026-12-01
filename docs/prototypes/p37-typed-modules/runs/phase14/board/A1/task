@@ -1,0 +1,2 @@
+launcher: achievements
+In launcher/achievements: an achievement is a record {id: Text, title: Text}; write the list of achievements, and unlocked : [Text] -> [{id: Text, title: Text}] that, given the events a game has emitted (text tags such as "level-solved"), returns the achievements earned. Tests. Games will emit events (task A2).

@@ -1,0 +1,4 @@
+launcher: achievements do not appear when earned, and do not say what earned them
+p37 use launcher/play/app "click Lanterns" "key ArrowRight" "key \" \"" "key ArrowDown" "key ArrowDown" "key \" \"" show -- First Light is earned but the games view says nothing: you only find out by opening the Achievements tab, which lists bare titles (Lights On, First Light) with no reason (start a game, solve a level). Before a game is chosen the tab says Choose a game to see its achievements, though the list is not per game. Listing each once works. Usage check: launcher/qa/achievementsWhenEarned
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,9 @@
+text
+-- fold visits each element once, in ascending order
+let toL = \s: IntSet.set. IntSet.fold (\acc: [Int]. \x: Int. x :: acc) ([] : [Int]) s in
+let a = IntSet.insert 3 (IntSet.insert 1 (IntSet.insert 3 (IntSet.insert 2 IntSet.empty))) in
+let b = IntSet.insert 2 (IntSet.insert 3 (IntSet.insert 1 IntSet.empty)) in
+[ expect toL a == [3, 2, 1],
+  expect toL a == toL b,
+  expect toL IntSet.empty == ([] : [Int]),
+  expect TextSet.fold (\acc: Text. \x: Text. acc ++ x) "" (TextSet.insert "b" (TextSet.insert "a" TextSet.empty)) == "ab" ]

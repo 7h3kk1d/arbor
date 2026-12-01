@@ -1,0 +1,5 @@
+-- muted help text on its own line, saying what a person can do with what is above it ("Pick a
+-- key in the tree to change it."). Same look as the hint ui/field puts under its box (class
+-- "hint", with a little space above). Use ui/field's hint for help about one box, ui/status
+-- for where things stand, ui/text for ordinary text.
+/\msg. \(s: Text). (deps/host/Node.El "div" [deps/host/Attr.Class "hint"] [deps/host/Node.Txt s] : deps/host/Node msg)

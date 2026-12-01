@@ -1,0 +1,12 @@
+-- rows whose field count differs from the header's, with their line numbers (the header is line 1)
+\t: csv/Table.
+  let rec len : [Text] -> Int = \xs: [Text].
+    case xs of { [] -> 0 | x :: rest -> 1 + len rest } in
+  let n = len t.header in
+  let rec go : [[Text]] -> Int -> [{line: Int, row: [Text]}] = \rs: [[Text]]. \i: Int.
+    case rs of {
+      [] -> ([] : [{line: Int, row: [Text]}])
+    | r :: rest ->
+        if len r == n then go rest (i + 1)
+        else {line = i, row = r} :: go rest (i + 1) } in
+  go t.rows 2

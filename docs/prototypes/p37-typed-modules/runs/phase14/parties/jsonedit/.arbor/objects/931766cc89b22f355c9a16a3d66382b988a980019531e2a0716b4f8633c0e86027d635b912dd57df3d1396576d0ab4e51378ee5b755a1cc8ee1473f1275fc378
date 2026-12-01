@@ -1,0 +1,31 @@
+text
+-- a parsed document as a ui tree: a prefix ("" or "key: ") labels the node; array items that are
+-- objects or arrays are labelled by position and content ("item 3: object (4) {order: 1003, …}")
+let rec tree = \(prefix: Text) (j: deps/json/json/Json).
+  let none = ([] : [deps/ui/ui/TreeNode]) in
+  let scalar = \v: deps/json/json/Json. case v of {
+      JNull -> "null" | JBool b -> (if b then "true" else "false") | JNum n -> deps/json/json/number n
+    | JStr s -> deps/json/json/escape s | JArr xs -> "" | JObj kvs -> "" } in
+  let preview = \v: deps/json/json/Json. case v of {
+      JObj kvs -> (case kvs of {
+          [] -> ""
+        | kv :: rest -> (let s = scalar kv.value in
+            if #length s < 1 then "" else " {" ++ kv.key ++ ": " ++ s ++ (case rest of { [] -> "}" | r :: more -> ", …}" })) })
+    | _ -> "" } in
+  let rec items = \(i: Int) (js: [deps/json/json/Json]). case js of {
+      [] -> ([] : [deps/ui/ui/TreeNode])
+    | x :: rest ->
+        (case x of {
+           JObj kvs -> tree ("item " ++ #showInt i ++ ": ") x
+         | JArr ys -> tree ("item " ++ #showInt i ++ ": ") x
+         | _ -> tree "" x }) :: items (i + 1) rest } in
+  case j of {
+    JNull -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "null") none
+  | JBool b -> deps/ui/ui/TreeNode.TreeNode (prefix ++ (if b then "true" else "false")) none
+  | JNum n -> deps/ui/ui/TreeNode.TreeNode (prefix ++ deps/json/json/number n) none
+  | JStr s -> deps/ui/ui/TreeNode.TreeNode (prefix ++ deps/json/json/escape s) none
+  | JArr xs -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "array (" ++ #showInt (deps/ui/deps/core/core/list/length xs) ++ ")") (items 1 xs)
+  | JObj kvs -> deps/ui/ui/TreeNode.TreeNode (prefix ++ "object (" ++ #showInt (deps/ui/deps/core/core/list/length kvs) ++ ")" ++ (if #slice 0 5 prefix == "item " then preview j else ""))
+      (deps/ui/deps/core/core/list/map (\kv: {key: Text, value: deps/json/json/Json}. tree (kv.key ++ ": ") kv.value) kvs)
+  }
+in tree

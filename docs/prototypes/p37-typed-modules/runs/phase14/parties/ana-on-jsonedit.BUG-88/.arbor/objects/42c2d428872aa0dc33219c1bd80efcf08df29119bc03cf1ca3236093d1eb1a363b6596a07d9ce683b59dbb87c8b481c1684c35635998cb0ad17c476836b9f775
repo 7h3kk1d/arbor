@@ -1,0 +1,2 @@
+commit 3532ea5336218c193729caac899c5b00525f8e4ab99712afe61ad76a2429bb935360c6f0cd4d13521e4df43fa01c16f0b5a5861087e994a57173a568f58df26e ana-on-jsonedit.BUG-86-1 1 acb20808fdf252d85688367baf6b5243134db815648523917c1e18d2f6a8a3c24871b7b35be38deb59e91ee1ebe14ffdafc8914397bad5c0974c58fd3e2be1ce
+BUG-86: array items count from 1 in headings, undo label names the node (set amount of item 3 to 120), first edit is "load the text"

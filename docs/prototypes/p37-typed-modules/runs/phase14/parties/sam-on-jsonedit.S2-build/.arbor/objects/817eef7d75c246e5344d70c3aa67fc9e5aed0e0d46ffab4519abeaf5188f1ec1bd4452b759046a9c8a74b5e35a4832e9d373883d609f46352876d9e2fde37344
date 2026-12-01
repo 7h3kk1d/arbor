@@ -1,0 +1,2 @@
+text
+{app = "play/kit/app", steps = ["expect [timeouts]", "click timeouts", "expect [timeouts] (selected)", "click connect: 5", "expect [connect: 5] (selected)", "expect-no [timeouts] (selected)"]}

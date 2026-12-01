@@ -1,0 +1,14 @@
+text
+-- Open in JSON editor (replaces Export JSON): the table becomes JSON with numbers as numbers, shown in the
+-- JSON editor with a line saying what it became; Back to the table returns to the table as it was
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30",
+  "click Open in JSON editor",
+  "expect 1 row became 1 object (numbers: age)",
+  "expect age: 30",
+  "expect name: \"ann\"",
+  "expect-no Remove column",
+  "click Back to the table",
+  "expect [ann\xC2\xA0]  [30\xC2\xA0]",
+  "expect [Open in JSON editor]"
+]}

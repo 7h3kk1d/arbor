@@ -1,0 +1,2 @@
+merge U4 into ui
+ana-on-ui proposed U4 (ui: every widget gets a tooltip) from their clone of ui: /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ana-on-ui (head 345e50ab). Merge it: p36 merge /Users/alexanderbandukwala/Projects/arbor-p36/docs/prototypes/p36-swarm/runs/phase2/parties/ana-on-ui. Make p36 status report done (fix what the merge breaks; if you reject it, say why with p36 board comment U4 …). Release (p36 release), then p36 board done U4 merged as vN, and p36 board done M-U4.

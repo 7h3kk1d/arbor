@@ -1,0 +1,5 @@
+let t = ui/TreeNode.TreeNode "a" [ui/TreeNode.TreeNode "b" ([] : [ui/TreeNode]), ui/TreeNode.TreeNode "c" ([] : [ui/TreeNode])] in
+let v = ui/tree {root = t, selected = [1], onSelect = \p: [Int]. p, shown = \p: [Int]. p == [1], matched = \p: [Int]. p == [1]} in
+let all = ui/tree {root = t, selected = [-1], onSelect = \p: [Int]. p, shown = \p: [Int]. true, matched = \p: [Int]. false} in
+[ expect #show v == #show (deps/host/Node.El "ul" [deps/host/Attr.Class "tree"] [deps/host/Node.El "li" [deps/host/Attr.Class "node"] [deps/host/Node.El "span" [deps/host/Attr.Class "label", deps/host/Attr.OnClick ([] : [Int])] [deps/host/Node.Txt "a"], deps/host/Node.El "ul" [deps/host/Attr.Class "children"] [deps/host/Node.El "li" [deps/host/Attr.Class "node"] [deps/host/Node.El "span" [deps/host/Attr.Class "label selected match", deps/host/Attr.OnClick [1]] [deps/host/Node.Txt "c"]]]]])
+, expect #show all == #show (ui/tree {root = t, selected = [-1], onSelect = \p: [Int]. p, shown = \p: [Int]. true, matched = \p: [Int]. false}) ]

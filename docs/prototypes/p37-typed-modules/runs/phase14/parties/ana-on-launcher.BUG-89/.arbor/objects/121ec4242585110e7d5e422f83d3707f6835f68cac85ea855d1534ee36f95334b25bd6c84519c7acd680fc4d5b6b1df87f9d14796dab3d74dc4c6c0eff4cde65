@@ -1,0 +1,16 @@
+text
+-- each achievement (with what earns it, in words), the event tag that earns it, and how many of that event it takes
+([ {achievement = {id = "first-start", title = "Lights On", why = "start a game"}, event = "game-started", count = 1},
+   {achievement = {id = "first-solve", title = "First Light", why = "solve a level"}, event = "level-solved", count = 1},
+   {achievement = {id = "five-solves", title = "Lamplighter", why = "solve five levels"}, event = "level-solved", count = 5},
+   {achievement = {id = "all-solved", title = "All Aglow", why = "solve every level"}, event = "all-levels-solved", count = 1},
+   {achievement = {id = "no-hints", title = "In the Dark", why = "solve a level without hints"}, event = "solved-without-hints", count = 1},
+   {achievement = {id = "first-harvest", title = "First Fruit", why = "harvest a crop"}, event = "harvest", count = 1},
+   {achievement = {id = "five-harvests", title = "Bumper Crop", why = "harvest five crops"}, event = "harvest", count = 5},
+   {achievement = {id = "first-season", title = "Turn of the Season", why = "see a season pass"}, event = "season", count = 1},
+   {achievement = {id = "json-edit", title = "Well Formed", why = "edit a JSON document"}, event = "json-edited", count = 1},
+   {achievement = {id = "json-edit-five", title = "Brace Yourself", why = "edit a JSON document five times"}, event = "json-edited", count = 5},
+   {achievement = {id = "csv-parsed", title = "Comma Sense", why = "parse a CSV table"}, event = "parsed", count = 1},
+   {achievement = {id = "csv-edited", title = "Cell Mate", why = "edit a CSV cell"}, event = "edited", count = 1},
+   {achievement = {id = "csv-sorted", title = "In Order", why = "sort a CSV column"}, event = "sorted", count = 1}
+ ] : [{achievement: Achievement, event: Text, count: Int}])

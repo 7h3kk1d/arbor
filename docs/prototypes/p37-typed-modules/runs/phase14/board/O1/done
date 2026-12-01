@@ -1,0 +1,1 @@
+orchard v1: State, Card, cards/{seed,waterCan,sell,all}, playCard, endTurn, start. Tests orchard/test/cards/{seed,waterCan,sell}Works find cards by name in cards/all via test/cardNamed, plus playCardWorks and endTurnWorks. p36 status: every term complete, 12 tests passing. Built on core v7.

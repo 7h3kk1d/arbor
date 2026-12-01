@@ -1,0 +1,1 @@
+core/list/sortBy : forall a. (a -> Int) -> [a] -> [a], stable insertion sort. test/sortByWorks 4/4 pass incl. stability check on equal keys. All tests pass. Released core v7.

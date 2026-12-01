@@ -1,0 +1,10 @@
+launcher: browser QA round 1
+Phase 12's usage checks were run with p37 use, which sends each gesture's message straight to the app; a person uses the play page in a browser, and there some fail (in jsonedit, a box the app clears on every key, and an undo that steps back one key at a time). First run p37 qa --browser and note which checks fail only in the browser. Then use launcher/play/app in the browser as someone with ten minutes and these games would: p37 use --browser launcher/play/app … (README, "Apps": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). For the games add --live to play with the timers running, as a person does, but write checks that pass without --live. These are what they need to do:
+  1. the menu shows each game and editor; choosing one shows it, and they can leave it at any time, even mid-game
+  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen
+  3. Prisms can be played the same way
+  4. Orchard can be played for several seasons: what each card costs and does is on screen, and does what it says
+  5. the editors in the launcher are the current ones
+  6. achievements appear when earned, each once; scores and play counts in the menu mean something
+  7. a setting changes something they can see
+For each problem a person would hit, make sure a usage check under launcher/qa/ shows it in the browser (fix one that tests the wrong thing, or add one), and file a bug: p37 board bug PKG 'title' 'the gestures, what you expected, what you got, and the usage check that shows it (it fails with p37 qa --browser)'. File it against the package at fault: launcher, or ui, json, csv, convert when the fault is in a widget or a library (a game is part of launcher: file game bugs against launcher). Before filing, read the board (p37 board) and do not file what is already there, including bugs a person filed. At most 8 bugs, the worst first; list the rest in your board done note. Propose the checks (p37 board propose B1-launcher).

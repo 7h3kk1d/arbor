@@ -1,0 +1,13 @@
+text
+-- a range slider: min, max, the current value, and change n (the message sent with the new value).
+-- the host has no min/max attribute, so they travel as Style "--min"/"--max"; the input's text is parsed,
+-- clamped to [min, max], and an unparsable input keeps the current value
+/\msg. \(min: Int) (max: Int) (value: Int) (change: Int -> msg).
+  let clamp = \n: Int. if n < min then min else if max < n then max else n in
+  deps/host/Node.El "input"
+    [ deps/host/Attr.Class "slider"
+    , deps/host/Attr.Style "--min" (#showInt min)
+    , deps/host/Attr.Style "--max" (#showInt max)
+    , deps/host/Attr.Value (#showInt value)
+    , deps/host/Attr.OnInput (\t: Text. change (clamp (ui/parseInt value t))) ]
+    ([] : [deps/host/Node msg])

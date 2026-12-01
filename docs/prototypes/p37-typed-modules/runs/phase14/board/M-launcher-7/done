@@ -1,0 +1,1 @@
+merged BUG-29 as v18: settingsPanel and gamesPanel conflicted (both sides fixed the same text); kept launcher side of both since its qa/lanternsInfo/prismsHelp already match the views, dropped the proposal countCells as unused. p37 qa 7/7 pass, status done, 9 tests pass.

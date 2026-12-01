@@ -1,0 +1,10 @@
+ns causal
+e test C 8d1246a57aa47351e904822d6153d7da926e88a3cdcf7c9bce221c8d976bed2c514065153fe8432358eabfa4abfc62eafdff8946d77781e8b5447a8aa1f9351c
+e text C 17f529b7a2ffb41c2b062f8ca25eb5a20280f835a4701496920e9269784e5498fe9acc9323979b7fd23e3e019641b96c363c2fb7a1119e7252d7e850b20a6c8c
+w test text/chars to text/chars
+w test text/concat to text/concat
+w test text/isAlpha to text/isAlpha
+w test text/isDigit to text/isDigit
+w test text/isSpace to text/isSpace
+w test text/join to text/join
+w text text/join to text/join

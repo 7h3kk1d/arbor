@@ -1,0 +1,2 @@
+commit 1b0407561e4b27c2b963b6dc48f288049fd5c004507635abee4762ecc7c7a02d81e70a2799b37cb2802a583d4844a4be9311e7e4aa33d00babd9bf089140ea51 eve-on-jsonedit.BUG-33-1 1 fb5fab0868c2aa8262d12773d735f0c2a985e1b6597dbfbc486901410b119165e1afe3bdc86b62ab046f93d336d28db4ff359dd0845c5782340016b28989c9aa
+Add key with an existing name: show "key N already exists" beside the box, record no edit

@@ -1,0 +1,22 @@
+text
+-- after the node at path p was deleted: bookmarks on it or inside it are removed, later siblings' bookmarks move down one index, so each bookmark still names the node it was made on
+\(p: [Int]) (marks: deps/collections/collections/TextMap.map [Int]).
+  let rec adj : [Int] -> [Int] -> {ok: Bool, path: [Int]} = \(d: [Int]) (q: [Int]).
+    case d of {
+      [] -> {ok = false, path = q}
+    | a :: dr ->
+        (case q of {
+          [] -> {ok = true, path = q}
+        | b :: qr ->
+            if a == b then
+              (let r = adj dr qr in if r.ok then {ok = true, path = b :: r.path} else r)
+            else if dr == ([] : [Int]) then
+              (if a < b then {ok = true, path = (b - 1) :: qr} else {ok = true, path = q})
+            else {ok = true, path = q}
+        })
+    } in
+  deps/collections/collections/TextMap.fold
+    (\(acc: deps/collections/collections/TextMap.map [Int]) (k: Text) (v: [Int]).
+      let r = adj p v in
+      if r.ok then deps/collections/collections/TextMap.insert k r.path acc else acc)
+    (deps/collections/collections/TextMap.empty @[Int]) marks

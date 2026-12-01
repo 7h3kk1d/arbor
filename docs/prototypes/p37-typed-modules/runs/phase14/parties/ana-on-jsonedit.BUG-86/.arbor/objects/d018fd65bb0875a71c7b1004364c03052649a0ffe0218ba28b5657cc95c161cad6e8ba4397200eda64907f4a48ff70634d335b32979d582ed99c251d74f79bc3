@@ -1,0 +1,2 @@
+text
+{app = "play/kit/app", steps = ["expect 3 rows: type in find to narrow them", "type find ortland", "expect 2 of 3 rows", "type find zzz", "expect no rows match"]}

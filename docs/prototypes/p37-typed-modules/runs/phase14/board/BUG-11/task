@@ -1,0 +1,4 @@
+csvedit: Group by is unreachable
+p37 use csvedit/app "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo" show -- gcol starts at -1 and the group tabs are shown only once gcol is set, so no button ever sets it. Expected: [Group by city] etc., then Oslo: 2 and Rome: 1. Got: no group-by control at all. Usage check: csvedit/qa/groupByColumn.
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,2 @@
+text
+{app = "app", steps = ["type JSON {\"n\": 3, \"tags\": []}", "click object (2)", "type \"new key\" n", "click Add key", "expect key n already exists", "expect-no add key /n", "expect typed", "type \"new key\" m", "expect [Add key]", "expect-no already exists"]}

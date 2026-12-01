@@ -1,0 +1,25 @@
+-- a labelled box a person types into: f.label shown above it (and its title, so `p37 use`
+-- types into it by that name), f.hint in muted text under it (what to type, "" for none),
+-- f.error in red under it when not "" (shown instead of the hint: say what is wrong with what
+-- they typed), f.value the text, f.onInput t the message sent with the new text.
+-- f.lines 1 is a one-line box; more is a monospace text area that many lines tall (for pasted
+-- documents: CSV, JSON). Use this for every box; ui/textInput and ui/textArea (a tip as the
+-- only label) are kept only until their apps move here.
+/\msg. \(f: {label: Text, hint: Text, error: Text, value: Text, lines: Int, onInput: Text -> msg}).
+  let box = if f.lines < 2 then
+      deps/host/Node.El "input"
+        [ deps/host/Attr.Title f.label, deps/host/Attr.Value f.value, deps/host/Attr.OnInput f.onInput ]
+        ([] : [deps/host/Node msg])
+    else
+      deps/host/Node.El "textarea"
+        [ deps/host/Attr.Title f.label
+        , deps/host/Attr.Class "mono"
+        , deps/host/Attr.Style "height" ("calc(" ++ #showInt f.lines ++ " * 1.4em + 1em)")
+        , deps/host/Attr.Value f.value
+        , deps/host/Attr.OnInput f.onInput ]
+        ([] : [deps/host/Node msg]) in
+  let under = if f.error == "" then
+      (if f.hint == "" then ([] : [deps/host/Node msg]) else [ deps/host/Node.El "div" [deps/host/Attr.Class "hint"] [deps/host/Node.Txt f.hint] ])
+    else [ deps/host/Node.El "div" [deps/host/Attr.Class "error"] [deps/host/Node.Txt f.error] ] in
+  deps/host/Node.El "label" [deps/host/Attr.Class "field"]
+    (deps/host/Node.El "span" [deps/host/Attr.Class "field-label"] [deps/host/Node.Txt f.label] :: box :: under)

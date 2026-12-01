@@ -1,0 +1,2 @@
+commit a0be7e57072f4ca117975c43bc6a5bf4eedf9bbed22ec386952bd382d015eea662f5dcc6123feb7774890fddf313aba3ac3b6bd722b29429044b93ead423890c eve-on-csvedit.BUG-13-1 1 7ca6356db8e4488b3b6e31763bfcc041fb594d124e442952bee7908e543d50fd338b5700880c6e0dd26f988e3376371f9fc6f0e443c65ea1e96801fb750027a4
+BUG-13: filter-column tabs read "Filter by X"; a "n of m rows" line shows while filtering; usage check qa/filterCountShows

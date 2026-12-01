@@ -1,0 +1,12 @@
+text
+-- recent edits say what changed, not the whole document again
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"a\", \"port\": 80}, \"debug\": true}",
+  "click Pretty",
+  "click host: \"a\"",
+  "type \"selected value\" \"b\"",
+  "click Apply value",
+  "expect set /db/host = \"b\"",
+  "expect pretty",
+  "expect-no set /db/host: {",
+  "expect-no pretty: {"]}

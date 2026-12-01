@@ -1,0 +1,24 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+-- where a header sits is looked up, not assumed
+let rec index : [Text] -> Text -> Int -> Int = \hs: [Text]. \h: Text. \i: Int.
+  case hs of { [] -> 0 - 1 | x :: rest -> if x == h then i else index rest h (i + 1) } in
+let csv = "name,n,m\na,4,x\nb,-2,y\nc,10,z\nd,0,w\n" in
+let loaded = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let pickCol = \h: Text. run [csvedit/Msg.Pick 0 (index loaded.header h 0)] loaded in
+let numeric = pickCol "n" in
+let text = pickCol "name" in
+let moved = run [csvedit/Msg.Pick 0 (index loaded.header "n" 0), csvedit/Msg.Edit "k\n5\n7\n"] csvedit/app.init in
+[ expect csvedit/statusBar loaded == ""
+, expect csvedit/statusBar numeric == "n: count 4, sum 12, mean 3.0, min -2, max 10"
+-- a selected cell shows its box and its column's notes; with nothing selected they are not shown
+, expect csvedit/contains "n: count 4, sum 12, mean 3.0, min -2, max 10" (#show (csvedit/app.view numeric))
+, expect csvedit/contains "selected: row 1, n" (#show (csvedit/app.view numeric))
+, expect csvedit/contains "count 4" (#show (csvedit/app.view loaded)) == false
+, expect csvedit/statusBar text == "name: not a number in column name"
+, expect csvedit/statusBar moved == ""
+-- decimals are numbers too (S3: Priya's amounts 250.00, 99.5, 12, 1300)
+, expect csvedit/statusBar (run [csvedit/Msg.Edit "order,amount\n1001,250.00\n1002,99.5\n1003,12\n1004,1300", csvedit/Msg.Pick 0 1] csvedit/app.init) == "amount: all 4 are numbers"
+, expect csvedit/statusBar (run [csvedit/Msg.Edit "a,b\n1,2.5\n2,x", csvedit/Msg.Pick 0 1] csvedit/app.init) == "b: not a number in column b"
+]

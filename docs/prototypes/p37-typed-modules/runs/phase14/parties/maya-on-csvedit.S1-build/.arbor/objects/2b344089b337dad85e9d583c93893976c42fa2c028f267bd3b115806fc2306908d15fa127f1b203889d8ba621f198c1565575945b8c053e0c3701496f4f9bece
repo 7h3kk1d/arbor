@@ -1,0 +1,17 @@
+text
+-- story 6: select several rows and delete them together; the picked count and Delete picked rows show only
+-- once a row is picked
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,12",
+  "expect [Pick row 3]",
+  "expect-no rows picked",
+  "expect-no [Delete picked rows]",
+  "click Pick row 1",
+  "click Pick row 3",
+  "expect 2 rows picked",
+  "click Delete picked rows",
+  "expect-no rows picked",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]",
+  "expect-no [ann",
+  "expect-no [cy"
+]}

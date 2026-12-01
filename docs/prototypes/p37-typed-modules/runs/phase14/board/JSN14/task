@@ -1,0 +1,2 @@
+json: equal
+In json (your clone of it): write json/equal (objects compare without key order). Read json/ first and follow what is there. Add its own test term at json/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

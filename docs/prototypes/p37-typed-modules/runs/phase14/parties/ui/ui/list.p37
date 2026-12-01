@@ -1,0 +1,5 @@
+-- a bulleted list of items, each drawn by render (tip is the list's tooltip). Use it to show a
+-- list of things; use ui/table when a person picks a row or column, ui/tree for nested things.
+/\a. /\msg. \(tip: Text) (render: a -> deps/host/Node msg) (items: [a]).
+  deps/host/Node.El "ul" [deps/host/Attr.Title tip]
+    (deps/core/core/list/map (\x: a. deps/host/Node.El "li" ([] : [deps/host/Attr msg]) [render x]) items)

@@ -1,0 +1,49 @@
+jsonedit: It's very unclear what the Apply value function does
+It's very unclear what the Apply value function does. Also the selected value is text editable and unclear under the main text selection. If i click add key multiple times nothing happens.
+
+Reported by a person using app in jsonedit's play page (at #0b02ca10), after these gestures from the app's start:
+
+  "type \"JSON text\" \n\n{\"menu\": {\n  \"id\": \"file\",\n  \"value\": \"File\",\n  \"popup\": {\n    \"menuitem\": [\n      {\"value\": \"New\", \"onclick\": \"CreateNewDoc()\"},\n      {\"value\": \"Open\", \"onclick\": \"OpenDoc()\"},\n      {\"value\": \"Close\", \"onclick\": \"CloseDoc()\"}\n    ]\n  }\n}}"
+  "click Pretty"
+  "click Compact"
+  "click Pretty"
+  "click Apply value"
+  "click Apply value"
+  "click Apply value"
+  "click Apply value"
+  "type \"JSON text\" {\"menu\":{\"id\":\"file\",\"value\":\"File\",\"popup\":{\"menuitem\":[{\"value\":\"New\",\"onclick\":\"CreateNewDoc()\"},{\"value\":\"Open\",\"onclick\":\"OpenDoc()\"},{\"value\":\"Close\",\"onclick\":\"CloseDoc()\"}]}}}"
+  "type \"selected value\" "
+  "type \"JSON text\" {\"menu\":{\"id\":\"file\",\"value\":\"File\",\"popup\":{\"menuitem\":[{\"value\":\"New\",\"onclick\":\"CreateNewDoc()\"},{\"value\":\"Open\",\"onclick\":\"OpenDoc()\"},{\"value\":\"Close\",\"onclick\":\"CloseDoc()\"}]}}}"
+  "click menu: object (3)"
+  "click id: \"file\""
+  "click menuitem: array (3)"
+  "type \"selected value\" [{\"value\":\"New\",\"onclick\":\"CreateNewDoc()\"},{\"value\":\"Open\",\"onclick\":\"OpenDoc()\"},{\"\":\"Close\",\"onclick\":\"CloseDoc()\"}]"
+  "click Apply value"
+  "click Apply value"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Delete selected"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+  "click Add key"
+
+See it as they did: add this usage check as qa/reportedItSVeryUnclear.p37, replacing the last step with an expect for what the person expected, and run p37 qa --browser qa/reportedItSVeryUnclear (the play page in a browser, with real clicks and keys; without --browser you see the app's logic alone):
+
+  {app = "app", steps = ["type \"JSON text\" \n\n{\"menu\": {\n  \"id\": \"file\",\n  \"value\": \"File\",\n  \"popup\": {\n    \"menuitem\": [\n      {\"value\": \"New\", \"onclick\": \"CreateNewDoc()\"},\n      {\"value\": \"Open\", \"onclick\": \"OpenDoc()\"},\n      {\"value\": \"Close\", \"onclick\": \"CloseDoc()\"}\n    ]\n  }\n}}", "click Pretty", "click Compact", "click Pretty", "click Apply value", "click Apply value", "click Apply value", "click Apply value", "type \"JSON text\" {\"menu\":{\"id\":\"file\",\"value\":\"File\",\"popup\":{\"menuitem\":[{\"value\":\"New\",\"onclick\":\"CreateNewDoc()\"},{\"value\":\"Open\",\"onclick\":\"OpenDoc()\"},{\"value\":\"Close\",\"onclick\":\"CloseDoc()\"}]}}}", "type \"selected value\" ", "type \"JSON text\" {\"menu\":{\"id\":\"file\",\"value\":\"File\",\"popup\":{\"menuitem\":[{\"value\":\"New\",\"onclick\":\"CreateNewDoc()\"},{\"value\":\"Open\",\"onclick\":\"OpenDoc()\"},{\"value\":\"Close\",\"onclick\":\"CloseDoc()\"}]}}}", "click menu: object (3)", "click id: \"file\"", "click menuitem: array (3)", "type \"selected value\" [{\"value\":\"New\",\"onclick\":\"CreateNewDoc()\"},{\"value\":\"Open\",\"onclick\":\"OpenDoc()\"},{\"\":\"Close\",\"onclick\":\"CloseDoc()\"}]", "click Apply value", "click Apply value", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Delete selected", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "click Add key", "expect …"]}
+
+Fix it in jsonedit (your clone of it): make that check pass with p37 qa --browser, keep every test passing, and propose it.

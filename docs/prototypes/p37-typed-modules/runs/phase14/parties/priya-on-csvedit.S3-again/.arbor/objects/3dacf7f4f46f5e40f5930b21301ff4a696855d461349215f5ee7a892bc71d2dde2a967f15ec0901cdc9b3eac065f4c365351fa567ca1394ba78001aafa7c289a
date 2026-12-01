@@ -1,0 +1,8 @@
+text
+-- a status line: one sentence saying where things stand ("5 rows, 4 columns", "valid JSON",
+-- "not valid JSON: line 3, column 12: expected ,"). tone colours it: Tone.Good green, Tone.Bad red,
+-- Tone.Neutral plain (e.g. "Paste CSV to start"). Use one per screen, at the top; for an error that
+-- belongs to one box, use that ui/field's error instead.
+/\msg. \(tone: Tone) (s: Text).
+  let cls = case tone of { Good -> "status good" | Bad -> "status bad" | Neutral -> "status" } in
+  (deps/host/Node.El "div" [deps/host/Attr.Class cls] [deps/host/Node.Txt s] : deps/host/Node msg)

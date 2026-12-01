@@ -1,0 +1,22 @@
+-- find (any column, ignoring case and end spaces), choosing a column, Spell all, Keep only these
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "name,city\nJane,portland\nAda,London\nBo,Portland\nLinus,Portland \n" in
+let found = run [data, csvedit/Msg.Find "PORTLAND "] csvedit/app.init in
+let shown = \m: csvedit/Model. let rec go = \rs: [[Text]]. case rs of { [] -> ([] : [[Text]]) | r :: rest -> if csvedit/matches m.find r then r :: go rest else go rest } in go m.rows in
+-- a cell picked while finding is a real row index (the table reports row ids): Bo is row 2
+let edited = run [data, csvedit/Msg.Find "port", csvedit/Msg.Pick 2 1, csvedit/Msg.SetCell "Salem"] csvedit/app.init in
+let spelled = run [data, csvedit/Msg.Choose 1, csvedit/Msg.SpellAll 1 "Portland"] csvedit/app.init in
+let kept = run [data, csvedit/Msg.Find "portland", csvedit/Msg.KeepShown] csvedit/app.init in
+let keptUndone = run [csvedit/Msg.Undo] kept in
+[ expect found.find == "PORTLAND "
+, expect shown found == [["Jane", "portland"], ["Bo", "Portland"], ["Linus", "Portland "]]
+, expect found.rows == (run [data] csvedit/app.init).rows
+, expect edited.rows == [["Jane", "portland"], ["Ada", "London"], ["Bo", "Salem"], ["Linus", "Portland "]]
+, expect spelled.rows == [["Jane", "Portland"], ["Ada", "London"], ["Bo", "Portland"], ["Linus", "Portland"]]
+, expect spelled.sel == {row = -1, col = 1}
+, expect spelled.raw == "name,city\nJane,Portland\nAda,London\nBo,Portland\nLinus,Portland\n"
+, expect kept.rows == [["Jane", "portland"], ["Bo", "Portland"], ["Linus", "Portland "]]
+, expect kept.find == ""
+, expect keptUndone.rows == (run [data] csvedit/app.init).rows
+]

@@ -1,0 +1,3 @@
+text
+-- each tree edit is listed under "Your changes" by what it did
+{app = "app", steps = ["type JSON {\"tags\": [\"a\"], \"n\": 3}", "click object (2)", "type \"new key name\" color", "click Add key", "expect add key /color", "expect [color: null]", "click tags: array (1)", "click Add item", "expect add item at /tags", "click n: 3", "click Delete n", "expect delete /n", "expect-no [n: 3]"]}

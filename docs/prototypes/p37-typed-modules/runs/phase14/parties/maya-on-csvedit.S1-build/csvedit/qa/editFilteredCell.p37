@@ -1,0 +1,12 @@
+-- stories 2 and 5: with find on, change the chosen cell so it no longer matches: only that cell
+-- changes. In the browser the word goes in key by key; the row leaves the find after the first key,
+-- and the rest of the word must not land in another row (BUG-66)
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "type find oslo",
+  "expect 2 of 3 rows",
+  "click Oslo",
+  "expect ann · city",
+  "type value Bergen",
+  "expect CSV text: name,city\\nann,Bergen\\nbob,Rome\\ncy,Oslo\\n"
+]}

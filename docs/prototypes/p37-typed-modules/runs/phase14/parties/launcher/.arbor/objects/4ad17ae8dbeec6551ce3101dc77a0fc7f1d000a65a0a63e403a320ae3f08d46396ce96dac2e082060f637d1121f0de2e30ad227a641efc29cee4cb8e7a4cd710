@@ -1,0 +1,10 @@
+text
+-- story 2: Lanterns played to a win from what the screen says: the controls are written out,
+-- progress (lanterns lit) shows, and the win is announced
+{app = "launcher/play/app", steps =
+  [ "click Lanterns", "expect Lanterns"
+  , "expect arrow keys", "expect Space"
+  , "expect 0 of 2 lit"
+  , "key ArrowRight", "key \" \"", "expect 1 of 2 lit"
+  , "key ArrowDown", "key ArrowDown", "key \" \""
+  , "expect 2 of 2 lit", "expect solved" ]}

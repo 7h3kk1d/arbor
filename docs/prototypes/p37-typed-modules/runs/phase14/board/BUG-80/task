@@ -1,0 +1,4 @@
+csvedit: header row still does not line up with the columns in the browser
+The person report (qa/reportedTheColumnNamesHave) was fixed by padding text with non-breaking spaces, which passes in p37 use, but in the browser the header buttons are content-sized while the grid cells are fixed-width boxes: with name,age,city / ann,30,Oslo the header buttons name/age/city sit at x=37..212 while the columns span 37..446, so age sits over the name column and city over age (see screenshot from p37 use --browser csvedit/app ... show). The report is not fixed for a person. Expected: header cells in the same table/grid as the rows (same widths), e.g. sortable header cells as th of the grid.
+
+Filed by qa-csv-on-csvedit.B2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,32 @@
+-- rebuild the key index from the document: the model's index maps each object key to the selection paths (as in select) of its members, in document order per key; a text that does not parse leaves the model, index included, as it is
+\model: Model.
+  let rec member = \(kvs: [{key: Text, value: deps/json/json/Json}]) (i: Int) (k: Text) (go: deps/json/json/Json -> [Int]).
+    case kvs of {
+      [] -> ([] : [Int])
+    | kv :: more -> if kv.key == k then i :: go kv.value else member more (i + 1) k go
+    } in
+  let rec conv = \(j: deps/json/json/Json) (ps: [deps/json/json/Step]).
+    case ps of {
+      [] -> ([] : [Int])
+    | s :: rest ->
+        case j of {
+          JArr xs ->
+            (case s of {
+              Index i -> (case deps/collections/collections/list/nth i xs of { Nothing -> ([] : [Int]) | Just c -> i :: conv c rest })
+            | Key k -> ([] : [Int])
+            })
+        | JObj kvs ->
+            (case s of {
+              Key k -> member kvs 0 k (\c: deps/json/json/Json. conv c rest)
+            | Index i -> ([] : [Int])
+            })
+        | _ -> ([] : [Int])
+        }
+    } in
+  case deps/json/json/parse model.text of {
+    Err msg off -> model
+  | Ok j n ->
+      {model with index = deps/collections/collections/map/mapValues deps/collections/collections/TextMap
+                            (\paths: [[deps/json/json/Step]]. deps/ui/deps/core/core/list/map (\p: [deps/json/json/Step]. conv j p) paths)
+                            (deps/json/json/index j)}
+  }

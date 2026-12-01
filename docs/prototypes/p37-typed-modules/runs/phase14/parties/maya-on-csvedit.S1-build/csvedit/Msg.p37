@@ -1,0 +1,1 @@
+type Msg = Edit Text | Pick Int Int | SetCell Text | AddRow | DeleteRow | AddColumn Text Text | RemoveColumn Text | Undo | Redo | OpenJson | Json deps/jsonedit/Msg | BackToTable | NewColName Text | Choose Int | SortAsc Int | SortDesc Int | Find Text | SpellAll Int Text | KeepShown | ToggleMore

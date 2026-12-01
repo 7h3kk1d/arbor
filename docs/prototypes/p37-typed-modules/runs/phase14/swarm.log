@@ -1,0 +1,143 @@
+[17:25:49] event=closed-leftover task=B1-launcher source=phase13
+[17:25:49] event=closed-leftover task=B2-csvedit source=phase13
+[17:25:49] event=closed-leftover task=B2-launcher source=phase13
+[17:25:49] event=closed-leftover task=BUG-45 source=phase13
+[17:25:49] event=closed-leftover task=BUG-49 source=phase13
+[17:25:49] event=closed-leftover task=BUG-50 source=phase13
+[17:25:49] event=closed-leftover task=BUG-79 source=phase13
+[17:25:49] event=closed-leftover task=BUG-80 source=phase13
+[17:25:49] event=closed-leftover task=BUG-81 source=phase13
+[17:25:49] event=closed-leftover task=BUG-82 source=phase13
+[17:25:49] event=closed-leftover task=BUG-83 source=phase13
+[17:25:49] event=closed-leftover task=M-launcher-10 source=phase13
+[17:25:49] event=closed-leftover task=R13-convert source=phase13
+[17:25:49] event=closed-leftover task=R13-csv source=phase13
+[17:25:49] event=closed-leftover task=R13-csvedit source=phase13
+[17:25:49] event=closed-leftover task=R13-json source=phase13
+[17:25:49] event=closed-leftover task=R13-jsonedit source=phase13
+[17:25:49] event=closed-leftover task=R13-launcher source=phase13
+[17:25:49] event=closed-leftover task=R13-ui source=phase13
+[17:25:49] event=closed-leftover task=RT-launcher source=phase13
+[17:25:49] event=seeded source=/Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase13
+[17:25:49] event=setup agents=['ui', 'json', 'csv', 'convert', 'jsonedit', 'csvedit', 'maya', 'sam', 'priya', 'ana', 'ben', 'cy'] tasks=17
+[17:25:49] event=phase name=phase 14
+[17:32:44] event=start agent=sam task=S2-live n=2
+[17:44:09] event=start agent=priya task=S3-live n=3
+[17:47:59] event=start agent=maya task=S1-live n=1
+[17:57:04] event=merge-task task=M-jsonedit-30 proposed=S2-live package=jsonedit batch=['S2-live']
+[17:57:04] event=start agent=jsonedit task=M-jsonedit-30 n=4
+[17:58:12] event=end agent=sam task=S2-live n=2 seconds=1528.0 state=proposed cost=0.9393821999999998 turns=36
+[18:00:11] event=merged task=S2-live batch=M-jsonedit-30 package=jsonedit
+[18:00:43] event=end agent=jsonedit task=M-jsonedit-30 n=4 seconds=218.9 state=done cost=0.1240138 turns=11
+[18:12:40] event=merge-task task=M-csvedit-18 proposed=S1-live package=csvedit batch=['S1-live']
+[18:12:40] event=start agent=csvedit task=M-csvedit-18 n=5
+[18:16:20] event=end agent=maya task=S1-live n=1 seconds=1701.4 state=proposed cost=1.3203470000000002 turns=51
+[18:18:16] event=merged task=S1-live batch=M-csvedit-18 package=csvedit
+[18:19:20] event=end agent=csvedit task=M-csvedit-18 n=5 seconds=400.2 state=done cost=0.13273229999999997 turns=9
+[18:27:31] event=merge-task task=M-csvedit-19 proposed=S3-live package=csvedit batch=['S3-live']
+[18:27:32] event=start agent=csvedit task=M-csvedit-19 n=6
+[18:29:13] event=end agent=priya task=S3-live n=3 seconds=2703.5 state=proposed cost=1.4981597999999996 turns=67
+[18:34:53] event=merged task=S3-live batch=M-csvedit-19 package=csvedit
+[18:34:53] event=start agent=ui task=K-plan n=7
+[18:36:21] event=end agent=csvedit task=M-csvedit-19 n=6 seconds=529.8 state=done cost=0.1352651 turns=10
+[18:39:19] event=contained task=K-plan package=ui
+[18:39:39] event=start agent=sam task=S2-build n=9
+[18:39:44] event=end agent=ui task=K-plan n=7 seconds=290.7 state=done cost=1.7185998000000002 turns=77
+[18:40:24] event=start agent=priya task=S3-build n=10
+[18:40:24] event=start agent=maya task=S1-build n=8
+[19:11:42] event=start agent=ana task=BUG-84 n=11
+[19:12:06] event=start agent=ben task=BUG-85 n=12
+[19:12:38] event=merge-task task=M-ui-10 proposed=BUG-84 package=ui batch=['BUG-84']
+[19:12:38] event=start agent=ui task=M-ui-10 n=13
+[19:12:42] event=end agent=ana task=BUG-84 n=11 seconds=59.6 state=proposed cost=0.2740566 turns=29
+[19:13:05] event=merge-task task=M-ui-11 proposed=BUG-85 package=ui batch=['BUG-85']
+[19:13:11] event=end agent=ben task=BUG-85 n=12 seconds=64.8 state=proposed cost=0.3231419 turns=31
+[19:13:46] event=merged task=BUG-84 batch=M-ui-10 package=ui
+[19:13:56] event=merge-task task=M-jsonedit-31 proposed=S2-build package=jsonedit batch=['S2-build']
+[19:13:56] event=start agent=jsonedit task=M-jsonedit-31 n=14
+[19:14:01] event=end agent=ui task=M-ui-10 n=13 seconds=83.0 state=done cost=0.5247259999999999 turns=28
+[19:14:02] event=start agent=ui task=M-ui-11 n=15
+[19:15:20] event=merged task=BUG-85 batch=M-ui-11 package=ui
+[19:15:30] event=end agent=ui task=M-ui-11 n=15 seconds=88.0 state=done cost=0.6253442 turns=30
+[19:16:17] event=end agent=sam task=S2-build n=9 seconds=2197.4 state=proposed cost=4.9757342 turns=212
+[19:16:36] event=merged task=S2-build batch=M-jsonedit-31 package=jsonedit
+[19:16:57] event=start agent=sam task=S2-again n=16
+[19:17:11] event=end agent=jsonedit task=M-jsonedit-31 n=14 seconds=194.4 state=done cost=0.12284830000000001 turns=9
+[19:36:16] event=merge-task task=M-jsonedit-32 proposed=S2-again package=jsonedit batch=['S2-again']
+[19:36:16] event=start agent=jsonedit task=M-jsonedit-32 n=17
+[19:36:59] event=end agent=sam task=S2-again n=16 seconds=1201.5 state=proposed cost=2.2509541999999994 turns=89
+[19:38:51] event=merged task=S2-again batch=M-jsonedit-32 package=jsonedit
+[19:39:24] event=end agent=jsonedit task=M-jsonedit-32 n=17 seconds=188.3 state=done cost=0.120583 turns=9
+[19:40:24] event=timeout agent=priya task=S3-build
+[19:40:24] event=reopened task=S3-build attempts=1
+[19:40:24] event=timeout agent=maya task=S1-build
+[19:40:24] event=reopened task=S1-build attempts=1
+[19:41:26] event=end agent=maya task=S1-build n=8 seconds=3661.8 state=open cost=None turns=None
+[19:41:26] event=end agent=priya task=S3-build n=10 seconds=3661.9 state=open cost=None turns=None
+[19:42:29] event=start agent=maya task=S1-build n=18
+[19:42:29] event=start agent=priya task=S3-build n=19
+[19:59:52] event=start agent=ana task=BUG-86 n=20
+[20:03:21] event=merge-task task=M-jsonedit-33 proposed=BUG-86 package=jsonedit batch=['BUG-86']
+[20:03:21] event=start agent=jsonedit task=M-jsonedit-33 n=21
+[20:04:00] event=end agent=ana task=BUG-86 n=20 seconds=248.0 state=proposed cost=0.33047730000000003 turns=41
+[20:05:55] event=merge-task task=M-csvedit-20 proposed=S3-build package=csvedit batch=['S3-build']
+[20:05:55] event=start agent=csvedit task=M-csvedit-20 n=22
+[20:06:10] event=merged task=BUG-86 batch=M-jsonedit-33 package=jsonedit
+[20:06:36] event=end agent=jsonedit task=M-jsonedit-33 n=21 seconds=194.5 state=done cost=0.1128118 turns=9
+[20:08:45] event=end agent=priya task=S3-build n=19 seconds=1575.5 state=proposed cost=0.8389108 turns=34
+[20:08:45] event=meta-start phase=phase 14
+[20:10:10] event=meta-end phase=phase 14 checkpoint=True
+[20:14:37] event=merged task=S3-build batch=M-csvedit-20 package=csvedit
+[20:15:45] event=start agent=priya task=S3-again n=23
+[20:16:14] event=end agent=csvedit task=M-csvedit-20 n=22 seconds=619.1 state=done cost=0.12314810000000001 turns=10
+[20:36:34] event=merge-task task=M-csvedit-21 proposed=S1-build package=csvedit batch=['S1-build']
+[20:36:35] event=start agent=csvedit task=M-csvedit-21 n=24
+[20:40:43] event=end agent=maya task=S1-build n=18 seconds=3494.3 state=proposed cost=2.6762959999999993 turns=126
+[20:45:55] event=merged task=S1-build batch=M-csvedit-21 package=csvedit
+[20:47:06] event=start agent=maya task=S1-again n=25
+[20:47:37] event=end agent=csvedit task=M-csvedit-21 n=24 seconds=662.3 state=done cost=0.1124592 turns=10
+[21:10:23] event=start agent=ana task=BUG-87 n=26
+[21:11:11] event=merge-task task=M-csv-10 proposed=BUG-87 package=csv batch=['BUG-87']
+[21:11:11] event=start agent=csv task=M-csv-10 n=27
+[21:11:19] event=end agent=ana task=BUG-87 n=26 seconds=55.9 state=proposed cost=0.13640940000000001 turns=15
+[21:11:51] event=merged task=BUG-87 batch=M-csv-10 package=csv
+[21:11:56] event=end agent=csv task=M-csv-10 n=27 seconds=45.4 state=done cost=0.0967023 turns=10
+[21:11:58] event=start agent=ana task=BUG-88 n=28
+[21:14:29] event=merge-task task=M-jsonedit-34 proposed=BUG-88 package=jsonedit batch=['BUG-88']
+[21:14:29] event=start agent=jsonedit task=M-jsonedit-34 n=29
+[21:15:07] event=end agent=ana task=BUG-88 n=28 seconds=189.6 state=proposed cost=0.1868519 turns=17
+[21:15:45] event=timeout agent=priya task=S3-again
+[21:15:45] event=reopened task=S3-again attempts=1
+[21:16:55] event=end agent=priya task=S3-again n=23 seconds=3669.2 state=open cost=None turns=None
+[21:17:34] event=merged task=BUG-88 batch=M-jsonedit-34 package=jsonedit
+[21:18:06] event=end agent=jsonedit task=M-jsonedit-34 n=29 seconds=216.8 state=done cost=0.123764 turns=10
+[21:18:44] event=start agent=priya task=S3-again n=30
+[21:21:30] event=merge-task task=M-csvedit-22 proposed=S1-again package=csvedit batch=['S1-again']
+[21:21:30] event=start agent=csvedit task=M-csvedit-22 n=31
+[21:24:41] event=end agent=maya task=S1-again n=25 seconds=2255.5 state=proposed cost=1.3455068000000006 turns=50
+[21:29:45] event=merged task=S1-again batch=M-csvedit-22 package=csvedit
+[21:31:20] event=end agent=csvedit task=M-csvedit-22 n=31 seconds=590.0 state=done cost=0.09978889999999999 turns=9
+[22:07:01] event=merge-task task=M-csvedit-23 proposed=S3-again package=csvedit batch=['S3-again']
+[22:07:01] event=start agent=csvedit task=M-csvedit-23 n=32
+[22:08:53] event=end agent=priya task=S3-again n=30 seconds=3008.3 state=proposed cost=2.0915490000000005 turns=66
+[22:15:12] event=merged task=S3-again batch=M-csvedit-23 package=csvedit
+[22:15:12] event=start agent=ui task=K-tidy n=33
+[22:15:12] event=start agent=json task=R14-json n=34
+[22:15:12] event=start agent=csv task=R14-csv n=35
+[22:15:40] event=start agent=convert task=R14-convert n=36
+[22:15:46] event=end agent=csv task=R14-csv n=35 seconds=34.2 state=done cost=0.07940269999999999 turns=7
+[22:15:50] event=end agent=json task=R14-json n=34 seconds=37.6 state=done cost=0.08578279999999999 turns=7
+[22:16:42] event=end agent=convert task=R14-convert n=36 seconds=62.1 state=done cost=0.0862629 turns=10
+[22:17:02] event=end agent=csvedit task=M-csvedit-23 n=32 seconds=601.1 state=done cost=0.0983547 turns=9
+[22:19:48] event=end agent=ui task=K-tidy n=33 seconds=276.3 state=done cost=1.6858231999999997 turns=117
+[22:19:49] event=start agent=ui task=R14-ui n=38
+[22:20:19] event=start agent=jsonedit task=R14-jsonedit n=39
+[22:20:19] event=start agent=csvedit task=R14-csvedit n=40
+[22:20:25] event=end agent=ui task=R14-ui n=38 seconds=36.1 state=done cost=0.16353099999999998 turns=7
+[22:20:35] event=start agent=ana task=BUG-89 n=37
+[22:26:03] event=end agent=jsonedit task=R14-jsonedit n=39 seconds=344.0 state=done cost=0.1607453 turns=10
+[22:40:12] event=end agent=csvedit task=R14-csvedit n=40 seconds=1192.4 state=done cost=0.19489610000000004 turns=19
+[22:45:06] event=end agent=ana task=BUG-89 n=37 seconds=1470.2 state=proposed cost=0.23728619999999997 turns=29
+[22:45:06] event=meta-start phase=phase 14
+[22:46:10] event=meta-end phase=phase 14 checkpoint=False
+[22:47:58] event=finished

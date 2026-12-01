@@ -1,0 +1,11 @@
+text
+-- tools shown only when wanted: a button labelled d.label (the theme draws ▸ before it when
+-- closed, ▾ when open) that sends d.toggle, and, only while d.open, d.body under it.
+-- The app keeps whether it is open. Use it for occasional tools ("More: add row or column"),
+-- so the screen shows what most people came for; use ui/panel for what belongs to a choice.
+/\msg. \(d: {label: Text, open: Bool, toggle: msg, body: [deps/host/Node msg]}).
+  let btn = deps/host/Node.El "button"
+    [ deps/host/Attr.Class (if d.open then "disclosure open" else "disclosure"), deps/host/Attr.OnClick d.toggle ]
+    [ deps/host/Node.Txt d.label ] in
+  deps/host/Node.El "div" [deps/host/Attr.Class "disclosure-box"]
+    (if d.open then btn :: d.body else [btn])

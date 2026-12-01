@@ -1,0 +1,47 @@
+text
+-- the toolkit on one screen: ui/theme, ui/status, ui/field (one line and many), ui/table (find
+-- narrows it, header and cell choose), ui/panel (what is chosen), ui/disclosure, ui/tree
+let people = [{id = 0, cells = ["Ada", "London"]}, {id = 1, cells = ["Bo", "Portland"]}, {id = 2, cells = ["Jane", "portland"]}] in
+let rec has = \(s: Text) (sub: Text) (i: Int).
+  if #length s < i + #length sub then false
+  else if #slice i (#length sub) s == sub then true else has s sub (i + 1) in
+let rec any = \(cs: [Text]) (sub: Text). case cs of { [] -> false | c :: rest -> if has c sub 0 then true else any rest sub } in
+let rec keep = \(rs: [{id: Int, cells: [Text]}]) (sub: Text).
+  case rs of { [] -> ([] : [{id: Int, cells: [Text]}]) | r :: rest -> if any r.cells sub then r :: keep rest sub else keep rest sub } in
+let rec nth = \(i: Int) (ls: [Text]). case ls of { [] -> "" | l :: rest -> if i == 0 then l else nth (i - 1) rest } in
+let rec rowOf = \(id: Int) (rs: [{id: Int, cells: [Text]}]). case rs of { [] -> ([] : [Text]) | r :: rest -> if r.id == id then r.cells else rowOf id rest } in
+let header = ["name", "city"] in
+let tree = ui/TreeNode.TreeNode "service" [ui/TreeNode.TreeNode "port: 8080" ([] : [ui/TreeNode]), ui/TreeNode.TreeNode "timeouts" [ui/TreeNode.TreeNode "connect: 5" ([] : [ui/TreeNode])]] in
+{ init = {find = "", note = "", sel = {row = -1, col = -1}, more = false, node = [-1]}
+, update = \m: Msg. \model: {find: Text, note: Text, sel: {row: Int, col: Int}, more: Bool, node: [Int]}.
+    case m of {
+      Find t -> {model with find = t}
+    | Note t -> {model with note = t}
+    | Head c -> {model with sel = {row = -1, col = c}}
+    | Cell r c -> {model with sel = {row = r, col = c}}
+    | Toggle -> {model with more = model.more == false}
+    | Pick p -> {model with node = p}
+    }
+, view = \model: {find: Text, note: Text, sel: {row: Int, col: Int}, more: Bool, node: [Int]}.
+    let shown = keep people model.find in
+    let n = deps/core/core/list/length shown in
+    let status = if model.find == "" then ui/status ui/Tone.Neutral "3 rows: type in find to narrow them"
+      else if n == 0 then ui/status ui/Tone.Bad "no rows match"
+      else ui/status ui/Tone.Good (#showInt n ++ " of 3 rows") in
+    let chosen = if model.sel.col < 0 then ([] : [deps/host/Node Msg])
+      else if model.sel.row < 0 then [ ui/panel ("column " ++ nth model.sel.col header) [ ui/text "hint" "a column is chosen" ] ]
+      else [ ui/panel (nth 0 (rowOf model.sel.row people) ++ " · " ++ nth model.sel.col header)
+               [ ui/text "value" ("value: " ++ nth model.sel.col (rowOf model.sel.row people)) ] ] in
+    ui/column "toolkit"
+      (deps/core/core/list/concat
+        [ ui/theme
+        , status
+        , ui/field {label = "find", hint = "any column, as written", error = (if n == 0 then "nothing contains " ++ model.find else ""),
+                    value = model.find, lines = 1, onInput = Msg.Find}
+        , ui/table {header = header, rows = shown, selected = model.sel, onHeader = Msg.Head, onCell = Msg.Cell} ]
+        (deps/core/core/list/concat chosen
+          [ ui/disclosure {label = "More: notes", shown = model.more, toggle = Msg.Toggle,
+                           body = [ ui/field {label = "notes", hint = "several lines, monospace", error = "", value = model.note, lines = 4, onInput = Msg.Note} ]}
+          , ui/tree {root = tree, selected = model.node, onSelect = Msg.Pick} ]))
+, subs = \model: {find: Text, note: Text, sel: {row: Int, col: Int}, more: Bool, node: [Int]}. ([] : [deps/host/Sub Msg])
+}

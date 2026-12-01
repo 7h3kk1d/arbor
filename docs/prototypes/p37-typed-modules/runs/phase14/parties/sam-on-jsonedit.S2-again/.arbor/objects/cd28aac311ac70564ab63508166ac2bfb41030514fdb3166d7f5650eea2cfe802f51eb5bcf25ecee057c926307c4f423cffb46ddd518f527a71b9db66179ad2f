@@ -1,0 +1,13 @@
+text
+let a = parse/token (parse/char 97) in
+[ expect parse/run a "a" == parse/Result.Ok 97 1,
+  -- trailing spaces are consumed, the value is the parser's
+  expect parse/run a "a \n\t " == parse/Result.Ok 97 5,
+  -- leading spaces are not
+  expect parse/run a " a" == parse/Result.Err {message = "unexpected  ", expected = ["a"]} 0,
+  -- a failing parser still fails
+  expect a "b" 0 == parse/Result.Err {message = "unexpected b", expected = ["a"]} 0,
+  -- tokens in a row
+  expect parse/run (parse/many a) "a a  a " == parse/Result.Ok [97, 97, 97] 7,
+  expect parse/run (parse/token (parse/string "ab")) "ab  " == parse/Result.Ok "ab" 4
+]

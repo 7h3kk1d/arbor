@@ -1,0 +1,25 @@
+-- the line above the JSON editor after "Open in JSON editor": what the table became, so a person can see
+-- nothing was lost and which columns became numbers: "4 rows became 4 objects (numbers: order, amount)".
+-- A column counts as numbers when convert/toJsonTyped made at least one of its cells a number and the rest
+-- numbers or null (blank).
+\header: [Text]. \rows: [[Text]].
+  let json = deps/convert/convert/toJsonTyped {header = header, name = "", rows = rows} in
+  let rec len = \rs: [[Text]]. case rs of { [] -> 0 | r :: rest -> 1 + len rest } in
+  let objs = case json of { JArr xs -> xs | _ -> ([] : [deps/convert/deps/json/json/Json]) } in
+  let rec count = \xs: [deps/convert/deps/json/json/Json]. case xs of { [] -> 0 | x :: rest -> 1 + count rest } in
+  -- 0: no value seen, 1: some number and only numbers/null, 2: something else
+  let rec field = \k: Text. \fs: [{key: Text, value: deps/convert/deps/json/json/Json}].
+    case fs of { [] -> 0 | f :: rest -> if f.key == k then (case f.value of { JNum n -> 1 | JNull -> 0 | _ -> 2 }) else field k rest } in
+  let rec kind = \k: Text. \xs: [deps/convert/deps/json/json/Json]. \acc: Int.
+    case xs of {
+      [] -> acc
+    | x :: rest ->
+        let here = case x of { JObj fs -> field k fs | _ -> 2 } in
+        kind k rest (if acc < here then here else acc)
+    } in
+  let rec nums = \hs: [Text]. case hs of { [] -> ([] : [Text]) | h :: rest -> if kind h objs 0 == 1 then h :: nums rest else nums rest } in
+  let rec join = \hs: [Text]. case hs of { [] -> "" | h :: rest -> case rest of { [] -> h | r :: more -> h ++ ", " ++ join rest } } in
+  let plural = \n: Int. \word: Text. #showInt n ++ " " ++ word ++ (if n == 1 then "" else "s") in
+  let ns = nums header in
+  plural (len rows) "row" ++ " became " ++ plural (count objs) "object"
+    ++ (case ns of { [] -> " (no column is all numbers, so every value stays text)" | n :: rest -> " (numbers: " ++ join ns ++ ")" })

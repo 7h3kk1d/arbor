@@ -1,0 +1,6 @@
+text
+-- keep only the buttons whose action can be used now (ok = true): a button that would do nothing is not shown
+\bs: [{ok: Bool, label: Text, msg: Msg}].
+  let rec go = \xs: [{ok: Bool, label: Text, msg: Msg}].
+    case xs of { [] -> ([] : [{label: Text, msg: Msg}]) | x :: rest -> if x.ok then {label = x.label, msg = x.msg} :: go rest else go rest } in
+  go bs

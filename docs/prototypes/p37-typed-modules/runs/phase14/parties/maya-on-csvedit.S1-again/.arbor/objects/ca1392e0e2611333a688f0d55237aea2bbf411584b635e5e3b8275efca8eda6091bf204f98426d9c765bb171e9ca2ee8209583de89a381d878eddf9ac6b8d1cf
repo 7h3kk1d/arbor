@@ -1,0 +1,2 @@
+commit e1080960308ad29e6877158a05b541b0c0cd164258a144174268a0d57326971a206becda38d851ac3f551ae5176febbf7b40ebecc1d3a891987fb25486a94b09 dee-on-jsonedit.BUG-76-1 1 a20e54fcd3621a26c7c0a4ee4b3febc542513daaeef946f9434865dde8ba1c298bdd0a8022ff34eb99056f81f72b46cfe0300f0529f21d61a89bff270085c93e
+BUG-76: broken document leaves the selected value box empty; parse error sits right under the JSON box

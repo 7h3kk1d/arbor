@@ -1,0 +1,20 @@
+text
+-- not a widget: how ui/slider reads what a person typed. Decimal text ("-12", "7") to an Int;
+-- anything unreadable gives the fallback. Apps reading numbers in their own data should use
+-- their data package (csv/numbers for CSV cells), not this; it stays only for ui/slider.
+\(fallback: Int) (s: Text).
+  let digit = \c: Text.
+    let rec find = \(d: Int) (ds: Text).
+      if 9 < d then -1
+      else if #compareText c (#slice d 1 ds) == 0 then d
+      else find (d + 1) ds in
+    find 0 "0123456789" in
+  let rec go = \(i: Int) (acc: Int) (neg: Bool).
+    if #length s < i + 1 then (if neg then 0 - acc else acc)
+    else
+      let d = digit (#slice i 1 s) in
+      if d < 0 then fallback else go (i + 1) (acc * 10 + d) neg in
+  if #length s == 0 then fallback
+  else if #compareText (#slice 0 1 s) "-" == 0 then
+    (if #length s == 1 then fallback else go 1 0 true)
+  else go 0 0 false

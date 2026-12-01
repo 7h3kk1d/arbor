@@ -1,0 +1,15 @@
+text
+-- name an edit by what it did, for the recent-edits list: "pretty", "compact", "set /n", "add key at /", "undo"; "" when the text did not change
+\(m: Msg) (before: Model) (after: Model).
+  if before.text == after.text then ""
+  else case m of {
+    Pretty -> "pretty"
+  | Compact -> "compact"
+  | ApplyValue -> "set " ++ pathLabel after.text after.sel ++ " = " ++ valueText after.text after.sel
+  | AddKey k -> "add key " ++ (let p = pathLabel after.text after.sel in if p == "/" || p == "" then "/" else p ++ "/") ++ k
+  | AddItem -> "add item at " ++ pathLabel after.text after.sel
+  | Delete -> "delete " ++ pathLabel before.text before.sel
+  | Undo -> "undo"
+  | Redo -> "redo"
+  | _ -> "typed"
+  }

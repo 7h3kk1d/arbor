@@ -1,0 +1,2 @@
+commit c3fe485f0f146e692e3eb44cb548b87b0947eb8ae85e80a6c46a0090b2fb1b137e5982fc0198a29572adac0df59c3b9f33c01f612f407ffd790aa0dc2b7dd9d2 qa-json-on-jsonedit.QA2-jsonedit-1 1 856bc17588cf45bbce95f23153022cff251cad17a6c831d0a1ce2c71608596b33098306588fbe478d22090cac3b422b735c19ec9555dd9019817c76632c65668
+QA round 2: addKeyItemDelete checks the tree and text follow (its old expect color matched the new key box itself); undoRedo covers Apply value, Add key and Delete too. Bugs filed: BUG-30..35.

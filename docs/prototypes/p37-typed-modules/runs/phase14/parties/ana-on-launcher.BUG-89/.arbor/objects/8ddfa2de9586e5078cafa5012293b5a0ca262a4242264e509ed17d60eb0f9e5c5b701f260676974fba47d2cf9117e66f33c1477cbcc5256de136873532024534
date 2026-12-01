@@ -1,0 +1,2 @@
+commit a1578cb067e23d70f8eea82928580804c3e41c61b175c9dbbc53b7b32a7dbe60c5467df185b106c9e9ed453462a14f4012fb28e01c1b0c928e17e58e6f58a12b fay-on-launcher.BUG-20-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+Prisms in the launcher shows controls, target colour, N of M lit and Solved (BUG-20); usage check qa/prismsPlayedToWin

@@ -1,0 +1,12 @@
+text
+-- BUG-86: a person counts from 1: the third order is "item 3", and the undo button names the node, not a path
+{app = "app", steps = [
+  "type JSON [{\"id\": 1001, \"amount\": 5}, {\"id\": 1002, \"amount\": 7}, {\"id\": 1003, \"amount\": 12}]",
+  "click amount: 12",
+  "expect item 3 › amount",
+  "type value 120",
+  "click Apply value",
+  "expect [Undo set amount of item 3 to 120]",
+  "expect-no item 2 › amount",
+  "expect-no /2/amount",
+  "expect-no paste the text"]}

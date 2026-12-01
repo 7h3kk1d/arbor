@@ -1,0 +1,4 @@
+csvedit: selected cell is not shown
+p37 use csvedit/app with type 1 name,age/ann,30/bob,4 then click 4 then show: the cell box fills with 4, but nothing says which row and column is selected (no selected: row 2, age) and the [4] cell looks like every other cell. Expected a line naming the selection and the cell marked. qa/editSelectedCell checks this and fails.
+
+Filed by qa-csv-on-csvedit.QA2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,8 @@
+text
+[ expect csvedit/jsonSummary ["order", "customer", "amount", "paid"]
+    [["1001", "Acme", "250.00", "yes"], ["1002", "Globex", "99.5", "no"], ["1003", "Acme", "12", "yes"], ["1004", "Initech", "1300", "no"]]
+    == "4 rows became 4 objects, each with 4 keys (numbers: order, amount)"
+, expect csvedit/jsonSummary ["name"] [["ann"]] == "1 row became 1 object, each with 1 key (no column is all numbers, so every value stays text)"
+, expect csvedit/jsonSummary ["a", "b"] [["1", ""], ["x", ""]] == "2 rows became 2 objects, each with 2 keys (no column is all numbers, so every value stays text)"
+, expect csvedit/jsonSummary ["a", "b"] ([] : [[Text]]) == "0 rows became 0 objects (no column is all numbers, so every value stays text)"
+]

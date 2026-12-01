@@ -1,0 +1,17 @@
+text
+{app = "csvedit/app", steps = [
+  "type \"CSV text\" name,city,phone,email\n\"Doe, Jane\",portland,555-0101,jane@example.com\nAda Lovelace,London,555-0102,ada@example.com\n\"Smith, Bo\",Portland,555-0103,bo@example.com\nLinus T,Portland ,555-0104,linus@example.com\nGrace H,Arlington,555-0105,grace@example.com",
+  "show",
+  "type find portland",
+  "click portland",
+  "show",
+  "click Spell all as Portland",
+  "type find ",
+  "click phone",
+  "show",
+  "click Remove column phone",
+  "click name",
+  "click Sort A to Z",
+  "show",
+  "expect nothing-here-so-it-fails"
+]}

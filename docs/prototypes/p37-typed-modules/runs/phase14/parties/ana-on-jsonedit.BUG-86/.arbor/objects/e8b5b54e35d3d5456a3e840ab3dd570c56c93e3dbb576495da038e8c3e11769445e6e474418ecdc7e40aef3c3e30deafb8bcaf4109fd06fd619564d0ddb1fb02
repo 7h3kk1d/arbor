@@ -1,0 +1,2 @@
+commit 7e34fcda131c907082827909f34b679acacefdf2f0de7712ce20dd08fb1520ed2943ce46e815c7087e313b2416a91a10c3730d58bac7766aa6bd0d9cc0c9b34f cy-on-jsonedit.BUG-3-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+selected value box holds the value; Apply value button commits; only that value changes in the text (BUG-3)

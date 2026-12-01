@@ -1,0 +1,5 @@
+text
+-- the table as JSON text, one object per row, numbers as numbers and blank cells null (convert/toJsonTyped);
+-- "[]" when the text did not parse. This is what "Open in JSON editor" loads.
+\model: Model.
+  deps/convert/deps/json/json/print (deps/convert/convert/toJsonTyped {header = model.header, name = "", rows = model.rows})

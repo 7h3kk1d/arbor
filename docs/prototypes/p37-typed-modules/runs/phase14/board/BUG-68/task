@@ -1,0 +1,4 @@
+csvedit: Undo steps back one key at a time in the cell box and the csv text
+Gestures (p37 use --browser csvedit/app): type 1 name,age\nann,30\nbob,4 / click 4 / type cell 55 / click Undo. Expected [bob]  [4]. Got [bob]  [5]: each key is its own history version (commitSel on every Edit and SetCell), so undoing a typed word or a pasted table takes one Undo per key (pasting a table then Undo gives the table less its last character, not the table before). Expected one Undo per edit of a cell / per change of the text (e.g. consecutive keys into the same box extend the current version instead of adding one). Usage checks: csvedit/qa/undoRedo (now types 55, not one key) and csvedit/qa/undoPasteWhole; both pass in p37 qa and fail with p37 qa --browser.
+
+Filed by qa-csv-on-csvedit.B1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,11 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let doc = "{\"a\":[1,2]}" in
+let s = run [Msg.Edit doc, Msg.Select [0], Msg.Bookmark "first", Msg.Select [0, 1], Msg.Bookmark "second"] app.init in
+[ expect bookmarkNames app.init == ([] : [Text])
+, expect bookmarkNames s == ["first", "second"]
+, expect deps/collections/collections/map/toList deps/collections/collections/TextMap s.marks == [{key = "first", value = [0]}, {key = "second", value = [0, 1]}]
+, expect s.sel == [0, 1]
+, expect s.text == doc
+, expect deps/collections/collections/map/toList deps/collections/collections/TextMap (run [Msg.Select [5], Msg.Bookmark "first"] s).marks == [{key = "first", value = [5]}, {key = "second", value = [0, 1]}]
+, expect (run [Msg.Bookmark "root"] app.init).sel == [-1]
+, expect bookmarkNames (run [Msg.Bookmark "root"] app.init) == ["root"] ]

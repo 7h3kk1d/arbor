@@ -1,0 +1,4 @@
+jsonedit: Deleting a collapsed node collapses the sibling that moves into its place
+p37 use --browser app "type JSON {\"db\": {\"host\": \"h\"}, \"ports\": [7]}" "click db: object (1)" "click Collapse" "click ports: array (1)" "click db: object (1)" "click Delete selected" "click 7". Expected: ports stays expanded, its item 7 is shown and can be clicked. Got: ports: array (1) is shown collapsed, with no [7] button: the collapsed set holds index paths, and after the delete /0 is ports. Shown by qa/collapseFollowsNode (fails with p37 qa --browser and with p37 qa).
+
+Filed by qa-json-on-jsonedit.B1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

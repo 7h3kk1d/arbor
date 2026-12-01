@@ -1,0 +1,11 @@
+-- story 11: see your changes, each named by what it did, newest first
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"n\": 3}",
+  "expect-no set n to",
+  "click n: 3",
+  "type value 4",
+  "click Apply value",
+  "click Pretty",
+  "expect Your changes, newest first",
+  "expect set n to 4",
+  "expect pretty"]}

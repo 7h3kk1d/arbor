@@ -1,0 +1,10 @@
+let inner = json/Json.JObj [{key = "x", value = json/Json.JBool true}] in
+[ expect json/paths json/Json.JNull == [""]
+, expect json/paths (json/Json.JStr "s") == [""]
+, expect json/paths (json/Json.JArr ([] : [json/Json])) == ([] : [Text])
+, expect json/paths (json/Json.JObj ([] : [{key: Text, value: json/Json}])) == ([] : [Text])
+, expect json/paths (json/Json.JArr [json/Json.JNull, inner, json/Json.JNum 2.0]) == ["/0", "/1/x", "/2"]
+, expect json/paths (json/Json.JObj [{key = "b", value = json/Json.JNull}, {key = "a", value = json/Json.JArr [inner]}]) == ["/b", "/a/0/x"]
+, expect json/paths (json/Json.JObj [{key = "a/b", value = json/Json.JNull}, {key = "~", value = json/Json.JNull}]) == ["/a~1b", "/~0"]
+, expect json/paths (json/Json.JArr [json/Json.JArr [json/Json.JArr [json/Json.JNull]]]) == ["/0/0/0"]
+]

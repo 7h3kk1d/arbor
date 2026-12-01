@@ -1,0 +1,1 @@
+{app = "play/app", steps = ["show", "expect [Left] (selected)", "expect-no selected: Left", "click Right", "expect [Right] (selected)", "expect-no [Left] (selected)"]}

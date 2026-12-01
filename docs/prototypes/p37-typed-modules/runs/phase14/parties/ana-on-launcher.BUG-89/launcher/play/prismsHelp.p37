@@ -1,0 +1,20 @@
+-- what a player needs beside Prisms: the controls, the colour each target wants, how many are lit, solved
+\model: Model.
+  let g = model.prisms.cells in
+  let rec total : Int -> Int = \i: Int.
+    if g.w * g.h < i + 1 then 0
+    else
+      let c = deps/lanterns/nth g (i % g.w) (i / g.w) in
+      (if c == 4 then 1 else if c == 7 then 1 else if c == 8 then 1 else 0) + total (i + 1) in
+  let rec wants : Int -> Text = \i: Int.
+    if g.w * g.h < i + 1 then ""
+    else
+      let c = deps/lanterns/nth g (i % g.w) (i / g.w) in
+      (if c == 4 then " white" else if c == 7 then " red" else if c == 8 then " blue" else "") ++ wants (i + 1) in
+  let lit = deps/prisms/litCount g in
+  let all = total 0 in
+  deps/ui/ui/column "prismsHelp"
+    [ deps/ui/ui/text "controls" "Arrow keys move the cursor. Space turns the mirror under it.",
+      deps/ui/ui/text "goal" ("Light each lantern with its own colour:" ++ wants 0 ++ ". A prism recolours the light."),
+      deps/ui/ui/text "progress" (#showInt lit ++ " of " ++ #showInt all ++ " lit"),
+      deps/ui/ui/text "solved" (if deps/prisms/solved g then "Solved!" else "Not solved yet") ]

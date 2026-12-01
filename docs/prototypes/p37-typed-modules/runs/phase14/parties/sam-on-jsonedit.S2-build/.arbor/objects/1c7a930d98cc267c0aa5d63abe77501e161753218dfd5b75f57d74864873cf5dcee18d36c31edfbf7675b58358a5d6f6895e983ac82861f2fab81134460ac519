@@ -1,0 +1,3 @@
+text
+-- the panel for a picked node names it as a person reads it and holds its value
+{app = "app", steps = ["type 1 {\"name\": \"arbor\", \"tags\": [\"a\"], \"n\": 3}", "click tags: array (1)", "expect tags", "expect ⟨3 value: [\\\"a\\\"]⟩", "click \"a\"", "expect tags › item 0", "click name: \"arbor\"", "expect ⟨3 value: \\\"arbor\\\"⟩", "click n: 3", "expect ⟨3 value: 3⟩"]}

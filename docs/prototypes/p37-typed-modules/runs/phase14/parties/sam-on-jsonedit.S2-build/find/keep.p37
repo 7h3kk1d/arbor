@@ -1,0 +1,14 @@
+-- a tree with only the nodes whose path (child indexes from the root, in the full tree) passes shown; the root always stays.
+-- Children keep their order, so a path in the kept tree is turned back into the full tree's path by find/fromShown.
+-- (Stand-in until ui/tree takes a shown filter itself: requested from ui on the board.)
+\(shown: [Int] -> Bool) (n: deps/ui/ui/TreeNode).
+  let rec go = \(path: [Int]) (m: deps/ui/ui/TreeNode).
+    case m of { TreeNode l ks -> deps/ui/ui/TreeNode.TreeNode l (kids path 0 ks) }
+  and kids = \(path: [Int]) (i: Int) (ks: [deps/ui/ui/TreeNode]).
+    case ks of {
+      [] -> ([] : [deps/ui/ui/TreeNode])
+    | k :: rest ->
+        let p = deps/ui/deps/core/core/list/concat path [i] in
+        if shown p then go p k :: kids path (i + 1) rest else kids path (i + 1) rest
+    }
+  in go ([] : [Int]) n

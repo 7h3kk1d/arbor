@@ -1,0 +1,7 @@
+-- csvedit's model. raw: the CSV text; header, rows, err: its parse (err "" when it reads).
+-- sel: what the person chose: a cell {row, col} (row an index into rows), a column {row = -1, col},
+-- or nothing {row = -1, col = -1}. find: the find text (any column, ignoring case and end spaces).
+-- hist: undo versions of raw; last: the kind of the last keystroke run (0 none, 1 CSV text, 2 value box).
+-- sortc: column * 2 (A to Z) or column * 2 + 1 (Z to A), -1 unsorted. more: the "More" tools are open.
+-- json: the JSON last opened; jsonOpen: whether the JSON editor (jm) is on screen.
+type alias Model = {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, find: Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, json: Text, sortc: Int, newCol: Text, last: Int, more: Bool, jsonOpen: Bool, jm: deps/jsonedit/Model}

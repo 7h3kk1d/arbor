@@ -1,0 +1,2 @@
+ui: a text area
+In ui (your clone of it): ui/textArea (a tooltip, rows, the text, a message taking the new text). Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it.

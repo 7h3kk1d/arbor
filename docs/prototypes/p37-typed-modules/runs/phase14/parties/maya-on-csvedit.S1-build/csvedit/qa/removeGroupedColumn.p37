@@ -1,0 +1,11 @@
+-- stories 3 and 6: choose a column, then remove it: its panel and values go with it
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "click city",
+  "expect Oslo 2",
+  "click Remove column city",
+  "expect-no [city]",
+  "expect-no Oslo 2",
+  "expect-no column city",
+  "expect 3 rows, 1 column"
+]}

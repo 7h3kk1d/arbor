@@ -1,0 +1,10 @@
+merge 7 proposal(s) into csvedit
+Merge these proposals into csvedit, one after another:
+  CED03 (csvedit: addColumn), by cy-on-csvedit.CED03: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-csvedit.CED03 'CED03: WHY'
+  CED07 (csvedit: export), by ana-on-csvedit.CED07: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-csvedit.CED07 'CED07: WHY'
+  CED05 (csvedit: filter), by ben-on-csvedit.CED05: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ben-on-csvedit.CED05 'CED05: WHY'
+  CED06 (csvedit: stats), by eve-on-csvedit.CED06: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-csvedit.CED06 'CED06: WHY'
+  CED09 (csvedit: check), by fay-on-csvedit.CED09: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/fay-on-csvedit.CED09 'CED09: WHY'
+  CED10 (csvedit: events), by cy-on-csvedit.CED10: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-csvedit.CED10 'CED10: WHY'
+  CED08 (csvedit: undo), by dee-on-csvedit.CED08: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-csvedit.CED08 'CED08: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csvedit-3 'merged … as vN'. The board closes each proposal that is in csvedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

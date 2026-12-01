@@ -1,0 +1,10 @@
+text
+-- a broken document selects nothing and leaves the selected value box empty; Apply value does not offer to quote the whole document (BUG-76)
+{app = "app", steps = [
+  "type JSON {\n  \"name\": \"arbor\",\n  \"debug\": tru\n}",
+  "expect error at line 3, column 12",
+  "expect-no value must be JSON",
+  "expect nothing selected",
+  "expect selected value: ⟩",
+  "click Apply value",
+  "expect-no for text, use quotes"]}

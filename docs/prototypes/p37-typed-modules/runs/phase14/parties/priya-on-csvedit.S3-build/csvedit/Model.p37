@@ -1,0 +1,3 @@
+-- csvedit's model: the raw text, its parse (header, rows, err "" when fine), the selected cell, the filter,
+-- the undo history; json is the JSON last opened, jsonOpen whether the JSON editor (jm) is on screen
+type alias Model = {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text, last: Int, jsonOpen: Bool, jm: deps/jsonedit/Model}

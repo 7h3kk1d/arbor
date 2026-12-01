@@ -1,0 +1,4 @@
+merge 1 proposal(s) into csv
+Merge these proposals into csv, one after another:
+  BUG-87 (csv: csv/stats rejects decimals: a column of 250.00, 99.5, 12, 1300 is "not a number"), by ana-on-csv.BUG-87: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase14/parties/ana-on-csv.BUG-87 'BUG-87: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csv-10 'merged … as vN'. The board closes each proposal that is in csv when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

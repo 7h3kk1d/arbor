@@ -1,0 +1,2 @@
+text
+[expect #show (deps/text/text/split "~" "~") == "", expect #show (deps/text/text/split "~" "a~b~") == "", expect deps/text/text/join "~0" ["", ""] == ""]

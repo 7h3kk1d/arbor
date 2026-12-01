@@ -1,0 +1,7 @@
+merge 4 proposal(s) into csvedit
+Merge these proposals into csvedit, one after another:
+  BUG-40 (csvedit: chosen filter column and group column are not marked), by dee-on-csvedit.BUG-40: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/dee-on-csvedit.BUG-40 'BUG-40: WHY'
+  BUG-41 (csvedit: Delete row does nothing without a selection, and the grid header shows twice), by fay-on-csvedit.BUG-41: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/fay-on-csvedit.BUG-41 'BUG-41: WHY'
+  BUG-43 (csvedit: qa/editSelectedCell fails: view lacks "selected: row 2, age" and cell box), by eve-on-csvedit.BUG-43: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/eve-on-csvedit.BUG-43 'BUG-43: WHY'
+  BUG-42 (csvedit: qa editSelectedCell and pasteShowsGrid fail), by ben-on-csvedit.BUG-42: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-csvedit.BUG-42 'BUG-42: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-csvedit-13 'merged … as vN'. The board closes each proposal that is in csvedit when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

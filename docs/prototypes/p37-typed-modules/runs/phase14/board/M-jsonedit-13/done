@@ -1,0 +1,1 @@
+merged BUG-2, BUG-4, BUG-6 as v17; status done (23 tests pass). app conflict resolved by combining both sides (newKey, KeyName, edit toolbar, plus Undo/Redo); qa conflicts took the proposers versions. 5 older qa checks (bookmarks, collapseExpand, editSelectedValue, recentEdits, searchKeys) fail against the app: they expect buttons/boxes the app lacks, not caused by these merges.

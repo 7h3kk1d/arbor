@@ -1,0 +1,1 @@
+type Tone = Neutral | Good | Bad

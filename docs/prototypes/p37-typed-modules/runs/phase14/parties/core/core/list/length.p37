@@ -1,0 +1,1 @@
+/\a. \xs: [a]. foldl (\n: Int. \x: a. n + 1) 0 xs

@@ -1,0 +1,2 @@
+commit cebf199de544dda94d0d0ac7bcbcaaeffa6244f7d21c35078dd711fb25f02f3aeab39ae763a2b1448e2c74bcddf551b20f1a5dd3bbaf409bf88af306da80349a ben-on-csvedit.CED05-1 1 bb481f99230f377f8aa0e3cab98f87996d25134b194a4e922dae7bcdad01eca19e4e4be70f639275e5f7e8e485352eb86ced29c8493979106b3babdf25d64325
+csvedit: filter box (rows whose field in the chosen column contains a text)

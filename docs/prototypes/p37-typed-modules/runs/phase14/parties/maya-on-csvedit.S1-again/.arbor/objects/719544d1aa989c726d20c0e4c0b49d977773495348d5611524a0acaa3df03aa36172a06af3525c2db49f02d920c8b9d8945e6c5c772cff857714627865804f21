@@ -1,0 +1,10 @@
+text
+-- what Group by showed is now in the chosen column's panel: each value with how many rows have it
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "expect-no [Group by city]",
+  "click city",
+  "expect 2 different values",
+  "expect Oslo 2",
+  "expect Rome 1"
+]}

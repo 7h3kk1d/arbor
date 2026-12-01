@@ -1,0 +1,34 @@
+-- a table of text a person can click: t.header (column names), t.rows (each with its own id, so
+-- a filtered or sorted table still reports the row it came from, and its cells), t.selected
+-- ({row, col}: the chosen cell by row id and column; row -1 chooses the whole column; col -1
+-- chooses nothing). Every header and cell is a button: a header sends t.onHeader c, a cell
+-- t.onCell id c (columns count from 0). The chosen cell, and the header of the chosen column, have
+-- class "selected" (highlighted by ui/theme, "(selected)" in p37 use). Header and cells sit in
+-- one grid, so every name stands over its column. A sort mark (▲/▼) is the app's: put it in the header text.
+/\msg. \(t: {header: [Text], rows: [{id: Int, cells: [Text]}], selected: {row: Int, col: Int},
+            onHeader: Int -> msg, onCell: Int -> Int -> msg}).
+  let btn = \(on: Bool) (m: msg) (s: Text).
+    deps/host/Node.El "button"
+      (if on then [deps/host/Attr.Class "selected", deps/host/Attr.OnClick m] else [deps/host/Attr.OnClick m])
+      [deps/host/Node.Txt s] in
+  let rec heads = \(c: Int) (ls: [Text]).
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest ->
+        deps/host/Node.El "th" ([] : [deps/host/Attr msg]) [ btn (c == t.selected.col) (t.onHeader c) l ] :: heads (c + 1) rest
+    } in
+  let rec cells = \(id: Int) (c: Int) (ls: [Text]).
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest ->
+        let on = if id == t.selected.row then c == t.selected.col else false in
+        deps/host/Node.El "td" ([] : [deps/host/Attr msg]) [ btn on (t.onCell id c) l ] :: cells id (c + 1) rest
+    } in
+  let rec body = \rs: [{id: Int, cells: [Text]}].
+    case rs of {
+      [] -> ([] : [deps/host/Node msg])
+    | r :: rest -> deps/host/Node.El "tr" ([] : [deps/host/Attr msg]) (cells r.id 0 r.cells) :: body rest
+    } in
+  deps/host/Node.El "table" [deps/host/Attr.Class "table"]
+    [ deps/host/Node.El "thead" ([] : [deps/host/Attr msg]) [ deps/host/Node.El "tr" ([] : [deps/host/Attr msg]) (heads 0 t.header) ]
+    , deps/host/Node.El "tbody" ([] : [deps/host/Attr msg]) (body t.rows) ]

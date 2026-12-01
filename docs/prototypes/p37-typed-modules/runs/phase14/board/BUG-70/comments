@@ -1,0 +1,1 @@
+qa-csv-on-csvedit.B1-csvedit: Note: ui v23 (released after I filed this) changes ui/textArea and adds qa/textAreaTwelveLines, so it may already fix this. Whoever takes it: check v23 first, and if it is fixed, close this and have csvedit graft ui v23.

@@ -1,0 +1,7 @@
+text
+[ expect pathLabel "{\"name\": \"a\", \"owner\": {\"name\": \"b\"}}" [1, 0] == "/owner/name",
+  expect pathLabel "{\"name\": \"a\"}" [0] == "/name",
+  expect pathLabel "{\"t\": [1, 2]}" [0, 1] == "/t/1",
+  expect pathLabel "{\"name\": \"a\"}" ([] : [Int]) == "/",
+  expect pathLabel "{\"name\": \"a\"}" [5] == "",
+  expect pathLabel "oops" [0] == "" ]

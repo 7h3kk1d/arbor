@@ -1,0 +1,4 @@
+csvedit: Sort mark disappears after editing a cell
+Gestures (p37 use --browser csvedit/app): type 1 name,age\nann,30\nbob,4\ncy,100 / click age (shows [age ▲]) / click ann / type cell anna. Expected: [age ▲] still shown (the rows are still sorted). Got: [age] with no mark: every commit goes through parseModel, which sets sortc = -1. The same happens on Add row, Add column, Delete. Usage check: csvedit/qa/sortMarkAfterEdit (fails with p37 qa --browser).
+
+Filed by qa-csv-on-csvedit.B1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

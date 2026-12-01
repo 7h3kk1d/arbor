@@ -1,0 +1,2 @@
+-- a leftist heap: Node rank value left right (rank is the length of the right spine)
+type Tree a = Leaf | Node Int a (Tree a) (Tree a)

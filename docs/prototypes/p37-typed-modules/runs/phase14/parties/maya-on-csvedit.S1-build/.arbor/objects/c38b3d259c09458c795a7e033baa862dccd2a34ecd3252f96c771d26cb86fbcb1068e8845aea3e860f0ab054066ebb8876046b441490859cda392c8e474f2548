@@ -1,0 +1,213 @@
+text
+-- csvedit: paste CSV, see it as a table, find rows, choose a cell or a column and act on it, and take the
+-- CSV text back out. One screen, top to bottom: status line; undo/redo; the CSV text; find; the table;
+-- the panel for what is chosen; occasional tools behind "More". Nothing but the CSV box until it holds a table.
+-- events: the achievements reached so far ("parsed", "edited", "sorted"), each recorded once, in order
+let rec addEvent = \e: Text. \es: [Text].
+  case es of { [] -> [e] | x :: rest -> if x == e then es else x :: addEvent e rest }
+in
+-- the 1-based line holding byte position pos of t
+let lineAt = \t: Text. \pos: Int.
+  let rec go = \i: Int. \n: Int. if i < pos then go (i + 1) (if #code i t == 10 then n + 1 else n) else n in
+  go 0 1
+in
+let noRows = ([] : [[Text]]) in
+let noText = ([] : [Text]) in
+-- the model for raw text: its parse, keeping the person's choices; empty text is no table and no error
+let parseModel = \model: csvedit/Model. \raw: Text. \hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}.
+  if deps/csv/deps/text/text/isBlank raw
+    then {model with raw = raw, header = noText, rows = noRows, err = "", hist = hist, sel = {row = -1, col = -1}, sortc = -1}
+  else case deps/csv/csv/parse raw of {
+    Ok t pos -> {model with raw = raw, header = t.header, rows = t.rows, err = "", events = addEvent "parsed" model.events, hist = hist}
+  | Err msg pos -> {model with raw = raw, header = noText, rows = noRows, err = (if pos < 1 then "" else "line " ++ #showInt (lineAt raw pos) ++ ": ") ++ msg.message, hist = hist, sel = {row = -1, col = -1}}
+  }
+in
+-- a new raw text becomes the current one: it is stored as the next version and the later versions end there
+-- (the same text again changes nothing). kind: 0 for an action of its own; 1 for keys typed in the CSV text,
+-- 2 for keys typed in the value box. Keys of one kind following each other extend the current version.
+let commit = \model: csvedit/Model. \kind: Int. \t: Text.
+  if t == model.raw then model
+  else if 0 < kind && model.last == kind && 0 < model.hist.cur
+    then parseModel model t {cur = model.hist.cur, top = model.hist.cur, texts = deps/collections/collections/IntMap.insert model.hist.cur t model.hist.texts}
+  else parseModel model t {cur = model.hist.cur + 1, top = model.hist.cur + 1, texts = deps/collections/collections/IntMap.insert (model.hist.cur + 1) t model.hist.texts}
+in
+-- show version v of the history (the model is unchanged when v is outside 0 .. top)
+let goVersion = \model: csvedit/Model. \v: Int.
+  if v < 0 then model
+  else if model.hist.top < v then model
+  else case deps/collections/collections/IntMap.get v model.hist.texts of {
+    Nothing -> model
+  | Just p -> parseModel {model with sortc = -1} p {cur = v, top = model.hist.top, texts = model.hist.texts}
+  }
+in
+let rec nth = \i: Int. \xs: [Text].
+  case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest }
+in
+let rec rowAt = \i: Int. \rs: [[Text]].
+  case rs of { [] -> noText | r :: rest -> if i == 0 then r else rowAt (i - 1) rest }
+in
+let rec setAt = \i: Int. \v: Text. \xs: [Text].
+  case xs of { [] -> noText | x :: rest -> if i == 0 then v :: rest else x :: setAt (i - 1) v rest }
+in
+let rec setRow = \i: Int. \f: [Text] -> [Text]. \rs: [[Text]].
+  case rs of { [] -> noRows | r :: rest -> if i == 0 then f r :: rest else r :: setRow (i - 1) f rest }
+in
+let rec len = \rs: [[Text]]. case rs of { [] -> 0 | r :: rest -> 1 + len rest } in
+let rec append = \rows: [[Text]]. \r: [Text]. case rows of { [] -> [r] | x :: rest -> x :: append rest r } in
+let rec dropAt = \i: Int. \rows: [[Text]]. case rows of { [] -> noRows | x :: rest -> if i == 0 then rest else x :: dropAt (i - 1) rest } in
+let rec keepIf = \f: Text. \rows: [[Text]]. case rows of { [] -> noRows | x :: rest -> if csvedit/matches f x then x :: keepIf f rest else keepIf f rest } in
+let blanks = \header: [Text].
+  let rec go = \h: [Text]. case h of { [] -> noText | x :: rest -> "" :: go rest } in go header
+in
+let rec rev = \xs: [[Text]]. \acc: [[Text]]. case xs of { [] -> acc | x :: rest -> rev rest (x :: acc) } in
+-- the table printed back into the CSV text (an action of its own: one undo step)
+let reprint = \model: csvedit/Model. \header: [Text]. \rows: [[Text]].
+  commit model 0 (deps/csv/csv/print {header = header, name = "", rows = rows})
+in
+-- sort by column c (desc: Z to A); a chosen cell stays on its row
+let sortBy = \model: csvedit/Model. \c: Int. \desc: Bool.
+  if model.err == "" then
+    let sorted = if desc then rev (csvedit/sortRows c model.rows) noRows else csvedit/sortRows c model.rows in
+    let target = rowAt model.sel.row model.rows in
+    let rec find = \i: Int. \rs: [[Text]]. case rs of { [] -> -1 | r :: rest -> if r == target then i else find (i + 1) rest } in
+    let newRow = if model.sel.row < 0 then -1 else find 0 sorted in
+    let next = reprint model model.header sorted in
+    {next with sel = {row = newRow, col = model.sel.col}, sortc = if desc then c * 2 + 1 else c * 2, events = addEvent "sorted" next.events}
+  else model
+in
+let plural = \n: Int. \one: Text. \many: Text. #showInt n ++ " " ++ (if n == 1 then one else many) in
+{ init = {raw = "", header = noText, rows = noRows, err = "", sel = {row = -1, col = -1}, find = "", events = noText,
+          hist = {cur = 0, top = 0, texts = deps/collections/collections/IntMap.insert 0 "" deps/collections/collections/IntMap.empty},
+          json = "", sortc = -1, newCol = "", last = 0, more = false}
+, update = \m: csvedit/Msg. \model: csvedit/Model.
+    let r = case m of {
+      Edit t -> let next = commit {model with sortc = -1} 1 t in {next with last = 1}
+    | Pick r c -> {model with sel = {row = r, col = c}}
+    | Choose c -> {model with sel = {row = -1, col = c}}
+    | Undo -> goVersion model (model.hist.cur - 1)
+    | Redo -> goVersion model (model.hist.cur + 1)
+    | SetCell t ->
+        if model.sel.row < 0 then model else
+        let rows = setRow model.sel.row (setAt model.sel.col t) model.rows in
+        let next = commit model 2 (deps/csv/csv/print {header = model.header, name = "", rows = rows}) in
+        {next with events = addEvent "edited" next.events, last = 2}
+    | AddRow -> if model.err == "" then reprint model model.header (append model.rows (blanks model.header)) else model
+    | DeleteRow ->
+        if model.err == "" then
+          if model.sel.row < 0 then model else
+          let next = reprint model model.header (dropAt model.sel.row model.rows) in {next with sel = {row = -1, col = -1}}
+        else model
+    | SortAsc c -> sortBy model c false
+    | SortDesc c -> sortBy model c true
+    | NewColName t -> {model with newCol = t}
+    | AddColumn name d ->
+        if name == "" then model
+        else if model.err == "" then
+          let next = commit model 0 (deps/csv/csv/print (deps/csv/csv/addColumn {header = model.header, name = "", rows = model.rows} name d)) in
+          {next with newCol = ""}
+        else model
+    | RemoveColumn name ->
+        if model.err == "" then
+          let next = commit model 0 (deps/csv/csv/print (deps/csv/csv/removeColumn {header = model.header, name = "", rows = model.rows} name)) in
+          {next with sel = {row = -1, col = -1}, sortc = -1}
+        else model
+    | Find t -> {model with find = t}
+    | SpellAll c v ->
+        if model.err == "" then
+          let next = reprint model model.header (csvedit/spellAll c (csvedit/fold v) v model.rows) in
+          {next with events = addEvent "edited" next.events}
+        else model
+    | KeepShown ->
+        if model.err == "" then
+          let next = reprint model model.header (keepIf model.find model.rows) in
+          {next with find = "", sel = {row = -1, col = -1}}
+        else model
+    | ExportJson -> {model with json = csvedit/exportJson model}
+    | ToggleMore -> {model with more = model.more == false}
+    } in
+    -- only keys typed into a box keep a run going: any other message ends it
+    case m of { Edit t -> r | SetCell t -> r | _ -> {r with last = 0} }
+, view = \model: csvedit/Model.
+    let none = ([] : [deps/host/Node csvedit/Msg]) in
+    let rec cat = \xs: [deps/host/Node csvedit/Msg]. \ys: [deps/host/Node csvedit/Msg]. case xs of { [] -> ys | x :: rest -> x :: cat rest ys } in
+    let hasTable = if model.err == "" then (case model.header of { [] -> false | h :: hs -> true }) else false in
+    let nrows = len model.rows in
+    let ncols = let rec n = \hs: [Text]. case hs of { [] -> 0 | h :: more -> 1 + n more } in n model.header in
+    -- the rows find keeps, each with its index in model.rows
+    let rec shownRows = \i: Int. \rs: [[Text]]. case rs of {
+        [] -> ([] : [{id: Int, cells: [Text]}])
+      | r :: rest -> if csvedit/matches model.find r then {id = i, cells = r} :: shownRows (i + 1) rest else shownRows (i + 1) rest } in
+    let shown = shownRows 0 model.rows in
+    let nshown = let rec n = \xs: [{id: Int, cells: [Text]}]. case xs of { [] -> 0 | x :: more -> 1 + n more } in n shown in
+    let finding = nshown < nrows in
+    let rec marks : Int -> [Text] -> [Text] = \i: Int. \hs: [Text]. case hs of { [] -> noText | h :: rest -> (if model.sortc == i * 2 then h ++ " ▲" else if model.sortc == i * 2 + 1 then h ++ " ▼" else h) :: marks (i + 1) rest } in
+    let ragged = csvedit/raggedNote model in
+    let status : deps/host/Node csvedit/Msg =
+      if hasTable then
+        deps/ui/ui/status (if ragged == "" then deps/ui/ui/Tone.Good else deps/ui/ui/Tone.Bad)
+          ((if finding then #showInt nshown ++ " of " ++ plural nrows "row" "rows" else plural nrows "row" "rows") ++ ", " ++ plural ncols "column" "columns"
+           ++ (if ragged == "" then "" else " · " ++ ragged))
+      else if model.err == "" then deps/ui/ui/status deps/ui/ui/Tone.Neutral "Paste CSV to start"
+      else deps/ui/ui/status deps/ui/ui/Tone.Bad "The CSV could not be read: see the note under the CSV text" in
+    -- an empty row stands in for the undo bar until there is something to undo, so the CSV box below
+    -- keeps its place (and the cursor) while the first paste is typed
+    let history = if model.hist.top == 0 then [deps/ui/ui/row "history" none] else [deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}]] in
+    let csvBox = deps/ui/ui/field {label = "CSV text", lines = 8, value = model.raw, onInput = csvedit/Msg.Edit, error = model.err,
+      hint = if hasTable then "This is your table as CSV: select all in the CSV text and copy" ++ (if finding then " (it has all " ++ plural nrows "row" "rows" ++ ", not only the ones found)" else "")
+             else "Paste your CSV here: the first line names the columns"} in
+    let findBox = deps/ui/ui/field {label = "find", lines = 1, value = model.find, onInput = csvedit/Msg.Find, error = "",
+      hint = "shows the rows with this text in any column, whatever the case"} in
+    let table = deps/ui/ui/table {header = marks 0 model.header, rows = shown, selected = model.sel, onHeader = csvedit/Msg.Choose, onCell = csvedit/Msg.Pick} in
+    let found = if finding then [deps/ui/ui/row "found" [
+        deps/ui/ui/text "found" ("showing " ++ #showInt nshown ++ " of " ++ plural nrows "row" "rows" ++ "; the CSV text has all " ++ #showInt nrows),
+        deps/ui/ui/button "keep" {label = "Keep only these " ++ plural nshown "row" "rows", msg = csvedit/Msg.KeepShown}]] else none in
+    -- the chosen cell: its value box and Delete row
+    let cellPanel = if model.sel.row < 0 then none else if model.sel.col < 0 then none else
+      let row = rowAt model.sel.row model.rows in
+      let who = nth 0 row in
+      [deps/ui/ui/panel (who ++ " · " ++ nth model.sel.col model.header) [
+        deps/ui/ui/field {label = "value", lines = 1, value = nth model.sel.col row, onInput = csvedit/Msg.SetCell, error = "", hint = ""},
+        deps/ui/ui/button "delete" {label = "Delete row " ++ who, msg = csvedit/Msg.DeleteRow}]] in
+    -- the chosen column (also for a chosen cell): its values, one spelling for each, sort, remove
+    let colPanel = if model.sel.col < 0 then none else
+      let c = model.sel.col in
+      let name = nth c model.header in
+      let groups = csvedit/variants c model.rows in
+      let rec quoteAll = \xs: [Text]. case xs of { [] -> "" | x :: rest ->
+          (if deps/csv/deps/text/text/trim x == x then x else "\"" ++ x ++ "\"") ++ (case rest of { [] -> "" | y :: more -> ", " ++ quoteAll rest }) } in
+      let rec valueLines = \k: Int. \gs: [{key: Text, count: Int, best: Text, others: [Text]}]. case gs of {
+          [] -> none
+        | g :: rest ->
+            if k == 12 then [deps/ui/ui/text "more" ("and " ++ #showInt (let rec n = \xs: [{key: Text, count: Int, best: Text, others: [Text]}]. case xs of { [] -> 0 | x :: more -> 1 + n more } in n gs) ++ " more values")]
+            else
+              let line : deps/host/Node csvedit/Msg = deps/ui/ui/text "value" ((if g.best == "" then "(empty)" else g.best) ++ " " ++ #showInt g.count
+                ++ (case g.others of { [] -> "" | o :: os -> " (also written: " ++ quoteAll g.others ++ ")" })) in
+              case g.others of {
+                [] -> line :: valueLines (k + 1) rest
+              | o :: os -> deps/ui/ui/row "variant" [line, deps/ui/ui/button "spell" {label = "Spell all as " ++ g.best, msg = csvedit/Msg.SpellAll c g.best}] :: valueLines (k + 1) rest
+              }
+        } in
+      let numbers = case deps/csv/csv/numbers name {header = model.header, name = "", rows = model.rows} of {
+          Floats xs -> "all numbers"
+        | BadRows bad ->
+            let rec n = \xs: [Int]. case xs of { [] -> 0 | x :: more -> 1 + n more } in
+            let rec show = \xs: [Int]. case xs of { [] -> "" | x :: more -> #showInt x ++ (case more of { [] -> "" | y :: ys -> ", " ++ show more }) } in
+            if n bad == nrows then "text" else "numbers, except rows " ++ show bad
+        | NoColumn -> "" } in
+      [deps/ui/ui/panel ("column " ++ name) (cat
+        (deps/ui/ui/text "kind" (plural (let rec n = \xs: [{key: Text, count: Int, best: Text, others: [Text]}]. case xs of { [] -> 0 | x :: more -> 1 + n more } in n groups) "different value" "different values" ++ (if numbers == "" then "" else ", " ++ numbers))
+         :: valueLines 0 groups)
+        [deps/ui/ui/toolbar "column" [
+          {label = "Sort A to Z", msg = csvedit/Msg.SortAsc c},
+          {label = "Sort Z to A", msg = csvedit/Msg.SortDesc c},
+          {label = "Remove column " ++ name, msg = csvedit/Msg.RemoveColumn name}]])] in
+    let more = [deps/ui/ui/disclosure {label = "More: add row or column", shown = model.more, toggle = csvedit/Msg.ToggleMore, body = [
+        deps/ui/ui/button "addrow" {label = "Add row", msg = csvedit/Msg.AddRow},
+        deps/ui/ui/field {label = "new column name", lines = 1, value = model.newCol, onInput = csvedit/Msg.NewColName, error = "", hint = ""},
+        deps/ui/ui/button "addcol" {label = "Add column", msg = csvedit/Msg.AddColumn model.newCol ""}]}] in
+    let export = cat [deps/ui/ui/button "export" {label = "Convert to JSON", msg = csvedit/Msg.ExportJson}]
+      (if model.json == "" then none else [deps/ui/ui/panel "JSON" [deps/ui/ui/text "json" model.json]]) in
+    deps/ui/ui/column "csvedit" (cat ((deps/ui/ui/theme @csvedit/Msg) :: status :: history) (cat [csvBox]
+      (if hasTable then cat [findBox, table] (cat found (cat cellPanel (cat colPanel (cat more export)))) else none)))
+, subs = \model: csvedit/Model. ([] : [deps/host/Sub csvedit/Msg])
+}

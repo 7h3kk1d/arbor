@@ -1,0 +1,10 @@
+text
+[ expect oneKey "ab" "abc"
+, expect oneKey "abc" "ab"
+, expect oneKey "ac" "abc"
+, expect oneKey "bc" "abc"
+, expect oneKey "" "x"
+, expect oneKey "ab" "ab" == false
+, expect oneKey "[9]" "[10]" == false
+, expect oneKey "[1]" "[2]" == false
+, expect oneKey "abc" "a" == false ]

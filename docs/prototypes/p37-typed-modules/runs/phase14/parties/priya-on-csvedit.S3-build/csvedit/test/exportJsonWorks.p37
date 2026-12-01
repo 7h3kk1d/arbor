@@ -1,0 +1,29 @@
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = csvedit/Msg.Edit "x,y\n1,2\n3,4\n" in
+let plain = run [start] csvedit/app.init in
+let edited = run [start, csvedit/Msg.Pick 1 1, csvedit/Msg.SetCell "9"] csvedit/app.init in
+let opened = run [start, csvedit/Msg.OpenJson] csvedit/app.init in
+let back = run [start, csvedit/Msg.OpenJson, csvedit/Msg.BackToTable] csvedit/app.init in
+[ -- numbers as numbers, blank cells null
+  expect csvedit/exportJson plain == "[{\"x\":1,\"y\":2},{\"x\":3,\"y\":4}]"
+, expect csvedit/exportJson (run [csvedit/Msg.Edit "n,t\n1,a\n,b\n"] csvedit/app.init) == "[{\"n\":1,\"t\":\"a\"},{\"n\":null,\"t\":\"b\"}]"
+, expect csvedit/exportJson plain == csvedit/exportJson (run [start, csvedit/Msg.Edit plain.raw] csvedit/app.init)
+, expect (csvedit/exportJson plain == csvedit/exportJson edited) == false
+, expect plain.json == ""
+, expect plain.jsonOpen == false
+-- Open in JSON editor: the JSON is loaded into the embedded jsonedit and the screen switches to it
+, expect opened.json == csvedit/exportJson plain
+, expect opened.jsonOpen
+, expect opened.jm.text == csvedit/exportJson plain
+, expect csvedit/contains "2 rows became 2 objects (numbers: x, y)" (#show (csvedit/app.view opened))
+, expect csvedit/contains "Remove column" (#show (csvedit/app.view opened)) == false
+-- Back to the table: the table as it was
+, expect back.jsonOpen == false
+, expect back.rows == plain.rows
+, expect csvedit/contains "Open in JSON editor" (#show (csvedit/app.view back))
+-- the JSON editor's messages reach it
+, expect (csvedit/app.update (csvedit/Msg.Json (deps/jsonedit/Msg.Edit "[1]")) opened).jm.text == "[1]"
+-- a table that did not parse does not open
+, expect (run [csvedit/Msg.Edit "a\n\"b", csvedit/Msg.OpenJson] csvedit/app.init).jsonOpen == false
+]

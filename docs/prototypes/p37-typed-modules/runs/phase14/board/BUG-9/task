@@ -1,0 +1,4 @@
+csvedit: No way to add or remove a column
+p37 use csvedit/app "type 1 name,age\nann,30" show -- the view has no box titled column name and no Add column / Remove column buttons, though Msg has AddColumn and RemoveColumn. Expected: a titled box for the new column name, an [Add column] button, and a [Remove column NAME] per column. Got: neither. Usage check: csvedit/qa/addDeleteRowsColumns.
+
+Filed by qa-csv-on-csvedit.QA1-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

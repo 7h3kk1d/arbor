@@ -1,0 +1,3 @@
+-- a key the object already has is named under the key box before Add key, and Add key then changes nothing
+-- (no change is listed: the paste alone is not one, so no Undo shows)
+{app = "app", steps = ["type JSON {\"n\": 3, \"tags\": []}", "click object (2)", "type \"new key name\" n", "expect there is already a key n here", "click Add key", "expect-no add key /n", "expect-no [Undo", "type \"new key name\" m", "expect [Add key]", "expect-no already a key"]}

@@ -1,0 +1,11 @@
+text
+-- partition p xs: the items satisfying p, then the rest, each in original order.
+/\a. \p: a -> Bool. \xs: [a].
+  let rec go : [a] -> {yes: [a], no: [a]} = \l: [a].
+    case l of {
+      [] -> {yes = ([] : [a]), no = ([] : [a])}
+    | x :: rest ->
+        let r = go rest in
+        if p x then {yes = x :: r.yes, no = r.no} else {yes = r.yes, no = x :: r.no}
+    } in
+  go xs

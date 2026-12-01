@@ -1,0 +1,2 @@
+commit 758e44a5abd4bf172360a5d3f3cb2157c07c782dd9977a8e74c7688ca84336d5c3cd1c861616651b6d0a679b82d1eab93c60c4eb8cfbba926ca9097df42f3d95 ana-on-jsonedit.JED09-1 1 4acdd7f31f4a47b712852395eea90ab4211ec061642a3d99bc833cfabfe72b4942f1b813391aa14a6ff0092840786f3f3ff8df5db24511bb0e232678ab97fed0
+status bar with json/stats (graft json v5); statsBar, test/statsBarWorks; typingWorks follows v5 parse message

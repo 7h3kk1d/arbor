@@ -1,0 +1,9 @@
+text
+-- a broken document says where it breaks, and shows no tree and no value box to edit (BUG-76)
+{app = "app", steps = [
+  "type JSON {\n  \"name\": \"arbor\",\n  \"debug\": tru\n}",
+  "expect not valid JSON: line 3, column 12",
+  "expect Fix the text to see its structure.",
+  "expect-no value must be JSON",
+  "expect-no ⟨2 value",
+  "expect-no [Apply value]"]}

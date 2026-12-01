@@ -1,0 +1,4 @@
+-- difference S a b: the elements of a that are not in b. Works for any Set module.
+\S: Set. \a: S.set. \b: S.set.
+  S.fold @S.set (\acc: S.set. \x: S.elem.
+    if S.member x b then acc else S.insert x acc) S.empty a

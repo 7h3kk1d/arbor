@@ -1,0 +1,24 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let csv = "city,kind\nb,x\na,y\nb,y\nb,x\n" in
+let loaded = run [csvedit/Msg.Edit csv] csvedit/app.init in
+let byCity = run [csvedit/Msg.Edit csv, csvedit/Msg.GroupBy 0] csvedit/app.init in
+let byKind = run [csvedit/Msg.Edit csv, csvedit/Msg.GroupBy 1] csvedit/app.init in
+let edited = run [csvedit/Msg.Edit csv, csvedit/Msg.GroupBy 1, csvedit/Msg.Edit "city,kind\nq,z\n"] csvedit/app.init in
+[ expect csvedit/groupView loaded.header loaded.rows 0 == [{group = "a", count = 1}, {group = "b", count = 3}]
+, expect csvedit/groupView loaded.header loaded.rows 1 == [{group = "x", count = 2}, {group = "y", count = 2}]
+, expect csvedit/groupView loaded.header loaded.rows 2 == ([] : [{group: Text, count: Int}])
+, expect csvedit/groupView loaded.header loaded.rows (0 - 1) == ([] : [{group: Text, count: Int}])
+, expect csvedit/groupView ([] : [Text]) ([] : [[Text]]) 0 == ([] : [{group: Text, count: Int}])
+, expect loaded.gcol == (0 - 1)
+, expect byCity.gcol == 0
+, expect byKind.gcol == 1
+, expect edited.gcol == 1
+, expect csvedit/groupView edited.header edited.rows edited.gcol == [{group = "z", count = 1}]
+, expect #show (csvedit/app.view byCity) == #show (csvedit/app.view {byCity with gcol = 0})
+-- the grouped view: the chosen column marked, then each group's count
+, expect csvedit/contains "a: 1" (#show (csvedit/app.view byCity))
+, expect csvedit/contains "b: 3" (#show (csvedit/app.view byCity))
+, expect csvedit/contains (#show (deps/ui/ui/tabs {tip = "group column", labels = ["Group by city ✓", "Group by kind"], selected = 0, msg = csvedit/Msg.GroupBy} : deps/host/Node csvedit/Msg)) (#show (csvedit/app.view byCity))
+]

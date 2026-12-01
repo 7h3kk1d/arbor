@@ -1,0 +1,2 @@
+commit 85a7bb48785c987e97827e001f4b6ac99e50ce1ef0cc67134058afbfe7cdc48b47646e845df928bdec44ab079548ac1bdc0605b0608d190b4a555bc1fbfb7c55 ana-on-jsonedit.BUG-73-1 1 21690272fbb3783d37ad454951a633734f181827081e1476234707cbe685a430fa636d44a824353cdfe5a242b8da39970fe38b8ae087b7ab5d1e82d5d434343e
+Undo and Redo keep the selection when its path still exists in the restored document (BUG-73); qa/undoKeepsSelection

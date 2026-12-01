@@ -1,0 +1,16 @@
+text
+-- S1-again: a person who has never seen the app is told what clicking the table does, and what they
+-- choose opens right under the table (not below Open in JSON editor, out of sight); Redo shows only
+-- once there is something to redo
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,oslo",
+  "expect Click a column name to sort it",
+  "expect-no [Redo]",
+  "click city",
+  "expect-no Click a column name",
+  "expect [oslo]\n      column city",
+  "expect [Remove column city]\n    [Open in JSON editor]",
+  "click Spell all as Oslo",
+  "click Undo",
+  "expect [Redo]"
+]}

@@ -1,0 +1,6 @@
+text
+-- add an edit's text to the recent-edits queue; past 10 entries the oldest is dropped
+\(t: Text) (q: deps/collections/collections/Queue.queue Text).
+  let q2 = deps/collections/collections/Queue.push t q in
+  if deps/collections/collections/Queue.size q2 < 11 then q2
+  else case deps/collections/collections/Queue.pop q2 of { Nothing -> q2 | Just p -> p.rest }

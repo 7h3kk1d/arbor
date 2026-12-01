@@ -1,0 +1,10 @@
+-- story 7: Format Pretty and Compact rewrite the text; the current layout stays marked
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"tags\": [\"a\", \"b\"]}",
+  "expect-no (selected)",
+  "click Pretty",
+  "expect [Pretty] (selected)",
+  "expect ⟨1 JSON text: {\\n  \\\"name\\\": \\\"arbor\\\",\\n  \\\"tags\\\": [\\n    \\\"a\\\",",
+  "click Compact",
+  "expect [Compact] (selected)",
+  "expect ⟨1 JSON text: {\\\"name\\\":\\\"arbor\\\",\\\"tags\\\":[\\\"a\\\",\\\"b\\\"]}⟩"]}

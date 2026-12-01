@@ -1,0 +1,1 @@
+Core v1/v2 has no Vec, so engine defines Vec alias {x,y} with vec/make, vec/add, vec/sub; test/vecWorks 3/3 pass; p36 status exit 0 (7 tests); released engine v2

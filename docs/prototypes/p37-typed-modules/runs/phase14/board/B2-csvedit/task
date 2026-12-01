@@ -1,0 +1,10 @@
+csvedit: browser QA round 2
+Second look. The bugs filed so far against csvedit and the libraries are fixed or closed, a person's reports among them (filed by "a person (play page)"). Run p37 qa --browser, then use csvedit/app in the browser as someone tidying a spreadsheet export would: p37 use --browser csvedit/app … (README, "Apps": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees), for the needs below and anything else:
+  1. paste CSV into the text box and see a grid under a header row; a broken table shows what is wrong, with its line
+  2. click a cell: it is shown as selected, its value in a titled box; change it and the grid and text follow
+  3. add a row and delete the selected row; add a column (named in a titled box) and remove one
+  4. click a header to sort by it; the header shows its direction, and a numeric column sorts as numbers
+  5. filter by a column's text; the view says how many rows of how many show
+  6. select several rows and delete them together; group by a column; export as JSON
+  7. undo and redo with buttons; each control appears once, labelled with what it does
+Fix any usage check that tests the wrong thing; file a bug for each problem still there or new, at most 6, the worst first, not what is already on the board. Propose your check changes (p37 board propose B2-csvedit), or finish with p37 board done B2-csvedit 'nothing to change' and your verdict: could someone tidying a spreadsheet export do what they came to do, in the browser?

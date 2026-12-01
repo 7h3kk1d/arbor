@@ -1,0 +1,4 @@
+jsonedit: array items all read "object (4)": a person cannot find order 1003 in the tree
+p37 use --browser csvedit/app, paste the S3 orders CSV (order,customer,amount,paid / 4 rows), click Open in JSON editor: the tree shows "object (4)" four times. To fix order 1003 Priya scans every object by eye. Expected (S3-live, S2-build said not in that build): label array items by position and content, e.g. "3. {order: 1003, customer: Acme, …}" or "item 3: 1003", matching the panel heading "item 3 › amount". Labels must differ so p37 use can click one.
+
+Filed by priya-on-csvedit.S3-again. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

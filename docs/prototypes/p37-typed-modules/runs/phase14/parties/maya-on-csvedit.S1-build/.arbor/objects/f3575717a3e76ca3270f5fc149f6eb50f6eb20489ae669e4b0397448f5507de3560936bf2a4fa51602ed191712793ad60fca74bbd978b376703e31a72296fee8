@@ -1,0 +1,2 @@
+commit de4ce84bb4105a928bb5524872987768536e60470ef3788cd6d4f7748087fa268e4f7ad804b585bd5b33b05989ba860728ce78a5c747d67ba368cc829c9e47f6 maya-on-csvedit.S1-build-2 1 1bbead72ab5f8b4f1a5f760f2324e15a92d0a40e8a70efe687f1aaa770e4470026ea56f8248436e14add72f6104c632e16246ef6e7b8f5ee3b5ec6b4051cd9e2
+S1-build: usage checks rewritten for the new screen (find, chosen-column panel, value box, Keep only these rows replace Filter/Group tabs and Pick row); drop the repeated found-count line; remove scratch

@@ -1,0 +1,12 @@
+text
+open deps/collections/collections/Queue as Q in
+let rec run : [Msg] -> Model -> Model = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let rec edits : Int -> [Msg] -> [Msg] = \(n: Int) (acc: [Msg]). if n < 1 then acc else edits (n - 1) (Msg.Edit ("[" ++ #showInt n ++ "]") :: acc) in
+let few = run [Msg.Edit "[1]", Msg.Edit "[2]", Msg.Edit "[2]", Msg.Undo, Msg.Edit "[3]"] app.init in
+let many = run (edits 12 ([] : [Msg])) app.init in
+[ expect recentList (Q.empty @Text) == ([] : [Text])
+, expect recentList app.init.recent == ([] : [Text])
+, expect recentList few.recent == ["[1]", "[2]", "[3]"]
+, expect Q.size many.recent == 10
+, expect recentList many.recent == ["[3]", "[4]", "[5]", "[6]", "[7]", "[8]", "[9]", "[10]", "[11]", "[12]"]
+, expect recentList (app.update (Msg.Select [0]) few).recent == ["[1]", "[2]", "[3]"] ]

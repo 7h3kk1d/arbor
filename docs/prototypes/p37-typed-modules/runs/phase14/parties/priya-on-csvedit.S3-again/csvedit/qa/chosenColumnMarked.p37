@@ -1,0 +1,13 @@
+-- a click on a column name chooses the column: its header is marked, and the panel under the
+-- table is named for it; choosing another column moves both
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,30",
+  "expect-no (selected)",
+  "click age",
+  "expect [age] (selected)",
+  "expect column age",
+  "click name",
+  "expect [name] (selected)",
+  "expect-no [age] (selected)",
+  "expect column name"
+]}

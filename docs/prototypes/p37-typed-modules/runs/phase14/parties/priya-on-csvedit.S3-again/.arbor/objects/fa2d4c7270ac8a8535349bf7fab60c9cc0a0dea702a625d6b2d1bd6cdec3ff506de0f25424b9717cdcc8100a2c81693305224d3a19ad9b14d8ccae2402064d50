@@ -1,0 +1,7 @@
+text
+-- which layout the document's text is in, as ui/choice's current option for "Format: Pretty | Compact":
+-- 0 pretty (layout), 1 compact (json print), -1 neither (pasted as the person wrote it)
+\t: Text.
+  if reformat layout t == t then 0
+  else if reformat deps/json/json/print t == t then 1
+  else -1

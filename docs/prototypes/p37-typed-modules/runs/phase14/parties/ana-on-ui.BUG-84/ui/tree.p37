@@ -1,0 +1,34 @@
+-- a tree a person picks one node from: t.root (labels and children), t.selected (the chosen
+-- node's path: child indexes from the root, [] the root itself, [-1] nothing), t.onSelect path
+-- (sent when a node's label is clicked). Children sit indented under their node. The chosen
+-- node's label has class "selected" (highlighted by ui/theme, "(selected)" in p37 use).
+-- A filter narrows it: t.shown path (a node is drawn only when its path passes; the root always
+-- is) and t.matched path (a matched node's label also has class "match"). Paths are always the
+-- FULL tree's, so onSelect and selected need no mapping. To show everything: shown = \p. true,
+-- matched = \p. false.
+-- Replaces ui/treeView and ui/treeViewSel (kept only until jsonedit moves here).
+/\msg. \(t: {root: TreeNode, selected: [Int], onSelect: [Int] -> msg, shown: [Int] -> Bool, matched: [Int] -> Bool}).
+  let rec node = \(path: [Int]) (n: TreeNode).
+    case n of {
+      TreeNode label kids ->
+        let cls = if path == t.selected then "label selected" else "label" in
+        let cls2 = if t.matched path then cls ++ " match" else cls in
+        let drawn = children path 0 kids in
+        deps/host/Node.El "li"
+          [deps/host/Attr.Class "node"]
+          (deps/host/Node.El "span"
+             [deps/host/Attr.Class cls2, deps/host/Attr.OnClick (t.onSelect path)]
+             [deps/host/Node.Txt label]
+           :: (case drawn of {
+                 [] -> ([] : [deps/host/Node msg])
+               | k :: ks -> [deps/host/Node.El "ul" [deps/host/Attr.Class "children"] drawn]
+               }))
+    }
+  and children = \(path: [Int]) (i: Int) (ns: [TreeNode]).
+    case ns of {
+      [] -> ([] : [deps/host/Node msg])
+    | c :: rest ->
+        let p = deps/core/core/list/concat path [i] in
+        if t.shown p then node p c :: children path (i + 1) rest else children path (i + 1) rest
+    } in
+  deps/host/Node.El "ul" [deps/host/Attr.Class "tree"] [node ([] : [Int]) t.root]

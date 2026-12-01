@@ -1,0 +1,16 @@
+let doc = "{\"a\":{\"t1\":1,\"x\":2},\"b\":3,\"c\":{\"y\":{\"t2\":4}}}" in
+[ expect find/near [[0, 0]] [0] && find/near [[0]] [0, 1]
+, expect find/near [[0, 0]] [1] == false
+, expect find/near [[0, 0], [2, 0, 0]] [2, 0]
+, expect find/near [[0, 0], [2, 0, 0]] [0, 1] == false
+, expect formatNow "{\"a\":1}" == 1
+, expect formatNow "{ \"a\" : 1 }" == -1
+, expect formatNow (reformat layout "{\"a\":{\"b\":1}}") == 0
+, expect steps doc [2, 0, 0] == ["c", "y", "t2"]
+, expect nodeName doc [2, 0] == "c › y"
+, expect nodeName doc ([] : [Int]) == "the whole document"
+, expect steps "[1,[2]]" [1, 0] == ["item 1", "item 0"]
+, expect kindAt doc [0] == "object"
+, expect kindAt doc [1] == "value"
+, expect kindAt doc [-1] == ""
+, expect childCount doc [0] == 2 ]

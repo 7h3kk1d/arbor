@@ -1,0 +1,2 @@
+-- a card's label says what clicking it does now (season and stock), and a click that does nothing says so
+{app = "launcher/play/app", steps = ["click Orchard", "click end turn", "click end turn", "click end turn", "click end turn", "click end turn", "click end turn", "click end turn", "click end turn", "expect [springFair: 2 coins, +1 coins]", "expect [marketDay: 0 coins, no effect now]", "expect [sell: 0 coins, no effect now]", "click sell", "expect sell: had no effect", "expect coins 8"]}

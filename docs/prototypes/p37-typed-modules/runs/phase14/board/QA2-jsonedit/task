@@ -1,0 +1,14 @@
+jsonedit: QA round 2
+Round 2. The bugs from round 1 are fixed or closed. Run p37 qa, then use jsonedit/app again as someone cleaning up a JSON config file would, for the needs below and anything else you notice:
+  1. paste a document into the text box and see it as a tree; a broken document shows the error, with its line and column, beside the box
+  2. strings show as text with one pair of quotes ("arbor", not ""arbor"")
+  3. click a node: it is shown as selected, with its path in keys (/tags/0, /name) and its value in a titled box
+  4. change the selected value in that box and apply it with a button; the tree and the text both follow
+  5. add a key to the selected object, an item to the selected array, and delete the selected node, each with a labelled button
+  6. undo and redo every edit with buttons
+  7. Pretty and Compact rewrite the text
+  8. search keys in a titled box: the matching paths are listed, and clicking one selects it
+  9. collapse and expand an object or array node
+  10. name the selection as a bookmark with a button, see the bookmarks, and jump to one
+  11. see the recent edits
+Fix any usage check that tests the wrong thing; file a bug (p37 board bug jsonedit …) for each problem still there or new, at most 6, the worst first. Propose your check changes (p37 board propose QA2-jsonedit), or finish with p37 board done QA2-jsonedit 'nothing to change' and your verdict: could someone cleaning up a JSON config file do what they came to do?

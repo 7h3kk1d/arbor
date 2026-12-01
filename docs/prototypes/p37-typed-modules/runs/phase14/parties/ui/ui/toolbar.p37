@@ -1,0 +1,6 @@
+-- a row of actions (class "toolbar", wrapping when narrow): one ui/button per item, each sending
+-- item.msg; tip is the row's tooltip. Use it for the actions on a screen ("Undo", "Sort A to Z");
+-- ui/choice when the buttons pick one value, ui/tabs when they switch what the screen shows.
+/\msg. \(tip: Text) (items: [{label: Text, msg: msg}]).
+  deps/host/Node.El "div" [deps/host/Attr.Title tip, deps/host/Attr.Class "toolbar"]
+    (deps/core/core/list/map (\b: {label: Text, msg: msg}. ui/button b.label b) items)

@@ -1,0 +1,37 @@
+-- story S1 (Maya): a messy contacts export. She pastes it, finds everyone in Portland whatever the
+-- spelling, makes the city spellings one, drops the phone column, sorts by name and copies clean CSV.
+-- Expected to fail until S1-build: it is written for the screen S1-live describes (find box, a panel
+-- for the chosen column with its values, header click chooses a column, status line, copy hint).
+{app = "csvedit/app", steps = [
+  -- the first screen asks for one thing: the CSV
+  "expect Paste your CSV",
+  "expect-no [Delete picked rows]",
+  "type \"CSV text\" name,city,phone,email\n\"Doe, Jane\",portland,555-0101,jane@example.com\nAda Lovelace,London,555-0102,ada@example.com\n\"Smith, Bo\",Portland,555-0103,bo@example.com\nLinus T,Portland ,555-0104,linus@example.com\nGrace H,Arlington,555-0105,grace@example.com",
+  "expect 5 rows, 4 columns",
+  "expect [Doe, Jane]",
+  -- find ignores case and stray spaces: all three Portland people
+  "type find portland",
+  "expect 3 of 5 rows",
+  "expect-no Ada Lovelace",
+  -- choosing the city column shows its values: the three spellings are one city, and one click makes them one
+  "click city",
+  "expect Portland 3",
+  "click Spell all as Portland",
+  "expect 3 of 5 rows",
+  "type find ",
+  "expect-no portland",
+  "expect-no Portland \"",
+  "expect-no Portland ,",
+  -- drop the phone column
+  "click phone",
+  "click Remove column phone",
+  "expect-no 555-",
+  "expect 5 rows, 3 columns",
+  -- sort by name
+  "click name",
+  "click Sort A to Z",
+  "expect [name ▲]",
+  -- the CSV text is the result, and the screen says how to take it
+  "expect CSV text: name,city,email\\nAda Lovelace,London,ada@example.com\\n",
+  "expect select all in the CSV text and copy"
+]}

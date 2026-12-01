@@ -1,0 +1,49 @@
+-- variants col rows: the values of column col, one group per value as a person reads it: spellings that
+-- differ only in case or in spaces at the ends are one group. Each group has its key (csvedit/fold),
+-- count (rows), best (the spelling to suggest: the most common once end spaces are cut, ties to the
+-- one that sorts first, so "Portland" over "portland") and others (the other spellings, as written).
+-- Groups come most common first, then by key. A missing cell counts as "".
+let rec nth = \i: Int. \xs: [Text]. case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+let rec bump = \t: Text. \ss: [{text: Text, count: Int}].
+  case ss of { [] -> [{text = t, count = 1}] | s :: rest -> if s.text == t then {s with count = s.count + 1} :: rest else s :: bump t rest } in
+let rec add = \v: Text. \gs: [{key: Text, spellings: [{text: Text, count: Int}]}].
+  let k = fold v in
+  case gs of {
+    [] -> [{key = k, spellings = [{text = v, count = 1}]}]
+  | g :: rest -> if g.key == k then {g with spellings = bump v g.spellings} :: rest else g :: add v rest
+  } in
+let rec collect = \col: Int. \rs: [[Text]]. \gs: [{key: Text, spellings: [{text: Text, count: Int}]}].
+  case rs of { [] -> gs | r :: rest -> collect col rest (add (nth col r) gs) } in
+let rec trimmed = \ss: [{text: Text, count: Int}]. \acc: [{text: Text, count: Int}].
+  case ss of {
+    [] -> acc
+  | s :: rest ->
+      let t = deps/csv/deps/text/text/trim s.text in
+      let rec put = \xs: [{text: Text, count: Int}]. case xs of {
+          [] -> [{text = t, count = s.count}]
+        | x :: more -> if x.text == t then {x with count = x.count + s.count} :: more else x :: put more } in
+      trimmed rest (put acc)
+  } in
+let rec pick = \ss: [{text: Text, count: Int}]. \b: {text: Text, count: Int}.
+  case ss of {
+    [] -> b
+  | s :: rest ->
+      if b.count < s.count then pick rest s
+      else if s.count == b.count && #compareText s.text b.text < 0 then pick rest s
+      else pick rest b
+  } in
+let rec total = \ss: [{text: Text, count: Int}]. case ss of { [] -> 0 | s :: rest -> s.count + total rest } in
+let rec others = \best: Text. \ss: [{text: Text, count: Int}].
+  case ss of { [] -> ([] : [Text]) | s :: rest -> if s.text == best then others best rest else s.text :: others best rest } in
+let finish = \g: {key: Text, spellings: [{text: Text, count: Int}]}.
+  let ts = trimmed g.spellings ([] : [{text: Text, count: Int}]) in
+  let best = case ts of { [] -> "" | t :: rest -> (pick rest t).text } in
+  {key = g.key, count = total g.spellings, best = best, others = others best g.spellings} in
+let before = \a: {key: Text, count: Int, best: Text, others: [Text]}. \b: {key: Text, count: Int, best: Text, others: [Text]}.
+  if b.count < a.count then true else if a.count == b.count then #compareText a.key b.key < 0 else false in
+let rec insert = \x: {key: Text, count: Int, best: Text, others: [Text]}. \ys: [{key: Text, count: Int, best: Text, others: [Text]}].
+  case ys of { [] -> [x] | y :: rest -> if before y x then y :: insert x rest else x :: ys } in
+let rec build = \gs: [{key: Text, spellings: [{text: Text, count: Int}]}]. \acc: [{key: Text, count: Int, best: Text, others: [Text]}].
+  case gs of { [] -> acc | g :: rest -> build rest (insert (finish g) acc) } in
+\col: Int. \rows: [[Text]].
+  build (collect col rows ([] : [{key: Text, spellings: [{text: Text, count: Int}]}])) ([] : [{key: Text, count: Int, best: Text, others: [Text]}])

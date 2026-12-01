@@ -1,0 +1,9 @@
+-- a notes page: one 12-line text area and a button to clear it
+{ init = ""
+, update = \m: Msg. \model: Text. case m of { Edit t -> t | Clear -> "" }
+, view = \model: Text.
+    ui/column "notes"
+      [ ui/textArea "note text" 12 model Msg.Edit
+      , ui/button "clear the note" {label = "Clear", msg = Msg.Clear} ]
+, subs = \model: Text. ([] : [deps/host/Sub Msg])
+}

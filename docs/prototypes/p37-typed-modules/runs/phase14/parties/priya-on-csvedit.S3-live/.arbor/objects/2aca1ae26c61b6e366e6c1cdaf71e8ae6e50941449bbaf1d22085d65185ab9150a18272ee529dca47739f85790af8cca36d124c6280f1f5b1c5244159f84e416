@@ -1,0 +1,2 @@
+text
+{app = "csvedit/jsonApp", steps = ["type 1 [{\"order\":1001,\"customer\":\"Acme\",\"amount\":250,\"paid\":\"yes\"},{\"order\":1002,\"customer\":\"Globex\",\"amount\":99.5,\"paid\":\"no\"},{\"order\":1003,\"customer\":\"Acme\",\"amount\":12,\"paid\":\"yes\"},{\"order\":1004,\"customer\":\"Initech\",\"amount\":1300,\"paid\":\"no\"}]", "click amount: 12", "type \"selected value\" 120", "click Apply value", "show", "expect impossible-marker"]}

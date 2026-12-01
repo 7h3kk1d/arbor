@@ -1,0 +1,11 @@
+text
+-- story 4: click a header to sort by it; it shows ▲ or ▼, and a numeric column sorts as numbers
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,12",
+  "click age",
+  "expect [age ▲]",
+  "expect [bob]  [4]\n    [cy]  [12]\n    [ann]  [30]",
+  "click age ▲",
+  "expect [age ▼]",
+  "expect [ann]  [30]\n    [cy]  [12]\n    [bob]  [4]"
+]}

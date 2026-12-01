@@ -1,0 +1,8 @@
+text
+-- story 1: the grid sits under its header row (the column names, which also sort), so a person
+-- can tell which column a value is in; the filter controls are not between the header and the rows.
+-- The header is the table's own first row (ui/table), so it lines up; the text view lists a table cell by cell.
+{app = "csvedit/app", steps = [
+  "type 1 name,age,city\nann,30,Oslo\nbob,4,Rome",
+  "expect [name]\n          [age]\n          [city]\n          [ann]\n          [30]\n          [Oslo]"
+]}

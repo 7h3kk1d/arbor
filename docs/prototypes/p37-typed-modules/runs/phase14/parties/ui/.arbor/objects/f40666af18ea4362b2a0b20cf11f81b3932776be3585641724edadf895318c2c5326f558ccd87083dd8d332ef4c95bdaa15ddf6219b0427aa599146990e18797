@@ -1,0 +1,2 @@
+commit bc8dcfd3400e72ca26e266dd069643ee10e021e5dd128ff1dac51ca32ed9c211af2676d2e337f60e842a32c4586fa438fb340920f0f7c16b3343a61151a47606 ui-15 1 248381c365623511620b2087183b6b745abc4963562ef5e9a39ae8ba7decd3d81304084dc627dde9aee4e97b650c3d1593af4d4a024d307ce7a616c46b6fc967
+After merging BUG-84: ui/tree doc says a hidden node hides its subtree and when to use the filter. treeFilterWorks: the show-everything check now compares with the expected view, not with itself, and a new check covers a hidden subtree.

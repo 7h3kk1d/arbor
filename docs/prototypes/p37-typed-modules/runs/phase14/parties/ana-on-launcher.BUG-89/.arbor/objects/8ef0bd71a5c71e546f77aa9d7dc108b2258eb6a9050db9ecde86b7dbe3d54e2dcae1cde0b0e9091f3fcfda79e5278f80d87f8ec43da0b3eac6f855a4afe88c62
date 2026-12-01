@@ -1,0 +1,2 @@
+commit f8c75522ba01594f4d7489467c497cfd2fe5b452c49995d305f0b973853fe031e579c1741758fa9dd068de16537335e81e0fffd6203912fefbb9c2eb58f45c01 cy-on-jsonedit.JED03-1 1 f1674e9e7e385dc01661bfd54bb358d5d4cb70c07a3ab545556b7f9de9440152546ef86e3e193170377a657fea86811fe163fb365312414bc1026081f2cdb7cf
+jsonedit: AddKey message adds a null-valued key to the selected object (addKey), with test/addKeyWorks

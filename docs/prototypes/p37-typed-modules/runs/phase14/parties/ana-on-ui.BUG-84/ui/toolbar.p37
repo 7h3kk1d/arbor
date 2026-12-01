@@ -1,0 +1,5 @@
+-- a toolbar: a div with class "toolbar" and a tooltip (title), holding one ui/button per item
+-- (each button's tooltip is its label, it sends item.msg when clicked)
+/\msg. \(tip: Text) (items: [{label: Text, msg: msg}]).
+  deps/host/Node.El "div" [deps/host/Attr.Title tip, deps/host/Attr.Class "toolbar"]
+    (deps/core/core/list/map (\b: {label: Text, msg: msg}. ui/button b.label b) items)

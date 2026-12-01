@@ -1,0 +1,3 @@
+-- filter M p m: the entries of m whose key and value satisfy p. Works for any Map module.
+\M: Map. /\v. \p: M.key -> v -> Bool. \m: M.map v.
+  M.fold (\acc: M.map v. \k: M.key. \x: v. if p k x then M.insert k x acc else acc) (M.empty @v) m

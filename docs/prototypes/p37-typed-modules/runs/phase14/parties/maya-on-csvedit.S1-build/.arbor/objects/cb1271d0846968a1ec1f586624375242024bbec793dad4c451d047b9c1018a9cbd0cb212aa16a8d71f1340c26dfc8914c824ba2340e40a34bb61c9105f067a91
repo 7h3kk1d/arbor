@@ -1,0 +1,25 @@
+text
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let rec has = \(e: Text) (es: [Text]). case es of { [] -> false | x :: r -> if x == e then true else has e r } in
+let rec count = \(e: Text) (es: [Text]). case es of { [] -> 0 | x :: r -> (if x == e then 1 else 0) + count e r } in
+let fresh = app.init in
+let canonical = run [Msg.Edit "[1,2]"] app.init in
+let broken = run [Msg.Edit "[1,"] app.init in
+let edited = run [Msg.Edit "[1]", Msg.Select [0], Msg.EditScalar "2"] app.init in
+let twice = run [Msg.Edit "[1]", Msg.Edit "[2]", Msg.Edit "[3]"] app.init in
+let noop = run [Msg.Edit "[1]", Msg.Select [5], Msg.EditScalar "2"] app.init in
+let reformatted = run [Msg.Edit "[1]", Msg.Pretty] app.init in
+let undone = run [Msg.Edit "[1]", Msg.Undo] app.init in
+[ expect has "parsed" fresh.events == false
+, expect has "parsed" canonical.events
+, expect has "pretty" canonical.events
+, expect has "edited" canonical.events == false
+, expect has "parsed" broken.events == false
+, expect has "pretty" broken.events == false
+, expect has "edited" edited.events
+, expect edited.text == "[2]"
+, expect count "parsed" twice.events == 1
+, expect has "edited" noop.events == false
+, expect has "pretty" reformatted.events
+, expect has "parsed" undone.events
+, expect (app.update (Msg.Select [0]) canonical).events == canonical.events ]

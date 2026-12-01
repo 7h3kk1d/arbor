@@ -1,0 +1,6 @@
+name sam-on-jsonedit.S2-build
+base 0fe57fe6de7f465b353b626a313be7ad147ad34eae322404f0e4fcd81ee18b7c37cd9f4ad82050e257773cf70fe55d103724ce2775d5f73aa46bda0658eda1a3
+head 0fe57fe6de7f465b353b626a313be7ad147ad34eae322404f0e4fcd81ee18b7c37cd9f4ad82050e257773cf70fe55d103724ce2775d5f73aa46bda0658eda1a3
+change -
+opened deps/ui
+msg 

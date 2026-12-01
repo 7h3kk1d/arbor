@@ -1,0 +1,23 @@
+text
+-- the text of a selection path, as search lists it: "/owner/name" (object members by key, array items by position); "/" for the root, "" when the text does not parse or has no such path
+\(t: Text) (sel: [Int]).
+  let keyOf = \e: {key: Text, value: deps/json/json/Json}. e.key in
+  let valOf = \e: {key: Text, value: deps/json/json/Json}. e.value in
+  let rec nth =\(xs: [{key: Text, value: deps/json/json/Json}]) (i: Int).
+    case xs of { [] -> ([] : [{key: Text, value: deps/json/json/Json}]) | x :: rest -> if i == 0 then [x] else nth rest (i - 1) } in
+  let rec find = \(j: deps/json/json/Json) (p: [Int]) (path: Text).
+    case p of {
+      [] -> [path]
+    | i :: rest ->
+        case j of {
+          JArr xs ->
+            case nth (deps/ui/deps/core/core/list/map (\x: deps/json/json/Json. {key = #showInt i, value = x}) xs) i of
+              { [] -> ([] : [Text]) | c :: more -> find (valOf c) rest (path ++ "/" ++ keyOf c) }
+        | JObj kvs -> case nth kvs i of { [] -> ([] : [Text]) | c :: more -> find (valOf c) rest (path ++ "/" ++ keyOf c) }
+        | _ -> ([] : [Text])
+        }
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> ""
+  | Ok j n -> case find j sel "" of { [] -> "" | r :: more -> if r == "" then "/" else r }
+  }

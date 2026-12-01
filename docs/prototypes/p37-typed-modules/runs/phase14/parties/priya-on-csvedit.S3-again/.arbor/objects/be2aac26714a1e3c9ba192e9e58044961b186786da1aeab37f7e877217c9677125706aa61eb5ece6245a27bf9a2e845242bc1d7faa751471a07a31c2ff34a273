@@ -1,0 +1,10 @@
+text
+-- contains needle hay: does hay hold needle as a substring? (an empty needle is in everything)
+\needle: Text. \hay: Text.
+  let n = #length needle in
+  let last = #length hay - n in
+  let rec go : Int -> Bool = \i: Int.
+    if last < i then false
+    else if #compareText (#slice i n hay) needle == 0 then true
+    else go (i + 1)
+  in go 0

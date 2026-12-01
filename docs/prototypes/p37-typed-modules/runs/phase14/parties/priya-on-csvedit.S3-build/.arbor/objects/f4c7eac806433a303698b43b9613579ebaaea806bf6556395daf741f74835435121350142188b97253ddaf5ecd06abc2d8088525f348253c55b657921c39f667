@@ -1,0 +1,2 @@
+commit 2704c9ec644fecc2563c205733033d334da5209c55d8e4153830822f24a6619a004f940fd0d8cf6fb10c864e790d0d03e8a65ebb8cdefab0469c1d182ee9b76a ben-on-csvedit.BUG-11-1 1 401a2177257f32ecabf5de17c47259f4e97cfbbfccf6e12629fefbbcd88bea1b17da0d85f7323ffb2b270f06ca5546739a016122df2efc2f7782cef254cf7bd0
+csvedit: always show the Group by tabs (labelled "Group by COLUMN"), so grouping is reachable; usage check qa/groupByColumn

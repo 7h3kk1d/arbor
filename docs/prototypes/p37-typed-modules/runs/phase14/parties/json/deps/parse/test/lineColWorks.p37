@@ -1,0 +1,14 @@
+let t = "ab\ncd\n\ne" in
+[ expect parse/lineCol "" 0 == {line = 1, col = 1},
+  expect parse/lineCol t 0 == {line = 1, col = 1},
+  expect parse/lineCol t 2 == {line = 1, col = 3},
+  -- the character after a newline starts the next line
+  expect parse/lineCol t 3 == {line = 2, col = 1},
+  expect parse/lineCol t 4 == {line = 2, col = 2},
+  -- a blank line
+  expect parse/lineCol t 6 == {line = 3, col = 1},
+  expect parse/lineCol t 7 == {line = 4, col = 1},
+  -- the end, and past it
+  expect parse/lineCol t (#length t) == {line = 4, col = 2},
+  expect parse/lineCol t (#length t + 5) == parse/lineCol t (#length t)
+]

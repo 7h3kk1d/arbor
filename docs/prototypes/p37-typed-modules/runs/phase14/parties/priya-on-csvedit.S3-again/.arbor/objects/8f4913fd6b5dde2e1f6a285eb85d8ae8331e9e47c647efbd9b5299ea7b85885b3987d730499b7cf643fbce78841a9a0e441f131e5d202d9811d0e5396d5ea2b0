@@ -1,0 +1,10 @@
+text
+let isOk = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> true | Err m p -> false } in
+let val = \r: deps/parse/parse/Result json/Json. case r of { Ok v n -> v | Err m p -> json/Json.JNull } in
+[ expect val (json/parse "null") == json/Json.JNull
+, expect val (json/parse "true") == json/Json.JBool true
+, expect val (json/parse "false") == json/Json.JBool false
+, expect isOk (json/parse "true")
+, expect isOk (json/parse "maybe") == false
+, expect isOk (json/parse "") == false
+]

@@ -1,0 +1,4 @@
+jsonedit: new key box is cleared on every key: no key can be added
+p37 use --browser app "type JSON {\"n\": 3}" "click object (1)" "type \"new key\" color" "click Add key". Expected: the box holds color and Add key adds [color: null]. Got: after each key the box is set back to "" (app view passes "" as the value of textInput "new key" instead of model.newKey), so in the play page nothing can be typed there and Add key adds nothing. Passes with p37 use, fails in the browser: qa/addKeyItemDelete, qa/addExistingKey, qa/addKeyKeepsLayout, qa/undoRedo (p37 qa --browser).
+
+Filed by qa-json-on-jsonedit.B1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

@@ -1,0 +1,2 @@
+commit 70f99a77d1ad4bbffe5d2979ef60f17d76e554baee39a3662c8d6bd26664f5b3b1f797824afab2cee03dd83081d639286f084937be5cada801e5842ba5386f67 ana-on-csvedit.CED01-1 1 53b7a6ec5b8bc129500d86bb7006e1ce8aa4a2bbcef634e0a98979928697e57bcd8ec0c3486cb3d92b28a281c4e6420db890c14a1d7136d7f3140d182f4e68e6
+csvedit: editCell (SetCell msg rewrites the selected cell, raw follows; cell input in view)

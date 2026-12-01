@@ -1,0 +1,2 @@
+text
+({name = "harvestMoon", cost = 3, play = \s: State. if s.season == 2 then {s with fruit = s.fruit * 2} else s} : Card)

@@ -1,0 +1,26 @@
+-- S3, Priya: orders CSV -> JSON with numbers as numbers, checked and fixed in the JSON editor, copied out.
+-- The journey as it should be (expected to fail until S3-build): paste the CSV; the table shows 4 rows and
+-- nothing else is in the way; one button opens the JSON in the JSON editor (jsonedit, embedded, since the
+-- host has no clipboard to carry it across); amounts arrive as numbers and a line says nothing was lost;
+-- she fixes order 1003's amount (12 -> 120) and is told how to copy the result.
+{app = "csvedit/app", steps = [
+  "type \"csv text\" order,customer,amount,paid\n1001,Acme,250.00,yes\n1002,Globex,99.5,no\n1003,Acme,12,yes\n1004,Initech,1300,no",
+  "expect 4 rows, 4 columns",
+  "expect [order]  [customer]  [amount]  [paid]",
+  "expect-no select a cell first",
+  "expect-no 0 rows picked",
+  "click Open in JSON editor",
+  "expect 4 rows became 4 objects",
+  "expect valid JSON",
+  "expect amount: 250",
+  "expect amount: 99.5",
+  "expect-no amount: \"",
+  "click amount: 12",
+  "type value 120",
+  "click Apply value",
+  "expect amount: 120",
+  "expect valid JSON",
+  "expect select all in the text and copy",
+  "expect [Back to the table]",
+  "expect-no Remove column"
+]}

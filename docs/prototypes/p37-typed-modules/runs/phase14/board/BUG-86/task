@@ -1,0 +1,4 @@
+jsonedit: panel heading counts items from 0, undo label shows a path
+In csvedit (embedding jsonedit v38) with the S3 orders JSON, click amount: 12 (order 1003, the third object): the panel heading says "item 2 › amount" and after Apply the undo button says "Undo set /2/amount = 120". A person counts from 1, so "item 2" reads as order 1002. Expected: "item 3 › amount" (or the first field, "order 1003 › amount") and "Undo set amount of item 3 to 120". Also the history lists "paste the text" for a document the embedding app loaded, which the person never pasted. Screenshot: priya-on-csvedit.S3-build/.p37-shots/195758-62882/05.
+
+Filed by priya-on-csvedit.S3-build. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

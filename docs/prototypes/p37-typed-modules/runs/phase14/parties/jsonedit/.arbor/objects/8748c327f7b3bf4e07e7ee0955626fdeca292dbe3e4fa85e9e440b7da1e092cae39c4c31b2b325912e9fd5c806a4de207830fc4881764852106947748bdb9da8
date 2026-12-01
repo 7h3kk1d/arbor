@@ -1,0 +1,9 @@
+text
+-- parse the whole text from 0: an Err (expecting the end of input) if input is left over
+/\a. \p: Parser a. \t: Text.
+  case p t 0 of {
+    Ok x j ->
+      if j == #length t then Result.Ok x j
+      else Result.Err {message = "unexpected input left over", expected = ["end of input"]} j
+  | Err e j -> Result.Err e j
+  }

@@ -1,0 +1,24 @@
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+-- column 0 is numeric (10 sorts after 9, negatives first); column 1 is text
+let src = "n,w\n10,b\n9,c\n-3,a\n9,a\n" in
+let byNum = run [csvedit/Msg.Edit src, csvedit/Msg.SortAsc 0] csvedit/app.init in
+let byText = run [csvedit/Msg.Edit src, csvedit/Msg.SortAsc 1] csvedit/app.init in
+let down = run [csvedit/Msg.Edit src, csvedit/Msg.SortDesc 0] csvedit/app.init in
+let loaded = run [csvedit/Msg.Edit src] csvedit/app.init in
+-- a chosen cell stays on its row: "c" (row 1) is row 2 once sorted by number
+let kept = run [csvedit/Msg.Edit src, csvedit/Msg.Pick 1 1, csvedit/Msg.SortAsc 0] csvedit/app.init in
+[ expect byNum.rows == [["-3", "a"], ["9", "c"], ["9", "a"], ["10", "b"]]
+, expect byText.rows == [["-3", "a"], ["9", "a"], ["10", "b"], ["9", "c"]]
+, expect down.rows == [["10", "b"], ["9", "a"], ["9", "c"], ["-3", "a"]]
+, expect down.sortc == 1
+, expect byNum.sortc == 0
+, expect byText.sortc == 2
+, expect (run [csvedit/Msg.Edit src, csvedit/Msg.SortDesc 0, csvedit/Msg.SortAsc 0] csvedit/app.init).sortc == 0
+, expect byNum.header == loaded.header
+, expect kept.sel == {row = 1, col = 1}
+, expect (run [csvedit/Msg.Edit src, csvedit/Msg.SortAsc 0, csvedit/Msg.Undo] csvedit/app.init).sortc == -1
+, expect csvedit/sortRows 0 ([] : [[Text]]) == ([] : [[Text]])
+, expect csvedit/sortRows 5 [["b"], ["a"]] == [["b"], ["a"]]
+, expect csvedit/sortRows 0 [["b"], ["a"]] == [["a"], ["b"]]
+]

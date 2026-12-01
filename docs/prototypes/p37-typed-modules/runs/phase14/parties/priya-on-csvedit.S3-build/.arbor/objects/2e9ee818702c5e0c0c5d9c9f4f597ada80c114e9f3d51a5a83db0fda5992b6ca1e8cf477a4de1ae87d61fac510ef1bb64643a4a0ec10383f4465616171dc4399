@@ -1,0 +1,7 @@
+text
+-- BUG-32: the search box shows what was typed in it
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"n\": 3}",
+  "type search na",
+  "expect search: na",
+  "expect [/name]"]}

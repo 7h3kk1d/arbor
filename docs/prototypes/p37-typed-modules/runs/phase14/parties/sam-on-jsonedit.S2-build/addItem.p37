@@ -1,0 +1,29 @@
+-- append a null item to the array the path selects (indices down from the root); the text is returned unchanged when it does not parse or the path does not select an array
+\(t: Text) (sel: [Int]).
+  let rec nth = \(xs: [deps/json/json/Json]) (i: Int). case xs of { [] -> ([] : [deps/json/json/Json]) | x :: rest -> if i == 0 then [x] else nth rest (i - 1) } in
+  let rec setNth = \(xs: [deps/json/json/Json]) (i: Int) (v: deps/json/json/Json). case xs of { [] -> ([] : [deps/json/json/Json]) | x :: rest -> if i == 0 then v :: rest else x :: setNth rest (i - 1) v } in
+  let rec snoc = \(xs: [deps/json/json/Json]) (v: deps/json/json/Json). case xs of { [] -> [v] | x :: rest -> x :: snoc rest v } in
+  let rec go = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> (case j of { JArr xs -> {ok = true, value = deps/json/json/Json.JArr (snoc xs deps/json/json/Json.JNull)} | _ -> {ok = false, value = j} })
+    | i :: rest ->
+        (case j of {
+          JArr xs -> (case nth xs i of {
+              [] -> {ok = false, value = j}
+            | c :: _ -> let r = go c rest in {ok = r.ok, value = deps/json/json/Json.JArr (setNth xs i r.value)} })
+        | JObj kvs ->
+            let rec goKv = \(ks: [{key: Text, value: deps/json/json/Json}]) (i: Int).
+              case ks of {
+                [] -> {ok = false, kvs = ks}
+              | kv :: more ->
+                  if i == 0 then (let r = go kv.value rest in {ok = r.ok, kvs = {key = kv.key, value = r.value} :: more})
+                  else (let r = goKv more (i - 1) in {ok = r.ok, kvs = kv :: r.kvs})
+              }
+            in let r = goKv kvs i in {ok = r.ok, value = deps/json/json/Json.JObj r.kvs}
+        | _ -> {ok = false, value = j} })
+    }
+  in
+  case deps/json/json/parse t of {
+    Err msg off -> t
+  | Ok j n -> let r = go j sel in if r.ok then appendTo t sel "null" else t
+  }

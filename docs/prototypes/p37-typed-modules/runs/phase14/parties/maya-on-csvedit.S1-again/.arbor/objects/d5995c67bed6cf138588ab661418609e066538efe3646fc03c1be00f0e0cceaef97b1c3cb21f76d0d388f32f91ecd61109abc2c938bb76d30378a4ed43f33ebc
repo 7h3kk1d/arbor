@@ -1,0 +1,2 @@
+commit 3f05bfb0309278bec9f6432513c55c40ecd4f2833323af9a82d8a06d97325365d2803b1be9e1885f392b9da93f36f6aa916dc860cb1fa66ae8faa6198ebbe74b cy-on-jsonedit.BUG-56-1 1 1e4a19d600804ea767ada73b7ad704b14a2349546e757502f2d640d9d8a7dc357659e9252d7e6e579cb97db8466776bb8dacf7b71a6d29375398ce982e5f46e2
+BUG-56: a typing run (keys that each add or drop one character) rewrites one history version and one recent-edits row; new key box shows its value

@@ -1,0 +1,13 @@
+-- nth at the length of the prefix is the item after it; past the end or negative is Nothing
+let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | y :: r -> 1 + len r } in
+let rec app : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | y :: r -> y :: app r b } in
+let pre = [10, 20, 30] in
+let rest = [40, 50] in
+let x = 99 in
+let all = app pre (x :: rest) in
+[ expect list/nth (len pre) all == Maybe.Just x,
+  expect list/nth 0 (x :: rest) == Maybe.Just x,
+  expect list/nth (len all) all == Maybe.Nothing,
+  expect list/nth (len all + 1) all == Maybe.Nothing,
+  expect list/nth -1 all == Maybe.Nothing,
+  expect list/nth 0 ([] : [Int]) == Maybe.Nothing ]

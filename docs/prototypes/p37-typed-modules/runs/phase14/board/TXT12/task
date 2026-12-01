@@ -1,0 +1,2 @@
+text: lines
+In text (your clone of it): write text/lines (splits on \n, dropping a \r before it) and text/words (on runs of spaces). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

@@ -1,0 +1,2 @@
+text
+type Msg = Edit Text | Pick Int Int | Choose Int | SetCell Text | AddRow | DeleteRow | SortAsc Int | SortDesc Int | AddColumn Text Text | RemoveColumn Text | Find Text | SpellAll Int Text | KeepShown | Undo | Redo | ExportJson | NewColName Text | ToggleMore

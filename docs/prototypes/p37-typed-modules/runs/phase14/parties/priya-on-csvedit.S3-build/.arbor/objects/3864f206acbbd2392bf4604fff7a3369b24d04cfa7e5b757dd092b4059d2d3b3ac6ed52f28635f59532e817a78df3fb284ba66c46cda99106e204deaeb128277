@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 name,age\nann,30\nbob,4\ncy,100", "click age", "click ann", "type cell anna", "expect [anna]", "expect [anna]  [30", "expect [anna]  [30\xC2\xA0", "expect [anna]  [30\xC2\xA0\xC2\xA0\xC2\xA0]", "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0]"]}

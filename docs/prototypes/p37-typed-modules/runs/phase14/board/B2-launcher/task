@@ -1,0 +1,10 @@
+launcher: browser QA round 2
+Second look. The bugs filed so far against launcher and the libraries are fixed or closed, a person's reports among them (filed by "a person (play page)"). Run p37 qa --browser, then use launcher/play/app in the browser as someone with ten minutes and these games would: p37 use --browser launcher/play/app … (README, "Apps": clicks land where the button is drawn, typing goes in key by key, and `show` saves a screenshot in .p37-shots/ that you should read, since it is what the person sees). For the games add --live to play with the timers running, as a person does, but write checks that pass without --live, for the needs below and anything else:
+  1. the menu shows each game and editor; choosing one shows it, and they can leave it at any time, even mid-game
+  2. Lanterns can be played to a win from its controls alone: what to do and how close they are is on screen
+  3. Prisms can be played the same way
+  4. Orchard can be played for several seasons: what each card costs and does is on screen, and does what it says
+  5. the editors in the launcher are the current ones
+  6. achievements appear when earned, each once; scores and play counts in the menu mean something
+  7. a setting changes something they can see
+Fix any usage check that tests the wrong thing; file a bug for each problem still there or new, at most 6, the worst first, not what is already on the board. Propose your check changes (p37 board propose B2-launcher), or finish with p37 board done B2-launcher 'nothing to change' and your verdict: could someone with ten minutes and these games do what they came to do, in the browser?

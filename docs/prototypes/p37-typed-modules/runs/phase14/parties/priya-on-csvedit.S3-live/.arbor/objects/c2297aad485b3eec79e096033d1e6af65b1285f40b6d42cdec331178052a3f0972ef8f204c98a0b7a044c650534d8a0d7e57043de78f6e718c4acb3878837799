@@ -1,0 +1,2 @@
+commit e40102db3364c4052ff496b32076d09cd52e41107ba3b4c8fae485675f3a8246e041ba07bca27c4f6e8cc5666515a050bbddb7d67f94b8c4cfb18e80f5701579 qa-csv-on-csvedit.QA1-csvedit-1 1 444bca391d0c9904d91985ceea08dfae8dd41b0242f740180a410e9efd2d88a03a2001ed428401a543a494152aac9e3cdb807c81224ce51e4bb17d342c752a66
+QA round 1: eleven usage checks under csvedit/qa/, one per user story (paste, edit cell, rows and columns, sort, filter, multi-delete, stats, group, export JSON, undo/redo, controls once). 2 pass (columnStats, undoRedo); 9 fail, each covered by BUG-9..16.

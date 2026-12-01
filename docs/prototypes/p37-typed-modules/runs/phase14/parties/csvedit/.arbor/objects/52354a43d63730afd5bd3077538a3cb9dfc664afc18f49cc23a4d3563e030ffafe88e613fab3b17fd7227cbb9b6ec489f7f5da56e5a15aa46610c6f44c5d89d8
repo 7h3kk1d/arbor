@@ -1,0 +1,2 @@
+commit 656e0384001d3a20c4a2cd4052a9f56cec6ac79e32272853d81632992f7543b711d1fe338aaa8fbd2fa56700c4b6288b13ee1707978c344e0b35c33e28384499 ana-on-csvedit.BUG-36-1 1 70b598a494449b91f157405c5ae1d5fd84fbccfd76b700fccbb9507e63a8f9ae415e89b821e2fabad07f3afcb7edce3b22fc7a46846089d9e5a09c7e68b0dc64
+BUG-36: name the selected cell (selected: row N, column) in the view; fix qa box index; update view tests

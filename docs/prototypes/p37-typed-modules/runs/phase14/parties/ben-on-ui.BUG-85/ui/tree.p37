@@ -1,0 +1,25 @@
+-- a tree a person picks one node from: t.root (labels and children), t.selected (the chosen
+-- node's path: child indexes from the root, [] the root itself, [-1] nothing), t.onSelect path
+-- (sent when a node's label is clicked). Children sit indented under their node. The chosen
+-- node's label has class "selected" (highlighted by ui/theme, "(selected)" in p37 use).
+-- Replaces ui/treeView and ui/treeViewSel (kept only until jsonedit moves here).
+/\msg. \(t: {root: TreeNode, selected: [Int], onSelect: [Int] -> msg}).
+  let rec node = \(path: [Int]) (n: TreeNode).
+    case n of {
+      TreeNode label kids ->
+        deps/host/Node.El "li"
+          [deps/host/Attr.Class "node"]
+          (deps/host/Node.El "span"
+             [deps/host/Attr.Class (if path == t.selected then "label selected" else "label"), deps/host/Attr.OnClick (t.onSelect path)]
+             [deps/host/Node.Txt label]
+           :: (case kids of {
+                 [] -> ([] : [deps/host/Node msg])
+               | k :: ks -> [deps/host/Node.El "ul" [deps/host/Attr.Class "children"] (children path 0 kids)]
+               }))
+    }
+  and children = \(path: [Int]) (i: Int) (ns: [TreeNode]).
+    case ns of {
+      [] -> ([] : [deps/host/Node msg])
+    | c :: rest -> node (deps/core/core/list/concat path [i]) c :: children path (i + 1) rest
+    } in
+  deps/host/Node.El "ul" [deps/host/Attr.Class "tree"] [node ([] : [Int]) t.root]

@@ -1,0 +1,2 @@
+collections: Map becomes a weight-balanced tree
+Change collections/MakeMap to a weight-balanced tree (each node stores its subtree's size; rebalance by size) behind the same Map interface, and make collections/map/size O(1) by adding `size: forall v. map v -> Int` to MakeMap and the Map sig. Run p37 dependents collections first and say in board done who uses the map. Keep every test passing (isBalanced checks the weight rule). Release.

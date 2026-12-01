@@ -1,0 +1,13 @@
+-- story 2: click a cell; it is marked, a panel names its row and column and holds its value in a
+-- titled box; change it and both the table and the CSV text follow
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4",
+  "click 4",
+  "expect [4] (selected)",
+  "expect bob · age",
+  "expect ⟨3 value: 4⟩",
+  "type value 5",
+  "expect [5] (selected)",
+  "expect CSV text: name,age\\nann,30\\nbob,5\\n",
+  "expect-no [4]"
+]}

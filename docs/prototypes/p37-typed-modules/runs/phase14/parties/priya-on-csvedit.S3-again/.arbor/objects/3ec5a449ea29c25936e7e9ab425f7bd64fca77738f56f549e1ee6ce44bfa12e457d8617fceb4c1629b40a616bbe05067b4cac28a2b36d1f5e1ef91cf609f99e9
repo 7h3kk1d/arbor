@@ -1,0 +1,12 @@
+text
+-- BUG-35: the picked node is highlighted in the tree, and stays picked while find narrows the tree around it
+{app = "app", steps = [
+  "type JSON {\"owner\": {\"name\": \"ada\"}, \"n\": 1}",
+  "expect-no (selected)",
+  "click name: \"ada\"",
+  "expect [name: \"ada\"] (selected)",
+  "expect owner › name",
+  "type find name",
+  "expect-no [n: 1]",
+  "expect [name: \"ada\"] (selected)",
+  "expect owner › name"]}

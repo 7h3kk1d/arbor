@@ -1,0 +1,2 @@
+commit b317201676c99256edfc999709f159f2089da5bb1e2cbe14f4adfe6b3108fe39c4d9fe1055ea7b60a8d5c902cfb2b555b8c46420c0814db3c0871c91ff22cdbf ben-on-launcher.BUG-19-1 1 00485dfd5642bc46ebe48e9550a62c7be18b2428f9222590536f848b2801bb67089be1ee865d356ae36c263a544d6ac0a2211523768c5b7f06ef952628b587a4
+BUG-19: Lanterns in the launcher shows controls, N of M lit, and solved; qa/lanternsPlayedToWin

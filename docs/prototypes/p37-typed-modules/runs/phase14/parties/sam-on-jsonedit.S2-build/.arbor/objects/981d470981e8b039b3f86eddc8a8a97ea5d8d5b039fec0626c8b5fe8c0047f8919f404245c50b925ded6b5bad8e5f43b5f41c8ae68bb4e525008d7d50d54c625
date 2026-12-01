@@ -1,0 +1,16 @@
+text
+open deps/collections/collections/TextSet as S in
+let mk = \ks: [Text]. let rec go = \(l: [Text]) (s: S.set). case l of { [] -> s | k :: r -> go r (S.insert k s) } in go ks S.empty in
+let c = shiftCollapsed [0] (mk ["0", "0/1", "1", "1/2", "2/0", ""]) in
+[ expect S.member "0" c
+, expect S.member "1/0" c
+, expect S.member "1" c == false
+, expect S.member "0/1" c == false
+, expect S.member "1/2" c == false
+, expect S.member "" c
+, expect S.member "2/0" c == false
+, expect S.member "1/0" (shiftCollapsed [0] (mk ["2/0"]))
+, expect S.member "1" (shiftCollapsed [0] (mk ["2"]))
+, expect S.member "1/1" (shiftCollapsed [0, 0] (mk ["1/1"]))
+, expect S.member "0/1" (shiftCollapsed [0, 0] (mk ["0/1"])) == false
+, expect S.member "0/1" (shiftCollapsed [0, 0] (mk ["0/2"])) ]

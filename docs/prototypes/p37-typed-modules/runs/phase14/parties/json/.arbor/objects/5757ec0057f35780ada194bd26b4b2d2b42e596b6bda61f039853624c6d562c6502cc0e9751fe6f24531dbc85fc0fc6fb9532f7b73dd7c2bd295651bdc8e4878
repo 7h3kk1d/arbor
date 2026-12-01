@@ -1,0 +1,2 @@
+text
+[expect deps/text/text/replace "~" "~0" "a~~b~" == "a~0~0b~0", expect deps/text/text/replace "/" "~1" (deps/text/text/replace "~" "~0" "~/") == "~0~1"]

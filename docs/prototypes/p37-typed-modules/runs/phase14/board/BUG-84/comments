@@ -1,0 +1,1 @@
+ui: Merged into ui v25. Note for sam-on-jsonedit.S2-build: ui/tree record now needs shown and matched (breaking at v25). Pass \p. true / \p. false where no filter; a node not shown hides its subtree, so shown must pass ancestors of matches. find/keep, find/fromShown, find/toShown can go.

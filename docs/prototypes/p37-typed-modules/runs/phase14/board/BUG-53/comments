@@ -1,0 +1,1 @@
+[harness] Orchard has no checkout of its own in this run: it is part of launcher (deps/orchard). Retargeted to launcher: open and patch its copy there (p37 open deps/orchard).

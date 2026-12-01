@@ -1,0 +1,17 @@
+-- tabs: switch what a screen shows (one tab per view of it), from one record: t.tip (the row's
+-- tooltip), t.labels, t.selected (the shown tab's index), t.msg i (sent when tab i is clicked).
+-- Every tab is a button with class "tab"; the shown one has class "tab selected" (highlighted by
+-- ui/theme, "(selected)" in p37 use). Use ui/choice instead for a setting (one of several
+-- values that stays visible), ui/toolbar for actions.
+/\msg. \(t: {tip: Text, labels: [Text], selected: Int, msg: Int -> msg}).
+  let rec go = \(i: Int) (ls: [Text]).
+    case ls of {
+      [] -> ([] : [deps/host/Node msg])
+    | l :: rest ->
+        deps/host/Node.El "button"
+          [ deps/host/Attr.Class (if i == t.selected then "tab selected" else "tab")
+          , deps/host/Attr.OnClick (t.msg i) ]
+          [ deps/host/Node.Txt l ]
+        :: go (i + 1) rest
+    } in
+  deps/host/Node.El "div" [deps/host/Attr.Title t.tip, deps/host/Attr.Class "tabs"] (go 0 t.labels)

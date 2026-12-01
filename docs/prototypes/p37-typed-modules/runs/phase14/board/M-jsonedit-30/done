@@ -1,0 +1,1 @@
+merged S2-live (adds qa/storyS2, no conflicts) as v36. p37 status: done, 30 tests pass. qa/storyS2 fails by design: its header says it is expected to fail until S2-build (find narrowing, Add key selecting the new key, valid JSON message); the other qa checks were not rerun.

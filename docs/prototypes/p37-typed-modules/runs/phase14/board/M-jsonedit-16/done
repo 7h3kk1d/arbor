@@ -1,0 +1,1 @@
+merged BUG-7 (key search box) as v20. One conflict, in app: combined both sides (draft + needle fields, Search msg, search box + "search keys" toolbar). p37 status done (24 tests pass); qa/searchKeys passes. qa/bookmarks and qa/recentEdits fail independent of this merge: filed BUG-28.

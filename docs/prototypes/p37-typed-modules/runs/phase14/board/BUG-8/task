@@ -1,0 +1,4 @@
+jsonedit: No way to collapse or expand a node
+p37 use app "type JSON {\"tags\": [\"x1\", \"x2\"]}" "click tags: array (2)" "click Collapse" -- no such button. update handles Msg.Toggle but nothing in the view sends it. Expected [Collapse] / [Expand] buttons for the selected object or array, hiding and showing its children. Usage check: qa/collapseExpand.
+
+Filed by qa-json-on-jsonedit.QA1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

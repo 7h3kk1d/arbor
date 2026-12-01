@@ -1,0 +1,2 @@
+commit 1dbedad58eb99350ab80c5fa66f6d432ff46bafe6db534ecb791b763489cd8b1c069b8b12099ed34a2140b70cb6bd0cf3d7f9159b0a157109f6aaa336b12ee6b ben-on-csvedit.BUG-42-1 1 25d016b18d8b24a51d1b1fd1010bb0e4950e0c9e4d74ee707343a5e951b5cb38d4aea4fa06ce76233675a2befe1288ba3b85c4c56795fc9453d4911baee970d6
+BUG-42: show the selected cell by name; parse errors name their line (csv v15); tests follow

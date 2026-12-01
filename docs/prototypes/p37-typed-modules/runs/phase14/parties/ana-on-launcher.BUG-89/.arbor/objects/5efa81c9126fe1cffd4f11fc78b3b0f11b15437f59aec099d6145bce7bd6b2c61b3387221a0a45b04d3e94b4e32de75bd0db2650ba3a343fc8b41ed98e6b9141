@@ -1,0 +1,2 @@
+commit 28c2a0aadae51308283dceb27bfec48d1d24b660875ed9adb6b72c149e3de15aeeae008940b2834455e890673d76d60b72665db93e32efb56b564778a0047959 ana-on-launcher.BUG-89-1 1 f80089dcaccaa9304619d1a18be90377682de5286abe1ab7c84869f1e6a834fc7c2ea885738e8946839f11d813fbf6809e73e8e91a286c65b2ad3b2df6ac8320
+BUG-89: graft ui v27; include ui/theme in the launcher view so tabs show [LABEL] (selected); add qa/tabShowsSelected

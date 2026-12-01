@@ -1,0 +1,4 @@
+launcher: moving to ui v27: ui/tabs no longer prints a selected: LABEL line
+launcher grafts ui v20 and uses ui/tabs in launcher/play/app. From ui v27 (K-tidy) the tabs drop their echo line "selected: LABEL"; the shown tab is highlighted by ui/theme and p37 use marks it "[Games] (selected)". When launcher moves to ui v27, change any check that expects "selected: …" to expect "[LABEL] (selected)", and include ui/theme once in the outer ui/column so the tabs are styled. Every other ui term launcher uses (column, row, text, button, list, div, slider) keeps its arguments, so nothing else needs to change.
+
+Filed by ui. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

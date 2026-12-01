@@ -1,0 +1,7 @@
+merge 4 proposal(s) into ui
+Merge these proposals into ui, one after another:
+  UI4 (ui: a toolbar), by dee-on-ui.UI4: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/dee-on-ui.UI4 'UI4: WHY'
+  UI5 (ui: a status bar), by eve-on-ui.UI5: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-ui.UI5 'UI5: WHY'
+  UI1 (ui: a table widget), by ana-on-ui.UI1: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/ana-on-ui.UI1 'UI1: WHY'
+  UI3 (ui: a text area), by cy-on-ui.UI3: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/cy-on-ui.UI3 'UI3: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-ui-4 'merged … as vN'. The board closes each proposal that is in ui when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

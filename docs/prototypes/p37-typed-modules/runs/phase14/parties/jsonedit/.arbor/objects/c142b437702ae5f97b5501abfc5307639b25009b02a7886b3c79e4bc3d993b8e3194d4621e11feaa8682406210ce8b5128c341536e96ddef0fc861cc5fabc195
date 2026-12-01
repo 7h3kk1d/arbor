@@ -1,0 +1,29 @@
+text
+-- after the node at path p was deleted: collapsed nodes on it or inside it are forgotten, later siblings' collapsed state moves down one index, so each collapsed node is still the one the user collapsed
+\(p: [Int]) (s: deps/collections/collections/TextSet.set).
+  let rec adj : [Int] -> [Int] -> {ok: Bool, path: [Int]} = \(d: [Int]) (q: [Int]).
+    case d of {
+      [] -> {ok = false, path = q}
+    | a :: dr ->
+        (case q of {
+          [] -> {ok = true, path = q}
+        | b :: qr ->
+            if a == b then
+              (let r = adj dr qr in if r.ok then {ok = true, path = b :: r.path} else r)
+            else if dr == ([] : [Int]) then
+              (if a < b then {ok = true, path = (b - 1) :: qr} else {ok = true, path = q})
+            else {ok = true, path = q}
+        })
+    } in
+  let rec rev : [Int] -> [Int] -> [Int] = \(l: [Int]) (acc: [Int]). case l of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  let keyPath = \t: Text.
+    let rec go : Int -> Int -> [Int] -> [Int] = \(i: Int) (cur: Int) (acc: [Int]).
+      if i < #length t
+      then (let c = #code i t in if c == 47 then go (i + 1) 0 (cur :: acc) else go (i + 1) (cur * 10 + c - 48) acc)
+      else cur :: acc
+    in if t == "" then ([] : [Int]) else rev (go 0 0 ([] : [Int])) ([] : [Int]) in
+  deps/collections/collections/TextSet.fold
+    (\(acc: deps/collections/collections/TextSet.set) (k: Text).
+      let r = adj p (keyPath k) in
+      if r.ok then deps/collections/collections/TextSet.insert (pathKey r.path) acc else acc)
+    deps/collections/collections/TextSet.empty s

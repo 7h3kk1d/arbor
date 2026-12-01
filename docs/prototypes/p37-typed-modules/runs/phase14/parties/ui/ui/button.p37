@@ -1,0 +1,5 @@
+-- one action: a button showing b.label (say what it does: "Add row", not "+"), sending b.msg
+-- when clicked; tip is its tooltip ("" for none). Use ui/toolbar for a row of actions,
+-- ui/choice for picking one of several values, ui/tabs for switching views.
+/\msg. \(tip: Text) (b: {label: Text, msg: msg}).
+  deps/host/Node.El "button" [deps/host/Attr.Title tip, deps/host/Attr.OnClick b.msg] [deps/host/Node.Txt b.label]

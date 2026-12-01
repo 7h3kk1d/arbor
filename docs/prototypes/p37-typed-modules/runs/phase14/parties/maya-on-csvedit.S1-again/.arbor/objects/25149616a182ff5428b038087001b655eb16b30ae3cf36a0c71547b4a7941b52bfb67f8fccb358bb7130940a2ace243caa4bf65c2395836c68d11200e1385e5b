@@ -1,0 +1,2 @@
+commit 3e6b3664c4cf6109981f7ed049edeeaa898e5b333a0256431d37c2347a786f24b0190a4f4154fc885c2e0dd6908ad1f48d035d008acbde7b9588e46cf6cb3df1 cy-on-csvedit.BUG-72-1 1 f7a2a9de565b28c26dfa4ab834ae19315400419f8bb6e328104c0e6090a98e663c58b578c0cc533bc633a147e43858e6ff46aa9cf779d3cc9a61cfb84f2ff965
+csvedit: keep the sort mark after SetCell, Add row, Add column, Delete (BUG-72)

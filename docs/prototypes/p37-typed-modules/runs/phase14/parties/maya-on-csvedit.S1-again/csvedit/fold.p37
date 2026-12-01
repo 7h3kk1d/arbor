@@ -1,0 +1,3 @@
+-- fold t: t as find and spelling groups compare it: lower case, without spaces at the ends
+-- ("Portland " and "portland" both fold to "portland")
+\t: Text. deps/csv/deps/text/text/toLower (deps/csv/deps/text/text/trim t)

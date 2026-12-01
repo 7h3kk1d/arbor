@@ -1,0 +1,1 @@
+no change needed: Already current: deps/core v7 and deps/host v2 are the latest, head is already released v27, no open proposals. p37 status exit 0 (11 tests pass, 8 dependency tests pass); p37 qa --browser 10/10 pass.

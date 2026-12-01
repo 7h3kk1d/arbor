@@ -1,0 +1,1 @@
+merged BUG-9 (add/remove column UI) as v14. Conflicts in app and 4 tests (filterWorks, groupViewWorks, statusBarWorks, typedTable) resolved by keeping my side (json, sortc) and adding BUG-9 newCol field, NewColName/AddColumn guard, column name box, Add column and Remove column buttons. p37 status: done, 20 tests pass; qa addDeleteRowsColumns passes.

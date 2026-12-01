@@ -1,0 +1,8 @@
+text
+-- BUG-88: array items of objects are told apart by position and content, so order 1003 can be found
+{app = "app", steps = [
+  "type JSON [{\"order\": 1001, \"customer\": \"Acme\"}, {\"order\": 1002, \"customer\": \"Bo\"}, {\"order\": 1003, \"customer\": \"Cy\"}]",
+  "expect item 3: object (2) {order: 1003, …}",
+  "expect item 1: object (2) {order: 1001, …}",
+  "click item 3: object (2) {order: 1003, …}",
+  "expect (selected)"]}

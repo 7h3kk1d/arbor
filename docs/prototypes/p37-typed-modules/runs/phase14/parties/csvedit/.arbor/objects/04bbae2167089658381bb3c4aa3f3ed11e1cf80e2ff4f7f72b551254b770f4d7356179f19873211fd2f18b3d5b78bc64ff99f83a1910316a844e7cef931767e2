@@ -1,0 +1,2 @@
+text
+[csvedit/Msg.Edit "name,age\nann,30\nbob,4\ncy,30", csvedit/Msg.SortAsc 1, csvedit/Msg.Pick 0 1]

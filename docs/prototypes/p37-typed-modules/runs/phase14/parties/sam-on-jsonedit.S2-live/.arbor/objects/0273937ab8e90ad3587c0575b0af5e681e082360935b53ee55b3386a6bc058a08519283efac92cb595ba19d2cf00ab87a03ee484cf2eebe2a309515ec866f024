@@ -1,0 +1,2 @@
+text
+{app = "play/notes/app", steps = ["type \"note text\" a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl", "expect l", "show"]}

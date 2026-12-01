@@ -1,0 +1,11 @@
+-- rows grouped by the value in column `name`; Nothing when the column is missing
+\name: Text. \t: csv/Table.
+  let rec index : [Text] -> Int -> Int = \hs: [Text]. \i: Int.
+    case hs of { [] -> 0 - 1 | h :: rest -> if h == name then i else index rest (i + 1) } in
+  let rec cell : [Text] -> Int -> Text = \cs: [Text]. \i: Int.
+    case cs of { [] -> "" | c :: rest -> if i == 0 then c else cell rest (i - 1) } in
+  case csv/column name t of {
+    Nothing -> csv/Maybe.Nothing
+  | Just _ ->
+      let i = index t.header 0 in
+      csv/Maybe.Just (deps/collections/collections/list/groupBy deps/collections/collections/TextMap (\r: [Text]. cell r i) t.rows) }

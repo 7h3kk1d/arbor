@@ -1,0 +1,7 @@
+let o = json/Json.JObj [{key = "z", value = json/Json.JNull}, {key = "a", value = json/Json.JArr [json/Json.JNull]}] in
+[ expect json/keys o == ["z", "a"]
+, expect json/keys (json/Json.JObj ([] : [{key: Text, value: json/Json}])) == ([] : [Text])
+, expect json/keys (json/Json.JArr [o]) == ([] : [Text])
+, expect json/keys (json/Json.JNum 1.0) == ([] : [Text])
+, expect json/keys (json/Json.JObj [{key = "k", value = o}]) == ["k"]
+]

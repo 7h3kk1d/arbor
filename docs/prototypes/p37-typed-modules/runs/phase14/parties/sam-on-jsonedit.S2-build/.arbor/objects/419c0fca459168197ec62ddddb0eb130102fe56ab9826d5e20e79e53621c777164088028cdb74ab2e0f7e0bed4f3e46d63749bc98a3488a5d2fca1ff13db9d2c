@@ -1,0 +1,2 @@
+text
+type Tone = Neutral | Good | Bad

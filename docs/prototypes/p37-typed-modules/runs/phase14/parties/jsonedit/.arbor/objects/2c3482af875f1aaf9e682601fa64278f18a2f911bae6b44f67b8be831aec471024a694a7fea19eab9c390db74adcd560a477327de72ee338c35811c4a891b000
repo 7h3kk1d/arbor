@@ -1,0 +1,3 @@
+text
+-- what ui/tree draws: a node's label and its children, in order (a path counts children from 0)
+type TreeNode = TreeNode Text [TreeNode]

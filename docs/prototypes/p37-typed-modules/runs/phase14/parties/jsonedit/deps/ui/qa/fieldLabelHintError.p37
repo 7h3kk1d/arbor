@@ -1,0 +1,1 @@
+{app = "play/kit/app", steps = ["expect find", "expect any column, as written", "type find ortland", "expect ⟨1 find: ortland⟩", "type find zzz", "expect nothing contains zzz", "expect-no any column, as written"]}

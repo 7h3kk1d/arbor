@@ -1,0 +1,21 @@
+-- adding a row or a column is occasional: behind "More"; deleting a row is in the chosen cell's panel,
+-- removing a column in the chosen column's panel
+{app = "csvedit/app", steps = [
+  "type \"CSV text\" name,age\nann,30\nbob,4",
+  "expect-no [Add row]",
+  "click More: add row or column",
+  "click Add row",
+  "expect CSV text: name,age\\nann,30\\nbob,4\\n,\\n",
+  "click bob",
+  "click Delete row bob",
+  "expect-no [bob]",
+  "type \"new column name\" city",
+  "click Add column",
+  "expect [city]",
+  "click city",
+  "expect [Remove column city]",
+  "click age",
+  "click Remove column age",
+  "expect CSV text: name,city",
+  "expect-no [age]"
+]}

@@ -1,0 +1,7 @@
+From S2-build (jsonedit): please add ui/choice, as K-plan named it for S2.
+
+WHAT: ui/choice {label: Text, options: [{label: Text, msg: msg}], current: Int} -> Node msg. A row (class "toolbar"): the label as plain text ("Format:"), then one button per option; the current one has class "selected" (theme highlights it; p37 use shows "(selected)"). current -1 = none (jsonedit: pasted text that is neither pretty nor compact). Use it for one-of-several settings that stay visible after a click; use ui/tabs for switching what a screen shows, ui/toolbar for actions.
+
+WHY: Pretty used to vanish once pressed, and Sam read that as failure. jsonedit now draws "Format: Pretty | Compact" itself (formatChoice in sam-on-jsonedit.S2-build) with host elements and the theme's "selected" class; it switches to ui/choice once that exists.
+
+ALSO (theme, seen in the browser on jsonedit): (1) ui/field with lines > 1 gets class "mono" but renders in the proportional font in the play page (screenshot sam-on-jsonedit.S2-build/.p37-shots/190836-29810/01.png), so pasted JSON/CSV is not monospace as the theme says; (2) ui/split's two panes touch (the find box sits flush against the text area): give .split-left some right padding or the split a gap.

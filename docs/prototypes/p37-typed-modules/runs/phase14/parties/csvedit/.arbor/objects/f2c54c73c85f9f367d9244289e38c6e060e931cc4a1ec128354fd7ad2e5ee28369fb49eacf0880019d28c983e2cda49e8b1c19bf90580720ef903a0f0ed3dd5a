@@ -1,0 +1,2 @@
+commit 8947237ae5fb7aaf82be8d27d007ca66a2c89ed6dd6d2a710e8c42686ffcd32574adc34d4d855c0bb1d6add84ad0a3806a1a4ac79f466a4acc48be305ec4a5b0 dee-on-jsonedit.BUG-8-1 1 54c7cf767e9b063a73bdb469a0947c5f43c2824d0961531b7e1e4b469a670d33de700279b5d5d96567e1511a20f1e3127560aa893c03455c75c7c234b29894ec
+jsonedit: Collapse/Expand buttons for the selected object or array (BUG-8)

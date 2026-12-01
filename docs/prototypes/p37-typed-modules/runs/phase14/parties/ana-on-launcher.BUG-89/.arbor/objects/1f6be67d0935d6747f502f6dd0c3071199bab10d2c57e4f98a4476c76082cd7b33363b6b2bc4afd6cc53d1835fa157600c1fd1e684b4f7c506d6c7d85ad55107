@@ -1,0 +1,2 @@
+commit 776015efcb6553ba354aa49d6438edc1a05a25105d61065f46289abe301a0e36ea229a3a8ab86c73e41c177c6dbded3b433cdaa8df328e33b32037cd22b29984 fay-on-launcher.BUG-50-1 1 c8144a9c10184f0991a8d8bf3fb61915b22d8d7362c8ee468d38472920d0db6ca7ea14e6f689d7340069721cc9eb4d6ac3a607d0b11a7e5cadc7be9c5587ec5e
+BUG-50: played counts when a game is actually played (first change per run), not on open/restart; editors show no best

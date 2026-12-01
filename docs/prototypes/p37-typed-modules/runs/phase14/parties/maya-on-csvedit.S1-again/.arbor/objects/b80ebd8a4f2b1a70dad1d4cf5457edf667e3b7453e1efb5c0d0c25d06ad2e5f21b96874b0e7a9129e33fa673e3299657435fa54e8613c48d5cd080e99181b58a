@@ -1,0 +1,13 @@
+text
+-- stories 2 and 4: choose a cell, then sort its column: the same cell stays chosen (it moved with
+-- its row), so the panel and value box still name the value the person clicked
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click ann",
+  "expect ⟨3 value: ann⟩",
+  "click Sort Z to A",
+  "expect CSV text: name,age\\ncy,100\\nbob,4\\nann,30\\n",
+  "expect ⟨3 value: ann⟩",
+  "expect [ann] (selected)",
+  "expect ann · name"
+]}

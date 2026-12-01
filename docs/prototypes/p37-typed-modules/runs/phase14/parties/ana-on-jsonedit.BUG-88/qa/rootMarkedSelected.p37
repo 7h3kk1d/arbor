@@ -1,0 +1,9 @@
+-- story 2: the root node is highlighted in the tree when it is picked, like every other node, and its panel names it
+{app = "app", steps = [
+  "type JSON {\"a\": 1}",
+  "click a: 1",
+  "expect-no [object (1)] (selected)",
+  "click object (1)",
+  "expect the whole document",
+  "expect [object (1)] (selected)",
+  "expect-no [a: 1] (selected)"]}

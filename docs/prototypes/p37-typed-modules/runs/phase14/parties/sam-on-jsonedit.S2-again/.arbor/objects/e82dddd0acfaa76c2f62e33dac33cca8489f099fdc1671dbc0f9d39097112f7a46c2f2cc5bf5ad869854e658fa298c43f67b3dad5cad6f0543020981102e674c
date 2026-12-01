@@ -1,0 +1,3 @@
+text
+-- pick a value in the tree, type a new one, Apply value: the tree shows it, still picked, and the change is listed
+{app = "app", steps = ["type JSON {\"name\": \"arbor\", \"n\": 3}", "click n: 3", "expect ⟨3 value: 3⟩", "type value 4", "expect ⟨3 value: 4⟩", "expect [n: 3] (selected)", "click Apply value", "expect [n: 4] (selected)", "expect set /n = 4"]}

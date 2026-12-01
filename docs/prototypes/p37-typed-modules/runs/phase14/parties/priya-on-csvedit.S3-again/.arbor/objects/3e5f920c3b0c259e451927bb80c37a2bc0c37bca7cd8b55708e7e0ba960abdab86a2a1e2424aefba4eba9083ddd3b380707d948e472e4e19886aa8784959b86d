@@ -1,0 +1,10 @@
+text
+{app = "csvedit/app", steps = [
+  "type \"CSV text\" order,customer,amount,paid\n1001,Acme,250.00,yes\n1002,Globex,99.5,no\n1003,Acme,12,yes\n1004,Initech,1300,no",
+  "click Open in JSON editor",
+  "show",
+  "click amount: 12",
+  "type value 120",
+  "click Apply value",
+  "show"
+]}

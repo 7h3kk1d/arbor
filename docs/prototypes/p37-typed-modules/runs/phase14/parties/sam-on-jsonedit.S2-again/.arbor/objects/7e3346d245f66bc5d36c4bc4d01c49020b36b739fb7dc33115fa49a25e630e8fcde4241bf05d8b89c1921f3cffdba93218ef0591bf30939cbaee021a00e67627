@@ -1,0 +1,10 @@
+text
+-- ui/choice on one screen: "Format: Pretty | Compact"; the pressed one stays visible as selected
+{ init = -1
+, update = \m: Msg. \model: Int. case m of { Format i -> i }
+, view = \model: Int.
+    ui/column "choice"
+      [ ui/theme
+      , ui/choice {label = "Format:", current = model, options = [{label = "Pretty", msg = Msg.Format 0}, {label = "Compact", msg = Msg.Format 1}]} ]
+, subs = \model: Int. ([] : [deps/host/Sub Msg])
+}

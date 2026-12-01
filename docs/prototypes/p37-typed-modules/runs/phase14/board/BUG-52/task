@@ -1,0 +1,4 @@
+launcher: qa orchardSeveralSeasons fails: springFair does not give +3 coins
+p37 qa: launcher/qa/orchardSeveralSeasons. In autumn (turn 8, coins 8) click springFair (card says 2 coins, +3 coins): expected coins 9, got coins 7. Same for marketDay (expected 11). Fails before and after the BUG-46/47/48 merges, so it comes from the grafted deps/orchard (ana-on-launcher.BUG-21, not a release) or the card text not matching its effect.
+
+Filed by launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

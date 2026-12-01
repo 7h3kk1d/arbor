@@ -1,0 +1,8 @@
+text
+-- story 6: the menu shows, per game, how often it was played and its best score
+-- (each expect names the game's own menu button: "played 1" alone matched any game)
+{app = "launcher/play/app", steps =
+  [ "expect [Lanterns: played 0, best -]", "expect [Prisms: played 0, best -]", "click Lanterns"
+  , "expect [> Lanterns: played 0, best -]"
+  , "key ArrowRight", "key \" \"", "key ArrowDown", "key ArrowDown", "key \" \""
+  , "expect [> Lanterns: played 1, best 10]", "expect [Prisms: played 0, best -]" ]}

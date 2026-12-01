@@ -1,0 +1,12 @@
+text
+let isOk = \r: deps/parse/parse/Result {count: Int, sum: Float, mean: Float, min: Float, max: Float}.
+  \e: {count: Int, sum: Float, mean: Float, min: Float, max: Float}.
+  case r of { Ok v _ -> v == e | Err _ _ -> false } in
+let bad = \r: deps/parse/parse/Result {count: Int, sum: Float, mean: Float, min: Float, max: Float}.
+  case r of { Ok _ _ -> false | Err _ _ -> true } in
+let money = {name = "", header = ["order", "amount"], rows = [["1", "250.00"], ["2", "99.5"], ["3", "12"], ["4", "1300"]]} in
+[ expect isOk (csv/statsF money "amount") {count = 4, sum = 1661.5, mean = 415.375, min = 12.0, max = 1300.0},
+  expect isOk (csv/statsF money "order") {count = 4, sum = 10.0, mean = 2.5, min = 1.0, max = 4.0},
+  expect bad (csv/statsF money "missing"),
+  expect bad (csv/statsF {name = "", header = ["n"], rows = [["x"]]} "n"),
+  expect bad (csv/statsF {name = "", header = ["n"], rows = ([] : [[Text]])} "n") ]

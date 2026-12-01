@@ -1,0 +1,8 @@
+text
+-- BUG-32: the find box shows what was typed in it
+{app = "app", steps = [
+  "type JSON {\"name\": \"arbor\", \"n\": 3}",
+  "type find na",
+  "expect ⟨2 find: na⟩",
+  "expect 1 key matches",
+  "expect [name: \"arbor\"]"]}

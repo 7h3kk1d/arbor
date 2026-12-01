@@ -1,0 +1,30 @@
+text
+-- the games tab: a menu button per game, then the chosen game's own view, embedded with mapNode
+\model: Model.
+  let rec menu : Int -> [Text] -> [deps/host/Node Msg] = \i: Int. \gs: [Text].
+    case gs of {
+      [] -> ([] : [deps/host/Node Msg])
+    | g :: rest ->
+        deps/ui/ui/button ("play " ++ g) {label = (if i == model.game then "> " else "") ++ g ++ ": played " ++ #showInt (playCount model g) ++ (if 2 < i then "" else ", best " ++ (case deps/collections/collections/TextMap.get g model.scores of { Nothing -> "-" | Just b -> #showInt b })), msg = Msg.Choose i}
+        :: menu (i + 1) rest } in
+  let rec nameOf : Int -> [Text] -> Text = \i: Int. \gs: [Text].
+    case gs of { [] -> "" | x :: rest -> if i == 0 then x else nameOf (i - 1) rest } in
+  let shown =
+    if model.game == 1 then deps/host/mapNode Msg.Prisms (deps/prisms/app.view model.prisms)
+    else if model.game == 2 then deps/host/mapNode Msg.Orchard (deps/orchard/orchard/app.view model.orchard)
+    else if model.game == 3 then deps/host/mapNode Msg.Json (deps/jsonedit/app.view model.jsonedit)
+    else if model.game == 4 then deps/host/mapNode Msg.Csv (deps/csvedit/csvedit/app.view model.csvedit)
+    else deps/host/mapNode Msg.Lanterns (deps/lanterns/app.view model.lanterns) in
+  let earned = deps/ui/deps/core/core/list/filter (\a: launcher/achievements/Achievement. deps/collections/collections/TextSet.member a.id model.achieved) launcher/achievements/all in
+  let badges = deps/ui/deps/core/core/list/map (\a: launcher/achievements/Achievement. deps/ui/ui/text a.id ("Achievement earned: " ++ a.title ++ " - " ++ a.why)) earned in
+  deps/ui/ui/column "games"
+    (deps/ui/ui/row "menu" (menu 0 games)
+     :: deps/ui/ui/text "theme" (if model.settings.theme == 1 then "dark theme" else "light theme")
+     :: (if model.game < 0
+         then [deps/ui/ui/text "hint" "Choose a game"]
+         else deps/ui/ui/text "playing" (nameOf model.game games)
+              :: deps/ui/ui/button "restart" {label = "Restart", msg = Msg.Restart model.game}
+              :: shown
+              :: (if model.game == 0 then lanternsInfo model :: badges
+                  else if model.game == 1 then prismsHelp model :: badges
+                  else badges)))

@@ -1,0 +1,37 @@
+text
+-- the toolkit's look: one style element. Put it once at the top of an app's view
+-- (ui/column "app" [ui/theme, …]); every ui widget is styled by it, nothing else styles the page.
+-- classes it gives meaning to: field, field-label, hint, error, mono, status good/bad, panel,
+-- disclosure (open), table, cell, selected, tree, node, label, toolbar, tab
+/\msg. (deps/host/Node.El "style" ([] : [deps/host/Attr msg]) [ deps/host/Node.Txt (
+"body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;color:#1d2329;background:#fff;margin:16px;line-height:1.4}
+button{font:inherit;padding:4px 10px;margin:2px 4px 2px 0;border:1px solid #9aa5b1;border-radius:4px;background:#f4f6f8;color:#1d2329;cursor:pointer}
+button:hover{background:#e3e8ee}
+input,textarea{font:inherit;padding:4px 6px;border:1px solid #9aa5b1;border-radius:4px;box-sizing:border-box;width:100%}
+textarea.mono,input.mono,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.field{display:flex;flex-direction:column;gap:2px;margin:6px 0;max-width:48em}
+.field-label{font-weight:600}
+.hint{color:#5f6b76;font-size:13px}
+.error{color:#b42318;font-size:13px}
+.status{padding:4px 8px;border-radius:4px;margin:4px 0;background:#f4f6f8}
+.status.good{color:#0b6b2f;background:#e6f4ea}
+.status.bad{color:#b42318;background:#fdecea}
+.panel{border:1px solid #d5dbe1;border-radius:6px;padding:8px 12px;margin:8px 0}
+.panel>h3{margin:0 0 6px 0;font-size:16px}
+button.disclosure::before{content:'\\25B8  '}
+button.disclosure.open::before{content:'\\25BE  '}
+button.disclosure{border:none;background:none;padding:2px 0;color:#1f5fa8}
+table.table{border-collapse:collapse;margin:6px 0}
+table.table th,table.table td{border:1px solid #d5dbe1;padding:0;text-align:left}
+table.table th button,table.table td button{border:none;border-radius:0;margin:0;background:none;width:100%;text-align:left;padding:3px 8px}
+table.table th button{font-weight:600;background:#eef1f4}
+table.table td button:hover,table.table th button:hover{background:#e3eefa}
+.selected,table.table button.selected,table.table th button.selected{background:#cfe3fb;outline:2px solid #1f5fa8;outline-offset:-2px}
+ul.tree,ul.children{list-style:none;padding-left:16px;margin:0}
+ul.tree{padding-left:0}
+.tree .label{cursor:pointer;padding:1px 4px;border-radius:3px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.tree .label:hover{background:#e3eefa}
+.tree .label.selected{outline:none}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0}
+button.tab.selected{border-color:#1f5fa8}
+") ] : deps/host/Node msg)

@@ -1,0 +1,1 @@
+merged BUG-3 as v18: app conflict resolved by combining both sides (Undo/Redo and new-key controls plus draft box and Apply value button); both BUG-3 usage checks pass, 23 tests pass. Four older usage checks (bookmarks, collapseExpand, recentEdits, searchKeys) still fail because the app has no such controls; they were not touched by this merge.

@@ -1,0 +1,4 @@
+jsonedit: qa/bookmarkFollowsNode and qa/collapseFollowsNode fail in the browser
+p37 qa --browser: bookmarkFollowsNode expect-no selected: /tags fails; collapseFollowsNode: click 7 finds no button (collapsed node hides it). They pass without --browser. Seen while fixing BUG-61; not touched by that change.
+
+Filed by ben-on-jsonedit.BUG-61. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

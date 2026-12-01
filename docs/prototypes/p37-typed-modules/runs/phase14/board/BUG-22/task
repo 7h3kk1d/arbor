@@ -1,0 +1,4 @@
+jsonedit: four usage checks fail: no Collapse/Expand/Apply value/Bookmark selection buttons
+p37 qa: qa/bookmarks, qa/collapseExpand, qa/editSelectedValue, qa/recentEdits fail on the unmodified app. They click buttons (Collapse, Expand, Apply value, Bookmark selection) the view does not have, and expect a recent edits box. Either add those controls or fix the checks.
+
+Filed by ana-on-jsonedit.BUG-7. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

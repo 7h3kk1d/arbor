@@ -1,0 +1,2 @@
+text
+{app = "csvedit/app", steps = ["type 1 name,age\nann,30", "expect-no \"name\":\"ann\"", "click Convert to JSON", "expect \"name\":\"ann\"", "expect \"age\":\"30\""]}

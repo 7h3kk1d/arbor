@@ -1,0 +1,7 @@
+text
+-- is a path on the way to one of the matches, or inside one? (what find shows: the path down to each match, and the match's contents)
+\(matches: [[Int]]) (p: [Int]).
+  let rec prefix = \(a: [Int]) (b: [Int]).
+    case a of { [] -> true | x :: xs -> (case b of { [] -> false | y :: ys -> if x == y then prefix xs ys else false }) } in
+  let rec any = \ms: [[Int]]. case ms of { [] -> false | m :: rest -> if prefix p m then true else if prefix m p then true else any rest } in
+  any matches

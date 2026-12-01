@@ -1,0 +1,22 @@
+text
+-- a selection path as a person reads it, one step per level: object members by key, array items as "item N"
+-- (["service", "http", "timeouts"], ["features", "item 0"]); [] for the root, ["?"] when the text does not parse or has no such path
+\(t: Text) (sel: [Int]).
+  let rec nthKv = \(xs: [{key: Text, value: deps/json/json/Json}]) (i: Int).
+    case xs of { [] -> ([] : [{key: Text, value: deps/json/json/Json}]) | x :: rest -> if i == 0 then [x] else nthKv rest (i - 1) } in
+  let rec nthJ = \(xs: [deps/json/json/Json]) (i: Int).
+    case xs of { [] -> ([] : [deps/json/json/Json]) | x :: rest -> if i == 0 then [x] else nthJ rest (i - 1) } in
+  let rec find = \(j: deps/json/json/Json) (p: [Int]).
+    case p of {
+      [] -> ([] : [Text])
+    | i :: rest ->
+        (case j of {
+          JArr xs -> (case nthJ xs i of { [] -> ["?"] | c :: more -> ("item " ++ #showInt i) :: find c rest })
+        | JObj kvs -> (case nthKv kvs i of { [] -> ["?"] | c :: more -> c.key :: find c.value rest })
+        | _ -> ["?"]
+        })
+    } in
+  case deps/json/json/parse t of {
+    Err msg off -> ["?"]
+  | Ok j n -> find j sel
+  }

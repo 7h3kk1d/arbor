@@ -1,0 +1,2 @@
+text: pad
+In text (your clone of it): write text/padLeft and text/padRight (a width, a fill text, a text). Read text/ first and follow what is there. Add its own test term at text/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

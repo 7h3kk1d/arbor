@@ -1,0 +1,1 @@
+merged BUG-59 (textArea honours rows via height style; 0 conflicts) as v23; status done, 19 tests and 3 qa checks pass

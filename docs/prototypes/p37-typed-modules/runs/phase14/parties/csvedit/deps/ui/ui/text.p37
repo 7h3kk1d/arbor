@@ -1,0 +1,3 @@
+-- plain text s, in the body's style, with tooltip tip ("" for none). The tip is not a class: for
+-- muted help text use ui/hint, for where things stand ui/status, for a heading ui/panel.
+/\msg. \(tip: Text) (s: Text). (deps/host/Node.El "span" [deps/host/Attr.Title tip] [deps/host/Node.Txt s] : deps/host/Node msg)

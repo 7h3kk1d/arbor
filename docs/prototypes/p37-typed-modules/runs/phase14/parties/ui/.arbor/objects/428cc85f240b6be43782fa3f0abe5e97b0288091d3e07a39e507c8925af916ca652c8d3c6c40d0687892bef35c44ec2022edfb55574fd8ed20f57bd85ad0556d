@@ -1,0 +1,16 @@
+text
+-- a number a person sets in a range (volume 0..100): tip (its title: name it, so p37 use types
+-- into it by that name), min, max, the current value, and change n (sent with the new value).
+-- The host has no min/max attribute, so they travel as Style "--min"/"--max"; what is typed is
+-- read with ui/parseInt, clamped to [min, max], and unreadable text keeps the current value.
+-- Use ui/field for free text, ui/choice for a few named values.
+/\msg. \(tip: Text) (min: Int) (max: Int) (value: Int) (change: Int -> msg).
+  let clamp = \n: Int. if n < min then min else if max < n then max else n in
+  deps/host/Node.El "input"
+    [ deps/host/Attr.Title tip
+    , deps/host/Attr.Class "slider"
+    , deps/host/Attr.Style "--min" (#showInt min)
+    , deps/host/Attr.Style "--max" (#showInt max)
+    , deps/host/Attr.Value (#showInt value)
+    , deps/host/Attr.OnInput (\t: Text. change (clamp (ui/parseInt value t))) ]
+    ([] : [deps/host/Node msg])

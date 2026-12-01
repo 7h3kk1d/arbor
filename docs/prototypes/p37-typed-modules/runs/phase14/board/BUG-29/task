@@ -1,0 +1,4 @@
+launcher: six usage checks fail on text the views do not show
+p37 qa: lanternsPlayedToWin, prismsPlayedToWin, menuChooseAndComeBack, menuScoresAndPlays, orchardSeveralSeasons, settingVisible expect text (arrow keys, 0 of 2 lit, theme: Light, played 0, 0 coins) that the games and settings views do not show with the grafted deps. Failed before BUG-23 changes too.
+
+Filed by dee-on-launcher.BUG-23. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

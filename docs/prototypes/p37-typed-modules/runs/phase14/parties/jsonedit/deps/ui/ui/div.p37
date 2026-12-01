@@ -1,0 +1,5 @@
+-- a plain container with your own attributes (a class, a style) and children; tip is its
+-- tooltip. An escape hatch: prefer ui/column, ui/row, ui/panel, which ui/theme styles; reach for
+-- this only for a box none of them is.
+/\msg. \(tip: Text) (attrs: [deps/host/Attr msg]) (children: [deps/host/Node msg]).
+  deps/host/Node.El "div" (deps/host/Attr.Title tip :: attrs) children

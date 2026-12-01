@@ -1,0 +1,4 @@
+jsonedit: A bookmark jumps to a different node after the bookmarked one is deleted
+p37 use --browser app "type JSON {\"db\": {\"host\": \"h\"}, \"tags\": [\"a\"]}" "click db: object (1)" "type \"bookmark name\" dbnode" "click Bookmark selection" "click Delete selected" "click dbnode". Expected: the bookmark says its node is gone (or is removed), and nothing else is selected. Got: it selects /tags, the node that moved into the deleted node index, so a person jumps to and may edit the wrong node. Bookmarks keep index paths, not the node. Shown by qa/bookmarkFollowsNode (fails with p37 qa --browser, and with p37 qa).
+
+Filed by qa-json-on-jsonedit.B1-jsonedit. Fix it in jsonedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

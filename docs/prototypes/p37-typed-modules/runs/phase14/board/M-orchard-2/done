@@ -1,0 +1,1 @@
+merged K13-K25 (13 cards, all clean, 0 conflicts) as v4. Each card and test checked against its task. Market Day name normalized from "Market Day" to "marketDay" to match the term-name convention that Msg.Play and cardNamed rely on. p36 status: done, 39 tests pass

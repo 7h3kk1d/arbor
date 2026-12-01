@@ -1,0 +1,9 @@
+text
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,100",
+  "click age",
+  "click Sort smallest first",
+  "click 4",
+  "show",
+  "expect nothing-here-so-it-fails"
+]}

@@ -1,0 +1,16 @@
+text
+-- BUG-41: Delete selected row does nothing until a cell is selected; the cell box shows only for a selected cell
+-- (the old "select a cell first" line was in the way of every story: S1-live, S3-live)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30",
+  "expect [Delete selected row]",
+  "expect-no select a cell first",
+  "expect-no cell:",
+  "click Delete selected row",
+  "expect [ann]\n          [30]",
+  "expect-no [Delete row]",
+  "click ann",
+  "expect cell: ann",
+  "click Delete selected row",
+  "expect-no [ann"
+]}

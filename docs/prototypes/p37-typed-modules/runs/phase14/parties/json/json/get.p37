@@ -1,0 +1,31 @@
+-- the value at a path of steps: Key picks an object's first field of that name, Index an array's
+-- item (from 0); Nothing when a step does not fit. The empty path is the value itself.
+let rec get : [Step] -> Json -> deps/core/core/Maybe Json = \path: [Step]. \j: Json.
+  case path of {
+    [] -> deps/core/core/Maybe.Just j
+  | s :: rest ->
+      case s of {
+        Key k ->
+          (case j of {
+            JObj fs -> (case field k fs of { Nothing -> deps/core/core/Maybe.Nothing | Just v -> get rest v })
+          | _ -> deps/core/core/Maybe.Nothing
+          })
+      | Index i ->
+          (case j of {
+            JArr xs -> (case nth i xs of { Nothing -> deps/core/core/Maybe.Nothing | Just v -> get rest v })
+          | _ -> deps/core/core/Maybe.Nothing
+          })
+      }
+  }
+and field : Text -> [{key: Text, value: Json}] -> deps/core/core/Maybe Json =
+  \k: Text. \fs: [{key: Text, value: Json}].
+    case fs of {
+      [] -> deps/core/core/Maybe.Nothing
+    | f :: rest -> if f.key == k then deps/core/core/Maybe.Just f.value else field k rest
+    }
+and nth : Int -> [Json] -> deps/core/core/Maybe Json = \i: Int. \xs: [Json].
+  case xs of {
+    [] -> deps/core/core/Maybe.Nothing
+  | x :: rest -> if i < 0 then deps/core/core/Maybe.Nothing else if i == 0 then deps/core/core/Maybe.Just x else nth (i - 1) rest
+  }
+in get

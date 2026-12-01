@@ -1,0 +1,2 @@
+commit aa8c49e518c8e6cfdd997489a3fa0330f7daf726d52514789179d93e324a4a76e6524189cf9f9f104a10102edb30afce3e5746387ff8ce0c0b284775e867e4b8 ana-on-csv.BUG-87-1 1 b2401db244c0aa5ff59e2aff8b4ef8ca24112dc3aafdb5f0f7fa4263c2784f452588f76c4a89d83d563ee134e94898d818a50ec09b1af5ff21bf95bdd7552a19
+csv/statsF: stats over Floats, so decimal columns (250.00, 99.5) count as numbers (BUG-87)

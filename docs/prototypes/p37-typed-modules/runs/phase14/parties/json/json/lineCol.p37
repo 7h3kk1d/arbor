@@ -1,0 +1,8 @@
+-- the 1-based line and column of byte offset p in t: a line break (byte 10) starts a new line
+(\t: Text. \p: Int.
+  let stop = if #length t < p then #length t else p in
+  let rec go : Int -> Int -> Int -> {line: Int, col: Int} = \k. \line. \col.
+    if k < stop then (if #code k t == 10 then go (k + 1) (line + 1) 1 else go (k + 1) line (col + 1))
+    else {line = line, col = col} in
+  go 0 1 1
+ : Text -> Int -> {line: Int, col: Int})

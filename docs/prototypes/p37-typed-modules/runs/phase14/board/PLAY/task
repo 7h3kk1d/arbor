@@ -1,0 +1,2 @@
+a person plays the apps and reports problems
+A person plays jsonedit, csvedit and the launcher in the play page (scripts/play-serve.py, one server per package, each showing its maintainer's checkout as it is now) and files what gets in their way with "report a problem": a bug carrying their note and a replay of what they did. No agent takes this task; it is closed when they are done.

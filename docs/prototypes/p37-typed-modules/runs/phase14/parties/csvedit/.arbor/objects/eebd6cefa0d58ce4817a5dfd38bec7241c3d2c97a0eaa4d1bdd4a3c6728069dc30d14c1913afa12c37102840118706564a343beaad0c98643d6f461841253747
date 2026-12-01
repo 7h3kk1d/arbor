@@ -1,0 +1,9 @@
+text
+-- a broken document selects nothing and leaves the selected value box empty (BUG-76)
+{app = "app", steps = [
+  "type JSON {\n  \"name\": \"arbor\",\n  \"debug\": tru\n}",
+  "expect error at line 3, column 12",
+  "expect-no value must be JSON",
+  "expect nothing selected",
+  "expect selected value: ⟩",
+  "expect-no [Apply value]"]}

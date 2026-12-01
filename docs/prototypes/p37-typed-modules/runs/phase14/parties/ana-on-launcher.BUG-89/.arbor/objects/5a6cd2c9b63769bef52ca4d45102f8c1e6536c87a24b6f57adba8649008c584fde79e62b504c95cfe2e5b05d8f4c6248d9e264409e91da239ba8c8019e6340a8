@@ -1,0 +1,36 @@
+text
+-- the text with the node at a selection path removed (an array item or an object member) together with its comma, the rest of the text keeping its layout; the text unchanged when it does not parse, the path is empty (the root) or nothing sits there
+\(t: Text) (sel: [Int]).
+  case deps/json/json/parse t of {
+    Err msg off -> t
+  | Ok j n ->
+      (case sel of {
+        [] -> t
+      | k :: more ->
+          let r = nodeSpan t sel in
+          if r.ok then
+            (let len = #length t in
+             let isWs = \c: Int. if c == 32 then true else if c == 9 then true else if c == 10 then true else c == 13 in
+             let rec fwd = \i: Int. if i < len then (if isWs (#code i t) then fwd (i + 1) else i) else i in
+             let rec back = \i: Int. if 0 < i then (if isWs (#code (i - 1) t) then back (i - 1) else i) else i in
+             -- the index of the opening quote of the key whose closing quote is at q
+             let rec keyOpen = \i: Int.
+               if i < 1 then 0
+               else if #code i t == 34 then (if oddSlashes (i - 1) 0 then keyOpen (i - 1) else i)
+               else keyOpen (i - 1)
+             and oddSlashes = \(i: Int) (c: Int).
+               if 0 < i + 1 then (if #code i t == 92 then oddSlashes (i - 1) (c + 1) else c % 2 == 1) else c % 2 == 1 in
+             let b = back r.start in
+             -- an object member starts at its key
+             let lo = if 0 < b then (if #code (b - 1) t == 58 then keyOpen (back (b - 1) - 2) else r.start) else r.start in
+             let after = fwd r.end in
+             let slice = \(a: Int) (z: Int). #slice 0 a t ++ #slice z (len - z) t in
+             if after < len then
+               (if #code after t == 44 then slice lo (fwd (after + 1))
+                else (let p = back lo in
+                      if 0 < p then (if #code (p - 1) t == 44 then slice (p - 1) r.end else slice p after) else t))
+             else t)
+          else t
+      }
+      )
+  }

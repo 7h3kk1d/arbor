@@ -1,0 +1,18 @@
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let start = csvedit/Msg.Edit "x,y\n1,2\n3,4\n" in
+let plain = run [start] csvedit/app.init in
+let edited = run [start, csvedit/Msg.Pick 1 1, csvedit/Msg.SetCell "9"] csvedit/app.init in
+let expected = \m: csvedit/Model.
+  deps/convert/deps/json/json/print (deps/convert/convert/toJsonTyped {header = m.header, name = "", rows = m.rows}) in
+[ expect csvedit/exportJson plain == expected plain
+, expect csvedit/exportJson edited == expected edited
+, expect csvedit/exportJson plain == csvedit/exportJson (run [start, csvedit/Msg.Edit plain.raw] csvedit/app.init)
+, expect (csvedit/exportJson plain == csvedit/exportJson edited) == false
+, expect #compareText (csvedit/exportJson edited) "" == 1
+, expect plain.json == ""
+, expect (run [start, csvedit/Msg.OpenJson] csvedit/app.init).json == csvedit/exportJson plain
+, expect (run [start, csvedit/Msg.OpenJson] csvedit/app.init).jsonOpen
+, expect (run [start, csvedit/Msg.OpenJson, csvedit/Msg.BackToTable] csvedit/app.init).jsonOpen == false
+, expect (run [start, csvedit/Msg.OpenJson, csvedit/Msg.BackToTable, csvedit/Msg.Pick 1 1, csvedit/Msg.SetCell "9"] csvedit/app.init).json == ""
+]

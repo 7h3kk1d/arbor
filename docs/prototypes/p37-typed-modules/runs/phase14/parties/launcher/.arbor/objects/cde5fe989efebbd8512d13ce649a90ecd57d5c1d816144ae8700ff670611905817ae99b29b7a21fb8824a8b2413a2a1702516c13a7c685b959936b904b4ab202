@@ -1,0 +1,13 @@
+text
+-- the score of the current run: the points of the events since the last "game-started"
+-- (a game's log keeps every event across restarts, oldest first)
+\events: [Text].
+  let rec go : [Text] -> Int = \es: [Text].
+    case es of {
+      [] -> 0
+    | e :: rest -> if e == "game-started" then go rest else launcher/scores/points e + go rest } in
+  let rec fromLast : [Text] -> [Text] -> [Text] = \seen: [Text]. \es: [Text].
+    case es of {
+      [] -> seen
+    | e :: rest -> if e == "game-started" then fromLast rest rest else fromLast seen rest } in
+  go (fromLast events events)

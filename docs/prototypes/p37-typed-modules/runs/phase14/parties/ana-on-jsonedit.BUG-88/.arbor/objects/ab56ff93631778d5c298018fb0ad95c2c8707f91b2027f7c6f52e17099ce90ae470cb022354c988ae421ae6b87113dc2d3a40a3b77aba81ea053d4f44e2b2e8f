@@ -1,0 +1,31 @@
+text
+-- the collapsed set after the node at selection path sel is deleted: nodes inside it are forgotten, later siblings (and what is inside them) keep their collapsed state under their new index
+\(sel: [Int]) (s: deps/collections/collections/TextSet.set).
+  -- "0/1" as [0, 1]
+  let rec parse = \(t: Text) (i: Int) (cur: Int) (acc: [Int]).
+    if i < #length t then
+      (let c = #code i t in
+       if c == 47 then parse t (i + 1) 0 (cur :: acc) else parse t (i + 1) (cur * 10 + c - 48) acc)
+    else cur :: acc in
+  let rec rev = \(xs: [Int]) (acc: [Int]). case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  -- Nothing-like: [] drops the path, [q] keeps it as q
+  let rec sh = \(e: [Int]) (s: [Int]).
+    case s of {
+      [] -> ([] : [[Int]])
+    | k :: more ->
+        (case e of {
+          [] -> [e]
+        | i :: rest ->
+            if i == k then (case more of { [] -> ([] : [[Int]]) | m :: ms -> (case sh rest more of { [] -> ([] : [[Int]]) | q :: qs -> [i :: q] }) })
+            else if k < i then (case more of { [] -> [(i - 1) :: rest] | m :: ms -> [e] })
+            else [e]
+        })
+    } in
+  deps/collections/collections/TextSet.fold
+    (\(acc: deps/collections/collections/TextSet.set) (key: Text).
+      if key == "" then deps/collections/collections/TextSet.insert key acc
+      else (case sh (rev (parse key 0 0 ([] : [Int])) ([] : [Int])) sel of {
+        [] -> acc
+      | q :: qs -> deps/collections/collections/TextSet.insert (pathKey q) acc
+      }))
+    deps/collections/collections/TextSet.empty s

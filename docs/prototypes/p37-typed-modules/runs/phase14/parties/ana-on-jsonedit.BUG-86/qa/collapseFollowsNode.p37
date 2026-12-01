@@ -1,0 +1,16 @@
+-- story 8 (find replaced Collapse): find narrows the tree; deleting a found node picks its parent, and clearing find shows everything again
+{app = "app", steps = [
+  "type JSON {\"db\": {\"host\": \"h\"}, \"ports\": [7]}",
+  "type find ports",
+  "expect 1 key matches",
+  "expect-no [host: \"h\"]",
+  "expect [7]",
+  "type find db",
+  "click db: object (1)",
+  "click Delete db",
+  "expect no key contains db",
+  "type find ",
+  "expect [ports: array (1)]",
+  "click 7",
+  "expect ports › item 1",
+  "expect ⟨3 value: 7⟩"]}

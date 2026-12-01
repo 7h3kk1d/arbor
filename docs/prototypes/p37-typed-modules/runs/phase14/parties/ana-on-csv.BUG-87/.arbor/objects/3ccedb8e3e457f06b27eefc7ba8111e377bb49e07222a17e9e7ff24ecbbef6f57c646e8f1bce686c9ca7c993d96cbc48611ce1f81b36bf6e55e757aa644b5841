@@ -1,0 +1,13 @@
+text
+let h = IntHeap.insert 7 (IntHeap.insert 2 (IntHeap.insert 9 (IntHeap.insert 2 IntHeap.empty))) in
+let first = IntHeap.pop h in
+[ -- pop returns the smallest and a heap of the rest, whose own smallest is the next
+  expect (case first of { Nothing -> false | Just p -> p.value == 2 }),
+  expect (case first of { Nothing -> false | Just p -> IntHeap.peek p.rest == Maybe.Just 2 }),
+  expect (case first of {
+    Nothing -> false
+  | Just p -> case IntHeap.pop p.rest of {
+      Nothing -> false
+    | Just q -> IntHeap.peek q.rest == Maybe.Just 7 } }),
+  -- popping does not change the original
+  expect IntHeap.peek h == Maybe.Just 2 ]

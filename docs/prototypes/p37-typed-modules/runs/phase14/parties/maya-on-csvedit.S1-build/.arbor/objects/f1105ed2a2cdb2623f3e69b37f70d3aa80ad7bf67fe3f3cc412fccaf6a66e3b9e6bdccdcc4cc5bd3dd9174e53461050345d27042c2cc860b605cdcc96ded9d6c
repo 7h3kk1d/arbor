@@ -1,0 +1,12 @@
+text
+-- finding rows says how many it shows of how many there are, and clearing the find shows them all
+{app = "csvedit/app", steps = [
+  "type 1 name,city\nann,Oslo\nbob,Rome\ncy,Oslo",
+  "expect 3 rows, 2 columns",
+  "type find oslo",
+  "expect 2 of 3 rows",
+  "expect it has all 3 rows, not only the ones found",
+  "type find ",
+  "expect 3 rows, 2 columns",
+  "expect-no of 3 rows"
+]}

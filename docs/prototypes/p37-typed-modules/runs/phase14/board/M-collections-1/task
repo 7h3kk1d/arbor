@@ -1,0 +1,4 @@
+merge 1 proposal(s) into collections
+Merge these proposals into collections, one after another:
+  COL03 (collections: member), by eve-on-collections.COL03: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase10/parties/eve-on-collections.COL03 'COL03: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-collections-1 'merged … as vN'. The board closes each proposal that is in collections when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

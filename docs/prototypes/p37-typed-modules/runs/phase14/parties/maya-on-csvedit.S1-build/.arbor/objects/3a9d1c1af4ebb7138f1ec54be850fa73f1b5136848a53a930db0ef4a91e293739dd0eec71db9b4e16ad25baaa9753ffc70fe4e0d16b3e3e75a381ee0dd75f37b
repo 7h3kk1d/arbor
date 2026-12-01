@@ -1,0 +1,7 @@
+text
+-- matches find row: does any cell of the row hold the find text, ignoring case and end spaces?
+-- An empty (or all-space) find matches every row.
+\find: Text. \row: [Text].
+  let f = fold find in
+  let rec any = \cs: [Text]. case cs of { [] -> false | c :: rest -> if contains f (fold c) then true else any rest } in
+  if #length f == 0 then true else any row

@@ -1,0 +1,2 @@
+ui: a tree view
+In ui (your clone of it): ui/treeView: a generic tree, `type TreeNode = TreeNode Text [TreeNode]` in ui/TreeNode, shown indented, each node sending its path (a list of Int) when clicked. Read ui/ first and follow its widgets. A test term ui/test/NAMEWorks. Every test passes. Propose it.

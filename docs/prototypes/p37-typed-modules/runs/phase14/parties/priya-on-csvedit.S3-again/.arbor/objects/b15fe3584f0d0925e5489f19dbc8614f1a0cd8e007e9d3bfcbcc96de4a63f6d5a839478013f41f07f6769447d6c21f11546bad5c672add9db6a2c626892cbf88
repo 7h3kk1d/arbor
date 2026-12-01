@@ -1,0 +1,10 @@
+text
+-- reported: column names did not line up with the cells under them. The header is now the first row of
+-- the one table (ui/table), so each name sits over its column with no padding; the text view lists a table
+-- cell by cell, header first
+{app = "csvedit/app", steps = [
+  "type \"csv text\" Name,Last,Zip\nJohn,Doe,08075\nJo,Li,1",
+  "expect [Name]\n          [Last]\n          [Zip]\n          [John]\n          [Doe]\n          [08075]",
+  "expect [Jo]\n          [Li]\n          [1]",
+  "expect-no \xC2\xA0]"
+]}

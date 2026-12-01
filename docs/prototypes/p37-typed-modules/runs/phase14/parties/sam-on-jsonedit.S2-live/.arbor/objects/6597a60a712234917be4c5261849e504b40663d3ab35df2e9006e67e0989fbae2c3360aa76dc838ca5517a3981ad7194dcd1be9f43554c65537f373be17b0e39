@@ -1,0 +1,53 @@
+text
+-- a leftist min-heap over any ordered element
+\K: Ord.
+  struct {
+    type heap = heap/Tree K.t,
+    empty = (heap/Tree.Leaf : heap/Tree K.t),
+    insert = \x: K.t. \h: heap/Tree K.t.
+      let rank = \t: heap/Tree K.t. case t of { Leaf -> 0 | Node rk v l r -> rk } in
+      let make = \v: K.t. \a: heap/Tree K.t. \b: heap/Tree K.t.
+        if rank a < rank b then heap/Tree.Node (rank a + 1) v b a
+        else heap/Tree.Node (rank b + 1) v a b in
+      let rec merge : heap/Tree K.t -> heap/Tree K.t -> heap/Tree K.t = \a: heap/Tree K.t. \b: heap/Tree K.t.
+        case a of {
+          Leaf -> b
+        | Node ra va la rra ->
+            case b of {
+              Leaf -> a
+            | Node rb vb lb rrb ->
+                if K.compare vb va < 0 then make vb lb (merge a rrb)
+                else make va la (merge rra b)
+            }
+        } in
+      merge (heap/Tree.Node 1 x (heap/Tree.Leaf : heap/Tree K.t) (heap/Tree.Leaf : heap/Tree K.t)) h,
+    peek = \h: heap/Tree K.t.
+      case h of { Leaf -> (Maybe.Nothing : Maybe K.t) | Node rk v l r -> Maybe.Just v },
+    pop = \h: heap/Tree K.t.
+      let rank = \t: heap/Tree K.t. case t of { Leaf -> 0 | Node rk v l r -> rk } in
+      let make = \v: K.t. \a: heap/Tree K.t. \b: heap/Tree K.t.
+        if rank a < rank b then heap/Tree.Node (rank a + 1) v b a
+        else heap/Tree.Node (rank b + 1) v a b in
+      let rec merge : heap/Tree K.t -> heap/Tree K.t -> heap/Tree K.t = \a: heap/Tree K.t. \b: heap/Tree K.t.
+        case a of {
+          Leaf -> b
+        | Node ra va la rra ->
+            case b of {
+              Leaf -> a
+            | Node rb vb lb rrb ->
+                if K.compare vb va < 0 then make vb lb (merge a rrb)
+                else make va la (merge rra b)
+            }
+        } in
+      case h of {
+        Leaf -> (Maybe.Nothing : Maybe {value: K.t, rest: heap/Tree K.t})
+      | Node rk v l r -> Maybe.Just {value = v, rest = merge l r}
+      }
+  }
+  :> sig {
+    type heap,
+    empty: heap,
+    insert: K.t -> heap -> heap,
+    peek: heap -> Maybe K.t,
+    pop: heap -> Maybe {value: K.t, rest: heap}
+  }

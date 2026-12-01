@@ -1,0 +1,1 @@
+merged BUG-1 (undo/redo buttons, clean) and QA1-jsonedit (one conflict in qa/undoRedo, resolved by keeping the fuller QA version) as v16. p37 status: done, 23 tests pass. p37 qa: undoRedo, pasteShowsTree and prettyCompact pass. 8 other qa checks fail (selection, Add key, search, quotes shown as ""x"") on the current ui v20 view; not caused by these merges. BUG-2 is still open.

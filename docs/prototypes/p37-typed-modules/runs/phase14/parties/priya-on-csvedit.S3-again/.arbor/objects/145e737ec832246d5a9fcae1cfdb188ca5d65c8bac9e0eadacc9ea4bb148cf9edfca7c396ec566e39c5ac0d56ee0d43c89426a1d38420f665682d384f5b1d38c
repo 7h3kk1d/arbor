@@ -1,0 +1,7 @@
+text
+-- story 1: the column names head the table and the rows follow, nothing between them
+-- (the text view lists a table's cells one per line, header first)
+{app = "csvedit/app", steps = [
+  "type 1 name,age,city\nann,30,Oslo\nbob,4,Rome",
+  "expect [name]\n          [age]\n          [city]\n          [ann]\n          [30]\n          [Oslo]"
+]}

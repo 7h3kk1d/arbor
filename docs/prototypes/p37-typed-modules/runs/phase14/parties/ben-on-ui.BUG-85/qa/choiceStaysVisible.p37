@@ -1,0 +1,1 @@
+{app = "play/choice/app", steps = ["expect Format:", "expect-no (selected)", "click Pretty", "expect [Pretty] (selected)", "expect [Compact]", "click Compact", "expect [Compact] (selected)", "expect-no [Pretty] (selected)"]}

@@ -1,0 +1,2 @@
+csvedit: stats
+In csvedit (your clone of it): add a status bar with the stats of the selected numeric column (csv/stats), with a scripted-run test. Read csvedit/ first and follow what is there. Add its own test term at csvedit/test/NAMEWorks (one test term per function; no test hard-codes how many items something has or where one sits). Every test passes. Propose it.

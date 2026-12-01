@@ -1,0 +1,1 @@
+no change needed: deps/core is at v7 and deps/host at registry v2, both the latest, so nothing moved. I changed nothing because of either dependency. All 26 tests pass, no marks, and the head is already released as v20.

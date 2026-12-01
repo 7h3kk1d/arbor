@@ -1,0 +1,16 @@
+text
+\keyCol: Text. \valCol: Text. \t: csv/Table.
+  let rec build : [Text] -> [Text] -> deps/collections/collections/TextMap.map Text -> deps/collections/collections/TextMap.map Text =
+    \ks: [Text]. \vs: [Text]. \m: deps/collections/collections/TextMap.map Text.
+      case ks of {
+        [] -> m
+      | k :: krest ->
+          case vs of {
+            [] -> m
+          | v :: vrest -> build krest vrest (deps/collections/collections/TextMap.insert k v m) } } in
+  case csv/column keyCol t of {
+    Nothing -> deps/collections/collections/TextMap.empty
+  | Just ks ->
+      case csv/column valCol t of {
+        Nothing -> deps/collections/collections/TextMap.empty
+      | Just vs -> build ks vs deps/collections/collections/TextMap.empty } }

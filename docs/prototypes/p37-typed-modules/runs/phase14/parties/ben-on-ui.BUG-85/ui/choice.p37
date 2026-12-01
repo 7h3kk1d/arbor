@@ -1,0 +1,18 @@
+-- a one-of-several setting that stays visible after a click, from one record: c.label (plain text
+-- before the buttons, "Format:"), c.options (one button each: label, and msg sent when clicked),
+-- c.current (index of the current option; -1 = none). A row with class "toolbar"; the current
+-- button has class "selected" (the theme highlights it, p37 use shows "(selected)").
+-- Use ui/tabs to switch what a screen shows, ui/toolbar for actions.
+/\msg. \(c: {label: Text, options: [{label: Text, msg: msg}], current: Int}).
+  let rec go = \(i: Int) (os: [{label: Text, msg: msg}]).
+    case os of {
+      [] -> ([] : [deps/host/Node msg])
+    | o :: rest ->
+        deps/host/Node.El "button"
+          [ deps/host/Attr.Class (if i == c.current then "selected" else "choice")
+          , deps/host/Attr.OnClick o.msg ]
+          [ deps/host/Node.Txt o.label ]
+        :: go (i + 1) rest
+    } in
+  deps/host/Node.El "div" [deps/host/Attr.Title c.label, deps/host/Attr.Class "toolbar"]
+    (deps/host/Node.Txt c.label :: go 0 c.options)

@@ -1,0 +1,25 @@
+let rec run = \ms: [csvedit/Msg]. \n: csvedit/Model.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "name,kind\nfig,fruit\nfern,plant\nleek,veg\n" in
+let byName = run [data, csvedit/Msg.Filter "fe"] csvedit/app.init in
+let byKind = run [data, csvedit/Msg.FilterCol 1, csvedit/Msg.Filter "e"] csvedit/app.init in
+let picked = run [data, csvedit/Msg.Pick 1 0, csvedit/Msg.Filter "f"] csvedit/app.init in
+let cleared = run [data, csvedit/Msg.Filter "fe", csvedit/Msg.Filter ""] csvedit/app.init in
+-- a row picked among the visible rows edits the matching real row
+let edited = run [data, csvedit/Msg.Filter "fe", csvedit/Msg.Pick 0 1, csvedit/Msg.SetCell "tree"] csvedit/app.init in
+let deleted = run [data, csvedit/Msg.Filter "le", csvedit/Msg.Pick 0 0, csvedit/Msg.DeleteRow] csvedit/app.init in
+[ expect byName.ftext == "fe"
+, expect byName.rows == csvedit/filterRows 1 "" byName.rows
+, expect csvedit/contains "1 of 3 rows" (#show (csvedit/app.view byName))
+, expect csvedit/contains (#show (csvedit/gridBox ["name", "kind"] [["fern", "plant"]] {row = -1, col = -1})) (#show (csvedit/app.view byName))
+-- with nothing picked or selected, their counts and boxes are not shown
+, expect csvedit/contains "rows picked" (#show (csvedit/app.view byName)) == false
+, expect csvedit/contains "select a cell first" (#show (csvedit/app.view byName)) == false
+, expect byKind.fcol == 1
+, expect csvedit/filterRows byKind.fcol byKind.ftext byKind.rows == [["leek", "veg"]]
+, expect picked.sel == {row = -1, col = -1}
+, expect cleared.ftext == ""
+, expect csvedit/filterRows cleared.fcol cleared.ftext cleared.rows == cleared.rows
+, expect edited.rows == [["fig", "fruit"], ["fern", "tree"], ["leek", "veg"]]
+, expect deleted.rows == [["fig", "fruit"], ["fern", "plant"]]
+]

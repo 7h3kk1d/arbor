@@ -1,0 +1,9 @@
+-- the table as a person reads it: the column names (they sort) directly above the cells, padded to the
+-- same widths and set in a fixed-width face so each name sits over its column
+\labels: [Text]. \rows: [[Text]]. \sel: {row: Int, col: Int}.
+  let padded = csvedit/pad labels rows in
+  let rec heads = \i: Int. \hs: [Text]. case hs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | h :: rest -> deps/ui/ui/button "sort" {label = h, msg = csvedit/Msg.Sort i} :: heads (i + 1) rest } in
+  deps/ui/ui/div "grid box" [deps/host/Attr.Style "font-family" "monospace"] [
+    deps/ui/ui/row "sort" (heads 0 padded.labels),
+    deps/ui/ui/table {tip = "grid", header = ([] : [Text]), rows = padded.rows, selected = sel, onCell = csvedit/Msg.Pick}
+  ]

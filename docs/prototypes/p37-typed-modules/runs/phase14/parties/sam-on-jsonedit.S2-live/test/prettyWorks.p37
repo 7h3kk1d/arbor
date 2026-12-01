@@ -1,0 +1,13 @@
+let rec run = \(ms: [Msg]) (s: Model). case ms of { [] -> s | m :: rest -> run rest (app.update m s) } in
+let src = "{\"a\":[1,true],\"b\":null}" in
+let pretty = run [Msg.Edit src, Msg.Pretty] app.init in
+let back = run [Msg.Edit src, Msg.Pretty, Msg.Compact] app.init in
+let bad = run [Msg.Edit "[1,", Msg.Pretty] app.init in
+let picked = run [Msg.Edit "[1]", Msg.Select [0], Msg.Pretty] app.init in
+[ expect pretty.text == "{\n  \"a\": [\n    1,\n    true\n  ],\n  \"b\": null\n}"
+, expect status pretty.text == "ok"
+, expect root pretty.text == root src
+, expect back.text == src
+, expect bad.text == "[1,"
+, expect picked.sel == ([] : [Int])
+, expect (run [Msg.Edit "[[],[]]", Msg.Pretty] app.init).text == "[\n  [],\n  []\n]" ]

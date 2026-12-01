@@ -1,0 +1,9 @@
+-- a control shows only when it can be used: nothing but the text box before there is a document; Add item only on an
+-- array, Add key only on an object, Delete only below the root; Undo/Redo (and the changes list) only once the person
+-- has changed the document they pasted
+{app = "app", steps = ["expect-no [Pretty]", "expect-no [Undo", "expect-no [Redo", "expect-no [Add item]", "expect-no [Delete", "expect-no find",
+  "type JSON {\"n\":3,\"tags\":[]}", "expect [Pretty]", "expect [Compact] (selected)", "expect-no [Undo", "expect-no Your changes", "expect-no [Redo", "expect-no [Add item]", "expect-no [Apply value]",
+  "click tags: array (0)", "expect [Add item]", "expect [Delete tags]", "expect-no [Add key]",
+  "click object (2)", "expect-no [Add item]", "expect-no [Delete", "expect [Add key]",
+  "click tags: array (0)", "click Add item", "expect [Undo add item at /tags]", "expect-no [Redo",
+  "click Undo", "expect [Redo add item at /tags]", "expect [Undo paste the text]"]}

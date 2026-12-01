@@ -1,0 +1,11 @@
+text
+-- story 7: a person types (or pastes) a table into the csv text and presses Undo once:
+-- the whole typing goes back, not one key of it (in the browser each key is an Edit)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30",
+  "expect [ann]\n          [30]",
+  "click Undo",
+  "expect ⟨1 csv text: ⟩",
+  "click Redo",
+  "expect ⟨1 csv text: name,age\\nann,30⟩"
+]}

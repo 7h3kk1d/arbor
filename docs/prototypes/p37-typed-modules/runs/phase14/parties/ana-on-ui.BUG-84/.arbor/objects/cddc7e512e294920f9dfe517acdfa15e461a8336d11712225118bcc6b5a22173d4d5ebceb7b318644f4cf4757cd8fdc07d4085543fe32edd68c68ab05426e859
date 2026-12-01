@@ -1,0 +1,2 @@
+commit 91a762813e11da67c597c965cbdaac10b5be2ced3a110bb5cd450532957343dd1490d241821282d781fba33c8948faabc2b1f00468a23f8cc9eae09de3bd2bcf dee-on-ui.BUG-59-1 1 372160178b8d75c94c15afa99c6e699bff206ca82e0f791fee89f6f2ac07998294319b1a7062144566e076119fdb856579067206b9b3c87a3a3dd62c3332cf6e
+textArea: set an explicit height from rows (the host ignored --rows, so the box showed ~2 lines); notes demo app and qa check

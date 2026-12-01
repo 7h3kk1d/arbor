@@ -1,0 +1,6 @@
+text
+-- the table as a person reads it: ui/table puts the column names (they sort) and the cells in one grid,
+-- so each name sits over its column. A row's id is its place among the shown rows (what Pick takes)
+\labels: [Text]. \rows: [[Text]]. \sel: {row: Int, col: Int}.
+  let rec ided = \i: Int. \rs: [[Text]]. case rs of { [] -> ([] : [{id: Int, cells: [Text]}]) | r :: rest -> {id = i, cells = r} :: ided (i + 1) rest } in
+  deps/ui/ui/table {header = labels, rows = ided 0 rows, selected = sel, onHeader = csvedit/Msg.Sort, onCell = csvedit/Msg.Pick}

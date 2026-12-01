@@ -1,0 +1,2 @@
+commit 614d42f234830689fe6f00aa033aecab2b44be1deafc7556236ebca5102e84a63c93ae38e8459241ae9786fd58108de16cabefbf6f8e0e698f2149f016ea9baa eve-on-ui.BUG-5-1 1 d660f4c021ff3239b4d3852d58b25740db8046da1ca0a75c1eb36456a2db172c53694e8b38f3bfde23867299354ae9e309c0c79a648b346b696bf6a5699dda70
+ui/treeViewSel: tree view that marks the selected node (BUG-5), with test and usage check

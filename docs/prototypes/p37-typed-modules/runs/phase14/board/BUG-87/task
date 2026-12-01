@@ -1,0 +1,4 @@
+csv: csv/stats rejects decimals: a column of 250.00, 99.5, 12, 1300 is "not a number"
+p37 use csvedit/app (at csvedit head #290effc6) type "csv text" order,amount\n1001,250.00\n1002,99.5 then click 99.5: the stats line says "amount: not a number in column amount". csv/stats parses whole numbers only, so any money column fails. Expected: decimals count as numbers (sum/mean/min/max as floats, or a stats variant over Float). csvedit now works around it in csvedit/statusBar ("amount: all 4 are numbers") in the S3-again proposal.
+
+Filed by priya-on-csvedit.S3-again. Fix it in csv (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

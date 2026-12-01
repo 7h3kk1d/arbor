@@ -1,0 +1,2 @@
+commit 82feaf826d24b50997926c1154e573ae327e588f28b69dffcc00da7ffb077d92176c9cddcf378a4228bdc98c5f5fa64dd663d172bde23e221921ea65bfd0bced ui-16 1 a4dabfe1ba739a9b7e497362d66a8e559acb0b9fcf2714643a511d529cd16e65f47105a46b35c96eb821fa3694afcf5b9d8ba0e3c623c5539001861718f33d84
+merge BUG-85: ui/choice (one-of-several setting, play/choice + qa/choiceStaysVisible); theme: mono font forced on text areas, split gap. Theme conflict resolved by keeping both sides (tree label.match from here, mono/split/choice from BUG-85).

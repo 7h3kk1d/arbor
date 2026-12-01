@@ -1,0 +1,17 @@
+text
+-- the full tree's path of a node clicked in find/keep's tree (q: child indexes in the kept tree); [-1] when q leads nowhere
+\(shown: [Int] -> Bool) (n: deps/ui/ui/TreeNode) (q: [Int]).
+  let rec go = \(path: [Int]) (m: deps/ui/ui/TreeNode) (r: [Int]).
+    case r of {
+      [] -> path
+    | i :: rest -> (case m of { TreeNode l ks -> pick path ks 0 i rest })
+    }
+  and pick = \(path: [Int]) (ks: [deps/ui/ui/TreeNode]) (k: Int) (i: Int) (rest: [Int]).
+    case ks of {
+      [] -> [-1]
+    | c :: more ->
+        let p = deps/ui/deps/core/core/list/concat path [k] in
+        if shown p then (if i == 0 then go p c rest else pick path more (k + 1) (i - 1) rest)
+        else pick path more (k + 1) i rest
+    }
+  in go ([] : [Int]) n q

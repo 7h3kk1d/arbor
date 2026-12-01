@@ -1,0 +1,1 @@
+type alias Error = {message: Text, expected: [Text]}

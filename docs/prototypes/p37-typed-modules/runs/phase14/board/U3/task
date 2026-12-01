@@ -1,0 +1,2 @@
+ui: a slider widget
+In ui (your clone of it): ui/slider (min, max, value, a message taking the new value) as Node msg, with a test. Propose it.

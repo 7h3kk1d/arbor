@@ -1,0 +1,7 @@
+-- spellAll col key value rows: every cell of column col that folds to key (csvedit/fold) becomes value;
+-- the other cells and rows are as they were. Makes "portland", "Portland " and "Portland" one spelling.
+\col: Int. \key: Text. \value: Text. \rows: [[Text]].
+  let rec cells = \i: Int. \cs: [Text].
+    case cs of { [] -> ([] : [Text]) | c :: rest -> (if i == col then (if fold c == key then value else c) else c) :: cells (i + 1) rest } in
+  let rec go = \rs: [[Text]]. case rs of { [] -> ([] : [[Text]]) | r :: rest -> cells 0 r :: go rest } in
+  go rows

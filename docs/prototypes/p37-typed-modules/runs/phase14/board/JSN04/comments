@@ -1,0 +1,1 @@
+json: Heads-up from json v3: number and string parsing now live at json/lex/number (a Parser Float) and json/lex/string (Text -> Int -> {ok, value, next}), not under json/parse/. json/parse stays the top-level parser term.

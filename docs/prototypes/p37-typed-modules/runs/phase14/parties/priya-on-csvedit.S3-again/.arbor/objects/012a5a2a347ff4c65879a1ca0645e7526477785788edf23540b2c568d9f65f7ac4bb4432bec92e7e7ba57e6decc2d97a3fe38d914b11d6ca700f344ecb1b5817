@@ -1,0 +1,46 @@
+text
+let rec run = \ms: [csvedit/Msg]. \n: {raw: Text, header: [Text], rows: [[Text]], err: Text, sel: {row: Int, col: Int}, ftext: Text, fcol: Int, filters: deps/collections/collections/TextMap.map Text, events: [Text], hist: {cur: Int, top: Int, texts: deps/collections/collections/IntMap.map Text}, picked: deps/collections/collections/IntSet.set, gcol: Int, json: Text, sortc: Int, newCol: Text}.
+  case ms of { [] -> n | m :: rest -> run rest (csvedit/app.update m n) } in
+let data = csvedit/Msg.Edit "name,kind\nfig,fruit\nfern,plant\nleek,veg\n" in
+let byName = run [data, csvedit/Msg.Filter "fe"] csvedit/app.init in
+let byKind = run [data, csvedit/Msg.FilterCol 1, csvedit/Msg.Filter "e"] csvedit/app.init in
+let picked = run [data, csvedit/Msg.Pick 1 0, csvedit/Msg.Filter "f"] csvedit/app.init in
+let cleared = run [data, csvedit/Msg.Filter "fe", csvedit/Msg.Filter ""] csvedit/app.init in
+-- a row picked among the visible rows edits the matching real row
+let edited = run [data, csvedit/Msg.Filter "fe", csvedit/Msg.Pick 0 1, csvedit/Msg.SetCell "tree"] csvedit/app.init in
+let deleted = run [data, csvedit/Msg.Filter "le", csvedit/Msg.Pick 0 0, csvedit/Msg.DeleteRow] csvedit/app.init in
+[ expect byName.ftext == "fe"
+, expect byName.rows == csvedit/filterRows 1 "" byName.rows
+, expect #show (csvedit/app.view byName)
+    == #show (deps/ui/ui/column "csvedit" [
+         deps/ui/ui/toolbar "history" [{label = "Undo", msg = csvedit/Msg.Undo}, {label = "Redo", msg = csvedit/Msg.Redo}],
+         deps/ui/ui/textArea "csv text" 8 byName.raw csvedit/Msg.Edit,
+         deps/ui/ui/toolbar "rows" [{label = "Add row", msg = csvedit/Msg.AddRow}, {label = "Delete selected row", msg = csvedit/Msg.DeleteRow}],
+         deps/ui/ui/text "delete hint" "select a cell first",
+         deps/ui/ui/textInput "column name" "" csvedit/Msg.NewColName,
+         deps/ui/ui/toolbar "columns" [{label = "Add column", msg = csvedit/Msg.AddColumn "" ""}],
+         deps/ui/ui/row "remove" (let rec rm = \hs: [Text]. case hs of { [] -> ([] : [deps/host/Node csvedit/Msg]) | h :: rest -> deps/ui/ui/button "remove" {label = "Remove column " ++ h, msg = csvedit/Msg.RemoveColumn h} :: rm rest } in rm byName.header),
+         deps/ui/ui/text "error" "",
+         deps/ui/ui/text "ragged" "",
+         deps/ui/ui/row "sort" [deps/ui/ui/button "sort" {label = "name", msg = csvedit/Msg.Sort 0}, deps/ui/ui/button "sort" {label = "kind", msg = csvedit/Msg.Sort 1}],
+         deps/ui/ui/tabs {tip = "filter column", labels = ["Filter by name", "Filter by kind"], selected = 0, msg = csvedit/Msg.FilterCol},
+         deps/ui/ui/textInput "filter" "fe" csvedit/Msg.Filter,
+         deps/ui/ui/text "count" "1 of 3 rows",
+         deps/ui/ui/table {tip = "grid", header = ([] : [Text]), rows = [["fern", "plant"]], selected = {row = -1, col = -1}, onCell = csvedit/Msg.Pick},
+         deps/ui/ui/row "pick" [deps/ui/ui/button "pick" {label = "Pick row 1", msg = csvedit/Msg.Toggle 0}],
+         deps/ui/ui/text "picked" "0 rows picked",
+         deps/ui/ui/toolbar "delete" [{label = "Delete picked rows", msg = csvedit/Msg.DeletePicked}],
+         deps/ui/ui/textInput "cell" "" csvedit/Msg.SetCell,
+         deps/ui/ui/text "stats" "",
+         deps/ui/ui/text "distinct" "",
+         deps/ui/ui/toolbar "export" [{label = "Export JSON", msg = csvedit/Msg.ExportJson}],
+         deps/ui/ui/text "json" "",
+         deps/ui/ui/tabs {tip = "group column", labels = ["Group by name", "Group by kind"], selected = -1, msg = csvedit/Msg.GroupBy}])
+, expect byKind.fcol == 1
+, expect csvedit/filterRows byKind.fcol byKind.ftext byKind.rows == [["leek", "veg"]]
+, expect picked.sel == {row = -1, col = -1}
+, expect cleared.ftext == ""
+, expect csvedit/filterRows cleared.fcol cleared.ftext cleared.rows == cleared.rows
+, expect edited.rows == [["fig", "fruit"], ["fern", "tree"], ["leek", "veg"]]
+, expect deleted.rows == [["fig", "fruit"], ["fern", "plant"]]
+]

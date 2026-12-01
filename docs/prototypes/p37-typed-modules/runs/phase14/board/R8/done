@@ -1,0 +1,1 @@
+Moved deps/json v9->v13 and deps/collections v11->v13 (ui already latest v20, host unchanged). Only change needed: none to my terms; json v13 uses collections v13, so reindex was marked (TextMap.map type mismatch) until collections was moved too, and it became complete with no edits. 335 tests pass, no marks. Released v15.

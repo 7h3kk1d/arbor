@@ -1,0 +1,5 @@
+merge 2 proposal(s) into launcher
+Merge these proposals into launcher, one after another:
+  BUG-18 (launcher: choosing a game again restarts it: coming back loses where you were), by eve-on-launcher.BUG-18: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/eve-on-launcher.BUG-18 'BUG-18: WHY'
+  BUG-19 (launcher: Lanterns shows no controls, progress or win: only a picture), by ben-on-launcher.BUG-19: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ben-on-launcher.BUG-19 'BUG-19: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-launcher-4 'merged … as vN'. The board closes each proposal that is in launcher when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

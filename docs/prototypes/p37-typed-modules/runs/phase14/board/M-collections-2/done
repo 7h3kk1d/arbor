@@ -1,0 +1,1 @@
+merged COL02 (min/max), COL04 (map/size), COL05 (map/fromList) as v3; p37 status: every term complete, 8/8 tests pass. COL01 left out: p37 merge crashes with Invalid_argument(List.nth) on it every time (5 tries), see comment on COL01 asking for a rebase and re-proposal.

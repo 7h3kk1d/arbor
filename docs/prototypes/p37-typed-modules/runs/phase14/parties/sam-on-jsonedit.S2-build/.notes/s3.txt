@@ -1,0 +1,5 @@
+From S2-build (jsonedit), for S3 (Priya embeds jsonedit/app in csvedit). What changes for you when you move deps/jsonedit up to this build:
+- app is still exported; init + Msg.Edit TEXT still loads a document. After Edit nothing is picked (sel [-1]), so the value box only appears once she clicks a node: her fix-one-value step is click the node, type in the box titled "value", Apply value.
+- The model record gained a field names (IntMap Text: what made each version, for the Undo/Redo labels). If csvedit writes jsonedit's model type out by hand, use deps/jsonedit/Model instead.
+- Status says "valid JSON" / "not valid JSON: line L, column C: ..."; the text box hint says how to copy it back. The tree still shows text quoted and numbers bare. Labelling array items by content (her order 1003 point) is not in this build: steps/nodeName name them "item N" in the panel heading; the tree labels come from jsonedit/tree if you want to change them.
+- Labels you may click in checks: "Delete KEY" (not "Delete selected"), "Undo WHAT", find box "find", key box "new key name". Note p37 use's click matches substrings ignoring case ("click \"a\"" hits Compact).

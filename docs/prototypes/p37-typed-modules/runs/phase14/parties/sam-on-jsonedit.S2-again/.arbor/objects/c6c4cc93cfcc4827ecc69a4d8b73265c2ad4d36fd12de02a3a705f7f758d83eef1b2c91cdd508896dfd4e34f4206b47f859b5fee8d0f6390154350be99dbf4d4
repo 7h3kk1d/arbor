@@ -1,0 +1,4 @@
+text
+-- empty has no items and nothing to pop
+[ expect Queue.size (Queue.empty : Queue.queue Int) == 0,
+  expect #show (Queue.pop (Queue.empty : Queue.queue Int)) == #show (Maybe.Nothing : Maybe {value: Int, rest: Queue.queue Int}) ]

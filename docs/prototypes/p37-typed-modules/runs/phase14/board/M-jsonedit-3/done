@@ -1,0 +1,1 @@
+merged JED04 (addItem) and JED05 (delete) as v4; Msg conflict both times resolved by combining variants (AddKey, EditScalar, AddItem, Delete); app update has all arms; p37 status done, 47 tests pass

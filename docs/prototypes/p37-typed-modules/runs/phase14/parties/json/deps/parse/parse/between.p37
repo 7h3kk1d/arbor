@@ -1,0 +1,3 @@
+-- the opener, then inner, then the closer: what inner parsed
+/\a. /\b. /\c. \left: Parser a. \right: Parser b. \inner: Parser c.
+  andThen (\o: a. andThen (\x: c. map (\z: b. x) right) inner) left

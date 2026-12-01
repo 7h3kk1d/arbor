@@ -1,0 +1,2 @@
+-- number of entries in any Map module: the module's own size, O(1) for MakeMap
+\M: Map. /\v. \m: M.map v. M.size m

@@ -1,0 +1,2 @@
+json: release train
+Bring the package up to date (p37 status says what is behind), fix what breaks, keep every test passing, and make p37 qa --browser pass. Release (or p37 board done R14-json --no-change 'WHY').

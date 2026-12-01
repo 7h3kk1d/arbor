@@ -1,0 +1,4 @@
+csvedit: Add column accepts a name already in use: two identical columns and controls
+p37 use --browser csvedit/app: type 1 item,price\ntea,2 / type 2 price / click Add column. Got a second price column, with two [Remove column price], two [Filter by price] and two [Group by price] buttons nobody can tell apart (README: no two controls share a label). Expected: refused with a note beside the column name box (price is already a column), or an empty name refused likewise.
+
+Filed by qa-csv-on-csvedit.B2-csvedit. Fix it in csvedit (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

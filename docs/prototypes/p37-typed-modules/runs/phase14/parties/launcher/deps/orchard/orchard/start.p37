@@ -1,0 +1,2 @@
+-- a new orchard: early spring, two young trees, a little water, nothing growing yet
+({season = 0, turn = 0, water = 1, sun = 1, blossoms = 0, fruit = 0, trees = 2, pests = 0, coins = 0} : State)

@@ -1,0 +1,19 @@
+-- the settings tab, built from ui's widgets over ui's settings model and messages
+\model: Model.
+  let s = model.settings in
+  deps/ui/ui/column "settings"
+    [ deps/ui/ui/text "heading" "Settings"
+    , deps/ui/ui/row "volume"
+        [ deps/ui/ui/text "label" "Volume"
+        , deps/ui/ui/slider "volume" 0 100 s.volume (\n: Int. Msg.Set (deps/ui/play/settings/Msg.Volume n))
+        , deps/ui/ui/text "value" (#showInt s.volume) ]
+    , deps/ui/ui/row "brightness"
+        [ deps/ui/ui/text "label" "Brightness"
+        , deps/ui/ui/slider "brightness" 0 100 s.brightness (\n: Int. Msg.Set (deps/ui/play/settings/Msg.Brightness n))
+        , deps/ui/ui/text "value" (#showInt s.brightness) ]
+    , deps/ui/ui/text "volume note" "Volume and brightness are only stored for now: the games make no sound and draw their own colours."
+    , deps/ui/ui/row "theme"
+        [ deps/ui/ui/button "theme light" {label = (if s.theme == 1 then "Light" else "Light (chosen)"), msg = Msg.Set (deps/ui/play/settings/Msg.Theme 0)}
+        , deps/ui/ui/button "theme dark" {label = (if s.theme == 1 then "Dark (chosen)" else "Dark"), msg = Msg.Set (deps/ui/play/settings/Msg.Theme 1)} ]
+    , deps/ui/ui/text "theme now" ("theme: " ++ (if s.theme == 1 then "Dark" else "Light") ++ " (restyles the launcher's own page; game pictures keep their colours)")
+    , deps/ui/ui/button "restore the defaults" {label = "Reset", msg = Msg.Set deps/ui/play/settings/Msg.Reset} ]

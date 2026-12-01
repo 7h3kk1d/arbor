@@ -1,0 +1,4 @@
+launcher: Orchard cards do not say what they do, and the cost has no unit
+p37 use launcher/play/app "click Orchard" show -- each card is a button like [0 seed same cost all year] / [6 greenhouse same cost all year]: a bare number (coins? water?), the name, and the same "same cost all year" on all 33 cards. Nothing says what a card changes (seed: fruit +?, well: water +?), so choosing is guesswork. The orchard Card type has no description field, so the fix starts there. Expected: e.g. [seed: 0 coins, +1 blossom]. Usage check: launcher/qa/orchardSeveralSeasons (expect 0 coins, expect fruit +)
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

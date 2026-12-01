@@ -1,0 +1,2 @@
+commit 415fb47500458a9e8ddd11c9ebe6e1e723e1dcf78c818d1f1040ee286deda1478b3b2e72cca4a113655782f27cefd0c75379ab2e5c28d9f6d284d9818d3fb1d0 engine-4 1 c2b8ef2c471eebb6777a491cf07160dd102840ca1384a96cf634256391b35d20c160fa913fea2cd739fe4bec11dd4e85e5e3fcb9e1f83746ef65659614bdfdb6
+follow core v5: core renamed geom/Vec to geom/V2; engine has no reason to stay pinned (only the Vec alias broke, one-line fix), and staying on v-old would keep dependents on a stale core. Alias name Vec kept so engine API is unchanged.

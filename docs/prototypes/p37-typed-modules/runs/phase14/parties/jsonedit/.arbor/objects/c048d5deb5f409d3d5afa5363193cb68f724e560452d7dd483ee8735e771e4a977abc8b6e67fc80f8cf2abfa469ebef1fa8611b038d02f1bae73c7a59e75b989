@@ -1,0 +1,2 @@
+commit e12cc5fbd5ade316214e1a67354d72f3b8b8923a87301705b61501a4113d93c6637f3b42f0673fc0a00b08e1e92b18f449015e8712ce946d8ea36e638bf4cd22 ben-on-jsonedit.BUG-61-1 1 9a5524857ec480d261e24d695a362b434bd9205224f3de2ef7eeb4134c2d8f3399316dc14b85ef9acf3d1c5ed08a0df914ed8be65b860fdbc2e101f64db03f16
+jsonedit: one Undo takes back a run of typing (typeKey coalesces keystrokes that extend the text; Model.typing)

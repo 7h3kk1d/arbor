@@ -1,0 +1,22 @@
+text
+-- story 5: add a key to the picked object (the new key is picked, its value ready to type), an item to the
+-- picked array (the new item is picked), delete the picked node (a top-level key leaves nothing picked, never the whole document); the tree and the text both follow
+{app = "app", steps = [
+  "type JSON {\"tags\": [\"a\"], \"n\": 3}",
+  "click object (2)",
+  "type \"new key name\" color",
+  "click Add key",
+  "expect [color: null] (selected)",
+  "expect color",
+  "expect ⟨3 value: null⟩",
+  "expect \\\"color\\\": null",
+  "click tags: array (1)",
+  "click Add item",
+  "expect [null] (selected)",
+  "expect tags › item 2",
+  "click n: 3",
+  "click Delete n",
+  "expect-no (selected)",
+  "expect Pick a key in the tree",
+  "expect-no n: 3",
+  "expect-no \\\"n\\\""]}

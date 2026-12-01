@@ -1,0 +1,2 @@
+commit 92dd63bd16c94aa5881a0177324626497059af27d38a3ef79b649c8247217fe132b6502ca4b00eb4d4e8557aeddaf830e5587e525519c95080a38ff015fea38f ana-on-jsonedit.BUG-58-1 1 8560651e00821b6a504f9b9a93f51bb82fea42ceab00e241c3851e0da84ec6e1a69df0e94ae380e403d945c7134aad3edb48875d71655a7693cc6a01fa556465
+BUG-58: deleting a node shifts the collapsed set (shiftCollapsed) so collapse follows nodes

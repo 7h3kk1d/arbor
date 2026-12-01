@@ -1,0 +1,27 @@
+-- ui/list and ui/tabs, described as Text (Node holds functions, so no ==)
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ #showInt m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+[ expect show (ui/list "L" (\n: Int. (ui/text "t" (#showInt n) : deps/host/Node Int)) [1, 2]) == "<ul title=L;><li ><span title=t;>'1'</></><li ><span title=t;>'2'</></></>"
+, expect show (ui/list "L" (\s: Text. (ui/text "t" s : deps/host/Node Int)) ([] : [Text])) == "<ul title=L;></>"
+, expect show (ui/tabs {tip = "T", labels = ["a", "b", "c"], selected = 1, msg = \i: Int. i * 10}) == "<div title=T;class=tabs;><button class=tab;click=0;>'a'</><button class=tab selected;click=10;>'b'</><button class=tab;click=20;>'c'</></>"
+, expect show (ui/tabs {tip = "T", labels = ([] : [Text]), selected = 0, msg = \i: Int. i}) == "<div title=T;class=tabs;></>"
+]

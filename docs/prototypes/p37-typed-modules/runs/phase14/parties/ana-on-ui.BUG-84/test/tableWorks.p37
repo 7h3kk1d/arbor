@@ -1,0 +1,34 @@
+-- ui/table, described as Text (Node holds functions, so no ==)
+let rec showAttrs = \attrs: [deps/host/Attr Int].
+  case attrs of {
+    [] -> ""
+  | a :: rest ->
+      (case a of {
+         Class c -> "class=" ++ c
+       | Style k v -> k ++ ":" ++ v
+       | OnClick m -> "click=" ++ #showInt m
+       | OnInput f -> "input"
+       | Value v -> "value=" ++ v
+       | Title t -> "title=" ++ t
+       }) ++ ";" ++ showAttrs rest
+  } in
+let rec show = \n: deps/host/Node Int.
+  let rec showAll = \ns: [deps/host/Node Int].
+    case ns of { [] -> "" | c :: rest -> show c ++ showAll rest } in
+  case n of {
+    Txt s -> "'" ++ s ++ "'"
+  | El tag attrs kids -> "<" ++ tag ++ " " ++ showAttrs attrs ++ ">" ++ showAll kids ++ "</>"
+  | Canvas w h shapes -> "canvas"
+  } in
+let t = \(sel: {row: Int, col: Int}).
+  ui/table {header = ["a", "b"], rows = [{id = 7, cells = ["1", "2"]}, {id = 3, cells = ["3", "4"]}], selected = sel,
+            onHeader = \c: Int. 100 + c, onCell = \r: Int. \c: Int. r * 10 + c} in
+let head = "<table class=table;><thead ><tr ><th ><button click=100;>'a'</></><th ><button click=101;>'b'</></></></>" in
+let headA = "<table class=table;><thead ><tr ><th ><button class=selected;click=100;>'a'</></><th ><button click=101;>'b'</></></></>" in
+[ expect show (t {row = -1, col = -1})
+    == head ++ "<tbody ><tr ><td ><button click=70;>'1'</></><td ><button click=71;>'2'</></></><tr ><td ><button click=30;>'3'</></><td ><button click=31;>'4'</></></></></>"
+, expect show (t {row = 3, col = 0})
+    == headA ++ "<tbody ><tr ><td ><button click=70;>'1'</></><td ><button click=71;>'2'</></></><tr ><td ><button class=selected;click=30;>'3'</></><td ><button click=31;>'4'</></></></></>"
+, expect show (t {row = -1, col = 0})
+    == headA ++ "<tbody ><tr ><td ><button click=70;>'1'</></><td ><button click=71;>'2'</></></><tr ><td ><button click=30;>'3'</></><td ><button click=31;>'4'</></></></></>"
+]

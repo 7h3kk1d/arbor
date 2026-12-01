@@ -1,0 +1,9 @@
+-- "Format: Pretty | Compact": how the document's text is laid out, the current layout marked selected (it stays on screen after a click, so the person sees it took).
+-- A stand-in for ui/choice (requested from ui on the board); drawn with the theme's toolbar and selected classes.
+\t: Text.
+  let opt = \(label: Text) (on: Bool) (msg: Msg).
+    deps/host/Node.El "button" (if on then [deps/host/Attr.Class "selected", deps/host/Attr.OnClick msg] else [deps/host/Attr.OnClick msg]) [deps/host/Node.Txt label] in
+  deps/host/Node.El "div" [deps/host/Attr.Class "toolbar"]
+    [ deps/host/Node.El "span" ([] : [deps/host/Attr Msg]) [deps/host/Node.Txt "Format:"]
+    , opt "Pretty" (reformat layout t == t) Msg.Pretty
+    , opt "Compact" (reformat deps/json/json/print t == t) Msg.Compact ]

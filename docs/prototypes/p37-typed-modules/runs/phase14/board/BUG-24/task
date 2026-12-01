@@ -1,0 +1,4 @@
+launcher: menu shows no scores, and play counts are an unexplained number
+p37 use launcher/play/app "click Lanterns" (solve: ArrowRight, key " ", ArrowDown, ArrowDown, key " ") show -- the menu reads [> Lanterns (1)]: the (1) is the play count but nothing says so, and the best score (model.scores has Lanterns 10) appears nowhere. Expected e.g. [Lanterns: played 1, best 10]. Usage check: launcher/qa/menuScoresAndPlays
+
+Filed by qa-games-on-launcher.QA1-launcher. Fix it in launcher (your clone of it): see it first with p37 use, make the usage check the report names pass (p37 qa), keep every test passing, and propose it.

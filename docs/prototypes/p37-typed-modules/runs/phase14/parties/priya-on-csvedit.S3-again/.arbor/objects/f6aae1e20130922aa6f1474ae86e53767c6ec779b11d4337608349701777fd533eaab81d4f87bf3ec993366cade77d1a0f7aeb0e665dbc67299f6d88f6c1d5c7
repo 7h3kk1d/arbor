@@ -1,0 +1,15 @@
+text
+-- story 4: choose a column by its name, then sort it either way; the sorted column is marked
+-- ▲ or ▼, and a numeric column sorts as numbers (4 < 12 < 30)
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4\ncy,12",
+  "click age",
+  "click Sort smallest first",
+  "expect [age ▲]",
+  "expect-no [age ▼]",
+  "expect CSV text: name,age\\nbob,4\\ncy,12\\nann,30\\n",
+  "click Sort largest first",
+  "expect [age ▼]",
+  "expect-no [age ▲]",
+  "expect CSV text: name,age\\nann,30\\ncy,12\\nbob,4\\n"
+]}

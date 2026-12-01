@@ -1,0 +1,2 @@
+text
+type Msg = Find Text | Note Text | Head Int | Cell Int Int | Toggle | Pick [Int] | TreeFind Text | ClearFind | ClearChoice

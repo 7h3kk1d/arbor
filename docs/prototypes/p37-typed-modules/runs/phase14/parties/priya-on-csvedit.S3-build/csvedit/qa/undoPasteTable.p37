@@ -1,0 +1,11 @@
+-- pasting a table, then Undo, gives the screen before it (now the empty first screen), not the table less its
+-- last key; Redo is still there to bring it back
+{app = "csvedit/app", steps = [
+  "type 1 name,age\nann,30\nbob,4",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]",
+  "click Undo",
+  "expect-no bob",
+  "expect Paste your CSV here",
+  "click Redo",
+  "expect [bob\xC2\xA0]  [4\xC2\xA0\xC2\xA0]"
+]}

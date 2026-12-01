@@ -1,0 +1,1 @@
+{app = "launcher/play/app", steps = ["expect [Games] (selected)", "click Settings", "expect [Settings] (selected)", "expect-no [Games] (selected)", "click Achievements", "expect [Achievements] (selected)"]}

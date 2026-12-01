@@ -1,0 +1,25 @@
+text
+let doc = "{\"a\":{\"t1\":1,\"x\":2},\"b\":3,\"c\":{\"y\":{\"t2\":4}}}" in
+let full = root doc in
+let shown = find/near [[0, 0], [2, 0, 0]] in
+let kept = find/keep shown full in
+[ expect #show kept == #show (deps/ui/ui/TreeNode.TreeNode "object (3)"
+    [ deps/ui/ui/TreeNode.TreeNode "a: object (2)" [deps/ui/ui/TreeNode.TreeNode "t1: 1" ([] : [deps/ui/ui/TreeNode])]
+    , deps/ui/ui/TreeNode.TreeNode "c: object (1)" [deps/ui/ui/TreeNode.TreeNode "y: object (1)" [deps/ui/ui/TreeNode.TreeNode "t2: 4" ([] : [deps/ui/ui/TreeNode])]] ])
+, expect find/fromShown shown full [1, 0, 0] == [2, 0, 0]
+, expect find/fromShown shown full [0, 0] == [0, 0]
+, expect find/fromShown shown full [] == ([] : [Int])
+, expect find/fromShown shown full [5] == [-1]
+, expect find/toShown shown [2, 0, 0] == [1, 0, 0]
+, expect find/toShown shown [1] == [-1]
+, expect find/toShown shown [-1] == [-1]
+, expect find/near [[0, 0]] [0] && find/near [[0]] [0, 1]
+, expect find/near [[0, 0]] [1] == false
+, expect steps doc [2, 0, 0] == ["c", "y", "t2"]
+, expect nodeName doc [2, 0] == "c › y"
+, expect nodeName doc ([] : [Int]) == "the whole document"
+, expect steps "[1,[2]]" [1, 0] == ["item 1", "item 0"]
+, expect kindAt doc [0] == "object"
+, expect kindAt doc [1] == "value"
+, expect kindAt doc [-1] == ""
+, expect childCount doc [0] == 2 ]

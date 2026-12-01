@@ -1,0 +1,2 @@
+commit d205e1e9decb53b4d91523ff4f1c8df277eaf15e02addcc0747965714023ba1df6bd3d04bc894a340c20a945a0061eb4b65f5f308a0508167d3a55675276b063 ana-on-ui.BUG-84-1 1 ea20a8f3f63d30242fa71dee558f1ec9e0cfa0228dc1305aa7601f1e1de764ee51414e586c5227fde5dc0b97f5894f9abb067e104ac58c08c2279d63e8f56eda
+ui/tree: shown/matched filter keeping full-tree paths; play/kit find-key box; qa/treeFindNarrows (BUG-84)

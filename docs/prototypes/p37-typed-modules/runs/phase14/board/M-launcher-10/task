@@ -1,0 +1,6 @@
+merge 3 proposal(s) into launcher
+Merge these proposals into launcher, one after another:
+  BUG-45 (launcher: Orchard: cards that give coins do not give them), by ana-on-launcher.BUG-45: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/ana-on-launcher.BUG-45 'BUG-45: WHY'
+  BUG-50 (launcher: Menu best score for editors means nothing; played counts on opening), by fay-on-launcher.BUG-50: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/fay-on-launcher.BUG-50 'BUG-50: WHY'
+  BUG-49 (launcher: Editors are old releases: CSV header twice, no sort mark; JSON opens on an error), by eve-on-launcher.BUG-49: p37 merge /Users/alexanderbandukwala/Projects/arbor-p37/docs/prototypes/p37-typed-modules/runs/phase12/parties/eve-on-launcher.BUG-49 'BUG-49: WHY'
+After each merge, read what it reports (each side's changes, conflicts, and anything the merge broke) and fix it before the next; check each proposal still does what its task asks. When all are in, p37 status must report done; release once (p37 release); then p37 board done M-launcher-10 'merged … as vN'. The board closes each proposal that is in launcher when this task is done. To reject one, say why with p37 board comment ID '…' and leave it out.

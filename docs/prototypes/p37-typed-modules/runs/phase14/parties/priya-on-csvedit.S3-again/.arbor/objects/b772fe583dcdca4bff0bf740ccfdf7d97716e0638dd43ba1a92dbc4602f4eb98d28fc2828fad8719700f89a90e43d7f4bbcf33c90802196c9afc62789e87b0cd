@@ -1,0 +1,36 @@
+text
+-- S3, Priya: orders CSV -> JSON with numbers as numbers, checked and fixed in the JSON editor, copied out.
+-- Paste the CSV; the table shows 4 rows under its header; an amount she clicks is said to be a number
+-- (decimals too); one button opens the JSON in the JSON editor (jsonedit, embedded: the host has no
+-- clipboard to carry it across), laid out one key per line, with a line saying nothing was lost and no
+-- undo list yet (she has changed nothing); amounts arrive as numbers; she fixes order 1003's amount
+-- (12 -> 120), the panel names it "item 3", and she is told how to copy the result.
+{app = "csvedit/app", steps = [
+  "type \"csv text\" order,customer,amount,paid\n1001,Acme,250.00,yes\n1002,Globex,99.5,no\n1003,Acme,12,yes\n1004,Initech,1300,no",
+  "expect 4 rows, 4 columns",
+  "expect [order]\n          [customer]\n          [amount]\n          [paid]\n          [1001]",
+  "expect-no select a cell first",
+  "expect-no 0 rows picked",
+  "click 99.5",
+  "expect amount: all 4 are numbers",
+  "expect-no not a number",
+  "click Open in JSON editor",
+  "expect 4 rows became 4 objects",
+  "expect valid JSON",
+  "expect [Pretty] (selected)",
+  "expect-no Undo",
+  "expect amount: 250",
+  "expect amount: 99.5",
+  "expect-no amount: \"",
+  "click amount: 12",
+  "expect item 3 › amount",
+  "type value 120",
+  "click Apply value",
+  "expect amount: 120",
+  "expect valid JSON",
+  "expect to copy it back: click in this box, select all, copy",
+  "expect [Back to the table]",
+  "expect-no Remove column",
+  "click Back to the table",
+  "expect [1003]\n          [Acme]\n          [12]"
+]}

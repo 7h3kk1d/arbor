@@ -1,0 +1,1 @@
+no change needed: all deps already at latest (collections v13, core v7, parse v9, text v13); p37 status exit 0, 26 tests and 210 dependency tests pass; head already released as v13; p37 qa --browser has no checks (library, no app) and passes

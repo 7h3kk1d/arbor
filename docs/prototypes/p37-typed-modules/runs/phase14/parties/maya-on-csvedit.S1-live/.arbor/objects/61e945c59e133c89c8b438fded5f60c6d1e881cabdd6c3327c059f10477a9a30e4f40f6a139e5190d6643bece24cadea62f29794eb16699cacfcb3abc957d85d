@@ -1,0 +1,6 @@
+text
+-- indexOf eq x xs: position of the first item equal to x (by eq), or Nothing.
+/\a. \eq: a -> a -> Bool. \x: a. \xs: [a].
+  let rec go : Int -> [a] -> Maybe Int = \i: Int. \l: [a].
+    case l of { [] -> Maybe.Nothing | y :: rest -> if eq x y then Maybe.Just i else go (i + 1) rest }
+  in go 0 xs

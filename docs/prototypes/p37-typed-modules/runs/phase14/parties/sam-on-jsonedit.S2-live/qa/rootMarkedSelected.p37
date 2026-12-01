@@ -1,0 +1,9 @@
+-- story 2: the root node is marked in the tree when it is the selection, like every other node
+{app = "app", steps = [
+  "type JSON {\"a\": 1}",
+  "click a: 1",
+  "expect-no [object (1) *]",
+  "click object (1)",
+  "expect selected: / =",
+  "expect [object (1) *]",
+  "expect-no [a: 1 *]"]}

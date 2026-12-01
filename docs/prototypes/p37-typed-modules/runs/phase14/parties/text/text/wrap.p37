@@ -1,0 +1,12 @@
+-- wrap width s: greedy word-wrap on spaces; a word longer than width gets its own line
+\width: Int. \s: Text.
+  let rec go : Text -> [Text] -> [Text] = \cur: Text. \ws: [Text].
+    case ws of {
+      [] -> if cur == "" then ([] : [Text]) else cur :: ([] : [Text])
+    | w :: rest ->
+        if w == "" then go cur rest
+        else if cur == "" then go w rest
+        else if width < #length cur + 1 + #length w then cur :: go w rest
+        else go (cur ++ " " ++ w) rest
+    }
+  in go "" (text/split " " s)
