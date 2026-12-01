@@ -1301,6 +1301,9 @@ let usage = {|usage: p38 [-C DIR] COMMAND
   dependents [PATH]            the checkouts that graft this one, at which release, and which of their terms use PATH
   board [show|claim|comment|propose|done] …   the task board
   board done ID [--no-change] EVIDENCE        finish a task (--no-change: nothing needed doing)
+  board contribute PKG TITLE TEXT   a task for yourself: add something to PKG in a clone, propose it
+  board wait ID                   the task you are on waits until ID is done
+  board request PKG TITLE TEXT | msg TO TEXT | inbox [--all] | all [PKG]
   friction TEXT                report something arbor made harder|};
 
 /* ---- main ----------------------------------------------------------------------------------- */
@@ -1770,6 +1773,54 @@ let () = {
         Disk.write_file(Filename.concat(Filename.concat(b, id), "filed-by"), by);
         extra := [("request", js(id))];
         print_endline("asked " ++ id ++ ": " ++ pkg ++ ": " ++ title ++ " (its maintainer gets the task; you hear back in p38 board inbox)");
+        0;
+      /* p38 v2: contributing to a package you do not maintain: a task for
+         yourself (C-n), done in your own clone of PKG and proposed; its
+         steward reviews, merges and releases it */
+      | ("board", ["contribute", pkg, title, ...words]) =>
+        let b = board();
+        let rec fresh = n => {
+          let id = "C-" ++ string_of_int(n);
+          switch (Sys.mkdir(Filename.concat(b, id), 0o755)) {
+          | () => id
+          | exception (Sys_error(_)) => fresh(n + 1)
+          };
+        };
+        let id = fresh(1);
+        let by = me(c);
+        let body =
+          text_of(c.root, words)
+          ++ "\n\nFiled by " ++ by ++ ", who does it in a clone of " ++ pkg ++ ": add it with tests that check it on "
+          ++ "small inputs worked out by hand, check with p38 test, and propose it (p38 board propose " ++ id ++ "). "
+          ++ pkg ++ "'s steward reviews, merges and releases it. If " ++ pkg ++ " already has it, or another task is "
+          ++ "on it (p38 board all " ++ pkg ++ "), do not write a second one: p38 board done " ++ id
+          ++ " --no-change 'use …', or p38 board wait THAT-ID.";
+        Board.add(b, ~id, ~title=pkg ++ ": " ++ title, ~body, ~role=by);
+        Disk.write_file(Filename.concat(Filename.concat(b, id), "package"), pkg);
+        Disk.write_file(Filename.concat(Filename.concat(b, id), "filed-by"), by);
+        extra := [("contribute", js(id))];
+        print_endline(
+          "filed " ++ id ++ ": " ++ pkg ++ ": " ++ title ++ " (yours, in a clone of " ++ pkg
+          ++ ": it comes to you as a task of its own; leave your current task open and end the session "
+          ++ "to wait for it, or carry on with what does not need it)",
+        );
+        0;
+      /* p38 v2: the task you are on waits until another is done (the
+         orchestrator gives it back to you then) */
+      | ("board", ["wait", id]) =>
+        if (Board.load(board(), id) == None) {
+          fail("no task " ++ id ++ " on the board (p38 board all lists them)");
+        };
+        let dir = Filename.concat(board(), "_waits");
+        Disk.mkdirs(dir);
+        let oc = open_out_gen([Open_append, Open_creat], 0o644, Filename.concat(dir, me(c)));
+        output_string(oc, id ++ "\n");
+        close_out(oc);
+        extra := [("wait", js(id))];
+        print_endline(
+          "your current task waits for " ++ id ++ ": end your session leaving it open (not done), "
+          ++ "and it comes back to you when " ++ id ++ " is done",
+        );
         0;
       | ("board", ["msg", to_, ...words]) =>
         let text = text_of(c.root, words);

@@ -34,9 +34,14 @@ def releases_arbor(run):
     return out
 
 
-def package_view(run, cfg, pkg, vcs, tmp, rel_names, labels):
+def package_view(run, cfg, pkg, vcs, tmp, rel_names, labels, mono=None):
     name = pkg["name"]
-    if vcs == "arbor":
+    if vcs == "mono":
+        # one repository: this package's directories of main; no releases or pins
+        libs = [p["name"] for p in cfg["packages"] if not p.get("questions")]
+        mine = (lambda t: t["path"].split("/")[0] == name) if name in libs else (lambda t: t["path"].split("/")[0] not in libs)
+        all_terms, rels, deps = [t for t in mono if mine(t)], [], [{"path": "(one repository)", "pin": "main"}]
+    elif vcs == "arbor":
         d = run / "parties" / name
         rels = sorted(p.name for p in (d / ".arbor" / "releases").iterdir()) if (d / ".arbor" / "releases").is_dir() else []
         deps = []
@@ -57,8 +62,10 @@ def package_view(run, cfg, pkg, vcs, tmp, rel_names, labels):
                 tag = subprocess.run(["git", "-C", str(d / parts[1]), "describe", "--tags", "--exact-match"],
                                      capture_output=True, text=True).stdout.strip()
                 deps.append({"path": parts[1], "pin": f"{pathlib.Path(parts[1]).name} {tag}" if tag else parts[0].lstrip("+-U")[:10] + " (not a tag)"})
+    if vcs != "mono":
+        all_terms = score.status(d)
     terms = []
-    for t in score.status(d):
+    for t in all_terms:
         if t["path"].startswith("data/"):
             t = dict(t, text=f"(data file, {len(t.get('text') or '')} bytes)", value=(t.get("value") or "")[:200] + " …")
         terms.append(t)
@@ -167,7 +174,8 @@ def main():
         labels[x["id"]] = x
     rel_names = releases_arbor(run) if vcs == "arbor" else {}
     with tempfile.TemporaryDirectory() as tmp:
-        pkgs = [package_view(run, cfg, p, vcs, tmp, rel_names, labels) for p in cfg["packages"]]
+        mono = score.status(score.git_published(run, "mono", tmp)) if vcs == "mono" else None
+        pkgs = [package_view(run, cfg, p, vcs, tmp, rel_names, labels, mono) for p in cfg["packages"]]
     data = {"vcs": vcs, "run": run.name, "packages": pkgs}
     page = PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     (run / "codebase.html").write_text(page)

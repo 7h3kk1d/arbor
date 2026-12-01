@@ -81,7 +81,7 @@ def status(d, env=None):
 
 def git_published(run, pkg, tmp):
     """main of the package's bare repo, with its submodules, as a p38 checkout"""
-    bare = run / "git" / f"{pkg}.git"
+    bare = run / "git" / f"{pkg}.git"  # mono: pkg is "mono"
     d = pathlib.Path(tmp) / pkg
     # the verifier may run as another user than the agents (Harbor: root), so
     # git must not refuse their repositories as "dubious ownership"
@@ -147,6 +147,14 @@ def metrics(run):
         "proposals_merged": sum(1 for e in ev if e.get("event") == "merged"),
         "proposals_blocked": sum(1 for e in ev if e.get("event") == "blocked"),
         "requests": len(reqs), "requests_done": sum(1 for p in reqs if (p / "done").exists()),
+        # v2: contributions to packages the contributor does not steward, and
+        # what the disruption cost (rebase tasks), and waits
+        "contributions": len(tasks("C-")),
+        "contributions_merged": sum(1 for e in ev if e.get("event") == "merged" and str(e.get("task", "")).startswith("C-")),
+        "contributions_no_change": sum(1 for p in tasks("C-") if (p / "done").exists() and "merged into" not in (p / "done").read_text()
+                                       and not (p / "proposal").exists()),
+        "rebase_tasks": len(tasks("RB-")),
+        "waits": sum(1 for e in ev if e.get("event") == "waiting"),
         "messages": sum(len([l for l in f.read_text().split("\n") if l.strip()])
                         for f in (board / "_inbox").glob("*") if not f.name.endswith(".read")) if (board / "_inbox").exists() else 0,
         "sessions_leaving_uncommitted_work": sum(1 for e in ev if e.get("event") == "uncommitted"),
@@ -166,15 +174,25 @@ def main():
     out = {"vcs": vcs, "packages": {}, "libraries": {}}
     allrows, worktree_rows = [], []
     with tempfile.TemporaryDirectory() as tmp:
+        # mono: one repository, every package a directory of it
+        mono = status(git_published(run, "mono", tmp)) if vcs == "mono" else None
+        libs = [p["name"] for p in cfg["packages"] if not p.get("questions")]
+        def mono_part(name):
+            if name in libs:
+                return [t for t in mono if t["path"].split("/")[0] == name]
+            return [t for t in mono if t["path"].split("/")[0] not in libs]
         for pkg in cfg["packages"]:
             name = pkg["name"]
-            pub = run / "parties" / name if vcs == "arbor" else git_published(run, name, tmp)
-            terms = status(pub)
+            if vcs == "mono":
+                terms = mono_part(name)
+            else:
+                pub = run / "parties" / name if vcs == "arbor" else git_published(run, name, tmp)
+                terms = status(pub)
             if pkg.get("questions"):
                 rows = score_answers(terms, labels, pkg["questions"])
                 allrows += rows
                 entry = {"published": rows}
-                if vcs == "git":
+                if vcs in ("git", "mono"):
                     wrows = score_answers(status(run / "parties" / name), labels, pkg["questions"])
                     worktree_rows += wrows
                     entry["worktree_correct"] = sum(r["correct"] for r in wrows)
@@ -193,7 +211,7 @@ def main():
         "library_functions": sum(x["functions"] for x in lib),
         "library_functions_tested": sum(x["functions_tested"] for x in lib),
         "library_tests_passing": sum(x["tests_passing"] for x in lib),
-        **({"worktree_accuracy": round(sum(r["correct"] for r in worktree_rows) / n, 4)} if vcs == "git" else {}),
+        **({"worktree_accuracy": round(sum(r["correct"] for r in worktree_rows) / n, 4)} if vcs in ("git", "mono") else {}),
         **metrics(run),
     }
     json.dump(out, open(run / "score.json", "w"), indent=1)

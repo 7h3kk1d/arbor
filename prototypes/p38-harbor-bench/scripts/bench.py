@@ -17,6 +17,12 @@ their brief and their reference, and the git command in the shell:
             dependencies are submodules at deps/NAME checked out at a tag.
             p38 is only the compiler and test runner over the files (each clone
             gets p38 init; .arbor/, ~wires and README.md are gitignored)
+    mono    git with every package a directory of one repository (RUN_DIR/git/
+            mono.git): no versions, everyone on main; contributions are pushed
+            branches merged by the package's steward, who pushes main
+
+v2 (config "style": "shared", runs/make_dabench2.py): a steward per package and
+analysts who steward nothing, so every analyst's work is a contribution.
 
 Packages: libraries (csv, table, stats, …) maintained by library agents, and
 one analysis package per dataset maintained by its analyst, holding data/*.csv
@@ -88,6 +94,60 @@ test check your files; the other p38 commands for history, merging, grafts and r
 not used here."""
 
 
+# ---- v2 (style "shared"): stewards and analysts ---------------------------------------
+
+SHARED2 = """You are one of several agents answering data-analysis questions together, by writing
+programs in a small typed functional language (README.md: read its language sections first).
+The code is in packages: libraries ({libs}) of reusable functions, and analyses, which holds
+every dataset (data/NAME.csv is the term data/NAME, the file's text), each dataset's shared
+helpers under its name (titanic/…), and the answers. Each package has a steward who owns it:
+reviews and merges what others contribute, keeps it free of duplicates, tested and well named,
+and releases it. {role}
+
+An answer is a term answers/qID of type Text whose value is exactly the line the question's
+format asks for, e.g. "@mean_fare[34.65]" (several parts: "@a[1.00] @b[2.00]"). It must be
+computed from data/… through functions, never typed in: an answer whose value appears literally
+in its file scores zero. Check it with p38 status answers/qID.
+
+Libraries are shared code: put a function where everyone who needs it can use it, and use
+what is there before writing your own. Every library function comes with tests: expect terms
+(README.md, "Tests") that check it on small inputs you can work out by hand. A steward releases
+only with every test passing. To add to a package you do not steward: p38 board contribute PKG
+'what' 'why, with an example' files a task for you (C-n), done in your own clone of PKG and
+proposed; its steward merges and releases it. Look first (p38 board all PKG): if someone is
+already adding it, p38 board wait THEIR-ID instead of writing a second one. A task you leave
+open (not done, not proposed) while your contributions or waits are pending comes back to you
+when they are done.
+
+The board: p38 board lists your tasks; p38 board all [PKG] lists every task (done ones too);
+p38 board show ID, claim ID, comment ID 'TEXT', done ID 'EVIDENCE' (done ID --no-change 'WHY' if
+nothing needed doing), propose ID. Messages: p38 board msg AGENT 'TEXT' sends one; p38 board
+inbox shows yours (new ones are also at the top of each task). The agents: {agents}.
+
+The shell runs only {commands}, one command per call: no &&, ;, pipes, loops, cd, heredocs
+or redirects (they are refused and cost a turn). Create and edit files with your file tools.
+Put free text in single quotes, or write it to a file and pass -F FILE.
+
+Friction is a deliverable: whenever the tools made something harder than it should be, or you
+worked around them, run p38 friction 'what you tried, what happened, what you expected'. End
+your final message with a short FRICTION section."""
+
+MONO = """Version control here is git, with every package in one repository (a monorepo,
+{git}/mono.git): each package is a directory at its root (csv/, table/, stats/, …; the analyses
+package is data/, answers/ and the datasets' helper directories). There are no versions: every
+term uses the others' current files by path (csv/parse, stats/mean), and main is what everyone
+builds on. Commit your work (git add -A, then git commit -m 'WHY'); others see only what is
+pushed. A steward works on main in its own clone: merge, check (p38 status, p38 test), then
+git push origin main; if the push is refused because main moved, git pull --rebase origin main,
+check again, push again. "Release" means: main has it, every test passing; tell the users. Main
+must always pass p38 status: a change that breaks other packages' terms fixes them in the same
+commit. If your task changes a package you do not steward, this directory is your clone on a
+branch named after the task: change only that package's directory, commit, git fetch origin
+then git rebase origin/main (resolve conflicts if any), git push origin HEAD, then p38 board
+propose ID; its steward merges the branch. p38 status and p38 test check your files; the other
+p38 commands for history, merging, grafts and releases are not used here."""
+
+
 def git_env(agent_name):
     return {
         "GIT_AUTHOR_NAME": agent_name, "GIT_AUTHOR_EMAIL": f"{agent_name}@bench.local",
@@ -129,6 +189,31 @@ complete and every test passes. `p38 status PATH` shows one term (its value too)
     if vcs == "arbor":
         tail = "\n## Version control: arbor\n\n" + "".join(
             "## " + s for s in sections if s.split("\n", 1)[0].strip() in {"Commands", "Working with others"})
+    elif vcs == "mono":
+        tail = """
+## Version control: git, one repository
+
+This directory is a clone of the one repository that holds every package, each a directory at its
+root (csv/, table/, stats/, …; analyses is data/, answers/ and the datasets' helper directories).
+p38 checks the files in it (`p38 status`, `p38 test`). There are no versions or dependencies to
+manage: a term uses another package's term by its path (`csv/parse`, `stats/mean`), and everyone
+builds on main.
+
+```
+git status / git diff / git log --oneline      what changed
+git add -A then git commit -m 'WHY'          record your work
+git fetch origin then git rebase origin/main  bring your branch up to date
+git push origin HEAD                         publish your branch (a contributor)
+git fetch origin then git merge origin/BRANCH -m 'WHY'   merge a contributor's branch (steward)
+git push origin main                         publish main (steward); if refused:
+                                              git pull --rebase origin main, check, push again
+p38 rm PATH                                  remove a term or directory (its file; then git add -A)
+```
+
+A merge or rebase conflict leaves conflict markers in the file: edit the file to the text you want,
+then `git add` it and commit (or `git rebase --continue`). `p38 status` shows terms that no longer
+parse or type. Main must always pass `p38 status`.
+"""
     else:
         tail = """
 ## Version control: git
@@ -182,6 +267,12 @@ class Bench(swarm.Run):
             out[f"data/{pkg['data_names'][f]}.csv"] = pathlib.Path(self.cfg["data_dir"]) / f
         return out
 
+    def gitlike(self):
+        return self.vcs in ("git", "mono")
+
+    def bare_of(self, pkg):
+        return self.git_root / ("mono.git" if self.vcs == "mono" else f"{pkg}.git")
+
     # ---- setup ------------------------------------------------------------------
     def setup(self):
         self.root.mkdir(parents=True, exist_ok=True)
@@ -193,7 +284,31 @@ class Bench(swarm.Run):
         if not (bindir / "p38").exists():
             os.symlink(P38, bindir / "p38")
         (self.root / "README.md").write_text(reference(self.vcs))
-        for pkg in self.packages():
+        ignore = ".arbor/\nREADME.md\n~wires\n.p37-shots/\n.p38-shots/\n"
+        if self.vcs == "mono":
+            # one repository: every package a directory at its root; each
+            # package's steward has its own clone (parties/PKG), on main
+            bare = self.bare_of(None)
+            if not bare.exists():
+                seed = self.root / "seed" / "mono"
+                seed.mkdir(parents=True)
+                for pkg in self.packages():
+                    for rel, src in self.seed_files(pkg).items():
+                        (seed / rel).parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy(src, seed / rel)
+                (seed / ".gitignore").write_text(ignore)
+                self.sh(seed, "git", "init", "-q", check=True)
+                self.sh(seed, "git", "add", "-A", check=True)
+                self.sh(seed, "git", "commit", "-q", "-m", "seed: the data", check=True)
+                bare.parent.mkdir(parents=True, exist_ok=True)
+                self.sh(self.root, "git", "clone", "-q", "--bare", str(seed), str(bare), check=True)
+            for pkg in self.packages():
+                d = self.root / "parties" / pkg["name"]
+                if not d.exists():
+                    self.sh(self.root, "git", "clone", "-q", str(bare), str(d), check=True)
+                    self.p38(d, "init", pkg["name"])
+                shutil.copy(self.root / "README.md", d / "README.md")
+        for pkg in [] if self.vcs == "mono" else self.packages():
             d = self.root / "parties" / pkg["name"]
             if d.exists():
                 continue
@@ -213,7 +328,7 @@ class Bench(swarm.Run):
                 for rel, src in self.seed_files(pkg).items():
                     (seed / rel).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(src, seed / rel)
-                (seed / ".gitignore").write_text(".arbor/\nREADME.md\n~wires\n.p37-shots/\n.p38-shots/\n")
+                (seed / ".gitignore").write_text(ignore)
                 self.sh(seed, "git", "init", "-q", check=True)
                 self.sh(seed, "git", "add", "-A", check=True)
                 self.sh(seed, "git", "commit", "-q", "-m", "seed" + (": the data" if pkg.get("data") else ""), check=True)
@@ -226,12 +341,26 @@ class Bench(swarm.Run):
             self.add_task(t)
         self.log(event="setup", vcs=self.vcs, agents=[a["name"] for a in self.cfg["agents"]], tasks=len(self.cfg["tasks"]))
 
+    def add_task(self, t):
+        # a rebase task (after a disruption) in a git arm: the clone is not
+        # rebased for the author, who rebases it (and force-pushes the branch)
+        if self.gitlike() and t["id"].startswith("RB-"):
+            orig, pkg = t["id"][3:], t.get("package")
+            t = dict(t, body=(f"{pkg} changed under your proposal {orig}: {t['title'].split(' after ')[-1]}. This directory is "
+                              f"your clone for {orig}, on branch {orig}. Bring it up to date: git fetch origin, then git rebase "
+                              f"origin/main (resolve any conflicts: edit, git add, git rebase --continue), fix what the change "
+                              f"broke (p38 status), keep every test passing, then git push --force origin HEAD and propose it "
+                              f"again: p38 board propose {orig}. Finish with p38 board done RB-{orig} 'what you changed'."))
+        super().add_task(t)
+
     # ---- checkouts ------------------------------------------------------------------
     def checkout_for(self, agent, tid):
         pkg = self.package_of(tid)
         if not pkg or pkg == agent.get("package"):
-            d = self.root / "parties" / agent["name"]
-            if self.vcs == "git":
+            d = self.root / "parties" / agent["package"] if agent.get("package") else None
+            if d is None:
+                raise RuntimeError(f"{tid} has no package and {agent['name']} maintains none")
+            if self.gitlike():
                 # a maintainer's clone: catch up with what was pushed (by itself,
                 # from an earlier session) without touching uncommitted work
                 self.sh(d, "git", "fetch", "-q", "origin")
@@ -240,16 +369,24 @@ class Bench(swarm.Run):
             d = super().checkout_for(agent, tid)
             shutil.copy(self.root / "README.md", d / "README.md")
             return d
-        bare = self.git_root / f"{pkg}.git"
-        d = self.root / "parties" / f"{agent['name']}-on-{pkg}.{tid}"
+        # a rebase task works in the clone of the task it rebases
+        base = tid[3:] if tid.startswith("RB-") else tid
+        bare = self.bare_of(pkg)
+        d = self.root / "parties" / f"{agent['name']}-on-{pkg}.{base}"
         env = git_env(agent["name"])
         if (d / ".git").exists():
-            self.sh(d, "git", "fetch", "-q", "origin", env=env)
-            self.sh(d, "git", "rebase", "origin/main", env=env)
+            if not tid.startswith("RB-"):
+                # a later attempt: bring the branch up to date (an interrupted
+                # rebase is left for the agent, and says so in git status)
+                self.sh(d, "git", "fetch", "-q", "origin", env=env)
+                r = self.sh(d, "git", "rebase", "origin/main", env=env)
+                if r.returncode != 0:
+                    self.sh(d, "git", "rebase", "--abort", env=env)
         else:
             self.sh(self.root, "git", "clone", "-q", str(bare), str(d), env=env, check=True)
-            self.sh(d, "git", "checkout", "-q", "-b", tid, env=env)
-            self.sh(d, "git", "submodule", "update", "--init", "--recursive", env=env)
+            self.sh(d, "git", "checkout", "-q", "-b", base, env=env)
+            if self.vcs == "git":
+                self.sh(d, "git", "submodule", "update", "--init", "--recursive", env=env)
             self.p38(d, "init", f"{agent['name']}-on-{pkg}")
         shutil.copy(self.root / "README.md", d / "README.md")
         return d
@@ -259,8 +396,7 @@ class Bench(swarm.Run):
             return super().contained(owner, checkout, head)
         # the proposal's branch (named after its task) is in main
         tid = pathlib.Path(checkout).name.rsplit(".", 1)[-1]
-        pkg = owner["package"]
-        bare = self.git_root / f"{pkg}.git"
+        bare = self.bare_of(owner["package"])
         r = self.sh(bare, "git", "rev-parse", "-q", "--verify", f"refs/heads/{tid}")
         if r.returncode != 0:
             return False
@@ -274,12 +410,17 @@ class Bench(swarm.Run):
             title = (self.board / tid / "task").read_text().split("\n")[0]
             by = (self.board / tid / "claim" / "by").read_text().strip() if (self.board / tid / "claim" / "by").exists() else "someone"
             lines.append(f"  {tid} ({title}), by {by}: git fetch origin, then git merge origin/{tid} -m '{tid}: WHY'")
+        if self.vcs == "git":
+            release = (f"commit, release once (git tag vN with the next free N, then git push origin main --tags); then p38 "
+                       f"board done {mid} 'merged … as vN'")
+        else:
+            release = (f"commit and git push origin main (if refused because main moved: git pull --rebase origin main, "
+                       f"check again, push again); then p38 board done {mid} 'merged …'")
         body = (f"Merge these proposals (branches) into {pkg}'s main, in your own clone, one after another:\n" + "\n".join(lines) + "\n"
                 f"After each merge, resolve any conflict markers, check with p38 status and p38 test, and fix what broke "
                 f"before the next; check each proposal still does what its task asks. When all are in, p38 status must "
-                f"report done; commit, release once (git tag vN with the next free N, then git push origin main --tags); "
-                f"then p38 board done {mid} 'merged … as vN'. The board closes each proposal whose branch is in main when "
-                f"this task is done. To reject one, say why with p38 board comment ID '…' and leave it out.")
+                f"report done; {release}. The board closes each proposal whose branch is in main when this task is done. "
+                f"To reject one, say why with p38 board comment ID '…' and leave it out.")
         note = self.cfg.get("merge_notes", {}).get(pkg)
         if note:
             body += "\n\n" + note
@@ -307,40 +448,83 @@ class Bench(swarm.Run):
                 pass
         return out
 
+    def brief_for(self, agent, tid):
+        """The system prompt: v1's (one maintainer per package) or v2's
+        (stewards and analysts), then the arm's version-control section.
+        Returns (brief, how to finish the task)."""
+        pkg = self.package_of(tid)
+        mine = agent.get("package")
+        where = "checkout" if self.vcs == "arbor" else "clone"
+        foreign = bool(pkg and pkg != mine)
+        push = "" if self.vcs == "arbor" else "git push origin HEAD, then "
+        finish = (push + f"p38 board propose {tid}") if foreign else f"p38 board done {tid} EVIDENCE"
+        if self.vcs == "arbor":
+            vcs_part = ARBOR.replace("{parties}", str(self.root / "parties"))
+        elif self.vcs == "git":
+            vcs_part = GIT.replace("{git}", str(self.git_root))
+        else:
+            vcs_part = MONO.replace("{git}", str(self.git_root))
+        commands = "p38" if self.vcs == "arbor" else "p38 and git"
+        here = ""
+        if foreign:
+            here = (f" This task changes {pkg}: this directory is your own clone of it"
+                    + ("" if self.vcs == "arbor" else f", on branch {tid[3:] if tid.startswith('RB-') else tid}")
+                    + f"; finish with {finish}, and the steward of {pkg} merges it.")
+        if self.cfg.get("style") == "shared":
+            libs = ", ".join(p["name"] for p in self.packages() if p.get("kind") == "library")
+            agents = "; ".join(f"{a['name']} (steward of {a['package']})" for a in self.cfg["agents"] if a.get("package")) \
+                + "; " + ", ".join(a["name"] for a in self.cfg["agents"] if not a.get("package")) + " (analysts)"
+            if mine:
+                role = (f"You are {agent['name']}, the steward of {mine} (your own {where}, parties/{mine}). You review and "
+                        f"merge contributions, keep {mine} tidy and release it; you write little new code yourself, but fix "
+                        f"small things in a contribution rather than sending it back.")
+            else:
+                role = (f"You are {agent['name']}, an analyst. You steward no package: everything you write is a "
+                        f"contribution to one, made in your own {where} for the task and proposed; its steward merges it. "
+                        f"Other analysts work at the same time, on the same data and the same libraries.")
+            brief = SHARED2.replace("{libs}", libs).replace("{role}", role + here).replace("{agents}", agents) \
+                .replace("{commands}", commands)
+        else:
+            maintains = f"{mine} (your own {where}, parties/{agent['name']})" + (here.replace(" This task", ". This task") if here else "")
+            agents = ", ".join(f"{a['name']} ({a.get('package')})" for a in self.cfg["agents"])
+            brief = SHARED.replace("{pkg}", maintains).replace("{agents}", agents).replace("{commands}", commands)
+        return brief + "\n\n" + vcs_part, finish
+
+    def waits(self, agent):
+        """What the agent's task waits for if it leaves it open: its own
+        requests and contributions not yet done, and what it said to wait for
+        (p38 board wait), read once."""
+        mine = [r for r in self.tasks() if r.startswith(("REQ-", "C-")) and self.state(r) != "done"
+                and not (self.board / r / "blocked").exists()
+                and (self.board / r / "filed-by").exists()
+                and (self.board / r / "filed-by").read_text().strip() == agent["name"]]
+        f = self.board / "_waits" / agent["name"]
+        said = []
+        if f.exists():
+            said = [l.strip() for l in f.read_text().split("\n") if l.strip() and self.state(l.strip()) != "done"]
+            f.unlink()
+        return list(dict.fromkeys(mine + said))
+
     def work_(self, agent, tid):
         self.invocations += 1
         n = self.invocations
         d = self.checkout_for(agent, tid)
         out = self.root / "streams" / f"{n:03d}-{agent['name']}-{tid}.jsonl"
-        pkg = self.package_of(tid)
-        mine = agent.get("package")
-        maintains = f"{mine} (your own {'checkout' if self.vcs == 'arbor' else 'clone'}, parties/{agent['name']})"
-        finish = f"p38 board done {tid} EVIDENCE"
-        if pkg and pkg != mine:
-            maintains += (f". This task changes {pkg}, which you do not maintain: this directory is your own clone of it"
-                          + ("" if self.vcs == "arbor" else f", on branch {tid}")
-                          + f"; finish with {'' if self.vcs == 'arbor' else 'git push origin HEAD, then '}p38 board propose {tid}, "
-                          f"and {pkg}'s maintainer merges it")
-            finish = ("" if self.vcs == "arbor" else "git push origin HEAD, then ") + f"p38 board propose {tid}"
-        agents = ", ".join(f"{a['name']} ({a.get('package')})" for a in self.cfg["agents"])
-        vcs_part = (ARBOR.replace("{parties}", str(self.root / "parties")) if self.vcs == "arbor"
-                    else GIT.replace("{git}", str(self.git_root)))
-        commands = "p38" if self.vcs == "arbor" else "p38 and git"
-        brief = SHARED.replace("{pkg}", maintains).replace("{agents}", agents).replace("{commands}", commands) + "\n\n" + vcs_part
+        brief, finish = self.brief_for(agent, tid)
         prompt = (f"Your task is {tid} on the board. Read it (p38 board show {tid}), claim it (p38 board claim {tid}), "
                   f"do it, and finish it with {finish}.")
         msgs = self.inbox(agent["name"])
         if msgs:
             prompt = "New messages for you:\n" + "\n".join(msgs) + "\n\n" + prompt
         if tid in self.last_words:
-            prompt += ("\n\nAn earlier attempt at this task ended without finishing it. Its last message was:\n"
+            prompt += ("\n\nAn earlier session on this task ended without finishing it. Its last message was:\n"
                        + self.last_words[tid][-1500:])
         env = dict(os.environ, PATH=f"{self.root / '.bin'}:{os.environ['PATH']}",
                    ARBOR_EVENTS=str(self.root / "events.jsonl"), ARBOR_BOARD=str(self.board),
                    ARBOR_ROLES=",".join(agent.get("roles", [])), ARBOR_AGENT=agent["name"],
                    P38_FUEL=str(self.cfg.get("fuel", 200_000_000)))
         allowed = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(p38 *)", "Bash(p38)"]
-        if self.vcs == "git":
+        if self.gitlike():
             env.update(git_env(agent["name"]))
             allowed += ["Bash(git *)"]
         cmd = ["claude", "-p", prompt, "--model", agent.get("model", "sonnet"), "--restricted",
@@ -367,22 +551,25 @@ class Bench(swarm.Run):
         if result and result.get("is_error") and "limit" in text.lower():
             self.paused_until[agent["name"]] = time.time() + 600
             self.log(event="rate-limited", agent=agent["name"], task=tid)
-        # the pilot: an analyst that answered what it could and is waiting for
-        # its own requests (REQ-n, filed by it, not done) was blocked after two
-        # attempts. Such a task waits for those requests instead, and the
-        # attempt is not counted.
-        waiting = [r for r in self.tasks() if r.startswith("REQ-") and self.state(r) != "done"
-                   and (self.board / r / "filed-by").exists()
-                   and (self.board / r / "filed-by").read_text().strip() == agent["name"]]
+        # a task left open while what it needs is pending (the agent's own
+        # requests or contributions, or what it said to wait for) waits for
+        # them, and the attempt is not counted (the pilot: such analysts were
+        # blocked after two attempts)
+        waiting = self.waits(agent)
         after_f = self.board / tid / "after"
         before = after_f.read_text().split() if after_f.exists() else []
-        new_waits = [r for r in waiting if r not in before]
-        if self.state(tid) in ("claimed", "open") and new_waits:
+        new_waits = [r for r in waiting if r not in before and r != tid]
+        left_open = self.state(tid) in ("claimed", "open")
+        if left_open and self.cfg.get("style") == "shared":
+            # v2: a shared-role task stays with whoever started it (its work is
+            # in that agent's clone)
+            (self.board / tid / "role").write_text(agent["name"])
+        if left_open and new_waits:
             after_f.write_text(" ".join(before + new_waits))
             shutil.rmtree(self.board / tid / "claim", ignore_errors=True)
             self.last_words[tid] = text
             self.log(event="waiting", task=tid, on=new_waits)
-        elif self.state(tid) in ("claimed", "open"):
+        elif left_open:
             self.attempts[tid] = self.attempts.get(tid, 0) + 1
             self.last_words[tid] = text
             if self.attempts[tid] < self.cfg.get("attempts", 2):
@@ -415,6 +602,7 @@ if __name__ == "__main__":
     vcs = cfg.get("vcs", "arbor")
     if "--vcs" in sys.argv:
         vcs = sys.argv[sys.argv.index("--vcs") + 1]
+    assert vcs in ("arbor", "git", "mono"), vcs
     b = Bench(cfg, sys.argv[2], vcs)
     if "--gather" in sys.argv:
         b.gather()

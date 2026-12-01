@@ -1,0 +1,230 @@
+{
+ "name": "InfiAgent-DABench v2, shared editing (tiny)",
+ "vcs": "arbor",
+ "style": "shared",
+ "data_dir": "/Users/alexanderbandukwala/Projects/InfiAgent/examples/DA-Agent/data/da-dev-tables",
+ "labels": "/Users/alexanderbandukwala/Projects/InfiAgent/examples/DA-Agent/data/da-dev-labels.jsonl",
+ "questions_file": "/Users/alexanderbandukwala/Projects/InfiAgent/examples/DA-Agent/data/da-dev-questions.jsonl",
+ "packages": [
+  {
+   "name": "csv",
+   "kind": "library",
+   "purpose": "reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values"
+  },
+  {
+   "name": "stats",
+   "kind": "library",
+   "purpose": "statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers"
+  },
+  {
+   "name": "analyses",
+   "kind": "analysis",
+   "data": [
+    "insurance.csv"
+   ],
+   "data_names": {
+    "insurance.csv": "insurance"
+   },
+   "questions": [
+    24,
+    25,
+    26,
+    27
+   ]
+  }
+ ],
+ "agents": [
+  {
+   "name": "csv",
+   "roles": [
+    "csv"
+   ],
+   "package": "csv",
+   "model": "opus",
+   "kind": "steward"
+  },
+  {
+   "name": "stats",
+   "roles": [
+    "stats"
+   ],
+   "package": "stats",
+   "model": "opus",
+   "kind": "steward"
+  },
+  {
+   "name": "analyses",
+   "roles": [
+    "analyses"
+   ],
+   "package": "analyses",
+   "model": "opus",
+   "kind": "steward"
+  },
+  {
+   "name": "analyst-1",
+   "roles": [
+    "analyst"
+   ],
+   "package": null,
+   "model": "sonnet",
+   "kind": "analyst"
+  },
+  {
+   "name": "analyst-2",
+   "roles": [
+    "analyst"
+   ],
+   "package": null,
+   "model": "sonnet",
+   "kind": "analyst"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "Q-CorrelationAnalysis-1",
+   "role": "analyst",
+   "package": "analyses",
+   "title": "answer q26 (Correlation Analysis)",
+   "body": "Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:\n\nq26 (easy; Correlation Analysis; data/insurance)\n  Question: Calculate the correlation coefficient between the charges incurred by individuals and the number of children they have.\n  Constraints: Ignore rows with missing values in charges and children columns. Calculate the Pearson correlation coefficient.\n  Format: @correlation_coefficient[value] where \"value\" is a number between -1 and 1, rounded to two decimal places.\n\nThe libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. Use what they have (their latest releases); look before writing anything (p38 board all LIB shows what is being added). What is general belongs in a library, not here: add it there yourself with p38 board contribute LIB 'what' 'why, with an example' (a task for you, in a clone of LIB; its steward merges and releases it). Leave this task open while what it needs is being merged: end the session without finishing it and it comes back to you when your contributions (and any task you p38 board wait for) are done. What is specific to one dataset (its loaded table, a derived column) goes in this package under the dataset's name (titanic/…), shared by everyone answering about it: use it if it is there.\n\nFollow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish by proposing this task (p38 board propose Q-CorrelationAnalysis-1), with each answer's value in a comment (p38 board comment Q-CorrelationAnalysis-1 '…')."
+  },
+  {
+   "id": "Q-DistributionAnalysis-1",
+   "role": "analyst",
+   "package": "analyses",
+   "title": "answer q25 (Distribution Analysis)",
+   "body": "Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:\n\nq25 (easy; Distribution Analysis; data/insurance)\n  Question: Check if the distribution of BMI values in the dataset follows a normal distribution.\n  Constraints: Consider the distribution as normal if the absolute value of skewness is less than 0.5. Calculate skewness using Python's built-in function.\n  Format: @bmi_distribution[status] where \"status\" is a string that can either be \"normal\" or \"not_normal\", based on the conditions specified in the constraints.\n\nThe libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. Use what they have (their latest releases); look before writing anything (p38 board all LIB shows what is being added). What is general belongs in a library, not here: add it there yourself with p38 board contribute LIB 'what' 'why, with an example' (a task for you, in a clone of LIB; its steward merges and releases it). Leave this task open while what it needs is being merged: end the session without finishing it and it comes back to you when your contributions (and any task you p38 board wait for) are done. What is specific to one dataset (its loaded table, a derived column) goes in this package under the dataset's name (titanic/…), shared by everyone answering about it: use it if it is there.\n\nFollow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish by proposing this task (p38 board propose Q-DistributionAnalysis-1), with each answer's value in a comment (p38 board comment Q-DistributionAnalysis-1 '…')."
+  },
+  {
+   "id": "Q-OutlierDetection-1",
+   "role": "analyst",
+   "package": "analyses",
+   "title": "answer q27 (Outlier Detection)",
+   "body": "Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:\n\nq27 (medium; Outlier Detection; data/insurance)\n  Question: Identify the outliers in the charges incurred by individuals using the Z-score method.\n  Constraints: Apply the Z-score method for outlier detection using the 1.5xIQR rule. Consider any value that falls below Q1 - 1.5 * IQR or above Q3 + 1.5 * IQR as an outlier. Report the total number of outliers, and the mean and median charges of these identified outliers.\n  Format: @total_outliers[total_outliers] \n@mean_charges_outliers[mean_charges_outliers] \n@median_charges_outliers[median_charges_outliers] \nwhere \"total_outliers\" is an integer, \"mean_charges_outliers\" and \"median_charges_outliers\" are floating-point numbers rounded to two decimal places.\n\nThe libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. Use what they have (their latest releases); look before writing anything (p38 board all LIB shows what is being added). What is general belongs in a library, not here: add it there yourself with p38 board contribute LIB 'what' 'why, with an example' (a task for you, in a clone of LIB; its steward merges and releases it). Leave this task open while what it needs is being merged: end the session without finishing it and it comes back to you when your contributions (and any task you p38 board wait for) are done. What is specific to one dataset (its loaded table, a derived column) goes in this package under the dataset's name (titanic/…), shared by everyone answering about it: use it if it is there.\n\nFollow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish by proposing this task (p38 board propose Q-OutlierDetection-1), with each answer's value in a comment (p38 board comment Q-OutlierDetection-1 '…')."
+  },
+  {
+   "id": "Q-SummaryStatistics-1",
+   "role": "analyst",
+   "package": "analyses",
+   "title": "answer q24 (Summary Statistics)",
+   "body": "Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:\n\nq24 (easy; Summary Statistics; data/insurance)\n  Question: Calculate the mean age of the individuals in the dataset.\n  Constraints: Ignore rows with missing values in the age column. Use Python's built-in function to calculate the mean.\n  Format: @mean_age[value] where \"value\" is a number between 0 and 100, rounded to two decimal places.\n\nThe libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. Use what they have (their latest releases); look before writing anything (p38 board all LIB shows what is being added). What is general belongs in a library, not here: add it there yourself with p38 board contribute LIB 'what' 'why, with an example' (a task for you, in a clone of LIB; its steward merges and releases it). Leave this task open while what it needs is being merged: end the session without finishing it and it comes back to you when your contributions (and any task you p38 board wait for) are done. What is specific to one dataset (its loaded table, a derived column) goes in this package under the dataset's name (titanic/…), shared by everyone answering about it: use it if it is there.\n\nFollow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish by proposing this task (p38 board propose Q-SummaryStatistics-1), with each answer's value in a comment (p38 board comment Q-SummaryStatistics-1 '…')."
+  },
+  {
+   "id": "K-csv-tidy-1",
+   "role": "csv",
+   "package": "csv",
+   "title": "csv: tidy and release (1 of 2)",
+   "after": [
+    "Q-CorrelationAnalysis-1",
+    "Q-DistributionAnalysis-1"
+   ],
+   "body": "You steward csv. Contributors have been adding to it. Make it something others can rely on: csv: no two functions doing the same thing (keep one, move its users), every exported function tested directly, names that say what they do, every open contribution for csv merged or answered. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-csv-tidy-1 and what you changed."
+  },
+  {
+   "id": "K-csv-tidy-2",
+   "role": "csv",
+   "package": "csv",
+   "title": "csv: tidy and release (2 of 2)",
+   "after": [
+    "Q-CorrelationAnalysis-1",
+    "Q-DistributionAnalysis-1",
+    "Q-OutlierDetection-1",
+    "Q-SummaryStatistics-1"
+   ],
+   "body": "You steward csv. Contributors have been adding to it. Make it something others can rely on: csv: no two functions doing the same thing (keep one, move its users), every exported function tested directly, names that say what they do, every open contribution for csv merged or answered. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-csv-tidy-2 and what you changed."
+  },
+  {
+   "id": "K-stats-tidy-1",
+   "role": "stats",
+   "package": "stats",
+   "title": "stats: tidy and release (1 of 2)",
+   "after": [
+    "Q-CorrelationAnalysis-1",
+    "Q-DistributionAnalysis-1"
+   ],
+   "body": "You steward stats. Contributors have been adding to it. Make it something others can rely on: stats: no two functions doing the same thing (keep one, move its users), every exported function tested directly, names that say what they do, every open contribution for stats merged or answered. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-stats-tidy-1 and what you changed."
+  },
+  {
+   "id": "K-stats-tidy-2",
+   "role": "stats",
+   "package": "stats",
+   "title": "stats: tidy and release (2 of 2)",
+   "after": [
+    "Q-CorrelationAnalysis-1",
+    "Q-DistributionAnalysis-1",
+    "Q-OutlierDetection-1",
+    "Q-SummaryStatistics-1"
+   ],
+   "body": "You steward stats. Contributors have been adding to it. Make it something others can rely on: stats: no two functions doing the same thing (keep one, move its users), every exported function tested directly, names that say what they do, every open contribution for stats merged or answered. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-stats-tidy-2 and what you changed."
+  },
+  {
+   "id": "K-analyses-tidy-1",
+   "role": "analyses",
+   "package": "analyses",
+   "title": "analyses: tidy and release (1 of 2)",
+   "after": [
+    "Q-CorrelationAnalysis-1",
+    "Q-DistributionAnalysis-1"
+   ],
+   "body": "You steward analyses. Contributors have been adding to it. Make it something others can rely on: the shared helpers of the analyses package (each dataset's loaded table and derived columns, under the dataset's name): one of each, used by every answer that needs it; answers computed from the data, never typed in; every helper tested. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-analyses-tidy-1 and what you changed."
+  },
+  {
+   "id": "K-analyses-tidy-2",
+   "role": "analyses",
+   "package": "analyses",
+   "title": "analyses: tidy and release (2 of 2)",
+   "after": [
+    "Q-CorrelationAnalysis-1",
+    "Q-DistributionAnalysis-1",
+    "Q-OutlierDetection-1",
+    "Q-SummaryStatistics-1"
+   ],
+   "body": "You steward analyses. Contributors have been adding to it. Make it something others can rely on: the shared helpers of the analyses package (each dataset's loaded table and derived columns, under the dataset's name): one of each, used by every answer that needs it; answers computed from the data, never typed in; every helper tested. p38 status shows which tests use each term. Release, and tell whoever uses what changed (p38 board msg AGENT '…'). Finish with p38 board done K-analyses-tidy-2 and what you changed."
+  },
+  {
+   "id": "analyses-final",
+   "role": "analyses",
+   "package": "analyses",
+   "title": "analyses: final answers",
+   "after": [
+    "K-csv-tidy-2",
+    "K-stats-tidy-2",
+    "K-analyses-tidy-2"
+   ],
+   "body": "The libraries have their final releases. Move analyses to them, check every answers/qID still has the value its question's format asks for (p38 status), fix what the new releases changed, and publish analyses' final state (see your brief: it is what gets scored). Finish with p38 board done analyses-final and a table of question, value, and how sure you are."
+  }
+ ],
+ "disruptions": [
+  {
+   "id": "D-stats",
+   "when_done": "Q-CorrelationAnalysis-1",
+   "task": {
+    "id": "D-stats",
+    "role": "stats",
+    "package": "stats",
+    "title": "stats: rework the API (a breaking release)",
+    "body": "Look at stats as a whole, as its users now see it, and make it consistent even where that breaks them: one naming scheme; one shape for every test's result (a record such as {statistic, pvalue}); near-duplicates merged into one function; arguments in one order. Do not keep the old names beside the new ones. Every test passing, release, then tell every analyst what changed and how to move (p38 board msg AGENT '…', one message each). Finish with p38 board done D-stats and the list of changes."
+   }
+  }
+ ],
+ "merge_notes": {
+  "csv": "Review each proposal as the package's steward: every new function has tests that check it on small inputs worked out by hand; it does not duplicate one already here (if it does, keep one, make the proposal use it, and tell its author); its name and types fit the package. Fix small things yourself rather than rejecting.",
+  "stats": "Review each proposal as the package's steward: every new function has tests that check it on small inputs worked out by hand; it does not duplicate one already here (if it does, keep one, make the proposal use it, and tell its author); its name and types fit the package. Fix small things yourself rather than rejecting.",
+  "analyses": "Review each proposal as analyses' steward: every answer is computed from data/… through functions, never typed in; a dataset's helpers exist once, under its name, and every answer uses them (merge duplicates); its dependencies are on the libraries' latest releases."
+ },
+ "minutes": 480,
+ "minutes_per_task": 30,
+ "attempts": 2,
+ "max_parallel": 5,
+ "batch_cap": 4,
+ "meta_model": "opus",
+ "meta_every": 0,
+ "meta": false,
+ "fuel": 200000000,
+ "phases": [
+  {
+   "name": "dabench v2 tiny",
+   "tasks": null
+  }
+ ]
+}
