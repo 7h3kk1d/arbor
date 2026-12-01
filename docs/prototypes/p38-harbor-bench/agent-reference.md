@@ -12,6 +12,8 @@ and you cannot overwrite theirs.
   are wired; `p38` writes it for you. `*.sealed` files are dependencies kept by hash: do not edit
   them.
 - A `name.conflict` file is a term a merge could not decide (see "Merges and conflicts").
+- A **data file** `name.csv` is the term `name : Text` whose value is the file's bytes, exactly
+  (`data/titanic.csv` is `data/titanic`). Use it like any term; do not edit data files.
 - Other files (like this one) are ignored.
 - Create and edit files with your file tools (they make directories as needed). The shell runs
   only `p38`, one command per call: no `&&`, `;`, pipes, loops, `cd`, heredocs or redirects
@@ -73,7 +75,15 @@ refer to each other (that is a cycle): put such functions in one term.
 **Floats**: `Float`, written `1.5`, `2.5e3`, `-0.25`, with their own operators `+.` `-.` `*.`
 `/.` `<.` (`+` and `<` are for `Int`), and `==`. Built-ins: `#toFloat n`, `#truncate x`, `#floor x`,
 `#round x` (half to even; each gives an `Int`), `#sqrt x`, `#showFloat x`, `#parseFloat t` (a record
-`{ok: Bool, value: Float}`). They compute the same bits on every platform.
+`{ok: Bool, value: Float}`), and `#exp x`, `#log x` (natural; `#log 0.0` is -inf, of a negative
+nan), `#pow x y`, `#absF x`, `#isNaN x`, `#showFixed d x` (`d` digits after the point:
+`#showFixed 2 34.6542` is `"34.65"`). They compute the same bits on every platform. `Int` is
+32 bits and wraps: count and sum large things in `Float`.
+
+**Splitting text**: `#split sep t` cuts `t` at every `sep` (`#split "," "a,,b"` is
+`["a", "", "b"]`); `#lines t` gives `t`'s lines without their `\n` or `\r\n` (and no empty last
+line after a final newline). Both are one step whatever the length of `t`, so use them on data
+rather than walking it byte by byte.
 
 **Text escapes**: `\n \t \r \b \f \0 \" \\` and `\xHH` (any byte, two hex digits).
 

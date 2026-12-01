@@ -197,7 +197,9 @@ let rec of_stree = (t: Stree.t): t =>
   /* after phase 8: a float literal is the built-in that reads it, so no
      level below the text needs a float node */
   | Stree.Node("float", [f]) => App(Builtin("floatLit"), Text(atom(f)))
-  | Stree.Node("text", [s]) => Text(unquote(atom(s)))
+  | Stree.Node("text", [s]) =>
+    let raw = atom(s);
+    Text(Datafile.is_data(raw) ? Datafile.bytes(raw) : unquote(raw));
   | Stree.Node("bool", [b]) => Bool(atom(b) == "true")
   | Stree.Node("hole", []) => Hole
   | Stree.Node("inj", [t]) => Lam("x", None, Inj(tag(t), Var("x")))

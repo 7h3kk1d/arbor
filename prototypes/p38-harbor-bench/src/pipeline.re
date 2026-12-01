@@ -583,7 +583,15 @@ and code_of_linked = (st, r) => compile(st, typecheck(st, r).output).output;
 
 /* p31: steps (applications) a value may take; part of the value level's
    cache key, so changing it never reuses a result computed under another */
-let fuel_limit = ref(10_000_000);
+/* p38: P38_FUEL sets the default (the benchmark harness raises it for
+   multi-megabyte data); `--fuel N` still overrides it per command */
+let fuel_limit =
+  ref(
+    switch (Option.bind(Sys.getenv_opt("P38_FUEL"), int_of_string_opt)) {
+    | Some(n) when n > 0 => n
+    | _ => 10_000_000
+    },
+  );
 
 /* code -> value: run on the VM. Every global is run once (memoised). */
 let rec exec = (st: Store.t, ch: Hash.t): step =>

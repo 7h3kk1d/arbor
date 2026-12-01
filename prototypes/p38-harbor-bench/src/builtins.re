@@ -34,7 +34,51 @@ let table: list((string, (Ty.t, int))) = [
   ("showFloat", (Ty.Arrow(Ty.Float, Ty.Text), 1)),
   /* {ok, value}: ok is false (and value 0.0) unless the text is a decimal */
   ("parseFloat", (Ty.Arrow(Ty.Text, Ty.Record([("ok", Ty.Bool), ("value", Ty.Float)])), 1)),
+  /* p38: exp, log (natural) and pow, the same on every platform (Flt, from
+     fdlibm); log of a negative is nan, of 0 is -inf */
+  ("exp", (Ty.Arrow(Ty.Float, Ty.Float), 1)),
+  ("log", (Ty.Arrow(Ty.Float, Ty.Float), 1)),
+  ("pow", (Ty.Arrow(Ty.Float, Ty.Arrow(Ty.Float, Ty.Float)), 2)),
+  ("absF", (Ty.Arrow(Ty.Float, Ty.Float), 1)),
+  ("isNaN", (Ty.Arrow(Ty.Float, Ty.Bool), 1)),
+  /* p38: #showFixed d x: x with d digits after the point (0..30), rounded
+     to nearest: #showFixed 2 34.6542 is "34.65" */
+  ("showFixed", (Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Float, Ty.Text)), 2)),
+  /* p38: #split sep s: the pieces of s between occurrences of sep (sep not
+     empty): #split "," "a,,b" is ["a", "", "b"]. #lines s: s's lines, a
+     trailing \r dropped from each, no empty last line after a final
+     newline. Both in one native step, whatever the length of s */
+  ("split", (Ty.Arrow(Ty.Text, Ty.Arrow(Ty.Text, Ty.List(Ty.Text))), 2)),
+  ("lines", (Ty.Arrow(Ty.Text, Ty.List(Ty.Text)), 1)),
 ];
+
+/* p38: s cut at every occurrence of sep (not empty) */
+let split_on = (sep: string, s: string): list(string) => {
+  let n = String.length(s)
+  and m = String.length(sep);
+  let rec go = (start, i, acc) =>
+    if (i > n - m) {
+      List.rev([String.sub(s, start, n - start), ...acc]);
+    } else if (String.sub(s, i, m) == sep) {
+      go(i + m, i + m, [String.sub(s, start, i - start), ...acc]);
+    } else {
+      go(start, i + 1, acc);
+    };
+  go(0, 0, []);
+};
+
+let lines_of = (s: string): list(string) => {
+  let ls = String.split_on_char('\n', s);
+  let ls =
+    switch (List.rev(ls)) {
+    | ["", ...rest] => List.rev(rest)
+    | _ => ls
+    };
+  List.map(l => {
+    let k = String.length(l);
+    k > 0 && l.[k - 1] == '\r' ? String.sub(l, 0, k - 1) : l;
+  }, ls);
+};
 
 let signature = (b: string): option(Ty.t) => Option.map(fst, List.assoc_opt(b, table));
 let arity = (b: string): option(int) => Option.map(snd, List.assoc_opt(b, table));
@@ -72,6 +116,15 @@ let eval = (b: string, args: list(Value.t)): Value.t =>
       | None => Value.Indet("#" ++ f ++ " " ++ Flt.show(x) ++ ": outside Int")
       }
     | ("sqrt", [Value.Float(x)]) => Value.Float(Float.sqrt(x))
+    | ("exp", [Value.Float(x)]) => Value.Float(Flt.exp(x))
+    | ("log", [Value.Float(x)]) => Value.Float(Flt.log(x))
+    | ("pow", [Value.Float(x), Value.Float(y)]) => Value.Float(Flt.pow(x, y))
+    | ("absF", [Value.Float(x)]) => Value.Float(Float.abs(x))
+    | ("isNaN", [Value.Float(x)]) => Value.Bool(Float.is_nan(x))
+    | ("showFixed", [Value.Nat(d), Value.Float(x)]) => Value.Text(Flt.show_fixed(d, x))
+    | ("split", [Value.Text(""), Value.Text(_)]) => Value.Indet("#split: the separator is empty")
+    | ("split", [Value.Text(sep), Value.Text(s)]) => Value.List(List.map(t => Value.Text(t), split_on(sep, s)))
+    | ("lines", [Value.Text(s)]) => Value.List(List.map(t => Value.Text(t), lines_of(s)))
     | ("showFloat", [Value.Float(x)]) => Value.Text(Flt.show(x))
     | ("parseFloat", [Value.Text(s)]) =>
       switch (Flt.parse(String.trim(s))) {

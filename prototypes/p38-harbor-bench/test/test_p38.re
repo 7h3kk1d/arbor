@@ -1448,5 +1448,6 @@ let () =
     @ Tests.suites
     @ Data.suites
     @ Apps.suites
-    @ Checkouts.suites,
+    @ Checkouts.suites
+    @ Bench.suites,
   );

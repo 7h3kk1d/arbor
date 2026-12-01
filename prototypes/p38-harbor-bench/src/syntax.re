@@ -994,7 +994,12 @@ let parse_tokens = (toks: array(lexeme)): Cst.root => {
 };
 
 let parse = (s: string): result(Cst.root, (pos, string)) =>
+  /* p38: a data term is one text token, not lexed (see Datafile) */
+  if (Datafile.is_data(s)) {
+    Ok({body: Cst.Node("text", [Cst.C({lead: [], text: s})]), eof: {lead: [], text: ""}});
+  } else {
   switch (parse_tokens(lex(s))) {
   | r => Ok(r)
   | exception (Error(p, m)) => Error((p, m))
+  };
   };

@@ -1,6 +1,7 @@
 /* p35: a directory of files as a view of a party's working tree.
  *
  *   name.p38       a term: its text, byte for byte
+ *   name.csv       p38: a data term, `name : Text`, the file's bytes (Datafile)
  *   name/          a directory (a dependency the user opened is one too)
  *   name.sealed    an entry kept by hash: "graft <hash>" (a dependency not
  *                  opened), "child <hash>", or "term <hash>" (a term this
@@ -174,6 +175,7 @@ let rec files = (~st=?, ~same_text=?, ~sides=?, ~prefix="", d: draft): list((str
   List.concat_map(
     ((n, it)) =>
       switch (it) {
+      | Text(s) when Datafile.is_data(s) => [(prefix ++ n ++ Datafile.ext, Ok(Datafile.bytes(s)))]
       | Text(s) => [(prefix ++ n ++ ext, Ok(s))]
       | Sealed(Namespace.Term(h) as e) =>
         switch (Option.bind(st, st => show_conflict(~same_text?, ~sides?, st, prefix ++ n, h))) {
@@ -189,6 +191,7 @@ let rec files = (~st=?, ~same_text=?, ~sides=?, ~prefix="", d: draft): list((str
 
 let ours = f =>
   Filename.check_suffix(f, ext)
+  || Filename.check_suffix(f, Datafile.ext)
   || Filename.check_suffix(f, sealed_ext)
   || Filename.check_suffix(f, conflict_ext)
   || f == wires_file;
@@ -261,6 +264,8 @@ let rec read = (root: string, ~head: draft): draft => {
           w == [] ? None : Some((Working.wires_name, Wires(w)));
         } else if (Filename.check_suffix(f, ext)) {
           Some((Filename.chop_suffix(f, ext), Text(Disk.read_file(full))));
+        } else if (Filename.check_suffix(f, Datafile.ext)) {
+          Some((Filename.chop_suffix(f, Datafile.ext), Text(Datafile.of_file(Disk.read_file(full)))));
         } else if (Filename.check_suffix(f, sealed_ext)) {
           Option.map(e => (Filename.chop_suffix(f, sealed_ext), Sealed(e)), parse_sealed(Disk.read_file(full)));
         } else if (Filename.check_suffix(f, conflict_ext)) {
