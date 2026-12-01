@@ -77,7 +77,9 @@ and their releases; p38 graft deps/NAME {parties}/NAME@vN grafts one (again to m
 release); p38 status deps/NAME says whether a newer release is out. A library maintainer
 releases with p38 release. If your task changes a package you do not maintain, this checkout is
 your clone of it: finish with p38 board propose ID, and its maintainer merges it (p38 merge PATH
-'WHY'). Before changing what others use, p38 dependents PATH says who uses it."""
+'WHY'). Before changing what others use, p38 dependents PATH says who uses it. A package everyone
+publishes to directly takes p38 push PATH 'WHY' from your clone of it (refused if it has moved on
+since you last caught up: p38 rebase PATH, resolve, check, push again)."""
 
 GIT = """Version control here is git; this directory is a git clone. Commit your work (git add
 -A, then git commit -m 'WHY'); others see only what is pushed. Each package is its own
@@ -364,8 +366,27 @@ class Bench(swarm.Run):
         super().add_task(t)
 
     # ---- checkouts ------------------------------------------------------------------
+    def pushed_to(self, pkg):
+        return pkg in self.cfg.get("push", [])
+
+    def arbor_clone(self, agent, pkg, tid):
+        """a clone of PKG's shared checkout for this task (a retry rebases it)"""
+        src = self.root / "parties" / pkg
+        d = self.root / "parties" / f"{agent['name']}-on-{pkg}.{tid}"
+        if (d / ".arbor").exists():
+            self.p38(d, "rebase", str(src))
+        else:
+            self.p38(self.root, "clone", str(src), str(d))
+        if not (d / ".arbor").exists():
+            raise RuntimeError(f"could not clone {src} for {tid}")
+        shutil.copy(self.root / "README.md", d / "README.md")
+        return d
+
     def checkout_for(self, agent, tid):
         pkg = self.package_of(tid)
+        if self.vcs == "arbor" and pkg and self.pushed_to(pkg):
+            # v2: everyone, its steward too, works in a clone and pushes
+            return self.arbor_clone(agent, pkg, tid[3:] if tid.startswith("RB-") else tid)
         if not pkg or pkg == agent.get("package"):
             d = self.root / "parties" / agent["package"] if agent.get("package") else None
             if d is None:
@@ -468,6 +489,15 @@ class Bench(swarm.Run):
         foreign = bool(pkg and pkg != mine)
         push = "" if self.vcs == "arbor" else "git push origin HEAD, then "
         finish = (push + f"p38 board propose {tid}") if foreign else f"p38 board done {tid} EVIDENCE"
+        direct = bool(pkg and self.pushed_to(pkg))
+        if direct:
+            if self.vcs == "arbor":
+                shared = self.root / "parties" / pkg
+                finish = (f"p38 push {shared} 'WHY' (if refused because {pkg} moved on: p38 rebase {shared}, resolve any "
+                          f"conflicts, check with p38 status, push again), then p38 board done {tid} EVIDENCE")
+            else:
+                finish = (f"git push origin HEAD:main (if refused because main moved on: git fetch origin, git rebase "
+                          f"origin/main, resolve any conflicts, check with p38 status, push again), then p38 board done {tid} EVIDENCE")
         if self.vcs == "arbor":
             vcs_part = ARBOR.replace("{parties}", str(self.root / "parties"))
         elif self.vcs == "git":
@@ -476,7 +506,10 @@ class Bench(swarm.Run):
             vcs_part = MONO.replace("{git}", str(self.git_root))
         commands = "p38" if self.vcs == "arbor" else "p38 and git"
         here = ""
-        if foreign:
+        if direct:
+            here = (f" This task changes {pkg}, which everyone publishes to directly, without review: this directory is "
+                    f"your own clone of it; finish with {finish}. Others publish to it at the same time.")
+        elif foreign:
             here = (f" This task changes {pkg}: this directory is your own clone of it"
                     + ("" if self.vcs == "arbor" else f", on branch {tid[3:] if tid.startswith('RB-') else tid}")
                     + f"; finish with {finish}, and the steward of {pkg} merges it.")
@@ -484,14 +517,22 @@ class Bench(swarm.Run):
             libs = ", ".join(p["name"] for p in self.packages() if p.get("kind") == "library")
             agents = "; ".join(f"{a['name']} (steward of {a['package']})" for a in self.cfg["agents"] if a.get("package")) \
                 + "; " + ", ".join(a["name"] for a in self.cfg["agents"] if not a.get("package")) + " (analysts)"
-            if mine:
+            if mine and self.pushed_to(mine):
+                role = (f"You are {agent['name']}, the steward of {mine}. Everyone publishes to {mine} directly, without "
+                        f"review; you keep it tidy (one of each helper, every answer computed from the data, tests) in "
+                        f"passes of your own, and publish them the same way.")
+            elif mine:
                 role = (f"You are {agent['name']}, the steward of {mine} (your own {where}, parties/{mine}). You review and "
                         f"merge contributions, keep {mine} tidy and release it; you write little new code yourself, but fix "
                         f"small things in a contribution rather than sending it back.")
             else:
-                role = (f"You are {agent['name']}, an analyst. You steward no package: everything you write is a "
-                        f"contribution to one, made in your own {where} for the task and proposed; its steward merges it. "
-                        f"Other analysts work at the same time, on the same data and the same libraries.")
+                role = (f"You are {agent['name']}, an analyst. You steward no package. "
+                        + ("Your answers and analyses' shared helpers you publish to analyses yourself; library code "
+                           "is a contribution: made in your own clone and proposed, and its steward merges it. "
+                           if self.cfg.get("push") else
+                           f"Everything you write is a contribution to one, made in your own {where} for the task and "
+                           f"proposed; its steward merges it. ")
+                        + "Other analysts work at the same time, on the same data and the same libraries.")
             brief = SHARED2.replace("{libs}", libs).replace("{role}", role + here).replace("{agents}", agents) \
                 .replace("{commands}", commands)
         else:
@@ -528,6 +569,15 @@ class Bench(swarm.Run):
             f = self.board / t / "after"
             todo += f.read_text().split() if f.exists() else []
         return False
+
+    def is_pushed(self, pkg, d):
+        """the clone's work is in the package's shared head"""
+        if self.vcs == "arbor":
+            # take in the clone's files first (edits after its last command)
+            self.p38(d, "head")
+            return self.p38(self.root / "parties" / pkg, "contains", str(d)).returncode == 0
+        self.sh(d, "git", "fetch", "-q", "origin")
+        return self.sh(d, "git", "merge-base", "--is-ancestor", "HEAD", "origin/main").returncode == 0
 
     def work_(self, agent, tid):
         self.invocations += 1
@@ -610,6 +660,18 @@ class Bench(swarm.Run):
             else:
                 (self.board / tid / "blocked").write_text(text[-1500:])
                 self.log(event="blocked", task=tid, attempts=self.attempts[tid])
+        # v2: a push package's task marked done must have reached the package
+        pkg = self.package_of(tid)
+        if pkg and self.pushed_to(pkg) and self.state(tid) == "done" and not self.is_pushed(pkg, d):
+            (self.board / tid / "done").rename(self.board / tid / "done.unpushed")
+            self.attempts[tid] = self.attempts.get(tid, 0) + 1
+            self.last_words[tid] = text + ("\n\n(The orchestrator: this task was marked done, but its work is not in "
+                                           f"{pkg}: it was never published. Publish it, then finish.)")
+            self.log(event="not-pushed", task=tid, agent=agent["name"], package=pkg)
+            if self.attempts[tid] < self.cfg.get("attempts", 2) + 1:
+                shutil.rmtree(self.board / tid / "claim", ignore_errors=True)
+            else:
+                (self.board / tid / "blocked").write_text("marked done three times without publishing")
         # a claim the session took on another task and left (v2 tiny: an
         # analyst claimed its contribution C-1 while on a question task; C-1
         # stayed claimed with nobody on it, and everything waiting on it stuck)

@@ -121,6 +121,17 @@ def library_quality(terms):
             "incomplete": sum(1 for t in own if not t.get("complete"))}
 
 
+def refused_pushes(run):
+    """pushes refused because the shared head had moved (arbor: p38 push;
+    git: a rejected push), from the sessions' tool results"""
+    n = 0
+    for f in (run / "streams").glob("*.jsonl") if (run / "streams").exists() else []:
+        for l in open(f, errors="replace"):
+            if '"tool_result"' in l and ("has moved on (its head" in l or "[rejected]" in l):
+                n += l.count("has moved on (its head") + l.count("[rejected]")
+    return n
+
+
 def metrics(run):
     """VCS and process metrics from the orchestrator's log and the board."""
     ev = []
@@ -154,6 +165,8 @@ def metrics(run):
         "contributions_no_change": sum(1 for p in tasks("C-") if (p / "done").exists() and "merged into" not in (p / "done").read_text()
                                        and not (p / "proposal").exists()),
         "rebase_tasks": len(tasks("RB-")),
+        "pushes_refused": refused_pushes(run),
+        "done_but_unpushed": sum(1 for e in ev if e.get("event") == "not-pushed"),
         "waits": sum(1 for e in ev if e.get("event") == "waiting"),
         "messages": sum(len([l for l in f.read_text().split("\n") if l.strip()])
                         for f in (board / "_inbox").glob("*") if not f.name.endswith(".read")) if (board / "_inbox").exists() else 0,

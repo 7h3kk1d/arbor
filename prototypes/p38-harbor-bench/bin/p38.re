@@ -1301,6 +1301,7 @@ let usage = {|usage: p38 [-C DIR] COMMAND
   dependents [PATH]            the checkouts that graft this one, at which release, and which of their terms use PATH
   board [show|claim|comment|propose|done] …   the task board
   board done ID [--no-change] EVIDENCE        finish a task (--no-change: nothing needed doing)
+  push SHARED [MESSAGE]           publish into a shared checkout (only when its head is in your history: else rebase first)
   board contribute PKG TITLE TEXT   a task for yourself: add something to PKG in a clone, propose it
   board wait ID                   the task you are on waits until ID is done
   board request PKG TITLE TEXT | msg TO TEXT | inbox [--all] | all [PKG]
@@ -1600,6 +1601,48 @@ let () = {
           print_endline("(a fast-forward: to record why, merge with a message, p38 merge " ++ src ++ " 'MESSAGE')");
         };
         m.conflicts == [] && !broke ? 0 : 1;
+      /* p38 v2: publishing into a shared checkout nobody works in (git's push
+         to main): under a lock on it, only when its head is already in this
+         checkout's history (else: rebase first, as git refuses a
+         non-fast-forward push); then it merges this checkout, a fast-forward */
+      | ("push", [dst, ...words]) =>
+        save(c);
+        let lockf = Filename.concat(Disk.arbor(dst), "push.lock");
+        let fd = Unix.openfile(lockf, [Unix.O_CREAT, Unix.O_RDWR], 0o644);
+        Unix.lockf(fd, Unix.F_LOCK, 0);
+        let (o, head) = other(dst);
+        ignore(Remote.fetch(~into=c.p, ~from=[o], ~limits=Remote.full, head));
+        let code =
+          if (!(Hash.equal(head, c.wt.head) || Dag.is_ancestor(c.p.st, head, c.wt.head) == Dag.Yes)) {
+            print_endline(
+              "refused: " ++ dst ++ " has moved on (its head " ++ Hash.short(head) ++ " is not in your history). "
+              ++ "Bring yours up to date: p38 rebase " ++ dst ++ ", resolve any conflicts, check (p38 status), then push again.",
+            );
+            1;
+          } else {
+            let msg = words == [] ? [] : [text_of(c.root, words)];
+            let pid =
+              Unix.create_process(
+                Sys.executable_name,
+                Array.of_list(["p38", "-C", dst, "merge", c.root, ...msg]),
+                Unix.stdin,
+                Unix.stdout,
+                Unix.stderr,
+              );
+            let (_, st) = Unix.waitpid([], pid);
+            switch (st) {
+            | Unix.WEXITED(0) =>
+              extra := [("pushed", js(dst))];
+              print_endline("pushed to " ++ dst);
+              0;
+            | _ =>
+              print_endline("the merge into " ++ dst ++ " did not finish cleanly (see above)");
+              1;
+            };
+          };
+        Unix.lockf(fd, Unix.F_ULOCK, 0);
+        Unix.close(fd);
+        code;
       | ("rebase", [src, ..._]) =>
         let (head, _) = fetch(~settled=true, c, src);
         extra := sides(c, ~ours=c.wt.head, ~theirs=head, ~src);

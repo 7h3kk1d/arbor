@@ -25,6 +25,8 @@ ROWS = [
     ("contributions_merged", "…merged"),
     ("contributions_no_change", "…closed as already there"),
     ("rebase_tasks", "rebase tasks (after the breaking change)"),
+    ("pushes_refused", "pushes refused (someone published first)"),
+    ("done_but_unpushed", "tasks marked done but not published"),
     ("waits", "tasks set waiting"),
     ("merge_tasks", "merge tasks"),
     ("proposals_merged", "proposals merged"),

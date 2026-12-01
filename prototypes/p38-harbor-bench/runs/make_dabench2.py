@@ -15,10 +15,12 @@ several agents edit the same packages:
              dataset: each question task holds a few questions on one concept
              across datasets (correlation on titanic, autoMpg and insurance),
              so analysts meet in the same data and the same library code.
-             Everything they write is a contribution: answers go to the
-             analyses package; a library function goes to its library
-             (p38 board contribute LIB …, a C-n task for themselves, proposed
-             and merged by the steward). Nothing is requested for others to
+             Answers (and analyses' shared helpers) they publish to the
+             analyses package themselves, with no review (p38 push / git push
+             to main; refused when someone published first: rebase, push
+             again). A library function is a contribution (p38 board
+             contribute LIB …, a C-n task for themselves, proposed and merged
+             by the library's steward). Nothing is requested for others to
              write.
 
 One analysis package, analyses, holds every dataset (data/NAME) and every
@@ -119,8 +121,8 @@ def main():
                                  "constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function "
                                  "computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, "
                                  "bias-corrected), numpy's std is the population one, scipy.stats functions as documented. "
-                                 f"Finish by proposing this task (p38 board propose {tid}), with each answer's value in a "
-                                 f"comment (p38 board comment {tid} '…').")})
+                                 f"Publish your work to analyses (your brief says how) and finish with p38 board done {tid} "
+                                 f"and each answer's value.")})
 
     half = qtasks[: max(1, len(qtasks) // 2)]
     third = qtasks[max(0, len(qtasks) // 3 - 1)]
@@ -167,6 +169,7 @@ def main():
     cfg = {"name": f"InfiAgent-DABench v2, shared editing ({size})", "vcs": "arbor", "style": "shared",
            "data_dir": TABLES, "labels": LABELS, "questions_file": QUESTIONS,
            "packages": packages, "agents": agents, "tasks": tasks, "disruptions": disruptions, "merge_notes": notes,
+           "push": ["analyses"],
            "minutes": 480, "minutes_per_task": 30, "attempts": 2, "max_parallel": len(agents),
            "batch_cap": 4, "meta_model": "opus", "meta_every": 0, "meta": False, "fuel": 200_000_000,
            "phases": [{"name": f"dabench v2 {size}", "tasks": None}]}
