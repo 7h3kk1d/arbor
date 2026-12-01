@@ -1,0 +1,18 @@
+-- sort xs: ascending (merge sort, stable)
+let rec merge : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float].
+  case a of {
+    [] -> b
+  | x :: ra -> case b of {
+      [] -> a
+    | y :: rb -> if y <. x then y :: merge a rb else x :: merge ra b } } in
+let rec halve : [Float] -> {l: [Float], r: [Float]} = \xs: [Float].
+  case xs of {
+    [] -> {l = ([] : [Float]), r = ([] : [Float])}
+  | x :: rest -> let h = halve rest in {l = x :: h.r, r = h.l} } in
+let rec sort : [Float] -> [Float] = \xs: [Float].
+  case xs of {
+    [] -> xs
+  | x :: rest -> case rest of {
+      [] -> xs
+    | y :: more -> let h = halve xs in merge (sort h.l) (sort h.r) } } in
+sort

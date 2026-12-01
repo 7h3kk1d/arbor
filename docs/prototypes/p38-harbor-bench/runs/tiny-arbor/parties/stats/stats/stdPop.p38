@@ -1,0 +1,2 @@
+-- population standard deviation, ddof = 0 (numpy.std default): sqrt (sumSqDev / n)
+\xs: [Float]. #sqrt (sumSqDev xs /. count xs)

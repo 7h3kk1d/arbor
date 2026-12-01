@@ -1,0 +1,7 @@
+text
+-- kurtosis xs: sample excess kurtosis, bias-corrected:
+-- G2 = ((n + 1) g2 + 6) (n - 1) / ((n - 2) (n - 3)). This is pandas Series.kurt() and
+-- scipy.stats.kurtosis(bias=False). For scipy's default (bias=True) use kurtosisPop.
+\xs: [Float].
+  let n = #toFloat (count xs) in
+  ((n +. 1.0) *. kurtosisPop xs +. 6.0) *. (n -. 1.0) /. ((n -. 2.0) *. (n -. 3.0))

@@ -1,0 +1,27 @@
+autoMpg: answer q726, q727
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q726 (hard; Comprehensive Data Preprocessing, Feature Engineering, Summary Statistics; data/autoMpg)
+  Question: 2. Perform comprehensive data preprocessing on the 'horsepower' column. Handle any missing values by imputing them with the mean horsepower value. Then, transform the 'horsepower' column by applying a log transformation. Calculate the mean and standard deviation of the transformed 'horsepower' column.
+  Constraints: {
+- Handle missing values by imputing them with the mean 'horsepower'.
+- Log-transformation should be a natural logarithm (base e).
+- Mean and standard deviation should be calculated after the transformation and rounding to two decimal places.
+}
+  Format: {
+@mean_transformed_horsepower[mean_transformed_horsepower]
+@stddev_transformed_horsepower[stddev_transformed_horsepower]
+where "mean_transformed_horsepower" is the mean of the transformed 'horsepower' and "stddev_transformed_horsepower" is the standard deviation of the transformed 'horsepower'. Each value should be a float, rounded to two decimal places.
+
+q727 (hard; Machine Learning, Correlation Analysis; data/autoMpg)
+  Question: 3. Use machine learning techniques to predict the 'mpg' of a vehicle based on its 'weight' and 'acceleration' features. Split the dataset into a training set and a testing set with the ratio of size 8:2. Train a linear regression model on the training set and evaluate its performance by calculating the mean squared error (MSE) on the testing set.
+  Constraints: {
+- Use the linear regression algorithm provided by the sklearn library in Python.
+- The dataset should be split into a training set and a testing set with the ratio 8:2 using a random_state of 42.
+- MSE should be calculated on the testing set only and rounding to two decimal places.
+}
+  Format: {
+@test_mse[test_mse]
+where "test_mse" is the mean squared error of the testing set. The value should be a float, rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done autoMpg-q726-727 and each answer's value (p38 status answers/qID).

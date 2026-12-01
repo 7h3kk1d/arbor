@@ -1,0 +1,9 @@
+text
+-- z-score of each value, (x - mean) / stdPop, as scipy.stats.zscore (ddof = 0); keeps order.
+-- For pandas-style (ddof = 1) z-scores divide by std instead.
+\xs: [Float].
+  let m = mean xs in
+  let s = stdPop xs in
+  let rec go : [Float] -> [Float] = \l: [Float].
+    case l of { [] -> ([] : [Float]) | x :: rest -> ((x -. m) /. s) :: go rest }
+  in go xs

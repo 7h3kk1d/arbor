@@ -1,0 +1,13 @@
+ns causal
+e answers C 836d8a37821718999d6e26c7ac7b405750f1f24476af2f847fb4257147cc44c3029ca96b39169fdf7cc3e77a9c472eac2cf3d88a8a1daf90257863e63b6e2122
+e data C d526750759fc7cc27f99e5e5eb7b2b5cff01a0637f79fec8cae7ac7886a65879883f04d02602745d286c4de5f63a5f65e20da8783a35999d03e8412632538de2
+e deps C 76fb6ecd1349283cb6ab6863f1e10d607cb8b1b5d40f47cb840c1ebd1049a9a7d4e63cc1228510a652138638fabbad0c634ed609005a63a0bb7f37c5cc9ac43b
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/numCol to deps/csv/csv/numCol
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/corr to deps/stats/stats/corr
+w answers deps/stats/stats/count to deps/stats/stats/count
+w answers deps/stats/stats/iqrOutliers to deps/stats/stats/iqrOutliers
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/skew to deps/stats/stats/skew

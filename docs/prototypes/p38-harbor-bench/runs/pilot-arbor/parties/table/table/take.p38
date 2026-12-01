@@ -1,0 +1,5 @@
+-- the first n rows (all of them if there are fewer): take 3 (sortBy "displacement" true t)
+\n: Int. \t: Table.
+  let rec go : Int -> [[Text]] -> [[Text]] = \k: Int. \rs: [[Text]].
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> if k < 1 then ([] : [[Text]]) else r :: go (k - 1) rest }
+  in ({header = t.header, rows = go n t.rows} : Table)

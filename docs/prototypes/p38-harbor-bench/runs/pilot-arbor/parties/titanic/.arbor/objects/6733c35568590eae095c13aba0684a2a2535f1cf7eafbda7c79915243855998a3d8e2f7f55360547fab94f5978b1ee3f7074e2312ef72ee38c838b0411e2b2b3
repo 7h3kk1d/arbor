@@ -1,0 +1,25 @@
+text
+-- IsAlone = (SibSp + Parch == 0). Split: sklearn train_test_split(test_size=0.3, random_state=42).
+-- LogisticRegression on one binary feature with class_weight=balanced predicts, per IsAlone group g,
+-- class 1 iff the class-weighted survivors outweigh the weighted non-survivors in the train set:
+-- s_g / n1 > (c_g - s_g) / n0 (weights n/(2 n_k)).
+let t = deps/csv/csv/parse data/titanic in
+let sib = deps/csv/csv/floats "SibSp" t in
+let par = deps/csv/csv/floats "Parch" t in
+let sur = deps/csv/csv/floats "Survived" t in
+let n = deps/table/table/count t in
+let sp = deps/stats/stats/trainTestSplit 42 0.3 n in
+let alone = \i: Int. if (deps/stats/stats/at i sib +. deps/stats/stats/at i par) <. 0.5 then 1.0 else 0.0 in
+let y = \i: Int. deps/stats/stats/at i sur in
+-- cnt l g s: rows of l in IsAlone group g whose Survived is s (1.0 or 0.0)
+let rec cnt : [Int] -> Float -> Float -> Float = \l: [Int]. \g: Float. \s: Float.
+  case l of { [] -> 0.0 | i :: r ->
+    (if (alone i == g) then (if (y i >. 0.5) == (s >. 0.5) then 1.0 else 0.0) else 0.0) +. cnt r g s } in
+let tr = sp.train in
+let n1 = cnt tr 0.0 1.0 +. cnt tr 1.0 1.0 in
+let n0 = cnt tr 0.0 0.0 +. cnt tr 1.0 0.0 in
+let pred = \g: Float. if (cnt tr g 1.0 /. n1) >. (cnt tr g 0.0 /. n0) then 1.0 else 0.0 in
+let rec hits : [Int] -> Float = \l: [Int].
+  case l of { [] -> 0.0 | i :: r -> (if pred (alone i) == y i then 1.0 else 0.0) +. hits r } in
+let rec len : [Int] -> Float = \l: [Int]. case l of { [] -> 0.0 | i :: r -> 1.0 +. len r } in
+"@model_score[" ++ #showFixed 2 (hits sp.test /. len sp.test) ++ "]"

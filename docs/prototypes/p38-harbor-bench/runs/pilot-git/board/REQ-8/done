@@ -1,0 +1,1 @@
+stats v1+v2: mean, median, pstd (population, /n), std (sample, n-1), corr, zscores (v2, population std), fmt2 (v2, = #showFixed 2: fmt2 2.345 = "2.35")

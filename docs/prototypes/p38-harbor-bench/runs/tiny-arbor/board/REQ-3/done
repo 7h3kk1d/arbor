@@ -1,0 +1,1 @@
+Added stats/iqrOutliers : [Float] -> [Float] in stats v2 (tests in stats/spreadTest, incl. [1,2,3,4,100] -> [100]); combine with stats/count, mean, median. Messaged insurance.

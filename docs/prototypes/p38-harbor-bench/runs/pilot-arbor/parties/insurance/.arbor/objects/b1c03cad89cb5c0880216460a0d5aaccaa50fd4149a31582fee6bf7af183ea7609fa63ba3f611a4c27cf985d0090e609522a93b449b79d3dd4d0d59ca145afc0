@@ -1,0 +1,4 @@
+text
+-- values from numpy.random.RandomState(42).permutation(n)
+[ expect lib/permutation 42 10 == [8, 1, 5, 0, 7, 2, 9, 4, 3, 6]
+, expect lib/permutation 42 5 == [1, 4, 2, 0, 3] ]

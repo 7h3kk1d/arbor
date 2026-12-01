@@ -1,0 +1,6 @@
+text
+-- maximum xs: the largest element (nan for an empty list)
+\xs: [Float].
+  let rec go : Float -> [Float] -> Float = \m: Float. \l: [Float].
+    case l of { [] -> m | x :: r -> if m <. x then go x r else go m r } in
+  case xs of { [] -> 0.0 /. 0.0 | x :: r -> go x r }

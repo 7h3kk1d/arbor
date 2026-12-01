@@ -1,0 +1,12 @@
+I haven't finished this task. q130 is still unanswered, so I did not run `p38 board done`.
+
+- **q129 and q132:** `answers/q129` and `answers/q132` are already committed and pushed. q129 is `@mean_fare[32.20] @std_dev_fare[49.67]` and q132 is `@outlier_count[20]`.
+- **q130:** this needs a Shapiro-Wilk test, and stats has no release that includes one. After fetching tags, the only releases are v1 and v2, and neither has it.
+- **Requests:** REQ-15 asks stats for `shapiro_wilk` (W and p-value) and is claimed by the stats maintainer. REQ-18 is the same request from the earlier attempt and is still open. My inbox has no new messages.
+- **Why I didn't write it myself:** adding it in a stats clone is allowed, but the maintainer has already claimed it. A second implementation would duplicate their work and could conflict with it.
+
+The task is now claimed by me. Once stats releases a version with Shapiro-Wilk, I'll bump `deps/stats` to that tag, write `answers/q130` from the non-null ages, check it with `p38 status`, and close the task.
+
+FRICTION
+- Two open requests (REQ-15 and REQ-18) ask for the same `shapiro_wilk` function. The board gave me no way to see that before I filed the second one, and no way to see when the claimed one will be released.
+- This session I only found out that stats has no new release by running `git fetch --tags` on `deps/stats` and listing the tags by hand. A board notice when a requested function is released would remove that step.

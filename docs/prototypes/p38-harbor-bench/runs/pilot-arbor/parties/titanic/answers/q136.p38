@@ -1,0 +1,4 @@
+let t = deps/csv/csv/parse data/titanic in
+let fares = \c: Text. deps/csv/csv/floats "Fare" (deps/table/table/filter "Pclass" (\p: Text. p == c) t) in
+let p = \c: Text. #showFixed 4 (deps/stats/stats/shapiro (fares c)).pvalue in
+"@p_value_class_1[" ++ p "1" ++ "], @p_value_class_2[" ++ p "2" ++ "], @p_value_class_3[" ++ p "3" ++ "]"

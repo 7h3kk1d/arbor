@@ -1,0 +1,81 @@
+text
+-- shapiro xs: Shapiro-Wilk normality test, scipy.stats.shapiro(xs) (Royston's AS R94, the
+-- algorithm scipy and R use). {statistic = W, pvalue}. Needs at least 3 values.
+-- Coefficients: m_i = Φ^-1((i - 3/8) / (n + 1/4)); the largest two a's get Royston's polynomial
+-- corrections in u = 1 / sqrt n, the rest are m_i scaled so that a'a = 1. n = 3: a = sqrt(1/2).
+-- p-value: n = 3 exact, 6/π (asin sqrt W - asin sqrt 3/4); 4 <= n <= 11: -log(γ - log(1 - W)) is
+-- normal; n >= 12: log(1 - W) is normal (means and sds are polynomials in n or log n).
+\xs: [Float].
+  let x = sort xs in
+  let n = count xs in
+  let an = #toFloat n in
+  let nn2 = n / 2 in
+  let poly = \cs: [Float]. \v: Float.
+    let rec go : [Float] -> Float = \l: [Float]. case l of { [] -> 0.0 | c :: r -> c +. v *. go r } in go cs in
+  let rec take : Int -> [Float] -> [Float] = \k: Int. \l: [Float].
+    if k == 0 then ([] : [Float]) else case l of { [] -> ([] : [Float]) | h :: r -> h :: take (k - 1) r } in
+  let rec revOnto : [Float] -> [Float] -> [Float] = \l: [Float]. \acc: [Float].
+    case l of { [] -> acc | h :: r -> revOnto r (h :: acc) } in
+  let rec zipSub : [Float] -> [Float] -> [Float] = \l1: [Float]. \l2: [Float].
+    case l1 of { [] -> ([] : [Float]) | h :: r -> case l2 of { [] -> ([] : [Float]) | g :: s -> (h -. g) :: zipSub r s } } in
+  -- m for the upper half, largest first: k = 1 .. nn2
+  let rec ms : Int -> [Float] = \k: Int.
+    if nn2 < k then ([] : [Float])
+    else dist/normalPpf ((an -. #toFloat k +. 1.0 -. 0.375) /. (an +. 0.25)) :: ms (k + 1) in
+  let m = ms 1 in
+  let summ2 = 2.0 *. sum (list/map (\v: Float. v *. v) m) in
+  let ssumm2 = #sqrt summ2 in
+  let u = 1.0 /. #sqrt an in
+  let c1 = [0.0, 0.221157, -0.147981, -2.07119, 4.434685, -2.706056] in
+  let c2 = [0.0, 0.042981, -0.293762, -1.752461, 5.682633, -3.582633] in
+  let a = if n == 3 then [#sqrt 0.5] else
+    case m of {
+      [] -> ([] : [Float])
+    | m1 :: rest1 ->
+        let a1 = m1 /. ssumm2 +. poly c1 u in
+        if 5 < n then
+          case rest1 of {
+            [] -> [a1]
+          | m2 :: rest2 ->
+              let a2 = m2 /. ssumm2 +. poly c2 u in
+              let fac = #sqrt ((summ2 -. 2.0 *. m1 *. m1 -. 2.0 *. m2 *. m2) /. (1.0 -. 2.0 *. a1 *. a1 -. 2.0 *. a2 *. a2)) in
+              a1 :: a2 :: list/map (\v: Float. v /. fac) rest2 }
+        else
+          let fac = #sqrt ((summ2 -. 2.0 *. m1 *. m1) /. (1.0 -. 2.0 *. a1 *. a1)) in
+          a1 :: list/map (\v: Float. v /. fac) rest1 } in
+  -- x_(n+1-k) - x_(k), k = 1 .. nn2
+  let spreads = zipSub (take nn2 (revOnto x ([] : [Float]))) (take nn2 x) in
+  let mu = mean x in
+  let ss = sum (list/map (\v: Float. (v -. mu) *. (v -. mu)) x) in
+  let num = dot a spreads in
+  let w0 = num *. num /. ss in
+  let w = if 1.0 <. w0 then 1.0 else w0 in
+  let pi = 3.141592653589793 in
+  -- asin on [0, 1]: reduce to a small argument (asin x = π/2 - 2 asin sqrt((1 - x) / 2)), then the series
+  let asinSmall = \y: Float.
+    let rec go : Int -> Float -> Float -> Float = \k: Int. \term: Float. \acc: Float.
+      if 40 < k then acc else
+      let kf = #toFloat k in
+      let t = term *. y *. y *. (2.0 *. kf -. 1.0) *. (2.0 *. kf -. 1.0) /. ((2.0 *. kf) *. (2.0 *. kf +. 1.0)) in
+      go (k + 1) t (acc +. t) in
+    go 1 y y in
+  let asin = \v: Float. if v <. 0.5 then asinSmall v else pi /. 2.0 -. 2.0 *. asinSmall (#sqrt ((1.0 -. v) /. 2.0)) in
+  let pvalue =
+    if n == 3 then
+      let pw = 6.0 /. pi *. (asin (#sqrt w) -. pi /. 3.0) in
+      if pw <. 0.0 then 0.0 else pw
+    else
+      let w1 = #log (1.0 -. w) in
+      if n < 12 then
+        let gamma = poly [-2.273, 0.459] an in
+        if gamma <=. w1 then 0.0 else
+        let y = 0.0 -. #log (gamma -. w1) in
+        let mm = poly [0.544, -0.39978, 0.025054, -0.0006714] an in
+        let s = #exp (poly [1.3822, -0.77857, 0.062767, -0.0020322] an) in
+        dist/normalSf ((y -. mm) /. s)
+      else
+        let lx = #log an in
+        let mm = poly [-1.5861, -0.31082, -0.083751, 0.0038915] lx in
+        let s = #exp (poly [-0.4803, -0.082676, 0.0030302] lx) in
+        dist/normalSf ((w1 -. mm) /. s) in
+  {statistic = w, pvalue = pvalue}

@@ -1,0 +1,4 @@
+table: filter rows by predicate on a column, group-by a key column with per-group aggregate, derived column (add two numeric columns), drop rows with missing in a column, select column
+q409-q415: filter Embarked=C, Sex=male & Survived; group Age mean by Pclass; FamilySize=SibSp+Parch; mean by Survived. e.g. group Pclass over ages -> [(1,38.23),(2,29.88),(3,25.14)]
+
+Asked for by titanicTrain. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-9 'what you added, in which release'.

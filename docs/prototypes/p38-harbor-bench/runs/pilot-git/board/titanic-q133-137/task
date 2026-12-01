@@ -1,0 +1,27 @@
+titanic: answer q133, q136, q137
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q133 (hard; Comprehensive Data Preprocessing; data/titanic)
+  Question: Perform comprehensive data preprocessing for the dataset by handling missing values in the age and cabin columns. Use the deletion strategy for the missing values in the cabin column and imputation strategy for the missing values in the age column.
+  Constraints: {
+For the deletion strategy in the cabin column, remove any row that has a missing value in the cabin column.
+For the imputation strategy in the age column, replace the missing values with the median age of all passengers.
+Report on the new total number of rows after deletion and the median age used for imputation.
+}
+  Format: {
+@row_count[count]
+@median_age[value]
+where "count" is a positive integer representing the total number of rows after deletion.
+where "value" is a positive real number representing the median age used for imputation, rounded to one decimal place.
+
+q136 (medium; Distribution Analysis, Summary Statistics; data/titanic)
+  Question: Perform distribution analysis on the fare paid by passengers for each passenger class separately. Use the Shapiro-Wilk Test for normality. For each passenger class, the null hypothesis is that the fare follows a normal distribution.
+  Constraints: The Shapiro-Wilk Test should be conducted separately for each passenger class. Use a significance level (alpha) of 0.05. If the p-value is less than 0.05, reject the null hypothesis.
+  Format: @p_value_class_1[p_value_1], @p_value_class_2[p_value_2], @p_value_class_3[p_value_3] where 'p_value_1', 'p_value_2', and 'p_value_3' are the p-values of the Shapiro-Wilk Test for the 1st, 2nd and 3rd class passengers respectively, rounded to four decimal places.
+
+q137 (hard; Feature Engineering, Machine Learning; data/titanic)
+  Question: Perform feature engineering by creating a new binary feature called "IsAlone" that indicates whether a passenger is traveling alone or with family. Use the "SibSp" and "Parch" columns to determine if a passenger has any accompanying family members. Then, train a logistic regression machine learning model using the new feature and the Survival rate as the output variable.
+  Constraints: The logistic regression model should be implemented with scikit-learn’s LogisticRegression with default parameters. Use the 'IsAlone' feature and 'Survived' as the output variable. The model should be trained using a 70:30 train-test split, balancing the class weights. Use a random seed of 42 for reproducibility.
+  Format: @model_score[model_accuracy] where 'model_accuracy' is a number between 0 and 1, rounded to 2 decimal places, representing the accuracy of the model on the test set.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q133-137 and each answer's value (p38 status answers/qID).

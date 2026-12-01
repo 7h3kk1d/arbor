@@ -1,0 +1,5 @@
+let ages = deps/csv/csv/floats "Age" (deps/csv/csv/parse data/titanic) in
+let m = deps/stats/stats/mean ages in
+let s = deps/stats/stats/popStd ages in
+let out = deps/stats/stats/list/filter (\x: Float. if 3.0 <. (#absF (x -. m)) /. s then true else false) ages in
+"@outliers_count[" ++ #showInt (deps/stats/stats/count out) ++ "]"

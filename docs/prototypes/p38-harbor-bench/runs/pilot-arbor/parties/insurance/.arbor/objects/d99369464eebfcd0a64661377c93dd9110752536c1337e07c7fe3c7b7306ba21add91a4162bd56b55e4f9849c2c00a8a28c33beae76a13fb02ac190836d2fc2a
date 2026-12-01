@@ -1,0 +1,2 @@
+commit 74431db650de5dfe9e4c1c60dc26eb0ae55e12116937df25d490b00039acc86cd0d0736d2b6bafbd5efff0100ab747e61604dbc725c8451a3d4994b768ce2028 table-2 1 3217b563b688441730728438b033fece25a5c30501b1638582a22bc7822544a03ddd8a7bcd9aa38b4cec107b7db7b36e61d26099a4f2d377ca8f049ad9e6f995
+table v2: Table is csv v2 Table; mapColumn, encodeBinary, fillMissing, normalize, select, dropMissingIn, distinct, take, sortBy, argmaxRow, valueCounts, rowsAt, with tests (REQ-5, REQ-6, REQ-10)

@@ -1,0 +1,27 @@
+ns causal
+e answers C 6a629b5d192ad3e081c0012e6ebee1997236be57a1c7f8a1efe3190185a77a67184dda376307aeb8d67f2bde99932e79dbcada69d4ba9ffd5015d4c1720a8696
+e data C d526750759fc7cc27f99e5e5eb7b2b5cff01a0637f79fec8cae7ac7886a65879883f04d02602745d286c4de5f63a5f65e20da8783a35999d03e8412632538de2
+e deps C dc5b5aa70f2e09be8e630b9cd7cac51e10b80bf74d6bd8145ec4c84a49d9f4ef1e2369dda70851b93ae1ea38d15740bc673b44050e3de138a83d5ee5c29204bc
+e lib C 318582ab8a5bc174f24d6af24e660291abe4f57820602f8f4e82f3646bd96f525d84c23be2ab2d62ff7e2c457255c49ca01596759c12f22ad4a18f56584a1569
+e scratch C e3ebdb463251424b0c8265ed9cbb8a43c17b1d0e49d42cd287a17e10e33601dec57facb77210c57aa4893c39d4edd8e17626775f538bf0bdc7dd18da852b5571
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/count to deps/stats/stats/count
+w answers deps/stats/stats/iqrOutliers to deps/stats/stats/iqrOutliers
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/ols to deps/stats/stats/ols
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/predict to deps/stats/stats/predict
+w answers deps/stats/stats/rmse to deps/stats/stats/rmse
+w answers deps/stats/stats/skew to deps/stats/stats/skew
+w answers deps/table/table/dropMissingIn to deps/table/table/dropMissingIn
+w answers deps/table/table/encodeBinary to deps/table/table/encodeBinary
+w answers deps/table/table/mapColumn to deps/table/table/mapColumn
+w answers deps/table/table/normalize to deps/table/table/normalize
+w answers deps/table/table/nums to deps/table/table/nums
+w answers lib/permutation to lib/permutation
+w lib lib/permutation to lib/permutation
+w scratch deps/stats/stats/ols to deps/stats/stats/ols
+w scratch deps/stats/stats/predict to deps/stats/stats/predict

@@ -1,0 +1,45 @@
+text
+-- Rows without Age are dropped (sklearn cannot fit NaN). 70:30 split by stats' trainTestSplit (random_state 42).
+-- LogisticRegression(): L2 penalty, C=1, intercept unpenalised; its optimum is found by Newton's method
+-- (the objective is strictly convex, so this is the point lbfgs converges to).
+let d = deps/table/table/dropMissingIn ["Age"] (deps/csv/csv/parse data/titanic) in
+let n = deps/table/table/count d in
+let sp = deps/stats/stats/trainTestSplit n 0.3 42 in
+let tr = deps/table/table/rowsAt sp.train d in
+let te = deps/table/table/rowsAt sp.test d in
+let rec map2 : forall a. forall b. (a -> b) -> [a] -> [b] = /\a. /\b. \f. \l. case l of { [] -> [] | h :: r -> f h :: map2 f r } in
+let rec zipWith : (Float -> Float -> Float) -> [Float] -> [Float] -> [Float] = \f. \u. \v.
+  case u of { [] -> [] | a :: ur -> case v of { [] -> [] | b :: vr -> f a b :: zipWith f ur vr } } in
+let rec zip3 : [Float] -> [Text] -> [Float] -> [[Float]] = \a. \s. \f.
+  case a of { [] -> [] | x :: ar -> case s of { [] -> [] | y :: sr -> case f of { [] -> [] | z :: fr ->
+    [1.0, x, (if y == "male" then 1.0 else 0.0), z] :: zip3 ar sr fr } } } in
+let xsOf = \t: deps/table/table/Table.
+  zip3 (deps/csv/csv/floats "Age" t) (deps/table/table/column "Sex" t) (deps/csv/csv/floats "Fare" t) in
+let xtr = xsOf tr in
+let ytr = deps/csv/csv/floats "Survived" tr in
+let xte = xsOf te in
+let yte = deps/csv/csv/floats "Survived" te in
+let cols = deps/stats/stats/transpose xtr in
+let add = \a: Float. \b: Float. a +. b in
+let sub = \a: Float. \b: Float. a -. b in
+let mul = \a: Float. \b: Float. a *. b in
+let dot = deps/stats/stats/dot in
+let sigmoid = \z: Float. 1.0 /. (1.0 +. #exp (0.0 -. z)) in
+let lams = [0.0, 1.0, 1.0, 1.0] in
+let ident = [[0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]] in
+let rec zipRows : [[Float]] -> [[Float]] -> [Float] -> [[Float]] = \h. \i. \g.
+  case h of { [] -> [] | hr :: hs -> case i of { [] -> [] | ir :: is -> case g of { [] -> [] | gv :: gs ->
+    deps/stats/stats/list/append (zipWith add hr ir) [gv] :: zipRows hs is gs } } } in
+let step = \w: [Float].
+  let p = map2 (\x: [Float]. sigmoid (dot w x)) xtr in
+  let r = zipWith sub p ytr in
+  let s = map2 (\q: Float. q *. (1.0 -. q)) p in
+  let g = zipWith add (map2 (\c: [Float]. dot c r) cols) (zipWith mul lams w) in
+  let h = map2 (\cj: [Float]. let sc = zipWith mul cj s in map2 (\ck: [Float]. dot sc ck) cols) cols in
+  zipWith sub w (deps/stats/stats/solve (zipRows h ident g)) in
+let rec iter : Int -> [Float] -> [Float] = \k. \w. if k < 1 then w else iter (k - 1) (step w) in
+let w = iter 25 [0.0, 0.0, 0.0, 0.0] in
+let rec hits : [[Float]] -> [Float] -> Float = \x. \y.
+  case x of { [] -> 0.0 | xi :: xr -> case y of { [] -> 0.0 | yi :: yr ->
+    (if (if 0.0 <. dot w xi then yi == 1.0 else yi == 0.0) then 1.0 else 0.0) +. hits xr yr } } in
+"@classifier_accuracy[" ++ #showFixed 2 (hits xte yte /. #toFloat (deps/table/table/count te)) ++ "]"

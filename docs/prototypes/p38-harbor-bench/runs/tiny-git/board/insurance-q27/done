@@ -1,0 +1,1 @@
+answers/q27 complete: "@total_outliers[139] @mean_charges_outliers[42103.95] @median_charges_outliers[40974.16]" (stats v1 iqrOutliers, mean, median, count; csv v1). p38 status passes.

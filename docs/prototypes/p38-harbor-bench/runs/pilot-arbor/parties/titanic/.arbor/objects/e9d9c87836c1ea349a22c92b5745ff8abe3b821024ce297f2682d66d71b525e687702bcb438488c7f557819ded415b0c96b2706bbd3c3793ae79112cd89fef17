@@ -1,0 +1,27 @@
+text
+-- mtTwist old: the next 624-word MT19937 block from the current one.
+-- With S = old ++ new, new[k] = S[k+397] xor mix(S[k], S[k+1]), so new[k] for k < 227 uses old
+-- words and later ones use new words 227 back: built as three chunks (227, 227, 170 words).
+\old: [Int].
+  let mix = \a: Int. \b: Int.
+    let y = (if a < 0 then -2147483647 - 1 else 0) + (if b < 0 then b + 2147483647 + 1 else b) in
+    let m = u32/shr 1 y in
+    if y % 2 == 1 then u32/xor m (-1727483681) else m in
+  let rec drop : Int -> [Int] -> [Int] = \n: Int. \l: [Int].
+    if n == 0 then l else case l of { [] -> l | x :: r -> drop (n - 1) r } in
+  let rec take : Int -> [Int] -> [Int] = \n: Int. \l: [Int].
+    if n == 0 then ([] : [Int]) else case l of { [] -> l | x :: r -> x :: take (n - 1) r } in
+  let rec xors : [Int] -> [Int] -> [Int] = \l: [Int]. \m: [Int].
+    case l of { [] -> l | x :: r -> case m of { [] -> m | y :: s -> u32/xor x y :: xors r s } } in
+  let rec mixes : [Int] -> Int -> [Int] = \l: [Int]. \last: Int.
+    case l of {
+      [] -> l
+    | a :: r -> case r of { [] -> [mix a last] | b :: t -> mix a b :: mixes r last } } in
+  let first = case old of {
+      [] -> 0
+    | a :: r -> case r of { [] -> 0 | b :: t -> case drop 397 old of { [] -> 0 | w :: u ->u32/xor w (mix a b) } } } in
+  let fs = mixes old first in
+  let c1 = xors (drop 397 old) (take 227 fs) in
+  let c2 = xors c1 (take 227 (drop 227 fs)) in
+  let c3 = xors (take 170 c2) (drop 454 fs) in
+  list/append c1 (list/append c2 c3)

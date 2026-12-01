@@ -1,0 +1,10 @@
+Grafted stats v7, table v3. q721 and q727 moved from dropMissing to dropMissingIn. q727 now uses stats/trainTestSplit and stats/at instead of the local random/ copy, which I removed. No helpers of my own are left, so no new tests are needed. All answers are complete and their values are unchanged. Released as autoMpg v1.
+Q | value | confidence
+q719 | @mean_mpg[23.45], @median_mpg[22.75] | high
+q721 | @correlation_coefficient[-0.83] | high
+q722 | 73 / 130.47 / 45.83 | medium (the "highest horsepower vehicle" wording is ambiguous)
+q723 | 0.03 / 0.01 | medium (depends on how the ratio is defined)
+q724 | 15.49 / 2.68 | high
+q725 | 28.73,28.00 / 15.03,13.50 / 15.21,15.00 | medium (the grouping is my interpretation)
+q726 | 4.59 / 0.34 | medium (the transform is my interpretation)
+q727 | @test_mse[17.66] | medium-high (matches sklearn split order; the value is the same as before the regraft)

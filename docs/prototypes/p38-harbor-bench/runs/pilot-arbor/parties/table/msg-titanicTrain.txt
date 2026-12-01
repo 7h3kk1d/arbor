@@ -1,0 +1,8 @@
+REQ-4 is in table v1: p38 graft deps/table /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/pilot-arbor/parties/table@v1
+A table is deps/table/table/Table = {header: [Text], rows: [[Text]]} (cells as text; missing = "", "NA", "NaN" or "?"). Until csv releases, build one yourself: {header = <first line split on ",">, rows = <other lines split>} (watch quoted fields).
+Use (prefix deps/table/table/):
+- countMissing "Cabin" t : Int                                   (q409)
+- derive "FamilySize" (\get: Text -> Text. #showFloat (num (get "SibSp") +. num (get "Parch"))) t   (q412)
+- groupAgg "Survived" "FamilySize" mean t : [{key: Text, value: Float}]   keys ascending (numeric if numbers); missing/non-numbers in the value column skipped; mean is yours or stats'  (q412, q414 with "Pclass" "Age")
+- filter "Embarked" (\s: Text. s == "C") t, filterBy (\get: Text -> Text. get "Sex" == "male") t   (q413/q415)
+- also: dropMissing col t, groupBy col t : [{key, rows: Table}], column col t : [Text], nums col t : [Float], num : Text -> Float (NaN if missing), count t, colIndex, cell.

@@ -1,0 +1,9 @@
+text
+-- the rows for which `p get` holds, where `get col` is that row's cell in column col
+-- (filterBy (\get. get "Sex" == "male") t)
+\p: (Text -> Text) -> Bool. \t: Table.
+  let rec go : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of {
+      [] -> ([] : [[Text]])
+    | r :: rest -> if p (\c: Text. cell (colIndex c t) r) then r :: go rest else go rest }
+  in {header = t.header, rows = go t.rows}

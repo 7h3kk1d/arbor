@@ -1,0 +1,36 @@
+ns causal
+e answers C cb80123c4da8080b1226391a19225f0139d37ec48f610b86b7f3a1692ff2f5001e459a1c8135a1bde684484132f7a435594e0d2315dca218568c3b5bd0a1c067
+e data C ddb17e3127d5fb80e8f7387038beca345db897d7d4b87e5826961e798fab68486d89df798f1f3e3bd81b8cf0044efa888098f4f9db49dc632daaac1405adc727
+e deps C 2d6ce436d5cb19c96f0cceb5087f1ac098bee7f09c6d87847d5e46adcb75a9c609e2c66d99ac0bda2b98a4deaf732d650aaa1b2603c3962c3e8d071347fe0bff
+w answers data/autoMpg to data/autoMpg
+w answers deps/csv/csv/Maybe to deps/csv/csv/Maybe
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/numbers to deps/csv/csv/numbers
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/csv/csv/present to deps/csv/csv/present
+w answers deps/csv/csv/withDefault to deps/csv/csv/withDefault
+w answers deps/stats/stats/at to deps/stats/stats/at
+w answers deps/stats/stats/list/map to deps/stats/stats/list/map
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/mse to deps/stats/stats/mse
+w answers deps/stats/stats/ols to deps/stats/stats/ols
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/popStd to deps/stats/stats/popStd
+w answers deps/stats/stats/predict to deps/stats/stats/predict
+w answers deps/stats/stats/std to deps/stats/stats/std
+w answers deps/stats/stats/trainTestSplit to deps/stats/stats/trainTestSplit
+w answers deps/stats/stats/zFilter to deps/stats/stats/zFilter
+w answers deps/table/table/argmaxRow to deps/table/table/argmaxRow
+w answers deps/table/table/cell to deps/table/table/cell
+w answers deps/table/table/colIndex to deps/table/table/colIndex
+w answers deps/table/table/count to deps/table/table/count
+w answers deps/table/table/derive to deps/table/table/derive
+w answers deps/table/table/dropMissing to deps/table/table/dropMissing
+w answers deps/table/table/dropMissingIn to deps/table/table/dropMissingIn
+w answers deps/table/table/filter to deps/table/table/filter
+w answers deps/table/table/mapColumn to deps/table/table/mapColumn
+w answers deps/table/table/num to deps/table/table/num
+w answers deps/table/table/nums to deps/table/table/nums
+w answers deps/table/table/valueCounts to deps/table/table/valueCounts
+w answers random/permutation to random/permutation

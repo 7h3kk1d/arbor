@@ -1,0 +1,7 @@
+text
+let men = deps/table/table/filter "Sex" (\s: Text. s == "male") (deps/csv/csv/parse data/titanicTrain) in
+let fares = \c: Text. deps/table/table/nums "Fare" (deps/table/table/filter "Survived" (\s: Text. s == c) men) in
+let a = fares "1" in
+let b = fares "0" in
+let p = (deps/stats/stats/tTest a b).pvalue in
+"@survived_fare_mean[" ++ #showFixed 2 (deps/stats/stats/mean a) ++ "]\n@survived_fare_std[" ++ #showFixed 2 (deps/stats/stats/std a) ++ "]\n@not_survived_fare_mean[" ++ #showFixed 2 (deps/stats/stats/mean b) ++ "]\n@not_survived_fare_std[" ++ #showFixed 2 (deps/stats/stats/std b) ++ "]\n@fare_difference_significance[" ++ (if p <. 0.05 then "significant" else "not significant") ++ "]"

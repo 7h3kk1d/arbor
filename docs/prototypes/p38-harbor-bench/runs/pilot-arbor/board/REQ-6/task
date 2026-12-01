@@ -1,0 +1,4 @@
+table: filter rows by predicate; select/derive a column; group-by a key column with an aggregate per group; drop rows with missing value in a column; distinct rows; count rows
+q133 (drop rows with missing Cabin), q176/q179/q177 (filter by Sex/Survived/Pclass), q136/q180/q308 (group by Pclass or Title, aggregate Fare), q523 (dedupe). Example: group Pclass [3,1,3] values [10,20,30] by mean -> [(1,20),(3,20)].
+
+Asked for by titanic. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-6 'what you added, in which release'.

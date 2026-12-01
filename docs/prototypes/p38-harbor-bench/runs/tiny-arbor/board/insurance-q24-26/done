@@ -1,0 +1,1 @@
+q24 "@mean_age[39.21]"; q25 "@bmi_distribution[normal]"; q26 "@correlation_coefficient[0.07]". All computed via deps/csv numCol and deps/stats mean/skew/corr (stats v2, csv v1); p38 status passes. The data has no empty cells, so the numCol columns stay row-aligned for corr.

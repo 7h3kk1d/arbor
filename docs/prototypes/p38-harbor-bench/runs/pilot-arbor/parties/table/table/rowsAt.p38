@@ -1,0 +1,22 @@
+-- the rows at positions `is` (0-based), in the order of `is`; positions out of range are skipped.
+-- Apply a train/test split's indices: rowsAt split.train t, rowsAt split.test t
+\is: [Int]. \t: Table.
+  let rec build : Int -> [[Text]] -> {tree: RowTree, rest: [[Text]]} = \n: Int. \rs: [[Text]].
+    if n < 1 then {tree = RowTree.Leaf, rest = rs}
+    else
+      let h = n / 2 in
+      let l = build h rs in
+      case l.rest of {
+        [] -> l
+      | r :: more -> let rr = build (n - h - 1) more in
+                     {tree = RowTree.Node h l.tree r rr.tree, rest = rr.rest} } in
+  let rec at : Int -> RowTree -> [[Text]] = \k: Int. \tr: RowTree.
+    case tr of {
+      Leaf -> ([] : [[Text]])
+    | Node h l r rt -> if k < h then at k l else if k == h then [r] else at (k - h - 1) rt } in
+  let tree = (build (count t) t.rows).tree in
+  let rec go : [Int] -> [[Text]] = \js: [Int].
+    case js of {
+      [] -> ([] : [[Text]])
+    | j :: rest -> case at j tree of { [] -> go rest | r :: none -> r :: go rest } }
+  in ({header = t.header, rows = go is} : Table)

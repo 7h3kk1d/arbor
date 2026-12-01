@@ -1,0 +1,3 @@
+text
+let t = deps/csv/csv/parse data/insurance in
+"@correlation_coefficient[" ++ #showFixed 2 (deps/stats/stats/corr (deps/csv/csv/numCol "charges" t) (deps/csv/csv/numCol "children" t)) ++ "]"

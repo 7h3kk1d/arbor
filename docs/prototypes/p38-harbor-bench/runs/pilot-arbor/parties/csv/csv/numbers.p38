@@ -1,0 +1,7 @@
+-- A column as numbers, missing values as Nothing (one per row).
+\name: Text. \t: Table.
+  let rec go : [Text] -> [Maybe Float] -> [Maybe Float] = \xs: [Text]. \acc: [Maybe Float].
+    case xs of { [] -> acc | x :: r -> go r (number x :: acc) } in
+  let rec rev : [Maybe Float] -> [Maybe Float] -> [Maybe Float] = \xs: [Maybe Float]. \acc: [Maybe Float].
+    case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  rev (go (column name t) ([] : [Maybe Float])) ([] : [Maybe Float])

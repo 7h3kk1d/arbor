@@ -1,0 +1,4 @@
+stats: mean, sample standard deviation, quantile (linear interpolation, pandas/numpy default), IQR outliers (count, min, max of outliers using 1.5*IQR fences), Pearson r with two-tailed p-value, Welch and Student independent two-sample t-test with p-value, two-sample Kolmogorov-Smirnov test with p-value
+q408/q413 pearson r+p; q411 IQR outliers of Fare; q412/q414/q415 mean, std; q415 t-test (state which variant, equal_var=True is scipy default); q410 KS test on ages. Example: pearson [1,2,3,4] [2,4,5,9] -> r≈0.96; quantile [1,2,3,4] 0.25 -> 1.75
+
+Asked for by titanicTrain. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-9 'what you added, in which release'.

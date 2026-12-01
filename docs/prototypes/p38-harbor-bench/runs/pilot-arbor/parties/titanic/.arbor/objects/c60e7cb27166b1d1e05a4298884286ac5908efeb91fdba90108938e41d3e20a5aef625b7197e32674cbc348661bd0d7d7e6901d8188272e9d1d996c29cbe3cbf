@@ -1,0 +1,11 @@
+ns causal
+e answers C 18f0f16a1fff42c3beebd990e6deea4c375bdf90b2afcc80d11973f4c9197cec19cf1db0c776e09de8a79323b16a6472f451c039bb48b8d13c1455c24d248e02
+e data C 68efd96354d08cea8fc60327a91274db1e76109595f60c0de099fdf62c3721048a311f2c4d32b7dc21258662ea7271d1884951d4686831143766ee81bca6ce57
+e deps C 35139d819a6561d748c1c006f85442de8e33b9ae4fa5e14c103a2d2041d7bf927979eea08f86ac31b621a863d8585ea8f6409f3525abe15a9011cfc24043d2a0
+w answers data/titanic to data/titanic
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/count to deps/stats/stats/count
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/popStd to deps/stats/stats/popStd
+w answers deps/stats/stats/zOutliers to deps/stats/stats/zOutliers

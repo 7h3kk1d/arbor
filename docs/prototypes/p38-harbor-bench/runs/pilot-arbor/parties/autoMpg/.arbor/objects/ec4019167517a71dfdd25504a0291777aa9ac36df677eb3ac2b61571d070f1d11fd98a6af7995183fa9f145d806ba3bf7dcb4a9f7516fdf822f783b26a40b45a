@@ -1,0 +1,10 @@
+text
+-- the numbers in column `name`, skipping missing cells and cells that are not numbers
+\name: Text. \t: Table.
+  let rec go : [Text] -> [Float] = \cs: [Text].
+    case cs of {
+      [] -> ([] : [Float])
+    | c :: rest ->
+        if isMissing c then go rest
+        else let p = #parseFloat c in if p.ok then p.value :: go rest else go rest }
+  in go (column name t)

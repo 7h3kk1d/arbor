@@ -1,0 +1,1 @@
+stats v4 adds trainTestSplit (sklearn train_test_split indices, numpy MT19937 permutation; tests match numpy RandomState(42).permutation(10) and MT reference outputs for seeds 42/5489) plus random/* and u32/* bit ops; mean median popStd std pearson zscores zFilter ols predict mse were already in v2; fmt2 is #showFixed 2. autoMpg messaged.

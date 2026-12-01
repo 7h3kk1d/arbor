@@ -1,0 +1,2 @@
+commit bd5e6f9a87834b5dd865a8eae26802480ef019789ba1e1fdf1bbca0dad7d98fc3dbb7fbc1a94ffdc6f30ba78845242e23c0ccdccad5500b78514e9a621f0939c stats-3 1 61736485913fa91a785ffc411c5937776d91fc7b2a718cf5676bcc90eeefc66aa2fd80c437faaed330639ee69c80e0caf53251437295e6514745a88b68b84d0d
+stats: shapiro (Shapiro-Wilk W and p, AS R94 as scipy) and dist/normalPpf (AS 241), with normalityTest (REQ-12)

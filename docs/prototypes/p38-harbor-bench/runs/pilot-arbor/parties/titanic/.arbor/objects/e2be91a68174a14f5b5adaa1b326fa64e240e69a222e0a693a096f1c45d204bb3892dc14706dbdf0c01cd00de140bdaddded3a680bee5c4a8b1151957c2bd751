@@ -1,0 +1,14 @@
+ns causal
+e answers C c7d02caea2403f164beae38e1f86bfc80aa37c6610054312f9284e6aa58e2aa5d695044e321fb4ecd923c4e98fc5d86470793b5bd33d8fbcc5fa63f2abc52d2c
+e data C 68efd96354d08cea8fc60327a91274db1e76109595f60c0de099fdf62c3721048a311f2c4d32b7dc21258662ea7271d1884951d4686831143766ee81bca6ce57
+e deps C 38c1f053a49dec656c2ce0b968951f8f59e3bc094b399636c062553e54f460947fad84f30533fd1f3ce1bbe74839a076ed238cbee0437ad946a5c320f161e067
+w answers data/titanic to data/titanic
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/count to deps/stats/stats/count
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/popStd to deps/stats/stats/popStd
+w answers deps/stats/stats/zOutliers to deps/stats/stats/zOutliers
+w answers deps/table/table/count to deps/table/table/count
+w answers deps/table/table/dropMissing to deps/table/table/dropMissing

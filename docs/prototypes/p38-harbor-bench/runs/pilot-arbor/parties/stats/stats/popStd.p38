@@ -1,0 +1,2 @@
+-- popStd xs: population standard deviation, dividing by n (numpy .std() default, ddof=0)
+\xs: [Float]. #sqrt (moment 2.0 xs)

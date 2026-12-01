@@ -1,0 +1,5 @@
+-- The i-th field of a row (from 0), "" when the row is shorter.
+\i: Int. \row: [Text].
+  let rec go : Int -> [Text] -> Text = \k: Int. \xs: [Text].
+    case xs of { [] -> "" | x :: r -> if k == 0 then x else go (k - 1) r } in
+  if i < 0 then "" else go i row

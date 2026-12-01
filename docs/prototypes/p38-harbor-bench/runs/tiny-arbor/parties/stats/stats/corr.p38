@@ -1,0 +1,16 @@
+-- Pearson correlation of two equal-length lists (pandas Series.corr / numpy corrcoef);
+-- nan when either list is constant. Lists of different lengths are not supported.
+\xs: [Float]. \ys: [Float].
+  let mx = mean xs in
+  let my = mean ys in
+  let rec go : Float -> Float -> Float -> [Float] -> [Float] -> {sxy: Float, sxx: Float, syy: Float} =
+    \sxy. \sxx. \syy. \a: [Float]. \b: [Float].
+      case a of {
+        [] -> {sxy = sxy, sxx = sxx, syy = syy}
+      | x :: ra -> case b of {
+          [] -> {sxy = sxy, sxx = sxx, syy = syy}
+        | y :: rb -> let dx = x -. mx in let dy = y -. my in
+            go (sxy +. dx *. dy) (sxx +. dx *. dx) (syy +. dy *. dy) ra rb } }
+  in
+  let r = go 0.0 0.0 0.0 xs ys in
+  r.sxy /. #sqrt (r.sxx *. r.syy)

@@ -1,0 +1,4 @@
+stats: mean, median, quantile (Q1/Q3, linear interpolation like numpy percentile), sample skewness (state which definition, e.g. pandas skew), Pearson correlation of two equal-length lists. Examples: mean [1,2,3,6]=3.0; median [1,2,3,6]=2.5; quantile 0.25 [1,2,3,6]=1.75; corr [1,2,3] [2,4,6]=1.0. Needed by insurance q24-q27.
+
+
+Asked for by insurance. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-2 'what you added, in which release'.

@@ -1,0 +1,2 @@
+commit fd5e8bc10e2eb0ccfb6c7d9e8f953690acc75f67c6b66cb3eac5444143dc0bdc9fc9e48387fdbd257bedc80c731a4897d13a5c448d288e3d67356368be078e89 stats-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+stats: sum, count, mean, sort, nth, quantile (numpy linear), median, skew (pandas adjusted Fisher-Pearson G1), corr (Pearson), with tests (REQ-2)

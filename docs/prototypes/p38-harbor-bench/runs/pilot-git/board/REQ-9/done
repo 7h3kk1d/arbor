@@ -1,0 +1,1 @@
+table v2: filter/filterRows, groupBy/aggregate (numeric key order, skipna), combine (SibSp+Parch), dropMissing, select/column/floats

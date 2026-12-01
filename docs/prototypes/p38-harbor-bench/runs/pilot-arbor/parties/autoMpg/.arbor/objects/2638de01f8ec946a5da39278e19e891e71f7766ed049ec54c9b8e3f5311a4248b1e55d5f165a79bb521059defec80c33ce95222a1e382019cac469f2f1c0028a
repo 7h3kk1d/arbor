@@ -1,0 +1,5 @@
+text
+let t = deps/table/table/dropMissingIn ["horsepower", "weight"] (deps/csv/csv/parse data/autoMpg) in
+let d = deps/table/table/derive "ratio" (\g: Text -> Text. #showFloat (deps/table/table/num (g "horsepower") /. deps/table/table/num (g "weight"))) t in
+let r = deps/table/table/nums "ratio" d in
+"@mean_ratio[" ++ #showFixed 2 (deps/stats/stats/mean r) ++ "]\n@std_ratio[" ++ #showFixed 2 (deps/stats/stats/popStd r) ++ "]"

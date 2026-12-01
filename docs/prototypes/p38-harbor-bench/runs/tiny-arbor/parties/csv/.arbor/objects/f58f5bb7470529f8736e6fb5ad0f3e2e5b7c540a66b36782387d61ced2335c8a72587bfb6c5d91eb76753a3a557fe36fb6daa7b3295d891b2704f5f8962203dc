@@ -1,0 +1,7 @@
+text
+let rec build : Int -> Text -> Text = \i: Int. \acc: Text.
+  if i == 0 then acc else build (i - 1) (acc ++ "\r\n" ++ #showInt i ++ ",\"x, y\",27.9,16884.924") in
+let t = csv/parse (build 2000 "age,sex,bmi,charges") in
+let rec count : [Float] -> Int = \xs: [Float]. case xs of { [] -> 0 | x :: rest -> 1 + count rest } in
+[expect count (csv/numCol "charges" t) == 2000,
+ expect count (csv/numCol "age" t) == 2000]

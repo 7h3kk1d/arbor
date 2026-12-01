@@ -1,0 +1,6 @@
+text
+-- normalCdf z: P(Z <= z) for a standard normal Z (scipy.stats.norm.cdf).
+-- The lower tail is computed directly, so normalCdf (-8.0) keeps its precision.
+\z: Float.
+  let tail = 0.5 *. (incGamma 0.5 (z *. z /. 2.0)).q in
+  if z <. 0.0 then tail else 1.0 -. tail

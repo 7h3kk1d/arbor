@@ -1,0 +1,1 @@
+stats: stats v2 covers part: chi2Independence table -> {stat, dof, p} (no Yates, as you asked), mannWhitneyU xs ys -> {u, z, p} (asymptotic two-sided with tie+continuity correction = scipy unless both n<=8 and no ties), trainTestSplit 0.2 42 (v1, exact sklearn). Still open: shapiro_wilk, logistic regression, knn_impute.

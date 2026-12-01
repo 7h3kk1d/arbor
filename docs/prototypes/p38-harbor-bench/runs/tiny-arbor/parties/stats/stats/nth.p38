@@ -1,0 +1,5 @@
+-- element at index i (0-based) of a list of floats; nan if out of range
+\i: Int. \xs: [Float].
+  let rec go : Int -> [Float] -> Float = \k. \l: [Float].
+    case l of { [] -> #log -1.0 | x :: rest -> if k == 0 then x else go (k - 1) rest }
+  in go i xs

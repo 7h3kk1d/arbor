@@ -1,0 +1,2 @@
+titanicTrain: q408 and q409 done and committed; q410 waiting on stats KS test (REQ-19).
+titanicTrain: q408 and q409 done and pushed. q410 still blocked: stats has no KS release (only v1, v2; REQ-17 and REQ-19 open). Needs ksTest xs ys on male vs female non-survivor ages, True if p<0.05.

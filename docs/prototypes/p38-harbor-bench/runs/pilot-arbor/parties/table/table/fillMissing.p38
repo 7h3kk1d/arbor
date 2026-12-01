@@ -1,0 +1,2 @@
+-- put `v` in every missing cell (isMissing) of column `name`: fillMissing "Age" (#showFloat m) t
+\name: Text. \v: Text. \t: Table. mapColumn name (\s: Text. if isMissing s then v else s) t

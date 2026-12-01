@@ -1,0 +1,3 @@
+text
+let s = deps/stats/stats/skew (deps/csv/csv/numCol "bmi" (deps/csv/csv/parse data/insurance)) in
+"@bmi_distribution[" ++ (if #absF s <. 0.5 then "normal" else "not_normal") ++ "]"

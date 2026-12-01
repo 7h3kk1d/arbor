@@ -1,0 +1,6 @@
+let t = deps/csv/csv/parse data/titanicTrain in
+let fam = \s: Text. \d: Text. \rows: deps/csv/csv/Table.
+  deps/stats/stats/mean (deps/stats/stats/list/map (\r: [Text]. deps/table/table/num (deps/csv/csv/get rows "SibSp" r) +. deps/table/table/num (deps/csv/csv/get rows "Parch" r)) rows.rows) in
+let surv = deps/table/table/filter "Survived" (\s: Text. s == "1") t in
+let died = deps/table/table/filter "Survived" (\s: Text. s == "0") t in
+"@mean_familysize_survived[" ++ #showFixed 2 (fam "" "" surv) ++ "] @mean_familysize_did_not_survive[" ++ #showFixed 2 (fam "" "" died) ++ "]"

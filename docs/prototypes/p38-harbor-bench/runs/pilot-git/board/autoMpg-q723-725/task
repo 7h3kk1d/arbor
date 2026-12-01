@@ -1,0 +1,31 @@
+autoMpg: answer q723, q724, q725
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q723 (hard; Feature Engineering, Summary Statistics; data/autoMpg)
+  Question: 2. Generate a new feature called 'power-to-weight ratio' by dividing the horsepower by the weight for each vehicle. Calculate the mean and standard deviation of this new feature.
+  Constraints: Calculate the 'power-to-weight ratio' by dividing the horsepower by the weight for each vehicle, not the other way around. For the "average power-to-weight ratio", calculate it using the arithmetic mean formula. Calculate the standard deviation using the population standard deviation formula, not the sample standard deviation formula. Round both measures to two decimal places.
+  Format: @mean_ratio[avg_power_weight_ratio]
+@std_ratio[power_weight_ratio_std]
+where "avg_power_weight_ratio" and "power_weight_ratio_std" are numbers rounded to two decimal places.
+
+q724 (hard; Outlier Detection, Summary Statistics, Comprehensive Data Preprocessing; data/autoMpg)
+  Question: 3. Perform outlier detection on the 'acceleration' column using the Z-score method. Identify any outliers and remove them from the dataset. Recalculate the mean and standard deviation of the 'acceleration' column after removing the outliers.
+  Constraints: Consider observations as outliers if their Z-scores are outside of the -3 to 3 range. For the "average acceleration" after outlier removal, calculate it using the arithmetic mean formula. Calculate the standard deviation using the population standard deviation formula, not the sample standard deviation formula. Round both measures to two decimal places.
+  Format: @mean_acceleration[avg_acceleration]
+@std_acceleration[acceleration_std]
+where "avg_acceleration" and "acceleration_std" are numbers rounded to two decimal places.
+
+q725 (hard; Distribution Analysis, Correlation Analysis; data/autoMpg)
+  Question: 1. Investigate the relationship between 'displacement' and 'mpg' by analyzing the distribution of 'mpg' for each unique value of 'displacement'. Calculate the mean and median 'mpg' for each of the three most common unique values of 'displacement'.
+  Constraints: {
+- Only consider the three unique 'displacement' values that occur most frequently in the dataset.
+- The 'mpg' means and medians must be calculated for each of these three values separately, with 'mpg' values only from rows with the corresponding 'displacement' value.
+- Results must be rounded to two decimal places.
+}
+  Format: {
+@mean1[mean1], @median1[median1]
+@mean2[mean2], @median2[median2]
+@mean3[mean3], @median3[median3]
+where "mean1", "median1", "mean2", "median2", "mean3", "median3" are corresponding mean and median 'mpg' values for each of the top three 'displacement' values, respectively. Each value should be a float, rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done autoMpg-q723-725 and each answer's value (p38 status answers/qID).

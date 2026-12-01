@@ -1,0 +1,35 @@
+text
+-- Rows are unique by PassengerId, so removing duplicates removes nothing (distinct is applied anyway).
+let t = deps/table/table/distinct (deps/csv/csv/parse data/titanic) in
+let fares = deps/csv/csv/floats "Fare" t in
+let pcls = deps/csv/csv/floats "Pclass" t in
+let ages = deps/csv/csv/numbers "Age" t in
+let lo = deps/stats/stats/minimum fares in
+let hi = deps/stats/stats/maximum fares in
+-- MinMaxScaler on Fare
+let sc = \f: Float. (f -. lo) /. (hi -. lo) in
+let rec zip3 : [Float] -> [Float] -> [deps/csv/csv/Maybe Float] -> [{x: Float, c: Float, a: deps/csv/csv/Maybe Float}] = \f. \p. \a.
+  case f of { [] -> [] | x :: fr -> case p of { [] -> [] | c :: pr -> case a of { [] -> [] | y :: ar ->
+    {x = sc x, c = c, a = y} :: zip3 fr pr ar } } } in
+let rows = zip3 fares pcls ages in
+let rec known : [{x: Float, c: Float, a: deps/csv/csv/Maybe Float}] -> [{x: Float, c: Float, a: Float}] = \l.
+  case l of { [] -> [] | r :: rest -> case r.a of { Just v -> {x = r.x, c = r.c, a = v} :: known rest | Nothing -> known rest } } in
+let train = known rows in
+let rec ins : {d: Float, a: Float} -> [{d: Float, a: Float}] -> [{d: Float, a: Float}] = \item. \l.
+  case l of { [] -> [item] | h :: r -> if item.d <. h.d then item :: l else h :: ins item r } in
+let rec take3 : [{d: Float, a: Float}] -> Int -> [{d: Float, a: Float}] = \l. \n.
+  if n < 1 then [] else case l of { [] -> [] | h :: r -> h :: take3 r (n - 1) } in
+let rec nearest : {x: Float, c: Float} -> [{x: Float, c: Float, a: Float}] -> [{d: Float, a: Float}] -> [{d: Float, a: Float}] = \q. \tr. \acc.
+  case tr of { [] -> acc | r :: rest ->
+    let dx = q.x -. r.x in let dc = q.c -. r.c in
+    nearest q rest (take3 (ins {d = dx *. dx +. dc *. dc, a = r.a} acc) 3) } in
+-- the class predicted by KNeighborsClassifier: most frequent neighbour age, ties to the smallest
+let mode3 = \l: [{d: Float, a: Float}].
+  case l of { [] -> 0.0 | p :: r1 -> case r1 of { [] -> p.a | q :: r2 -> case r2 of { [] -> (if q.a <. p.a then q.a else p.a) | s :: r3 ->
+    if p.a == q.a then p.a else if p.a == s.a then p.a else if q.a == s.a then q.a
+    else (if q.a <. p.a then (if s.a <. q.a then s.a else q.a) else (if s.a <. p.a then s.a else p.a)) } } } in
+let rec fill : [{x: Float, c: Float, a: deps/csv/csv/Maybe Float}] -> [Float] = \l.
+  case l of { [] -> [] | r :: rest -> (case r.a of { Just v -> v | Nothing -> mode3 (nearest {x = r.x, c = r.c} train ([] : [{d: Float, a: Float}])) }) :: fill rest } in
+let filled = fill rows in
+let n = \p: Float -> Bool. #showInt (deps/stats/stats/count (deps/stats/stats/list/filter p filled)) in
+"@child_count[" ++ n (\a: Float. a <. 12.5) ++ "]\n@teenager_count[" ++ n (\a: Float. if a <. 12.5 then false else a <. 18.5) ++ "]\n@adult_count[" ++ n (\a: Float. if a <. 18.5 then false else a <. 60.5) ++ "]\n@senior_count[" ++ n (\a: Float. 60.5 <. a) ++ "]"

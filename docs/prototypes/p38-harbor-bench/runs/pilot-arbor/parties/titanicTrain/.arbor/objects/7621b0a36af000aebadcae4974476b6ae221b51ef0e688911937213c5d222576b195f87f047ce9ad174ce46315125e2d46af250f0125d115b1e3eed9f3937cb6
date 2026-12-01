@@ -1,0 +1,3 @@
+text
+-- A table: column names and rows of text cells (a missing value is an empty cell, see isMissing).
+type alias Table = {header: [Text], rows: [[Text]]}

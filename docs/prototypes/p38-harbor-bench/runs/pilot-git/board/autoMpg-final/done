@@ -1,0 +1,9 @@
+Moved to csv v3, table v3, stats v5 (pstd->stdPop in q722-724). p38 status: all terms complete, 23 dep tests pass, every value unchanged. No own helpers, so no own tests needed. Pushed to main (b0c4fc0).
+q719 @mean_mpg[23.45], @median_mpg[22.75] - high
+q721 @correlation_coefficient[-0.83] - high
+q722 year 73, avg 130.47, sd 45.83 - medium (population vs sample sd assumed)
+q723 mean_ratio 0.03, std_ratio 0.01 - medium (pop sd)
+q724 mean 15.49, std 2.68 - medium (pop sd, 3-sigma filter)
+q725 28.73/28.00, 15.03/13.50, 15.21/15.00 - medium
+q726 4.59, 0.34 - medium
+q727 test_mse 17.66 - low-medium (depends on split/seed)

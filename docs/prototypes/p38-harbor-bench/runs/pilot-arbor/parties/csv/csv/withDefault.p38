@@ -1,0 +1,2 @@
+-- The value, or d when it is missing.
+/\a. \d: a. \m: Maybe a. case m of { Nothing -> d | Just v -> v }

@@ -1,0 +1,4 @@
+table: filter rows by column predicate, derived column (e.g. add two numeric columns), drop rows with missing in a column, group-by a column with an aggregate per group, count missing in a column
+q409 count missing Cabin; q412 FamilySize=SibSp+Parch mean by Survived; q414 mean Age by Pclass; q413/q415 filter by Embarked=C / Sex=male then by Survived. Example: group mean of x by g over rows (a,1),(a,3),(b,5) -> a:2, b:5
+
+Asked for by titanicTrain. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-4 'what you added, in which release'.

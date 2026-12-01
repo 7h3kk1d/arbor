@@ -1,0 +1,2 @@
+text
+type alias Rng = {block: [Int], rest: [Int]}

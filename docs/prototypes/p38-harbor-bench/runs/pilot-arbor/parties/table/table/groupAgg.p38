@@ -1,0 +1,8 @@
+-- group by column `key` (as groupBy, same key order) and give each group `agg` of the numbers in
+-- column `val` (missing and non-numbers skipped): groupAgg "Pclass" "Age" deps/stats/…/mean t
+\key: Text. \val: Text. \agg: [Float] -> Float. \t: Table.
+  let rec go : [{key: Text, rows: Table}] -> [{key: Text, value: Float}] = \gs: [{key: Text, rows: Table}].
+    case gs of {
+      [] -> ([] : [{key: Text, value: Float}])
+    | g :: rest -> {key = g.key, value = agg (nums val g.rows)} :: go rest }
+  in go (groupBy key t)

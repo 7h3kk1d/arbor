@@ -1,0 +1,4 @@
+table: row filter by predicate; select column; drop rows where a column is missing; derived column from existing columns; group-by a column with an aggregate per group; row count; dedupe rows
+q133 (drop missing Cabin, count rows), q176/q179 (filter male+survived+fare>mean), q136/q177/q180 (per Pclass groups), q308/q522 (Title derived from Name, mean Fare per Title, crosstab Title x Pclass), q520/q137 (derived FamilySize/IsAlone), q178 (mode fill, label encode, min-max scale), q523. Ex: filter Pclass==1 then column Fare -> [Float].
+
+Asked for by titanic. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-7 'what you added, in which release'.

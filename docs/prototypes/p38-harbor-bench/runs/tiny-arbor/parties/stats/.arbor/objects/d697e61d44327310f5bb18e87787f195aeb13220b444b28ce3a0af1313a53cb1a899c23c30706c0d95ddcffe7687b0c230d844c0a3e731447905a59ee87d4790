@@ -1,0 +1,7 @@
+text
+-- sum of squared deviations from the mean: sum (x - mean)^2
+\xs: [Float].
+  let m = mean xs in
+  let rec go : Float -> [Float] -> Float = \acc. \l: [Float].
+    case l of { [] -> acc | x :: rest -> let d = x -. m in go (acc +. d *. d) rest }
+  in go 0.0 xs

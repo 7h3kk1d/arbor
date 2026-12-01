@@ -1,0 +1,12 @@
+[expect parse "a,b\n1,\n2,x" == {header = ["a", "b"], rows = [["1", ""], ["2", "x"]]},
+ expect parse "a,b\r\n1,2\r\n" == {header = ["a", "b"], rows = [["1", "2"]]},
+ expect parse "a,b\n\n1,2\n" == {header = ["a", "b"], rows = [["1", "2"]]},
+ expect parse "id,name,age\n1,\"Smith, Mr. John\",22\n" == {header = ["id", "name", "age"], rows = [["1", "Smith, Mr. John", "22"]]},
+ expect parse "a,b\n\"x\ny\",1" == {header = ["a", "b"], rows = [["x\ny", "1"]]},
+ expect parse "" == {header = ([] : [Text]), rows = ([] : [[Text]])},
+ expect splitLine "1,\"Smith, Mr. John\",22" == ["1", "Smith, Mr. John", "22"],
+ expect splitLine "\"a\"\"b\",c" == ["a\"b", "c"],
+ expect splitLine "\"\"\"\"" == ["\""],
+ expect splitLine "\"\",\"\"" == ["", ""],
+ expect splitLine ",," == ["", "", ""],
+ expect splitLine "x,\"q\"" == ["x", "q"]]

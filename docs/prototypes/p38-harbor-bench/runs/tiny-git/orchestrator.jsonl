@@ -1,0 +1,23 @@
+{"event": "setup", "vcs": "git", "agents": ["csv", "stats", "insurance"], "tasks": 8, "t": 1796136259.704}
+{"event": "phase", "name": "dabench tiny", "t": 1796136259.704}
+{"event": "start", "agent": "insurance", "task": "insurance-plan", "n": 1, "t": 1796136259.744}
+{"event": "start", "agent": "csv", "task": "REQ-1", "n": 2, "t": 1796136267.796}
+{"event": "start", "agent": "stats", "task": "REQ-2", "n": 3, "t": 1796136269.816}
+{"event": "end", "agent": "insurance", "task": "insurance-plan", "n": 1, "seconds": 15.9, "state": "done", "cost": 0.0421078, "turns": 7, "t": 1796136275.668}
+{"event": "end", "agent": "csv", "task": "REQ-1", "n": 2, "seconds": 65.3, "state": "done", "cost": 0.29622600000000004, "turns": 26, "t": 1796136333.143}
+{"event": "start", "agent": "csv", "task": "K-csv-plan", "n": 4, "t": 1796136334.216}
+{"event": "end", "agent": "csv", "task": "K-csv-plan", "n": 4, "seconds": 20.6, "state": "done", "cost": 0.0814564, "turns": 13, "t": 1796136354.77}
+{"event": "end", "agent": "stats", "task": "REQ-2", "n": 3, "seconds": 95.9, "state": "done", "cost": 0.44836719999999997, "turns": 36, "t": 1796136365.74}
+{"event": "start", "agent": "stats", "task": "K-stats-plan", "n": 5, "t": 1796136366.436}
+{"event": "start", "agent": "insurance", "task": "insurance-q24-26", "n": 6, "t": 1796136380.503}
+{"event": "end", "agent": "stats", "task": "K-stats-plan", "n": 5, "seconds": 16.9, "state": "done", "cost": 0.0826028, "turns": 12, "t": 1796136383.308}
+{"event": "end", "agent": "insurance", "task": "insurance-q24-26", "n": 6, "seconds": 23.6, "state": "done", "cost": 0.0913334, "turns": 21, "t": 1796136404.134}
+{"event": "start", "agent": "insurance", "task": "insurance-q27", "n": 7, "t": 1796136404.626}
+{"event": "start", "agent": "stats", "task": "K-stats-tidy", "n": 9, "t": 1796136420.705}
+{"event": "start", "agent": "csv", "task": "K-csv-tidy", "n": 8, "t": 1796136420.705}
+{"event": "end", "agent": "insurance", "task": "insurance-q27", "n": 7, "seconds": 18.6, "state": "done", "cost": 0.0539231, "turns": 17, "t": 1796136423.251}
+{"event": "end", "agent": "csv", "task": "K-csv-tidy", "n": 8, "seconds": 46.0, "state": "done", "cost": 0.1837326, "turns": 26, "t": 1796136466.73}
+{"event": "start", "agent": "insurance", "task": "insurance-final", "n": 10, "t": 1796136513.236}
+{"event": "end", "agent": "stats", "task": "K-stats-tidy", "n": 9, "seconds": 102.9, "state": "done", "cost": 0.39969759999999993, "turns": 60, "t": 1796136523.587}
+{"event": "end", "agent": "insurance", "task": "insurance-final", "n": 10, "seconds": 26.8, "state": "done", "cost": 0.0664972, "turns": 19, "t": 1796136540.044}
+{"event": "finished", "t": 1796136541.351}

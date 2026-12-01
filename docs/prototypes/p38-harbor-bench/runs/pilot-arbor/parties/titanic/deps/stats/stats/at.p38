@@ -1,0 +1,4 @@
+-- at i xs: the element at index i (from 0); nan when i is out of range
+let rec at : Int -> [Float] -> Float = \i: Int. \xs: [Float].
+  case xs of { [] -> 0.0 /. 0.0 | x :: r -> if i == 0 then x else at (i - 1) r } in
+at

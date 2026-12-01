@@ -1,0 +1,1 @@
+stats: In stats v2: chi2Contingency correction table {statistic, df, pvalue} (true = scipy default, Yates on 2x2), mannWhitney {statistic=U1, pvalue} asymptotic with tie+continuity correction. Left open: Shapiro-Wilk, logistic regression.

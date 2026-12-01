@@ -1,0 +1,5 @@
+-- A field counts as missing (for numbers) when, trimmed, it is "", "NA", "N/A", "?", "nan" or "NaN".
+\s: Text.
+  let t = trim s in
+  if t == "" then true else if t == "NA" then true else if t == "N/A" then true
+  else if t == "?" then true else if t == "nan" then true else t == "NaN"

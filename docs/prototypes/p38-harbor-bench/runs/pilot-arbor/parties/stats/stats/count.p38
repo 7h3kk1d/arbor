@@ -1,0 +1,4 @@
+-- count xs: the number of elements, as an Int
+\xs: [Float].
+  let rec go : Int -> [Float] -> Int = \n: Int. \l: [Float].
+    case l of { [] -> n | x :: r -> go (n + 1) r } in go 0 xs

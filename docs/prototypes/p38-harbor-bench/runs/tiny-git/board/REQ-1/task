@@ -1,0 +1,4 @@
+csv: parse CSV text (data/insurance has CRLF line endings, header row, possible empty cells) into a table; get a column as numbers with missing/empty cells dropped, and a way to get two numeric columns pairwise-complete (rows where both present). Example: "age,children\r\n19,0\r\n,2\r\n30,1" -> column age = [19,30]; pairs(age,children) = [(19,0),(30,1)]
+q24 mean age, q25 BMI skew, q26 charges~children correlation, q27 charges outliers all need numeric columns
+
+Asked for by insurance. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-1 'what you added, in which release'.

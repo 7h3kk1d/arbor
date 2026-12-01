@@ -1,0 +1,18 @@
+-- ascending merge sort of floats
+\xs: [Float].
+  let rec merge : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float].
+    case a of {
+      [] -> b
+    | x :: ra -> case b of {
+        [] -> a
+      | y :: rb -> if y <. x then y :: merge a rb else x :: merge ra b } }
+  and split : [Float] -> [Float] -> [Float] -> {l: [Float], r: [Float]} =
+    \l: [Float]. \r: [Float]. \rest: [Float].
+      case rest of { [] -> {l = l, r = r} | x :: more -> split r (x :: l) more }
+  and msort : [Float] -> [Float] = \l: [Float].
+    case l of {
+      [] -> l
+    | x :: rest -> case rest of {
+        [] -> l
+      | y :: more -> let h = split ([] : [Float]) ([] : [Float]) l in merge (msort h.l) (msort h.r) } }
+  in msort xs

@@ -1,0 +1,11 @@
+text
+-- only the columns `names`, in that order (a column the table lacks comes out all missing)
+\names: [Text]. \t: Table.
+  let rec idxs : [Text] -> [Int] = \ns: [Text].
+    case ns of { [] -> ([] : [Int]) | n :: rest -> colIndex n t :: idxs rest } in
+  let is = idxs names in
+  let rec pick : [Int] -> [Text] -> [Text] = \js: [Int]. \r: [Text].
+    case js of { [] -> ([] : [Text]) | j :: rest -> cell j r :: pick rest r } in
+  let rec go : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> pick is r :: go rest }
+  in ({header = names, rows = go t.rows} : Table)

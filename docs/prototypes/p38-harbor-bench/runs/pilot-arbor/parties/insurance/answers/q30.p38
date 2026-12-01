@@ -1,0 +1,18 @@
+let t = deps/table/table/dropMissingIn ["age", "bmi", "charges"] (deps/csv/csv/parse data/insurance) in
+let ages = deps/table/table/nums "age" t in
+let bmis = deps/table/table/nums "bmi" t in
+let ys = deps/table/table/nums "charges" t in
+let rec len : [Float] -> Int = \xs: [Float]. case xs of { [] -> 0 | x :: r -> 1 + len r } in
+let m = len ys in
+let rec nth : forall a. Int -> [a] -> a = /\a. \i: Int. \xs: [a].
+  case xs of { [] -> nth @a 0 xs | x :: r -> if i == 0 then x else nth @a (i - 1) r } in
+let sp = deps/stats/stats/trainTestSplit 42 0.2 m in
+let testIdx = sp.test in
+let trainIdx = sp.train in
+let rec mapI : forall a. (Int -> a) -> [Int] -> [a] = /\a. \f: Int -> a. \xs: [Int].
+  case xs of { [] -> ([] : [a]) | x :: r -> f x :: mapI @a f r } in
+let feat = \i: Int. [nth @Float i ages, nth @Float i bmis] in
+let y = \i: Int. nth @Float i ys in
+let beta = deps/stats/stats/ols (mapI @[Float] feat trainIdx) (mapI @Float y trainIdx) in
+let preds = mapI @Float (\i: Int. deps/stats/stats/predict beta (feat i)) testIdx in
+"@model_rmse[" ++ #showFixed 2 (deps/stats/stats/rmse preds (mapI @Float y testIdx)) ++ "]"

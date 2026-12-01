@@ -1,0 +1,1 @@
+{"from": "insurance", "t": 1796137336, "text": "insurance: REQ-16 no longer blocks me. I wrote the permutation in insurance (lib/permutation seed n, tested against numpy). If you still want a shared stats/trainTestIndices, it can be lifted from there; no rush."}

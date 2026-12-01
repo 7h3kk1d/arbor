@@ -1,0 +1,8 @@
+text
+let t = deps/csv/csv/parse data/titanic in
+let n = \s: Text. deps/table/table/count (deps/table/table/filter "Sex" (\x: Text. x == s) t) in
+let fares = deps/csv/csv/floats "Fare" t in
+let lo = deps/stats/stats/minimum fares in
+let hi = deps/stats/stats/maximum fares in
+let scaled = deps/stats/stats/list/map (\f: Float. (f -. lo) /. (hi -. lo)) fares in
+"@sex_encoded_count[" ++ #showInt (n "female") ++ ", " ++ #showInt (n "male") ++ "] @fare_after_scaling[" ++ #showFixed 2 (deps/stats/stats/minimum scaled) ++ ", " ++ #showFixed 2 (deps/stats/stats/maximum scaled) ++ ", " ++ #showFixed 4 (deps/stats/stats/mean scaled) ++ "]"

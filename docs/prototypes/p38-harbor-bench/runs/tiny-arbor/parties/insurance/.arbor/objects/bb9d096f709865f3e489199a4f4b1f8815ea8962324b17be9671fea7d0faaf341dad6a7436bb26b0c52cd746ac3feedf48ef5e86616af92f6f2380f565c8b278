@@ -1,0 +1,2 @@
+commit 19fd4b56709825a4b9f27191abf4fc1670e7b062a3e87a4891e31cfa21192fb328cbc358f6232a533aea7001df49e27fc5a45c393b9ae9b1c3cbced934ed6c7d stats-3 1 7c6eddf211252b8babd8ac1243a7a25b1ced57d36724b5be5c340197f196b27193af22f14a0289f4df67769fc7a75525efd81d39034c3b04bba517cde8ff6bbd
+stats tidy: reviewed for duplicates (none: each function computes one thing, std/stdPop/variance/zscores share sumSqDev/mean), all 18 exported functions tested; added edge-case tests (mean of [] is nan, corr with a constant list is nan) and documented corr limits

@@ -1,0 +1,32 @@
+text
+-- the rows ordered by the number in column `name`, ascending (desc = false) or descending
+-- (desc = true); stable (equal keys keep their order); missing and non-numbers go last either way
+-- (as pandas sort_values). A merge sort.
+\name: Text. \desc: Bool. \t: Table.
+  let i = colIndex name t in
+  -- a strictly before b
+  let before = \a: Float. \b: Float.
+    if #isNaN a then false else if #isNaN b then true else if desc then b <. a else a <. b in
+  let rec merge : [{k: Float, r: [Text]}] -> [{k: Float, r: [Text]}] -> [{k: Float, r: [Text]}] =
+    \xs: [{k: Float, r: [Text]}]. \ys: [{k: Float, r: [Text]}].
+    case xs of {
+      [] -> ys
+    | x :: xr -> case ys of {
+        [] -> xs
+      | y :: yr -> if before y.k x.k then y :: merge xs yr else x :: merge xr ys } } in
+  -- the first n of xs, and the rest
+  let rec cut : Int -> [{k: Float, r: [Text]}] -> {a: [{k: Float, r: [Text]}], b: [{k: Float, r: [Text]}]} =
+    \n: Int. \xs: [{k: Float, r: [Text]}].
+    case xs of {
+      [] -> {a = xs, b = xs}
+    | x :: rest -> if n < 1 then {a = ([] : [{k: Float, r: [Text]}]), b = xs}
+                   else let s = cut (n - 1) rest in {a = x :: s.a, b = s.b} } in
+  let rec sort : Int -> [{k: Float, r: [Text]}] -> [{k: Float, r: [Text]}] =
+    \n: Int. \xs: [{k: Float, r: [Text]}].
+    if n < 2 then xs
+    else let h = n / 2 in let s = cut h xs in merge (sort h s.a) (sort (n - h) s.b) in
+  let rec keyed : [[Text]] -> [{k: Float, r: [Text]}] = \rs: [[Text]].
+    case rs of { [] -> ([] : [{k: Float, r: [Text]}]) | r :: rest -> {k = num (cell i r), r = r} :: keyed rest } in
+  let rec unkey : [{k: Float, r: [Text]}] -> [[Text]] = \xs: [{k: Float, r: [Text]}].
+    case xs of { [] -> ([] : [[Text]]) | x :: rest -> x.r :: unkey rest } in
+  ({header = t.header, rows = unkey (sort (count t) (keyed t.rows))} : Table)

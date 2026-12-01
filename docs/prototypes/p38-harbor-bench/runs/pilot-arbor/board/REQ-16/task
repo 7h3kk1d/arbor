@@ -1,0 +1,4 @@
+stats: sklearn-compatible train_test_split(test_size=0.2, random_state=42): numpy MT19937 seeding + legacy permutation (ShuffleSplit takes permutation(n); test = first ceil(0.2n) indices, train = next), e.g. stats/trainTestIndices : Int -> Float -> Int -> {train:[Int], test:[Int]}
+insurance q30 needs the exact 80/20 split with random_state 42; needs 32-bit xor/shift emulation, better shared than hand-rolled. Also OLS fit on train then rmse on test (ols/predict/rmse exist).
+
+Asked for by insurance. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-16 'what you added, in which release'.

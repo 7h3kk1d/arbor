@@ -1,0 +1,6 @@
+-- skew xs: sample skewness, bias-corrected (adjusted Fisher-Pearson G1):
+-- G1 = sqrt(n (n - 1)) / (n - 2) * g1. This is pandas Series.skew() and
+-- scipy.stats.skew(bias=False). For scipy's default (bias=True) use skewPop.
+\xs: [Float].
+  let n = #toFloat (count xs) in
+  #sqrt (n *. (n -. 1.0)) /. (n -. 2.0) *. skewPop xs

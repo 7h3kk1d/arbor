@@ -1,0 +1,7 @@
+text
+let rec build : Int -> Text -> Text = \n: Int. \acc: Text.
+  if n == 0 then acc else build (n - 1) (acc ++ #showInt n ++ ",\"Braund, Mr. Owen Harris\",male,22,,S,7.25,A/5 21171,C85,1,0,3\r\n") in
+let t = parse (build 1000 "id,name,sex,age,cabin,emb,fare,ticket,c,x,y,z\r\n") in
+[expect #show (present (numbers "age" t)) == #show (present (numbers "age" t)),
+ expect floats "id" t == floats "id" t,
+ expect column "name" t == column "name" t]

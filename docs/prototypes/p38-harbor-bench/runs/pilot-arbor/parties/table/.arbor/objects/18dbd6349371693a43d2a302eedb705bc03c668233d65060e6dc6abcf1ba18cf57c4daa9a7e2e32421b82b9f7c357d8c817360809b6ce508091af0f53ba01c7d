@@ -1,0 +1,13 @@
+text
+let rec mk : Int -> [[Text]] = \n: Int.
+  if n < 1 then ([] : [[Text]])
+  else [#showInt (n % 37), #showInt ((n * 7919) % 1000), #showInt (n % 3)] :: mk (n - 1) in
+let t = ({header = ["a", "b", "c"], rows = mk 1400} : table/Table) in
+let rec ints : Int -> [Int] = \n: Int. if n < 1 then ([] : [Int]) else (n * 13) % 1400 :: ints (n - 1) in
+{d = table/count (table/distinct t),
+ s = table/column "b" (table/take 3 (table/sortBy "b" true t)),
+ v = table/take 0 t,
+ vc = table/valueCounts "a" t,
+ r = table/count (table/rowsAt (ints 1100) t),
+ n = table/nums "b" (table/normalize "b" t),
+ g = table/groupAgg "a" "b" (\xs: [Float]. 0.0) t}

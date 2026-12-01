@@ -1,0 +1,3 @@
+-- map f xs: f applied to every element
+/\a. /\b. \f: a -> b.
+  let rec go : [a] -> [b] = \xs: [a]. case xs of { [] -> ([] : [b]) | x :: r -> f x :: go r } in go

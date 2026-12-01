@@ -1,0 +1,2 @@
+commit 6860aae03fe5b683a2f9a914af9db40f0decc1fd6ca9e20d8df82d93d8442cfc186d0e08874e66e7159ec7f40603699bea9476b391b508e7a6cc910be61add8b stats-2 1 74bcd7ed7980ae827993e0b444fc4a9c9f31b44ef44fe66a8709ec58411d865add690c173650d402fb4735676947406c79208cbce6d886d041b2c62b98ee1705
+stats: sumSqDev, variance, std (ddof 1), stdPop (ddof 0), zscores, kurtosis, iqrOutliers (REQ-3), with tests

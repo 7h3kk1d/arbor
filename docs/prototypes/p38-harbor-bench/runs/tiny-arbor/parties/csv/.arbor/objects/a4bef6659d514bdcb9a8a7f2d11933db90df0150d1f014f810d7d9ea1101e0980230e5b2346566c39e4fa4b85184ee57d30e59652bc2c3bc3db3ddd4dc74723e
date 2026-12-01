@@ -1,0 +1,6 @@
+ns causal
+e csv C 5d4384823d10235fab5179d5c69c4bc5ef802e0874bfb8e4940cbbf8645958c86f630e032a537fed2613b9a8403a5bce7fe8a3a686e2ca0b3a31e9d7de23df03
+w csv csv/numCol to csv/numCol
+w csv csv/parse to csv/parse
+w csv csv/parseLine to csv/parseLine
+w csv csv/textCol to csv/textCol

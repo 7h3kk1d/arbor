@@ -1,0 +1,8 @@
+text
+let t = deps/csv/csv/parse data/titanic in
+let has = \title: Text. \n: Text.
+  case #split (" " ++ title) n of { [] -> false | a :: rest -> case rest of { [] -> false | b :: more -> true } } in
+let avg = \title: Text.
+  let rows = deps/table/table/filter "Name" (has title) t in
+  #showFixed 2 (deps/stats/stats/mean (deps/csv/csv/floats "Fare" rows)) in
+"@average_fare_Mr[" ++ avg "Mr." ++ "], @average_fare_Mrs[" ++ avg "Mrs." ++ "], @average_fare_Miss[" ++ avg "Miss." ++ "], @average_fare_Master[" ++ avg "Master." ++ "]"

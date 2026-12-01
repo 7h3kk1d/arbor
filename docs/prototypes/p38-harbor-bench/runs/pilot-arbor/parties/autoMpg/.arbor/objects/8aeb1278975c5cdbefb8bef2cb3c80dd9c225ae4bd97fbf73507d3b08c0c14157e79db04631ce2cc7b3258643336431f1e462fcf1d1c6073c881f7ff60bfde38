@@ -1,0 +1,32 @@
+text
+-- incGamma a x: the regularized incomplete gamma functions {p = P(a, x), q = Q(a, x) = 1 - P}
+-- for a > 0, x >= 0. Whichever is small is computed directly (series below a + 1, continued
+-- fraction above), so tail probabilities keep their precision.
+\a: Float. \x: Float.
+  if x <=. 0.0 then {p = 0.0, q = 1.0} else
+  let front = #exp (a *. #log x -. x -. lgamma a) in
+  if x <. a +. 1.0 then
+    let rec series : Int -> Float -> Float -> Float -> Float = \i: Int. \ap: Float. \del: Float. \s: Float.
+      if 1000 < i then s else
+      let ap2 = ap +. 1.0 in
+      let del2 = del *. x /. ap2 in
+      let s2 = s +. del2 in
+      if #absF del2 <. #absF s2 *. 0.000000000000001 then s2 else series (i + 1) ap2 del2 s2 in
+    let p = front *. series 0 a (1.0 /. a) (1.0 /. a) in
+    {p = p, q = 1.0 -. p}
+  else
+    let tiny = 1.0e-300 in
+    let fix = \v: Float. if #absF v <. tiny then tiny else v in
+    let rec cf : Int -> Float -> Float -> Float -> Float -> Float = \i: Int. \b: Float. \c: Float. \d: Float. \h: Float.
+      if 1000 < i then h else
+      let fi = #toFloat i in
+      let an = 0.0 -. fi *. (fi -. a) in
+      let b2 = b +. 2.0 in
+      let d2 = 1.0 /. fix (an *. d +. b2) in
+      let c2 = fix (b2 +. an /. c) in
+      let del = d2 *. c2 in
+      let h2 = h *. del in
+      if #absF (del -. 1.0) <. 0.000000000000001 then h2 else cf (i + 1) b2 c2 d2 h2 in
+    let b0 = x +. 1.0 -. a in
+    let q = front *. cf 1 b0 (1.0 /. tiny) (1.0 /. b0) (1.0 /. b0) in
+    {p = 1.0 -. q, q = q}

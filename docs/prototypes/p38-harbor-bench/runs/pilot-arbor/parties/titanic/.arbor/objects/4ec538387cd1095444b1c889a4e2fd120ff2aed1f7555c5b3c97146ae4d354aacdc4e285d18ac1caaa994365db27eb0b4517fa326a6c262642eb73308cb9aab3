@@ -1,0 +1,6 @@
+text
+let t = deps/csv/csv/parse data/titanic in
+let avg = deps/stats/stats/mean (deps/csv/csv/floats "Fare" t) in
+let sel = deps/table/table/filterBy (\g: Text -> Text. if deps/table/table/num (g "Fare") <=. avg then false else if g "Sex" == "male" then g "Survived" == "1" else false) t in
+let ages = deps/csv/csv/floats "Age" sel in
+"@median_age[" ++ #showFixed 2 (deps/stats/stats/median ages) ++ "]"

@@ -1,0 +1,24 @@
+text
+-- one CSV record (no line break) into its fields: commas separate, "…" quotes a field
+-- (a comma inside stays), "" inside quotes is one quote
+\line: Text.
+  if #length (#split "\"" line) == 1 then #split "," line
+  else
+    let n = #length line in
+    let rec rev : [Text] -> [Text] -> [Text] = \xs: [Text]. \acc: [Text].
+      case xs of { [] -> acc | x :: rest -> rev rest (x :: acc) } in
+    let rec go : Int -> Bool -> Text -> [Text] -> [Text] = \i: Int. \inQ: Bool. \cur: Text. \acc: [Text].
+      if i == n then rev (cur :: acc) ([] : [Text])
+      else
+        let c = #code i line in
+        if inQ then
+          (if c == 34 then
+             (if i + 1 < n then
+                (if #code (i + 1) line == 34 then go (i + 2) true (cur ++ "\"") acc
+                 else go (i + 1) false cur acc)
+              else go (i + 1) false cur acc)
+           else go (i + 1) true (cur ++ #fromCode c) acc)
+        else if c == 34 then go (i + 1) true cur acc
+        else if c == 44 then go (i + 1) false "" (cur :: acc)
+        else go (i + 1) false (cur ++ #fromCode c) acc
+    in go 0 false "" ([] : [Text])

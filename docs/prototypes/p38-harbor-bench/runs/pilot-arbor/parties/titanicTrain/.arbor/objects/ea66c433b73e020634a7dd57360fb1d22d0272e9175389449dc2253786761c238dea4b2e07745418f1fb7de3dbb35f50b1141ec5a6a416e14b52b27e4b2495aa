@@ -1,0 +1,12 @@
+text
+-- [2,4,4,4,5,5,7,9]: mean 5, population variance 4.
+-- [1,2,10]: deviations -10/3 -7/3 17/3, m2 = 438/27, m3 = 3570/81, g1 = 0.6746, G1 = sqrt 6 * g1 = 1.6523
+[expect popStd [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0] == 2.0,
+ expect moment 2.0 [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0] == 4.0,
+ expect #showFixed 4 (variance [1.0, 2.0, 3.0, 4.0]) == "1.6667",
+ expect std [1.0, 3.0] == #sqrt 2.0,
+ expect skewPop [1.0, 2.0, 3.0] == 0.0,
+ expect #showFixed 3 (skewPop [1.0, 2.0, 10.0]) == "0.675",
+ expect #showFixed 3 (skew [1.0, 2.0, 10.0]) == "1.652",
+ expect #showFixed 3 (skew [10.0, 2.0, 1.0]) == "1.652",
+ expect minMaxScale [2.0, 4.0, 6.0] == [0.0, 0.5, 1.0]]

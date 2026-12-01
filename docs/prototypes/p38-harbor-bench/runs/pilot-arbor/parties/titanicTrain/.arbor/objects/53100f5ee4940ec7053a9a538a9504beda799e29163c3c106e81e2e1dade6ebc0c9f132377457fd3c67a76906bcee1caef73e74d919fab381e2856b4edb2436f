@@ -1,0 +1,16 @@
+text
+let t = deps/table/table/dropMissingIn ["Age"] (deps/table/table/filter "Survived" (\s: Text. s == "0") (deps/csv/csv/parse data/titanicTrain)) in
+let men = deps/table/table/nums "Age" (deps/table/table/filter "Sex" (\s: Text. s == "male") t) in
+let women = deps/table/table/nums "Age" (deps/table/table/filter "Sex" (\s: Text. s == "female") t) in
+let n = #toFloat (deps/stats/stats/count men) in
+let m = #toFloat (deps/stats/stats/count women) in
+let cdf = \xs: [Float]. \k: Float. \x: Float. #toFloat (deps/stats/stats/count (deps/stats/stats/list/filter (\v: Float. v <=. x) xs)) /. k in
+let diffs = deps/stats/stats/list/map (\x: Float. #absF (cdf men n x -. cdf women m x)) (deps/stats/stats/list/append men women) in
+let d = deps/stats/stats/maximum diffs in
+let lam = d *. #sqrt (n *. m /. (n +. m)) in
+-- Kolmogorov survival function, 2 * sum_{k>=1} (-1)^(k-1) exp(-2 k^2 lam^2)
+let rec series : Int -> Float -> Float -> Float = \k: Int. \sign: Float. \acc: Float.
+  if 100 < k then acc else
+  series (k + 1) (0.0 -. sign) (acc +. sign *. #exp (-2.0 *. #toFloat (k * k) *. lam *. lam)) in
+let p = 2.0 *. series 1 1.0 0.0 in
+"@is_significantly_different[" ++ (if p <. 0.05 then "True" else "False") ++ "]"

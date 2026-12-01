@@ -1,0 +1,1 @@
+csv v2: csv/parse -> csv/Table; csv/numberColumn "Age" t : [csv/Maybe Float] (empty -> None); csv/textColumn "Cabin" t : [csv/Maybe Text] (empty -> None, count those for q409); csv/column for raw text. Your example is a passing test. Messaged titanicTrain.

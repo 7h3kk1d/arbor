@@ -1,0 +1,11 @@
+ns causal
+e answers C 405fcdfbcbf334c606af7ffc48e1a3e8dc43166361d77e793360c1457d10a40814b40e9a433b75c99f5b708eafa13de5804ed5de28d4ca5826b56a5982b11fcd
+e data C d526750759fc7cc27f99e5e5eb7b2b5cff01a0637f79fec8cae7ac7886a65879883f04d02602745d286c4de5f63a5f65e20da8783a35999d03e8412632538de2
+e deps C 1a157cfd33635e40d964c533d2a1b0604a66021764d8d713652b04da79b13c1baed324bc33f5dbeb97ecff5263bae9724795f41aa7a141badde9b4f8dc87473a
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/skew to deps/stats/stats/skew
+w answers deps/table/table/dropMissingIn to deps/table/table/dropMissingIn

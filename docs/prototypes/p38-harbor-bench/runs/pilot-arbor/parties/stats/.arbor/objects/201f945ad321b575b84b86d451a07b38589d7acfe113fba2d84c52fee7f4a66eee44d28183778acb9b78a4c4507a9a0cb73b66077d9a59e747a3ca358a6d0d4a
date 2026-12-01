@@ -1,0 +1,5 @@
+text
+-- variance xs: sample variance, dividing by n - 1 (pandas .var(), numpy ddof=1)
+\xs: [Float].
+  let m = mean xs in
+  sum (list/map (\x: Float. (x -. m) *. (x -. m)) xs) /. #toFloat (count xs - 1)

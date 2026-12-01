@@ -1,0 +1,5 @@
+-- sum of a list of floats (0.0 for the empty list)
+\xs: [Float].
+  let rec go : Float -> [Float] -> Float = \acc. \l: [Float].
+    case l of { [] -> acc | x :: rest -> go (acc +. x) rest }
+  in go 0.0 xs

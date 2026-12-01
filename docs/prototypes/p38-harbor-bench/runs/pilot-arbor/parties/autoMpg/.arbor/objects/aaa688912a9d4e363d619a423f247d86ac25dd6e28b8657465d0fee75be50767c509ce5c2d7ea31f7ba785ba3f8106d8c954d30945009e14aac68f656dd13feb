@@ -1,0 +1,27 @@
+text
+-- numpy's RandomState(seed).permutation n (legacy shuffle, masked rejection draws)
+\seed: Int. \n: Int.
+  let w1 = random/twist (random/seed seed) in
+  let w2 = random/twist w1 in
+  let rec append : [Int] -> [Int] -> [Int] = \xs: [Int]. \ys: [Int]. case xs of { [] -> ys | x :: r -> x :: append r ys } in
+  let rec range : Int -> Int -> [Int] = \a. \b. if b < a then [] else a :: range (a + 1) b in
+  let rec nth : Int -> [Int] -> Int = \k. \xs: [Int]. case xs of { [] -> 0 | x :: r -> if k < 1 then x else nth (k - 1) r } in
+  let rec maskFor : Int -> Int -> Int = \i. \m. if m < i then maskFor i (m * 2 + 1) else m in
+  let rec draw : Int -> Int -> [Int] -> {v: Int, rest: [Int]} =
+    \i. \mask. \st: [Int].
+      case st of {
+        [] -> {v = 0, rest = ([] : [Int])}
+      | w :: r ->
+          let v = random/bitAnd (random/temper w) mask in
+          if i < v then draw i mask r else {v = v, rest = r} } in
+  let swap : Int -> Int -> [Int] -> [Int] = \i. \j. \xs.
+    let a = nth i xs in
+    let b = nth j xs in
+    let rec go : Int -> [Int] -> [Int] = \k. \ys: [Int].
+      case ys of { [] -> [] | y :: r -> (if k == i then b else if k == j then a else y) :: go (k + 1) r } in
+    go 0 xs in
+  let rec shuffle : Int -> [Int] -> [Int] -> [Int] =
+    \i. \xs: [Int]. \st: [Int].
+      if i < 1 then xs
+      else let d = draw i (maskFor i 1) st in shuffle (i - 1) (swap i d.v xs) d.rest in
+  shuffle (n - 1) (range 0 (n - 1)) (append w1 w2)

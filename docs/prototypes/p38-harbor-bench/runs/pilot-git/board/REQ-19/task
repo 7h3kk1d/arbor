@@ -1,0 +1,4 @@
+stats: two-sample Kolmogorov-Smirnov test: ksTest xs ys -> {d, p} (scipy ks_2samp, two-sided, default method: exact for small n, asymptotic otherwise)
+needed for titanicTrain q410 (ages of male vs female non-survivors); I see REQ-17 is planned
+
+Asked for by titanicTrain. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-19 'what you added, in which release'.

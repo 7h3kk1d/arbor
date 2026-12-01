@@ -1,0 +1,2 @@
+commit 16cb71b6b44c9963dea9263a157ca19b1b1f60f0c95bb909695e4844dc946451b6564f7d7f79688d80200a5271e4a1baae256b1c4b4328314136f8aec4402d20 table-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+table v1: Table alias {header,rows}; colIndex, cell, column, num, nums, count, isMissing, filter, filterBy, derive, countMissing, dropMissing, groupBy, groupAgg, with tests (REQ-4)

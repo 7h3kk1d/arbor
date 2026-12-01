@@ -1,0 +1,34 @@
+-- dataset-sized inputs (2000 values, as insurance's 1338 rows) must not run out of steps.
+-- xs = 1999, 1998, …, 0 (descending), ys = 1 + 2 x + 3 (x % 7) exactly
+let rec down : Int -> [Float] = \n: Int. if n == 0 then [0.0] else #toFloat n :: down (n - 1) in
+let xs = down 1999 in
+let rows = list/map (\x: Float. [x, #toFloat (#truncate x % 7)]) xs in
+let ys = list/map (\r: [Float]. 1.0 +. 2.0 *. at 0 r +. 3.0 *. at 1 r) rows in
+[expect median xs == 999.5,
+ expect quantile 0.25 xs == 499.75,
+ expect iqrOutliers xs == ([] : [Float]),
+ expect list/map (#showFixed 4) (ols rows ys) == ["1.0000", "2.0000", "3.0000"],
+ expect #showFixed 6 (rmse ys (list/map (predict (ols rows ys)) rows)) == "0.000000",
+ -- the new tests on 2000-value samples: a sample against itself is no difference at all
+ expect (mannWhitney xs xs).statistic == 2000000.0,
+ expect (mannWhitney xs xs).pvalue == 1.0,
+ expect #showFixed 6 (tTest xs xs).pvalue == "1.000000",
+ expect #showFixed 6 (welchTTest xs xs).pvalue == "1.000000",
+ expect #showFixed 6 (pearsonTest xs ys).pvalue == "0.000000",
+ expect count (zFilter 3.0 xs) == 2000,
+ expect #showFixed 4 (kurtosisPop xs) == "-1.2000",
+ expect (chi2Contingency true (list/map (\x: Float. [x +. 1.0, x +. 1.0]) xs)).statistic == 0.0,
+ -- KS on 2000 vs 2000 shifted by 60: D = 60 / 2000; the exact p equals its mirror image's
+ expect (ksTwoSample xs (list/map (\x: Float. x +. 60.0) xs)).statistic == 0.03,
+ expect #showFixed 8 (ksTwoSample xs (list/map (\x: Float. x +. 60.0) xs)).pvalue
+   == #showFixed 8 (ksTwoSample (list/map (\x: Float. x +. 60.0) xs) xs).pvalue,
+ -- and is close to Kolmogorov's limit 2 sum (-1)^(k-1) e^(-2 k^2 l^2), l = sqrt(1000) 0.03
+ let l2 = 1000.0 *. 0.03 *. 0.03 in
+ let q = 2.0 *. (#exp (-2.0 *. l2) -. #exp (-8.0 *. l2) +. #exp (-18.0 *. l2)) in
+ expect #absF ((ksTwoSample xs (list/map (\x: Float. x +. 60.0) xs)).pvalue -. q) <. 0.002,
+ -- Shapiro-Wilk on 2000 values (titanic needs n = 491): W does not change under x -> 3x + 7,
+ -- and an evenly spaced (uniform) sample this large is clearly not normal
+ expect #showFixed 10 (shapiro xs).statistic
+   == #showFixed 10 (shapiro (list/map (\x: Float. 3.0 *. x +. 7.0) xs)).statistic,
+ expect (shapiro xs).statistic <. 1.0,
+ expect (shapiro xs).pvalue <. 0.001]

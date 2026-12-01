@@ -1,0 +1,28 @@
+text
+-- CSV text (first line the header; \n or \r\n; quoted fields) -> Table. Blank lines are skipped.
+\text: Text.
+  let rec rev : [Text] -> [Text] -> [Text] = \xs: [Text]. \acc: [Text].
+    case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  let rec count : [Text] -> Int -> Int = \xs: [Text]. \n: Int.
+    case xs of { [] -> n | x :: r -> count r (n + 1) } in
+  let openQuote = \l: Text. (count (#split "\"" l) 0) % 2 == 0 in
+  let rec join : [Text] -> [Text] -> [Text] = \ls: [Text]. \acc: [Text].
+    case ls of {
+      [] -> rev acc ([] : [Text])
+    | l :: r ->
+        if l == "" then join r acc
+        else if openQuote l then
+          (case r of { [] -> join r (l :: acc) | l2 :: r2 -> join ((l ++ "\n" ++ l2) :: r2) acc })
+        else join r (l :: acc)
+    } in
+  let rec fields : [Text] -> [[Text]] -> [[Text]] = \ls: [Text]. \acc: [[Text]].
+    case ls of {
+      [] -> acc
+    | l :: r -> fields r (splitLine l :: acc)
+    } in
+  let rec revRows : [[Text]] -> [[Text]] -> [[Text]] = \xs: [[Text]]. \acc: [[Text]].
+    case xs of { [] -> acc | x :: r -> revRows r (x :: acc) } in
+  case join (#lines text) ([] : [Text]) of {
+    [] -> ({header = ([] : [Text]), rows = ([] : [[Text]])} : Table)
+  | h :: body -> ({header = splitLine h, rows = revRows (fields body ([] : [[Text]])) ([] : [[Text]])} : Table)
+  }

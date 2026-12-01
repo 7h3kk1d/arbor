@@ -1,0 +1,3 @@
+-- column `name` as 0/1: "1" where the cell is `pos`, "0" elsewhere (missing too):
+-- encodeBinary "smoker" "yes" t
+\name: Text. \pos: Text. \t: Table. mapColumn name (\s: Text. if s == pos then "1" else "0") t

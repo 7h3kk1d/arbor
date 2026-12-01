@@ -1,0 +1,16 @@
+ns causal
+e deps C f82661ffec7dcaf9096b150599254ac4e43816789a35f0ffb0b9354247699dd4eeea58e604ae7d8300e39f004b8745ac49dd9ec8c65ed504584819104e758f30
+e scratch C 1d5f356a53ffa62e6cdabe525717182cfcf6c7be4473056a62966955bfa1b1a5c3931b3857c68945593a4a0fbfde0778fd14ffe6a53a63550a82af7a72098587
+e table C 8c686d149d7a07c8be189cefb8d973385e8a2620f82b2e74156bd812b281bf4c12e9725868a4dad3655178df35ccd9b2a0d2b3ebb73f318dfe52f3b53465426e
+w scratch table/Table to table/Table
+w scratch table/column to table/column
+w scratch table/count to table/count
+w scratch table/distinct to table/distinct
+w scratch table/groupAgg to table/groupAgg
+w scratch table/normalize to table/normalize
+w scratch table/nums to table/nums
+w scratch table/rowsAt to table/rowsAt
+w scratch table/sortBy to table/sortBy
+w scratch table/take to table/take
+w scratch table/valueCounts to table/valueCounts
+w table deps/csv/csv/Table to deps/csv/csv/Table

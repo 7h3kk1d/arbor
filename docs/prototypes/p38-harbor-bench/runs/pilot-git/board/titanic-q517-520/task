@@ -1,0 +1,19 @@
+titanic: answer q517, q518, q520
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q517 (easy; Correlation Analysis; data/titanic)
+  Question: Find the correlation coefficient between the passenger class and the fare.
+  Constraints: Calculate the correlation using the Pearson method. Do not include the rows with null values in either Pclass or Fare in the calculation. Round the final output to 2 decimal places.
+  Format: @correlation_pclass_fare[correlation_value], where "correlation_value" is a float rounded to 2 decimal places, representing the correlation coefficient between passenger class and fare.
+
+q518 (medium; Outlier Detection; data/titanic)
+  Question: Identify and remove any outliers in the fare column using the Z-score method.
+  Constraints: Calculate the Z-scores for the 'Fare' column values and classify a value as an outlier if its Z-score is greater than 3. After removal of outliers, calculate the number of entries left in the dataset.
+  Format: @number_of_entries_left[number] where "number" is the total number of entries left in the dataset after removal of outliers.
+
+q520 (medium; Feature Engineering, Correlation Analysis; data/titanic)
+  Question: Create a new feature called 'FamilySize' by combining the 'SibSp' and 'Parch' columns, which represents the total number of family members a passenger had aboard the Titanic. Then, find the correlation coefficient between 'FamilySize' and 'Survived'.
+  Constraints: Create 'FamilySize' by adding up 'SibSp' and 'Parch', then calculate the Pearson correlation coefficient between 'FamilySize' and 'Survived'.
+  Format: @correlation_coefficient[number] where "number" is the calculated Pearson correlation coefficient between 'FamilySize' and 'Survived', rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q517-520 and each answer's value (p38 status answers/qID).

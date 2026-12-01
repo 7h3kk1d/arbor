@@ -64,11 +64,38 @@ during the run. Agents talk only on the board (`board request`, `board msg`, `bo
   minutes, 10 sessions; no merges happened (the analyst never contributed to a library), so
   version control barely mattered. Friction both arms shared (no way to list every task or a
   package's requests; libraries could not see the datasets) was fixed before the pilot.
-- **Pilot, local** (`runs/pilot-arbor`, `runs/pilot-git`): see Findings.
+- **Pilot, local** (`runs/pilot-arbor`, `runs/pilot-git`, `runs/pilot-compare.md`): see Findings.
 
 ## Findings
 
-(after the pilot)
+Pilot, one run per arm (`runs/pilot-compare.md`): 46 questions, 7 agents, about 25 minutes and
+$13–15 an arm.
+
+1. **The arms tied: 40 of 46 right in each (0.870; sub-questions 0.918).** The six wrong answers
+   are the same six in both arms, mostly with the same wrong values (q133, q137, q516, q521,
+   q523, q722: the ML questions, a skewness convention, a binning boundary). They are the
+   model's or the libraries' mistakes, not version control's.
+2. **Version control was hardly exercised.** No analyst contributed code to a library in either
+   arm: every library function came through a request (18 in arbor, 19 in git, all done), and
+   each maintainer wrote its own package alone. So there were no proposals, no merge tasks and
+   no conflicts; the only cross-package traffic was releases and dependency upgrades (grafts or
+   submodules), which both arms handled. The workload as designed lets ownership remove
+   concurrency. To compare version control, contributions to shared code have to happen
+   (next steps below).
+3. **Cost and effort are close.** arbor $14.56, 46 sessions, 1197 turns; git $12.89, 41 sessions,
+   1338 turns. One git session left work uncommitted; none lost work that was scored.
+4. **The libraries came out alike in size and shape.** arbor: csv 17, table 28, stats 64
+   functions; git: 8, 30, 79. Tests pass in all of them. (The "with a test" count credits a
+   function with any test that reaches it, which flatters coverage; it should count direct
+   tests.)
+5. **The harness needed one fix mid-run.** An analyst waiting for its own requests was blocked
+   after two attempts (both arms, five tasks). A watcher applied the fix to both boards alike
+   (`runs/pilot-interventions.md`); the orchestrator now makes such a task wait for the requests.
+
+**Next, to make version control matter:** analysts add what they need to the libraries
+themselves (no request-only path), several analysts per dataset share a package, and a
+library maintainer makes a breaking change mid-run (a disruption, as in p36–p37), so merges,
+conflicts and propagation happen in both arms; plus the monorepo git arm.
 
 ## Limits
 

@@ -1,0 +1,36 @@
+titanic: answer q177, q178, q179
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q177 (hard; Distribution Analysis; data/titanic)
+  Question: Investigate the distribution of ages for each passenger class. Determine if there is a significant difference in the age distributions between the 1st class and 3rd class. Test the difference utilising the Mann-Whitney U test and use 0.05 as the alpha (significance) level. Null ages are not taken into calculation.
+  Constraints: {
+The analysis should only include the 1st and 3rd classes.
+Null values in the "Age" column should be ignored.
+The "age distribution difference" is determined using a Mann-Whitney U test with an alpha (significance) level of 0.05.
+}
+  Format: {
+@p_value[p_value]
+@significance[Is there a significant difference(Yes/No)]
+where "p_value" is a number between 0 and 1, rounded to four decimal places.
+where "Is there a significant difference" is a string, which should be either "Yes" or "No".
+
+q178 (hard; Comprehensive Data Preprocessing, Feature Engineering; data/titanic)
+  Question: Perform comprehensive data preprocessing on the dataset. Handle missing values in the "Embarked" column by imputing them with the mode value. Normalize the "Fare" column using Min-Max scaling. Encode the categorical variable "Sex" using Label Encoding, where "male" is coded as 1 and "female" as 0. Calculate the number of each label after processing "Sex" and the minimum, maximum and mean of "Fare" after scaling.
+  Constraints: {
+"Embarked" missing values should be filled with the mode value.
+"Fare" should be normalized using Min-Max scaling, where Min is the minimum value of "Fare" before scaling and Max is the maximum.
+"Sex" should be encoded using Label Encoding, where "male" is 1 and "female" is 0.
+Caculate the count of each label of "Sex" after encoding and the min, max and mean of "Fare" values after scaling.
+}
+  Format: {
+@sex_encoded_count[label_0_count, label_1_count]
+@fare_after_scaling[min_fare, max_fare, mean_fare]
+where "label_0_count" and "label_1_count" are numbers indicating the count of 0 and 1 in the encoded "Sex" column, respectively.
+where "min_fare", "max_fare", and "mean_fare" are the minimum, maximum, and mean of the "Fare" column after Min-Max scaling, respectively. "min_fare" and "max_fare" are rounded to two decimal places, while "mean_fare" is rounded to four decimal places.
+
+q179 (medium; Summary Statistics, Correlation Analysis; data/titanic)
+  Question: Calculate the Pearson correlation coefficient between the age and fare variables for passengers who survived and were in first class.
+  Constraints: Use only passengers that survived and were in the first class. Calculate the Pearson correlation coefficient (r) to assess the strength and direction of the linear relationship between age and fare.
+  Format: @correlation_coefficient[c_value] where "c_value" is a number between -1 and 1, rounded to three decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q177-179 and each answer's value (p38 status answers/qID).

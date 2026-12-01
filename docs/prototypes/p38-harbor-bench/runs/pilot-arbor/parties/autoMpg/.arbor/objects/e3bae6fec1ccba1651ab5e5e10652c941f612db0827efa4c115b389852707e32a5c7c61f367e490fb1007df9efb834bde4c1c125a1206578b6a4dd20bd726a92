@@ -1,0 +1,3 @@
+text
+let xs = deps/csv/csv/floats "mpg" (deps/csv/csv/parse data/autoMpg) in
+"@mean_mpg[" ++ #showFixed 2 (deps/stats/stats/mean xs) ++ "], @median_mpg[" ++ #showFixed 2 (deps/stats/stats/median xs) ++ "]"

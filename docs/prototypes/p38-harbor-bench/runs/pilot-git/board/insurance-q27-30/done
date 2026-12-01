@@ -1,0 +1,1 @@
+answers/q27 = 139 outliers, mean 42103.95, median 40974.16; q28 = min-max means, sex female=0/male=1, smoker no=0/yes=1, region sorted-label codes; q30 = @model_rmse[11464.74]. All computed via deps/stats v2 and deps/table v2; p38 status passes.

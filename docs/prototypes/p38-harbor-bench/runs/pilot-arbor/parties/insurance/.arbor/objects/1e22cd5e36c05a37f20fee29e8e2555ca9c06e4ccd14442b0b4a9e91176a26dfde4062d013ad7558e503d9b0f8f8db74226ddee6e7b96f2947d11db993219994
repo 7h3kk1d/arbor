@@ -1,0 +1,16 @@
+text
+[expect colIndex "x" sample == 1,
+ expect colIndex "zz" sample == -1,
+ expect cell 2 ["p", "q", "r"] == "r",
+ expect cell 5 ["p"] == "",
+ expect cell -1 ["p"] == "",
+ expect isMissing "",
+ expect isMissing "NA",
+ expect isMissing "?",
+ expect isMissing "0" == false,
+ expect column "x" sample == ["1", "3", "", "5"],
+ expect column "y" sample == ["10", "20", "30", ""],
+ expect nums "x" sample == [1.0, 3.0, 5.0],
+ expect num "2.5" == 2.5,
+ expect #isNaN (num ""),
+ expect count sample == 4]

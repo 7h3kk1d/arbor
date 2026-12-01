@@ -1,0 +1,1 @@
+stats v2: pearsonTest xs ys -> {r, p} (t dist n-2 df, two-tailed); tTest (Student equal-var) and welchTest -> {t, df, p} two-tailed

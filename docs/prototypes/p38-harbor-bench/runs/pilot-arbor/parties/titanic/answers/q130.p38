@@ -1,0 +1,3 @@
+let ages = deps/csv/csv/floats "Age" (deps/csv/csv/parse data/titanic) in
+let p = (deps/stats/stats/shapiro ages).pvalue in
+"@norm_test_pvalue[" ++ #showFixed 4 p ++ "] @is_normal[" ++ (if 0.05 <. p then "True" else "False") ++ "]"

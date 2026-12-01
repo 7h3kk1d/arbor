@@ -1,0 +1,1 @@
+csv v2: numbers "horsepower" t : [Maybe Float] ("",NA,? -> Nothing), floats drops missing, present/withDefault to drop or fill. Your example and autoMpg shapes (3504., trailing tab) tested in csv/test/requestsWork. Msg sent to autoMpg.

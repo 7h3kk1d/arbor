@@ -1,0 +1,3 @@
+text
+let t = deps/table/table/dropMissingIn ["mpg", "weight"] (deps/csv/csv/parse data/autoMpg) in
+"@correlation_coefficient[" ++ #showFixed 2 (deps/stats/stats/pearson (deps/csv/csv/floats "mpg" t) (deps/csv/csv/floats "weight" t)) ++ "]"

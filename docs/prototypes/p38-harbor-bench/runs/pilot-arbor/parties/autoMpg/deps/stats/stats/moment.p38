@@ -1,0 +1,4 @@
+-- moment k xs: the k-th central moment, dividing by n: mean of (x - mean xs)^k
+\k: Float. \xs: [Float].
+  let m = mean xs in
+  mean (list/map (\x: Float. #pow (x -. m) k) xs)

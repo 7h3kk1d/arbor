@@ -1,0 +1,6 @@
+text
+-- minMaxScale xs: min-max normalization, (x - min) / (max - min) for each x (sklearn MinMaxScaler)
+\xs: [Float].
+  let lo = minimum xs in
+  let range = maximum xs -. lo in
+  list/map (\x: Float. (x -. lo) /. range) xs

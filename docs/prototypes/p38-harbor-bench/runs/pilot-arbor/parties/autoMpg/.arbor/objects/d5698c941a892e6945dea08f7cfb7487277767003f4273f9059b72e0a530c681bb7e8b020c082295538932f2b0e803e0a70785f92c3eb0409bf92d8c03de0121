@@ -1,0 +1,24 @@
+ns causal
+e answers C 8bacc567e27b03e2b76835c7c253c98b5ded10566af3be3a036a631c18801368c102d28e31b8bc1588fe8998359310ee72c3d6492453224cbc0808dc5f653bee
+e data C ddb17e3127d5fb80e8f7387038beca345db897d7d4b87e5826961e798fab68486d89df798f1f3e3bd81b8cf0044efa888098f4f9db49dc632daaac1405adc727
+e deps C 0e4b4fa02e0dcdbd18041fc5aca781beb9202a0056fca07c241601e260618404e7ba569e5a6726518790e6ce1c15e1f7590e8f845fe840da009de666998291bd
+w answers data/autoMpg to data/autoMpg
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/list/map to deps/stats/stats/list/map
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/popStd to deps/stats/stats/popStd
+w answers deps/stats/stats/zFilter to deps/stats/stats/zFilter
+w answers deps/table/table/argmaxRow to deps/table/table/argmaxRow
+w answers deps/table/table/cell to deps/table/table/cell
+w answers deps/table/table/colIndex to deps/table/table/colIndex
+w answers deps/table/table/derive to deps/table/table/derive
+w answers deps/table/table/dropMissing to deps/table/table/dropMissing
+w answers deps/table/table/dropMissingIn to deps/table/table/dropMissingIn
+w answers deps/table/table/filter to deps/table/table/filter
+w answers deps/table/table/mapColumn to deps/table/table/mapColumn
+w answers deps/table/table/num to deps/table/table/num
+w answers deps/table/table/nums to deps/table/table/nums
+w answers deps/table/table/valueCounts to deps/table/table/valueCounts

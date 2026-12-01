@@ -1,0 +1,6 @@
+text
+-- zscores xs: (x - mean) / popStd for each x, in order (scipy.stats.zscore, ddof 0)
+\xs: [Float].
+  let m = mean xs in
+  let s = popStd xs in
+  list/map (\x: Float. (x -. m) /. s) xs

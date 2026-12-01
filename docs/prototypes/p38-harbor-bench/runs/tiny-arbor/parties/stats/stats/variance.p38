@@ -1,0 +1,2 @@
+-- sample variance, ddof = 1 (pandas Series.var): sumSqDev / (n - 1)
+\xs: [Float]. sumSqDev xs /. (count xs -. 1.0)

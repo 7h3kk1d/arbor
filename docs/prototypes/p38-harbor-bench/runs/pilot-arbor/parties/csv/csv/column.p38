@@ -1,0 +1,8 @@
+-- A column's raw text, one per row ([] if there is no such column).
+\name: Text. \t: Table.
+  let i = index name t in
+  let rec go : [[Text]] -> [Text] -> [Text] = \rs: [[Text]]. \acc: [Text].
+    case rs of { [] -> acc | r :: more -> go more (nth i r :: acc) } in
+  let rec rev : [Text] -> [Text] -> [Text] = \xs: [Text]. \acc: [Text].
+    case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  if i < 0 then ([] : [Text]) else rev (go t.rows ([] : [Text])) ([] : [Text])

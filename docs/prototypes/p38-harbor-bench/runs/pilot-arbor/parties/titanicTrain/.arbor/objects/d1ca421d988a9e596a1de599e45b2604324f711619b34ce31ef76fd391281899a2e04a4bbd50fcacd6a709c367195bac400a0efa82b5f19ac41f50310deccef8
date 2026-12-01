@@ -1,0 +1,3 @@
+text
+-- One field as text: Nothing when it is empty.
+\s: Text. if s == "" then (Maybe.Nothing : Maybe Text) else Maybe.Just s

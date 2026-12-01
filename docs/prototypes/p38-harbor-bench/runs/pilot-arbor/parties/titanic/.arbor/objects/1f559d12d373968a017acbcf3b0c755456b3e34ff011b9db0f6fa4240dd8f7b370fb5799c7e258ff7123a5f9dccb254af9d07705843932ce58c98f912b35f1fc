@@ -1,0 +1,2 @@
+text
+"@skewness_fare[" ++ #showFixed 2 (deps/stats/stats/skewPop (deps/csv/csv/floats "Fare" (deps/csv/csv/parse data/titanic))) ++ "]"

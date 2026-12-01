@@ -1,0 +1,1 @@
+stats v1+v2: mean, median, pstd, sum, minimum, maximum, skew (pandas), pskew (scipy g1), kurtosis (v2, scipy excess biased), zscores (v2), zOutlierCount t xs (v2, |z|>t), corr, corrMatrix cols (v2), minMax, withinStd 1.0 xs (v2)

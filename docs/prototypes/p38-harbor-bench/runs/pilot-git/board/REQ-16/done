@@ -1,0 +1,1 @@
+stats v1+v2: trainTestSplit 0.2 42 xs (v1, exact sklearn/numpy MT19937 permutation) ; olsFit rows y -> {intercept, coef} (v2, any number of features), olsPredict model rows, mse actual predicted (v2)

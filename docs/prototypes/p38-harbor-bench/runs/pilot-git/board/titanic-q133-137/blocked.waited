@@ -1,0 +1,11 @@
+q136 is still blocked, so I haven't run `p38 board done` on titanic-q133-137.
+
+- **q133:** `@row_count[204] @median_age[28.0]`, done and pushed.
+- **q137:** `@model_score[0.64]`, done and pushed. It is computed from group rates because the stats library has no logistic regression, and I haven't checked it against sklearn.
+- **q136:** not written. It needs a Shapiro-Wilk test. Stats still has only tags `v1` and `v2`, and neither has `shapiroWilk`. REQ-18 is still open and REQ-15 (which also asks for `shapiro_wilk`) is claimed by stats. I didn't write my own, since the task says to ask the maintainer. I commented on the task with this status.
+
+Once stats releases a tag with `shapiroWilk`, I'll add `answers/q136`, check it with `p38 status answers/q136`, and close the task.
+
+FRICTION
+- The task doesn't show whether a function I need is already requested or claimed. I had to run `p38 board all stats` to find REQ-15 and REQ-18, and the two overlap.
+- There is no way to be notified when a release lands. I had to fetch tags and check by hand.

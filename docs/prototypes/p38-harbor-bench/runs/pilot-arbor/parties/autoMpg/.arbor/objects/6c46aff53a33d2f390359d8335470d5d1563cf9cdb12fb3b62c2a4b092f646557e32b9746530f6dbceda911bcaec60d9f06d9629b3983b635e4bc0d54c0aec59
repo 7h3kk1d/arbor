@@ -1,0 +1,12 @@
+text
+let first = \xs: [Int]. case xs of { [] -> 0 | x :: r -> random/temper x } in
+[ expect random/bitAnd 12 10 == 8
+, expect random/bitXor 12 10 == 6
+, expect random/bitAnd (-1) 255 == 255
+, expect random/shr (-1) 28 == 15
+, expect random/shr 16 2 == 4
+  -- C++ std::mt19937(42) first output is 1608637542
+, expect first (random/twist (random/seed 42)) == 1608637542
+  -- numpy: RandomState(42).permutation(10)
+, expect random/permutation 42 10 == [8, 1, 5, 0, 7, 2, 9, 4, 3, 6]
+]

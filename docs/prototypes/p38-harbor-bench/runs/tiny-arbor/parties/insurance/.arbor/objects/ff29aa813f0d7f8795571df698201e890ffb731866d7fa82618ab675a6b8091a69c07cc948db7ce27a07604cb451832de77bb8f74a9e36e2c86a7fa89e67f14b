@@ -1,0 +1,17 @@
+text
+-- sample skewness, adjusted Fisher-Pearson G1 (same as pandas Series.skew):
+-- G1 = sqrt(n (n - 1)) / (n - 2) * m3 / m2^1.5, m2 and m3 the biased central moments.
+-- Needs n >= 3; 0.0 when every value is equal.
+\xs: [Float].
+  let n = count xs in
+  let m = mean xs in
+  let rec moments : Float -> Float -> [Float] -> {s2: Float, s3: Float} = \s2. \s3. \l: [Float].
+    case l of {
+      [] -> {s2 = s2, s3 = s3}
+    | x :: rest -> let d = x -. m in moments (s2 +. d *. d) (s3 +. d *. d *. d) rest }
+  in
+  let r = moments 0.0 0.0 xs in
+  let m2 = r.s2 /. n in
+  let m3 = r.s3 /. n in
+  if m2 == 0.0 then 0.0
+  else #sqrt (n *. (n -. 1.0)) /. (n -. 2.0) *. (m3 /. #pow m2 1.5)

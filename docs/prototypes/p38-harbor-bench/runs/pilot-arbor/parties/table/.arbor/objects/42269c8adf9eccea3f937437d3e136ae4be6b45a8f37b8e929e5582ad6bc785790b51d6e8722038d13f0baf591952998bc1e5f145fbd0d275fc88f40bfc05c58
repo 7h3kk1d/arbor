@@ -1,0 +1,11 @@
+text
+[expect (filter "g" (\s: Text. s == "b") sample).rows == [["b", "", "30"], ["b", "5"]],
+ expect (filter "g" (\s: Text. s == "b") sample).header == ["g", "x", "y"],
+ expect count (filter "g" (\s: Text. s == "z") sample) == 0,
+ expect (filterBy (\get: Text -> Text. if get "g" == "a" then get "y" == "20" else false) sample).rows
+   == [["a", "3", "20"]],
+ expect countMissing "x" sample == 1,
+ expect countMissing "y" sample == 1,
+ expect countMissing "g" sample == 0,
+ expect column "x" (dropMissingIn ["x"] sample) == ["1", "3", "5"],
+ expect column "g" (dropMissingIn ["y"] sample) == ["a", "a", "b"]]

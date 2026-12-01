@@ -1,0 +1,2 @@
+commit baa804bf9d1651ef78b78fff76444ded6066e4bc9cb24fa237fcae1b03360e50d2349806a031b966dadb87ee84089b7b6cb6faf1fc62945431567d1d869b2bd5 stats-6 1 bf9a95c6c554ff9ce1315e9a80578776a89176f1313faf75eac03a1424bc2d898bc262b43acf408dd4c3b24193bee2271e68131421f5b2d95e0a11777455c00a
+REQ-17: shapiro (Shapiro-Wilk, scipy.stats.shapiro) already exists since v3; add 2000-value scale checks for it

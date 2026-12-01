@@ -1,0 +1,125 @@
+[09:50:55] event=setup vcs=arbor agents=['csv', 'table', 'stats', 'titanic', 'titanicTrain', 'autoMpg', 'insurance'] tasks=30
+[09:50:55] event=phase name=dabench pilot
+[09:50:55] event=start agent=titanic task=titanic-plan n=1
+[09:50:55] event=start agent=titanicTrain task=titanicTrain-plan n=2
+[09:50:55] event=start agent=autoMpg task=autoMpg-plan n=3
+[09:50:55] event=start agent=insurance task=insurance-plan n=4
+[09:51:07] event=start agent=csv task=REQ-1 n=5
+[09:51:07] event=start agent=table task=REQ-4 n=6
+[09:51:09] event=start agent=stats task=REQ-8 n=7
+[09:51:16] event=end agent=insurance task=insurance-plan n=4 seconds=21.4 state=done cost=0.04894319999999999 turns=8
+[09:51:17] event=end agent=titanicTrain task=titanicTrain-plan n=2 seconds=21.8 state=done cost=0.057783299999999996 turns=8
+[09:51:21] event=end agent=autoMpg task=autoMpg-plan n=3 seconds=25.9 state=done cost=0.0574976 turns=8
+[09:51:22] event=end agent=titanic task=titanic-plan n=1 seconds=26.7 state=done cost=0.08283940000000001 turns=9
+[09:53:12] event=end agent=table task=REQ-4 n=6 seconds=124.4 state=done cost=0.5569932000000001 turns=40
+[09:53:13] event=start agent=table task=K-table-plan n=8
+[09:53:43] event=end agent=csv task=REQ-1 n=5 seconds=155.8 state=done cost=0.7485573999999999 turns=46
+[09:53:44] event=start agent=csv task=K-csv-plan n=9
+[09:53:58] event=end agent=stats task=REQ-8 n=7 seconds=169.2 state=done cost=0.7884904000000001 turns=49
+[09:53:58] event=start agent=stats task=K-stats-plan n=10
+[09:54:38] event=end agent=csv task=K-csv-plan n=9 seconds=53.8 state=done cost=0.30880339999999995 turns=29
+[09:56:12] event=end agent=table task=K-table-plan n=8 seconds=178.6 state=done cost=0.9848745999999998 turns=66
+[09:58:07] event=start agent=titanic task=titanic-q129-132 n=11
+[09:58:07] event=start agent=titanicTrain task=titanicTrain-q408-410 n=12
+[09:58:07] event=start agent=autoMpg task=autoMpg-q719-722 n=13
+[09:58:07] event=start agent=insurance task=insurance-q24-26 n=14
+[09:58:16] event=end agent=stats task=K-stats-plan n=10 seconds=257.9 state=done cost=1.3216066 turns=66
+[09:58:17] event=start agent=stats task=REQ-12 n=15
+[09:58:36] event=reopened task=titanic-q129-132 attempts=1
+[09:58:36] event=end agent=insurance task=insurance-q24-26 n=14 seconds=28.6 state=done cost=0.1270953 turns=17
+[09:58:36] event=end agent=titanic task=titanic-q129-132 n=11 seconds=28.7 state=open cost=0.135458 turns=17
+[09:58:37] event=end agent=autoMpg task=autoMpg-q719-722 n=13 seconds=30.0 state=done cost=0.13945200000000002 turns=17
+[09:58:38] event=start agent=titanic task=titanic-q129-132 n=16
+[09:58:38] event=start agent=autoMpg task=autoMpg-q723-725 n=17
+[09:58:38] event=start agent=insurance task=insurance-q27-30 n=18
+[09:58:56] event=blocked task=titanic-q129-132 attempts=2
+[09:58:57] event=end agent=titanic task=titanic-q129-132 n=16 seconds=19.1 state=open cost=0.0443452 turns=8
+[09:58:58] event=start agent=titanic task=titanic-q133-137 n=19
+[09:59:03] event=end agent=titanicTrain task=titanicTrain-q408-410 n=12 seconds=55.9 state=done cost=0.2315396 turns=27
+[09:59:04] event=start agent=titanicTrain task=titanicTrain-q411-413 n=20
+[09:59:30] event=reopened task=insurance-q27-30 attempts=1
+[09:59:31] event=end agent=insurance task=insurance-q27-30 n=18 seconds=53.0 state=open cost=0.20867229999999998 turns=29
+[09:59:31] event=end agent=autoMpg task=autoMpg-q723-725 n=17 seconds=53.4 state=done cost=0.22936310000000007 turns=28
+[09:59:32] event=start agent=autoMpg task=autoMpg-q726-727 n=21
+[09:59:32] event=start agent=insurance task=insurance-q27-30 n=22
+[09:59:36] event=end agent=titanicTrain task=titanicTrain-q411-413 n=20 seconds=32.1 state=done cost=0.1235322 turns=20
+[09:59:36] event=start agent=titanicTrain task=titanicTrain-q414-415 n=23
+[09:59:41] event=reopened task=titanic-q133-137 attempts=1
+[09:59:43] event=end agent=titanic task=titanic-q133-137 n=19 seconds=44.9 state=open cost=0.1721095 turns=20
+[09:59:44] event=start agent=titanic task=titanic-q133-137 n=24
+[10:00:08] event=blocked task=titanic-q133-137 attempts=2
+[10:00:08] event=end agent=titanic task=titanic-q133-137 n=24 seconds=23.8 state=claimed cost=0.0643704 turns=11
+[10:00:09] event=start agent=titanic task=titanic-q174-176 n=25
+[10:00:17] event=end agent=titanicTrain task=titanicTrain-q414-415 n=23 seconds=40.2 state=done cost=0.16795970000000002 turns=19
+[10:00:42] event=end agent=titanic task=titanic-q174-176 n=25 seconds=33.4 state=done cost=0.1270216 turns=22
+[10:00:43] event=start agent=titanic task=titanic-q177-179 n=26
+[10:01:14] event=end agent=titanic task=titanic-q177-179 n=26 seconds=31.1 state=done cost=0.16217589999999998 turns=18
+[10:01:16] event=end agent=stats task=REQ-12 n=15 seconds=178.1 state=done cost=0.8468084 turns=24
+[10:01:16] event=start agent=stats task=REQ-13 n=27
+[10:01:16] event=start agent=titanic task=titanic-q180-308 n=28
+[10:02:09] event=end agent=autoMpg task=autoMpg-q726-727 n=21 seconds=156.5 state=done cost=0.3975979 turns=45
+[10:02:09] event=end agent=titanic task=titanic-q180-308 n=28 seconds=53.8 state=done cost=0.22546390000000002 turns=31
+[10:02:10] event=start agent=titanic task=titanic-q309-516 n=29
+[10:02:25] event=end agent=insurance task=insurance-q27-30 n=22 seconds=172.4 state=done cost=0.30476680000000006 turns=30
+[10:03:00] event=end agent=titanic task=titanic-q309-516 n=29 seconds=50.2 state=done cost=0.21845730000000005 turns=31
+[10:03:01] event=start agent=titanic task=titanic-q517-520 n=30
+[10:03:49] event=end agent=titanic task=titanic-q517-520 n=30 seconds=47.8 state=done cost=0.20399620000000002 turns=30
+[10:03:50] event=start agent=titanic task=titanic-q521-523 n=31
+[10:04:22] event=end agent=stats task=REQ-13 n=27 seconds=186.7 state=done cost=0.8749056 turns=46
+[10:04:24] event=start agent=stats task=REQ-14 n=32
+[10:04:59] event=end agent=stats task=REQ-14 n=32 seconds=35.2 state=done cost=0.2795116 turns=14
+[10:05:01] event=start agent=stats task=REQ-15 n=33
+[10:06:05] event=end agent=titanic task=titanic-q521-523 n=31 seconds=135.2 state=done cost=0.3656487 turns=33
+[10:06:05] event=start agent=titanic task=titanic-q129-132 n=34
+[10:06:42] event=end agent=titanic task=titanic-q129-132 n=34 seconds=36.7 state=done cost=0.0556749 turns=14
+[10:07:48] event=end agent=stats task=REQ-15 n=33 seconds=167.9 state=done cost=0.7242824000000001 turns=24
+[10:07:49] event=start agent=stats task=REQ-16 n=35
+[10:09:35] event=end agent=stats task=REQ-16 n=35 seconds=105.9 state=done cost=0.4295692 turns=17
+[10:09:37] event=start agent=stats task=REQ-17 n=36
+[10:10:40] event=start agent=titanic task=titanic-q133-137 n=37
+[10:11:01] event=end agent=stats task=REQ-17 n=36 seconds=84.2 state=done cost=0.4094586 turns=25
+[10:11:02] event=start agent=stats task=REQ-18 n=38
+[10:12:03] event=end agent=stats task=REQ-18 n=38 seconds=61.4 state=done cost=0.17234 turns=14
+[10:12:05] event=start agent=stats task=REQ-9 n=39
+[10:12:39] event=start agent=table task=K-table-tidy n=41
+[10:12:39] event=start agent=csv task=K-csv-tidy n=40
+[10:12:53] event=end agent=titanic task=titanic-q133-137 n=37 seconds=133.9 state=done cost=0.1839706 turns=21
+[10:13:08] event=end agent=stats task=REQ-9 n=39 seconds=62.9 state=done cost=0.2312912 turns=15
+[10:13:09] event=start agent=stats task=K-stats-tidy n=42
+[10:13:38] event=end agent=csv task=K-csv-tidy n=40 seconds=58.7 state=done cost=0.37004839999999994 turns=38
+[10:13:48] event=end agent=table task=K-table-tidy n=41 seconds=69.1 state=done cost=0.44912219999999997 turns=39
+[10:15:11] event=start agent=titanic task=titanic-final n=43
+[10:15:11] event=start agent=titanicTrain task=titanicTrain-final n=44
+[10:15:11] event=start agent=autoMpg task=autoMpg-final n=45
+[10:15:11] event=start agent=insurance task=insurance-final n=46
+[10:15:26] event=end agent=stats task=K-stats-tidy n=42 seconds=136.9 state=done cost=0.5308272 turns=45
+[10:16:12] event=end agent=titanicTrain task=titanicTrain-final n=44 seconds=60.7 state=done cost=0.0830831 turns=18
+[10:16:32] event=end agent=titanic task=titanic-final n=43 seconds=80.9 state=done cost=0.09824830000000001 turns=18
+[10:16:34] event=end agent=autoMpg task=autoMpg-final n=45 seconds=82.9 state=done cost=0.10946049999999999 turns=23
+[10:17:01] event=end agent=insurance task=insurance-final n=46 seconds=110.2 state=done cost=0.10997500000000002 turns=20
+[10:17:03] event=finished
+{
+ "questions": 46,
+ "accuracy": 0.8696,
+ "subquestion_accuracy": 0.9176,
+ "answered": 46,
+ "pasted": 0,
+ "library_functions": 109,
+ "library_functions_tested": 109,
+ "library_tests_passing": 21,
+ "cost_usd": 14.56,
+ "sessions": 46,
+ "turns": 1197,
+ "wall_minutes": 26.1,
+ "merge_tasks": 0,
+ "merge_cost_usd": 0,
+ "proposals_merged": 0,
+ "proposals_blocked": 2,
+ "requests": 18,
+ "requests_done": 18,
+ "messages": 39,
+ "sessions_leaving_uncommitted_work": 0,
+ "timeouts": 0,
+ "friction_reports": 19
+}
+wrote /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/pilot-arbor/codebase.html

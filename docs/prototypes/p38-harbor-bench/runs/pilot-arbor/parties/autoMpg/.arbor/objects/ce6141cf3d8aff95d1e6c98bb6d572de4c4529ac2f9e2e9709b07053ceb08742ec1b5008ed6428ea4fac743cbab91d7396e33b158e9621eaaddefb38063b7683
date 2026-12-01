@@ -1,0 +1,2 @@
+text
+#show (deps/stats/stats/list/map (\r: {count: Int, key: Text}. r.key ++ ":" ++ #showInt r.count) (deps/table/table/valueCounts "displacement" (deps/csv/csv/parse data/autoMpg)))

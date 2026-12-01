@@ -1,0 +1,3 @@
+text
+-- the rows whose cell in column `name` is not missing (isMissing)
+\name: Text. \t: Table. filter name (\s: Text. isMissing s == false) t

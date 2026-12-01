@@ -1,0 +1,3 @@
+text
+-- mean xs: arithmetic mean (nan for an empty list)
+\xs: [Float]. sum xs /. #toFloat (count xs)

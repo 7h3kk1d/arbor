@@ -1,0 +1,2 @@
+text
+\a: Int. \b: Int. a + b - 2 * random/bitAnd a b

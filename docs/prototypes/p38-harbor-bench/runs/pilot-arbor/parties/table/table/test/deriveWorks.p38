@@ -1,0 +1,6 @@
+let d = derive "s" (\get: Text -> Text. get "g" ++ get "y") sample in
+let n = derive "xy" (\get: Text -> Text. #showFloat (num (get "x") +. num (get "y"))) sample in
+[expect d.header == ["g", "x", "y", "s"],
+ expect column "s" d == ["a10", "a20", "b30", "b"],
+ expect (filter "x" (\s: Text. s == "5") d).rows == [["b", "5", "", "b"]],
+ expect nums "xy" n == [11.0, 23.0]]

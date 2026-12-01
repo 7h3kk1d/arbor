@@ -1,0 +1,2 @@
+let t = deps/table/table/dropMissingIn ["charges", "children"] (deps/csv/csv/parse data/insurance) in
+"@correlation_coefficient[" ++ #showFixed 2 (deps/stats/stats/pearson (deps/csv/csv/floats "charges" t) (deps/csv/csv/floats "children" t)) ++ "]"

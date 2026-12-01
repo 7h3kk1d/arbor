@@ -1,0 +1,6 @@
+text
+-- the number of rows
+\t: Table.
+  let rec go : Int -> [[Text]] -> Int = \n: Int. \rs: [[Text]].
+    case rs of { [] -> n | r :: rest -> go (n + 1) rest }
+  in go 0 t.rows

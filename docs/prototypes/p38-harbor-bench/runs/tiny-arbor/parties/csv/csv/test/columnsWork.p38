@@ -1,0 +1,9 @@
+let t = csv/parse "age,sex\r\n19,female\r\n,male" in
+let u = csv/parse "x,y\n1.5,a\nn/a,b\n-2,c" in
+[expect csv/numCol "age" t == [19.0],
+ expect csv/textCol "sex" t == ["female", "male"],
+ expect csv/textCol "age" t == ["19", ""],
+ expect csv/numCol "x" u == [1.5, -2.0],
+ expect csv/textCol "nope" t == ([] : [Text]),
+ expect csv/numCol "nope" t == ([] : [Float]),
+ expect csv/textCol "y" (csv/parse "x,y\n1\n2,b") == ["", "b"]]

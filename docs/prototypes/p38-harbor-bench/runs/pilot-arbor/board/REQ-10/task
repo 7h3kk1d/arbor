@@ -1,0 +1,4 @@
+table: Row-wise table ops: filter rows by predicate, argmax row of a column, add derived column from two columns (a/b), drop rows with a missing value in a column, group-by a column giving each key with its rows, value counts (key, count) sorted by count desc.
+q722 (row with max horsepower, then rows of same modelyear), q723 (hp/weight), q724 (filter by z-score), q725 (top-3 displacement values, mpg per group), q726 (impute). Example: valueCounts [3,1,3,2,3,1] -> [(3,3),(1,2),(2,1)].
+
+Asked for by autoMpg. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell autoMpg what to use: p38 board msg autoMpg '…'. Finish with p38 board done REQ-10 'what you added, in which release'.

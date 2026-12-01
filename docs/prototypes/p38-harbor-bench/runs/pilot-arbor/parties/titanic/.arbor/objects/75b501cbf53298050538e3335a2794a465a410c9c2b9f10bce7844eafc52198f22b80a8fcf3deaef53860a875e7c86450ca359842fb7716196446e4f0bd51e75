@@ -1,0 +1,8 @@
+text
+-- Keep the values that are there, in order: present [Just 1.0, Nothing, Just 2.0] is [1.0, 2.0].
+/\a. \xs: [Maybe a].
+  let rec go : [Maybe a] -> [a] -> [a] = \ys: [Maybe a]. \acc: [a].
+    case ys of { [] -> acc | m :: r -> go r (case m of { Nothing -> acc | Just v -> v :: acc }) } in
+  let rec rev : [a] -> [a] -> [a] = \ys: [a]. \acc: [a].
+    case ys of { [] -> acc | y :: r -> rev r (y :: acc) } in
+  rev (go xs ([] : [a])) ([] : [a])

@@ -1,0 +1,72 @@
+autoMpg: read the questions and plan
+You will answer these questions about data/autoMpg (p38 status data/NAME shows the start of a table):
+
+q719 (easy; Summary Statistics; data/autoMpg)
+  Question: 1. Calculate the mean and median of the 'mpg' column.
+  Constraints: Calculate the mean and median of the 'mpg' column without excluding any data. Round your results to two decimal places.
+  Format: @mean_mpg[mean_value], @median_mpg[median_value] where 'mean_value' and 'median_value' are numbers rounded to two decimal places.
+
+q721 (medium; Correlation Analysis; data/autoMpg)
+  Question: 3. Find the correlation coefficient between the 'mpg' and 'weight' columns.
+  Constraints: Calculate the Pearson correlation coefficient (r) to assess the strength and direction of the linear relationship between mpg and weight. Round r to two decimal places.
+  Format: @correlation_coefficient[r_value] where 'r_value' is a number between -1 and 1, rounded to two decimal places.
+
+q722 (hard; Summary Statistics, Comprehensive Data Preprocessing; data/autoMpg)
+  Question: 1. Identify the vehicle with the highest horsepower and provide its corresponding model year. Calculate the average horsepower along with the standard deviation for all vehicles within the same model year as this vehicle.
+  Constraints: For the "average horsepower", calculate it using the arithmetic mean formula. Calculate the standard deviation using the population standard deviation formula, not the sample standard deviation formula. Round both measures to two decimal places.
+  Format: @highest_horsepower_vehicle[vehicle_model_year]
+@average_horsepower[same_year_avg_horsepower]
+@standard_deviation[same_year_horsepower_std]
+where "vehicle_model_year" is an integer from 1900 to the current year. "same_year_avg_horsepower" and "same_year_horsepower_std" are numbers rounded to two decimal places.
+
+q723 (hard; Feature Engineering, Summary Statistics; data/autoMpg)
+  Question: 2. Generate a new feature called 'power-to-weight ratio' by dividing the horsepower by the weight for each vehicle. Calculate the mean and standard deviation of this new feature.
+  Constraints: Calculate the 'power-to-weight ratio' by dividing the horsepower by the weight for each vehicle, not the other way around. For the "average power-to-weight ratio", calculate it using the arithmetic mean formula. Calculate the standard deviation using the population standard deviation formula, not the sample standard deviation formula. Round both measures to two decimal places.
+  Format: @mean_ratio[avg_power_weight_ratio]
+@std_ratio[power_weight_ratio_std]
+where "avg_power_weight_ratio" and "power_weight_ratio_std" are numbers rounded to two decimal places.
+
+q724 (hard; Outlier Detection, Summary Statistics, Comprehensive Data Preprocessing; data/autoMpg)
+  Question: 3. Perform outlier detection on the 'acceleration' column using the Z-score method. Identify any outliers and remove them from the dataset. Recalculate the mean and standard deviation of the 'acceleration' column after removing the outliers.
+  Constraints: Consider observations as outliers if their Z-scores are outside of the -3 to 3 range. For the "average acceleration" after outlier removal, calculate it using the arithmetic mean formula. Calculate the standard deviation using the population standard deviation formula, not the sample standard deviation formula. Round both measures to two decimal places.
+  Format: @mean_acceleration[avg_acceleration]
+@std_acceleration[acceleration_std]
+where "avg_acceleration" and "acceleration_std" are numbers rounded to two decimal places.
+
+q725 (hard; Distribution Analysis, Correlation Analysis; data/autoMpg)
+  Question: 1. Investigate the relationship between 'displacement' and 'mpg' by analyzing the distribution of 'mpg' for each unique value of 'displacement'. Calculate the mean and median 'mpg' for each of the three most common unique values of 'displacement'.
+  Constraints: {
+- Only consider the three unique 'displacement' values that occur most frequently in the dataset.
+- The 'mpg' means and medians must be calculated for each of these three values separately, with 'mpg' values only from rows with the corresponding 'displacement' value.
+- Results must be rounded to two decimal places.
+}
+  Format: {
+@mean1[mean1], @median1[median1]
+@mean2[mean2], @median2[median2]
+@mean3[mean3], @median3[median3]
+where "mean1", "median1", "mean2", "median2", "mean3", "median3" are corresponding mean and median 'mpg' values for each of the top three 'displacement' values, respectively. Each value should be a float, rounded to two decimal places.
+
+q726 (hard; Comprehensive Data Preprocessing, Feature Engineering, Summary Statistics; data/autoMpg)
+  Question: 2. Perform comprehensive data preprocessing on the 'horsepower' column. Handle any missing values by imputing them with the mean horsepower value. Then, transform the 'horsepower' column by applying a log transformation. Calculate the mean and standard deviation of the transformed 'horsepower' column.
+  Constraints: {
+- Handle missing values by imputing them with the mean 'horsepower'.
+- Log-transformation should be a natural logarithm (base e).
+- Mean and standard deviation should be calculated after the transformation and rounding to two decimal places.
+}
+  Format: {
+@mean_transformed_horsepower[mean_transformed_horsepower]
+@stddev_transformed_horsepower[stddev_transformed_horsepower]
+where "mean_transformed_horsepower" is the mean of the transformed 'horsepower' and "stddev_transformed_horsepower" is the standard deviation of the transformed 'horsepower'. Each value should be a float, rounded to two decimal places.
+
+q727 (hard; Machine Learning, Correlation Analysis; data/autoMpg)
+  Question: 3. Use machine learning techniques to predict the 'mpg' of a vehicle based on its 'weight' and 'acceleration' features. Split the dataset into a training set and a testing set with the ratio of size 8:2. Train a linear regression model on the training set and evaluate its performance by calculating the mean squared error (MSE) on the testing set.
+  Constraints: {
+- Use the linear regression algorithm provided by the sklearn library in Python.
+- The dataset should be split into a training set and a testing set with the ratio 8:2 using a random_state of 42.
+- MSE should be calculated on the testing set only and rounding to two decimal places.
+}
+  Format: {
+@test_mse[test_mse]
+where "test_mse" is the mean squared error of the testing set. The value should be a float, rounded to two decimal places.
+
+Before writing answers: work out what each needs. Ask the library maintainers for what is general, one request per function or small group (p38 board request LIB 'what' 'why, with an example input and output'). The libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; table: working with a table: selecting columns and rows, filtering, sorting, group-by, derived columns; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. They are empty now; their maintainers design them from what you all ask. Keep only what is specific to these questions for your own package. Finish with p38 board done autoMpg-plan and your plan: which question uses which library function.

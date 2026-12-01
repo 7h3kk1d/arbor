@@ -1,0 +1,4 @@
+stats: on [Float]: mean, median, population std (divide by n), sum, min, max, skew (pandas skew(): sample-adjusted), skew_pop (scipy/Pearson moment g1), kurtosis (scipy excess, biased), zscores (population std, like scipy zscore), outlier_count(threshold), pearson correlation of two columns plus correlation matrix, min-max scale, count within one std
+q129,132,174,175,176,179,180,309,310,516,517,518,520,178. Ex: mean [1,2,3,4]=2.5, population std=1.118, median=2.5, zscore-outliers of [1,1,1,1,1,1,1,1,1,1,1,1,100] at 3 = 1.
+
+Asked for by titanic. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-12 'what you added, in which release'.

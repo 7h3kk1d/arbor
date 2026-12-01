@@ -1,0 +1,2 @@
+commit d2ca9de4b94d4896f721a3e62e30e33bf9aa9d6139ca1aef5e0326700af66bc6e4714eccffa85b9bc6547eefefacc0f820b0337c57131d75970453fbb9ac2322 stats-4 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+stats: sklearn train_test_split (trainTestSplit) on numpy MT19937 (random/permutation, seed, nextU32, interval) with 32-bit bit ops (u32/xor and shr shl pow2)

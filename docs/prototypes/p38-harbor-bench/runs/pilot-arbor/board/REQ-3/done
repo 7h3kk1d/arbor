@@ -1,0 +1,1 @@
+csv v2: parse handles quotes/CRLF/header; numbers "Age" t : [Maybe Float], column/texts for text. Your example is tested in csv/test/requestsWork. Msg sent to titanic.

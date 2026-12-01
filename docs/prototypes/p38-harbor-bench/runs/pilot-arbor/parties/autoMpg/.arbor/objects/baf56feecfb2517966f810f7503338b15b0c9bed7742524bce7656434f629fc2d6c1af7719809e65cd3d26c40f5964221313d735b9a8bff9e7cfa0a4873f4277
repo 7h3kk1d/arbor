@@ -1,0 +1,2 @@
+text
+let rec go : Int -> Int = \k. if k < 1 then 1 else 2 * go (k - 1) in go

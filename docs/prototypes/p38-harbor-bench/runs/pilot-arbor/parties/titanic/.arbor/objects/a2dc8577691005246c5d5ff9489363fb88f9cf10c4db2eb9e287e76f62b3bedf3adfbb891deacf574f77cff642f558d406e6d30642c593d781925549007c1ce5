@@ -1,0 +1,8 @@
+text
+-- dot xs ys: sum of xs[i] * ys[i] (stops at the shorter list)
+\xs: [Float]. \ys: [Float].
+  let rec go : Float -> [Float] -> [Float] -> Float = \acc: Float. \a: [Float]. \b: [Float].
+    case a of {
+      [] -> acc
+    | x :: ra -> case b of { [] -> acc | y :: rb -> go (acc +. x *. y) ra rb } } in
+  go 0.0 xs ys

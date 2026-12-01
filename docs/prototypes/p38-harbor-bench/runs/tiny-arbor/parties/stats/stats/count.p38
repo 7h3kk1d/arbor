@@ -1,0 +1,5 @@
+-- number of elements, as a Float
+\xs: [Float].
+  let rec go : Float -> [Float] -> Float = \acc. \l: [Float].
+    case l of { [] -> acc | x :: rest -> go (acc +. 1.0) rest }
+  in go 0.0 xs

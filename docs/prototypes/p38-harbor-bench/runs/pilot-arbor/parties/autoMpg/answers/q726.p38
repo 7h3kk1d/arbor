@@ -1,0 +1,5 @@
+let t = deps/csv/csv/parse data/autoMpg in
+let raw = deps/csv/csv/numbers "horsepower" t in
+let m = deps/stats/stats/mean (deps/csv/csv/present raw) in
+let logs = deps/stats/stats/list/map (\x: deps/csv/csv/Maybe Float. #log (deps/csv/csv/withDefault m x)) raw in
+"@mean_transformed_horsepower[" ++ #showFixed 2 (deps/stats/stats/mean logs) ++ "]\n@stddev_transformed_horsepower[" ++ #showFixed 2 (deps/stats/stats/std logs) ++ "]"

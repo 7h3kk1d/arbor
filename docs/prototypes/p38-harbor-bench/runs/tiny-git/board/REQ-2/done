@@ -1,0 +1,1 @@
+stats v1: mean, median, quantile (numpy linear), skew (pandas/scipy bias=False G1) + skewBiased (scipy default), pearson, iqrOutliers, plus sum, count, sort, nth; 8 tests all passing; tagged v1 and pushed; insurance notified

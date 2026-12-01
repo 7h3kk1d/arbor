@@ -1,0 +1,1 @@
+q521 "@classifier_accuracy[0.77]" (rows without Age dropped; stats trainTestSplit 0.3/42; L2 C=1 logistic fit by Newton in the answer); q522 chi2 38.29, p 0.0000 (stats chi2Contingency, 4 titles x 3 classes); q523 91/112/666/22 (sums to 891; MinMax + 3-NN on Fare,Pclass, ties to the first index and smallest age). All complete under p38 status; grafted stats v4.

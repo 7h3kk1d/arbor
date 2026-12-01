@@ -1,0 +1,12 @@
+-- the table without repeated rows: the first of equal rows stays, in order (pandas drop_duplicates).
+-- To dedupe on some columns only, select them first.
+\t: Table.
+  let rec has : [Text] -> [[Text]] -> Bool = \r: [Text]. \rs: [[Text]].
+    case rs of { [] -> false | x :: rest -> if x == r then true else has r rest } in
+  let rec go : [[Text]] -> [[Text]] -> [[Text]] = \seen: [[Text]]. \rs: [[Text]].
+    case rs of {
+      [] -> seen
+    | r :: rest -> if has r seen then go seen rest else go (r :: seen) rest } in
+  let rec rev : [[Text]] -> [[Text]] -> [[Text]] = \acc: [[Text]]. \rs: [[Text]].
+    case rs of { [] -> acc | r :: rest -> rev (r :: acc) rest } in
+  ({header = t.header, rows = rev ([] : [[Text]]) (go ([] : [[Text]]) t.rows)} : Table)

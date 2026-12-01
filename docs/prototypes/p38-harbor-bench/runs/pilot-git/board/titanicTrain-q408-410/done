@@ -1,0 +1,1 @@
+q408 @correlation_coefficient[0.10] @p_value[0.0102] @relationship_type[nonlinear]; q409 @missing_values[687]; q410 @is_significantly_different[True] via deps/stats v4 ksTest on male vs female non-survivor ages. All complete in p38 status; pushed.

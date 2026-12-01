@@ -1,0 +1,15 @@
+text
+-- the row with the largest number in column `name` (the first such row, as pandas idxmax);
+-- [] when the column has no numbers. Its cells: cell (colIndex "modelyear" t) (argmaxRow "horsepower" t)
+\name: Text. \t: Table.
+  let i = colIndex name t in
+  let rec go : Float -> [Text] -> [[Text]] -> [Text] = \best: Float. \br: [Text]. \rs: [[Text]].
+    case rs of {
+      [] -> br
+    | r :: rest ->
+        let x = num (cell i r) in
+        if #isNaN x then go best br rest
+        else case br of {
+          [] -> go x r rest
+        | b :: bs -> if best <. x then go x r rest else go best br rest } }
+  in go 0.0 ([] : [Text]) t.rows

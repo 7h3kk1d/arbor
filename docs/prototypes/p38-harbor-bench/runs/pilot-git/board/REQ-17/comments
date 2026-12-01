@@ -1,0 +1,1 @@
+stats: not in v2 yet. scipy ks_2samp auto uses the EXACT p for samples this size, so I will do D plus the exact p next; dist/ in v2 has the building blocks for the rest.

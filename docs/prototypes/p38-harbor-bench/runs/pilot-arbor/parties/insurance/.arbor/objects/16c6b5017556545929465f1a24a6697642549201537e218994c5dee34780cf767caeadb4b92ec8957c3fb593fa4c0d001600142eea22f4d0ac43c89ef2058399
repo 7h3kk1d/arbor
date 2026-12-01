@@ -1,0 +1,12 @@
+text
+-- quantile q xs: the q-quantile (0.0 <= q <= 1.0) with linear interpolation between
+-- order statistics, as numpy.quantile / pandas Series.quantile do by default:
+-- position h = q * (n - 1) in the sorted list, value s[lo] + (h - lo) * (s[lo+1] - s[lo]).
+\q: Float. \xs: [Float].
+  let s = sort xs in
+  let n = count s in
+  let h = q *. #toFloat (n - 1) in
+  let lo = #floor h in
+  let frac = h -. #toFloat lo in
+  let a = at lo s in
+  if lo + 1 < n then a +. frac *. (at (lo + 1) s -. a) else a

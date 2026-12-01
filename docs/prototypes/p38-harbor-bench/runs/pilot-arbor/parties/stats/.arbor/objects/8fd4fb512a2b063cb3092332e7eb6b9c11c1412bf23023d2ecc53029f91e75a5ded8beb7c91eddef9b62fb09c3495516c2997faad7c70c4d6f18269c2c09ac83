@@ -1,0 +1,4 @@
+text
+-- skewPop xs: population skewness g1 = m3 / m2^1.5, with central moments dividing by n
+-- (scipy.stats.skew default, bias=True)
+\xs: [Float]. moment 3.0 xs /. #pow (moment 2.0 xs) 1.5

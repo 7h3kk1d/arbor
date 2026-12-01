@@ -1,0 +1,66 @@
+text
+-- numpy.random.RandomState(seed).permutation(n): MT19937 (init_genrand seeding) and the legacy
+-- shuffle (for i = n-1 down to 1: swap x[i] with x[random_interval(i)], masked rejection sampling).
+-- Int is 32-bit signed and wraps; there are no bit operators, so and/xor go through 32 bit steps.
+\seed: Int. \n: Int.
+let rec bitop : (Int -> Int -> Int) -> Int -> Int -> Int -> Int =
+  \f: Int -> Int -> Int. \k: Int. \a: Int. \b: Int.
+    if k == 0 then 0 else f (a % 2) (b % 2) + 2 * bitop f (k - 1) (a / 2) (b / 2) in
+let xor = \a: Int. \b: Int. bitop (\x: Int. \y: Int. (x + y) % 2) 32 a b in
+let band = \a: Int. \b: Int. bitop (\x: Int. \y: Int. x * y) 32 a b in
+let shr = \d: Int. \w: Int. \y: Int. let q = y / d in if q < 0 then q + w else q in
+let shr1 = \y: Int. let q = y / 2 in if q < 0 then (q + 1073741824) + 1073741824 else q in
+let rec nth : forall a. Int -> [a] -> a = /\a. \i: Int. \xs: [a].
+  case xs of { [] -> nth @a 0 xs | x :: r -> if i == 0 then x else nth @a (i - 1) r } in
+let rec rev : [Int] -> [Int] -> [Int] = \xs: [Int]. \acc: [Int].
+  case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+let rec initMt : Int -> Int -> [Int] -> [Int] = \i: Int. \prev: Int. \acc: [Int].
+  if i == 624 then rev acc ([] : [Int])
+  else let v = 1812433253 * (xor prev (shr 1073741824 4 prev)) + i in
+       initMt (i + 1) v (v :: acc) in
+let mt0 = initMt 1 seed [seed] in
+let twist = \old: [Int].
+  let rec go : Int -> [Int] -> [Int] = \kk: Int. \acc: [Int].
+    if kk == 624 then rev acc ([] : [Int])
+    else
+      let a = nth @Int kk old in
+      let b = if kk == 623 then nth @Int 622 acc else nth @Int (kk + 1) old in
+      let m = if kk < 227 then nth @Int (kk + 397) old else nth @Int 226 acc in
+      let up = if a < 0 then -2147483647 - 1 else 0 in
+      let lo = if b < 0 then (b + 1073741824) + 1073741824 else b in
+      let y = up + lo in
+      let mag = if y % 2 == 1 then -1727483681 else 0 in
+      go (kk + 1) ((xor m (xor (shr1 y) mag)) :: acc) in
+  go 0 ([] : [Int]) in
+let temper = \y: Int.
+  let y1 = xor y (shr 2048 2097152 y) in
+  let y2 = xor y1 (band (y1 * 128) (-1658038656)) in
+  let y3 = xor y2 (band (y2 * 32768) (-272236544)) in
+  xor y3 (shr 262144 16384 y3) in
+let rec tempers : [Int] -> [Int] = \xs: [Int].
+  case xs of { [] -> ([] : [Int]) | x :: r -> temper x :: tempers r } in
+-- generator state {rest: tempered words not yet used, mt: current state}
+let next = \s: {rest: [Int], mt: [Int]}.
+  let s2 = case s.rest of { [] -> let m2 = twist s.mt in {rest = tempers m2, mt = m2} | x :: r -> s } in
+  case s2.rest of { [] -> {w = 0, st = s2} | x :: r -> {w = x, st = {rest = r, mt = s2.mt}} } in
+let rec maskFor : Int -> Int -> Int = \mx: Int. \m: Int. if m < mx then maskFor mx (m * 2 + 1) else m in
+let rec interval : Int -> Int -> {rest: [Int], mt: [Int]} -> {v: Int, st: {rest: [Int], mt: [Int]}} =
+  \mx: Int. \mask: Int. \s: {rest: [Int], mt: [Int]}.
+    let r = next s in
+    let v = band r.w mask in
+    if mx < v then interval mx mask r.st else {v = v, st = r.st} in
+-- the swap partners j for i = n-1 .. 1, in that order
+let rec partners : Int -> {rest: [Int], mt: [Int]} -> [Int] = \i: Int. \s: {rest: [Int], mt: [Int]}.
+  if i < 1 then ([] : [Int])
+  else let r = interval i (maskFor i 1) s in r.v :: partners (i - 1) r.st in
+let rec range : Int -> Int -> [Int] = \a: Int. \b: Int. if b < a then ([] : [Int]) else a :: range (a + 1) b in
+let swap = \x: [Int]. \i: Int. \j: Int.
+  let xi = nth @Int i x in
+  let xj = nth @Int j x in
+  let rec go : Int -> [Int] -> [Int] = \k: Int. \ys: [Int].
+    case ys of { [] -> ([] : [Int]) | y :: r ->
+      (if k == i then xj else if k == j then xi else y) :: go (k + 1) r } in
+  go 0 x in
+let rec apply : Int -> [Int] -> [Int] -> [Int] = \i: Int. \js: [Int]. \x: [Int].
+  case js of { [] -> x | j :: r -> apply (i - 1) r (swap x i j) } in
+apply (n - 1) (partners (n - 1) {rest = ([] : [Int]), mt = mt0}) (range 0 (n - 1))

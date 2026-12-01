@@ -1,0 +1,4 @@
+csv: parse CSV text (with \r\n line endings, header) into a table; numeric column as List of Maybe Number (missing -> none), text column as List of Maybe Text
+all insurance questions start from data/insurance. e.g. "age,sex\r\n19,female\r\n,male" -> age column [some 19, none]
+
+Asked for by insurance. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-1 'what you added, in which release'.

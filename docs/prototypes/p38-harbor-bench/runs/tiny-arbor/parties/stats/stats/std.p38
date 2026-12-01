@@ -1,0 +1,2 @@
+-- sample standard deviation, ddof = 1 (pandas Series.std)
+\xs: [Float]. #sqrt (variance xs)

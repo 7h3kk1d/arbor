@@ -1,0 +1,1 @@
+q517 = "@correlation_pclass_fare[-0.55]", q518 = "@number_of_entries_left[871]", q520 = "@correlation_coefficient[0.02]"; all computed from data/titanic via csv v2, table v2 and stats v3 (pearson, zFilter, dropMissingIn, derive); p38 status answers is exit 0.

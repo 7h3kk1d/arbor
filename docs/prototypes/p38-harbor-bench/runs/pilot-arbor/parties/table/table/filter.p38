@@ -1,0 +1,6 @@
+-- the rows whose cell in column `name` satisfies p (filter "Embarked" (\s. s == "C") t)
+\name: Text. \p: Text -> Bool. \t: Table.
+  let i = colIndex name t in
+  let rec go : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> if p (cell i r) then r :: go rest else go rest }
+  in {header = t.header, rows = go t.rows}

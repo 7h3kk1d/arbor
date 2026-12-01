@@ -1,0 +1,9 @@
+text
+-- mse actual predicted: mean of squared differences (sklearn mean_squared_error)
+\actual: [Float]. \predicted: [Float].
+  let rec diffs : [Float] -> [Float] -> [Float] = \a: [Float]. \p: [Float].
+    case a of {
+      [] -> a
+    | x :: ra -> case p of { [] -> ([] : [Float]) | y :: rp -> (x -. y) :: diffs ra rp } } in
+  let d = diffs actual predicted in
+  dot d d /. #toFloat (count d)

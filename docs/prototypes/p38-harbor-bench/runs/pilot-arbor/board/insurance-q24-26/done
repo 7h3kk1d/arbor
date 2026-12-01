@@ -1,0 +1,1 @@
+q24 "@mean_age[39.21]", q25 "@bmi_distribution[normal]", q26 "@correlation_coefficient[0.07]"; all complete per p38 status, computed from data/insurance via csv v2, table v2 and stats v2 (mean, skew, pearson).

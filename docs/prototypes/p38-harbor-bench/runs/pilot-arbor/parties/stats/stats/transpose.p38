@@ -1,0 +1,8 @@
+-- transpose rows: the columns of a list of equally long rows
+let heads = list/map (\r: [Float]. case r of { [] -> 0.0 | h :: t -> h }) in
+let tails = list/map (\r: [Float]. case r of { [] -> r | h :: t -> t }) in
+let rec transpose : [[Float]] -> [[Float]] = \rows: [[Float]].
+  case rows of {
+    [] -> ([] : [[Float]])
+  | r :: rest -> case r of { [] -> ([] : [[Float]]) | h :: t -> heads rows :: transpose (tails rows) } } in
+transpose

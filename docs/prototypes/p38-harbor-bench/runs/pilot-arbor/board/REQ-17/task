@@ -1,0 +1,4 @@
+stats: shapiroWilk : [Float] -> {statistic: Float, pvalue: Float}, matching scipy.stats.shapiro (Royston 1992 / AS R94, n up to 5000), with tests on small hand-checkable inputs
+titanic q136 needs Shapiro-Wilk p-values of fares per passenger class (n=216, 184, 491)
+
+Asked for by titanic. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-17 'what you added, in which release'.

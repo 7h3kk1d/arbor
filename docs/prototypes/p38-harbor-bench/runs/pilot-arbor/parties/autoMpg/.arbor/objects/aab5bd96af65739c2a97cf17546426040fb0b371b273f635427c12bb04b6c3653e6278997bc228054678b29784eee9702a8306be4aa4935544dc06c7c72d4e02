@@ -1,0 +1,20 @@
+text
+-- the next block of 624 state words
+\old: [Int].
+  let rec drop : Int -> [Int] -> [Int] = \n. \xs: [Int]. if n < 1 then xs else case xs of { [] -> [] | x :: r -> drop (n - 1) r } in
+  let rec take : Int -> [Int] -> [Int] = \n. \xs: [Int]. if n < 1 then [] else case xs of { [] -> [] | x :: r -> x :: take (n - 1) r } in
+  let rec append : [Int] -> [Int] -> [Int] = \xs: [Int]. \ys: [Int]. case xs of { [] -> ys | x :: r -> x :: append r ys } in
+  let rec gen : [Int] -> [Int] -> [Int] -> [Int] =
+    \o1: [Int]. \o2: [Int]. \nw: [Int].
+      case o1 of {
+        [] -> []
+      | a :: r1 -> case o2 of {
+          [] -> []
+        | b :: r2 -> case nw of {
+            [] -> []
+          | c :: r3 -> random/twistWord a b c :: gen r1 r2 r3 } } } in
+  let c1 = gen (take 227 old) (take 227 (drop 1 old)) (drop 397 old) in
+  let c2 = gen (take 227 (drop 227 old)) (take 227 (drop 228 old)) c1 in
+  let c3 = gen (take 169 (drop 454 old)) (take 169 (drop 455 old)) c2 in
+  let c4 = gen (take 1 (drop 623 old)) (take 1 c1) (take 1 (drop 169 c2)) in
+  append c1 (append c2 (append c3 c4))

@@ -1,0 +1,4 @@
+table: filter rows by column value, argmax row of a column, group-by column value with counts and per-group numeric column, top-n most frequent values of a column, derived column from two columns (a/b), drop rows with missing value
+q722 (row with max horsepower, rows of same modelyear), q723 (hp/weight), q725 (top 3 displacement values, mpg per group). Example: group counts of [a,b,a] -> [(a,2),(b,1)] sorted by count desc, ties by first appearance
+
+Asked for by autoMpg. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell autoMpg what to use: p38 board msg autoMpg '…'. Finish with p38 board done REQ-13 'what you added, in which release'.

@@ -1,0 +1,19 @@
+text
+let t = deps/table/table/dropMissing "acceleration" (deps/table/table/dropMissing "weight" (deps/table/table/dropMissing "mpg" (deps/csv/csv/parse data/autoMpg))) in
+let mpg = deps/csv/csv/floats "mpg" t in
+let w = deps/csv/csv/floats "weight" t in
+let a = deps/csv/csv/floats "acceleration" t in
+let n = deps/table/table/count t in
+-- sklearn train_test_split(test_size=0.2, random_state=42): the first ceil(0.2 n) of the permutation are the test rows
+let nTest = #truncate (#ceil (0.2 *. #toFloat n)) in
+let perm = random/permutation 42 n in
+let rec drop : Int -> [Int] -> [Int] = \k. \xs: [Int]. if k < 1 then xs else case xs of { [] -> [] | x :: r -> drop (k - 1) r } in
+let rec take : Int -> [Int] -> [Int] = \k. \xs: [Int]. if k < 1 then [] else case xs of { [] -> [] | x :: r -> x :: take (k - 1) r } in
+let rec nth : Int -> [Float] -> Float = \k. \xs: [Float]. case xs of { [] -> 0.0 | x :: r -> if k < 1 then x else nth (k - 1) r } in
+let testIdx = take nTest perm in
+let trainIdx = drop nTest perm in
+let pick = \idx: [Int]. \xs: [Float]. deps/stats/stats/list/map (\i: Int. nth i xs) idx in
+let rows = \idx: [Int]. deps/stats/stats/list/map (\i: Int. [nth i w, nth i a]) idx in
+let coefs = deps/stats/stats/ols (rows trainIdx) (pick trainIdx mpg) in
+let pred = deps/stats/stats/list/map (\r: [Float]. deps/stats/stats/predict coefs r) (rows testIdx) in
+"@test_mse[" ++ #showFixed 2 (deps/stats/stats/mse pred (pick testIdx mpg)) ++ "]"

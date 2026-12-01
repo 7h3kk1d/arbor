@@ -1,0 +1,3 @@
+text
+-- a missing value: empty (after no trimming), "NA", "NaN" or "?"
+\s: Text. if s == "" then true else if s == "NA" then true else if s == "NaN" then true else s == "?"

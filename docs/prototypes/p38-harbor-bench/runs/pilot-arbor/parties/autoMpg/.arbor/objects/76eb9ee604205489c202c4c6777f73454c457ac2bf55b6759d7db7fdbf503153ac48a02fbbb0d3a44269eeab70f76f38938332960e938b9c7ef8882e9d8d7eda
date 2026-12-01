@@ -1,0 +1,44 @@
+ns causal
+e answers C 886c1720407a110cea86a0e10167d2a61cd7181a909edab40508ab4d4211b7e8490d58b32b946866e177348e4b230f1394fd62994f55321a061f0dda3bf1f9ac
+e data C ddb17e3127d5fb80e8f7387038beca345db897d7d4b87e5826961e798fab68486d89df798f1f3e3bd81b8cf0044efa888098f4f9db49dc632daaac1405adc727
+e deps C 0e4b4fa02e0dcdbd18041fc5aca781beb9202a0056fca07c241601e260618404e7ba569e5a6726518790e6ce1c15e1f7590e8f845fe840da009de666998291bd
+e random C 9d1e79f8209c523384e793dc973989e639f06491e7c51a67d5d5387f71aca6f8418ddd9b274d932b29378ad5284eb03a10945fe9bc87974b3f957a2a73a51782
+e scratch C 08dd10664f6d0e87a54fc53b08208461f91a3426d1b35e33f75df648634b58688244e8d7f4084606ea28d963829e5286cb37a7e89601ac1f5654c2d0f4efdadc
+w answers data/autoMpg to data/autoMpg
+w answers deps/csv/csv/Maybe to deps/csv/csv/Maybe
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/numbers to deps/csv/csv/numbers
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/csv/csv/present to deps/csv/csv/present
+w answers deps/csv/csv/withDefault to deps/csv/csv/withDefault
+w answers deps/stats/stats/list/map to deps/stats/stats/list/map
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/popStd to deps/stats/stats/popStd
+w answers deps/stats/stats/std to deps/stats/stats/std
+w answers deps/stats/stats/zFilter to deps/stats/stats/zFilter
+w answers deps/table/table/argmaxRow to deps/table/table/argmaxRow
+w answers deps/table/table/cell to deps/table/table/cell
+w answers deps/table/table/colIndex to deps/table/table/colIndex
+w answers deps/table/table/derive to deps/table/table/derive
+w answers deps/table/table/dropMissing to deps/table/table/dropMissing
+w answers deps/table/table/dropMissingIn to deps/table/table/dropMissingIn
+w answers deps/table/table/filter to deps/table/table/filter
+w answers deps/table/table/mapColumn to deps/table/table/mapColumn
+w answers deps/table/table/num to deps/table/table/num
+w answers deps/table/table/nums to deps/table/table/nums
+w answers deps/table/table/valueCounts to deps/table/table/valueCounts
+w random random/bitAnd to random/bitAnd
+w random random/bitXor to random/bitXor
+w random random/permutation to random/permutation
+w random random/pow2 to random/pow2
+w random random/seed to random/seed
+w random random/shr to random/shr
+w random random/temper to random/temper
+w random random/twist to random/twist
+w random random/twistWord to random/twistWord
+w scratch data/autoMpg to data/autoMpg
+w scratch deps/csv/csv/parse to deps/csv/csv/parse
+w scratch deps/table/table/count to deps/table/table/count
+w scratch deps/table/table/countMissing to deps/table/table/countMissing

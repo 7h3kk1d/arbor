@@ -1,0 +1,10 @@
+-- 1000 titanic-like rows (quoted names, CRLF, empty cabin) parse within the step budget.
+let rec build : Int -> Text -> Text = \n: Int. \acc: Text.
+  if n == 0 then acc else build (n - 1) (acc ++ #showInt n ++ ",\"Braund, Mr. Owen Harris\",22,,S\r\n") in
+let rec count : [Float] -> Int -> Int = \xs: [Float]. \k: Int. case xs of { [] -> k | x :: r -> count r (k + 1) } in
+let rec sum : [Float] -> Float -> Float = \xs: [Float]. \s: Float. case xs of { [] -> s | x :: r -> sum r (s +. x) } in
+let t = parse (build 1000 "id,name,age,cabin,emb\r\n") in
+[expect count (floats "age" t) 0 == 1000,
+ expect count (floats "cabin" t) 0 == 0,
+ expect sum (floats "id" t) 0.0 == 500500.0,
+ expect (case t.rows of { [] -> "" | r :: rs -> get t "name" r }) == "Braund, Mr. Owen Harris"]

@@ -1,0 +1,1 @@
+stats v1: stats/mean, median, quantile (numpy linear), skew (pandas G1), corr (Pearson), plus sum, count, sort, nth; 25 checks in stats/statsTest all pass; insurance messaged with usage.

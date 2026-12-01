@@ -1,0 +1,25 @@
+-- bit ops worked by hand; 0x9908b0df is -1727483681 as a 32-bit Int.
+-- MT19937 reference (init_genrand 5489): first output 3499211612, i.e. -795755684.
+-- MT19937 seeded 42: first output 1608637542 (numpy RandomState(42).random_sample() = 0.3745401188...,
+-- whose top 27 bits are 1608637542 >> 5). numpy RandomState(42).permutation(10) is
+-- [8, 1, 5, 0, 7, 2, 9, 4, 3, 6], so sklearn's 80/20 split of 10 rows tests [8, 1].
+[expect u32/xor 12 10 == 6,
+ expect u32/xor -1 5 == -6,
+ expect u32/and 12 10 == 8,
+ expect u32/and -1 -1727483681 == -1727483681,
+ expect u32/and -8 7 == 0,
+ expect u32/shr 1 -2 == 2147483647,
+ expect u32/shr 31 -1 == 1,
+ expect u32/shr 4 255 == 15,
+ expect u32/shl 4 3 == 48,
+ expect u32/shl 31 1 == -2147483647 - 1,
+ expect (random/nextU32 (random/seed 5489)).value == -795755684,
+ expect (random/nextU32 (random/seed 42)).value == 1608637542,
+ expect random/permutation 42 10 == [8, 1, 5, 0, 7, 2, 9, 4, 3, 6],
+ -- a split bigger than any dataset here (draws past one 624-word block): 200 test rows,
+ -- 800 train, together summing to 0 + 1 + … + 999
+ expect (let s = trainTestSplit 42 0.2 1000 in
+         {test = count (list/map #toFloat s.test), train = count (list/map #toFloat s.train),
+          total = sum (list/map #toFloat (list/append s.test s.train))})
+        == {test = 200, train = 800, total = 499500.0},
+ expect trainTestSplit 42 0.2 10 == {train = [5, 0, 7, 2, 9, 4, 3, 6], test = [8, 1]}]

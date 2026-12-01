@@ -1,0 +1,4 @@
+stats: basic: sum, mean, median, population std dev, z-scores, count of |z|>3 (outliers; population std, optional one-sided), min-max scaling, Pearson correlation, skewness (population g1 and pandas-style sample adjusted), excess kurtosis (scipy default), count within mean±sd
+q129,q132,q518,q175,q180,q174,q516,q309,q179,q517,q520,q310,q133,q176,q178. Example: mean [1,2,3,4]=2.5; popstd=1.118; skew [1,2,3,10] pandas-style vs population differ; corr [1,2,3] [2,4,6]=1.0.
+
+Asked for by titanic. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-11 'what you added, in which release'.

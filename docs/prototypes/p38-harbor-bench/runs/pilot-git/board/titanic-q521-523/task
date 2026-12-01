@@ -1,0 +1,27 @@
+titanic: answer q521, q522, q523
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q521 (hard; Machine Learning, Feature Engineering; data/titanic)
+  Question: Using machine learning algorithms, build a classification model to predict survival (0 = No, 1 = Yes) based on the passenger's age, gender, and fare. Train a logistic regression model with default parameters provided by the sklearn library. Evaluate the model's performance using accuracy as the evaluation metric.
+  Constraints: Split the dataset into a training set and a test set with a ratio of 70:30 using sklearn's train_test_split function with a random_state of 42. Don't balance the classes or perform any other preprocessing that isn't mentioned.
+  Format: @classifier_accuracy[Accuracy Score]
+where "Accuracy Score" is a float between 0 and 1, rounded to two decimal places.
+
+q522 (hard; Feature Engineering, Distribution Analysis, Correlation Analysis; data/titanic)
+  Question: Perform feature engineering by creating a new feature called 'Title' from the 'Name' column, which represents the title (e.g., Mr., Mrs., Miss) of each passenger. Then, analyze the distribution of the 'Title' feature and check if it is correlated with the passenger class ('Pclass') using the chi-square test.
+  Constraints: Generate 'Title' by extracting the title before the period (.) in the 'Name' column, and the title is defined as a string that contains no spaces. For others which are not 'Mr.', 'Mrs.', 'Miss.', replace them with 'Other'. The degrees of freedom for the chi-square test are calculated as (r - 1) * (c - 1), where r equals the number of rows (categories in 'Title') and c equals the number of columns (categories in 'Pclass'). Use a significance level of 0.05.
+  Format: @chi_square_statistic[Chi-square Statistic]
+@p_value[P-value]
+where "Chi-square Statistic" is a non-negative float, rounded to two decimal places.
+where "P-value" is a float between 0 and 1, rounded to four decimal places.
+
+q523 (hard; Comprehensive Data Preprocessing, Feature Engineering; data/titanic)
+  Question: Preprocess the dataset by using comprehensive data preprocessing techniques, including cleaning, transformation, and handling missing values. Remove duplicate rows, normalize the 'Fare' column by scaling between 0 and 1, impute missing values in the 'Age' column using k-Nearest Neighbors algorithm with k=3, and drop the 'Cabin' column due to high missing values. Finally, create a new feature called 'AgeGroup' by binning the passengers into different age groups: 'Child' (age<=12), 'Teenager' (12<age<=18), 'Adult' (18<age<=60) and 'Senior' (age>60). Report the number of passengers in each category.
+  Constraints: Use sklearn's MinMaxScaler to normalize the 'Fare' column. For the 'Age' column, use sklearn's KNeighborsClassifier to make imputations, and learn the nearest neighbors on the 'Fare' and 'Pclass' columns. The 'AgeGroup' category should be a string of 'Child', 'Teenager', 'Adult' or 'Senior' based on the age of the passenger.
+  Format: @child_count[Child]
+@teenager_count[Teenager]
+@adult_count[Adult]
+@senior_count[Senior]
+where "Child", "Teenager", "Adult" and "Senior" are the number of passengers in each age group, a non-negative integer.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q521-523 and each answer's value (p38 status answers/qID).

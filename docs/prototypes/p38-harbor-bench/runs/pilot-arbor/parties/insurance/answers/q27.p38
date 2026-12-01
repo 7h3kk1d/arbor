@@ -1,0 +1,3 @@
+let t = deps/csv/csv/parse data/insurance in
+let o = deps/stats/stats/iqrOutliers (deps/csv/csv/floats "charges" t) in
+"@total_outliers[" ++ #showInt (deps/stats/stats/count o) ++ "] @mean_charges_outliers[" ++ #showFixed 2 (deps/stats/stats/mean o) ++ "] @median_charges_outliers[" ++ #showFixed 2 (deps/stats/stats/median o) ++ "]"

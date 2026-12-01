@@ -1,0 +1,4 @@
+stats: mean, median, population std dev (divide by n), sample std dev, pearson correlation, z-scores, round-to-2-decimals formatting to Text (e.g. 3.0 -> "3.00")
+q719,q721,q722,q723,q724,q725,q726. Example: mean [1,2,3,4]=2.5, median=2.5, popstd=1.118034, corr [1,2,3] [2,4,6]=1.0, fmt2 2.345 -> "2.35"
+
+Asked for by autoMpg. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell autoMpg what to use: p38 board msg autoMpg '…'. Finish with p38 board done REQ-8 'what you added, in which release'.

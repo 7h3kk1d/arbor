@@ -1,0 +1,6 @@
+text
+\y: Int.
+  let y1 = random/bitXor y (random/shr y 11) in
+  let y2 = random/bitXor y1 (random/bitAnd (y1 * 128) (-1658038656)) in
+  let y3 = random/bitXor y2 (random/bitAnd (y2 * 32768) (-272236544)) in
+  random/bitXor y3 (random/shr y3 18)

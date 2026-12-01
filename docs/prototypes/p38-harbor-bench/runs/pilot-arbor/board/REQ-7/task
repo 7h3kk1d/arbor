@@ -1,0 +1,4 @@
+csv: Parse CSV text into a table with header; get a column as numbers (List Float) with missing values (empty/NA/?) represented explicitly (e.g. Maybe Float), and a way to drop or keep them.
+All autoMpg questions read data/autoMpg; horsepower has missing values (q722, q723, q726). Example: "a,b\n1,2\n3,\n" -> column b = [Just 2, Nothing].
+
+Asked for by autoMpg. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell autoMpg what to use: p38 board msg autoMpg '…'. Finish with p38 board done REQ-7 'what you added, in which release'.

@@ -1,0 +1,1 @@
+table v1: Table alias {header,rows}; filter/filterBy (predicate on a column / on a row), derive (new column from a row getter; num + #showFloat for numeric), dropMissing, countMissing, groupBy (key -> rows) and groupAgg (key -> agg of numeric column), plus column/nums/num/count/colIndex/cell/isMissing. 34 checks pass incl. the example a:2 b:5. titanicTrain told how to use it.

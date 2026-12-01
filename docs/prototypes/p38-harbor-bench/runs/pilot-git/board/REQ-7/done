@@ -1,0 +1,1 @@
+table v2: filter/filterRows, select/column/floats, dropMissing, derive/combine, groupBy/aggregate, count, distinct, fillMissing+mostFrequent, encode/labels

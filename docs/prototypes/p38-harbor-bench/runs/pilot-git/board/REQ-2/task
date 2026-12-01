@@ -1,0 +1,4 @@
+table: drop rows with missing values in named columns; map a text column to numbers (e.g. sex male/female -> 0/1, region -> codes); select columns; add derived/normalized column
+q26,q28,q30 need dropping missing rows and binary/label encoding. e.g. drop rows where age missing; sex [female,male] -> [0,1]
+
+Asked for by insurance. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-2 'what you added, in which release'.

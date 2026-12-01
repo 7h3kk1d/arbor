@@ -1,0 +1,4 @@
+stats: hypothesis tests: shapiro_wilk (W, p-value), mann_whitney_u (two-sided p-value, scipy default with continuity correction), chi_square_independence on a contingency table (statistic, p, dof), and a logistic regression fit/predict with accuracy plus a seeded train_test_split matching sklearn random_state=42 (if infeasible, tell me)
+q130,136,304 (Shapiro-Wilk), q177 (Mann-Whitney), q522 (chi-square), q137,q521 (logistic regression accuracy). Ex: chi-square of [[10,20],[20,10]] gives stat 6.67 (no Yates correction), dof 1. kNN imputation (q523) is also needed: knn_impute k=3 on features Fare,Pclass.
+
+Asked for by titanic. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-15 'what you added, in which release'.

@@ -1,0 +1,17 @@
+-- permutation s n: numpy's RandomState(s).permutation(n), a shuffle of [0 .. n-1]:
+-- for i from n-1 down to 1, swap places i and (interval i)
+\s: Int. \n: Int.
+  let rec get : Int -> [Int] -> Int = \i: Int. \l: [Int].
+    case l of { [] -> 0 | x :: r -> if i == 0 then x else get (i - 1) r } in
+  let rec set : Int -> Int -> [Int] -> [Int] = \i: Int. \v: Int. \l: [Int].
+    case l of { [] -> l | x :: r -> if i == 0 then v :: r else x :: set (i - 1) v r } in
+  let rec upTo : Int -> [Int] = \k: Int. if k == n then ([] : [Int]) else k :: upTo (k + 1) in
+  let rec go : Int -> Rng -> [Int] -> [Int] = \i: Int. \g: Rng. \arr: [Int].
+    if i < 1 then arr
+    else
+      let d = interval i g in
+      let j = d.value in
+      let a = get i arr in
+      let b = get j arr in
+      go (i - 1) d.state (set j a (set i b arr)) in
+  go (n - 1) (seed s) (upTo 0)

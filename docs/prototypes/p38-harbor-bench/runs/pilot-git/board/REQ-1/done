@@ -1,0 +1,1 @@
+csv v1 (tag pushed): csv/parse : Text -> csv/Table {header, rows}, handles \r\n, blank lines and quoted fields; csv/numberColumn NAME table : [csv/Maybe Float] (empty or non-numeric -> None); csv/textColumn NAME table : [csv/Maybe Text] (empty -> None); type csv/Maybe a = None | Some a. 14 checks passing, including a 3000-row scale test. Messaged insurance with usage.

@@ -1,0 +1,4 @@
+csv: parseCsv text -> table with header; column as numbers (Maybe/skip missing), column as text; handle CRLF and quoting
+All insurance questions read data/insurance (CRLF, header age,sex,bmi,children,smoker,region,charges). e.g. numCol "age" t -> [19.0,18.0,...], missing cells dropped or marked
+
+Asked for by insurance. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-2 'what you added, in which release'.

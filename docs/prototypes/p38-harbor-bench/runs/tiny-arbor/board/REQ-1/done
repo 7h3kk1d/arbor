@@ -1,0 +1,1 @@
+csv v1: csv/parse (Text -> csv/Table {header, rows}; quotes, "" escapes, CRLF, blank lines), csv/textCol name t, csv/numCol name t (skips empty/non-numeric), csv/parseLine. Tests: csv/test/parseWorks 9/9, columnsWork 7/7 (incl. the request example), scalesWork 2/2 (2000 rows). insurance messaged with usage.

@@ -1,0 +1,2 @@
+commit 0d555ef2473dd865d3ce21f405440ce77660ae4b7d11c3a957a96050b4e402b180866048a732279b96f23e47ad86a04e4e1cfefc0cf650bfc454b0ee9b562158 stats-7 1 24562fc7f6d722b1e30b9e398034600b91528da50cc5d0759f8533f3db0158c0cdc5e90b8ca67427fbee0672c2ac2fbf9bc1bd5f1c1d29a49c1ea4bb71cc8f5b
+tidy: rename minMax -> minMaxScale (says it scales), ksTwoSampleWorks -> ksTest (test suite named like the others); no duplicates found, every exported function tested

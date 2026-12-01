@@ -1,0 +1,2 @@
+-- how many rows have a missing cell (isMissing) in column `name`
+\name: Text. \t: Table. count (filter name isMissing t)

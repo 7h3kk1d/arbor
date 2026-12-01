@@ -1,0 +1,1 @@
+table v2: distinct, select; v1 already had filter/filterBy, derive, groupBy/groupAgg, dropMissing, count. Tests in table/test/rowOpsWork, columnOpsWork, groupWorks.

@@ -1,0 +1,36 @@
+-- pearson [1,2,3,4] [2,4,5,9]: sxy 11, sxx 5, syy 26, r = 11 / sqrt 130; with 2 df,
+--   p = I_{1-r^2}(1, 1/2) = 1 - sqrt(r^2) = 1 - r.
+-- [1,2,3] vs [4,5,6]: means 2, 5, variances 1, 1: t = -3 / sqrt(2/3), df 4 (Student and Welch agree);
+--   p = 1 - I_{1-x}(1/2, 2) with x = 4 / 17.5, worked out as 0.021312 (scipy: 0.0213).
+-- [1,2,3] vs [4..8]: Student sp2 = 2, t = -4 / sqrt(16/15); Welch se2 = 1/3 + 1/2,
+--   t = -4 / sqrt(5/6), df = (5/6)^2 / ((1/3)^2 / 2 + (1/2)^2 / 4) = 5.882353.
+-- [[10,20],[20,10]]: every expected count 15, |O - E| = 5: Yates 4 * 4.5^2 / 15 = 5.4, plain 6.667,
+--   df 1, so p = 2 (1 - Φ(sqrt stat)). [[10,20],[20,10],[15,15]]: 6.667 with df 2, p = e^(-10/3).
+-- Mann-Whitney [1,2,3] vs [4,5,6]: R1 = 6, U1 = 0, U = 9, s = sqrt(9/12 * 7), z = 4 / s.
+--   [1,2,2] vs [2,3,4]: ranks 1 3 3 3 5 6, R1 = 7, U1 = 1, tie term 24, s = sqrt(9/12 (7 - 24/30)), z = 3 / s.
+let r = 11.0 /. #sqrt 130.0 in
+[expect #showFixed 10 (pearsonTest [1.0, 2.0, 3.0, 4.0] [2.0, 4.0, 5.0, 9.0]).statistic == #showFixed 10 r,
+ expect #showFixed 8 (pearsonTest [1.0, 2.0, 3.0, 4.0] [2.0, 4.0, 5.0, 9.0]).pvalue == #showFixed 8 (1.0 -. r),
+ expect #showFixed 6 (tTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).statistic == #showFixed 6 (-3.0 /. #sqrt (2.0 /. 3.0)),
+ expect (tTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).df == 4.0,
+ expect #showFixed 5 (tTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).pvalue == "0.02131",
+ expect #showFixed 5 (welchTTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).pvalue == "0.02131",
+ expect #showFixed 6 (tTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0, 7.0, 8.0]).statistic == #showFixed 6 (-4.0 /. #sqrt (16.0 /. 15.0)),
+ expect #showFixed 6 (welchTTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0, 7.0, 8.0]).statistic == #showFixed 6 (-4.0 /. #sqrt (5.0 /. 6.0)),
+ expect #showFixed 6 (welchTTest [1.0, 2.0, 3.0] [4.0, 5.0, 6.0, 7.0, 8.0]).df == "5.882353",
+ expect #showFixed 6 (tTest [4.0, 5.0, 6.0] [1.0, 2.0, 3.0]).statistic == #showFixed 6 (3.0 /. #sqrt (2.0 /. 3.0)),
+ expect #showFixed 6 (chi2Contingency true [[10.0, 20.0], [20.0, 10.0]]).statistic == "5.400000",
+ expect (chi2Contingency true [[10.0, 20.0], [20.0, 10.0]]).df == 1,
+ expect #showFixed 8 (chi2Contingency true [[10.0, 20.0], [20.0, 10.0]]).pvalue == #showFixed 8 (2.0 *. dist/normalSf (#sqrt 5.4)),
+ expect #showFixed 6 (chi2Contingency false [[10.0, 20.0], [20.0, 10.0]]).statistic == "6.666667",
+ expect #showFixed 4 (chi2Contingency false [[10.0, 20.0], [20.0, 10.0]]).pvalue == "0.0098",
+ expect #showFixed 6 (chi2Contingency true [[10.0, 20.0], [20.0, 10.0], [15.0, 15.0]]).statistic == "6.666667",
+ expect (chi2Contingency true [[10.0, 20.0], [20.0, 10.0], [15.0, 15.0]]).df == 2,
+ expect #showFixed 8 (chi2Contingency true [[10.0, 20.0], [20.0, 10.0], [15.0, 15.0]]).pvalue == #showFixed 8 (#exp (-10.0 /. 3.0)),
+ expect (mannWhitney [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).statistic == 0.0,
+ expect (mannWhitney [4.0, 5.0, 6.0] [1.0, 2.0, 3.0]).statistic == 9.0,
+ expect #showFixed 8 (mannWhitney [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).pvalue == #showFixed 8 (2.0 *. dist/normalSf (4.0 /. #sqrt 5.25)),
+ expect #showFixed 4 (mannWhitney [1.0, 2.0, 3.0] [4.0, 5.0, 6.0]).pvalue == "0.0809",
+ expect (mannWhitney [1.0, 2.0, 2.0] [2.0, 3.0, 4.0]).statistic == 1.0,
+ expect #showFixed 8 (mannWhitney [1.0, 2.0, 2.0] [2.0, 3.0, 4.0]).pvalue == #showFixed 8 (2.0 *. dist/normalSf (3.0 /. #sqrt 4.65)),
+ expect #showFixed 4 (mannWhitney [1.0, 2.0, 2.0] [2.0, 3.0, 4.0]).pvalue == "0.1642"]

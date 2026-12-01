@@ -1,0 +1,3 @@
+text
+-- shl k x: shift the 32-bit word x left by k bits (high bits fall off)
+\k: Int. \x: Int. x * pow2 k

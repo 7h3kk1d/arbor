@@ -1,0 +1,4 @@
+text
+let t = deps/csv/csv/parse data/titanic in
+let sel = deps/table/table/filterBy (\g: Text -> Text. if g "Survived" == "1" then if g "Pclass" == "1" then deps/table/table/isMissing (g "Age") == false else false else false) t in
+"@correlation_coefficient[" ++ #showFixed 3 (deps/stats/stats/pearson (deps/csv/csv/floats "Age" sel) (deps/csv/csv/floats "Fare" sel)) ++ "]"

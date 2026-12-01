@@ -1,0 +1,4 @@
+stats: tests: Shapiro-Wilk (W and p-value), Mann-Whitney U two-sided p-value (with tie correction and continuity as scipy default), chi-square test of independence on a contingency table (statistic, df, p-value), logistic regression accuracy helpers if feasible
+q130,q136,q304 (Shapiro-Wilk), q177 (Mann-Whitney), q522 (chi-square: statistic and p), q137/q521 (logistic regression accuracy; sklearn train_test_split with seed 42 is hard to reproduce, lower priority). Example: chi-square on [[10,20],[20,10]] gives stat 6.667 (no Yates correction needed for larger than 2x2; scipy applies Yates on 2x2), df 1.
+
+Asked for by titanic. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-12 'what you added, in which release'.

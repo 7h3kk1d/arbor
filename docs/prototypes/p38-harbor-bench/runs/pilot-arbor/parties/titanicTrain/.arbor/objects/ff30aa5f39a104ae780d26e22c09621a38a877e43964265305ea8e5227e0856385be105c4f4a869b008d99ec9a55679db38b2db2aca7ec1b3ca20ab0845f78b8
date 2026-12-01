@@ -1,0 +1,8 @@
+text
+-- A column as text, empty fields as Nothing (one per row).
+\name: Text. \t: Table.
+  let rec go : [Text] -> [Maybe Text] -> [Maybe Text] = \xs: [Text]. \acc: [Maybe Text].
+    case xs of { [] -> acc | x :: r -> go r (text x :: acc) } in
+  let rec rev : [Maybe Text] -> [Maybe Text] -> [Maybe Text] = \xs: [Maybe Text]. \acc: [Maybe Text].
+    case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  rev (go (column name t) ([] : [Maybe Text])) ([] : [Maybe Text])

@@ -1,0 +1,11 @@
+-- welchTTest xs ys: Welch's two-sample t-test (unequal variances), two-sided:
+-- scipy.stats.ttest_ind(xs, ys, equal_var=False). {statistic = t, df (Welch-Satterthwaite,
+-- fractional), pvalue}. t > 0 when mean xs > mean ys.
+\xs: [Float]. \ys: [Float].
+  let n1 = #toFloat (count xs) in
+  let n2 = #toFloat (count ys) in
+  let a = variance xs /. n1 in
+  let b = variance ys /. n2 in
+  let t = (mean xs -. mean ys) /. #sqrt (a +. b) in
+  let df = (a +. b) *. (a +. b) /. (a *. a /. (n1 -. 1.0) +. b *. b /. (n2 -. 1.0)) in
+  {statistic = t, df = df, pvalue = dist/tTwoSided df t}

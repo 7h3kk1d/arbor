@@ -1,0 +1,17 @@
+text
+-- mapColumn, encodeBinary, fillMissing, normalize, select (sample: g, x, y; x missing in row 3, row 4 short)
+[expect (mapColumn "x" (\s: Text. s ++ "!") sample).rows
+   == [["a", "1!", "10"], ["a", "3!", "20"], ["b", "!", "30"], ["b", "5!"]],
+ expect (mapColumn "y" (\s: Text. s ++ "!") sample).rows
+   == [["a", "1", "10!"], ["a", "3", "20!"], ["b", "", "30!"], ["b", "5", "!"]],
+ expect mapColumn "zz" (\s: Text. "q") sample == sample,
+ expect column "g" (encodeBinary "g" "a" sample) == ["1", "1", "0", "0"],
+ expect column "x" (encodeBinary "x" "3" sample) == ["0", "1", "0", "0"],
+ expect column "x" (fillMissing "x" "0" sample) == ["1", "3", "0", "5"],
+ expect column "y" (fillMissing "y" "9" sample) == ["10", "20", "30", "9"],
+ expect nums "x" (normalize "x" sample) == [0.0, 0.5, 1.0],
+ expect column "x" (normalize "x" sample) == [#showFloat 0.0, "0.5", "", #showFloat 1.0],
+ expect nums "y" (normalize "y" sample) == [0.0, 0.5, 1.0],
+ expect nums "k" (normalize "k" {header = ["k"], rows = [["7"], ["7"]]}) == [0.0, 0.0],
+ expect select ["y", "g"] sample
+   == {header = ["y", "g"], rows = [["10", "a"], ["20", "a"], ["30", "b"], ["", "b"]]}]

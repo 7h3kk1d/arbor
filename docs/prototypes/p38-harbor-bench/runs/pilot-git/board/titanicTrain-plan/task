@@ -1,0 +1,83 @@
+titanicTrain: read the questions and plan
+You will answer these questions about data/titanicTrain (p38 status data/NAME shows the start of a table):
+
+q408 (medium; Correlation Analysis; data/titanicTrain)
+  Question: Is there a correlation between the fare paid by the passenger and their age? If so, is it a linear or nonlinear correlation?
+  Constraints: Calculate the Pearson correlation coefficient (r) to assess the strength and direction of the linear relationship between 'Fare' and 'Age'.
+Assess the significance of the correlation using a two-tailed test with a significance level (alpha) of 0.05.
+Report the p-value associated with the correlation test.
+Consider the relationship to be linear if the p-value is less than 0.05 and the absolute value of r is greater than or equal to 0.5.
+Consider the relationship to be nonlinear if the p-value is less than 0.05 and the absolute value of r is less than 0.5.
+If the p-value is greater than or equal to 0.05, report that there is no significant correlation.
+Ignore the null values in 'Age' while calculating the correlation.
+  Format: @correlation_coefficient[r_value]
+@p_value[p_value]
+@relationship_type[relationship_type] 
+where "r_value" is a number between -1 and 1, rounded to two decimal places.
+where "p_value" is a number between 0 and 1, rounded to four decimal places.
+where "relationship_type" is a string that can either be "linear", "nonlinear", or "none" based on the conditions specified in the constraints.
+
+q409 (easy; Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: How many missing values are there in the "Cabin" column?
+  Constraints: Count the number of missing values in the 'Cabin' column in the dataset. Treat null values as missing values.
+  Format: @missing_values[missing_values] where "missing_values" is an integer.
+
+q410 (medium; Distribution Analysis; data/titanicTrain)
+  Question: What is the distribution of ages among the male passengers who did not survive? Is it significantly different from the distribution of ages among the female passengers who did not survive?
+  Constraints: Calculating the distribution of ages should use a Kernel Density Estimation (KDE) method. Perform a two-sample Kolmogorov-Smirnov test to compare the distributions. Use a significance level (alpha) of 0.05. If the p-value is less than 0.05, conclude the distributions are significantly different. If the p-value is greater than or equal to 0.05, conclude the distributions are not significantly different.
+  Format: @is_significantly_different[answer] where "answer" is a boolean indicating the result of the test. For example, if the distributions are significantly different, the answer should be "True". If not, the answer should be "False".
+
+q411 (medium; Outlier Detection; data/titanicTrain)
+  Question: Are there any outliers in the fare paid by the passengers? If so, how many outliers are there and what is their range?
+  Constraints: An outlier is identified based on the IQR method. An outlier is defined as a point that falls outside 1.5 times the IQR above the third quartile or below the first quartile.
+  Format: @outlier_count[answer1] @outlier_range_low[answer2] @outlier_range_high[answer3] where "answer1" is the number of outliers, "answer2" is the lowest value among outliers and "answer3" is the highest value among outliers. All results should be rounded to 2 decimal places.
+
+q412 (medium; Feature Engineering; data/titanicTrain)
+  Question: Create a new feature called "FamilySize" by adding the "SibSp" and "Parch" columns together. What is the mean "FamilySize" for passengers who survived versus passengers who did not survive?
+  Constraints: Calculate the mean of "FamilySize" separately for the passengers who survived and the passengers who did not survive. "FamilySize" should be an integer value. The mean should be calculated rounding up to two decimal places.
+  Format: @mean_familysize_survived[answer1] @mean_familysize_did_not_survive[answer2] where "answer1" is the mean "FamilySize" for passengers who survived and "answer2" is the mean "FamilySize" for passengers who did not survive. Both results should be rounded to 2 decimal places.
+
+q413 (hard; Correlation Analysis, Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: Is there a correlation between the ticket class (Pclass) and the fare paid by the passengers that embarked from Cherbourg (Embarked = 'C')?
+  Constraints: Calculate the Pearson correlation coefficient (r) to assess the strength and direction of the linear relationship between Pclass and Fare for passengers who embarked from Cherbourg.
+Assess the significance of the correlation using a two-tailed test with a significance level (alpha) of 0.01.
+Report the p-value associated with the correlation test.
+Consider the relationship to be significant if the p-value is less than 0.01.
+If the p-value is greater than or equal to 0.01, report that there is no significant correlation.
+  Format: @correlation_coefficient[r_value]
+@p_value[p_value]
+@relationship_significance[significance]
+where "r_value" is a number between -1 and 1, rounded to two decimal places.
+where "p_value" is a number between 0 and 1, rounded to four decimal places.
+where "significance" is a string that can either be "significant" or "not significant" based on the conditions specified in the constraints.
+
+q414 (medium; Summary Statistics, Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: What is the average age of passengers in each ticket class (Pclass)?
+  Constraints: Calculate the average (mean) age of the passengers in each class separately (Pclass = 1, Pclass = 2, Pclass = 3).
+Ignore the rows with missing age.
+Round the average age to two decimal places.
+  Format: @first_class_average_age[average_age_1]
+@second_class_average_age[average_age_2]
+@third_class_average_age[average_age_3]
+where "average_age_1" is the average age of the first-class passengers, rounded to two decimal places.
+where "average_age_2" is the average age of the second-class passengers, rounded to two decimal places.
+where "average_age_3" is the average age of the third-class passengers, rounded to two decimal places.
+
+q415 (hard; Distribution Analysis, Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: What is the distribution of fare paid by male passengers who survived? Are there any significant differences in the fare paid by male passengers who survived compared to male passengers who did not survive?
+  Constraints: Calculate the mean and standard deviation of fares paid by male passengers who survived and did not survive separately.
+Conduct an independent sample t-test to compare the means of these two groups.
+Use a significance level of 0.05.
+Report whether there is a significant difference in the means based on the p-value of the test.
+  Format: @survived_fare_mean[mean_survived]
+@survived_fare_std[std_survived]
+@not_survived_fare_mean[mean_not_survived]
+@not_survived_fare_std[std_not_survived]
+@fare_difference_significance[significance]
+where "mean_survived" is the mean fare of male passengers who survived, rounded to two decimal places.
+where "std_survived" is the standard deviation of fare of male passengers who survived, rounded to two decimal places.
+where "mean_not_survived" is the mean fare of male passengers who did not survive, rounded to two decimal places.
+where "std_not_survived" is the standard deviation of fare of male passengers who did not survive, rounded to two decimal places.
+where "significance" is a string that can either be "significant" or "not significant" based on the conditions specified in the constraints.
+
+Before writing answers: work out what each needs. Ask the library maintainers for what is general, one request per function or small group (p38 board request LIB 'what' 'why, with an example input and output'). The libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; table: working with a table: selecting columns and rows, filtering, sorting, group-by, derived columns; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. They are empty now; their maintainers design them from what you all ask. Keep only what is specific to these questions for your own package. Finish with p38 board done titanicTrain-plan and your plan: which question uses which library function.

@@ -1,0 +1,1 @@
+q719 = "@mean_mpg[23.45], @median_mpg[22.75]"; q721 = "@correlation_coefficient[-0.83]"; q722 = "@highest_horsepower_vehicle[73]\n@average_horsepower[130.47]\n@standard_deviation[45.83]". All p38 status complete, computed via csv/table/stats v2; pushed to main.

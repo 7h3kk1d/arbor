@@ -1,0 +1,5 @@
+-- the i-th cell of a row; "" (missing) when the row is shorter or i is -1
+\i: Int. \row: [Text].
+  let rec go : Int -> [Text] -> Text = \k: Int. \r: [Text].
+    case r of { [] -> "" | x :: rest -> if k == 0 then x else go (k - 1) rest }
+  in if i < 0 then "" else go i row

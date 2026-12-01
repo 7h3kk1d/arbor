@@ -1,0 +1,30 @@
+-- chi2Contingency correction table: chi-square test of independence on a table of observed
+-- counts (one list per row), as scipy.stats.chi2_contingency(table, correction):
+-- {statistic, df = (rows - 1) (cols - 1), pvalue}. With correction = true (scipy's default) and
+-- df = 1 (a 2x2 table), Yates' correction moves each count 0.5 toward its expected value.
+\correction: Bool. \table: [[Float]].
+  let rowSums = list/map sum table in
+  let colSums = list/map sum (transpose table) in
+  let total = sum rowSums in
+  let df = (count rowSums - 1) * (count colSums - 1) in
+  let yates = correction && df == 1 in
+  let cell = \o: Float. \e: Float.
+    let d = #absF (o -. e) in
+    let d2 = if yates then (if d <. 0.5 then 0.0 else d -. 0.5) else d in
+    d2 *. d2 /. e in
+  let row = \r: [Float]. \rs: Float.
+    let rec go : [Float] -> [Float] -> Float = \os: [Float]. \cs: [Float].
+      case os of {
+        [] -> 0.0
+      | o :: orest -> case cs of {
+          [] -> 0.0
+        | c :: crest -> cell o (rs *. c /. total) +. go orest crest } } in
+    go r colSums in
+  let rec rows : [[Float]] -> [Float] -> Float = \t: [[Float]]. \rss: [Float].
+    case t of {
+      [] -> 0.0
+    | r :: trest -> case rss of {
+        [] -> 0.0
+      | rs :: rsrest -> row r rs +. rows trest rsrest } } in
+  let stat = rows table rowSums in
+  {statistic = stat, df = df, pvalue = dist/chi2Sf (#toFloat df) stat}

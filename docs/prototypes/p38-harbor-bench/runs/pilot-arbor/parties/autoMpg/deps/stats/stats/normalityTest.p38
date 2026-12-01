@@ -1,0 +1,23 @@
+-- normalPpf inverts normalCdf: Φ^-1(0.975) = 1.959964, Φ^-1(1e-12) = -7.034484 (the far tail branch).
+-- shapiro [1,2,4]: a = sqrt(1/2), W = (3 sqrt(1/2))^2 / (14/3) = 27/28;
+--   p = 6/π (asin sqrt(27/28) - π/3) = 6/π (atan(3 sqrt 3) - π/3) = 0.63688.
+-- shapiro [1..6]: m = Φ^-1(.9, .74, .58) = 1.28155, 0.64335, 0.20189, sum m^2 = 4.19406, u = 1/sqrt 6:
+--   a = 0.64297, 0.28071 (Shapiro and Wilk's table: .6431, .2806), 0.08827; spreads 5, 3, 1:
+--   W = 4.14525^2 / 17.5 = 0.98189; γ = 0.481, y = -log(γ - log(1 - W)) = -1.50237,
+--   μ = -1.09776, σ = 0.23026, p = Φ(1.7572) = 0.9606.
+[expect dist/normalPpf 0.5 == 0.0,
+ expect #showFixed 6 (dist/normalPpf 0.975) == "1.959964",
+ expect #showFixed 6 (dist/normalPpf 0.025) == "-1.959964",
+ expect #showFixed 6 (dist/normalPpf 0.000000000001) == "-7.034484",
+ expect #showFixed 8 (dist/normalPpf (dist/normalCdf -1.0)) == "-1.00000000",
+ expect #showFixed 8 (dist/normalPpf (dist/normalCdf 3.0)) == "3.00000000",
+ expect (shapiro [1.0, 2.0, 3.0]).statistic == 1.0,
+ expect #showFixed 6 (shapiro [3.0, 1.0, 2.0]).pvalue == "1.000000",
+ expect #showFixed 8 (shapiro [1.0, 2.0, 4.0]).statistic == #showFixed 8 (27.0 /. 28.0),
+ expect #showFixed 4 (shapiro [1.0, 2.0, 4.0]).pvalue == "0.6369",
+ expect #showFixed 4 (shapiro [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).statistic == "0.9819",
+ expect #showFixed 4 (shapiro [6.0, 2.0, 4.0, 1.0, 5.0, 3.0]).pvalue == "0.9606",
+ expect #showFixed 10 (shapiro [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]).statistic == #showFixed 10 (shapiro [10.0, 20.0, 30.0, 40.0, 50.0, 60.0]).statistic,
+ expect (shapiro [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]).pvalue <. 1.0,
+ expect (shapiro [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 30.0]).pvalue <. 0.01,
+ expect 0.5 <. (shapiro [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]).pvalue]

@@ -1,0 +1,4 @@
+-- One field as a number: Nothing when missing (see isMissing) or not a number.
+\s: Text.
+  if isMissing s then (Maybe.Nothing : Maybe Float)
+  else let r = #parseFloat (trim s) in if r.ok then Maybe.Just r.value else (Maybe.Nothing : Maybe Float)

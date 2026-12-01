@@ -1,0 +1,5 @@
+text
+let t = deps/csv/csv/parse data/titanic in
+let fares = \c: Text. deps/csv/csv/floats "Fare" (deps/table/table/filter "Pclass" (\p: Text. p == c) t) in
+let n = \s: ([Float] -> Float). \c: Text. let xs = fares c in let m = deps/stats/stats/mean xs in let sd = s xs in #showInt (deps/stats/stats/count (deps/stats/stats/list/filter (\x: Float. 3.0 <. (#absF (x -. m)) /. sd) xs)) in
+n deps/stats/stats/popStd "1" ++ " " ++ n deps/stats/stats/popStd "2" ++ " " ++ n deps/stats/stats/popStd "3" ++ " | " ++ n deps/stats/stats/std "1" ++ " " ++ n deps/stats/stats/std "2" ++ " " ++ n deps/stats/stats/std "3"

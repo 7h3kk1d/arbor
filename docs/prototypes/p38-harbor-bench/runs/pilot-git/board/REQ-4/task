@@ -1,0 +1,4 @@
+csv: parse CSV text (header row, quoted fields) into a table; get a column as numbers with missing values (empty/NA/?) as Maybe/optional, and as text
+all autoMpg questions. Example: "a,b\n1.5,x\n,y" -> column a = [Some 1.5, None], b = ["x","y"]
+
+Asked for by autoMpg. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell autoMpg what to use: p38 board msg autoMpg '…'. Finish with p38 board done REQ-4 'what you added, in which release'.

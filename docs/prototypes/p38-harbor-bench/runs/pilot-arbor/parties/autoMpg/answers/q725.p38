@@ -1,0 +1,12 @@
+let t = deps/table/table/mapColumn "displacement" (\s: Text. #showFloat (deps/table/table/num s)) (deps/csv/csv/parse data/autoMpg) in
+let vc = deps/table/table/valueCounts "displacement" t in
+let line = \i: Int. \r: {count: Int, key: Text}.
+  let m = deps/table/table/nums "mpg" (deps/table/table/filter "displacement" (\s: Text. s == r.key) t) in
+  "@mean" ++ #showInt i ++ "[" ++ #showFixed 2 (deps/stats/stats/mean m) ++ "], @median" ++ #showInt i ++ "[" ++ #showFixed 2 (deps/stats/stats/median m) ++ "]" in
+case vc of {
+  [] -> ""
+  | a :: r1 -> case r1 of {
+    [] -> ""
+    | b :: r2 -> case r2 of {
+      [] -> ""
+      | c :: r3 -> line 1 a ++ "\n" ++ line 2 b ++ "\n" ++ line 3 c } } }

@@ -1,0 +1,2 @@
+commit f22a61aea77235f3be4ccfac1ebea2f650a61a1f915acaf2aeac9529aff66c61eeaccd9d6e0b129ac7c1103a064b1c1ef90fbf950dd4798c2a81f1d4df321967 insurance-4 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+q30: sklearn-style 80/20 split via a numpy MT19937 permutation (lib/permutation), OLS on age+bmi, test RMSE

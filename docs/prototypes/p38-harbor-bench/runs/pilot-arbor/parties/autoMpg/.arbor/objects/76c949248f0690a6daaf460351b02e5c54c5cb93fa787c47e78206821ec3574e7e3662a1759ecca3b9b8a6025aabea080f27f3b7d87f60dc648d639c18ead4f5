@@ -1,0 +1,8 @@
+text
+-- MT19937 init_genrand: the 624 state words for an integer seed
+\s: Int.
+  let rec go : Int -> Int -> [Int] =
+    \i. \prev.
+      if 623 < i then []
+      else let v = 1812433253 * random/bitXor prev (random/shr prev 30) + i in v :: go (i + 1) v
+  in s :: go 1 s

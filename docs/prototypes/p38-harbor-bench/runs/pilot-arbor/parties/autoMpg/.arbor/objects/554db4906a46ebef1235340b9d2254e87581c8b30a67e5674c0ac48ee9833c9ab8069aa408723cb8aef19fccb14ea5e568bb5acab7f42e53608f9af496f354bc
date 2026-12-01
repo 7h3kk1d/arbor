@@ -1,0 +1,22 @@
+text
+-- closed forms: Γ(5) = 24; P(1, x) = 1 - e^-x; I_x(1, 1) = x;
+-- I_0.4(2, 3) = 6(.16)(.36) + 4(.064)(.6) + .0256 = .5248; Φ(1.96) = 0.97500, Φ(-1) = 0.15866;
+-- t with 1 df is Cauchy: P(|T| > 1) = 0.5; with 2 df: P(|T| > t) = 1 - t / sqrt(2 + t^2);
+-- chi-square with 2 df: sf x = e^(-x/2)
+[expect #showFixed 8 (dist/lgamma 5.0) == #showFixed 8 (#log 24.0),
+ expect #showFixed 8 (dist/lgamma 0.5) == #showFixed 8 (#log (#sqrt 3.141592653589793)),
+ expect #showFixed 10 (dist/incGamma 1.0 2.0).p == #showFixed 10 (1.0 -. #exp -2.0),
+ expect #showFixed 10 (dist/incGamma 1.0 0.5).q == #showFixed 10 (#exp -0.5),
+ expect #showFixed 10 (dist/betaI 1.0 1.0 0.3) == "0.3000000000",
+ expect #showFixed 10 (dist/betaI 2.0 3.0 0.4) == "0.5248000000",
+ expect #showFixed 10 (dist/betaI 2.0 3.0 0.9) == #showFixed 10 (1.0 -. 4.0 *. 0.9 *. 0.001 -. 0.0001),
+ expect dist/normalCdf 0.0 == 0.5,
+ expect #showFixed 5 (dist/normalCdf 1.96) == "0.97500",
+ expect #showFixed 5 (dist/normalCdf -1.0) == "0.15866",
+ expect #showFixed 5 (dist/normalSf 1.0) == "0.15866",
+ expect #showFixed 8 (dist/tTwoSided 1.0 1.0) == "0.50000000",
+ expect #showFixed 8 (dist/tTwoSided 2.0 2.0) == #showFixed 8 (1.0 -. 2.0 /. #sqrt 6.0),
+ expect #showFixed 8 (dist/tCdf 2.0 -2.0) == #showFixed 8 (0.5 -. 1.0 /. #sqrt 6.0),
+ expect #showFixed 8 (dist/tCdf 2.0 2.0) == #showFixed 8 (0.5 +. 1.0 /. #sqrt 6.0),
+ expect #showFixed 10 (dist/chi2Sf 2.0 2.0) == #showFixed 10 (#exp -1.0),
+ expect #showFixed 10 (dist/chi2Sf 2.0 0.5) == #showFixed 10 (#exp -0.25)]

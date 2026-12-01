@@ -1,0 +1,7 @@
+text
+-- zFilter k xs: the values whose z-score (popStd) has |z| <= k, in their original order
+-- (outlier removal; the complement of zOutliers k xs)
+\k: Float. \xs: [Float].
+  let m = mean xs in
+  let s = popStd xs in
+  list/filter (\x: Float. #absF ((x -. m) /. s) <=. k) xs

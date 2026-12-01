@@ -1,0 +1,4 @@
+text
+let t = deps/csv/csv/parse data/autoMpg in
+let c = \n: Text. deps/table/table/countMissing n t in
+[deps/table/table/count t, c "mpg", c "weight", c "acceleration", c "horsepower"]

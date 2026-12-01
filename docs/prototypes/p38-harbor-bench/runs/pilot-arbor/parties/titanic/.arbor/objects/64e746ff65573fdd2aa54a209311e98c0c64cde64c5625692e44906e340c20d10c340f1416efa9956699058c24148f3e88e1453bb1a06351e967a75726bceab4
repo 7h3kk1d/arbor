@@ -1,0 +1,3 @@
+text
+-- chi2Sf df x: P(X > x) for a chi-square X with df degrees of freedom (scipy.stats.chi2.sf)
+\df: Float. \x: Float. (incGamma (df /. 2.0) (x /. 2.0)).q

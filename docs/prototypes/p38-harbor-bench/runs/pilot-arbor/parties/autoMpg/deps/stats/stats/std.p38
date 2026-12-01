@@ -1,0 +1,2 @@
+-- std xs: sample standard deviation, dividing by n - 1 (pandas .std(), numpy ddof=1)
+\xs: [Float]. #sqrt (variance xs)

@@ -1,0 +1,6 @@
+-- pearsonTest xs ys: {statistic = r, pvalue} as scipy.stats.pearsonr: r is pearson xs ys, the
+-- p-value two-sided for r = 0 (t = r sqrt((n-2)/(1-r^2)) with n - 2 degrees of freedom)
+\xs: [Float]. \ys: [Float].
+  let r = pearson xs ys in
+  let df = #toFloat (count xs - 2) in
+  {statistic = r, pvalue = dist/betaI (df /. 2.0) 0.5 (1.0 -. r *. r)}

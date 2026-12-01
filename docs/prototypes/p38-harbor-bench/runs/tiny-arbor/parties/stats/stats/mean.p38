@@ -1,0 +1,2 @@
+-- arithmetic mean (nan for the empty list)
+\xs: [Float]. sum xs /. count xs

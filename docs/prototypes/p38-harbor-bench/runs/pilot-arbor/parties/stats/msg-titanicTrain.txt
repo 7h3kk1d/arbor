@@ -1,0 +1,8 @@
+stats v2 is out: p38 graft deps/stats /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/pilot-arbor/parties/stats@v2
+Everything takes [Float]; call it as deps/stats/stats/NAME.
+  mean xs; std xs (sample, n-1); popStd (n); quantile 0.25 xs (numpy linear: quantile 0.25 [1,2,3,4] = 1.75); median
+  iqrOutliers xs = the values strictly outside Q1-1.5IQR, Q3+1.5IQR (original order): count / minimum / maximum of that list
+  pearsonTest xs ys -> {statistic = r, pvalue} (= scipy pearsonr, two-sided)
+  tTest xs ys -> {statistic, df, pvalue}: Student, equal_var=True (scipy ttest_ind default)
+  welchTTest xs ys -> {statistic, df, pvalue}: equal_var=False
+  Still missing: the two-sample KS test (scipy's default exact p-value needs more work); REQ-9 stays open for it.

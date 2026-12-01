@@ -1,0 +1,8 @@
+-- pearson xs ys: Pearson correlation coefficient r of two equally long lists
+-- (pandas .corr(), scipy.stats.pearsonr's r)
+\xs: [Float]. \ys: [Float].
+  let mx = mean xs in
+  let my = mean ys in
+  let dx = list/map (\x: Float. x -. mx) xs in
+  let dy = list/map (\y: Float. y -. my) ys in
+  dot dx dy /. #sqrt (dot dx dx *. dot dy dy)

@@ -1,0 +1,1 @@
+q521 @classifier_accuracy[0.76] (rows with missing Age dropped, stats logisticFit/trainTestSplit); q522 @chi_square_statistic[38.29] @p_value[0.0000] (stats chi2Independence); q523 @child_count[91] @teenager_count[112] @adult_count[666] @senior_count[22] (sum 891). p38 status all complete, exit 0; pushed.

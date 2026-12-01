@@ -1,0 +1,4 @@
+table: filter rows with missing values in given columns (dropMissing cols t); map a text column to 0/1 (encodeBinary col pos t); min-max normalize numeric column; column mean; 80/20 train/test split
+q28 removes rows with missing age/sex/region, binarizes sex/smoker, normalizes columns and reports means; q30 needs a split (sklearn random_state 42 shuffle may be infeasible; tell me if you can do it)
+
+Asked for by insurance. You maintain table: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-5 'what you added, in which release'.

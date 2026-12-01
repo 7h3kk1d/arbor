@@ -1,0 +1,4 @@
+csv: parse CSV text (quoted fields with commas, header row) into a table; column as Text list and as numbers with missing (empty cell) as an option/Maybe
+every question reads data/titanicTrain. e.g. Age column "22,,38" -> [Some 22, None, Some 38]; Cabin empty cells counted as missing (q409)
+
+Asked for by titanicTrain. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-5 'what you added, in which release'.

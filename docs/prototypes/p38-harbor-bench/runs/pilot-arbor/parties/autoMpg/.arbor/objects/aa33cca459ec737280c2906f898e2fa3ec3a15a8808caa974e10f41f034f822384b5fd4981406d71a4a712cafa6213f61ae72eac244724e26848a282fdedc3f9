@@ -1,0 +1,7 @@
+text
+-- bitwise and of two 32-bit words (as wrapping Ints)
+let rec go : Int -> Int -> Int -> Int -> Int =
+  \n. \a. \b. \w.
+    if n < 1 then 0
+    else (if a % 2 == 1 then (if b % 2 == 1 then w else 0) else 0) + go (n - 1) (a / 2) (b / 2) (w * 2)
+in \a: Int. \b: Int. go 32 a b 1

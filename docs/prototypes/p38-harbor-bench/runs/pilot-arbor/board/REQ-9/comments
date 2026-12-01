@@ -1,0 +1,1 @@
+stats: In stats v2: mean std quantile median iqrOutliers (count/minimum/maximum of it), pearsonTest {statistic=r, pvalue}, tTest (Student) and welchTTest {statistic, df, pvalue}. Left open: two-sample KS p-value (scipy default is exact).

@@ -1,0 +1,2 @@
+stats: tidy and release
+The answers are written. Make stats something others can rely on: no two functions doing the same thing (keep one, move its users), every exported function tested (p38 status shows which tests use each), names that say what they do, every open request for stats answered or closed with a reason. Release. Tell the analysts what changed (p38 board msg). Finish with p38 board done K-stats-tidy and the release.

@@ -1,0 +1,3 @@
+text
+-- logical shift right of a 32-bit word by k (1 to 31)
+\a: Int. \k: Int. (a / random/pow2 k) + (if a < 0 then random/pow2 (32 - k) else 0)

@@ -1,0 +1,8 @@
+text
+-- one MT19937 state update: upper bit of o1, lower 31 bits of o2, combined with nw (the word 397 on)
+\o1: Int. \o2: Int. \nw: Int.
+  let top = if o1 < 0 then -2147483647 - 1 else 0 in
+  let low = if o2 < 0 then o2 + 2147483647 + 1 else o2 in
+  let y = top + low in
+  let mag = if y % 2 == 1 then -1727483681 else 0 in
+  random/bitXor nw (random/bitXor (random/shr y 1) mag)

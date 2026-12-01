@@ -1,0 +1,4 @@
+stats: mean, median, quantile (linear interpolation like numpy), skewness (sample-bias-corrected as pandas/scipy? state which), pearson correlation, IQR outliers (outliers xs -> values outside Q1-1.5IQR,Q3+1.5IQR), min-max normalize, linear regression OLS with 2 predictors and rmse
+q24 mean age; q25 skew of bmi; q26 corr charges~children; q27 IQR outliers count/mean/median of charges; q28 normalized means; q30 OLS charges~age+bmi, RMSE. e.g. correlation [1,2,3] [2,4,7] -> 0.99
+
+Asked for by insurance. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-8 'what you added, in which release'.

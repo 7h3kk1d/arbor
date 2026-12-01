@@ -1,0 +1,12 @@
+text
+-- numpy: quantile([1,2,3,4], 0.25) = 1.75 (h = 0.75), median of an even count is the middle mean
+[expect quantile 0.25 [5.0, 1.0, 4.0, 2.0, 3.0] == 2.0,
+ expect quantile 0.25 [4.0, 3.0, 2.0, 1.0] == 1.75,
+ expect quantile 0.75 [4.0, 3.0, 2.0, 1.0] == 3.25,
+ expect quantile 0.0 [3.0, 1.0, 2.0] == 1.0,
+ expect quantile 1.0 [3.0, 1.0, 2.0] == 3.0,
+ expect median [3.0, 1.0, 2.0] == 2.0,
+ expect median [4.0, 1.0, 3.0, 2.0] == 2.5,
+ expect iqrOutliers [1.0, 2.0, 100.0, 3.0, 4.0] == [100.0],
+ expect iqrOutliers [-50.0, 1.0, 2.0, 3.0, 4.0] == [-50.0],
+ expect iqrOutliers [1.0, 2.0, 3.0, 4.0] == ([] : [Float])]

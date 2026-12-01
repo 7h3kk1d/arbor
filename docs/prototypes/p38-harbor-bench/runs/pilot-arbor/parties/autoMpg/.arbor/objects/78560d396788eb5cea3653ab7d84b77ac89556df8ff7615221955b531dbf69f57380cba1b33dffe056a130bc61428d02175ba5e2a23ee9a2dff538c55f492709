@@ -1,0 +1,3 @@
+text
+let t = deps/table/table/mapColumn "displacement" (\s: Text. #showFloat (deps/table/table/num s)) (deps/csv/csv/parse data/autoMpg) in
+#show (deps/stats/stats/list/map (\r: {count: Int, key: Text}. r.key ++ ":" ++ #showInt r.count) (deps/table/table/valueCounts "displacement" t))

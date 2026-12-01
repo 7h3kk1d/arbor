@@ -1,0 +1,12 @@
+-- replace each cell of column `name` with f of it (a row too short for the column gets f "");
+-- a table without the column is returned as it is. encodeBinary, fillMissing, normalize use it.
+\name: Text. \f: Text -> Text. \t: Table.
+  let i = colIndex name t in
+  let rec row : Int -> [Text] -> [Text] = \j: Int. \r: [Text].
+    case r of {
+      [] -> if j == i then [f ""] else "" :: row (j + 1) r
+    | x :: rest -> if j == i then f x :: rest else x :: row (j + 1) rest }
+  in
+  let rec go : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of { [] -> ([] : [[Text]]) | r :: rest -> row 0 r :: go rest }
+  in if i < 0 then t else ({header = t.header, rows = go t.rows} : Table)

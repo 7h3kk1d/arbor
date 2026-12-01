@@ -1,0 +1,2 @@
+commit f58f722ea2fced0d66c3f4bff6d57147a173beb85c99ff65ccbfbe86ae5e979a300b023b246c10d3b6d181b8cffafb84bb885b506f123194e7a4502e2f2dd466 stats-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+stats v1: sum count mean median quantile(numpy linear) variance/std (n-1) popStd moment skew (pandas G1) skewPop (scipy bias=True) pearson iqrOutliers minMax ols (intercept, multi-feature) predict mse rmse, plus sort at min max dot transpose solve list/map list/filter; tests

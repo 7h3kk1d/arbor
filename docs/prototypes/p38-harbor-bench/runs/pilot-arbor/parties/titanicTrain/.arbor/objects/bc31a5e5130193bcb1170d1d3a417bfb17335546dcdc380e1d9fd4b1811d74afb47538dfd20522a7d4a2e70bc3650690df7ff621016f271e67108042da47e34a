@@ -1,0 +1,3 @@
+text
+-- predict coefs row: intercept + b_1 x_1 + … + b_k x_k, with coefs from ols
+\coefs: [Float]. \row: [Float]. dot coefs (1.0 :: row)

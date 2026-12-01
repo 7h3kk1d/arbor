@@ -1,0 +1,1 @@
+Everything is in stats v6 (head = v6, all 11 test suites pass): mean, std (sample), quantile (numpy linear), median, iqrOutliers, pearsonTest, tTest (Student), welchTTest, and ksTwoSample (exact p, added under REQ-15). Messaged titanicTrain with the names.

@@ -1,0 +1,40 @@
+-- mannWhitney xs ys: Mann-Whitney U test, two-sided, normal approximation with tie correction
+-- and continuity correction: scipy.stats.mannwhitneyu(xs, ys, method="asymptotic").
+-- {statistic = U of xs (R1 - n1 (n1 + 1) / 2, ties ranked by their average), pvalue}.
+-- scipy's default method="auto" gives the same when both samples have more than 8 values or
+-- there are ties; for smaller samples without ties it uses the exact distribution instead.
+\xs: [Float]. \ys: [Float].
+  let n1 = #toFloat (count xs) in
+  let n2 = #toFloat (count ys) in
+  let n = n1 +. n2 in
+  let pooled = sort (list/append xs ys) in
+  -- runs of equal values in the pooled sample: {v, rank (average), t (run length)}
+  let rec runLen : Float -> [Float] -> Int -> {t: Int, rest: [Float]} = \v: Float. \l: [Float]. \k: Int.
+    case l of {
+      [] -> {t = k, rest = l}
+    | x :: r -> if x == v then runLen v r (k + 1) else {t = k, rest = l} } in
+  let rec groups : Int -> [Float] -> [{v: Float, rank: Float, t: Float}] = \pos: Int. \l: [Float].
+    case l of {
+      [] -> ([] : [{v: Float, rank: Float, t: Float}])
+    | x :: r ->
+        let run = runLen x r 1 in
+        let t = #toFloat run.t in
+        {v = x, rank = #toFloat pos +. (t -. 1.0) /. 2.0, t = t} :: groups (pos + run.t) run.rest } in
+  let gs = groups 1 pooled in
+  let tieSum = sum (list/map (\g: {v: Float, rank: Float, t: Float}. g.t *. g.t *. g.t -. g.t) gs) in
+  -- the rank sum of xs: walk xs sorted alongside the groups
+  let rec rankSum : [Float] -> [{v: Float, rank: Float, t: Float}] -> Float -> Float =
+    \l: [Float]. \g: [{v: Float, rank: Float, t: Float}]. \acc: Float.
+    case l of {
+      [] -> acc
+    | x :: r -> case g of {
+        [] -> acc
+      | h :: grest -> if h.v <. x then rankSum l grest acc else rankSum r g (acc +. h.rank) } } in
+  let r1 = rankSum (sort xs) gs 0.0 in
+  let u1 = r1 -. n1 *. (n1 +. 1.0) /. 2.0 in
+  let u2 = n1 *. n2 -. u1 in
+  let u = if u1 <. u2 then u2 else u1 in
+  let s = #sqrt (n1 *. n2 /. 12.0 *. ((n +. 1.0) -. tieSum /. (n *. (n -. 1.0)))) in
+  let z = (u -. n1 *. n2 /. 2.0 -. 0.5) /. s in
+  let p = 2.0 *. dist/normalSf z in
+  {statistic = u1, pvalue = if 1.0 <. p then 1.0 else p}

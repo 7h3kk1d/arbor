@@ -1,0 +1,2 @@
+commit ad4c74228eb4f491593ef43258005c3cf8fefdfb71c5b4b7d2ba03c11df41c826b4e99af651d2c9e70b35271ceba4724aa8fd9ab1d8bbbd861ab981d4b8daa75 stats-2 1 f2a45a241899d4a807f8bf1e51b14c9165a324fdd2285c270eb933dc9ec1ded6798ff489713e7d59ba6ccf0082eb24873f12533bf2c85f1b95c10687f313b91a
+stats v2: zscores, zOutliers, zFilter, kurtosis/kurtosisPop, countWithin, list/append; dist/ (lgamma, incGamma, betaI, normalCdf/Sf, tCdf, tTwoSided, chi2Sf); hypothesis tests pearsonTest, tTest, welchTTest, chi2Contingency, mannWhitney (asymptotic), for REQ-9/11/12/13

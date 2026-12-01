@@ -1,0 +1,19 @@
+insurance: answer q24, q25, q26
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q24 (easy; Summary Statistics; data/insurance)
+  Question: Calculate the mean age of the individuals in the dataset.
+  Constraints: Ignore rows with missing values in the age column. Use Python's built-in function to calculate the mean.
+  Format: @mean_age[value] where "value" is a number between 0 and 100, rounded to two decimal places.
+
+q25 (easy; Distribution Analysis; data/insurance)
+  Question: Check if the distribution of BMI values in the dataset follows a normal distribution.
+  Constraints: Consider the distribution as normal if the absolute value of skewness is less than 0.5. Calculate skewness using Python's built-in function.
+  Format: @bmi_distribution[status] where "status" is a string that can either be "normal" or "not_normal", based on the conditions specified in the constraints.
+
+q26 (easy; Correlation Analysis; data/insurance)
+  Question: Calculate the correlation coefficient between the charges incurred by individuals and the number of children they have.
+  Constraints: Ignore rows with missing values in charges and children columns. Calculate the Pearson correlation coefficient.
+  Format: @correlation_coefficient[value] where "value" is a number between -1 and 1, rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done insurance-q24-26 and each answer's value (p38 status answers/qID).

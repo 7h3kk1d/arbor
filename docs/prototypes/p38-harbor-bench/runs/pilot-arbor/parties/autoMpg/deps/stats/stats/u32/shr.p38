@@ -1,0 +1,5 @@
+-- shr k x: logical (unsigned) shift right of the 32-bit word x by k bits (k from 1 to 31)
+\k: Int. \x: Int.
+  if k == 31 then (if x < 0 then 1 else 0)
+  else if x < 0 then (x + 2147483647 + 1) / pow2 k + pow2 (31 - k)
+  else x / pow2 k

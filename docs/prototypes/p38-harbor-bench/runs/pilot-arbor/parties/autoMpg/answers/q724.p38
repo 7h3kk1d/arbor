@@ -1,0 +1,3 @@
+let a = deps/csv/csv/floats "acceleration" (deps/csv/csv/parse data/autoMpg) in
+let k = deps/stats/stats/zFilter 3.0 a in
+"@mean_acceleration[" ++ #showFixed 2 (deps/stats/stats/mean k) ++ "]\n@std_acceleration[" ++ #showFixed 2 (deps/stats/stats/popStd k) ++ "]"

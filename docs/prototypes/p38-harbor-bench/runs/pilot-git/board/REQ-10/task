@@ -1,0 +1,4 @@
+stats: remove outliers by z-score: keep values with |z|<=3 (z uses population std); plus natural log mapping and mean imputation of missing values
+q724 (acceleration outliers), q726 (impute horsepower with mean then ln). Example: impute [Some 2, None, Some 4] -> [2,3,4]
+
+Asked for by autoMpg. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell autoMpg what to use: p38 board msg autoMpg '…'. Finish with p38 board done REQ-10 'what you added, in which release'.

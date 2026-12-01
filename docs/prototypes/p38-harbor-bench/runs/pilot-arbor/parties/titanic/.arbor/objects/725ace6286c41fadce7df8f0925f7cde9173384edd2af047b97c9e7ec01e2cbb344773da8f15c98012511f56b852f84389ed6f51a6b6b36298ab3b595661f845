@@ -1,0 +1,5 @@
+text
+-- filter keep xs: the elements for which keep is true, in order
+/\a. \keep: a -> Bool.
+  let rec go : [a] -> [a] = \xs: [a].
+    case xs of { [] -> ([] : [a]) | x :: r -> if keep x then x :: go r else go r } in go

@@ -1,0 +1,13 @@
+let t = deps/csv/csv/parse data/titanic in
+-- the title: the word (no spaces) just before the first period of Name
+let title = \n: Text.
+  case #split "." n of { [] -> "Other" | before :: rest -> case rest of { [] -> "Other" | r :: rr ->
+    let ws = #split " " before in
+    let rec last : [Text] -> Text -> Text = \l. \d. case l of { [] -> d | w :: more -> last more w } in
+    let w = last ws "" in
+    if w == "Mr" then "Mr" else if w == "Mrs" then "Mrs" else if w == "Miss" then "Miss" else "Other" } } in
+let cell = \ti: Text. \c: Text.
+  #toFloat (deps/table/table/count (deps/table/table/filterBy (\g: Text -> Text. (title (g "Name")) == ti) (deps/table/table/filter "Pclass" (\p: Text. p == c) t))) in
+let row = \ti: Text. [cell ti "1", cell ti "2", cell ti "3"] in
+let r = deps/stats/stats/chi2Contingency false [row "Mr", row "Mrs", row "Miss", row "Other"] in
+"@chi_square_statistic[" ++ #showFixed 2 r.statistic ++ "]\n@p_value[" ++ #showFixed 4 r.pvalue ++ "]"

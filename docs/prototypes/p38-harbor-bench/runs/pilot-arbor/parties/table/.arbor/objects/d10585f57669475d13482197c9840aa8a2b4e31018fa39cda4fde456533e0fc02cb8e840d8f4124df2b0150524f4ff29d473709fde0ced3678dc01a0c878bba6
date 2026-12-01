@@ -1,0 +1,3 @@
+text
+-- A row's field in the named column ("" if missing or no such column): get t "Age" row.
+\t: Table. \name: Text. \row: [Text]. nth (index name t) row

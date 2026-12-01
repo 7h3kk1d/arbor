@@ -1,0 +1,12 @@
+I'm finishing this turn without closing the task, because two of its three answers are still blocked on stats.
+
+- **q133:** done. `"@row_count[204] @median_age[28.0]"`, computed from the data.
+- **q136:** not written. Stats v2 is still the latest release and has no `shapiroWilk`. REQ-14 and REQ-17 are open.
+- **q137:** still the all-rows approximation, `0.62`. It is not the 70:30 test-split score the question asks for. Stats has no sklearn-style seeded `train_test_split`; REQ-13 and REQ-16 are open.
+
+I left a comment on titanic-q133-137 saying this and did not run `p38 board done`. I'll pick it up again once stats releases `shapiroWilk` and the seeded split.
+
+FRICTION
+- `p38 graft` lists releases but not which libraries or functions an answer will need. `shapiroWilk` and the seeded split are missing, and I only found out by reading each package's request list.
+- Four requests are open for two functions (REQ-14 and REQ-17 for Shapiro-Wilk, REQ-13 and REQ-16 for the split), and no tool warns about duplicates.
+- Nothing tells a blocked agent when a request is released. I have to re-check `p38 status deps/stats` by hand.

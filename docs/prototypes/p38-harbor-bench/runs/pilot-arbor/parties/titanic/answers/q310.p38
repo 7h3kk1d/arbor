@@ -1,0 +1,17 @@
+-- pairwise-complete Pearson (pandas corr) between age, fare, SibSp, Parch
+let t = deps/csv/csv/parse data/titanic in
+let cols = ["Age", "Fare", "SibSp", "Parch"] in
+let col = \n: Text. deps/csv/csv/numbers n t in
+let pair = \a: Text. \b: Text.
+  let zipped = let rec go : [deps/csv/csv/Maybe Float] -> [deps/csv/csv/Maybe Float] -> [{x: Float, y: Float}] -> [{x: Float, y: Float}] =
+    \xs. \ys. \acc. case xs of { [] -> acc | x :: xr -> case ys of { [] -> acc | y :: yr ->
+      case x of { Just u -> (case y of { Just v -> go xr yr ({x = u, y = v} :: acc) | Nothing -> go xr yr acc }) | Nothing -> go xr yr acc } } } in
+    go (col a) (col b) ([] : [{x: Float, y: Float}]) in
+  deps/stats/stats/pearson (deps/stats/stats/list/map (\p: {x: Float, y: Float}. p.x) zipped) (deps/stats/stats/list/map (\p: {x: Float, y: Float}. p.y) zipped) in
+let best = {a = "Age", b = "Fare", r = pair "Age" "Fare"} in
+let b2 = let c = pair "Age" "SibSp" in if best.r <. c then {a = "Age", b = "SibSp", r = c} else best in
+let b3 = let c = pair "Age" "Parch" in if b2.r <. c then {a = "Age", b = "Parch", r = c} else b2 in
+let b4 = let c = pair "Fare" "SibSp" in if b3.r <. c then {a = "Fare", b = "SibSp", r = c} else b3 in
+let b5 = let c = pair "Fare" "Parch" in if b4.r <. c then {a = "Fare", b = "Parch", r = c} else b4 in
+let b6 = let c = pair "SibSp" "Parch" in if b5.r <. c then {a = "SibSp", b = "Parch", r = c} else b5 in
+"@strongest_correlation_pair[(" ++ b6.a ++ ", " ++ b6.b ++ ")]\n@strongest_correlation_coefficient[" ++ #showFixed 2 b6.r ++ "]"

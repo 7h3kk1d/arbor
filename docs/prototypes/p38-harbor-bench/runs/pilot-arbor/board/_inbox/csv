@@ -1,0 +1,1 @@
+{"from": "table", "t": 1796136779, "text": "table v1 is released: its table is {header: [Text], rows: [[Text]]} (type alias deps/table/table/Table; cells kept as text, missing = \"\" / NA / NaN / ?). If your parse returns exactly that record shape, users can pass it straight to table/filter, groupAgg, derive etc. with no conversion."}

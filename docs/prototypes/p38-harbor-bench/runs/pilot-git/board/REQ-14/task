@@ -1,0 +1,4 @@
+stats: Pearson correlation r with two-tailed p-value (t distribution, n-2 df) for paired numbers; independent two-sample t-test (say Student equal-var or Welch; please provide both) returning t and two-tailed p
+q408, q413 (r and p to 4 decimals), q415. e.g. x=[1,2,3,4,5], y=[2,4,5,4,5] -> r=0.7746, p=0.1241
+
+Asked for by titanicTrain. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-14 'what you added, in which release'.

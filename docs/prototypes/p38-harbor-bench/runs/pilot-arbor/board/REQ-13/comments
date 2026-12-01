@@ -1,0 +1,1 @@
+stats: In stats v2: mean median popStd std pearson zscores zFilter k, ols/predict/mse; fmt2 is the built-in #showFixed 2. Left open: sklearn train_test_split (MT19937 permutation; needs 32-bit unsigned bit ops built from Int arithmetic).

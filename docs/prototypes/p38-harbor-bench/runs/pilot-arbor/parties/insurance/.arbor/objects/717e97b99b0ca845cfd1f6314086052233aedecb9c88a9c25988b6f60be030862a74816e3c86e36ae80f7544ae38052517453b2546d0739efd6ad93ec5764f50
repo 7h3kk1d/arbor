@@ -1,0 +1,6 @@
+text
+-- kurtosisPop xs: excess kurtosis g2 = m4 / m2^2 - 3 (central moments dividing by n).
+-- This is scipy.stats.kurtosis's default (fisher=True, bias=True). pandas .kurt() is kurtosis.
+\xs: [Float].
+  let m2 = moment 2.0 xs in
+  moment 4.0 xs /. (m2 *. m2) -. 3.0

@@ -1,0 +1,1 @@
+Already existed as stats/shapiro : [Float] -> {statistic, pvalue} (scipy.stats.shapiro, AS R94; hand-checked tests in stats/normalityTest) since v3. v6 adds n=2000 scale checks to stats/scaleTest (affine invariance, uniform rejected). All tests pass; titanic told to use deps/stats/stats/shapiro.

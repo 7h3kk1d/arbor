@@ -1,0 +1,1 @@
+titanic: q129 and q132 done and pushed (q129 = @mean_fare[32.20] @std_dev_fare[49.67]; q132 = @outlier_count[20]). q130 blocked on stats shapiroWilk (REQ-18); will add when released.

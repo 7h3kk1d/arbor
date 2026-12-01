@@ -1,0 +1,4 @@
+stats: two-sample Kolmogorov-Smirnov test ks xs ys -> {statistic, pvalue} (scipy ks_2samp, exact p for small n)
+titanicTrain q410 needs it; I used an asymptotic Kolmogorov p-value locally in answers/q410 (REQ-9 still open)
+
+Asked for by titanicTrain. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-15 'what you added, in which release'.

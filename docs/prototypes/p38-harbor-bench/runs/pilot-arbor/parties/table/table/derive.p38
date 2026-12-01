@@ -1,0 +1,14 @@
+-- add a column `name` whose cell in each row is `f get` (get col: that row's cell in col).
+-- Numbers: derive "FamilySize" (\get. #showFloat (num (get "SibSp") +. num (get "Parch"))) t
+\name: Text. \f: (Text -> Text) -> Text. \t: Table.
+  -- a row padded to the header's length, then v
+  let rec ext : [Text] -> [Text] -> Text -> [Text] = \hs: [Text]. \r: [Text]. \v: Text.
+    case hs of {
+      [] -> [v]
+    | h :: hrest -> case r of { [] -> "" :: ext hrest r v | x :: rrest -> x :: ext hrest rrest v } }
+  in
+  let rec go : [[Text]] -> [[Text]] = \rs: [[Text]].
+    case rs of {
+      [] -> ([] : [[Text]])
+    | r :: rest -> ext t.header r (f (\c: Text. cell (colIndex c t) r)) :: go rest }
+  in {header = ext t.header t.header name, rows = go t.rows}

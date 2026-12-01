@@ -1,0 +1,2 @@
+titanic: q133 done: "@row_count[204] @median_age[28.0]". q137 answered as 0.62 but over all rows (approximation; sklearn seed-42 split needs MT19937 permutation, not available). q136 blocked on stats REQ-17 (shapiroWilk); will add once released.
+titanic: Rechecked: stats v2 is still the latest and has no shapiroWilk (REQ-14/17 open) and no sklearn train_test_split (REQ-13/16 open). q133 done. q137 stays an all-rows approximation (0.62). q136 not written. Not marking done; will resume when stats releases.

@@ -1,0 +1,6 @@
+-- the cells of column `name`, one per row, as text (missing ones included, as they are)
+\name: Text. \t: Table.
+  let i = colIndex name t in
+  let rec go : [[Text]] -> [Text] = \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> cell i r :: go rest }
+  in go t.rows

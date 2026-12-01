@@ -1,0 +1,53 @@
+text
+-- ksTwoSample xs ys: two-sample Kolmogorov-Smirnov test, two-sided, exact p-value:
+-- scipy.stats.ks_2samp(xs, ys) (method="auto" is exact whenever max(n1, n2) <= 10000).
+-- {statistic = D = max |F1(v) - F2(v)| over the empirical CDFs, pvalue = P(D' >= D)}.
+-- The p-value counts lattice paths from (0,0) to (n1,n2) (a uniformly random interleaving of the
+-- two samples) that stay strictly inside |i n2 - j n1| < D n1 n2, kept as fractions of
+-- binom(i+j, j) so nothing overflows; pvalue = 1 - that fraction. n1 * n2 must fit in an Int.
+\xs: [Float]. \ys: [Float].
+  let m = count xs in
+  let n = count ys in
+  -- big = D * m * n = max over distinct values of |c1 n - c2 m| (c1, c2: counts <= v)
+  let rec skip : Float -> [Float] -> Int -> {c: Int, rest: [Float]} = \v: Float. \l: [Float]. \c: Int.
+    case l of {
+      [] -> {c = c, rest = l}
+    | x :: r -> if x == v then skip v r (c + 1) else {c = c, rest = l} } in
+  let rec walk : [Float] -> [Float] -> Int -> Int -> Int -> Int =
+    \a: [Float]. \b: [Float]. \c1: Int. \c2: Int. \best: Int.
+    let next = \v: Float.
+      let sa = skip v a c1 in
+      let sb = skip v b c2 in
+      let diff = sa.c * n - sb.c * m in
+      let d = if diff < 0 then 0 - diff else diff in
+      walk sa.rest sb.rest sa.c sb.c (if best < d then d else best) in
+    case a of {
+      [] -> case b of { [] -> best | y :: rb -> next y }
+    | x :: ra -> case b of { [] -> next x | y :: rb -> next (if y <. x then y else x) } } in
+  let big = walk (sort xs) (sort ys) 0 0 0 in
+  -- column i (i values of xs taken): j runs over lo i .. hi i, the band |i n - j m| < big
+  let lo = \i: Int. let k = (i * n - big) / m + 1 in if k < 0 then 0 else k in
+  let hi = \i: Int. let k = (i * n + big - 1) / m in if n < k then n else k in
+  let rec drop : Int -> [Float] -> [Float] = \k: Int. \l: [Float].
+    if k < 1 then l else case l of { [] -> l | x :: r -> drop (k - 1) r } in
+  let rec ones : Int -> [Float] = \k: Int. if k < 1 then ([] : [Float]) else 1.0 :: ones (k - 1) in
+  let rec last : Float -> [Float] -> Float = \d: Float. \l: [Float].
+    case l of { [] -> d | x :: r -> last x r } in
+  -- A(i, j) = (A(i-1, j) i + A(i, j-1) j) / (i + j), 0 outside the band
+  let rec fill : Float -> Int -> Int -> Float -> [Float] -> [Float] =
+    \fi: Float. \j: Int. \jEnd: Int. \left: Float. \prev: [Float].
+    if jEnd < j then ([] : [Float]) else
+    let up = case prev of { [] -> 0.0 | p :: r -> p } in
+    let rest = case prev of { [] -> prev | p :: r -> r } in
+    let fj = #toFloat j in
+    let v = (up *. fi +. left *. fj) /. (fi +. fj) in
+    v :: fill fi (j + 1) jEnd v rest in
+  let rec cols : Int -> Int -> [Float] -> Float = \i: Int. \plo: Int. \prev: [Float].
+    if m < i then last 0.0 prev else
+    let l = lo i in
+    let h = hi i in
+    if h < l then 0.0 else cols (i + 1) l (fill (#toFloat i) l h 0.0 (drop (l - plo) prev)) in
+  let inside = if big == 0 then 0.0 else cols 1 0 (ones (hi 0 + 1)) in
+  let p = 1.0 -. inside in
+  {statistic = #toFloat big /. (#toFloat m *. #toFloat n),
+   pvalue = if 1.0 <. p then 1.0 else if p <. 0.0 then 0.0 else p}

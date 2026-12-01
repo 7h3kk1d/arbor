@@ -1,0 +1,1 @@
+no change needed: Already provided: stats/shapiro xs -> {statistic, pvalue} (scipy.stats.shapiro, AS R94), released in v3 and present in v4, tested in stats/normalityTest (16/16 checks, hand-worked n=3 and n=6 cases). Told titanic to graft stats@v4 and use deps/stats/stats/shapiro.

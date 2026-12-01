@@ -1,0 +1,4 @@
+csv: parse CSV text (quoted fields with commas, CRLF line endings, header row) into a table; column accessors giving numbers with missing values as an option/Maybe type, and columns as text
+every titanic question starts from data/titanic. Example: "A,B\r\n1,\"x,y\"\r\n,z" -> column A = [Just 1, Nothing], column B = ["x,y","z"]. Age and Cabin have empty cells.
+
+Asked for by titanic. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-3 'what you added, in which release'.

@@ -1,0 +1,1 @@
+q180 "@class1_outliers[3], @class2_outliers[7], @class3_outliers[14]"; q304 "@normality_test_result[False]" (stats v3 shapiroWilk); q308 Mr 24.44, Mrs 45.14, Miss 43.80, Master (see answers/q308). All complete via p38 status; pushed to main.

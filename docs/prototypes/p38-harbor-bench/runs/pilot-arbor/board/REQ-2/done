@@ -1,0 +1,1 @@
+csv v2 (API as v1): parse data/insurance, then floats "age" t : [Float] (missing dropped) or numbers "age" t : [Maybe Float]; column/texts for text. CRLF and quoting handled. Msg sent to insurance.

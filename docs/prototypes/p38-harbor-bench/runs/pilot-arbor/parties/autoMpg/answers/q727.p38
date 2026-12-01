@@ -1,0 +1,10 @@
+let t = deps/table/table/dropMissingIn ["mpg", "weight", "acceleration"] (deps/csv/csv/parse data/autoMpg) in
+let mpg = deps/csv/csv/floats "mpg" t in
+let w = deps/csv/csv/floats "weight" t in
+let a = deps/csv/csv/floats "acceleration" t in
+let s = deps/stats/stats/trainTestSplit 42 0.2 (deps/table/table/count t) in
+let pick = \idx: [Int]. \xs: [Float]. deps/stats/stats/list/map (\i: Int. deps/stats/stats/at i xs) idx in
+let rows = \idx: [Int]. deps/stats/stats/list/map (\i: Int. [deps/stats/stats/at i w, deps/stats/stats/at i a]) idx in
+let coefs = deps/stats/stats/ols (rows s.train) (pick s.train mpg) in
+let pred = deps/stats/stats/list/map (\r: [Float]. deps/stats/stats/predict coefs r) (rows s.test) in
+"@test_mse[" ++ #showFixed 2 (deps/stats/stats/mse (pick s.test mpg) pred) ++ "]"

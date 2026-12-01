@@ -1,0 +1,26 @@
+titanic: answer q174, q175, q176
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q174 (easy; Distribution Analysis; data/titanic)
+  Question: Determine the skewness of the fares paid by the passengers on the Titanic.
+  Constraints: For the calculation of skewness, use the pandas DataFrame method skew(). No other method should be employed for calculation.
+  Format: @fare_skewness[fare_skew_value] 
+where "fare_skew_value" is a floating-point number rounded to 2 decimal places.
+
+q175 (medium; Outlier Detection; data/titanic)
+  Question: Identify if there are any outliers in the age of the passengers on the Titanic using the Z-score method. Use a threshold of 3 for outlier detection.
+  Constraints: Use Z-score method for outlier detection. Any data point that has a Z-score greater than 3 or less than -3 should be considered an outlier. The python library scipy's zscore() function should be used. Ignore the null values during calculation.
+  Format: @outliers_count[outliers_count] 
+where "outliers_count" is the number of outliers detected in the age of passengers. This should be an integer number.
+
+q176 (medium; Summary Statistics, Correlation Analysis; data/titanic)
+  Question: Calculate the median age of male passengers who survived and paid a fare greater than the average fare. Calulate only the ages that are not null.
+  Constraints: {
+All null values in the "Age" column are not considered in the calculation.
+The passengers considered for this question should meet all the following conditions: they are male; they survived; their fare is greater than the average fare.
+}
+  Format: {
+@median_age[median_age]
+where "median_age" is a number rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q174-176 and each answer's value (p38 status answers/qID).

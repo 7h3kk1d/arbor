@@ -1,0 +1,1 @@
+stats v2: zInliers 3.0 xs (keep |z|<=3, population std), zscores, logs (natural log of each), meanImpute : [csv/Maybe Float] -> [Float] (csv v2 Maybe; present drops missing)

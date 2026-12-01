@@ -1,0 +1,6 @@
+-- zOutliers k xs: the values whose z-score (popStd) has |z| > k, in their original order.
+-- count (zOutliers 3.0 xs) is the usual "outliers by z-score"; zFilter keeps the rest.
+\k: Float. \xs: [Float].
+  let m = mean xs in
+  let s = popStd xs in
+  list/filter (\x: Float. k <. #absF ((x -. m) /. s)) xs

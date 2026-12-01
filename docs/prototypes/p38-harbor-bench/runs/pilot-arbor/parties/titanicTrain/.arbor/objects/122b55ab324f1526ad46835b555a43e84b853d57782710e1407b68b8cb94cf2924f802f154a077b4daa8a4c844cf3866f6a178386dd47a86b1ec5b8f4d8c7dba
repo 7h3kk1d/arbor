@@ -1,0 +1,12 @@
+text
+-- dataset-sized inputs (2000 values, as insurance's 1338 rows) must not run out of steps.
+-- xs = 1999, 1998, …, 0 (descending), ys = 1 + 2 x + 3 (x % 7) exactly
+let rec down : Int -> [Float] = \n: Int. if n == 0 then [0.0] else #toFloat n :: down (n - 1) in
+let xs = down 1999 in
+let rows = list/map (\x: Float. [x, #toFloat (#truncate x % 7)]) xs in
+let ys = list/map (\r: [Float]. 1.0 +. 2.0 *. at 0 r +. 3.0 *. at 1 r) rows in
+[expect median xs == 999.5,
+ expect quantile 0.25 xs == 499.75,
+ expect iqrOutliers xs == ([] : [Float]),
+ expect list/map (#showFixed 4) (ols rows ys) == ["1.0000", "2.0000", "3.0000"],
+ expect #showFixed 6 (rmse ys (list/map (predict (ols rows ys)) rows)) == "0.000000"]

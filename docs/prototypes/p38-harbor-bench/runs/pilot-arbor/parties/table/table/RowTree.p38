@@ -1,0 +1,2 @@
+-- rows in a balanced tree, for rowsAt: Node (size of the left subtree) left row right
+type RowTree = Leaf | Node Int RowTree [Text] RowTree

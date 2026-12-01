@@ -1,0 +1,4 @@
+stats: shapiroWilk xs -> {statistic, pvalue} (scipy.stats.shapiro, Royston AS R94)
+titanic q130: Shapiro-Wilk p-value of the ~714 non-null ages, rounded to 4 places
+
+Asked for by titanic. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanic what to use: p38 board msg titanic '…'. Finish with p38 board done REQ-14 'what you added, in which release'.

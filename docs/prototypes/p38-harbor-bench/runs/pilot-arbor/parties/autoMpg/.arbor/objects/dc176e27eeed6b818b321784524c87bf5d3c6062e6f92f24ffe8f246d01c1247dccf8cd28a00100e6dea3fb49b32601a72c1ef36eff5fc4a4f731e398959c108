@@ -1,0 +1,9 @@
+text
+-- Drop leading and trailing spaces and tabs.
+\s: Text.
+  let sp = \c: Int. if c == 32 then true else c == 9 in
+  let n = #length s in
+  let rec from : Int -> Int = \i: Int. if i < n then (if sp (#code i s) then from (i + 1) else i) else n in
+  let a = from 0 in
+  let rec to : Int -> Int = \j: Int. if a < j then (if sp (#code (j - 1) s) then to (j - 1) else j) else a in
+  #slice a (to n - a) s

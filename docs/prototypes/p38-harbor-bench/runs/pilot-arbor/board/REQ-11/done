@@ -1,0 +1,1 @@
+stats v2 (#61736485): sum mean median popStd std; zscores, zOutliers k (count (zOutliers 3.0 xs)), zFilter k; minMax; pearson; skewPop (g1) and skew (pandas G1); kurtosisPop (scipy default excess) and kurtosis (pandas .kurt); countWithin lo hi. Told titanic.

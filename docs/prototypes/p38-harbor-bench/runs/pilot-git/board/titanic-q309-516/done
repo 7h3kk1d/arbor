@@ -1,0 +1,1 @@
+q309 = age skew 0.39, kurt 0.17, within 516; fare skew 4.78, kurt 33.20, within 818 (population std). q310 = (Parch, SibSp) 0.41 (pairwise-complete corr as pandas). q516 = 4.78. All complete via p38 status; pushed.

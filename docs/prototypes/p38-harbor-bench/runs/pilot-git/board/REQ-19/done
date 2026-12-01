@@ -1,0 +1,1 @@
+same as REQ-17: stats v4 ksTest xs ys -> {d, p}, two-sided, exact p (scipy auto for n <= 10000).

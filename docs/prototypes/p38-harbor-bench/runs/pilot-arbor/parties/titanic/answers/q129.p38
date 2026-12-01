@@ -1,0 +1,2 @@
+let fares = deps/csv/csv/floats "Fare" (deps/csv/csv/parse data/titanic) in
+"@mean_fare[" ++ #showFixed 2 (deps/stats/stats/mean fares) ++ "] @std_dev_fare[" ++ #showFixed 2 (deps/stats/stats/popStd fares) ++ "]"

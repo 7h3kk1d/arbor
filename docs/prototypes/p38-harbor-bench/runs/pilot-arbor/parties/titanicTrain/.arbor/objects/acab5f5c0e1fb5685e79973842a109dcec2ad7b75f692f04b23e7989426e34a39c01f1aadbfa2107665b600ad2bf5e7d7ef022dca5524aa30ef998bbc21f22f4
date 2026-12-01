@@ -1,0 +1,20 @@
+text
+-- min-max scale column `name`: each number x becomes (x - min) / (max - min) (written with
+-- #showFloat), min and max over the column's numbers; missing cells stay as they are.
+-- A constant column becomes all "0".
+\name: Text. \t: Table.
+  let xs = nums name t in
+  let rec lo : Float -> [Float] -> Float = \m: Float. \ys: [Float].
+    case ys of { [] -> m | y :: rest -> lo (if y <. m then y else m) rest } in
+  let rec hi : Float -> [Float] -> Float = \m: Float. \ys: [Float].
+    case ys of { [] -> m | y :: rest -> hi (if m <. y then y else m) rest } in
+  case xs of {
+    [] -> t
+  | x0 :: more ->
+      let mn = lo x0 more in
+      let range = hi x0 more -. mn in
+      mapColumn name (\s: Text.
+        let p = #parseFloat s in
+        if isMissing s then s
+        else if p.ok then (if range == 0.0 then "0" else #showFloat ((p.value -. mn) /. range))
+        else s) t }

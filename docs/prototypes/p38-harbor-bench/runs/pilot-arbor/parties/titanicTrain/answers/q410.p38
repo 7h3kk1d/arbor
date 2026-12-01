@@ -1,0 +1,5 @@
+let t = deps/table/table/dropMissingIn ["Age"] (deps/table/table/filter "Survived" (\s: Text. s == "0") (deps/csv/csv/parse data/titanicTrain)) in
+let men = deps/table/table/nums "Age" (deps/table/table/filter "Sex" (\s: Text. s == "male") t) in
+let women = deps/table/table/nums "Age" (deps/table/table/filter "Sex" (\s: Text. s == "female") t) in
+let r = deps/stats/stats/ksTwoSample men women in
+"@is_significantly_different[" ++ (if r.pvalue <. 0.05 then "True" else "False") ++ "]"

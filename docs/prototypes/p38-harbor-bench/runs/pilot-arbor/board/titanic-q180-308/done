@@ -1,0 +1,1 @@
+q180 "@class1_outliers[3], @class2_outliers[7], @class3_outliers[14]" (zOutliers 3.0 per Pclass; pop and sample std agree); q304 "@normality_test_result[False]" (stats/shapiro, p<0.05); q308 Mr 24.44, Mrs 45.14, Miss 43.80, Master (title found by " Title." in Name, mean Fare). All complete under p38 status; deps grafted stats v3, csv v2, table v2.

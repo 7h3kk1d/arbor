@@ -1,0 +1,3 @@
+text
+-- normalSf z: P(Z > z) for a standard normal Z (scipy.stats.norm.sf), precise in the upper tail
+\z: Float. normalCdf (0.0 -. z)

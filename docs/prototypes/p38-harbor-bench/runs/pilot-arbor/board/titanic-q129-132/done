@@ -1,0 +1,1 @@
+q129 = "@mean_fare[32.20] @std_dev_fare[49.67]"; q130 = "@norm_test_pvalue[0.0000] @is_normal[False]" (stats@v4 shapiro on non-null ages); q132 = "@outlier_count[20]". All complete via p38 status, tests passing.

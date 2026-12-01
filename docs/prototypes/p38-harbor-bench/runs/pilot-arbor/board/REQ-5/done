@@ -1,0 +1,1 @@
+table v2: dropMissingIn cols, encodeBinary col pos, normalize col (min-max), mapColumn, rowsAt indices (apply a split). Column mean and the sklearn random_state-42 split indices belong to stats (REQ-13); use nums col t with stats mean. Tests in table/test/columnOpsWork, rowOpsWork.

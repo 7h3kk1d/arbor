@@ -1,0 +1,4 @@
+text
+-- append xs ys: the elements of xs, then those of ys
+/\a. \xs: [a]. \ys: [a].
+  let rec go : [a] -> [a] = \l: [a]. case l of { [] -> ys | x :: r -> x :: go r } in go xs

@@ -1,0 +1,2 @@
+commit b28f6fff161560a80f0de0d2d0432145111e44850d75d1c69ff6560d32cb8f2f72d4d3b27ab93921d526c1f00609d20b9da86ae8ba2bf170783cc9395173715e csv-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+csv: parse (quotes, "" escapes, quoted newlines, CRLF, blank lines) into Table {header, rows}; column/texts/numbers/floats accessors with Maybe for missing; get/index/nth/trim/isMissing/number/text/present/withDefault; tests

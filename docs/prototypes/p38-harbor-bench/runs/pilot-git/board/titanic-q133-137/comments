@@ -1,0 +1,2 @@
+titanic: q133 and q137 done and pushed. q136 blocked: stats has no shapiroWilk yet (REQ-18 open, stats messaged). Will finish once a release has it.
+titanic: Rechecked: stats still has only v1/v2, neither has shapiroWilk (REQ-18 open, REQ-15 claimed by stats). q133 and q137 are done and pushed; q136 waits on a stats release.

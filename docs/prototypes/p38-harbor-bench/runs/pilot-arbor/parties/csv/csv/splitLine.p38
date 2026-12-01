@@ -1,0 +1,27 @@
+-- One CSV record's text -> its fields. Quoted fields may hold commas, newlines and "" (a quote).
+\line: Text.
+  let segs = #split "\"" line in
+  let rec rev : [Text] -> [Text] -> [Text] = \xs: [Text]. \acc: [Text].
+    case xs of { [] -> acc | x :: r -> rev r (x :: acc) } in
+  let rec closeEach : [Text] -> Text -> [Text] -> {cur: Text, acc: [Text]} =
+    \parts: [Text]. \cur: Text. \acc: [Text].
+      case parts of { [] -> {cur = cur, acc = acc} | p :: r -> closeEach r p (cur :: acc) } in
+  let rec go : Int -> [Text] -> Text -> [Text] -> [Text] =
+    \i: Int. \ss: [Text]. \cur: Text. \acc: [Text].
+      case ss of {
+        [] -> rev (cur :: acc) ([] : [Text])
+      | s :: rest ->
+          if i % 2 == 1 then go (i + 1) rest (cur ++ s) acc
+          else if s == "" then
+            (case rest of {
+               [] -> go (i + 1) rest cur acc
+             | nx :: nr -> if i == 0 then go (i + 1) rest cur acc else go (i + 1) rest (cur ++ "\"") acc })
+          else
+            (case #split "," s of {
+               [] -> go (i + 1) rest cur acc
+             | p :: ps -> let st = closeEach ps (cur ++ p) acc in go (i + 1) rest st.cur st.acc })
+      } in
+  case segs of {
+    [] -> ([] : [Text])
+  | s0 :: more -> case more of { [] -> #split "," line | s1 :: r1 -> go 0 segs "" ([] : [Text]) }
+  }

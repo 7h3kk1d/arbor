@@ -1,0 +1,1 @@
+csv v2: csv/parse (quoted commas, CRLF, header) -> csv/Table; csv/numberColumn NAME t : [csv/Maybe Float] (empty/NA/?/non-numeric -> None); csv/textColumn NAME t : [csv/Maybe Text]; csv/column for raw text. Your example is a passing test. Messaged titanic.

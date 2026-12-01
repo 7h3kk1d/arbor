@@ -1,0 +1,10 @@
+-- nextU32 g: the next 32-bit output of the generator (as an Int: words of 2^31 and above are
+-- negative) and the generator after it
+\g: Rng.
+  let draw = \block: [Int]. \rest: [Int].
+    case rest of {
+      [] -> {value = 0, state = g}
+    | w :: r -> {value = mtTemper w, state = ({block = block, rest = r} : Rng)} } in
+  case g.rest of {
+    [] -> let b = mtTwist g.block in draw b b
+  | w :: r -> draw g.block (w :: r) }

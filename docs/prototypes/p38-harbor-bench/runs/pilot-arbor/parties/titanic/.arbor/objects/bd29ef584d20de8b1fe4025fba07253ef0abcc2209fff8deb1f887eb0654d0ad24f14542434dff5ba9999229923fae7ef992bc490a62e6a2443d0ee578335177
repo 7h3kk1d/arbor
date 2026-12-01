@@ -1,0 +1,3 @@
+text
+let fares = deps/csv/csv/floats "Fare" (deps/csv/csv/parse data/titanic) in
+"@number_of_entries_left[" ++ #showInt (deps/stats/stats/count (deps/stats/stats/zFilter 3.0 fares)) ++ "]"

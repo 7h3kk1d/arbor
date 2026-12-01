@@ -1,0 +1,2 @@
+let t = deps/table/table/dropMissingIn ["Pclass", "Fare"] (deps/csv/csv/parse data/titanic) in
+"@correlation_pclass_fare[" ++ #showFixed 2 (deps/stats/stats/pearson (deps/csv/csv/floats "Pclass" t) (deps/csv/csv/floats "Fare" t)) ++ "]"

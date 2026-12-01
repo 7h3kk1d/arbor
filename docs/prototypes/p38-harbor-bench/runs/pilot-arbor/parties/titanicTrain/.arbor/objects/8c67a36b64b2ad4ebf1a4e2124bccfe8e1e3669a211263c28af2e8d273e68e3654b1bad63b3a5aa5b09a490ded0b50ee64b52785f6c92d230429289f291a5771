@@ -1,0 +1,5 @@
+text
+let t = deps/table/table/dropMissingIn ["Age"] (deps/csv/csv/parse data/titanicTrain) in
+let r = deps/stats/stats/pearsonTest (deps/table/table/nums "Fare" t) (deps/table/table/nums "Age" t) in
+let rel = if r.pvalue <. 0.05 then (if 0.5 <=. #absF r.statistic then "linear" else "nonlinear") else "none" in
+"@correlation_coefficient[" ++ #showFixed 2 r.statistic ++ "]\n@p_value[" ++ #showFixed 4 r.pvalue ++ "]\n@relationship_type[" ++ rel ++ "]"

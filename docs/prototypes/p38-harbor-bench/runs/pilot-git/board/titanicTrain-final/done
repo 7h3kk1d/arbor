@@ -1,0 +1,9 @@
+Upgraded to csv v3, table v3, stats v5; pushed main (626a577). p38 status: all terms complete, dependency tests 23 pass, answers unchanged. I have no helpers of my own (answers only), so there are no local tests to add.
+q408 correlation 0.10, p 0.0102, nonlinear - medium
+q409 missing_values 687 - high
+q410 is_significantly_different True - medium
+q411 outliers 116, 66.60, 512.33 - medium
+q412 familysize 0.94 / 0.88 - medium
+q413 -0.53, p 0.0000, significant - high
+q414 ages 38.23 / 29.88 / 25.14 - high
+q415 fare survived mean 40.82, std 71.36, not-survived mean 21.96 (rest not shown) - medium

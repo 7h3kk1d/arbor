@@ -1,0 +1,4 @@
+-- countWithin lo hi xs: how many x have lo <= x <= hi
+-- (e.g. within one sd of the mean: countWithin (m -. s) (m +. s) xs)
+\lo: Float. \hi: Float. \xs: [Float].
+  count (list/filter (\x: Float. lo <=. x && x <=. hi) xs)

@@ -1,0 +1,5 @@
+random list/append -> list/append
+random u32/and -> u32/and
+random u32/shl -> u32/shl
+random u32/shr -> u32/shr
+random u32/xor -> u32/xor

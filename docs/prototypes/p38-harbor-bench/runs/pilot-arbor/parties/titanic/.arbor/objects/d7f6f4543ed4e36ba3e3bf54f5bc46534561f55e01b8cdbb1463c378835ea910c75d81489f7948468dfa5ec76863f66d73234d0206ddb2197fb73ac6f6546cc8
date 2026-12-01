@@ -1,0 +1,24 @@
+text
+-- the rows grouped by their cell in column `name`: one {key, rows} per distinct key, keys in
+-- ascending order (numerically when both keys are numbers, else as text). Missing keys form a group too.
+\name: Text. \t: Table.
+  let i = colIndex name t in
+  let less = \a: Text. \b: Text.
+    let pa = #parseFloat a in let pb = #parseFloat b in
+    if pa.ok then (if pb.ok then pa.value <. pb.value else true)
+    else if pb.ok then false else #compareText a b < 0
+  in
+  -- insert k into the sorted distinct list ks
+  let rec ins : Text -> [Text] -> [Text] = \k: Text. \ks: [Text].
+    case ks of {
+      [] -> [k]
+    | x :: rest -> if x == k then ks else if less k x then k :: ks else x :: ins k rest }
+  in
+  let rec keys : [Text] -> [[Text]] -> [Text] = \acc: [Text]. \rs: [[Text]].
+    case rs of { [] -> acc | r :: rest -> keys (ins (cell i r) acc) rest }
+  in
+  let rec groups : [Text] -> [{key: Text, rows: Table}] = \ks: [Text].
+    case ks of {
+      [] -> ([] : [{key: Text, rows: Table}])
+    | k :: rest -> {key = k, rows = filter name (\s: Text. s == k) t} :: groups rest }
+  in groups (keys ([] : [Text]) t.rows)

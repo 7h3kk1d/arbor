@@ -1,0 +1,4 @@
+-- tCdf df t: P(T <= t) for Student's t with df degrees of freedom (df may be fractional)
+\df: Float. \t: Float.
+  let tail = 0.5 *. betaI (df /. 2.0) 0.5 (df /. (df +. t *. t)) in
+  if t <. 0.0 then tail else 1.0 -. tail

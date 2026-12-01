@@ -1,0 +1,2 @@
+commit c6f882c542631e1479884e87c2e589d59df34dcd5114b8208dd0f499f51936dfc1d6909561db00bb3fa06324c1eeb8571079f2cba32b91b4b408e60d8f0177b5 stats-5 1 33ff14f68597128135003cb1c423a2822e4d16add6c18dbf1533238737bcdfcf2ef82090075b2566d1dad92f9f775eb68ce3c6c75a2074fa841fbc7451eefad5
+REQ-15: stats/ksTwoSample, two-sample Kolmogorov-Smirnov test with exact two-sided p-value (scipy ks_2samp), with hand-worked tests and a 2000-value scale check

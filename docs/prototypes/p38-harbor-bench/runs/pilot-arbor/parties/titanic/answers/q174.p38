@@ -1,0 +1,2 @@
+let fares = deps/csv/csv/floats "Fare" (deps/csv/csv/parse data/titanic) in
+"@fare_skewness[" ++ #showFixed 2 (deps/stats/stats/skew fares) ++ "]"

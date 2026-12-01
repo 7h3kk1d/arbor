@@ -1,0 +1,28 @@
+text
+-- dropMissingIn, distinct, take, sortBy, argmaxRow, valueCounts, rowsAt
+let kv = {header = ["k", "v"], rows = [["2", "a"], ["1", "b"], ["2", "c"], ["1", "d"]]} in
+let ks = \xs: [Text]. {header = ["k"], rows = let rec go : [Text] -> [[Text]] = \ys: [Text].
+  case ys of { [] -> ([] : [[Text]]) | y :: rest -> [y] :: go rest } in go xs} in
+[expect count (dropMissingIn ["x", "y"] sample) == 2,
+ expect count (dropMissingIn ["y"] sample) == 3,
+ expect dropMissingIn [] sample == sample,
+ expect (distinct (ks ["1", "2", "1", "3", "2"])).rows == [["1"], ["2"], ["3"]],
+ expect distinct sample == sample,
+ expect count (take 2 sample) == 2,
+ expect take 9 sample == sample,
+ expect count (take 0 sample) == 0,
+ expect column "x" (sortBy "x" false sample) == ["1", "3", "5", ""],
+ expect column "x" (sortBy "x" true sample) == ["5", "3", "1", ""],
+ expect column "v" (sortBy "k" false kv) == ["b", "d", "a", "c"],
+ expect column "v" (sortBy "k" true kv) == ["a", "c", "b", "d"],
+ expect column "k" (sortBy "k" false (ks ["5", "3", "9", "1", "7", "2", "8"]))
+   == ["1", "2", "3", "5", "7", "8", "9"],
+ expect argmaxRow "y" sample == ["b", "", "30"],
+ expect argmaxRow "k" kv == ["2", "a"],
+ expect argmaxRow "g" sample == ([] : [Text]),
+ expect valueCounts "k" (ks ["3", "1", "3", "2", "3", "1"])
+   == [{key = "3", count = 3}, {key = "1", count = 2}, {key = "2", count = 1}],
+ expect valueCounts "x" sample == [{key = "1", count = 1}, {key = "3", count = 1}, {key = "5", count = 1}],
+ expect (rowsAt [3, 0, 9, 1] sample).rows == [["b", "5"], ["a", "1", "10"], ["a", "3", "20"]],
+ expect column "k" (rowsAt [6, 5, 4, 3, 2, 1, 0] (ks ["a", "b", "c", "d", "e", "f", "g"]))
+   == ["g", "f", "e", "d", "c", "b", "a"]]

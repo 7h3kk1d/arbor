@@ -1,0 +1,3 @@
+text
+-- rmse actual predicted: root mean squared error, sqrt (mse actual predicted)
+\actual: [Float]. \predicted: [Float]. #sqrt (mse actual predicted)

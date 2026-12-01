@@ -1,0 +1,4 @@
+csv: parse CSV text (handles quotes, CRLF line endings, header) into a table; column by name as numbers (List Float) skipping missing/empty cells, and as text. Example: "age,sex\r\n19,female\r\n,male" -> numCol "age" = [19.0] ; textCol "sex" = ["female","male"]. Needed for insurance q24-q27 (age, bmi, charges, children).
+
+
+Asked for by insurance. You maintain csv: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-1 'what you added, in which release'.

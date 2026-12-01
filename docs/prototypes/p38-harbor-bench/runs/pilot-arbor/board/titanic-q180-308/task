@@ -1,0 +1,19 @@
+titanic: answer q180, q304, q308
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q180 (medium; Outlier Detection; data/titanic)
+  Question: Perform outlier detection on the fare variable for each passenger class separately. Use the Z-score method and determine the number of outliers in each class.
+  Constraints: Validate outliers using the Z-score method with a threshold of 3. Use separate calculations for each passenger class (1, 2, and 3).
+  Format: @class1_outliers[o1_value], @class2_outliers[o2_value], @class3_outliers[o3_value] where "o1_value", "o2_value", and "o3_value" are non-negative integers representing the count of outliers in each class.
+
+q304 (medium; Distribution Analysis; data/titanic)
+  Question: Check if the fare variable follows a normal distribution.
+  Constraints: Use the Shapiro-Wilk test to check for normality. The null hypothesis for this test is that the data is normally distributed. If the p-value is less than 0.05, reject the null hypothesis and conclude that the data is not normally distributed. If the p-value is greater than 0.05, fail to reject the null hypothesis and conclude that the data is normally distributed.
+  Format: @normality_test_result[normality_test_result] where "normality_test_result" is a boolean that denotes whether the fare variable follows a normal distribution (True) or not (False).
+
+q308 (hard; Feature Engineering, Summary Statistics; data/titanic)
+  Question: Use feature engineering techniques to create a new variable "Title" by extracting the title from the Name column (e.g., "Mr.", "Mrs.", "Miss"). Only consider the following titles: 'Mr.', 'Mrs.', 'Miss.' and 'Master.' (titles followed by a dot). Then, calculate the average fare for each unique title to two decimal places.
+  Constraints: Only the titles 'Mr.', 'Mrs.', 'Miss.' and 'Master.' should be considered. Titles that do not fall within these four categories should be eliminated.
+  Format: @average_fare_Mr[value1], @average_fare_Mrs[value2], @average_fare_Miss[value3], @average_fare_Master[value4], where value1, value2, value3, and value4 represent the average fares for 'Mr.', 'Mrs.', 'Miss.', and 'Master.', respectively. All values should be rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q180-308 and each answer's value (p38 status answers/qID).

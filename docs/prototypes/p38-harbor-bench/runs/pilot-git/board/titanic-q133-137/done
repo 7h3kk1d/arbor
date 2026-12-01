@@ -1,0 +1,1 @@
+q133 "@row_count[204] @median_age[28.0]", q136 "@p_value_class_1[0.0000], @p_value_class_2[0.0000], @p_value_class_3[0.0000]" (stats v4 shapiroWilk), q137 "@model_score[0.64]" (from group rates; not checked against sklearn). All pushed to main; p38 status complete for each.

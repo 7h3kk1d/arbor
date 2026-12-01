@@ -1,0 +1,4 @@
+text
+-- g, x, y; row 3 has x missing, row 4 is short (y missing)
+({header = ["g", "x", "y"],
+  rows = [["a", "1", "10"], ["a", "3", "20"], ["b", "", "30"], ["b", "5"]]} : Table)

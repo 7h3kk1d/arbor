@@ -1,0 +1,1 @@
+"@mean_age[" ++ #showFixed 2 (deps/stats/stats/mean (deps/csv/csv/floats "age" (deps/csv/csv/parse data/insurance))) ++ "]"

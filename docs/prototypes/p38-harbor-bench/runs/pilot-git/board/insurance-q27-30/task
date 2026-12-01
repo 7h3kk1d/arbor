@@ -1,0 +1,29 @@
+insurance: answer q27, q28, q30
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q27 (medium; Outlier Detection; data/insurance)
+  Question: Identify the outliers in the charges incurred by individuals using the Z-score method.
+  Constraints: Apply the Z-score method for outlier detection using the 1.5xIQR rule. Consider any value that falls below Q1 - 1.5 * IQR or above Q3 + 1.5 * IQR as an outlier. Report the total number of outliers, and the mean and median charges of these identified outliers.
+  Format: @total_outliers[total_outliers] 
+@mean_charges_outliers[mean_charges_outliers] 
+@median_charges_outliers[median_charges_outliers] 
+where "total_outliers" is an integer, "mean_charges_outliers" and "median_charges_outliers" are floating-point numbers rounded to two decimal places.
+
+q28 (hard; Comprehensive Data Preprocessing; data/insurance)
+  Question: Perform comprehensive data preprocessing on the dataset, including cleaning, transformation, and handling of missing values.
+  Constraints: Handle the missing values in the 'age', 'sex', and 'region' columns by removing the corresponding rows. Transform the 'sex' and 'smoker' columns to binary format (0 and 1). Normalize 'age', 'bmi', 'children', and 'charges' columns. Report the mean of each column after the preprocessing.
+  Format: @mean_age[mean_age]
+@mean_sex[mean_sex]
+@mean_bmi[mean_bmi]
+@mean_children[mean_children]
+@mean_smoker[mean_smoker]
+@mean_region[mean_region]
+@mean_charges[mean_charges]
+where "mean_xxx" are all floating-point numbers rounded to four decimal places.
+
+q30 (hard; Machine Learning, Feature Engineering; data/insurance)
+  Question: Create a linear regression machine learning model using the Scikit-learn library to predict the medical charges based on the age and BMI of individuals. Evaluate the performance of the model using the Root Mean Square Error (RMSE) evaluation metric only.
+  Constraints: Use the linear regression model available in the Scikit-Learn library. Split the data into training and testing sets with 80% of the data used for training and 20% used for testing. Use a random state of 42 for the split. The predictor variables are 'age' and 'bmi', and the target variable is 'charges'. Implement RMSE for the model evaluation. Ignore any row with missing values present in these three columns for this analysis.
+  Format: @model_rmse[RMSE_value], where RMSE value is a positive number rounded to two decimal places.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done insurance-q27-30 and each answer's value (p38 status answers/qID).

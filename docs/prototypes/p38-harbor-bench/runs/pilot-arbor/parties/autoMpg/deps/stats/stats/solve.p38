@@ -1,0 +1,35 @@
+-- solve rows: solves the square linear system A x = b by Gaussian elimination with
+-- partial pivoting. Each row is A's row followed by b's entry: [a_i1, …, a_in, b_i].
+-- Gives x = [x_1, …, x_n].
+let rec pick : Float -> [Float] -> [[Float]] -> [[Float]] -> {pivot: [Float], others: [[Float]]} =
+  \best: Float. \bestRow: [Float]. \seen: [[Float]]. \rest: [[Float]].
+    case rest of {
+      [] -> {pivot = bestRow, others = seen}
+    | r :: more ->
+        let v = case r of { [] -> 0.0 | h :: t -> #absF h } in
+        if best <. v then pick v r (bestRow :: seen) more else pick best bestRow (r :: seen) more } in
+let rec zipSub : Float -> [Float] -> [Float] -> [Float] = \f: Float. \a: [Float]. \p: [Float].
+  case a of {
+    [] -> a
+  | x :: ra -> case p of { [] -> a | y :: rp -> (x -. f *. y) :: zipSub f ra rp } } in
+let rec solve : [[Float]] -> [Float] = \rows: [[Float]].
+  case rows of {
+    [] -> ([] : [Float])
+  | r0 :: rs ->
+      let v0 = case r0 of { [] -> 0.0 | h :: t -> #absF h } in
+      let chosen = pick v0 r0 ([] : [[Float]]) rs in
+      case chosen.pivot of {
+        [] -> ([] : [Float])
+      | p :: ptail ->
+          let reduced = list/map (\r: [Float]. case r of {
+              [] -> r
+            | h :: t -> zipSub (h /. p) t ptail }) chosen.others in
+          let xs = solve reduced in
+          -- ptail is [a_2, …, a_n, b]: the coefficients line up with xs, b comes last.
+          -- resid gives b - (a_2 x_2 + … + a_n x_n)
+          let rec resid : [Float] -> [Float] -> Float = \cs: [Float]. \xr: [Float].
+            case cs of {
+              [] -> 0.0
+            | c :: cr -> case xr of { [] -> c | x :: xrr -> resid cr xrr -. c *. x } } in
+          (resid ptail xs /. p) :: xs } } in
+solve

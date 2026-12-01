@@ -1,0 +1,10 @@
+-- interval max g: a uniform Int from 0 to max (max below 2^30), numpy's legacy random_interval:
+-- mask a 32-bit draw to the bits max needs, and draw again while it exceeds max
+\max: Int. \g: Rng.
+  let rec maskOf : Int -> Int = \m: Int. if max < m then m else maskOf (m * 2) in
+  let size = maskOf 1 in
+  let rec go : Rng -> {value: Int, state: Rng} = \h: Rng.
+    let d = nextU32 h in
+    let v = d.value % size in
+    if max < v then go d.state else {value = v, state = d.state} in
+  if max == 0 then {value = 0, state = g} else go g

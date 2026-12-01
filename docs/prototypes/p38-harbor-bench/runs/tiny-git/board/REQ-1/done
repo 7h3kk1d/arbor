@@ -1,0 +1,1 @@
+Added to csv in release v1: parse (Text -> Table {header, rows}; CRLF ok, blank lines skipped), column (raw cells), numbers (column as [Float], empty/non-numeric dropped), pairs (pairwise-complete [{x,y}] Float pairs). Tests parseTest/columnTest/numbersTest/pairsTest all pass, incl. the request example. Told insurance.

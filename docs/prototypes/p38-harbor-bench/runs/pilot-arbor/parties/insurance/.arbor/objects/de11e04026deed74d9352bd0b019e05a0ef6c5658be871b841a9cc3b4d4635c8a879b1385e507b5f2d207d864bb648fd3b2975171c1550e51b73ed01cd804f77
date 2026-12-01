@@ -1,0 +1,6 @@
+text
+-- position of column `name` in the header, -1 if there is none
+\name: Text. \t: Table.
+  let rec go : Int -> [Text] -> Int = \i: Int. \hs: [Text].
+    case hs of { [] -> -1 | h :: rest -> if h == name then i else go (i + 1) rest }
+  in go 0 t.header

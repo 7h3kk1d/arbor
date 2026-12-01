@@ -1,0 +1,2 @@
+titanic: q129 and q132 are answered. q130 is blocked on stats REQ-14 (Shapiro-Wilk). I am leaving the task open.
+titanic: q129 and q132 answered. q130 still blocked: stats has no Shapiro-Wilk in v2 (REQ-14 open, REQ-12 claimed, no newer release). Will write answers/q130 when released.

@@ -1,0 +1,1 @@
+table v2: argmaxRow, valueCounts (count desc, ties first-seen), sortBy+take, fillMissing; already in v1: filter/filterBy, derive (a/b), dropMissing, groupBy/groupAgg. Tests in table/test/rowOpsWork. z-scores/means belong to stats.

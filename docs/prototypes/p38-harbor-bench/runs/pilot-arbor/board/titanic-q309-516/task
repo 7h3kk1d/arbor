@@ -1,0 +1,28 @@
+titanic: answer q309, q310, q516
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q309 (hard; Distribution Analysis, Summary Statistics; data/titanic)
+  Question: Perform distribution analysis on the age and fare variables separately, then calculate and compare the skewness and kurtosis values for each. Additionally, count the number of values within one standard deviation from the mean, for both age and fare.
+  Constraints: Use Python's scipy library for your analyses. Calculate skewness and kurtosis values using the scipy.stats.skew() and scipy.stats.kurtosis() functions, respectively, with the default settings. Count the number of values within one standard deviation from the mean by applying standard formula: mean - stdev <= x <= mean + stdev.
+  Format: @age_skewness[skewness_value]   
+@age_kurtosis[kurtosis_value] 
+@age_values_within_one_stdev[number]
+@fare_skewness[skewness_value] 
+@fare_kurtosis[kurtosis_value] 
+@fare_values_within_one_stdev[number]
+where "skewness_value", "kurtosis_value" are floats with two decimals, "number" is a positive integer.
+
+q310 (hard; Correlation Analysis; data/titanic)
+  Question: Perform a correlation analysis on the numerical variables (age, fare, SibSp, Parch) to identify any significant relationships. Calculate the Pearson correlation coefficients between all pairs of these variables and identify the pair with the strongest positive correlation.
+  Constraints: Use Python's pandas library for correlation analysis. Calculate the Pearson correlation coefficients using the 'pandas.DataFrame.corr()' function with the default method (Pearson). The pair should not compare a variable with itself.
+  Format: @strongest_correlation_pair[pair]
+@strongest_correlation_coefficient[coefficient]
+where "pair" is a list of two strings representing variables names,
+"coefficient" is a float between -1 and 1, rounded to two decimal places.
+
+q516 (easy; Distribution Analysis; data/titanic)
+  Question: Check if the fare distribution is skewed.
+  Constraints: Calculate the skewness of the fare column using Pearson's moment coefficient of skewness. Ignore null values. Round the final output to 2 decimal places.
+  Format: @skewness_fare[skewness_value], where "skewness_value" is a float rounded to 2 decimal places, representing the skewness of the fare distribution.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q309-516 and each answer's value (p38 status answers/qID).

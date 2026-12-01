@@ -1,0 +1,4 @@
+text
+let t = deps/table/table/filter "Embarked" (\s: Text. s == "C") (deps/csv/csv/parse data/titanicTrain) in
+let r = deps/stats/stats/pearsonTest (deps/table/table/nums "Pclass" t) (deps/table/table/nums "Fare" t) in
+"@correlation_coefficient[" ++ #showFixed 2 r.statistic ++ "]\n@p_value[" ++ #showFixed 4 r.pvalue ++ "]\n@relationship_significance[" ++ (if r.pvalue <. 0.01 then "significant" else "not significant") ++ "]"

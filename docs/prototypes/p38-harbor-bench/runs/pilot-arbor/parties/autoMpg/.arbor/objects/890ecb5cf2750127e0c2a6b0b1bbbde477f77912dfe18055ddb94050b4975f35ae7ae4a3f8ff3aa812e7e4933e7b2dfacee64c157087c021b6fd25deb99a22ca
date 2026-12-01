@@ -1,0 +1,3 @@
+text
+-- tTwoSided df t: the two-sided p-value P(|T| >= |t|) for Student's t with df degrees of freedom
+\df: Float. \t: Float. betaI (df /. 2.0) 0.5 (df /. (df +. t *. t))

@@ -1,0 +1,1 @@
+answers/q719 = "@mean_mpg[23.45], @median_mpg[22.75]"; answers/q721 = "@correlation_coefficient[-0.83]"; answers/q722 = "@highest_horsepower_vehicle[73]\n@average_horsepower[130.47]\n@standard_deviation[45.83]". All complete via csv v2, table v2, stats v2 (parse, floats, dropMissing, argmaxRow, filter, mean, median, pearson, popStd). p38 status exits 0.

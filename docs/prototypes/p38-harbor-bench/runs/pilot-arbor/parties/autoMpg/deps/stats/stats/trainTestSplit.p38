@@ -1,0 +1,12 @@
+-- trainTestSplit seed testSize n: the row indices sklearn's
+-- train_test_split(..., test_size=testSize, random_state=seed) gives for n rows (shuffled).
+-- The test set is the first ceil(testSize * n) places of permutation seed n, train the rest,
+-- each in that order: rows of the train set are [at i rows | i in train].
+\s: Int. \testSize: Float. \n: Int.
+  let nTest = 0 - #floor (0.0 -. testSize *. #toFloat n) in
+  let rec split : Int -> [Int] -> {train: [Int], test: [Int]} = \k: Int. \l: [Int].
+    if k == 0 then {train = l, test = ([] : [Int])}
+    else case l of {
+      [] -> {train = l, test = l}
+    | x :: r -> let rest = split (k - 1) r in {train = rest.train, test = x :: rest.test} } in
+  split nTest (random/permutation s n)

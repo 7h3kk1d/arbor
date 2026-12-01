@@ -1,0 +1,2 @@
+-- a cell as a number; NaN when it is missing or not a number
+\s: Text. let p = #parseFloat s in if p.ok then p.value else 0.0 /. 0.0

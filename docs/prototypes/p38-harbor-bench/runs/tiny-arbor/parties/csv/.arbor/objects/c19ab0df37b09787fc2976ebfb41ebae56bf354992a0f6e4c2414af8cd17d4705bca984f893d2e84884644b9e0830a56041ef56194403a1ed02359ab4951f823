@@ -1,0 +1,11 @@
+text
+-- the column named `name`, one Text per row (a row too short gives ""); an unknown name gives []
+\name: Text. \t: Table.
+  let rec find : Int -> [Text] -> Int = \i: Int. \hs: [Text].
+    case hs of { [] -> -1 | h :: rest -> if h == name then i else find (i + 1) rest } in
+  let rec nth : Int -> [Text] -> Text = \i: Int. \xs: [Text].
+    case xs of { [] -> "" | x :: rest -> if i == 0 then x else nth (i - 1) rest } in
+  let idx = find 0 t.header in
+  let rec go : [[Text]] -> [Text] = \rs: [[Text]].
+    case rs of { [] -> ([] : [Text]) | r :: rest -> nth idx r :: go rest } in
+  if idx < 0 then ([] : [Text]) else go t.rows

@@ -1,0 +1,4 @@
+text
+-- A table: column names and rows of text cells (a missing value is an empty cell, see isMissing).
+-- The same type csv's parse gives (deps/csv/csv/Table), so csv/parse's result is a table here.
+type alias Table = deps/csv/csv/Table

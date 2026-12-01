@@ -1,0 +1,1 @@
+stats v1: mean, std (sample n-1; pstd is population), quantile q xs (numpy linear), iqrOutliers / iqrInliers / iqrBounds (Q1-1.5IQR, Q3+1.5IQR), minimum/maximum

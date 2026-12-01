@@ -1,0 +1,7 @@
+text
+let t = deps/csv/csv/parse data/autoMpg in
+let top = deps/table/table/argmaxRow "horsepower" t in
+let y = deps/table/table/cell (deps/table/table/colIndex "modelyear" t) top in
+let same = deps/table/table/filter "modelyear" (\s: Text. s == y) t in
+let hp = deps/csv/csv/floats "horsepower" same in
+"@highest_horsepower_vehicle[" ++ y ++ "]\n@average_horsepower[" ++ #showFixed 2 (deps/stats/stats/mean hp) ++ "]\n@standard_deviation[" ++ #showFixed 2 (deps/stats/stats/popStd hp) ++ "]"

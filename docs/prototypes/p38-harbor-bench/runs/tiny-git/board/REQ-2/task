@@ -1,0 +1,4 @@
+stats: mean, median, skewness (sample-bias-consistent with the pandas/scipy convention; say which), Pearson correlation of two lists, quantiles (Q1,Q3 linear interpolation like numpy default), and IQR outlier detection (values below Q1-1.5*IQR or above Q3+1.5*IQR, returned as a list). Example: mean [1,2,3,6]=3.0; median [1,2,3,6]=2.5; pearson [1,2,3] [2,4,6]=1.0; quantile 0.25 [1,2,3,4,5]=2.0; iqr_outliers [1,2,3,4,100]=[100]
+q24 mean, q25 skew, q26 correlation, q27 outlier count/mean/median
+
+Asked for by insurance. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell insurance what to use: p38 board msg insurance '…'. Finish with p38 board done REQ-2 'what you added, in which release'.

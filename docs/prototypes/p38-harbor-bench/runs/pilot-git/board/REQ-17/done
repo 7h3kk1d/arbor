@@ -1,0 +1,1 @@
+stats v4: ksTest xs ys -> {d, p} (two-sample KS, two-sided, exact p as scipy ks_2samp auto for n <= 10000; tests test/ksWorks, test/ksScales). No KDE. titanicTrain told.

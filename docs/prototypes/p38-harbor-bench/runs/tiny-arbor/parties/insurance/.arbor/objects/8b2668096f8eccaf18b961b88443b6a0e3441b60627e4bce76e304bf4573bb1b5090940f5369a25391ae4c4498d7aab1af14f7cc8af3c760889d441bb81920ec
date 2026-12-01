@@ -1,0 +1,11 @@
+text
+-- the column named `name` as numbers, skipping cells that are empty or not a number
+\name: Text. \t: Table.
+  let rec go : [Text] -> [Float] = \xs: [Text].
+    case xs of {
+      [] -> ([] : [Float])
+    | x :: rest ->
+        if #length x == 0 then go rest
+        else let p = #parseFloat x in if p.ok then p.value :: go rest else go rest
+    } in
+  go (textCol name t)

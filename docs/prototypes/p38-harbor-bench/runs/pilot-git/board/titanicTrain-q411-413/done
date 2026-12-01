@@ -1,0 +1,1 @@
+q411 "@outlier_count[116] @outlier_range_low[66.60] @outlier_range_high[512.33]"; q412 "@mean_familysize_survived[0.94] @mean_familysize_did_not_survive[0.88]"; q413 r=-0.53 p=0.0000 significant. All computed via deps/stats, deps/table; p38 status complete.

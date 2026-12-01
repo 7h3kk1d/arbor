@@ -1,0 +1,15 @@
+-- sample excess kurtosis, adjusted G2 (same as pandas Series.kurt):
+-- G2 = (n+1) n (n-1) / ((n-2)(n-3)) * S4 / S2^2 - 3 (n-1)^2 / ((n-2)(n-3)),
+-- S2, S4 the sums of squared and fourth-power deviations. Needs n >= 4; 0.0 when every value is equal.
+\xs: [Float].
+  let n = count xs in
+  let m = mean xs in
+  let rec go : Float -> Float -> [Float] -> {s2: Float, s4: Float} = \s2. \s4. \l: [Float].
+    case l of {
+      [] -> {s2 = s2, s4 = s4}
+    | x :: rest -> let d = x -. m in let d2 = d *. d in go (s2 +. d2) (s4 +. d2 *. d2) rest }
+  in
+  let r = go 0.0 0.0 xs in
+  let k = (n -. 2.0) *. (n -. 3.0) in
+  if r.s2 == 0.0 then 0.0
+  else (n +. 1.0) *. n *. (n -. 1.0) /. k *. (r.s4 /. (r.s2 *. r.s2)) -. 3.0 *. (n -. 1.0) *. (n -. 1.0) /. k

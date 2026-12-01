@@ -1,0 +1,44 @@
+insurance: read the questions and plan
+You will answer these questions about data/insurance (p38 status data/NAME shows the start of a table):
+
+q24 (easy; Summary Statistics; data/insurance)
+  Question: Calculate the mean age of the individuals in the dataset.
+  Constraints: Ignore rows with missing values in the age column. Use Python's built-in function to calculate the mean.
+  Format: @mean_age[value] where "value" is a number between 0 and 100, rounded to two decimal places.
+
+q25 (easy; Distribution Analysis; data/insurance)
+  Question: Check if the distribution of BMI values in the dataset follows a normal distribution.
+  Constraints: Consider the distribution as normal if the absolute value of skewness is less than 0.5. Calculate skewness using Python's built-in function.
+  Format: @bmi_distribution[status] where "status" is a string that can either be "normal" or "not_normal", based on the conditions specified in the constraints.
+
+q26 (easy; Correlation Analysis; data/insurance)
+  Question: Calculate the correlation coefficient between the charges incurred by individuals and the number of children they have.
+  Constraints: Ignore rows with missing values in charges and children columns. Calculate the Pearson correlation coefficient.
+  Format: @correlation_coefficient[value] where "value" is a number between -1 and 1, rounded to two decimal places.
+
+q27 (medium; Outlier Detection; data/insurance)
+  Question: Identify the outliers in the charges incurred by individuals using the Z-score method.
+  Constraints: Apply the Z-score method for outlier detection using the 1.5xIQR rule. Consider any value that falls below Q1 - 1.5 * IQR or above Q3 + 1.5 * IQR as an outlier. Report the total number of outliers, and the mean and median charges of these identified outliers.
+  Format: @total_outliers[total_outliers] 
+@mean_charges_outliers[mean_charges_outliers] 
+@median_charges_outliers[median_charges_outliers] 
+where "total_outliers" is an integer, "mean_charges_outliers" and "median_charges_outliers" are floating-point numbers rounded to two decimal places.
+
+q28 (hard; Comprehensive Data Preprocessing; data/insurance)
+  Question: Perform comprehensive data preprocessing on the dataset, including cleaning, transformation, and handling of missing values.
+  Constraints: Handle the missing values in the 'age', 'sex', and 'region' columns by removing the corresponding rows. Transform the 'sex' and 'smoker' columns to binary format (0 and 1). Normalize 'age', 'bmi', 'children', and 'charges' columns. Report the mean of each column after the preprocessing.
+  Format: @mean_age[mean_age]
+@mean_sex[mean_sex]
+@mean_bmi[mean_bmi]
+@mean_children[mean_children]
+@mean_smoker[mean_smoker]
+@mean_region[mean_region]
+@mean_charges[mean_charges]
+where "mean_xxx" are all floating-point numbers rounded to four decimal places.
+
+q30 (hard; Machine Learning, Feature Engineering; data/insurance)
+  Question: Create a linear regression machine learning model using the Scikit-learn library to predict the medical charges based on the age and BMI of individuals. Evaluate the performance of the model using the Root Mean Square Error (RMSE) evaluation metric only.
+  Constraints: Use the linear regression model available in the Scikit-Learn library. Split the data into training and testing sets with 80% of the data used for training and 20% used for testing. Use a random state of 42 for the split. The predictor variables are 'age' and 'bmi', and the target variable is 'charges'. Implement RMSE for the model evaluation. Ignore any row with missing values present in these three columns for this analysis.
+  Format: @model_rmse[RMSE_value], where RMSE value is a positive number rounded to two decimal places.
+
+Before writing answers: work out what each needs. Ask the library maintainers for what is general, one request per function or small group (p38 board request LIB 'what' 'why, with an example input and output'). The libraries: csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values; table: working with a table: selecting columns and rows, filtering, sorting, group-by, derived columns; stats: statistics on numbers: mean, median, standard deviation, quantiles, correlation, distributions and tests (skew, kurtosis, normality, chi-square, t-test), z-scores and outliers. They are empty now; their maintainers design them from what you all ask. Keep only what is specific to these questions for your own package. Finish with p38 board done insurance-plan and your plan: which question uses which library function.

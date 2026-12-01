@@ -1,0 +1,3 @@
+let t = deps/csv/csv/parse data/titanicTrain in
+let o = deps/stats/stats/iqrOutliers (deps/table/table/nums "Fare" t) in
+"@outlier_count[" ++ #showInt (deps/stats/stats/count o) ++ "] @outlier_range_low[" ++ #showFixed 2 (deps/stats/stats/minimum o) ++ "] @outlier_range_high[" ++ #showFixed 2 (deps/stats/stats/maximum o) ++ "]"

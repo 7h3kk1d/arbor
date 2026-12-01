@@ -1,0 +1,30 @@
+titanicTrain: answer q408, q409, q410
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q408 (medium; Correlation Analysis; data/titanicTrain)
+  Question: Is there a correlation between the fare paid by the passenger and their age? If so, is it a linear or nonlinear correlation?
+  Constraints: Calculate the Pearson correlation coefficient (r) to assess the strength and direction of the linear relationship between 'Fare' and 'Age'.
+Assess the significance of the correlation using a two-tailed test with a significance level (alpha) of 0.05.
+Report the p-value associated with the correlation test.
+Consider the relationship to be linear if the p-value is less than 0.05 and the absolute value of r is greater than or equal to 0.5.
+Consider the relationship to be nonlinear if the p-value is less than 0.05 and the absolute value of r is less than 0.5.
+If the p-value is greater than or equal to 0.05, report that there is no significant correlation.
+Ignore the null values in 'Age' while calculating the correlation.
+  Format: @correlation_coefficient[r_value]
+@p_value[p_value]
+@relationship_type[relationship_type] 
+where "r_value" is a number between -1 and 1, rounded to two decimal places.
+where "p_value" is a number between 0 and 1, rounded to four decimal places.
+where "relationship_type" is a string that can either be "linear", "nonlinear", or "none" based on the conditions specified in the constraints.
+
+q409 (easy; Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: How many missing values are there in the "Cabin" column?
+  Constraints: Count the number of missing values in the 'Cabin' column in the dataset. Treat null values as missing values.
+  Format: @missing_values[missing_values] where "missing_values" is an integer.
+
+q410 (medium; Distribution Analysis; data/titanicTrain)
+  Question: What is the distribution of ages among the male passengers who did not survive? Is it significantly different from the distribution of ages among the female passengers who did not survive?
+  Constraints: Calculating the distribution of ages should use a Kernel Density Estimation (KDE) method. Perform a two-sample Kolmogorov-Smirnov test to compare the distributions. Use a significance level (alpha) of 0.05. If the p-value is less than 0.05, conclude the distributions are significantly different. If the p-value is greater than or equal to 0.05, conclude the distributions are not significantly different.
+  Format: @is_significantly_different[answer] where "answer" is a boolean indicating the result of the test. For example, if the distributions are significantly different, the answer should be "True". If not, the answer should be "False".
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanicTrain-q408-410 and each answer's value (p38 status answers/qID).

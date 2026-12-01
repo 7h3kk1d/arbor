@@ -1,0 +1,33 @@
+titanicTrain: answer q414, q415
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q414 (medium; Summary Statistics, Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: What is the average age of passengers in each ticket class (Pclass)?
+  Constraints: Calculate the average (mean) age of the passengers in each class separately (Pclass = 1, Pclass = 2, Pclass = 3).
+Ignore the rows with missing age.
+Round the average age to two decimal places.
+  Format: @first_class_average_age[average_age_1]
+@second_class_average_age[average_age_2]
+@third_class_average_age[average_age_3]
+where "average_age_1" is the average age of the first-class passengers, rounded to two decimal places.
+where "average_age_2" is the average age of the second-class passengers, rounded to two decimal places.
+where "average_age_3" is the average age of the third-class passengers, rounded to two decimal places.
+
+q415 (hard; Distribution Analysis, Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: What is the distribution of fare paid by male passengers who survived? Are there any significant differences in the fare paid by male passengers who survived compared to male passengers who did not survive?
+  Constraints: Calculate the mean and standard deviation of fares paid by male passengers who survived and did not survive separately.
+Conduct an independent sample t-test to compare the means of these two groups.
+Use a significance level of 0.05.
+Report whether there is a significant difference in the means based on the p-value of the test.
+  Format: @survived_fare_mean[mean_survived]
+@survived_fare_std[std_survived]
+@not_survived_fare_mean[mean_not_survived]
+@not_survived_fare_std[std_not_survived]
+@fare_difference_significance[significance]
+where "mean_survived" is the mean fare of male passengers who survived, rounded to two decimal places.
+where "std_survived" is the standard deviation of fare of male passengers who survived, rounded to two decimal places.
+where "mean_not_survived" is the mean fare of male passengers who did not survive, rounded to two decimal places.
+where "std_not_survived" is the standard deviation of fare of male passengers who did not survive, rounded to two decimal places.
+where "significance" is a string that can either be "significant" or "not significant" based on the conditions specified in the constraints.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanicTrain-q414-415 and each answer's value (p38 status answers/qID).

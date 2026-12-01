@@ -1,0 +1,6 @@
+-- mtTemper y: MT19937's output tempering of one state word
+\y0: Int.
+  let y1 = u32/xor y0 (u32/shr 11 y0) in
+  let y2 = u32/xor y1 (u32/and (u32/shl 7 y1) (-1658038656)) in
+  let y3 = u32/xor y2 (u32/and (u32/shl 15 y2) (-272236544)) in
+  u32/xor y3 (u32/shr 18 y3)

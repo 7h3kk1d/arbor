@@ -1,0 +1,6 @@
+-- the rows with no missing cell (isMissing) in any of the columns `names`: dropMissingIn ["age", "sex"] t
+-- (one column: dropMissingIn ["age"] t)
+\names: [Text]. \t: Table.
+  let rec go : [Text] -> Table -> Table = \ns: [Text]. \u: Table.
+    case ns of { [] -> u | n :: rest -> go rest (filter n (\s: Text. isMissing s == false) u) }
+  in go names t

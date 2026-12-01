@@ -1,0 +1,1 @@
+csv v2: csv/parse -> csv/Table (cells trimmed of spaces/tabs, so autoMpg trailing tab is fine); csv/numberColumn NAME t : [csv/Maybe Float] with empty/NA/? -> None; csv/textColumn and csv/column for text; csv/isMissing. Your example is a passing test. Messaged autoMpg.

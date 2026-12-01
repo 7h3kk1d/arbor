@@ -1,0 +1,25 @@
+titanic: answer q129, q130, q132
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q129 (easy; Summary Statistics; data/titanic)
+  Question: Calculate the mean and standard deviation of the fare paid by the passengers.
+  Constraints: Calculate the arithmetic mean and population standard deviation (σ). For the mean, sum up all fare and divide by the count of the data points. For the standard deviation, use the formula:
+σ = sqrt(sum for i = 1 to n (xi - μ)^2/n), where xi is each fare and μ is the mean fare, n is the count of the fare data points.
+  Format: @mean_fare[mean_value] @std_dev_fare[std_dev_value] where "mean_value" and "std_dev_value" are decimal numbers rounded to two decimal places.
+
+q130 (medium; Distribution Analysis; data/titanic)
+  Question: Check if the age of the passengers follows a normal distribution.
+  Constraints: Use the Shapiro-Wilk test to check the normality of the age distribution. Ignore the null values. The null hypothesis of this test is that the population is normally distributed. If the p value is less than 0.05, the null hypothesis is rejected and there is evidence that the data tested are not normally distributed. On the other hand, if the p value is greater than 0.05, then the null hypothesis that the data came from a normally distributed population cannot be rejected.
+  Format: @norm_test_pvalue[pvalue] @is_normal[isNormal] where "pvalue" is a decimal number rounded to four decimal places and "isNormal" is a boolean value, 'True' if the age values follow a normal distribution and 'False' otherwise.
+
+q132 (medium; Outlier Detection; data/titanic)
+  Question: Identify and count the number of outliers in the fare paid by passengers using the Z-score method.
+  Constraints: {
+Calculate the Z-score for each fare using the mean and standard deviation of the fare data.
+Determine an outlier to be any fare with a Z-score greater than 3 or less than -3.
+}
+  Format: {
+@outlier_count[count]
+where "count" is a positive integer or zero representing the total number of outliers found.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanic-q129-132 and each answer's value (p38 status answers/qID).

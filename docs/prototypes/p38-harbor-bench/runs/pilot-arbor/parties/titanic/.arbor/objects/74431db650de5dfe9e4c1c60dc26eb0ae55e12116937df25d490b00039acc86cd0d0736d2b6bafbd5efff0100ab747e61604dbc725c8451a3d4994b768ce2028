@@ -1,0 +1,4 @@
+ns causal
+e deps C 17f1ac7a1edacc2689ab563b1580fc4c65fea521aa45042387102e26608db31073fa4fade37c717e5dce87fc27788b49d3f9de6a85f518e4932cfb52c3578d2f
+e table C 6b0adfc3f728af09deb3ddb90b170cccafe488fe33f33a10c6d142ceb1524105c5c7f567021745f6dbbc204b80e62f5b451aa74289f1c9a72478842cf218a877
+w table deps/csv/csv/Table to deps/csv/csv/Table

@@ -1,0 +1,3 @@
+-- pow2 k: 2 to the k (k from 0 to 31; 2^31 wraps to the 32-bit word 0x80000000)
+let rec pow2 : Int -> Int = \k: Int. if k == 0 then 1 else 2 * pow2 (k - 1) in
+pow2

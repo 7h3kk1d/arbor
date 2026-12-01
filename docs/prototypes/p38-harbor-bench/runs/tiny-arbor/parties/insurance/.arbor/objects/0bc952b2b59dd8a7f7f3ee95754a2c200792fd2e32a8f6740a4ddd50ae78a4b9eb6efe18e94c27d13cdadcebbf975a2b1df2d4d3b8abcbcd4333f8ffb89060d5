@@ -1,0 +1,10 @@
+text
+-- q-th quantile (0.0 <= q <= 1.0) with linear interpolation, as numpy.percentile / pandas quantile:
+-- pos = q * (n - 1); result = s[floor pos] + (pos - floor pos) * (s[floor pos + 1] - s[floor pos])
+\q: Float. \xs: [Float].
+  let s = sort xs in
+  let pos = q *. (count s -. 1.0) in
+  let lo = #floor pos in
+  let frac = pos -. #toFloat lo in
+  let a = nth lo s in
+  if frac == 0.0 then a else a +. frac *. (nth (lo + 1) s -. a)

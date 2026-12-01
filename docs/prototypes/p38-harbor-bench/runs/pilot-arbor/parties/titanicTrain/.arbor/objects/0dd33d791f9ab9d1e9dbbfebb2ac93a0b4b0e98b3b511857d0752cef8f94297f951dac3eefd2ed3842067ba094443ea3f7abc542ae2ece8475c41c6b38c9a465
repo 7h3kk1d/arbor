@@ -1,0 +1,9 @@
+text
+-- mtSeed s: the 624-word MT19937 state for seed s (init_genrand, as numpy's RandomState(s))
+\s: Int.
+  let rec go : Int -> Int -> [Int] = \i: Int. \prev: Int.
+    if i == 624 then ([] : [Int])
+    else
+      let w = 1812433253 * u32/xor prev (u32/shr 30 prev) + i in
+      w :: go (i + 1) w in
+  s :: go 1 s

@@ -1,0 +1,19 @@
+-- each distinct non-missing cell of column `name` with how many rows have it, most frequent first;
+-- equal counts in order of first appearance (pandas value_counts). Keys are the cells' text.
+\name: Text. \t: Table.
+  let rec bump : Text -> [{key: Text, count: Int}] -> [{key: Text, count: Int}] =
+    \k: Text. \cs: [{key: Text, count: Int}].
+    case cs of {
+      [] -> [{key = k, count = 1}]
+    | c :: rest -> if c.key == k then {key = k, count = c.count + 1} :: rest else c :: bump k rest } in
+  let rec tally : [{key: Text, count: Int}] -> [Text] -> [{key: Text, count: Int}] =
+    \acc: [{key: Text, count: Int}]. \cs: [Text].
+    case cs of { [] -> acc | c :: rest -> tally (if isMissing c then acc else bump c acc) rest } in
+  -- stable insertion by count, descending
+  let rec ins : {key: Text, count: Int} -> [{key: Text, count: Int}] -> [{key: Text, count: Int}] =
+    \x: {key: Text, count: Int}. \ys: [{key: Text, count: Int}].
+    case ys of { [] -> [x] | y :: rest -> if y.count < x.count then x :: ys else y :: ins x rest } in
+  let rec sort : [{key: Text, count: Int}] -> [{key: Text, count: Int}] -> [{key: Text, count: Int}] =
+    \acc: [{key: Text, count: Int}]. \xs: [{key: Text, count: Int}].
+    case xs of { [] -> acc | x :: rest -> sort (ins x acc) rest } in
+  sort ([] : [{key: Text, count: Int}]) (tally ([] : [{key: Text, count: Int}]) (column name t))

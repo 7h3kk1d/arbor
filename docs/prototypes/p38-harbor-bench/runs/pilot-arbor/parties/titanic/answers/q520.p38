@@ -1,0 +1,3 @@
+let t0 = deps/table/table/dropMissingIn ["SibSp", "Parch", "Survived"] (deps/csv/csv/parse data/titanic) in
+let t = deps/table/table/derive "FamilySize" (\get: Text -> Text. #showFloat (deps/table/table/num (get "SibSp") +. deps/table/table/num (get "Parch"))) t0 in
+"@correlation_coefficient[" ++ #showFixed 2 (deps/stats/stats/pearson (deps/csv/csv/floats "FamilySize" t) (deps/csv/csv/floats "Survived" t)) ++ "]"

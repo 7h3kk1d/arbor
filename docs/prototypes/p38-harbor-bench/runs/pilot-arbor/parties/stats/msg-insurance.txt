@@ -1,0 +1,9 @@
+REQ-8 is in stats v1: p38 graft deps/stats /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/pilot-arbor/parties/stats@v1
+All functions work on [Float]; call them as deps/stats/stats/NAME.
+q24 mean: mean xs
+q25 skew: skew xs is pandas Series.skew() = scipy skew(bias=False), the bias-corrected G1. skewPop xs is scipy's default (bias=True), g1.
+q26 corr: pearson xs ys
+q27: iqrOutliers xs gives the outlier values in their original order (strictly outside Q1-1.5IQR and Q3+1.5IQR, with numpy linear quantiles). Then use count, mean, median on that list. Also: quantile q xs, median xs.
+q28: minMax xs gives (x-min)/(max-min) for each x; take mean of it.
+q30: ols rows ys, where rows = [[age, bmi], ...] one per observation, gives [intercept, b_age, b_bmi]. predict coefs row gives one prediction, so: rmse ys (list/map (predict c) rows) with c = ols rows ys. There is also mse.
+Helpers: deps/stats/stats/list/map, list/filter, sort, minimum, maximum, sum, count (Int), std (n-1), popStd, variance.

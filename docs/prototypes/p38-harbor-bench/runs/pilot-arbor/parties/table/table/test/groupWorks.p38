@@ -1,0 +1,17 @@
+let sum = \xs: [Float].
+  let rec go : Float -> [Float] -> Float = \a: Float. \ys: [Float].
+    case ys of { [] -> a | y :: rest -> go (a +. y) rest } in go 0.0 xs in
+let mean = \xs: [Float].
+  let rec len : [Float] -> Int = \ys: [Float]. case ys of { [] -> 0 | y :: rest -> 1 + len rest } in
+  sum xs /. #toFloat (len xs) in
+let ex = {header = ["g", "x"], rows = [["a", "1"], ["a", "3"], ["b", "5"]]} in
+let keysOf = \gs: [{key: Text, rows: Table}].
+  let rec go : [{key: Text, rows: Table}] -> [Text] = \hs: [{key: Text, rows: Table}].
+    case hs of { [] -> ([] : [Text]) | h :: rest -> h.key :: go rest } in go gs in
+[expect groupAgg "g" "x" mean ex == [{key = "a", value = 2.0}, {key = "b", value = 5.0}],
+ expect groupAgg "g" "x" sum sample == [{key = "a", value = 4.0}, {key = "b", value = 5.0}],
+ expect keysOf (groupBy "g" sample) == ["a", "b"],
+ expect keysOf (groupBy "x" sample) == ["1", "3", "5", ""],
+ expect keysOf (groupBy "k" {header = ["k"], rows = [["10"], ["9"], ["b"], ["a"], ["9"]]})
+   == ["9", "10", "a", "b"],
+ expect (case groupBy "g" sample of { [] -> 0 | g :: rest -> count g.rows }) == 2]

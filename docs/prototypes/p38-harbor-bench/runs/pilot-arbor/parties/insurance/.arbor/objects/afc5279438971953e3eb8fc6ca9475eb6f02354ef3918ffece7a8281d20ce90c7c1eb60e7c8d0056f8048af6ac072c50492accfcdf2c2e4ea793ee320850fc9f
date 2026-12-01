@@ -1,0 +1,2 @@
+text
+"@bmi_distribution[" ++ (if #absF (deps/stats/stats/skew (deps/csv/csv/floats "bmi" (deps/csv/csv/parse data/insurance))) <. 0.5 then "normal" else "not_normal") ++ "]"

@@ -1,0 +1,47 @@
+[09:44:19] event=setup vcs=arbor agents=['csv', 'stats', 'insurance'] tasks=8
+[09:44:19] event=phase name=dabench tiny
+[09:44:19] event=start agent=insurance task=insurance-plan n=1
+[09:44:31] event=start agent=csv task=REQ-1 n=2
+[09:44:33] event=start agent=stats task=REQ-2 n=3
+[09:44:39] event=end agent=insurance task=insurance-plan n=1 seconds=19.6 state=done cost=0.043020699999999995 turns=8
+[09:45:35] event=end agent=stats task=REQ-2 n=3 seconds=62.1 state=done cost=0.3142618 turns=21
+[09:45:35] event=start agent=stats task=K-stats-plan n=4
+[09:45:38] event=end agent=csv task=REQ-1 n=2 seconds=67.4 state=done cost=0.32025999999999993 turns=22
+[09:45:39] event=start agent=csv task=K-csv-plan n=5
+[09:46:19] event=end agent=csv task=K-csv-plan n=5 seconds=39.9 state=done cost=0.24637640000000005 turns=24
+[09:46:50] event=start agent=insurance task=insurance-q24-26 n=6
+[09:46:59] event=end agent=stats task=K-stats-plan n=4 seconds=83.8 state=done cost=0.443065 turns=33
+[09:47:21] event=end agent=insurance task=insurance-q24-26 n=6 seconds=30.6 state=done cost=0.10647190000000001 turns=18
+[09:47:22] event=start agent=insurance task=insurance-q27 n=7
+[09:47:44] event=start agent=csv task=K-csv-tidy n=8
+[09:47:44] event=start agent=stats task=K-stats-tidy n=9
+[09:47:46] event=end agent=insurance task=insurance-q27 n=7 seconds=24.2 state=done cost=0.0516752 turns=15
+[09:48:41] event=end agent=csv task=K-csv-tidy n=8 seconds=57.0 state=done cost=0.21941639999999998 turns=28
+[09:48:50] event=start agent=insurance task=insurance-final n=10
+[09:48:56] event=end agent=stats task=K-stats-tidy n=9 seconds=71.8 state=done cost=0.32572140000000005 turns=38
+[09:49:23] event=end agent=insurance task=insurance-final n=10 seconds=32.5 state=done cost=0.08869250000000001 turns=16
+[09:49:25] event=finished
+{
+ "questions": 4,
+ "accuracy": 0.75,
+ "subquestion_accuracy": 0.8333,
+ "answered": 4,
+ "pasted": 1,
+ "library_functions": 21,
+ "library_functions_tested": 21,
+ "library_tests_passing": 5,
+ "cost_usd": 2.16,
+ "sessions": 10,
+ "turns": 223,
+ "wall_minutes": 5.1,
+ "merge_tasks": 0,
+ "merge_cost_usd": 0,
+ "proposals_merged": 0,
+ "proposals_blocked": 0,
+ "requests": 3,
+ "requests_done": 3,
+ "messages": 6,
+ "sessions_leaving_uncommitted_work": 0,
+ "timeouts": 0,
+ "friction_reports": 5
+}

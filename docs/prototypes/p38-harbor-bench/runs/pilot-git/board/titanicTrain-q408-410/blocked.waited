@@ -1,0 +1,10 @@
+I did not finish the task: q410 is still unanswered, so I left `titanicTrain-q408-410` open.
+
+- **q408 and q409:** both are answered and pushed to main. `p38 status` gives `@correlation_coefficient[0.10]`, `@p_value[0.0102]`, `@relationship_type[nonlinear]` and `@missing_values[687]`.
+- **q410:** it needs a two-sample Kolmogorov-Smirnov test, and stats has no release that includes one. I fetched tags again and there are still only v1 and v2. The requests for the test (REQ-17 and REQ-19) are both still open. I haven't written `answers/q410`.
+- **Next step:** once stats releases the test, I'll update the stats submodule. The answer will pass the male and female non-survivor ages to `ksTest` and return `"True"` if p < 0.05. I commented on the task with this status.
+
+I chose not to write the test myself in a stats clone, since REQ-19 is already with the stats maintainer. If you'd rather I add it and propose it, say so.
+
+FRICTION
+- Stats v2 has no two-sample KS test. Two requests for it (REQ-17 and REQ-19) are open and unclaimed, which blocks q410 and duplicates the request.

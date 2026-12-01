@@ -1,0 +1,8 @@
+let t0 = deps/table/table/dropMissingIn ["age", "sex", "region"] (deps/csv/csv/parse data/insurance) in
+let t1 = deps/table/table/encodeBinary "sex" "male" t0 in
+let t2 = deps/table/table/encodeBinary "smoker" "yes" t1 in
+let reg = \r: Text. if r == "northeast" then "0" else if r == "northwest" then "1" else if r == "southeast" then "2" else "3" in
+let t3 = deps/table/table/mapColumn "region" reg t2 in
+let t4 = deps/table/table/normalize "age" (deps/table/table/normalize "bmi" (deps/table/table/normalize "children" (deps/table/table/normalize "charges" t3))) in
+let m = \c: Text. #showFixed 4 (deps/stats/stats/mean (deps/table/table/nums c t4)) in
+"@mean_age[" ++ m "age" ++ "]\n@mean_sex[" ++ m "sex" ++ "]\n@mean_bmi[" ++ m "bmi" ++ "]\n@mean_children[" ++ m "children" ++ "]\n@mean_smoker[" ++ m "smoker" ++ "]\n@mean_region[" ++ m "region" ++ "]\n@mean_charges[" ++ m "charges" ++ "]"

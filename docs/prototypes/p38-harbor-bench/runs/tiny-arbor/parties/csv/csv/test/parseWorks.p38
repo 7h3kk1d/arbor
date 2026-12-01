@@ -1,0 +1,9 @@
+[expect csv/parseLine "a,b,c" == ["a", "b", "c"],
+ expect csv/parseLine "a,,b" == ["a", "", "b"],
+ expect csv/parseLine "\"x,y\",2" == ["x,y", "2"],
+ expect csv/parseLine "\"say \"\"hi\"\"\",3" == ["say \"hi\"", "3"],
+ expect csv/parseLine "1,\"\"" == ["1", ""],
+ expect (csv/parse "age,sex\r\n19,female\r\n,male").header == ["age", "sex"],
+ expect (csv/parse "age,sex\r\n19,female\r\n,male").rows == [["19", "female"], ["", "male"]],
+ expect (csv/parse "a\n1\n\n2\n").rows == [["1"], ["2"]],
+ expect (csv/parse "").rows == ([] : [[Text]])]

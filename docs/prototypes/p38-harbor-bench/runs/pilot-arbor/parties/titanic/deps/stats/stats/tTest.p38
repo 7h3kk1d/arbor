@@ -1,0 +1,10 @@
+-- tTest xs ys: Student's independent two-sample t-test, equal variances assumed (pooled), two-sided:
+-- scipy.stats.ttest_ind(xs, ys) default. {statistic = t, df = n1 + n2 - 2, pvalue}.
+-- t > 0 when mean xs > mean ys. For unequal variances use welchTTest.
+\xs: [Float]. \ys: [Float].
+  let n1 = #toFloat (count xs) in
+  let n2 = #toFloat (count ys) in
+  let df = n1 +. n2 -. 2.0 in
+  let sp2 = ((n1 -. 1.0) *. variance xs +. (n2 -. 1.0) *. variance ys) /. df in
+  let t = (mean xs -. mean ys) /. #sqrt (sp2 *. (1.0 /. n1 +. 1.0 /. n2)) in
+  {statistic = t, df = df, pvalue = dist/tTwoSided df t}

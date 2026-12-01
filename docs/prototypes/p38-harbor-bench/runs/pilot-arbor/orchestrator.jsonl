@@ -1,0 +1,100 @@
+{"event": "setup", "vcs": "arbor", "agents": ["csv", "table", "stats", "titanic", "titanicTrain", "autoMpg", "insurance"], "tasks": 30, "t": 1796136655.406}
+{"event": "phase", "name": "dabench pilot", "t": 1796136655.406}
+{"event": "start", "agent": "titanic", "task": "titanic-plan", "n": 1, "t": 1796136655.418}
+{"event": "start", "agent": "titanicTrain", "task": "titanicTrain-plan", "n": 2, "t": 1796136655.422}
+{"event": "start", "agent": "autoMpg", "task": "autoMpg-plan", "n": 3, "t": 1796136655.424}
+{"event": "start", "agent": "insurance", "task": "insurance-plan", "n": 4, "t": 1796136655.428}
+{"event": "start", "agent": "csv", "task": "REQ-1", "n": 5, "t": 1796136667.555}
+{"event": "start", "agent": "table", "task": "REQ-4", "n": 6, "t": 1796136667.559}
+{"event": "start", "agent": "stats", "task": "REQ-8", "n": 7, "t": 1796136669.582}
+{"event": "end", "agent": "insurance", "task": "insurance-plan", "n": 4, "seconds": 21.4, "state": "done", "cost": 0.04894319999999999, "turns": 8, "t": 1796136676.835}
+{"event": "end", "agent": "titanicTrain", "task": "titanicTrain-plan", "n": 2, "seconds": 21.8, "state": "done", "cost": 0.057783299999999996, "turns": 8, "t": 1796136677.27}
+{"event": "end", "agent": "autoMpg", "task": "autoMpg-plan", "n": 3, "seconds": 25.9, "state": "done", "cost": 0.0574976, "turns": 8, "t": 1796136681.367}
+{"event": "end", "agent": "titanic", "task": "titanic-plan", "n": 1, "seconds": 26.7, "state": "done", "cost": 0.08283940000000001, "turns": 9, "t": 1796136682.08}
+{"event": "end", "agent": "table", "task": "REQ-4", "n": 6, "seconds": 124.4, "state": "done", "cost": 0.5569932000000001, "turns": 40, "t": 1796136792.008}
+{"event": "start", "agent": "table", "task": "K-table-plan", "n": 8, "t": 1796136793.908}
+{"event": "end", "agent": "csv", "task": "REQ-1", "n": 5, "seconds": 155.8, "state": "done", "cost": 0.7485573999999999, "turns": 46, "t": 1796136823.392}
+{"event": "start", "agent": "csv", "task": "K-csv-plan", "n": 9, "t": 1796136824.485}
+{"event": "end", "agent": "stats", "task": "REQ-8", "n": 7, "seconds": 169.2, "state": "done", "cost": 0.7884904000000001, "turns": 49, "t": 1796136838.787}
+{"event": "start", "agent": "stats", "task": "K-stats-plan", "n": 10, "t": 1796136838.809}
+{"event": "end", "agent": "csv", "task": "K-csv-plan", "n": 9, "seconds": 53.8, "state": "done", "cost": 0.30880339999999995, "turns": 29, "t": 1796136878.325}
+{"event": "end", "agent": "table", "task": "K-table-plan", "n": 8, "seconds": 178.6, "state": "done", "cost": 0.9848745999999998, "turns": 66, "t": 1796136972.475}
+{"event": "start", "agent": "titanic", "task": "titanic-q129-132", "n": 11, "t": 1796137087.796}
+{"event": "start", "agent": "titanicTrain", "task": "titanicTrain-q408-410", "n": 12, "t": 1796137087.801}
+{"event": "start", "agent": "autoMpg", "task": "autoMpg-q719-722", "n": 13, "t": 1796137087.804}
+{"event": "start", "agent": "insurance", "task": "insurance-q24-26", "n": 14, "t": 1796137087.807}
+{"event": "end", "agent": "stats", "task": "K-stats-plan", "n": 10, "seconds": 257.9, "state": "done", "cost": 1.3216066, "turns": 66, "t": 1796137096.667}
+{"event": "start", "agent": "stats", "task": "REQ-12", "n": 15, "t": 1796137097.934}
+{"event": "reopened", "task": "titanic-q129-132", "attempts": 1, "t": 1796137116.059}
+{"event": "end", "agent": "insurance", "task": "insurance-q24-26", "n": 14, "seconds": 28.6, "state": "done", "cost": 0.1270953, "turns": 17, "t": 1796137116.381}
+{"event": "end", "agent": "titanic", "task": "titanic-q129-132", "n": 11, "seconds": 28.7, "state": "open", "cost": 0.135458, "turns": 17, "t": 1796137116.482}
+{"event": "end", "agent": "autoMpg", "task": "autoMpg-q719-722", "n": 13, "seconds": 30.0, "state": "done", "cost": 0.13945200000000002, "turns": 17, "t": 1796137117.83}
+{"event": "start", "agent": "titanic", "task": "titanic-q129-132", "n": 16, "t": 1796137118.129}
+{"event": "start", "agent": "autoMpg", "task": "autoMpg-q723-725", "n": 17, "t": 1796137118.134}
+{"event": "start", "agent": "insurance", "task": "insurance-q27-30", "n": 18, "t": 1796137118.138}
+{"event": "blocked", "task": "titanic-q129-132", "attempts": 2, "t": 1796137136.769}
+{"event": "end", "agent": "titanic", "task": "titanic-q129-132", "n": 16, "seconds": 19.1, "state": "open", "cost": 0.0443452, "turns": 8, "t": 1796137137.196}
+{"event": "start", "agent": "titanic", "task": "titanic-q133-137", "n": 19, "t": 1796137138.334}
+{"event": "end", "agent": "titanicTrain", "task": "titanicTrain-q408-410", "n": 12, "seconds": 55.9, "state": "done", "cost": 0.2315396, "turns": 27, "t": 1796137143.703}
+{"event": "start", "agent": "titanicTrain", "task": "titanicTrain-q411-413", "n": 20, "t": 1796137144.424}
+{"event": "reopened", "task": "insurance-q27-30", "attempts": 1, "t": 1796137170.617}
+{"event": "end", "agent": "insurance", "task": "insurance-q27-30", "n": 18, "seconds": 53.0, "state": "open", "cost": 0.20867229999999998, "turns": 29, "t": 1796137171.096}
+{"event": "end", "agent": "autoMpg", "task": "autoMpg-q723-725", "n": 17, "seconds": 53.4, "state": "done", "cost": 0.22936310000000007, "turns": 28, "t": 1796137171.495}
+{"event": "start", "agent": "autoMpg", "task": "autoMpg-q726-727", "n": 21, "t": 1796137172.714}
+{"event": "start", "agent": "insurance", "task": "insurance-q27-30", "n": 22, "t": 1796137172.717}
+{"event": "end", "agent": "titanicTrain", "task": "titanicTrain-q411-413", "n": 20, "seconds": 32.1, "state": "done", "cost": 0.1235322, "turns": 20, "t": 1796137176.539}
+{"event": "start", "agent": "titanicTrain", "task": "titanicTrain-q414-415", "n": 23, "t": 1796137176.788}
+{"event": "reopened", "task": "titanic-q133-137", "attempts": 1, "t": 1796137181.951}
+{"event": "end", "agent": "titanic", "task": "titanic-q133-137", "n": 19, "seconds": 44.9, "state": "open", "cost": 0.1721095, "turns": 20, "t": 1796137183.265}
+{"event": "start", "agent": "titanic", "task": "titanic-q133-137", "n": 24, "t": 1796137184.957}
+{"event": "blocked", "task": "titanic-q133-137", "attempts": 2, "t": 1796137208.276}
+{"event": "end", "agent": "titanic", "task": "titanic-q133-137", "n": 24, "seconds": 23.8, "state": "claimed", "cost": 0.0643704, "turns": 11, "t": 1796137208.739}
+{"event": "start", "agent": "titanic", "task": "titanic-q174-176", "n": 25, "t": 1796137209.195}
+{"event": "end", "agent": "titanicTrain", "task": "titanicTrain-q414-415", "n": 23, "seconds": 40.2, "state": "done", "cost": 0.16795970000000002, "turns": 19, "t": 1796137217.023}
+{"event": "end", "agent": "titanic", "task": "titanic-q174-176", "n": 25, "seconds": 33.4, "state": "done", "cost": 0.1270216, "turns": 22, "t": 1796137242.636}
+{"event": "start", "agent": "titanic", "task": "titanic-q177-179", "n": 26, "t": 1796137243.742}
+{"event": "end", "agent": "titanic", "task": "titanic-q177-179", "n": 26, "seconds": 31.1, "state": "done", "cost": 0.16217589999999998, "turns": 18, "t": 1796137274.877}
+{"event": "end", "agent": "stats", "task": "REQ-12", "n": 15, "seconds": 178.1, "state": "done", "cost": 0.8468084, "turns": 24, "t": 1796137276.011}
+{"event": "start", "agent": "stats", "task": "REQ-13", "n": 27, "t": 1796137276.147}
+{"event": "start", "agent": "titanic", "task": "titanic-q180-308", "n": 28, "t": 1796137276.154}
+{"event": "end", "agent": "autoMpg", "task": "autoMpg-q726-727", "n": 21, "seconds": 156.5, "state": "done", "cost": 0.3975979, "turns": 45, "t": 1796137329.182}
+{"event": "end", "agent": "titanic", "task": "titanic-q180-308", "n": 28, "seconds": 53.8, "state": "done", "cost": 0.22546390000000002, "turns": 31, "t": 1796137329.972}
+{"event": "start", "agent": "titanic", "task": "titanic-q309-516", "n": 29, "t": 1796137330.713}
+{"event": "end", "agent": "insurance", "task": "insurance-q27-30", "n": 22, "seconds": 172.4, "state": "done", "cost": 0.30476680000000006, "turns": 30, "t": 1796137345.077}
+{"event": "end", "agent": "titanic", "task": "titanic-q309-516", "n": 29, "seconds": 50.2, "state": "done", "cost": 0.21845730000000005, "turns": 31, "t": 1796137380.904}
+{"event": "start", "agent": "titanic", "task": "titanic-q517-520", "n": 30, "t": 1796137381.381}
+{"event": "end", "agent": "titanic", "task": "titanic-q517-520", "n": 30, "seconds": 47.8, "state": "done", "cost": 0.20399620000000002, "turns": 30, "t": 1796137429.198}
+{"event": "start", "agent": "titanic", "task": "titanic-q521-523", "n": 31, "t": 1796137430.044}
+{"event": "end", "agent": "stats", "task": "REQ-13", "n": 27, "seconds": 186.7, "state": "done", "cost": 0.8749056, "turns": 46, "t": 1796137462.895}
+{"event": "start", "agent": "stats", "task": "REQ-14", "n": 32, "t": 1796137464.568}
+{"event": "end", "agent": "stats", "task": "REQ-14", "n": 32, "seconds": 35.2, "state": "done", "cost": 0.2795116, "turns": 14, "t": 1796137499.771}
+{"event": "start", "agent": "stats", "task": "REQ-15", "n": 33, "t": 1796137501.116}
+{"event": "end", "agent": "titanic", "task": "titanic-q521-523", "n": 31, "seconds": 135.2, "state": "done", "cost": 0.3656487, "turns": 33, "t": 1796137565.272}
+{"event": "start", "agent": "titanic", "task": "titanic-q129-132", "n": 34, "t": 1796137565.981}
+{"event": "end", "agent": "titanic", "task": "titanic-q129-132", "n": 34, "seconds": 36.7, "state": "done", "cost": 0.0556749, "turns": 14, "t": 1796137602.714}
+{"event": "end", "agent": "stats", "task": "REQ-15", "n": 33, "seconds": 167.9, "state": "done", "cost": 0.7242824000000001, "turns": 24, "t": 1796137668.973}
+{"event": "start", "agent": "stats", "task": "REQ-16", "n": 35, "t": 1796137669.587}
+{"event": "end", "agent": "stats", "task": "REQ-16", "n": 35, "seconds": 105.9, "state": "done", "cost": 0.4295692, "turns": 17, "t": 1796137775.444}
+{"event": "start", "agent": "stats", "task": "REQ-17", "n": 36, "t": 1796137777.122}
+{"event": "start", "agent": "titanic", "task": "titanic-q133-137", "n": 37, "t": 1796137840.099}
+{"event": "end", "agent": "stats", "task": "REQ-17", "n": 36, "seconds": 84.2, "state": "done", "cost": 0.4094586, "turns": 25, "t": 1796137861.273}
+{"event": "start", "agent": "stats", "task": "REQ-18", "n": 38, "t": 1796137862.423}
+{"event": "end", "agent": "stats", "task": "REQ-18", "n": 38, "seconds": 61.4, "state": "done", "cost": 0.17234, "turns": 14, "t": 1796137923.844}
+{"event": "start", "agent": "stats", "task": "REQ-9", "n": 39, "t": 1796137925.162}
+{"event": "start", "agent": "table", "task": "K-table-tidy", "n": 41, "t": 1796137959.629}
+{"event": "start", "agent": "csv", "task": "K-csv-tidy", "n": 40, "t": 1796137959.63}
+{"event": "end", "agent": "titanic", "task": "titanic-q133-137", "n": 37, "seconds": 133.9, "state": "done", "cost": 0.1839706, "turns": 21, "t": 1796137973.991}
+{"event": "end", "agent": "stats", "task": "REQ-9", "n": 39, "seconds": 62.9, "state": "done", "cost": 0.2312912, "turns": 15, "t": 1796137988.08}
+{"event": "start", "agent": "stats", "task": "K-stats-tidy", "n": 42, "t": 1796137989.984}
+{"event": "end", "agent": "csv", "task": "K-csv-tidy", "n": 40, "seconds": 58.7, "state": "done", "cost": 0.37004839999999994, "turns": 38, "t": 1796138018.365}
+{"event": "end", "agent": "table", "task": "K-table-tidy", "n": 41, "seconds": 69.1, "state": "done", "cost": 0.44912219999999997, "turns": 39, "t": 1796138028.72}
+{"event": "start", "agent": "titanic", "task": "titanic-final", "n": 43, "t": 1796138111.382}
+{"event": "start", "agent": "titanicTrain", "task": "titanicTrain-final", "n": 44, "t": 1796138111.386}
+{"event": "start", "agent": "autoMpg", "task": "autoMpg-final", "n": 45, "t": 1796138111.389}
+{"event": "start", "agent": "insurance", "task": "insurance-final", "n": 46, "t": 1796138111.393}
+{"event": "end", "agent": "stats", "task": "K-stats-tidy", "n": 42, "seconds": 136.9, "state": "done", "cost": 0.5308272, "turns": 45, "t": 1796138126.856}
+{"event": "end", "agent": "titanicTrain", "task": "titanicTrain-final", "n": 44, "seconds": 60.7, "state": "done", "cost": 0.0830831, "turns": 18, "t": 1796138172.062}
+{"event": "end", "agent": "titanic", "task": "titanic-final", "n": 43, "seconds": 80.9, "state": "done", "cost": 0.09824830000000001, "turns": 18, "t": 1796138192.251}
+{"event": "end", "agent": "autoMpg", "task": "autoMpg-final", "n": 45, "seconds": 82.9, "state": "done", "cost": 0.10946049999999999, "turns": 23, "t": 1796138194.283}
+{"event": "end", "agent": "insurance", "task": "insurance-final", "n": 46, "seconds": 110.2, "state": "done", "cost": 0.10997500000000002, "turns": 20, "t": 1796138221.545}
+{"event": "finished", "t": 1796138223.467}

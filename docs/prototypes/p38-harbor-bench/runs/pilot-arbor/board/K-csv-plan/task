@@ -1,0 +1,28 @@
+csv: design the library from the requests
+You maintain csv: reading tables from CSV text: quoting, the header, columns as text and as numbers, missing values. The analysts have read their questions and asked for what they need: the REQ- tasks for csv on the board (p38 board), and the plans on their -plan tasks. Design csv's first API from them: names, types, which functions belong together, what other libraries it builds on (depend on their releases rather than copying). Build the functions most requests need, each with tests, and release. Close the requests you covered (p38 board done REQ-n 'what to use') and tell each asker what to use (p38 board msg AGENT '…'); leave the rest open for later. Finish with p38 board done K-csv-plan, the API and the release.
+
+The datasets, for reference (they live in the analysts' packages, which you cannot open):
+
+data/titanic (in titanic), its first lines:
+  PassengerId,Survived,Pclass,Name,Sex,Age,SibSp,Parch,Ticket,Fare,Cabin,Embarked
+  1,0,3,"Braund, Mr. Owen Harris",male,22,1,0,A/5 21171,7.25,,S
+  2,1,1,"Cumings, Mrs. John Bradley (Florence Briggs Thayer)",female,38,1,0,PC 17599,71.2833,C85,C
+  3,1,3,"Heikkinen, Miss. Laina",female,26,0,0,STON/O2. 3101282,7.925,,S
+
+data/titanicTrain (in titanicTrain), its first lines:
+  PassengerId,Survived,Pclass,Name,Sex,Age,SibSp,Parch,Ticket,Fare,Cabin,Embarked
+  1,0,3,"Braund, Mr. Owen Harris",male,22,1,0,A/5 21171,7.25,,S
+  2,1,1,"Cumings, Mrs. John Bradley (Florence Briggs Thayer)",female,38,1,0,PC 17599,71.2833,C85,C
+  3,1,3,"Heikkinen, Miss. Laina",female,26,0,0,STON/O2. 3101282,7.925,,S
+
+data/autoMpg (in autoMpg), its first lines:
+  mpg,cylinders,displacement,horsepower,weight,acceleration,modelyear,origin
+  18.0,8,307.0,130.0,3504.,12.0,70,1	
+  15.0,8,350.0,165.0,3693.,11.5,70,1	
+  18.0,8,318.0,150.0,3436.,11.0,70,1	
+
+data/insurance (in insurance), its first lines:
+  age,sex,bmi,children,smoker,region,charges
+  19,female,27.9,0,yes,southwest,16884.924
+  18,male,33.77,1,no,southeast,1725.5523
+  28,male,33,3,no,southeast,4449.462

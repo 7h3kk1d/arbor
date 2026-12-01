@@ -1,0 +1,2 @@
+commit 94f8363cce3f926e0ee3f73e3dc1a0abaa6bc53152b10b468fb7f262ad50e9f433d9a65c65d6545325901d294cdc5ab2bae3db05d16582fc095ba26d32cf2c47 csv-1 1 8b99faebbf91b23135b596dcd5783f3f12b5adf21506ff0bc66e669095080c914dd3c7b38e338069d5286a4b8319bd28d5d60b681516829e70644c5a8a518bfc
+csv: parse (quotes, CRLF, header) into Table; textCol and numCol by column name

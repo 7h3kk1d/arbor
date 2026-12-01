@@ -1,0 +1,28 @@
+titanicTrain: answer q411, q412, q413
+Answer these questions, each as a term answers/qID of type Text whose value is the line its Format asks for, computed from the data:
+
+q411 (medium; Outlier Detection; data/titanicTrain)
+  Question: Are there any outliers in the fare paid by the passengers? If so, how many outliers are there and what is their range?
+  Constraints: An outlier is identified based on the IQR method. An outlier is defined as a point that falls outside 1.5 times the IQR above the third quartile or below the first quartile.
+  Format: @outlier_count[answer1] @outlier_range_low[answer2] @outlier_range_high[answer3] where "answer1" is the number of outliers, "answer2" is the lowest value among outliers and "answer3" is the highest value among outliers. All results should be rounded to 2 decimal places.
+
+q412 (medium; Feature Engineering; data/titanicTrain)
+  Question: Create a new feature called "FamilySize" by adding the "SibSp" and "Parch" columns together. What is the mean "FamilySize" for passengers who survived versus passengers who did not survive?
+  Constraints: Calculate the mean of "FamilySize" separately for the passengers who survived and the passengers who did not survive. "FamilySize" should be an integer value. The mean should be calculated rounding up to two decimal places.
+  Format: @mean_familysize_survived[answer1] @mean_familysize_did_not_survive[answer2] where "answer1" is the mean "FamilySize" for passengers who survived and "answer2" is the mean "FamilySize" for passengers who did not survive. Both results should be rounded to 2 decimal places.
+
+q413 (hard; Correlation Analysis, Comprehensive Data Preprocessing; data/titanicTrain)
+  Question: Is there a correlation between the ticket class (Pclass) and the fare paid by the passengers that embarked from Cherbourg (Embarked = 'C')?
+  Constraints: Calculate the Pearson correlation coefficient (r) to assess the strength and direction of the linear relationship between Pclass and Fare for passengers who embarked from Cherbourg.
+Assess the significance of the correlation using a two-tailed test with a significance level (alpha) of 0.01.
+Report the p-value associated with the correlation test.
+Consider the relationship to be significant if the p-value is less than 0.01.
+If the p-value is greater than or equal to 0.01, report that there is no significant correlation.
+  Format: @correlation_coefficient[r_value]
+@p_value[p_value]
+@relationship_significance[significance]
+where "r_value" is a number between -1 and 1, rounded to two decimal places.
+where "p_value" is a number between 0 and 1, rounded to four decimal places.
+where "significance" is a string that can either be "significant" or "not significant" based on the conditions specified in the constraints.
+
+Use the libraries' latest releases (depend on them; see your brief). When a library lacks a general function, ask its maintainer (p38 board request) or add it there yourself with tests and propose it; meanwhile answer the other questions. Follow each question's constraints exactly (rounding, which rows, which method). Where a constraint names a Python function (pandas, numpy, scipy, sklearn), compute what that function computes with its defaults: pandas' std, var, skew and kurt are sample statistics (n - 1, bias-corrected), numpy's std is the population one, scipy.stats functions as documented. Finish with p38 board done titanicTrain-q411-413 and each answer's value (p38 status answers/qID).

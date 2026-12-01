@@ -1,0 +1,4 @@
+let t = deps/csv/csv/parse data/titanic in
+let ages = \c: Text. deps/csv/csv/floats "Age" (deps/table/table/filter "Pclass" (\p: Text. p == c) t) in
+let r = deps/stats/stats/mannWhitney (ages "1") (ages "3") in
+"@p_value[" ++ #showFixed 4 r.pvalue ++ "] @significance[" ++ (if r.pvalue <. 0.05 then "Yes" else "No") ++ "]"

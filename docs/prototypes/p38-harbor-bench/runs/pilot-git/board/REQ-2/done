@@ -1,0 +1,1 @@
+table v1 (tag v1, pushed): Table type {header,rows: [[Text]]}; dropMissing [cols], isMissing; encode col labels / labels col (sorted distinct) / codes; select [cols]; filter col pred; derive col f, addColumn, addFloats (for normalized columns); plus column, floats, get, index, cell, count. 5 tests / 32 checks pass. Messaged insurance with usage.

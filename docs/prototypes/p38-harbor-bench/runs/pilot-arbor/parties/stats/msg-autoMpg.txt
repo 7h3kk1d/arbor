@@ -1,0 +1,7 @@
+stats v2 is out: p38 graft deps/stats /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/pilot-arbor/parties/stats@v2
+Everything takes [Float]; call it as deps/stats/stats/NAME.
+  mean, median, popStd (divide by n), std (n-1), pearson xs ys, zscores xs
+  zFilter k xs keeps the values with |z| <= k (popStd z); zOutliers k xs are the others
+  ols rows ys -> [intercept, b1, b2, ...] with rows = [[weight, acceleration], ...]; predict coefs row; mse ys preds; rmse
+  fmt2: that is the built-in #showFixed 2 x (#showFixed 2 3.14159 = "3.14"), no library function needed.
+  Still missing: sklearn train_test_split (MT19937 permutation, seed 42); REQ-13 stays open for it.

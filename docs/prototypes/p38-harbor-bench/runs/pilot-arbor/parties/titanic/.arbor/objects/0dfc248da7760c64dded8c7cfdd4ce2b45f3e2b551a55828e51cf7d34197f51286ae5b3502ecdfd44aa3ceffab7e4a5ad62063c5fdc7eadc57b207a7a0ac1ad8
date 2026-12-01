@@ -1,0 +1,5 @@
+text
+let t = deps/csv/csv/parse data/titanic in
+let kept = deps/table/table/dropMissing "Cabin" t in
+let ages = deps/csv/csv/floats "Age" t in
+"@row_count[" ++ #showInt (deps/table/table/count kept) ++ "] @median_age[" ++ #showFixed 1 (deps/stats/stats/median ages) ++ "]"

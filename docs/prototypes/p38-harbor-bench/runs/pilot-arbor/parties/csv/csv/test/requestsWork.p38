@@ -1,0 +1,11 @@
+-- The askers' own examples (REQ-3 titanic, REQ-7 autoMpg) and autoMpg's shapes: "3504." and a tab after the last field.
+let t3 = parse "A,B\r\n1,\"x,y\"\r\n,z" in
+let t7 = parse "a,b\n1,2\n3,\n" in
+let m = parse "mpg,weight,horsepower,origin\n18.0,3504.,130.0,1\t\n15.0,3693.,?,2\t\n" in
+[expect numbers "A" t3 == [Maybe.Just 1.0, Maybe.Nothing @Float],
+ expect column "B" t3 == ["x,y", "z"],
+ expect numbers "b" t7 == [Maybe.Just 2.0, Maybe.Nothing @Float],
+ expect floats "b" t7 == [2.0],
+ expect floats "weight" m == [3504.0, 3693.0],
+ expect numbers "horsepower" m == [Maybe.Just 130.0, Maybe.Nothing @Float],
+ expect floats "origin" m == [1.0, 2.0]]

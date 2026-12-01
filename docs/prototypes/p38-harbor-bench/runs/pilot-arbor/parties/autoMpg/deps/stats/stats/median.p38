@@ -1,0 +1,5 @@
+-- median xs: the middle value; the mean of the two middle values for an even count
+\xs: [Float].
+  let s = sort xs in
+  let n = count s in
+  if n % 2 == 1 then at (n / 2) s else (at (n / 2 - 1) s +. at (n / 2) s) /. 2.0

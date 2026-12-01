@@ -1,0 +1,11 @@
+-- ols rows ys: ordinary least squares with an intercept (sklearn LinearRegression).
+-- rows holds one list of predictor values per observation ([[age, bmi], …]); ys the targets.
+-- Gives the coefficients [intercept, b_1, …, b_k], for use with predict.
+-- Solves the normal equations (X'X) b = X'y.
+\rows: [[Float]]. \ys: [Float].
+  let cols = transpose (list/map (\r: [Float]. 1.0 :: r) rows) in
+  let system = list/map (\ci: [Float].
+      let rec withLast : [Float] -> [Float] = \l: [Float].
+        case l of { [] -> [dot ci ys] | h :: t -> h :: withLast t } in
+      withLast (list/map (\cj: [Float]. dot ci cj) cols)) cols in
+  solve system

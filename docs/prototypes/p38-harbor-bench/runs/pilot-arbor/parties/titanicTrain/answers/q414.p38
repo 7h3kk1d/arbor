@@ -1,0 +1,3 @@
+let t = deps/table/table/dropMissingIn ["Age"] (deps/csv/csv/parse data/titanicTrain) in
+let avg = \c: Text. #showFixed 2 (deps/stats/stats/mean (deps/table/table/nums "Age" (deps/table/table/filter "Pclass" (\s: Text. s == c) t))) in
+"@first_class_average_age[" ++ avg "1" ++ "]\n@second_class_average_age[" ++ avg "2" ++ "]\n@third_class_average_age[" ++ avg "3" ++ "]"

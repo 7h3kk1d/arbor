@@ -1,0 +1,12 @@
+text
+-- APPROXIMATION: accuracy over ALL rows, not a 70:30 test split. Reproducing sklearn's
+-- train_test_split(random_state=42) needs numpy's MT19937 permutation, which no library has.
+-- With one binary feature and balanced weights the model predicts: alone -> 0, with family -> 1.
+let t = deps/csv/csv/parse data/titanic in
+let sib = deps/csv/csv/floats "SibSp" t in
+let par = deps/csv/csv/floats "Parch" t in
+let sur = deps/csv/csv/floats "Survived" t in
+let rec hits : [Float] -> [Float] -> [Float] -> Float = \s. \p. \y.
+  case s of { [] -> 0.0 | a :: sr -> case p of { [] -> 0.0 | b :: pr -> case y of { [] -> 0.0 | c :: yr ->
+    (if (a +. b) <. 0.5 then (if c <. 0.5 then 1.0 else 0.0) else (if c <. 0.5 then 0.0 else 1.0)) +. hits sr pr yr } } } in
+"@model_score[" ++ #showFixed 2 (hits sib par sur /. #toFloat (deps/table/table/count t)) ++ "]"

@@ -1,0 +1,4 @@
+stats: mean, sample standard deviation (n-1; also say if population variant), quantiles (linear interpolation, like numpy percentile), IQR outlier detection (returns outliers outside Q1-1.5IQR, Q3+1.5IQR)
+q411 fares outliers count/min/max, q412, q414, q415. e.g. mean [1,2,3,4]=2.5, std=1.29, quantile 0.25=1.75
+
+Asked for by titanicTrain. You maintain stats: decide what it should look like (it may already be there under another name, or belong elsewhere: say so). Add it with tests, release, and tell titanicTrain what to use: p38 board msg titanicTrain '…'. Finish with p38 board done REQ-11 'what you added, in which release'.

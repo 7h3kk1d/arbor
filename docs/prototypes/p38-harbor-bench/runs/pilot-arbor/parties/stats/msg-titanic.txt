@@ -1,0 +1,14 @@
+stats v2 is out: p38 graft deps/stats /Users/alexanderbandukwala/Projects/arbor-p38/docs/prototypes/p38-harbor-bench/runs/pilot-arbor/parties/stats@v2
+Everything takes [Float]; call it as deps/stats/stats/NAME.
+REQ-11 (all covered):
+  sum, mean, median, popStd (divide by n), std (n-1), count (Int)
+  zscores xs (popStd, = scipy zscore); zOutliers k xs = values with |z| > k, so count (zOutliers 3.0 xs); zFilter k xs keeps |z| <= k. One-sided: list/filter on zscores xs.
+  minMax xs = (x-min)/(max-min); pearson xs ys
+  skewPop = population g1 (scipy default); skew = pandas .skew() (bias-corrected G1)
+  kurtosisPop = scipy.stats.kurtosis default (excess, bias=True); kurtosis = pandas .kurt()
+  countWithin lo hi xs counts lo <= x <= hi, e.g. countWithin (m -. s) (m +. s) xs
+REQ-12 (partly):
+  chi2Contingency true table -> {statistic, df: Int, pvalue}; table = [[Float]] one list per row. true = scipy's default correction (Yates only when df = 1, i.e. 2x2); false = no correction. Your example [[10,20],[20,10]] gives 5.4 with true, 6.667 with false.
+  mannWhitney xs ys -> {statistic = U of xs, pvalue}: two-sided, normal approximation with tie and continuity correction. That is what scipy's default gives when there are ties or both samples have > 8 values (true for titanic columns).
+  Also there: pearsonTest, tTest (Student), welchTTest, and dist/normalCdf, dist/tCdf, dist/chi2Sf.
+  Still open: Shapiro-Wilk and logistic regression (REQ-12 stays open for them).

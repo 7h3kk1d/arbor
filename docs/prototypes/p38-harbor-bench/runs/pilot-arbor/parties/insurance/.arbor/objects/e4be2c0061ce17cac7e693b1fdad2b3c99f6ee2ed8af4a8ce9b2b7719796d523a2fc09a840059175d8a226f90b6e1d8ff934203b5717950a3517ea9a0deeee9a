@@ -1,0 +1,28 @@
+ns causal
+e answers C f40b621dbce04c83fe79a85e73792642c11129ea8447af283cf9b3fef0c9018532b44e594ec8f5735a9d00048d06240b80823bb86d378d5a00b409f82bb28a03
+e data C d526750759fc7cc27f99e5e5eb7b2b5cff01a0637f79fec8cae7ac7886a65879883f04d02602745d286c4de5f63a5f65e20da8783a35999d03e8412632538de2
+e deps C 85f60d5ab8c40026a2ca04609240ede5f82e1a5d0dddcf9ec48c0b46e19758c091b86567a23722761b4ecb3793a9aa902a18ef23724028b8a97746a18a7065d3
+e lib C c21cea78ee95a7b7aaa35de749697f0aa02169fae0c5a5847412088b8f4953bdc6c944ee3517827a02bba64aa9f8a5d812c9ef55aa95503e2690077dba2ed643
+e scratch C e3ebdb463251424b0c8265ed9cbb8a43c17b1d0e49d42cd287a17e10e33601dec57facb77210c57aa4893c39d4edd8e17626775f538bf0bdc7dd18da852b5571
+w answers data/insurance to data/insurance
+w answers deps/csv/csv/floats to deps/csv/csv/floats
+w answers deps/csv/csv/parse to deps/csv/csv/parse
+w answers deps/stats/stats/count to deps/stats/stats/count
+w answers deps/stats/stats/iqrOutliers to deps/stats/stats/iqrOutliers
+w answers deps/stats/stats/mean to deps/stats/stats/mean
+w answers deps/stats/stats/median to deps/stats/stats/median
+w answers deps/stats/stats/ols to deps/stats/stats/ols
+w answers deps/stats/stats/pearson to deps/stats/stats/pearson
+w answers deps/stats/stats/predict to deps/stats/stats/predict
+w answers deps/stats/stats/rmse to deps/stats/stats/rmse
+w answers deps/stats/stats/skew to deps/stats/stats/skew
+w answers deps/stats/stats/trainTestSplit to deps/stats/stats/trainTestSplit
+w answers deps/table/table/dropMissingIn to deps/table/table/dropMissingIn
+w answers deps/table/table/encodeBinary to deps/table/table/encodeBinary
+w answers deps/table/table/mapColumn to deps/table/table/mapColumn
+w answers deps/table/table/normalize to deps/table/table/normalize
+w answers deps/table/table/nums to deps/table/table/nums
+w answers lib/permutation to lib/permutation
+w lib lib/permutation to lib/permutation
+w scratch deps/stats/stats/ols to deps/stats/stats/ols
+w scratch deps/stats/stats/predict to deps/stats/stats/predict
