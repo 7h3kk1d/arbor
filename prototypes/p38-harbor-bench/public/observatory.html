@@ -44,6 +44,8 @@ svg text { fill: var(--text-secondary); font: 10px ui-monospace, Menlo, monospac
 .kanban { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .col { background: var(--surface-1); border-radius: 6px; padding: 6px; min-height: 60px; }
 .card { background: var(--surface-3); border-radius: 5px; padding: 5px 7px; margin-top: 6px; border-left: 3px solid var(--line); }
+.card.task { cursor: pointer; } .card.task:hover { outline: 1px solid var(--line); }
+a.ref[data-task], a.ref[data-n] { cursor: pointer; text-decoration: underline; }
 .feed { max-height: 320px; overflow: auto; }
 .row { padding: 3px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 96px 70px 90px 1fr; gap: 8px; }
 .row.later { opacity: .3; }
@@ -189,8 +191,30 @@ function render(run) {
     const cols = ['open', 'claimed', 'proposed', 'done'];
     const tasks = run.board.filter(t => !fromDisruption.has(t.id) || injected.has(t.id));
     $('#board').innerHTML = `<div class="kanban">${cols.map(c => `<div class="col"><div class="muted">${c}</div>${
-      tasks.filter(t => state(t.id) === c).map(t => `<div class="card" style="border-left-color:${color(t.claimed_by)}">
+      tasks.filter(t => state(t.id) === c).map(t => `<div class="card task" data-task="${esc(t.id)}" title="the full task" style="border-left-color:${color(t.claimed_by)}">
         <b>${esc(t.id)}</b> ${esc(t.title)}<div class="muted">${esc(t.role)}${t.claimed_by ? ' · ' + esc(t.claimed_by) : ''}${fromDisruption.has(t.id) ? ' · disruption' : ''}</div></div>`).join('')}</div>`).join('')}</div>`;
+    $('#board').querySelectorAll('.card.task').forEach(c => c.onclick = () => issue(c.dataset.task));
+  }
+
+  // a task in full: its text, who filed and claimed it, what it waited on,
+  // the comments, how it was closed, and the sessions that worked on it
+  function issue(id) {
+    const t = run.board.find(t => t.id === id); if (!t) return;
+    view.n = null;
+    $('#drawer-title').innerHTML = `<b>${esc(t.id)}</b> <span class="muted">${esc(t.state)}</span> ${esc(t.title)}`;
+    const row = (k, v) => v ? `<div class="call"><span class="tool">${k}</span>${v}</div>` : '';
+    const sessions = run.lanes.filter(l => l.task === id);
+    $('#calls').innerHTML =
+      row('role', esc(t.role) + (t.claimed_by ? ` · claimed by <b style="color:${color(t.claimed_by)}">${esc(t.claimed_by)}</b>` : ''))
+      + row('after', (t.after || []).map(a => `<a class="ref" data-task="${esc(a)}">${esc(a)}</a>`).join(', '))
+      + `<div class="call"><span class="tool">task</span><div class="out">${esc(t.body || '')}</div></div>`
+      + (t.comments || []).map(c => `<div class="call say">${esc(c)}</div>`).join('')
+      + row('proposal', t.proposal ? esc(t.proposal) : '')
+      + (t.done ? `<div class="call result"><span class="tool">closed</span>\n${esc(t.done)}</div>` : '')
+      + row('sessions', sessions.map(l => `<a class="ref" data-n="${l.n}">#${l.n} ${esc(l.agent)}</a>`).join(', ') || '<span class="muted">none</span>');
+    $('#calls').querySelectorAll('a[data-task]').forEach(a => a.onclick = () => issue(a.dataset.task));
+    $('#calls').querySelectorAll('a[data-n]').forEach(a => a.onclick = () => transcript(+a.dataset.n));
+    $('#drawer').classList.add('open');
   }
 
   // small multiples: one per party; stacked bars of outcomes at each of its commands
@@ -270,7 +294,8 @@ function render(run) {
     view.n = n;
     const task = run.board.find(t => t.id === l.task);
     $('#drawer-title').innerHTML = `<b style="color:${color(l.agent)}">${esc(l.agent)}</b> · ${esc(l.task)}`
-      + (task ? ` <span class="muted">${esc(task.title)}</span>` : '');
+      + (task ? ` <a class="ref muted" data-task="${esc(task.id)}">${esc(task.title)}</a>` : '');
+    $('#drawer-title').querySelectorAll('a[data-task]').forEach(a => a.onclick = () => issue(a.dataset.task));
     const out = c => c.out == null ? '' : c.out.length < 160 && !c.out.includes('\n')
       ? `<div class="out${c.err ? ' err' : ''}">${esc(c.out)}</div>`
       : `<details${c.err ? ' open' : ''}><summary>${c.err ? 'error' : 'output'} (${c.out.split('\n').length} lines)</summary><div class="out${c.err ? ' err' : ''}">${esc(c.out)}</div></details>`;
