@@ -1,0 +1,1 @@
+type alias Animal = {kind: Int, c: Int, r: Int, fall: Int, walk: Int}

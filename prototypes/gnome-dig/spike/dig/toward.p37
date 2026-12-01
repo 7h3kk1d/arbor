@@ -1,0 +1,24 @@
+-- a monster's move: toward you through dug cells, out of the sunlight (burnt if caught in it), digging now and then
+\(m: Mon) (cs: [Int]) (rs: [Rock]) (ans: [Animal]) (px: Int) (py: Int) (luck: Int) (loves: Bool).
+  let dist = \d: Int. let c = m.c + dx d in let r = m.r + dy d in absi (c - px) + absi (r - py) in
+  let free = \d: Int. let c = m.c + dx d in let r = m.r + dy d in inside c r && cell cs c r == 0 && rockAt rs c r == false in
+  let shade = \d: Int. free d && sunlit cs rs (m.c + dx d) (m.r + dy d) == false in
+  let rec best : Int -> Int -> Int -> Int = \d: Int. \bd: Int. \bv: Int. if d > 3 then bd else (let v = dist d in if shade d && v < bv then best (d + 1) d v else best (d + 1) bd bv) in
+  if sunlit cs rs m.c m.r then
+    (let d1 = best 0 (0 - 1) 1000 in
+     if m.stun <= 0 && d1 >= 0 then {m = {c = m.c + dx d1, r = m.r + dy d1, stun = 0}, cs = cs, burnt = false} else {m = m, cs = cs, burnt = true})
+  else if m.stun > 0 then {m = m, cs = cs, burnt = false} else
+  let now = absi (m.c - px) + absi (m.r - py) in
+  if loves && now <= 3 then
+    (let rec far : Int -> Int -> Int -> Int = \d: Int. \bd: Int. \bv: Int. if d > 3 then bd else (let v = dist d in if shade d && v > bv then far (d + 1) d v else far (d + 1) bd bv) in
+     let d3 = far 0 (0 - 1) now in
+     if d3 >= 0 then {m = {c = m.c + dx d3, r = m.r + dy d3, stun = 0}, cs = cs, burnt = false} else {m = m, cs = cs, burnt = false})
+  else
+  let d = best 0 (0 - 1) (now + (if luck % 3 == 0 then 1 else 0)) in
+  if d >= 0 then {m = {c = m.c + dx d, r = m.r + dy d, stun = 0}, cs = cs, burnt = false} else
+  if (luck / 3) % 8 == 0 then
+    (let dd = if absi (m.c - px) > absi (m.r - py) then (if px > m.c then 1 else 3) else (if py > m.r then 2 else 0) in
+     let c = m.c + dx dd in let r = m.r + dy dd in
+     if inside c r && rockAt rs c r == false && r > 0 && cell cs c r <= 1 && animalAt ans c r == false
+     then {m = {c = c, r = r, stun = 0}, cs = setAt cs (r * w + c) 0, burnt = false} else {m = m, cs = cs, burnt = false})
+  else {m = m, cs = cs, burnt = false}

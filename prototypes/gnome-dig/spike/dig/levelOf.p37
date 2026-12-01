@@ -1,0 +1,37 @@
+-- a level's ground by chance: earth, monsters in pockets, gems, boulders, animals, maybe ground water
+\(lv: Int) (seed: Int) (score: Int) (lives: Int) (t: Int) (hit: Int).
+  let mini = \(a: Int) (b: Int). if a < b then a else b in
+  let rec ground : Int -> [Int] = \i: Int. if i >= w * h then ([] : [Int]) else (if i < w then 0 else 1) :: ground (i + 1) in
+  let cs0 = setAt (setAt (ground 0) (w + 7) 0) (2 * w + 7) 0 in
+  let rec pockets : Int -> Int -> [Int] -> [Mon] -> {cs: [Int], ms: [Mon], s: Int} = \n: Int. \s: Int. \cs: [Int]. \ms: [Mon].
+    if n <= 0 then {cs = cs, ms = ms, s = s} else
+    let s1 = next s in
+    let c = 1 + (s1 / 7) % (w - 4) in let r = 5 + (s1 / 1000) % 10 in
+    if cell cs (c + 1) r == 0 then pockets n s1 cs ms else
+    pockets (n - 1) s1 (setAt (setAt (setAt cs (r * w + c) 0) (r * w + c + 1) 0) (r * w + c + 2) 0) ({c = c + 1, r = r, stun = 0} :: ms) in
+  let rec gemsIn : Int -> Int -> [Int] -> {cs: [Int], s: Int} = \n: Int. \s: Int. \cs: [Int].
+    if n <= 0 then {cs = cs, s = s} else
+    let s1 = next s in
+    let c = (s1 / 7) % w in let r = 2 + (s1 / 1000) % (h - 2) in
+    if cell cs c r != 1 then gemsIn n s1 cs else gemsIn (n - 1) s1 (setAt cs (r * w + c) 2) in
+  let rec rocksIn : Int -> Int -> [Int] -> [Rock] -> {rs: [Rock], s: Int} = \n: Int. \s: Int. \cs: [Int]. \rs: [Rock].
+    if n <= 0 then {rs = rs, s = s} else
+    let s1 = next s in
+    let c = (s1 / 7) % w in let r = 2 + (s1 / 1000) % 11 in
+    if cell cs c r != 1 || rockAt rs c r then rocksIn n s1 cs rs else rocksIn (n - 1) s1 cs ({c = c, r = r, wob = 0 - 1, falling = false} :: rs) in
+  let rec animalsIn : [Int] -> Int -> [Rock] -> [Animal] -> {ans: [Animal], s: Int} = \ks: [Int]. \s: Int. \rs: [Rock]. \acc: [Animal].
+    case ks of { [] -> {ans = acc, s = s} | k :: more ->
+      let s1 = next s in
+      let c = (s1 / 7) % w in let r = 4 + (s1 / 1000) % 10 in
+      if rockAt rs c r || animalAt acc c r then animalsIn ks s1 rs acc
+      else animalsIn more s1 rs ({kind = k, c = c, r = r, fall = 0 - 1, walk = 0 - 1} :: acc) } in
+  let p = pockets (mini (2 + lv / 2) 4) (next (seed + 1)) cs0 ([] : [Mon]) in
+  let g = gemsIn (mini (10 + 2 * lv) 18) p.s p.cs in
+  let k = rocksIn (mini (5 + lv) 8) g.s g.cs ([] : [Rock]) in
+  let s3 = k.s in
+  let wt = if lv >= 1 && (s3 / 13) % 2 == 0 then 10 + (s3 / 17) % 2 else h in
+  let a = animalsIn [17, 15, 19] (next (s3 + 5)) k.rs ([] : [Animal]) in
+  {px = 7, py = 0, pd = 2, pwait = 0, cells = g.cs, rocks = k.rs, mons = p.ms, gems = countGems g.cs, score = score, lives = lives,
+   level = lv, seed = a.s, flash = 0, mwait = 30, mpace = mini 30 (40 - 3 * lv), dead = 0, over = false, hit = hit, t = t,
+   animals = a.ans, wt = wt, gear = if wt < h then (h - 1) * w + 3 else 0 - 1, diving = false, air = 100,
+   lover = 0 - 1, loves = false, lamp = 0 - 1, lantern = true, blast = 0, beam = 0 - 1}

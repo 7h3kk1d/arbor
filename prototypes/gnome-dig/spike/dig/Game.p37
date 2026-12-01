@@ -1,0 +1,1 @@
+type alias Game = {px: Int, py: Int, pd: Int, pwait: Int, cells: [Int], rocks: [Rock], mons: [Mon], gems: Int, score: Int, lives: Int, level: Int, seed: Int, flash: Int, mwait: Int, mpace: Int, dead: Int, over: Bool, hit: Int, t: Int, animals: [Animal], wt: Int, gear: Int, diving: Bool, air: Int, lover: Int, loves: Bool, lamp: Int, lantern: Bool, blast: Int, beam: Int}

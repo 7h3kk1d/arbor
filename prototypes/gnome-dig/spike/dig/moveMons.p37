@@ -1,0 +1,6 @@
+let rec go : [Mon] -> [Int] -> [Rock] -> [Animal] -> Int -> Int -> Int -> Bool -> {ms: [Mon], cs: [Int], n: Int} =
+  \ms: [Mon]. \cs: [Int]. \rs: [Rock]. \ans: [Animal]. \px: Int. \py: Int. \seed: Int. \loves: Bool.
+  case ms of { [] -> {ms = ([] : [Mon]), cs = cs, n = 0} | m :: rest ->
+    let o = toward m cs rs ans px py ((seed / 11) % 1000) loves in
+    let more = go rest o.cs rs ans px py (next seed) loves in
+    {ms = if o.burnt then more.ms else o.m :: more.ms, cs = more.cs, n = more.n + (if o.burnt then 1 else 0)} } in go

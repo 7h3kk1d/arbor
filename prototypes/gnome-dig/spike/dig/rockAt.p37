@@ -1,0 +1,1 @@
+let rec go : [Rock] -> Int -> Int -> Bool = \rs: [Rock]. \c: Int. \r: Int. case rs of { [] -> false | x :: rest -> (x.c == c && x.r == r) || go rest c r } in go

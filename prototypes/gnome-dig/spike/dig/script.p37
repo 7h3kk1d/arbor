@@ -1,0 +1,4 @@
+let rec ticks : Int -> [Msg] = \n: Int. if n < 1 then ([] : [Msg]) else Msg.Tick :: ticks (n - 1) in
+let rec cat : [Msg] -> [Msg] -> [Msg] = \a: [Msg]. \b: [Msg]. case a of { [] -> b | x :: rest -> x :: cat rest b } in
+let go = \k: Text. Msg.Key k :: ticks 13 in
+cat (go "ArrowDown") (cat (go "ArrowDown") (cat (go "ArrowLeft") (cat (go "ArrowLeft") (cat (go "ArrowDown") (cat (go "ArrowRight") (cat (go "ArrowRight") (cat (go "ArrowRight") (cat (go "ArrowDown") (cat (go "ArrowLeft") (cat (go "ArrowUp") (go "ArrowUp")))))))))))

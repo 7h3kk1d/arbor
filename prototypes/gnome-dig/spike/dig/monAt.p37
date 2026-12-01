@@ -1,0 +1,1 @@
+let rec go : [Mon] -> Int -> Int -> Bool = \ms: [Mon]. \c: Int. \r: Int. case ms of { [] -> false | m :: rest -> (m.c == c && m.r == r) || go rest c r } in go

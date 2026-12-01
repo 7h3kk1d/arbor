@@ -1,0 +1,1 @@
+let rec go : [Int] -> Int -> Int = \xs: [Int]. \i: Int. case xs of { [] -> 1 | x :: rest -> if i <= 0 then x else go rest (i - 1) } in go

@@ -1,0 +1,1 @@
+\(cs: [Int]) (c: Int) (r: Int). if inside c r then at cs (r * w + c) else 1

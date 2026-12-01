@@ -1,0 +1,1 @@
+type alias Rock = {c: Int, r: Int, wob: Int, falling: Bool}

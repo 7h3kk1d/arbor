@@ -1,0 +1,2 @@
+-- Park-Miller (48271) by Schrage's method, exact in 32 bits
+\s: Int. let t = 48271 * (s % 44488) - 3399 * (s / 44488) in if t < 0 then t + 2147483647 else t

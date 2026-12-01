@@ -1,0 +1,447 @@
+/* p34: apps, and the host that runs them.
+ *
+ * An app is a value: a closed term whose type is a record
+ *
+ *   { init: model, update: msg -> model -> model, view: model -> Node msg,
+ *     subs: model -> [Sub msg] }          (subs optional)
+ *
+ * where `Node` is the host's declaration below. The substrate holds the app
+ * (its text, its levels, its value: a record of closures) and anything
+ * computed from it, such as a scripted run's result, which is an ordinary
+ * term. It does not hold a *running* app: the host keeps a session (the
+ * app's hash, the current model, the messages so far), renders the view and
+ * feeds events in. A session is host state.
+ *
+ * The host's types are declarations like any other. Since a declaration is
+ * its hash (p33), the host recognises *its* `Node` by hash: any tree that
+ * holds the same four declarations (grafted from the registry's `host`
+ * package, or written out) gets the same hashes, and its apps run. */
+
+let decls = [
+  ("Node", "type Node msg = Txt Text | El Text [Attr msg] [Node msg] | Canvas Int Int [Shape] | Paint Int Int [Draw]"),
+  ("Attr", "type Attr msg = Class Text | Style Text Text | OnClick msg | OnInput (Text -> msg) | Value Text | Title Text"),
+  /* x y w h colour; cx cy r colour; x y text colour */
+  ("Shape", "type Shape = Rect Int Int Int Int Text | Circle Int Int Int Text | Label Int Int Text Text"),
+  ("Sub", "type Sub msg = Every Int msg | Keys (Text -> msg) | KeyUps (Text -> msg)"),
+  /* gnome-dig: a painting is a list of canvas-2D commands, run in order on a
+     W x H canvas, in its coordinates (floats). As the canvas does: styles and
+     transforms persist until changed or restored; a path is begun, built,
+     then filled or stroked. Group runs its commands between Save and Restore.
+     Layer KEY W H F draws a W x H picture at the origin (under the current
+     transform, alpha, clip and blend), F {} being its commands: the host
+     paints it once per KEY and reuses it, calling F only when KEY is new.
+     One key, one picture: a picture that changes needs a new key. */
+  (
+    "Draw",
+    "type Draw = Fill Text | Stroke Text | LineWidth Float | Alpha Float | Font Text | Cap Text | Join Text | Blend Text"
+    ++ " | Save | Restore | Translate Float Float | Rotate Float | Scale Float Float"
+    ++ " | Begin | MoveTo Float Float | LineTo Float Float | QuadTo Float Float Float Float"
+    ++ " | BezierTo Float Float Float Float Float Float | Arc Float Float Float Float Float"
+    ++ " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | Close"
+    ++ " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
+    ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
+    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Layer Text Float Float ({} -> [Draw])",
+  ),
+  /* a gradient's colour stop: where (0 to 1), what colour */
+  ("Stop", "type Stop = Stop Float Text"),
+];
+
+/* the wired hash of each declaration, built once in a scratch store */
+let canonical: Lazy.t(list((string, Hash.t))) =
+  lazy({
+    let st = Store.create();
+    let w = Working.create(st, ~id="host", ~name="host");
+    let wt = Working.commit(st, {...w, draft: List.map(((n, s)) => (n, Working.Text(s)), decls)}, "host");
+    let wired = Translate.flatten(st, Translate.at(st, Store.L_wired, wt.head));
+    List.map(((n, _)) => (n, List.assoc([n], wired)), decls);
+  });
+
+let hash_of = n => List.assoc(n, Lazy.force(canonical));
+let node_hash = () => hash_of("Node");
+
+/* ---- what an app is ----------------------------------------------------------- */
+
+type shape = {
+  model: Ty.t,
+  msg: Ty.t,
+  has_subs: bool,
+};
+
+/* the model and message types, if `ty` is an app's type */
+let rec unforall = (t: Ty.t): Ty.t =>
+  switch (t) {
+  | Ty.Forall(b) => unforall(Ty.subst0(b, Ty.Unknown))
+  | t => t
+  };
+
+/* (an app whose message type nothing fixes is generalized: forall msg. …) */
+let app_type = (ty: Ty.t): option(shape) =>
+  switch (unforall(Ty.strip_inferred(ty))) {
+  | Ty.Record(fs) =>
+    switch (List.assoc_opt("init", fs), List.assoc_opt("update", fs), List.assoc_opt("view", fs)) {
+    | (Some(model), Some(_), Some(Ty.Arrow(_, Ty.Data(Ty.HRef(h), [msg])))) when h == node_hash() =>
+      Some({model, msg, has_subs: List.mem_assoc("subs", fs)})
+    | _ => None
+    }
+  | _ => None
+  };
+
+let is_app = (st: Store.t, th: Hash.t): bool =>
+  switch (Store.get(st, th)) {
+  | Some(Store.Typed(_, ty)) => app_type(ty) != None
+  | _ => false
+  };
+
+/* ---- loading and stepping ------------------------------------------------------ */
+
+type app = {
+  typed: Hash.t, /* the app's typed hash: its identity */
+  model_ty: Ty.t,
+  init: Value.t,
+  update: Value.t,
+  view: Value.t,
+  subs: option(Value.t),
+};
+
+let load = (st: Store.t, th: Hash.t): result(app, string) =>
+  switch (Store.get(st, th)) {
+  | Some(Store.Typed(_, ty)) =>
+    switch (app_type(ty)) {
+    | None => Error("not an app: its type is " ++ Ty.show(ty))
+    | Some(shape) =>
+      let v = Pipeline.exec(st, Pipeline.compile(st, th).output).output;
+      switch (Store.get(st, v)) {
+      | Some(Store.Value(Value.Record(fs))) =>
+        switch (List.assoc_opt("init", fs), List.assoc_opt("update", fs), List.assoc_opt("view", fs)) {
+        | (Some(init), Some(update), Some(view)) =>
+          Ok({typed: th, model_ty: shape.model, init, update, view, subs: List.assoc_opt("subs", fs)})
+        | _ => Error("the app's value lacks init, update or view")
+        }
+      | Some(Store.Value(v)) => Error("the app's value is " ++ Value.show(v))
+      | Some(Store.Failure(_, m)) => Error(m)
+      | _ => Error("no value")
+      };
+    }
+  | Some(Store.Failure(_, m)) => Error(m)
+  | _ => Error("not typed")
+  };
+
+let step = (st, app: app, model: Value.t, msg: Value.t): Value.t =>
+  Pipeline.apply(st, Pipeline.apply(st, app.update, msg), model);
+
+let view_value = (st, app: app, model: Value.t): Value.t => Pipeline.apply(st, app.view, model);
+
+/* Is a model of `old`'s still a model of `new_`? The host keeps a session's
+   model across an edit to the app when the model's type did not change. */
+let same_model = (old: app, new_: app): bool => Ty.strip_inferred(old.model_ty) == Ty.strip_inferred(new_.model_ty);
+
+/* a value's own hash: models are values, so a session's states are
+   content-addressed too */
+let value_hash = (v: Value.t): Hash.t => Hash.digest(p => Value.put(p, v));
+
+/* ---- reading a view ---------------------------------------------------------------- */
+
+type attr =
+  | Class(string)
+  | Style(string, string)
+  | OnClick(Value.t)
+  | OnInput(Value.t) /* a function from the input's text to a message */
+  | Val(string)
+  | Title(string);
+
+type shape_ =
+  | Rect(int, int, int, int, string)
+  | Circle(int, int, int, string)
+  | Label(int, int, string, string);
+
+type draw =
+  | DFill(string)
+  | DStroke(string)
+  | DLineWidth(float)
+  | DAlpha(float)
+  | DFont(string)
+  | DCap(string)
+  | DJoin(string)
+  | DBlend(string)
+  | DSave
+  | DRestore
+  | DTranslate(float, float)
+  | DRotate(float)
+  | DScale(float, float)
+  | DBegin
+  | DMoveTo(float, float)
+  | DLineTo(float, float)
+  | DQuadTo(float, float, float, float)
+  | DBezierTo(float, float, float, float, float, float)
+  | DArc(float, float, float, float, float)
+  | DEllipse(float, float, float, float, float, float, float)
+  | DRectPath(float, float, float, float)
+  | DClose
+  | DFillPath
+  | DStrokePath
+  | DClip
+  | DFillRect(float, float, float, float)
+  | DStrokeRect(float, float, float, float)
+  | DFillText(string, float, float)
+  | DLinear(float, float, float, float, list((float, string)))
+  | DRadial(float, float, float, float, float, float, list((float, string)))
+  | DGroup(list(draw))
+  | DLayer(string, float, float, Value.t); /* the function, called on a miss */
+
+type node =
+  | Txt(string)
+  | El(string, list(attr), list(node))
+  | Canvas(int, int, list(shape_))
+  | Paint(int, int, list(draw))
+  | Bad(string);
+
+let fields = (v: Value.t): list(Value.t) =>
+  switch (v) {
+  | Value.Record(fs) => List.map(snd, fs) /* _0, _1, … sorted */
+  | _ => []
+  };
+
+let text = v =>
+  switch (v) {
+  | Value.Text(s) => s
+  | v => Value.show(v)
+  };
+let int = v =>
+  switch (v) {
+  | Value.Nat(n) => n
+  | _ => 0
+  };
+let list = v =>
+  switch (v) {
+  | Value.List(vs) => vs
+  | _ => []
+  };
+
+let flt = v =>
+  switch (v) {
+  | Value.Float(x) => x
+  | Value.Nat(n) => float_of_int(n)
+  | _ => 0.
+  };
+
+let stop = (v: Value.t): option((float, string)) =>
+  switch (v) {
+  | Value.Inj("Stop", p) =>
+    switch (fields(p)) {
+    | [a, c] => Some((flt(a), text(c)))
+    | _ => None
+    }
+  | _ => None
+  };
+
+let rec draw = (v: Value.t): option(draw) =>
+  switch (v) {
+  | Value.Inj(tag, p) =>
+    let f = flt;
+    switch (tag, fields(p)) {
+    | ("Fill", [c]) => Some(DFill(text(c)))
+    | ("Stroke", [c]) => Some(DStroke(text(c)))
+    | ("LineWidth", [x]) => Some(DLineWidth(f(x)))
+    | ("Alpha", [x]) => Some(DAlpha(f(x)))
+    | ("Font", [x]) => Some(DFont(text(x)))
+    | ("Cap", [x]) => Some(DCap(text(x)))
+    | ("Join", [x]) => Some(DJoin(text(x)))
+    | ("Blend", [x]) => Some(DBlend(text(x)))
+    | ("Save", []) => Some(DSave)
+    | ("Restore", []) => Some(DRestore)
+    | ("Translate", [x, y]) => Some(DTranslate(f(x), f(y)))
+    | ("Rotate", [a]) => Some(DRotate(f(a)))
+    | ("Scale", [x, y]) => Some(DScale(f(x), f(y)))
+    | ("Begin", []) => Some(DBegin)
+    | ("MoveTo", [x, y]) => Some(DMoveTo(f(x), f(y)))
+    | ("LineTo", [x, y]) => Some(DLineTo(f(x), f(y)))
+    | ("QuadTo", [a, b, c, d]) => Some(DQuadTo(f(a), f(b), f(c), f(d)))
+    | ("BezierTo", [a, b, c, d, e, g]) => Some(DBezierTo(f(a), f(b), f(c), f(d), f(e), f(g)))
+    | ("Arc", [x, y, r, a0, a1]) => Some(DArc(f(x), f(y), f(r), f(a0), f(a1)))
+    | ("Ellipse", [x, y, rx, ry, rot, a0, a1]) => Some(DEllipse(f(x), f(y), f(rx), f(ry), f(rot), f(a0), f(a1)))
+    | ("RectPath", [x, y, w, h]) => Some(DRectPath(f(x), f(y), f(w), f(h)))
+    | ("Close", []) => Some(DClose)
+    | ("FillPath", []) => Some(DFillPath)
+    | ("StrokePath", []) => Some(DStrokePath)
+    | ("Clip", []) => Some(DClip)
+    | ("FillRect", [x, y, w, h]) => Some(DFillRect(f(x), f(y), f(w), f(h)))
+    | ("StrokeRect", [x, y, w, h]) => Some(DStrokeRect(f(x), f(y), f(w), f(h)))
+    | ("FillText", [t, x, y]) => Some(DFillText(text(t), f(x), f(y)))
+    | ("LinearFill", [a, b, c, d, ss]) => Some(DLinear(f(a), f(b), f(c), f(d), List.filter_map(stop, list(ss))))
+    | ("RadialFill", [a, b, c, d, e, g, ss]) =>
+      Some(DRadial(f(a), f(b), f(c), f(d), f(e), f(g), List.filter_map(stop, list(ss))))
+    | ("Group", [ds]) => Some(DGroup(List.filter_map(draw, list(ds))))
+    | ("Layer", [k, w, h, fn]) => Some(DLayer(text(k), f(w), f(h), fn))
+    | _ => None
+    };
+  | _ => None
+  };
+
+/* the texts a painting writes, where: what an agent reads of a picture */
+let rec painted_texts = (ds: list(draw)): list((string, float, float)) =>
+  List.concat_map(
+    fun
+    | DFillText(t, x, y) => [(t, x, y)]
+    | DGroup(ds) => painted_texts(ds)
+    | _ => [],
+    ds,
+  );
+
+let rec count_draws = (ds: list(draw)): int =>
+  List.fold_left((n, d) => n + (switch (d) { | DGroup(ds) => 1 + count_draws(ds) | _ => 1 }), 0, ds);
+
+let attr = (v: Value.t): option(attr) =>
+  switch (v) {
+  | Value.Inj(tag, p) =>
+    switch (tag, fields(p)) {
+    | ("Class", [c]) => Some(Class(text(c)))
+    | ("Style", [k, x]) => Some(Style(text(k), text(x)))
+    | ("OnClick", [m]) => Some(OnClick(m))
+    | ("OnInput", [f]) => Some(OnInput(f))
+    | ("Value", [x]) => Some(Val(text(x)))
+    | ("Title", [x]) => Some(Title(text(x)))
+    | _ => None
+    }
+  | _ => None
+  };
+
+let shape = (v: Value.t): option(shape_) =>
+  switch (v) {
+  | Value.Inj(tag, p) =>
+    switch (tag, fields(p)) {
+    | ("Rect", [x, y, w, h, c]) => Some(Rect(int(x), int(y), int(w), int(h), text(c)))
+    | ("Circle", [x, y, r, c]) => Some(Circle(int(x), int(y), int(r), text(c)))
+    | ("Label", [x, y, s, c]) => Some(Label(int(x), int(y), text(s), text(c)))
+    | _ => None
+    }
+  | _ => None
+  };
+
+let rec node = (v: Value.t): node =>
+  switch (v) {
+  | Value.Inj("Txt", p) =>
+    switch (fields(p)) {
+    | [s] => Txt(text(s))
+    | _ => Bad("Txt")
+    }
+  | Value.Inj("El", p) =>
+    switch (fields(p)) {
+    | [tag, attrs, kids] => El(text(tag), List.filter_map(attr, list(attrs)), List.map(node, list(kids)))
+    | _ => Bad("El")
+    }
+  | Value.Inj("Canvas", p) =>
+    switch (fields(p)) {
+    | [w, h, shapes] => Canvas(int(w), int(h), List.filter_map(shape, list(shapes)))
+    | _ => Bad("Canvas")
+    }
+  | Value.Inj("Paint", p) =>
+    switch (fields(p)) {
+    | [w, h, ds] => Paint(int(w), int(h), List.filter_map(draw, list(ds)))
+    | _ => Bad("Paint")
+    }
+  | Value.Indet(w) => Bad("?(" ++ w ++ ")")
+  | v => Bad(Value.show(v))
+  };
+
+/* the view as text: what an agent (or a test) reads */
+let rec render_text = (~indent="", n: node): string =>
+  switch (n) {
+  | Txt(s) => indent ++ s
+  | Bad(why) => indent ++ "⚠ " ++ why
+  | Canvas(w, h, shapes) =>
+    indent
+    ++ Printf.sprintf("[canvas %dx%d]", w, h)
+    ++ String.concat(
+         "",
+         List.map(
+           s =>
+             "\n"
+             ++ indent
+             ++ "  "
+             ++ (
+               switch (s) {
+               | Rect(x, y, w, h, c) => Printf.sprintf("rect %d,%d %dx%d %s", x, y, w, h, c)
+               | Circle(x, y, r, c) => Printf.sprintf("circle %d,%d r%d %s", x, y, r, c)
+               | Label(x, y, t, c) => Printf.sprintf("label %d,%d %S %s", x, y, t, c)
+               }
+             ),
+           shapes,
+         ),
+       )
+  | Paint(w, h, ds) =>
+    indent
+    ++ Printf.sprintf("[painting %dx%d: %d commands]", w, h, count_draws(ds))
+    ++ String.concat("", List.map(((t, x, y)) => Printf.sprintf("\n%s  text %.0f,%.0f %S", indent, x, y, t), painted_texts(ds)))
+  | El(tag, attrs, kids) =>
+    let a =
+      String.concat(
+        "",
+        List.map(
+          fun
+          | Class(c) => " class=" ++ c
+          | Style(k, x) => " " ++ k ++ ":" ++ x
+          | OnClick(m) => " onclick=" ++ Value.show(m)
+          | OnInput(_) => " oninput"
+          | Val(x) => " value=" ++ x
+          | Title(x) => " title=" ++ x,
+          attrs,
+        ),
+      );
+    switch (kids) {
+    | [] => indent ++ "<" ++ tag ++ a ++ "/>"
+    | [Txt(s)] => indent ++ "<" ++ tag ++ a ++ "> " ++ s
+    | kids =>
+      indent ++ "<" ++ tag ++ a ++ ">" ++ String.concat("", List.map(k => "\n" ++ render_text(~indent=indent ++ "  ", k), kids))
+    };
+  };
+
+/* ---- subscriptions ---------------------------------------------------------------- */
+
+type sub =
+  | Every(int, Value.t)
+  | Keys(Value.t)
+  | KeyUps(Value.t);
+
+let subs = (st, app: app, model: Value.t): list(sub) =>
+  switch (app.subs) {
+  | None => []
+  | Some(f) =>
+    List.filter_map(
+      v =>
+        switch (v) {
+        | Value.Inj("Every", p) =>
+          switch (fields(p)) {
+          | [ms, m] => Some(Every(int(ms), m))
+          | _ => None
+          }
+        | Value.Inj("Keys", p) =>
+          switch (fields(p)) {
+          | [f] => Some(Keys(f))
+          | _ => None
+          }
+        | Value.Inj("KeyUps", p) =>
+          switch (fields(p)) {
+          | [f] => Some(KeyUps(f))
+          | _ => None
+          }
+        | _ => None
+        },
+      list(Pipeline.apply(st, f, model)),
+    )
+  };
+
+/* ---- a scripted run ------------------------------------------------------------------ */
+
+/* Fold the messages through update from init: every model on the way */
+let run = (st, app: app, msgs: list(Value.t)): list((option(Value.t), Value.t)) => {
+  let (_, trace) =
+    List.fold_left(
+      ((model, acc), m) => {
+        let next = step(st, app, model, m);
+        (next, [(Some(m), next), ...acc]);
+      },
+      (app.init, [(None, app.init)]),
+      msgs,
+    );
+  List.rev(trace);
+};

@@ -1,0 +1,25 @@
+(lang dune 3.17)
+
+(name p37_typed)
+
+(generate_opam_files true)
+
+(package
+ (name p37_typed)
+ (synopsis "Phase 36 prototype: swarm")
+ (description
+  "p26's nested causal namespaces with grafts as a hashed entry kind, multi-parent causals, three-way merge at a chosen level, rebase by pick, jj-style change ids in a private operation log (every edit is a commit), and per-party stores with limited fetch, exercised on a registry of packages pulled into an app.")
+ (depends
+  (ocaml (>= 5.2))
+  (reason (>= 3.12))
+  ppx_deriving
+  (digestif (>= 1.1))
+  (js_of_ocaml (>= 5.6.0))
+  (js_of_ocaml-ppx (>= 5.6.0))
+  (bonsai (and (>= v0.17) (< v0.18)))
+  (virtual_dom (and (>= v0.17) (< v0.18)))
+  (core (and (>= v0.17) (< v0.18)))
+  (ppx_jane (and (>= v0.17) (< v0.18)))
+  (alcotest :with-test)
+  (qcheck :with-test)
+  (qcheck-alcotest :with-test)))

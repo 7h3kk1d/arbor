@@ -1,0 +1,23 @@
+-- each boulder a step on: wobble 40 steps over a dug cell, then fall a cell every 4 steps (10 under water)
+let rec go : [Rock] -> [Rock] -> [Int] -> [Mon] -> [Animal] -> Int -> Int -> Int -> Int -> Bool -> Int -> {rs: [Rock], ms: [Mon], score: Int, hurt: Bool, ev: Int} =
+  \rs: [Rock]. \kept: [Rock]. \cs: [Int]. \ms: [Mon]. \ans: [Animal]. \wt: Int. \px: Int. \py: Int. \score: Int. \hurt: Bool. \ev: Int.
+  case rs of {
+    [] -> {rs = kept, ms = ms, score = score, hurt = hurt, ev = ev}
+  | x :: rest ->
+    let isOpen = cell cs x.c (x.r + 1) == 0 && rockAt rest x.c (x.r + 1) == false && rockAt kept x.c (x.r + 1) == false in
+    if x.falling == false then
+      (if isOpen == false then go rest ({c = x.c, r = x.r, wob = 0 - 1, falling = false} :: kept) cs ms ans wt px py score hurt ev
+       else if x.wob < 0 then go rest ({c = x.c, r = x.r, wob = 40, falling = false} :: kept) cs ms ans wt px py score hurt ev
+       else if x.wob <= 1 then go rest ({c = x.c, r = x.r, wob = if x.r >= wt then 10 else 4, falling = true} :: kept) cs ms ans wt px py score hurt ev
+       else go rest ({c = x.c, r = x.r, wob = x.wob - 1, falling = false} :: kept) cs ms ans wt px py score hurt ev)
+    else if x.wob > 1 then go rest ({c = x.c, r = x.r, wob = x.wob - 1, falling = true} :: kept) cs ms ans wt px py score hurt ev
+    else if isOpen == false then go rest kept cs ms ans wt px py score hurt (if ev == 0 then 6 else ev)
+    else
+      let r1 = x.r + 1 in
+      let squash = monAt ms x.c r1 in
+      let rec drop : [Mon] -> [Mon] = \l: [Mon]. case l of { [] -> ([] : [Mon]) | m :: more -> if m.c == x.c && m.r == r1 then drop more else m :: drop more } in
+      let ms2 = if squash then drop ms else ms in
+      go rest ({c = x.c, r = r1, wob = if r1 >= wt then 10 else 4, falling = true} :: kept) cs ms2 ans wt px py
+         (score + (if squash then 200 else 0)) (hurt || (px == x.c && py == r1))
+         (if ev == 8 || animalAt ans x.c r1 then 8 else if squash then 5 else ev)
+  } in go

@@ -1,0 +1,777 @@
+{
+ "name": "phase 11: the apps keep their state in sealed maps",
+ "from": "../../docs/prototypes/p37-typed-modules/runs/phase10",
+ "keep": [
+  "collections",
+  "text",
+  "parse",
+  "json",
+  "csv",
+  "convert",
+  "ui",
+  "jsonedit",
+  "csvedit",
+  "launcher",
+  "core",
+  "registry",
+  "ana",
+  "ben",
+  "cy",
+  "dee",
+  "eve",
+  "fay"
+ ],
+ "minutes": 240,
+ "minutes_per_task": 30,
+ "attempts": 2,
+ "meta_model": "opus",
+ "meta_every": 30,
+ "max_parallel": 8,
+ "batch_cap": 4,
+ "agents": [
+  {
+   "name": "collections",
+   "roles": [
+    "collections"
+   ],
+   "package": "collections",
+   "model": "opus"
+  },
+  {
+   "name": "text",
+   "roles": [
+    "text"
+   ],
+   "package": "text",
+   "model": "sonnet"
+  },
+  {
+   "name": "parse",
+   "roles": [
+    "parse"
+   ],
+   "package": "parse",
+   "model": "sonnet"
+  },
+  {
+   "name": "json",
+   "roles": [
+    "json"
+   ],
+   "package": "json",
+   "model": "opus"
+  },
+  {
+   "name": "csv",
+   "roles": [
+    "csv"
+   ],
+   "package": "csv",
+   "model": "sonnet"
+  },
+  {
+   "name": "convert",
+   "roles": [
+    "convert"
+   ],
+   "package": "convert",
+   "model": "sonnet"
+  },
+  {
+   "name": "ui",
+   "roles": [
+    "ui"
+   ],
+   "package": "ui",
+   "model": "sonnet"
+  },
+  {
+   "name": "jsonedit",
+   "roles": [
+    "jsonedit"
+   ],
+   "package": "jsonedit",
+   "model": "sonnet"
+  },
+  {
+   "name": "csvedit",
+   "roles": [
+    "csvedit"
+   ],
+   "package": "csvedit",
+   "model": "sonnet"
+  },
+  {
+   "name": "launcher",
+   "roles": [
+    "launcher"
+   ],
+   "package": "launcher",
+   "model": "sonnet"
+  },
+  {
+   "name": "ana",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "ben",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "cy",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "dee",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "eve",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  },
+  {
+   "name": "fay",
+   "roles": [
+    "contributor"
+   ],
+   "model": "sonnet"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "GC1",
+   "role": "text",
+   "package": "text",
+   "title": "text: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if text already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "GC2",
+   "role": "json",
+   "package": "json",
+   "title": "json: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if json already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "GC3",
+   "role": "csv",
+   "package": "csv",
+   "title": "csv: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if csv already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "GC4",
+   "role": "convert",
+   "package": "convert",
+   "title": "convert: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if convert already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "GC5",
+   "role": "jsonedit",
+   "package": "jsonedit",
+   "title": "jsonedit: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if jsonedit already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "GC6",
+   "role": "csvedit",
+   "package": "csvedit",
+   "title": "csvedit: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if csvedit already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "GC7",
+   "role": "launcher",
+   "package": "launcher",
+   "title": "launcher: graft collections",
+   "body": "Graft collections' latest release: p37 graft deps/collections {parties}/collections@vN (if launcher already grafts it, move it to the latest). Keep every test passing. Release."
+  },
+  {
+   "id": "TX01",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "GC1"
+   ],
+   "title": "text: wordCounts",
+   "body": "In text (your clone of it): write text/wordCounts (a text: a TextMap from each word, as text/words splits it, to how often it occurs). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read text/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "TX02",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "GC1",
+    "TX01"
+   ],
+   "title": "text: topWords",
+   "body": "In text (your clone of it): write text/topWords (n and a text: the n most frequent words with their counts, most frequent first, ties by word). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read text/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "TX03",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "GC1"
+   ],
+   "title": "text: histogram",
+   "body": "In text (your clone of it): write text/byteHistogram (a text: an IntMap from each byte code to its count). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read text/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "TX04",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "GC1"
+   ],
+   "title": "text: anagrams",
+   "body": "In text (your clone of it): write text/anagrams (a list of words: a TextMap from each word's sorted letters to the words with them). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read text/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "TX05",
+   "role": "contributor",
+   "package": "text",
+   "after": [
+    "GC1"
+   ],
+   "title": "text: dedupLines",
+   "body": "In text (your clone of it): write text/dedupLines (a text: its lines with repeats removed, first kept, using a TextSet). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read text/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JS01",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "GC2"
+   ],
+   "title": "json: index",
+   "body": "In json (your clone of it): write json/index (a Json: a TextMap from each object key to the paths where it occurs, as lists of json/Step). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read json/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JS02",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "GC2"
+   ],
+   "title": "json: keyCounts",
+   "body": "In json (your clone of it): write json/keyCounts (a Json: a TextMap from each object key to how many objects have it). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read json/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JS03",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "GC2"
+   ],
+   "title": "json: toMap",
+   "body": "In json (your clone of it): write json/toMap and json/fromMap (an object's fields as a TextMap Json and back; a non-object gives the empty map). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read json/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JS04",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "GC2",
+    "JS03"
+   ],
+   "title": "json: diff",
+   "body": "In json (your clone of it): write json/diffKeys (two objects: {added, removed, changed}, each a list of keys, using json/toMap). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read json/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JS05",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "GC2"
+   ],
+   "title": "json: uniqueValues",
+   "body": "In json (your clone of it): write json/uniqueScalars (a Json: the TextSet of every scalar, printed with json/print). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read json/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JS06",
+   "role": "contributor",
+   "package": "json",
+   "after": [
+    "GC2"
+   ],
+   "title": "json: schema",
+   "body": "In json (your clone of it): write json/shape (a Json: a TextMap from each path, printed as a/b/0, to the kinds found there: null, bool, number, string, array, object). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read json/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS01",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: columnIndex",
+   "body": "In csv (your clone of it): write csv/columnIndex (a Table: a TextMap from each header name to its column number). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS02",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: groupBy",
+   "body": "In csv (your clone of it): write csv/groupBy (a header name and a Table: a TextMap from each value in that column to its rows). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS03",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: countBy",
+   "body": "In csv (your clone of it): write csv/countBy (a header name and a Table: a TextMap from each value to how many rows have it). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS04",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: join",
+   "body": "In csv (your clone of it): write csv/join (two tables and a header name in both: their inner join on that column, using a TextMap of the second table's rows). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS05",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: distinct",
+   "body": "In csv (your clone of it): write csv/distinct (a header name and a Table: the TextSet of its values). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS06",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: lookup",
+   "body": "In csv (your clone of it): write csv/lookup (a key column, a value column and a Table: a TextMap from key to value). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CS07",
+   "role": "contributor",
+   "package": "csv",
+   "after": [
+    "GC3"
+   ],
+   "title": "csv: dedupRows",
+   "body": "In csv (your clone of it): write csv/dedupRows (a Table without repeated rows, first kept). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csv/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CV01",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "GC4",
+    "CS02"
+   ],
+   "title": "convert: groupToJson",
+   "body": "In convert (your clone of it): write convert/groupToJson (a header name and a Table: a JSON object from each value of that column to an array of the rows with it, as objects). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read convert/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CV02",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "GC4",
+    "CS02"
+   ],
+   "title": "convert: indexBy",
+   "body": "In convert (your clone of it): write convert/indexBy (a header name and a Table: a JSON object keyed by that column, one row object each; a later row with the same key wins). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read convert/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CV03",
+   "role": "contributor",
+   "package": "convert",
+   "after": [
+    "GC4",
+    "CS02"
+   ],
+   "title": "convert: countsToJson",
+   "body": "In convert (your clone of it): write convert/countsToJson (a TextMap Int, as from csv/countBy: a JSON object of numbers). Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read convert/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JE01",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "GC5",
+    "JS01"
+   ],
+   "title": "jsonedit: keyIndex",
+   "body": "In jsonedit (your clone of it): add a key index in jsonedit's model (json/index of the document, rebuilt on every successful parse), used by search, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read jsonedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JE02",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "GC5"
+   ],
+   "title": "jsonedit: collapsed",
+   "body": "In jsonedit (your clone of it): add collapsing tree nodes: the model keeps a TextSet of collapsed paths, and a collapsed node hides its children, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read jsonedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JE03",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "GC5"
+   ],
+   "title": "jsonedit: history",
+   "body": "In jsonedit (your clone of it): add undo and redo kept as an IntMap from version number to document text (replace any list-based history), with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read jsonedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JE04",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "GC5"
+   ],
+   "title": "jsonedit: bookmarks",
+   "body": "In jsonedit (your clone of it): add bookmarks: name a selected path, list bookmarks, jump to one (a TextMap from name to path), with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read jsonedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "JE05",
+   "role": "contributor",
+   "package": "jsonedit",
+   "after": [
+    "GC5"
+   ],
+   "title": "jsonedit: recent",
+   "body": "In jsonedit (your clone of it): add a recent-edits panel: the last 10 edits, oldest dropped first, kept in collections/Queue, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read jsonedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CE01",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "GC6",
+    "CS01"
+   ],
+   "title": "csvedit: columnIndex",
+   "body": "In csvedit (your clone of it): add find columns by header with csv/columnIndex instead of searching the header list, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csvedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CE02",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "GC6"
+   ],
+   "title": "csvedit: selection",
+   "body": "In csvedit (your clone of it): add selecting several rows (click toggles): the model keeps an IntSet of selected rows; delete removes them all, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csvedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CE03",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "GC6"
+   ],
+   "title": "csvedit: filters",
+   "body": "In csvedit (your clone of it): add a filter per column: the model keeps a TextMap from header to filter text; rows must match every filter, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csvedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CE04",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "GC6",
+    "CS05",
+    "CS03"
+   ],
+   "title": "csvedit: distinct",
+   "body": "In csvedit (your clone of it): add a panel listing the selected column's distinct values (csv/distinct) with their counts (csv/countBy), with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csvedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CE05",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "GC6"
+   ],
+   "title": "csvedit: history",
+   "body": "In csvedit (your clone of it): add undo and redo kept as an IntMap from version number to table text, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csvedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "CE06",
+   "role": "contributor",
+   "package": "csvedit",
+   "after": [
+    "GC6",
+    "CS02"
+   ],
+   "title": "csvedit: groupView",
+   "body": "In csvedit (your clone of it): add a grouped view: pick a column, see its groups (csv/groupBy) with row counts, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read csvedit/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "LA01",
+   "role": "contributor",
+   "package": "launcher",
+   "after": [
+    "GC7"
+   ],
+   "title": "launcher: scores",
+   "body": "In launcher (your clone of it): add high scores: a TextMap from game name to its best score, updated from each game's events, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read launcher/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "LA02",
+   "role": "contributor",
+   "package": "launcher",
+   "after": [
+    "GC7"
+   ],
+   "title": "launcher: achieved",
+   "body": "In launcher (your clone of it): add achievements kept as a TextSet (replace any list), each shown once, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read launcher/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "LA03",
+   "role": "contributor",
+   "package": "launcher",
+   "after": [
+    "GC7"
+   ],
+   "title": "launcher: plays",
+   "body": "In launcher (your clone of it): add a play count per game (a TextMap Int), shown in the menu, with a scripted-run test. Keep the state in collections' sealed modules (graft collections, latest release, if your clone lacks it: p37 graft deps/collections {parties}/collections@vN): collections/IntMap or collections/TextMap for maps, collections/IntSet or TextSet for sets, collections/Queue for queues, and the helpers in collections/map/ and collections/set/ (functions from a map module: collections/map/toList collections/TextMap m). Read the README's \"Modules\" section; never look inside a map. Read launcher/ first and follow what is there. Add its own test term (one test term per function; follow where the package keeps its tests). Every test passes. Propose it."
+  },
+  {
+   "id": "R1",
+   "role": "collections",
+   "package": "collections",
+   "after": [],
+   "title": "collections: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R1 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R2",
+   "role": "text",
+   "package": "text",
+   "after": [
+    "R1",
+    "GC1",
+    "TX01",
+    "TX02",
+    "TX03",
+    "TX04",
+    "TX05",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "text: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R2 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R3",
+   "role": "parse",
+   "package": "parse",
+   "after": [
+    "R1",
+    "R2",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "parse: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R3 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R4",
+   "role": "json",
+   "package": "json",
+   "after": [
+    "R3",
+    "GC2",
+    "JS01",
+    "JS02",
+    "JS03",
+    "JS04",
+    "JS05",
+    "JS06",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "json: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R4 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R5",
+   "role": "csv",
+   "package": "csv",
+   "after": [
+    "R3",
+    "GC3",
+    "CS01",
+    "CS02",
+    "CS03",
+    "CS04",
+    "CS05",
+    "CS06",
+    "CS07",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "csv: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R5 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R6",
+   "role": "convert",
+   "package": "convert",
+   "after": [
+    "R4",
+    "R5",
+    "GC4",
+    "CV01",
+    "CV02",
+    "CV03",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "convert: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R6 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R7",
+   "role": "ui",
+   "package": "ui",
+   "after": [
+    "R1"
+   ],
+   "title": "ui: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R7 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R8",
+   "role": "jsonedit",
+   "package": "jsonedit",
+   "after": [
+    "R4",
+    "R7",
+    "GC5",
+    "JE01",
+    "JE02",
+    "JE03",
+    "JE04",
+    "JE05",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "jsonedit: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R8 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R9",
+   "role": "csvedit",
+   "package": "csvedit",
+   "after": [
+    "R5",
+    "R6",
+    "R7",
+    "GC6",
+    "CE01",
+    "CE02",
+    "CE03",
+    "CE04",
+    "CE05",
+    "CE06",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "csvedit: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R9 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  },
+  {
+   "id": "R10",
+   "role": "launcher",
+   "package": "launcher",
+   "after": [
+    "R8",
+    "R9",
+    "GC7",
+    "LA01",
+    "LA02",
+    "LA03",
+    "DM",
+    "DQ",
+    "DT"
+   ],
+   "title": "launcher: release train",
+   "body": "Bring the package up to date: p37 status lists each dependency and says when one is behind, with what differs. Move what is behind, fix what breaks, keep every test passing and no marks, release (or p37 board done R10 --no-change 'WHY'). In board done, say what you had to change because of each dependency (or that you changed nothing)."
+  }
+ ],
+ "disruptions": [
+  {
+   "id": "map-weight",
+   "when_done": "JS03",
+   "task": {
+    "id": "DM",
+    "role": "collections",
+    "package": "collections",
+    "title": "collections: Map becomes a weight-balanced tree",
+    "body": "Change collections/MakeMap to a weight-balanced tree (each node stores its subtree's size; rebalance by size) behind the same Map interface, and make collections/map/size O(1) by adding `size: forall v. map v -> Int` to MakeMap and the Map sig. Run p37 dependents collections first and say in board done who uses the map. Keep every test passing (isBalanced checks the weight rule). Release."
+   }
+  },
+  {
+   "id": "queue-rep",
+   "when_done": "JE05",
+   "task": {
+    "id": "DQ",
+    "role": "collections",
+    "package": "collections",
+    "title": "collections: Queue keeps its size",
+    "body": "Change collections/Queue's representation to keep its size alongside the two lists (size becomes O(1)), behind the same functions. Run p37 dependents collections/Queue first and say who uses it. Keep every test passing. Release."
+   }
+  },
+  {
+   "id": "table-name",
+   "when_done": "CS04",
+   "task": {
+    "id": "DT",
+    "role": "csv",
+    "package": "csv",
+    "title": "csv: a Table has a name",
+    "body": "Breaking change: csv/Table gains `name: Text` (the alias becomes {name: Text, header: [Text], rows: [[Text]]}); csv/parse names a table \"\". Change csv/ and its tests. Run p37 dependents csv first and say in board done who will have to change. Release."
+   }
+  }
+ ],
+ "phases": [
+  {
+   "name": "phase 11",
+   "tasks": null
+  }
+ ]
+}

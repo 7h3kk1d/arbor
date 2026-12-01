@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>p37 — play</title>
+<style>
+/* after phase 5: play a party's apps (party.js from `p37 export`; play.js built from webplay/) */
+:root { color-scheme: dark; --surface-1: #101219; --surface-2: #161922; --surface-3: #1b1f2a; --line: #262b39;
+  --text-primary: #e6e9f0; --text-secondary: #a9b1c2; --text-muted: #6f788a; --accent: #3987e5; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-1); color: var(--text-primary); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface-1); }
+header h1 { font-size: 14px; margin: 0; }
+select, button { font: inherit; background: var(--surface-3); color: var(--text-primary); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
+#party { color: var(--text-muted); }
+main { padding: 16px; max-width: 1100px; }
+#model-box { margin-top: 12px; color: var(--text-muted); }
+#model-box summary { cursor: pointer; }
+#stage { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 300px; overflow: auto; }
+#model { white-space: pre-wrap; color: var(--text-secondary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 6px 0 0; max-height: 50vh; overflow: auto; font-size: 12px; }
+/* ---- phase 14: a neutral base. The look is the toolkit's (ui/theme renders a style
+   element the apps include); the page styles no app class. The stylesheet
+   experiment that styled the ui package's classes from here (phase 13, after the
+   user found the apps confusing) is in git history. */
+#stage { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 18px 20px; }
+#stage button, #stage input, #stage textarea, #stage select { font: inherit; }
+#stage .canvas { background: #000; display: block; }
+.hint { color: var(--text-muted); padding: 0 16px 16px; }
+#report { margin-left: auto; }
+#report-panel { display: none; margin: 12px 16px 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 8px; }
+#report-panel textarea { display: block; width: 100%; margin: 8px 0; font: inherit; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
+#report-steps { max-height: 160px; overflow: auto; background: var(--surface-1); border-radius: 4px; padding: 6px; margin: 4px 0 8px; white-space: pre-wrap; color: var(--text-secondary); }
+#report-status { color: var(--text-secondary); }
+#report-panel label { margin-left: 10px; color: var(--text-secondary); cursor: pointer; }
+.muted { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<header><h1>p37 · play</h1><span id="party"></span>
+  <select id="apps"></select><button id="reset">reset</button><button id="report">feedback</button></header>
+<div id="report-panel"><b>Feedback</b>
+  <label><input type="radio" name="report-kind" id="kind-problem" value="problem" checked> a problem</label>
+  <label><input type="radio" name="report-kind" id="kind-request" value="request"> an improvement</label>
+  <span class="muted" id="report-help">— your note and what you did since the app started, replayable by whoever fixes it</span>
+  <textarea id="report-note" rows="3" placeholder="What went wrong, and what did you expect?"></textarea>
+  <div class="muted">what you did (as p37 use gestures)</div><pre id="report-steps"></pre>
+  <button id="report-file">file it</button> <button id="report-cancel">close</button> <span id="report-status"></span></div>
+<main><div id="stage">loading the party and building its apps…</div>
+<details id="model-box"><summary>the model (what the app holds now)</summary><pre id="model"></pre></details></main>
+<div class="hint">clicks, typing and keys go to the app; ticks run on their own. The model is the page's: reset starts again from the app's init.</div>
+<script src="party.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

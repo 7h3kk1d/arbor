@@ -1,0 +1,1 @@
+type alias Mon = {c: Int, r: Int, stun: Int}

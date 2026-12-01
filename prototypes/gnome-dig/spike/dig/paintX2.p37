@@ -1,0 +1,62 @@
+-- the game painted: sky, hills, a seeded scene of roots, textured earth, tunnels, boulders, ghosts, animals, the gnome
+\m: Model.
+  let g = m.game in
+  let D = 0 in
+  let s = 40.0 in
+  let top = 80.0 in
+  let fl = \n: Int. #toFloat n in
+  let rec cat : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: rest -> x :: cat rest b } in
+  let circle = \(x: Float) (y: Float) (r: Float). [deps/host/Draw.Begin, deps/host/Draw.Arc x y r 0.0 6.2832, deps/host/Draw.FillPath] in
+  let sky = [deps/host/Draw.LinearFill 0.0 0.0 0.0 top [deps/host/Stop.Stop 0.0 "#7ab8f5", deps/host/Stop.Stop 1.0 "#d8ecff"],
+             deps/host/Draw.FillRect 0.0 0.0 560.0 top,
+             deps/host/Draw.RadialFill 490.0 20.0 4.0 490.0 20.0 40.0 [deps/host/Stop.Stop 0.0 "#fff7c0", deps/host/Stop.Stop 1.0 "rgba(255,230,120,0)"],
+             deps/host/Draw.FillRect 440.0 0.0 100.0 70.0,
+             deps/host/Draw.Fill "#5f9e4a", deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 top, deps/host/Draw.BezierTo 120.0 40.0 220.0 90.0 300.0 60.0,
+             deps/host/Draw.BezierTo 380.0 35.0 480.0 70.0 560.0 50.0, deps/host/Draw.LineTo 560.0 top, deps/host/Draw.Close, deps/host/Draw.FillPath] in
+  -- the scene: 40 roots, each a curve from the surface down, from the level's seed
+  let rec roots : Int -> Int -> [deps/host/Draw] = \k: Int. \sd: Int. if k < 1 then ([] : [deps/host/Draw]) else
+    let s1 = next sd in let s2 = next s1 in let s3 = next s2 in
+    let x = fl (s1 % 560) in let len = fl (40 + s2 % 200) in let bend = fl (s3 % 80 - 40) in
+    cat [deps/host/Draw.LineWidth (fl (1 + s3 % 5)), deps/host/Draw.Begin, deps/host/Draw.MoveTo x top,
+         deps/host/Draw.QuadTo (x +. bend) (top +. len /. 2.0) (x -. bend /. 2.0) (top +. len), deps/host/Draw.StrokePath] (roots (k - 1) s3) in
+  let rec cells : [Int] -> Int -> [deps/host/Draw] = \cs: [Int]. \i: Int. case cs of { [] -> ([] : [deps/host/Draw]) | k :: rest ->
+    let x = fl (i % w) *. s in let y = fl (i / w) *. s +. top in
+    if k == 0 then cat [deps/host/Draw.Fill "#2a1d14", deps/host/Draw.FillRect x y s s] (cells rest (i + 1))
+    else if k == 3 then cat [deps/host/Draw.Fill "#555a60", deps/host/Draw.FillRect x y s s, deps/host/Draw.Fill "#6b7078", deps/host/Draw.FillRect (x +. 3.0) (y +. 3.0) (s -. 6.0) 6.0] (cells rest (i + 1))
+    else cat [deps/host/Draw.Fill (if (i / w) % 2 == 0 then "#7a5230" else "#74502e"), deps/host/Draw.FillRect x y s s, deps/host/Draw.Fill "#8d6440"]
+         (cat (circle (x +. 9.0) (y +. 11.0) 2.5)
+         (cat (circle (x +. 28.0) (y +. 25.0) 2.0)
+         (cat [deps/host/Draw.Fill "#5e3e22"] (cat (circle (x +. 19.0) (y +. 33.0) 1.8)
+         (if k == 2 then cat [deps/host/Draw.RadialFill (x +. 20.0) (y +. 20.0) 2.0 (x +. 20.0) (y +. 20.0) 12.0 [deps/host/Stop.Stop 0.0 "#e0fbff", deps/host/Stop.Stop 1.0 "#2aa8d8"],
+                              deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. 20.0) (y +. 8.0), deps/host/Draw.LineTo (x +. 31.0) (y +. 20.0), deps/host/Draw.LineTo (x +. 20.0) (y +. 32.0), deps/host/Draw.LineTo (x +. 9.0) (y +. 20.0), deps/host/Draw.Close, deps/host/Draw.FillPath] (cells rest (i + 1))
+          else cells rest (i + 1)))))) } in
+  let rec rocks : [Rock] -> [deps/host/Draw] = \rs: [Rock]. case rs of { [] -> ([] : [deps/host/Draw]) | x :: rest ->
+    let jig = if x.wob > 0 && x.falling == false then fl ((x.wob % 3) - 1) *. 2.0 else 0.0 in
+    let cx = fl x.c *. s +. 20.0 +. jig in let cy = fl x.r *. s +. top +. 21.0 in
+    cat [deps/host/Draw.RadialFill (cx -. 6.0) (cy -. 6.0) 2.0 cx cy 18.0 [deps/host/Stop.Stop 0.0 "#d8d8d8", deps/host/Stop.Stop 1.0 "#6d6d6d"],
+         deps/host/Draw.Begin, deps/host/Draw.Ellipse cx cy 18.0 16.0 0.0 0.0 6.2832, deps/host/Draw.FillPath,
+         deps/host/Draw.Stroke "#4a4a4a", deps/host/Draw.LineWidth 1.5, deps/host/Draw.StrokePath] (rocks rest) } in
+  let rec mons : [Mon] -> [deps/host/Draw] = \ms: [Mon]. case ms of { [] -> ([] : [deps/host/Draw]) | x :: rest ->
+    let cx = fl x.c *. s +. 20.0 in let cy = fl x.r *. s +. top +. 20.0 in
+    cat [deps/host/Draw.Group [deps/host/Draw.Alpha (if x.stun > 0 then 0.5 else 0.9), deps/host/Draw.Fill (if x.stun > 0 then "#9aa0ff" else "#f0f0ff"),
+           deps/host/Draw.Begin, deps/host/Draw.Arc cx (cy -. 2.0) 13.0 3.1416 0.0, deps/host/Draw.LineTo (cx +. 13.0) (cy +. 14.0),
+           deps/host/Draw.QuadTo (cx +. 6.0) (cy +. 8.0) cx (cy +. 14.0), deps/host/Draw.QuadTo (cx -. 6.0) (cy +. 8.0) (cx -. 13.0) (cy +. 14.0), deps/host/Draw.Close, deps/host/Draw.FillPath,
+           deps/host/Draw.Fill "#222", deps/host/Draw.Begin, deps/host/Draw.Arc (cx -. 5.0) (cy -. 3.0) 2.5 0.0 6.2832, deps/host/Draw.Arc (cx +. 5.0) (cy -. 3.0) 2.5 0.0 6.2832, deps/host/Draw.FillPath]] (mons rest) } in
+  let rec animals : [Animal] -> [deps/host/Draw] = \xs: [Animal]. case xs of { [] -> ([] : [deps/host/Draw]) | a :: rest ->
+    let cx = fl a.c *. s +. 20.0 in let cy = fl a.r *. s +. top +. 24.0 in
+    cat [deps/host/Draw.Fill (if a.kind == 15 then "#2e2e34" else if a.kind == 17 then "#c9a27a" else "#7d7d80"),
+         deps/host/Draw.Begin, deps/host/Draw.Ellipse cx cy 15.0 9.0 0.0 0.0 6.2832, deps/host/Draw.FillPath,
+         deps/host/Draw.Begin, deps/host/Draw.Ellipse (cx +. 12.0) (cy -. 4.0) 6.0 5.0 0.0 0.0 6.2832, deps/host/Draw.FillPath] (animals rest) } in
+  let gx = fl g.px *. s +. 20.0 in let gy = fl g.py *. s +. top +. 20.0 in
+  let gnome = [deps/host/Draw.Group [deps/host/Draw.Translate gx gy,
+      deps/host/Draw.Fill "#3b6e3b", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 8.0 9.0 11.0 0.0 0.0 6.2832, deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#f2c9a0", deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 (-5.0) 7.0 0.0 6.2832, deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#ffffff", deps/host/Draw.Begin, deps/host/Draw.MoveTo (-7.0) (-2.0), deps/host/Draw.QuadTo 0.0 12.0 7.0 (-2.0), deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#cc2b2b", deps/host/Draw.Begin, deps/host/Draw.MoveTo (-8.0) (-8.0), deps/host/Draw.LineTo 0.0 (-26.0), deps/host/Draw.LineTo 8.0 (-8.0), deps/host/Draw.Close, deps/host/Draw.FillPath,
+      deps/host/Draw.RadialFill 12.0 0.0 2.0 12.0 0.0 30.0 [deps/host/Stop.Stop 0.0 "rgba(255,220,120,0.5)", deps/host/Stop.Stop 1.0 "rgba(255,220,120,0)"],
+      deps/host/Draw.Begin, deps/host/Draw.Arc 12.0 0.0 30.0 0.0 6.2832, deps/host/Draw.FillPath]] in
+  let water = if g.wt < h then [deps/host/Draw.Group [deps/host/Draw.Alpha 0.35, deps/host/Draw.Fill "#2a6ad0", deps/host/Draw.FillRect 0.0 (fl g.wt *. s +. top) 560.0 (fl (h - g.wt) *. s)]] else ([] : [deps/host/Draw]) in
+  let hud = [deps/host/Draw.Font "bold 15px system-ui", deps/host/Draw.Fill "#102030",
+             deps/host/Draw.FillText ("score " ++ #showInt g.score ++ "   lives " ++ #showInt g.lives ++ "   level " ++ #showInt (g.level + 1) ++ "   gems " ++ #showInt g.gems) 10.0 20.0] in
+  deps/host/Node.Paint 560 (16 * 40 + 80)
+    (cat sky (cat (cells g.cells 0) (cat (cells g.cells 0) (cat (deps/host/Draw.Stroke "#3c2a1a" :: roots 150 (g.level * 7919 + 13)) (cat water (cat (rocks g.rocks) (cat (animals g.animals) (cat (mons g.mons) (cat gnome hud)))))))))

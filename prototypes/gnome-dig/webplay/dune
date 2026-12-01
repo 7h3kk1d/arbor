@@ -1,0 +1,8 @@
+; after phase 5: a page that plays the apps of one party, exported with
+; `p37 export party.js` (see public/play.html and scripts/play.sh)
+(executable
+ (name main)
+ (modes js)
+ (libraries p37_typed.substrate p37_paint js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx)))

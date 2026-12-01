@@ -1,0 +1,25 @@
+-- the ground as coloured cells, the boulders, monsters, animals and the gnome, and some sky
+\m: Model.
+  let g = m.game in
+  let s = 30 in
+  let colour = \k: Int. if k == 0 then "#2a1d14" else if k == 1 then "#7a5230" else if k == 2 then "#7a5230" else "#444" in
+  let rec cells : [Int] -> Int -> [deps/host/Shape] = \cs: [Int]. \i: Int. case cs of { [] -> ([] : [deps/host/Shape]) | k :: rest ->
+    let x = (i % w) * s in let y = (i / w) * s + 40 in
+    let base = deps/host/Shape.Rect x y s s (colour k) in
+    (if k == 2 then base :: deps/host/Shape.Circle (x + 15) (y + 15) 8 "#6fe3ff" :: cells rest (i + 1)
+     else if k == 1 then base :: deps/host/Shape.Circle (x + 8) (y + 9) 2 "#8d6440" :: deps/host/Shape.Circle (x + 21) (y + 20) 2 "#6a4526" :: cells rest (i + 1)
+     else base :: cells rest (i + 1)) } in
+  let rec rocks : [Rock] -> [deps/host/Shape] = \rs: [Rock]. case rs of { [] -> ([] : [deps/host/Shape]) | x :: rest ->
+    deps/host/Shape.Circle (x.c * s + 15 + (if x.wob > 0 && x.falling == false then (x.wob % 3) - 1 else 0)) (x.r * s + 55) 13 "#9a9a9a" :: rocks rest } in
+  let rec mons : [Mon] -> [deps/host/Shape] = \ms: [Mon]. case ms of { [] -> ([] : [deps/host/Shape]) | x :: rest ->
+    deps/host/Shape.Circle (x.c * s + 15) (x.r * s + 55) 11 (if x.stun > 0 then "#8888ff" else "#e8e8f8") :: mons rest } in
+  let rec animals : [Animal] -> [deps/host/Shape] = \xs: [Animal]. case xs of { [] -> ([] : [deps/host/Shape]) | a :: rest ->
+    deps/host/Shape.Rect (a.c * s + 5) (a.r * s + 48) 20 14 (if a.kind == 15 then "#333" else if a.kind == 17 then "#c9a27a" else "#777") :: animals rest } in
+  let rec water : Int -> [deps/host/Shape] = \r: Int. if r >= h then ([] : [deps/host/Shape]) else deps/host/Shape.Rect 0 (r * s + 40) (w * s) s "#2050a0" :: water (r + 1) in
+  let gnome = [deps/host/Shape.Rect (g.px * s + 8) (g.py * s + 50) 14 18 "#3b7d3b", deps/host/Shape.Circle (g.px * s + 15) (g.py * s + 48) 6 "#f2c9a0",
+               deps/host/Shape.Rect (g.px * s + 9) (g.py * s + 36) 12 8 "#d03030"] in
+  let sky = [deps/host/Shape.Rect 0 0 (w * s) 70 "#8fc8ff", deps/host/Shape.Circle 366 10 18 "#ffe680",
+             deps/host/Shape.Label 6 16 ("score " ++ #showInt g.score ++ "  lives " ++ #showInt g.lives ++ "  level " ++ #showInt (g.level + 1) ++ "  gems " ++ #showInt g.gems) "#102030"] in
+  let rec cat : [deps/host/Shape] -> [deps/host/Shape] -> [deps/host/Shape] = \a: [deps/host/Shape]. \b: [deps/host/Shape]. case a of { [] -> b | x :: rest -> x :: cat rest b } in
+  deps/host/Node.El "div" []
+    [ deps/host/Node.Canvas (w * s) (h * s + 40) (cat sky (cat (cells g.cells 0) (cat (water g.wt) (cat (rocks g.rocks) (cat (animals g.animals) (cat (mons g.mons) gnome)))))) ]

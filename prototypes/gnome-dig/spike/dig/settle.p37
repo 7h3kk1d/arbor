@@ -1,0 +1,15 @@
+-- the animals a step on: dropping into dug cells, walking out of the sunlight
+let rec go : [Animal] -> [Animal] -> [Int] -> [Rock] -> Int -> [Animal] = \ans: [Animal]. \all: [Animal]. \cs: [Int]. \rs: [Rock]. \wt: Int.
+  case ans of { [] -> ([] : [Animal]) | a :: rest ->
+    let isOpen = cell cs a.c a.r == 0 && cell cs a.c (a.r + 1) == 0 && rockAt rs a.c (a.r + 1) == false && animalAt all a.c (a.r + 1) == false in
+    let still = \wk: Int. {kind = a.kind, c = a.c, r = a.r, fall = 0 - 1, walk = wk} in
+    (if isOpen then (if a.fall > 1 then {kind = a.kind, c = a.c, r = a.r, fall = a.fall - 1, walk = 0 - 1} else {kind = a.kind, c = a.c, r = a.r + 1, fall = if a.r + 1 >= wt then 10 else 4, walk = 0 - 1})
+     else if cell cs a.c a.r != 0 || sunlit cs rs a.c a.r == false then still (0 - 1)
+     else if a.walk > 1 then still (a.walk - 1)
+     else if a.walk < 0 then still 20
+     else
+       let free = \d: Int. let k = a.c + d in inside k a.r && cell cs k a.r == 0 && rockAt rs k a.r == false && animalAt all k a.r == false in
+       let shade = \d: Int. free d && sunlit cs rs (a.c + d) a.r == false in
+       let back = if a.c * 100 + 50 < 1220 then 0 - 1 else 1 in
+       let d = if shade back then back else if shade (0 - back) then 0 - back else if free back then back else if free (0 - back) then 0 - back else 0 in
+       {kind = a.kind, c = a.c + d, r = a.r, fall = 0 - 1, walk = 20}) :: go rest all cs rs wt } in go

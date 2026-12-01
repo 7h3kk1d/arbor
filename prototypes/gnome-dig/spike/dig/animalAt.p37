@@ -1,0 +1,1 @@
+let rec go : [Animal] -> Int -> Int -> Bool = \xs: [Animal]. \c: Int. \r: Int. case xs of { [] -> false | a :: rest -> (a.c == c && a.r == r) || go rest c r } in go

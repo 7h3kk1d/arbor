@@ -1,0 +1,46 @@
+-- one step (1/60 s): want is a way to go (-1 none), flash the lantern
+\(g: Game) (want: Int) (flash: Bool).
+  if g.over then g else
+  if g.dead > 0 then
+    {g with px = if g.dead == 1 then 7 else g.px, py = if g.dead == 1 then 0 else g.py, pwait = 0, dead = g.dead - 1, hit = 0, t = g.t + 1,
+            animals = settle g.animals g.animals g.cells g.rocks g.wt, air = 100, beam = 0 - 1}
+  else
+  let pd = if want >= 0 && want <= 3 then want else g.pd in
+  let go = g.pwait <= 0 && want >= 0 && want <= 3 in
+  let nc = g.px + dx pd in let nr = g.py + dy pd in
+  let can = go && inside nc nr && rockAt g.rocks nc nr == false && cell g.cells nc nr != 3 in
+  let kind = if can then cell g.cells nc nr else 0 in
+  let px = if can then nc else g.px in let py = if can then nr else g.py in
+  let cs0 = if can && kind != 0 then setAt g.cells (nr * w + nc) 0 else g.cells in
+  let gem = can && kind == 2 in
+  let caughtMon = can && monAt g.mons px py && awakeAt g.mons px py == false in
+  let rec catchAt : [Mon] -> [Mon] = \l: [Mon]. case l of { [] -> ([] : [Mon]) | m :: rest -> if m.c == px && m.r == py && m.stun > 0 then rest else m :: catchAt rest } in
+  let ms0 = if caughtMon then catchAt g.mons else g.mons in
+  let pwait = if can then (if kind != 0 then 12 else 8) else if g.pwait > 0 then g.pwait - 1 else 0 in
+  let flashing = flash && g.flash <= 0 && g.lantern in
+  let rec stun : [Mon] -> [Mon] = \l: [Mon]. case l of { [] -> ([] : [Mon]) | m :: rest ->
+    let d = absi (m.c - px) + absi (m.r - py) in
+    {c = m.c, r = m.r, stun = if flashing && d >= 1 && d <= 3 then 180 else if m.stun > 0 then m.stun - 1 else 0} :: stun rest } in
+  let ms1 = stun ms0 in
+  let o = roll g.rocks ([] : [Rock]) cs0 ms1 g.animals g.wt px py (g.score + (if gem then 50 else 0) + (if caughtMon then 100 else 0)) false 0 in
+  let ans = settle g.animals g.animals cs0 o.rs g.wt in
+  let moving = g.mwait <= 1 in
+  let s1 = next g.seed in
+  let mm = if moving then moveMons o.ms cs0 o.rs ans px py s1 g.loves else {ms = o.ms, cs = cs0, n = 0} in
+  let sc2 = o.score + 150 * mm.n in
+  let got = g.gear >= 0 && py * w + px == g.gear in
+  let diving = g.diving || got in
+  let wet = py >= g.wt && diving == false in
+  let air = if wet then g.air - 1 else 100 in
+  let monCaught = o.hurt || awakeAt mm.ms px py in
+  let caught = monCaught || (wet && air <= 0) in
+  let lost = o.ev == 8 in
+  let gems = countGems mm.cs in
+  let lives = if caught || lost then g.lives - 1 else g.lives in
+  if lost && lives > 0 then levelOf g.level s1 sc2 lives (g.t + 1) 8 else
+  if gems == 0 && caught == false && lost == false then levelOf (g.level + 1) s1 (sc2 + 300) lives (g.t + 1) 3 else
+  {g with px = px, py = py, pd = pd, pwait = pwait, cells = mm.cs, rocks = o.rs, mons = mm.ms, gems = gems, score = sc2, lives = lives, seed = s1,
+     flash = if flashing then 60 else if g.flash > 0 then g.flash - 1 else 0, mwait = if moving then g.mpace else g.mwait - 1,
+     dead = if caught then 90 else 0, over = lives <= 0,
+     hit = if lost then 8 else if monCaught then 2 else if caught then 9 else if o.ev == 5 then 5 else if mm.n > 0 then 11 else if got then 10 else if caughtMon then 4 else if gem then 1 else if flashing then 7 else o.ev,
+     t = g.t + 1, animals = ans, gear = if got then 0 - 1 else g.gear, diving = diving, air = air}

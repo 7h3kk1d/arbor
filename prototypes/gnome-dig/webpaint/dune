@@ -1,0 +1,7 @@
+; gnome-dig: run a painting (Host.Paint's commands) on a canvas's 2D context.
+; Shared by the play page (webplay/) and the workbench's play view (web/).
+(library
+ (name p37_paint)
+ (libraries p37_typed.substrate js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx)))

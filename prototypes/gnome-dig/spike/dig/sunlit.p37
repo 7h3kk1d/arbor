@@ -1,0 +1,10 @@
+-- whether the sun shines into a cell: a straight line from its middle to the sun through dug cells only
+\(cs: [Int]) (rs: [Rock]) (c: Int) (r: Int).
+  let x0 = c * 100 + 50 in let y0 = r * 100 + 50 in
+  let ex = 1220 - x0 in let ey = 0 - 210 - y0 in
+  let n = (let a = absi ex in let b = absi ey in (if a > b then a else b) / 16 + 1) in
+  let rec go : Int -> Bool = \i: Int. if i > n then true else
+    let qx = x0 + quot (ex * i) n in let qy = y0 + quot (ey * i) n in
+    if qy < 100 then true else if qx < 0 || qx >= 1400 then false else
+    if cell cs (qx / 100) (qy / 100) != 0 || rockAt rs (qx / 100) (qy / 100) then false else go (i + 1) in
+  go 1
