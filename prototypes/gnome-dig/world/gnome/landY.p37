@@ -1,0 +1,3 @@
+-- the land's height at a column (app.js landY): the surface as made, half a tile lower where the surface there is shaped (a slope)
+\(w: GW) (c: Int).
+  let r = #intsGet w.surf0 c in #toFloat r +. (if c >= 0 && c < WW && r >= 0 && r < WH && #intsGet w.shape (r * WW + c) != 0 then 0.5 else 0.0)

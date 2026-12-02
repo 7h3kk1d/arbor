@@ -1,0 +1,46 @@
+-- the villagers (app.js makeVillagers), each its kind and look by the world's seed: in each room one, two in a wide one (more likely gnome
+-- wives there); sixteen out on the land, spread along it, none in a river (by the water if a river is near); one on each tree house's
+-- platform. Then each one's rank among those of its place, and how many they are
+\(seed: Int) (w: GW).
+  let r = seededR (seed * 17 + 3) in
+  let mk = \(k: Int) (x: Float) (y: Float) (where: Int) (bias: Float) (room: Int).
+    (let u = r (k * 31 + 1) in
+     {id = k, kind = (if u <. 0.5 -. bias then 0 else if u <. 0.82 then 1 else 2), where = where, rank = 0, count = 1, room = room, n = 0, nextAt = 0, a = 0.0, b = 0.0,
+      v = {x = x, y = y, face = (if r (k * 31 + 2) <. 0.5 then 0.0 -. 1.0 else 1.0), mode = 0.0, timer = 0.0, to = x, step = 0.0, busy = room >= 0, fresh = true}}) in
+  let rec rooms : [RoomAt] -> Int -> Int -> [VillagerAt] -> {id: Int, out: [VillagerAt]} = \l: [RoomAt]. \i: Int. \id: Int. \out: [VillagerAt].
+    case l of { [] -> {id = id, out = out} | rm :: m ->
+      (let n = if rm.w >= 6 then 2 else 1 in
+       let px = \j: Float. #toFloat rm.x +. 1.0 +. #toFloat (rm.w - 2) *. j +. 0.5 in
+       if n == 1 then rooms m (i + 1) (id + 1) (mk id (px 0.5) (#toFloat (rm.y + 4)) 0 (0.0 -. 0.15) i :: out)
+       else rooms m (i + 1) (id + 2) (mk (id + 1) (px 0.8) (#toFloat (rm.y + 4)) 0 (0.0 -. 0.15) i :: mk id (px 0.2) (#toFloat (rm.y + 4)) 0 (0.0 -. 0.15) i :: out)) } in
+  let rec nearWater : [River] -> Int -> Bool = \l: [River]. \c: Int. case l of { [] -> false | rv :: m ->
+    (let cf = #toFloat c in (cf >. #toFloat rv.x -. #toFloat rv.w /. 2.0 -. 8.0 && cf <. #toFloat rv.x +. #toFloat rv.w *. 1.5 +. 8.0) || nearWater m c) } in
+  let rec land : Int -> Int -> [VillagerAt] -> {id: Int, out: [VillagerAt]} = \k: Int. \id: Int. \out: [VillagerAt].
+    if k >= 16 then {id = id, out = out} else
+    (let c0 = #floor ((#toFloat k +. 0.5) *. #toFloat WW /. 16.0 +. (r (500 + k) -. 0.5) *. 12.0) in
+     let c1 = if c0 < 4 then 4 else if c0 > WW - 5 then WW - 5 else c0 in
+     let rec off : Int -> Int -> Int = \t: Int. \c: Int. if t < 12 && riverAt w.rivers (#toFloat c +. 0.5) >= 0 then off (t + 1) (c + 2) else c in
+     let c = off 0 c1 in
+     land (k + 1) (id + 1) (mk id (#toFloat c +. 0.5) (landY w c) (if nearWater w.rivers c then 3 else 1) 0.0 (0 - 1) :: out)) in
+  let rec houses : [House] -> Int -> [VillagerAt] -> [VillagerAt] = \l: [House]. \id: Int. \out: [VillagerAt].
+    case l of { [] -> out | hs :: m ->
+      if hs.small then houses m id out else
+      (let rec spot : [Float] -> [VillagerAt] = \ds: [Float]. case ds of { [] -> houses m id out | d :: more ->
+         (let x = hs.x +. 0.5 -. #toFloat hs.side *. d in let c = #floor x in
+          if c >= 0 && c < WW && hs.row >= 0 && hs.row < WH && #intsGet w.fix (hs.row * WW + c) == 2 then houses m (id + 1) (mk id x (#toFloat hs.row) 2 0.0 (0 - 1) :: out)
+          else spot more) } in
+       spot [2.4, 1.8, 3.0]) } in
+  let a = rooms w.rooms 0 0 [] in let b = land 0 a.id a.out in
+  let rec rev : [VillagerAt] -> [VillagerAt] -> [VillagerAt] = \l: [VillagerAt]. \t: [VillagerAt]. case l of { [] -> t | x :: m -> rev m (x :: t) } in
+  let all = rev (houses w.houses b.id b.out) [] in
+  -- (each one's rank among those of its place, and how many there are)
+  let rec ranked : [VillagerAt] -> Int -> Int -> Int -> Int -> [VillagerAt] = \l: [VillagerAt]. \c0: Int. \c1: Int. \c2: Int. \c3: Int.
+    case l of { [] -> [] | v :: m ->
+      if v.where == 0 then {v with rank = c0} :: ranked m (c0 + 1) c1 c2 c3 else if v.where == 1 then {v with rank = c1} :: ranked m c0 (c1 + 1) c2 c3
+      else if v.where == 2 then {v with rank = c2} :: ranked m c0 c1 (c2 + 1) c3 else {v with rank = c3} :: ranked m c0 c1 c2 (c3 + 1) } in
+  let rk = ranked all 0 0 0 0 in
+  let rec tally : [VillagerAt] -> Int -> Int = \l: [VillagerAt]. \wh: Int. case l of { [] -> 0 | v :: m -> (if v.where == wh then 1 else 0) + tally m wh } in
+  let n0 = tally rk 0 in let n1 = tally rk 1 in let n2 = tally rk 2 in let n3 = tally rk 3 in
+  let rec counted : [VillagerAt] -> [VillagerAt] = \l: [VillagerAt]. case l of { [] -> [] | v :: m ->
+    {v with count = (if v.where == 0 then n0 else if v.where == 1 then n1 else if v.where == 2 then n2 else n3)} :: counted m } in
+  counted rk
