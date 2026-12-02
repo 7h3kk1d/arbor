@@ -479,3 +479,9 @@ each part of a built world, and `levels.json` records those hashes for each leve
   Placeholders: the sky's gradient alone, the gnome a mark.
 - **Headless Chrome, compiled: 60 frames a second.** A display frame: the world's step
   1.4 ms median (1.9 p90), the view 0.4 ms, reading it 0.1 ms, painting 0.2 ms.
+- **The drawing's oracle**: `world/draw-check.mjs PART M.wasm` runs the page's own code for a
+  part (its `// ---- PART: begin … end` region of `app.js`, as Matthew's `node/*-check.mjs` run
+  it) over level 1's world as the original built it, onto a canvas that writes down every call;
+  arbor's check term gives, for each view, its draws as numbers (`drawLog`), played onto the
+  same canvas; the two lists of calls compared one by one. **The ground: equal**, five views
+  (tile sizes 17⅓ to 56), 4,897 calls, every path, colour, width and rectangle.
