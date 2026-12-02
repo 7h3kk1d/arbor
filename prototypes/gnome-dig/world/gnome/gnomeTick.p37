@@ -19,5 +19,7 @@
   if a.items == [] && a.hearts == [] then w3 else
   {w3 with g = {w3.g with gear = a.me.gear, tool = a.me.tool, kit = a.me.kit}, pack = a.me.pack, carrots = a.me.carrots, hp = a.me.hearts,
            items = takeI w3.items 0, hearts = takeH w3.hearts 0,
+           notes = (let rec nt : [Item] -> Int -> [Text] -> [Text] = \l: [Item]. \i: Int. \ns: [Text].
+                      case l of { [] -> ns | it :: m -> nt m (i + 1) (if has a.items i && it.kind != "cathead" then noteAdd ns (itemBanner it.kind a.me.tool) else ns) } in nt w3.items 0 w3.notes),
            words = (let rec hw : [HeartAt] -> Int -> [{t: Text, x: Float, y: Float}] -> [{t: Text, x: Float, y: Float}] = \l: [HeartAt]. \i: Int. \ws: [{t: Text, x: Float, y: Float}].
                       case l of { [] -> ws | h :: m -> hw m (i + 1) (if has a.hearts i then wordAdd ws "❤️" h.x (h.y -. 0.7) else ws) } in hw w3.hearts 0 w3.words)}

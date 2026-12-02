@@ -1,0 +1,17 @@
+-- what a thing found says (app.js ITEM's banner, through powerNote): its own words, or, a digger found with the other already had,
+-- both diggers' (app.js BOTH_DIGGERS); tool, the diggers had after it
+\(kind: Text) (tool: Int).
+  if (kind == "good" || kind == "super") && tool == 3 then "⛏️⚒️ Both diggers! Digging is three times as fast as the super digger alone: granite in three steps, the bedrock in four."
+  else if kind == "climb" then "🧗 The tree-climbing pack: climb any tree, like a squirrel (↑)"
+  else if kind == "gear" then "🤿 The diving gear: breathe under the water as long as you like"
+  else if kind == "good" then "⛏️ The good digger: tough ground goes faster, and limestone and granite give way"
+  else if kind == "super" then "⚒️ The super digger: three times as fast, through anything, even the bedrock"
+  else if kind == "carrot" then "🥕 A carrot! Clover the rabbit 🐇 would love it: go and see her, and press R"
+  else if kind == "carpet" then "🧞 The magic carpet! Hold → and press R to fly it: the arrows steer, and let go, it floats"
+  else if kind == "flippers" then "🏊 The swim flippers: swim three times as fast, across, up and down (on by themselves in the water)"
+  else if kind == "tail" then "🐈 The cat tail! Hold ↑ and press R to put it on: jump, and keep pressing jump in the air, or hold it, to fly up (faster with the running shoes)"
+  else if kind == "climber" then "🪝 The super climbing gear: climb three times as fast, trees, ladders, stairs and tunnels"
+  else if kind == "finder" then "🧭 The gem finder! A magic compass: over your head, its needle points to the nearest gem still in the ground, and the map shows that gem big. Dig it out, and it points to the next"
+  else if kind == "shoes" then "👟 The running shoes: hold 💨 (or Shift) to dash, up to full speed in a flash"
+  else if kind == "jelly" then "🪼 The flying jellyfish! Hold ↓ and press R to turn into it: ↑ pulses you up like a rocket (hold it to keep pulsing), ← → lean and drift, ↓ sinks, let go and you hover. R again to change back"
+  else ""

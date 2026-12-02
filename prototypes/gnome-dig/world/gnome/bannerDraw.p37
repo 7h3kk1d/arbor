@@ -1,0 +1,10 @@
+-- the banner (app.js hud, its banner): for three and a half seconds from when it came (t), fading over the last half second, big bold
+-- words centred a fifth of the way down the screen (cw x hh pixels), in as many lines as fit the screen, on a dark rounded pill
+\(text: Text) (t: Float) (now: Float) (cw: Float) (hh: Float).
+  if (now -. t <. 3500.0) == false then ([] : [deps/host/Draw]) else
+  (let k = (let v = cw /. 900.0 in if v >. 2.2 then 2.2 else if v <. 1.0 then 1.0 else v) in
+   let f = (let v = (3500.0 -. (now -. t)) /. 500.0 in if v <. 1.0 then v else 1.0) in
+   [deps/host/Draw.Alpha f, deps/host/Draw.Font ("bold " ++ #showInt (jsRound (24.0 *. k)) ++ "px sans-serif"), deps/host/Draw.Align "center",
+    deps/host/Draw.Panel [text] " " " " (cw -. 56.0 *. k) (cw -. 24.0 *. k) k (cw /. 2.0) (hh *. 0.18) (cw /. 2.0) (16.0 *. k) (32.0 *. k) true (10.0 *. k) 30.0 10.0 8.0 0.0
+      "rgba(0,0,0,0.35)" "#fff",
+    deps/host/Draw.Alpha 1.0])

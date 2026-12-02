@@ -562,6 +562,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the picture between steps (the page's `LERP`) | 0.4 ms (p90 0.6) | 0.9 ms (p90 1.0–1.7) | 1.4 ms (p90 1.9–2.0) | 2.3 ms (0.7 + 0 + 1.6; load average 4–6) | |
 | 2026-12-02, later | and drawn: the pointers to the things off the screen (twelve in the start's view; calls a frame 8,554 and 9,178) | 0.4 ms (p90 0.6) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.3–2.4 ms (0.7 + 0 + 1.6–1.7; load average 2–5) | |
 | 2026-12-02, later | and drawn: the words floating up (none at the start) | 0.4 ms (p90 0.6) | 0.9 ms (p90 1.0–1.1) | 1.3–1.4 ms (p90 2.0) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
+| 2026-12-02, later | and drawn: the banner (gone by the measure's start) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.0–1.2 ms (p90 1.5–1.9) | 1.7–2.1 ms (0.5–0.6 + 0 + 1.2–1.5; load average 7–9) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1042,6 +1043,16 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     same. Which events make words, and where, is read from the page's code, not checked: the
     page keeps its words where a test can't reach them, and script1 finds no gem or heart and
     takes no hurt. (Not yet: the 🪵 and 🪜 of building, which the slice can't do.)
+  - the banner (`bannerDraw`, `itemBanner`, `noteAdd`; part `banner`): big words a fifth of the
+    way down for 3.5 seconds, fading over the last half, wrapped to the screen on a dark pill:
+    the start's "🌍 Gnome world", the faint, a thing found. The host's `Panel` already wraps
+    words to a room and caps the width, so it draws the banner. The step gathers banners
+    (`GW.notes`, the last standing), and `update` stamps them, as with the words. Drawn in the
+    HUD before the map (`hudDraw` takes the banner's draws). The live page, finding a thing,
+    pauses on a card instead (its `powerNote`); the page's own fallback, when it can't pause,
+    is this banner with the same words, which the slice uses (it has no pause). Six views (one
+    line and three and four wrapped; screens 700 to 2,400 wide; fading; gone), every call
+    the same.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -1069,6 +1080,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 37 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 38 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.

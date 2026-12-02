@@ -65,7 +65,9 @@
                 strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
                 mapW = if t -. m.mapT >. 750.0 then m3.w else m.mapW, mapT = if t -. m.mapT >. 750.0 then t else m.mapT,
                 caves = cv.made, caveNear = cv.near, caveAt = t, dice = fk.dice, flock = fk.flock, flockAt = fk.flockAt, flockShow = fk.show, flockKind = fk.kind, bolt = lt.bolt,
-                w = {m3.w with words = []},
+                w = {m3.w with words = [], notes = []},
+                banner = (let rec last : [Text] -> {on: Bool, text: Text, t: Float} -> {on: Bool, text: Text, t: Float} = \l: [Text]. \b: {on: Bool, text: Text, t: Float}.
+                            case l of { [] -> b | x :: r -> last r {on = true, text = x, t = t} } in last m3.w.notes m.banner),
                 words = (let rec keep : [{t: Text, x: Float, y: Float, at: Float}] -> [{t: Text, x: Float, y: Float, at: Float}] = \l: [{t: Text, x: Float, y: Float, at: Float}]. case l of {
                            [] -> (let rec stamp : [{t: Text, x: Float, y: Float}] -> [{t: Text, x: Float, y: Float, at: Float}] = \n: [{t: Text, x: Float, y: Float}]. case n of {
                                     [] -> [] | q :: r -> {t = q.t, x = q.x, y = q.y, at = t} :: stamp r } in stamp m3.w.words)

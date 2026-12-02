@@ -374,6 +374,21 @@ const PARTS = {
     views: [[46, 1000], [32, 1600], [56, 2250.5], [17.333333333333332, 2900], [46, 5000]],
     draw: (P, v) => P.wordsJS([{ t: '💎', x: 20.5, y: 120.3, at: 1000 }, { t: '😵 out of breath', x: 18.25, y: 117.4, at: 1500 }, { t: '❤️', x: 30, y: 110.3, at: 1900 },
       { t: '💥 a boulder', x: 45.123, y: 130, at: 2100 }], v[0], v[1]) },
+  // (the banner: the page's own hud block for it, over a short banner and long ones that wrap, at several screen widths and moments)
+  banner: {
+    helpers: [],
+    pre: '',
+    noregion: true,
+    code: () => { const a = app.indexOf('    if (S.banner && now - S.banner.t < 3500) {'), b = app.indexOf('    if (S.map && g) {', a);
+      return 'function bannerJS(text, t, now, W, Hh) { const S = { banner: { text, t } }, k = Math.max(1, Math.min(2.2, W / 900));\n'
+        + '  const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };\n' + app.slice(a, b) + '}'; },
+    names: [], args: () => [],
+    give: 'bannerJS',
+    views: [[0, 100, 1280, 720], [1, 3200, 1280, 720], [2, 1500, 1280, 720], [2, 2000, 700, 500], [3, 500, 2400, 1300], [0, 3600, 1280, 720]],
+    draw: (P, v) => { const texts = ['🌍 Gnome world', '💫 The gnome fainted, and wakes up back home',
+        '🧭 The gem finder! A magic compass: over your head, its needle points to the nearest gem still in the ground, and the map shows that gem big. Dig it out, and it points to the next',
+        '🪼 The flying jellyfish! Hold ↓ and press R to turn into it: ↑ pulses you up like a rocket (hold it to keep pulsing), ← → lean and drift, ↓ sinks, let go and you hover. R again to change back'];
+      P.bannerJS(texts[v[0]], 0, v[1], v[2], v[3]); } },
   // (lightning in the sky, the page's skyLightning and skyFlash with the slice's dice: n frames 16 ms apart, the last drawn)
   lightning: {
     helpers: [/const seededR = seed => [^\n]*\n/],

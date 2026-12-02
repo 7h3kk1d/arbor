@@ -5,7 +5,7 @@
 -- below the words: Below). cw x hh the canvas. mapOn: the map shown, top right: the world as it was
 -- at mw0 (the model's snapshot, taken every three quarters of a second, as the page draws its map), the view's frame (camX, camY, vwT x vhT tiles)
 -- over it, each thing still to be found marked, and the gnome
-\(w: GW) (cw: Float) (hh: Float) (wind: Float) (mapOn: Bool) (mw0: GW) (camX: Float) (camY: Float) (vwT: Float) (vhT: Float).
+\(w: GW) (cw: Float) (hh: Float) (wind: Float) (mapOn: Bool) (mw0: GW) (camX: Float) (camY: Float) (vwT: Float) (vhT: Float) (banner: [deps/host/Draw]).
   let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
   let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
   let k = mx 1.0 (mn 2.2 (cw /. 900.0)) in
@@ -82,6 +82,7 @@
       [deps/host/Draw.Below [deps/host/Draw.Fill pill, deps/host/Draw.Begin, deps/host/Draw.RoundRect (10.0 *. k) 0.0 (160.0 *. k) (16.0 *. k) (10.0 *. k), deps/host/Draw.FillPath,
                              deps/host/Draw.Fill (if f <. 0.25 then "#ef4444" else "#7dd3fc"), deps/host/Draw.FillRect (14.0 *. k) (4.0 *. k) (152.0 *. k *. f) (8.0 *. k)]])
      else []),
+   deps/host/Draw.Seq banner,
    deps/host/Draw.Seq (if mapOn then
      (let mw = mn (cw *. 0.3) (340.0 *. k) in let mh = mw *. 208.0 /. 896.0 in let mxp = cw -. mw -. 10.0 *. k in let my = 10.0 *. k in
       let mat = mw0.mat in let fix = mw0.fix in let bg = mw0.bg in let gem = mw0.gem in let wat = mw0.wat in let surf0 = mw0.surf0 in
