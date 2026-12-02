@@ -430,7 +430,7 @@ let machine = (cx: ctx, fr: frame, locals: list(Value.t), is: list(Code.instr)):
 
 /* apply a function value to an argument (p34: the host calls an app's
    update and view this way) */
-let apply = (cx: ctx, f: Value.t, arg: Value.t): Value.t =>
+let slow_apply = (cx: ctx, f: Value.t, arg: Value.t): Value.t =>
   switch (f) {
   | Value.Closure(_) =>
     /* a one-instruction frame that calls f: the machine does the rest */
@@ -441,5 +441,582 @@ let apply = (cx: ctx, f: Value.t, arg: Value.t): Value.t =>
   };
 
 /* run a code object's main block */
-let run = (cx: ctx, h: Hash.t, c: Code.t): Value.t =>
+let slow_run = (cx: ctx, h: Hash.t, c: Code.t): Value.t =>
   machine(cx, {code: h, env: [||], self: None}, [], c.main);
+
+/* ---- gnome-dig: the fast engine ------------------------------------------------
+
+   The machine above runs a code object's instruction lists directly: every
+   step matches the head of a list, locals and the operand stack are lists,
+   its registers are refs. Correct, and about a thousand times slower than
+   JavaScript on Gnome world's water. The engine below runs the same code
+   objects (same hashes, same values, same closures: the two interoperate),
+   prepared once per code object and kept with the store's cache:
+
+   - each function's stack code is turned back into the expression tree it
+     was compiled from (the compiler is compositional, so a block always
+     leaves exactly one value), with every local resolved to a slot in an
+     array frame and every global to a cell filled on first use;
+   - the tree is compiled to OCaml closures, one per node;
+   - a call in tail position returns to the caller's call loop instead of
+     nesting (`tail_mark`), so loops run in constant stack, natively and
+     under js_of_ocaml;
+   - a deep non-tail recursion (past `deep_limit` nested calls) gives up and
+     the whole application is run again on the machine above, whose stack is
+     data. Values are pure, so running again changes nothing but time.
+
+   Anything the preparer does not expect makes that code object fall back to
+   the machine too. */
+
+exception Too_deep;
+exception Unsupported(string);
+
+type ex =
+  | XSlot(int)
+  | XEnv(int)
+  | XSelf
+  | XGlobal(Hash.t)
+  | XConst(Value.t)
+  | XClosure(int, list(int), bool) /* fn, captures as slots (>= 0) or env (-1 - j) or self (min_int) */
+  | XApp(ex, ex)
+  | XPrim(Prim.t, ex, ex)
+  | XCons(ex, ex)
+  | XIf(ex, ex, ex)
+  | XListCase(ex, ex, int, ex) /* scrutinee, nil, the slot of the head (tail next), cons */
+  | XRecord(list(string), list(ex))
+  | XField(ex, string)
+  | XInj(string, ex)
+  | XCase(ex, int, list((string, ex))) /* scrutinee, the payload's slot, arms */
+  | XHole(string)
+  | XExpectEq(int, ex, ex)
+  | XExpectBool(int, ex)
+  | XBuiltin(string, list(ex))
+  | XUpdate(ex, list(string), list(ex))
+  | XLet(int, ex, ex) /* slot, value, body */
+  | XTypeV;
+
+/* stack code -> tree. d: the locals in the frame at this point; slot of
+   Local(i) is d - 1 - i. `size` grows to the deepest point reached. */
+let decompile = (is: list(Code.instr), d0: int, size: ref(int)): ex => {
+  let rec block = (is, d) => {
+    if (d > size^) {
+      size := d;
+    };
+    let rec go = (is, d, stack, lets) =>
+      switch (is) {
+      | [] =>
+        switch (stack, lets) {
+        | ([v], []) => v
+        | _ => raise(Unsupported("a block leaves " ++ string_of_int(List.length(stack)) ++ " values"))
+        }
+      | [i, ...rest] =>
+        let pop1 = () =>
+          switch (stack) {
+          | [a, ...s] => (a, s)
+          | [] => raise(Unsupported("pop from an empty stack"))
+          };
+        let pop2 = () =>
+          switch (stack) {
+          | [b, a, ...s] => (a, b, s)
+          | _ => raise(Unsupported("pop two"))
+          };
+        let rec popn = (n, st, acc) =>
+          n == 0 ? (acc, st) : switch (st) {
+          | [x, ...s] => popn(n - 1, s, [x, ...acc])
+          | [] => raise(Unsupported("pop n"))
+          };
+        switch (i) {
+        | Code.Local(n) =>
+          if (n >= d) {
+            raise(Unsupported("local out of the frame"));
+          };
+          go(rest, d, [XSlot(d - 1 - n), ...stack], lets)
+        | Code.Env(n) => go(rest, d, [XEnv(n), ...stack], lets)
+        | Code.Self => go(rest, d, [XSelf, ...stack], lets)
+        | Code.Global(h) => go(rest, d, [XGlobal(h), ...stack], lets)
+        | Code.Nat(n) => go(rest, d, [XConst(Value.Nat(n)), ...stack], lets)
+        | Code.Bool(b) => go(rest, d, [XConst(Value.Bool(b)), ...stack], lets)
+        | Code.Text(t) => go(rest, d, [XConst(Value.Text(t)), ...stack], lets)
+        | Code.Nil => go(rest, d, [XConst(Value.List([])), ...stack], lets)
+        | Code.TypeV => go(rest, d, [XTypeV, ...stack], lets)
+        | Code.Closure(fn, caps, r) =>
+          let cs =
+            List.map(
+              fun
+              | Code.SLocal(j) => d - 1 - j
+              | Code.SEnv(j) => (-1) - j
+              | Code.SSelf => min_int,
+              caps,
+            );
+          go(rest, d, [XClosure(fn, cs, r), ...stack], lets);
+        | Code.Apply =>
+          let (f, a, s) = pop2();
+          go(rest, d, [XApp(f, a), ...s], lets);
+        | Code.Prim(o) =>
+          let (a, b, s) = pop2();
+          go(rest, d, [XPrim(o, a, b), ...s], lets);
+        | Code.Cons =>
+          let (x, xs, s) = pop2();
+          go(rest, d, [XCons(x, xs), ...s], lets);
+        | Code.Bind =>
+          let (v, s) = pop1();
+          if (d + 1 > size^) {
+            size := d + 1;
+          };
+          go(rest, d + 1, [], [(d, v, s), ...lets]);
+        | Code.Unbind(n) =>
+          let (body, _) = pop1();
+          let rec wrap = (n, body, lets) =>
+            switch (n, lets) {
+            | (0, _) => (body, lets, None)
+            | (1, [(slot, v, below), ...more]) => (XLet(slot, v, body), more, Some(below))
+            | (n, [(slot, v, _), ...more]) => wrap(n - 1, XLet(slot, v, body), more)
+            | _ => raise(Unsupported("unbind past the lets"))
+            };
+          /* the body sits on the stack as it was when the outermost of these lets was bound */
+          let (e, lets2, below) = wrap(n, body, lets);
+          switch (below) {
+          | Some(below) => go(rest, d - n, [e, ...below], lets2)
+          | None => go(rest, d, [e], lets2)
+          };
+        | Code.If(a, b) =>
+          let (c, s) = pop1();
+          go(rest, d, [XIf(c, block(a, d), block(b, d)), ...s], lets);
+        | Code.ListCase(n, c) =>
+          let (sv, s) = pop1();
+          go(rest, d, [XListCase(sv, block(n, d), d, block(c, d + 2)), ...s], lets);
+        | Code.Record(ls) =>
+          let (vs, s) = popn(List.length(ls), stack, []);
+          go(rest, d, [XRecord(ls, vs), ...s], lets);
+        | Code.Field(l) =>
+          let (r, s) = pop1();
+          go(rest, d, [XField(r, l), ...s], lets);
+        | Code.Inj(l) =>
+          let (v, s) = pop1();
+          go(rest, d, [XInj(l, v), ...s], lets);
+        | Code.Case(arms) =>
+          let (sv, s) = pop1();
+          go(rest, d, [XCase(sv, d, List.map(((l, b)) => (l, block(b, d + 1)), arms)), ...s], lets);
+        | Code.Hole(why) => go(rest, d, [XHole(why), ...stack], lets)
+        | Code.ExpectEq(k) =>
+          let (a, b, s) = pop2();
+          go(rest, d, [XExpectEq(k, a, b), ...s], lets);
+        | Code.ExpectBool(k) =>
+          let (v, s) = pop1();
+          go(rest, d, [XExpectBool(k, v), ...s], lets);
+        | Code.Builtin(b, n) =>
+          let (args, s) = popn(n, stack, []);
+          go(rest, d, [XBuiltin(b, args), ...s], lets);
+        | Code.Update(ls) =>
+          let (vs, s) = popn(List.length(ls), stack, []);
+          switch (s) {
+          | [r, ...s] => go(rest, d, [XUpdate(r, ls, vs), ...s], lets)
+          | [] => raise(Unsupported("update of nothing"))
+          };
+        };
+      };
+    go(is, d, [], []);
+  };
+  block(is, d0);
+};
+
+type frame_ = {
+  locals: array(Value.t),
+  env: array(Value.t),
+  self: Value.t,
+};
+
+type pfn = {
+  size: int,
+  body: frame_ => Value.t,
+};
+
+let tail_mark = Value.Indet("\000tail call");
+let tail_f = ref(Value.Nat(0));
+let tail_a = ref(Value.Nat(0));
+let depth = ref(0);
+/* nested non-tail calls before giving up to the machine: the OCaml stack
+   natively, the JavaScript stack under js_of_ocaml */
+let deep_limit = ref(Sys.backend_type == Sys.Other("js_of_ocaml") ? 1200 : 20000);
+let cur: ref(option(ctx)) = ref(None);
+let dummy = Value.Nat(0);
+
+/* code hashes are uniformly random hex: hash a few characters of one, not all 64 */
+module HT =
+  Hashtbl.Make({
+    type t = string;
+    let equal = String.equal;
+    let hash = (s: string) =>
+      String.length(s) < 8
+        ? Hashtbl.hash(s)
+        : Char.code(s.[0]) lor (Char.code(s.[1]) lsl 7) lor (Char.code(s.[2]) lsl 14) lor (Char.code(s.[3]) lsl 21)
+          lxor Char.code(s.[5]) lxor (Char.code(s.[7]) lsl 3);
+  });
+let prepared: HT.t(option(array(pfn))) = HT.create(64);
+let last_h = ref("");
+let last_p: ref(option(array(pfn))) = ref(None);
+let prepared_for: ref(cache) = ref(new_cache());
+
+/* record fields in label order: is the list strictly sorted? */
+let rec sorted_labels = ls =>
+  switch (ls) {
+  | [a, ...[b, ..._] as rest] => String.compare(a, b) < 0 && sorted_labels(rest)
+  | _ => true
+  };
+
+let rec field = (l: string, fs) =>
+  switch (fs) {
+  | [] => None
+  | [(k, v), ...rest] => String.equal(k, l) ? Some(v) : field(l, rest)
+  };
+
+let rec compile_ex = (h: Hash.t, tail: bool, e: ex): (frame_ => Value.t) =>
+  switch (e) {
+  | XSlot(i) => (fr => fr.locals[i])
+  | XEnv(i) => (fr => fr.env[i])
+  | XSelf => (fr => fr.self)
+  | XConst(v) => (_ => v)
+  | XTypeV => (_ => Value.TypeV)
+  | XHole(why) =>
+    let v = Value.Indet(why);
+    (_ => v);
+  | XGlobal(g) =>
+    let cell = ref(None);
+    (
+      _ =>
+        switch (cell^) {
+        | Some(v) => v
+        | None =>
+          let v = global_of(Option.get(cur^), g);
+          cell := Some(v);
+          v;
+        }
+    );
+  | XClosure(fn, caps, r) =>
+    let caps = Array.of_list(caps);
+    let n = Array.length(caps);
+    (
+      fr => {
+        let env =
+          n == 0
+            ? [||]
+            : Array.init(n, k => {
+                let c = caps[k];
+                c == min_int ? fr.self : c >= 0 ? fr.locals[c] : fr.env[(-1) - c];
+              });
+        Value.Closure({code: h, fn, env, self: r});
+      }
+    );
+  | XApp(f, a) =>
+    let cf = compile_ex(h, false, f);
+    let ca = compile_ex(h, false, a);
+    if (tail) {
+      fr => {
+        let fv = cf(fr);
+        let av = ca(fr);
+        tail_f := fv;
+        tail_a := av;
+        tail_mark;
+      };
+    } else {
+      fr => {
+        let fv = cf(fr);
+        let av = ca(fr);
+        call(fv, av);
+      };
+    };
+  | XPrim(o, a, b) =>
+    let ca = compile_ex(h, false, a);
+    let cb = compile_ex(h, false, b);
+    switch (o) {
+    | Prim.Add => (fr => switch (ca(fr), cb(fr)) { | (Value.Nat(x), Value.Nat(y)) => Value.Nat(wrap32(x + y)) | (x, y) => prim(o, x, y) })
+    | Prim.Sub => (fr => switch (ca(fr), cb(fr)) { | (Value.Nat(x), Value.Nat(y)) => Value.Nat(wrap32(x - y)) | (x, y) => prim(o, x, y) })
+    | Prim.Lt => (fr => switch (ca(fr), cb(fr)) { | (Value.Nat(x), Value.Nat(y)) => Value.Bool(x < y) | (x, y) => prim(o, x, y) })
+    | Prim.FAdd => (fr => switch (ca(fr), cb(fr)) { | (Value.Float(x), Value.Float(y)) => Value.Float(x +. y) | (x, y) => prim(o, x, y) })
+    | Prim.FSub => (fr => switch (ca(fr), cb(fr)) { | (Value.Float(x), Value.Float(y)) => Value.Float(x -. y) | (x, y) => prim(o, x, y) })
+    | Prim.FMul => (fr => switch (ca(fr), cb(fr)) { | (Value.Float(x), Value.Float(y)) => Value.Float(x *. y) | (x, y) => prim(o, x, y) })
+    | Prim.FDiv => (fr => switch (ca(fr), cb(fr)) { | (Value.Float(x), Value.Float(y)) => Value.Float(x /. y) | (x, y) => prim(o, x, y) })
+    | Prim.FLt => (fr => switch (ca(fr), cb(fr)) { | (Value.Float(x), Value.Float(y)) => Value.Bool(x < y) | (x, y) => prim(o, x, y) })
+    | Prim.Eq =>
+      (
+        fr =>
+          switch (ca(fr), cb(fr)) {
+          | (Value.Nat(x), Value.Nat(y)) => Value.Bool(x == y)
+          | (Value.Bool(x), Value.Bool(y)) => Value.Bool(x == y)
+          | (x, y) => prim(o, x, y)
+          }
+      )
+    | _ => (fr => {
+              let x = ca(fr);
+              prim(o, x, cb(fr));
+            })
+    };
+  | XCons(x, xs) =>
+    let cx_ = compile_ex(h, false, x);
+    let cxs = compile_ex(h, false, xs);
+    (
+      fr => {
+        let v = cx_(fr);
+        switch (cxs(fr)) {
+        | Value.List(vs) => Value.List([v, ...vs])
+        | Value.Indet(w) => Value.Indet(w)
+        | l => Value.Indet(":: onto " ++ Value.show(l))
+        };
+      }
+    );
+  | XIf(c, a, b) =>
+    let cc = compile_ex(h, false, c);
+    let ca = compile_ex(h, tail, a);
+    let cb = compile_ex(h, tail, b);
+    (
+      fr =>
+        switch (cc(fr)) {
+        | Value.Bool(true) => ca(fr)
+        | Value.Bool(false) => cb(fr)
+        | Value.Indet(w) => Value.Indet(w)
+        | v => Value.Indet("if on " ++ Value.show(v))
+        }
+    );
+  | XListCase(s, n, slot, c) =>
+    let cs = compile_ex(h, false, s);
+    let cn = compile_ex(h, tail, n);
+    let cc = compile_ex(h, tail, c);
+    (
+      fr =>
+        switch (cs(fr)) {
+        | Value.List([]) => cn(fr)
+        | Value.List([x, ...xs]) =>
+          fr.locals[slot] = x;
+          fr.locals[slot + 1] = Value.List(xs);
+          cc(fr);
+        | Value.Indet(w) => Value.Indet(w)
+        | v => Value.Indet("list case on " ++ Value.show(v))
+        }
+    );
+  | XRecord(ls, vs) =>
+    let cvs = Array.of_list(List.map(compile_ex(h, false), vs));
+    let ls_a = Array.of_list(ls);
+    let n = Array.length(cvs);
+    let sorted = sorted_labels(ls);
+    (
+      fr => {
+        let vals = Array.map(c => c(fr), cvs);
+        let rec build = k => k >= n ? [] : [(ls_a[k], vals[k]), ...build(k + 1)];
+        sorted ? Value.Record(build(0)) : Value.record(build(0));
+      }
+    );
+  | XField(r, l) =>
+    let cr = compile_ex(h, false, r);
+    (
+      fr =>
+        switch (cr(fr)) {
+        | Value.Record(fs) =>
+          switch (field(l, fs)) {
+          | Some(v) => v
+          | None => Value.Indet("no field " ++ l)
+          }
+        | Value.Indet(w) => Value.Indet(w)
+        | v => Value.Indet("." ++ l ++ " of " ++ Value.show(v))
+        }
+    );
+  | XInj(l, v) =>
+    let cv = compile_ex(h, false, v);
+    (fr => Value.Inj(l, cv(fr)));
+  | XCase(s, slot, arms) =>
+    let cs = compile_ex(h, false, s);
+    let arms = List.map(((l, b)) => (l, compile_ex(h, tail, b)), arms);
+    let wild = List.assoc_opt("_", arms);
+    (
+      fr =>
+        switch (cs(fr)) {
+        | Value.Inj(l, v) as sv =>
+          let rec find = arms =>
+            switch (arms) {
+            | [] =>
+              switch (wild) {
+              | Some(b) =>
+                fr.locals[slot] = sv;
+                b(fr);
+              | None => Value.Indet("no arm for `" ++ l)
+              }
+            | [(k, b), ...rest] =>
+              if (String.equal(k, l)) {
+                fr.locals[slot] = v;
+                b(fr);
+              } else {
+                find(rest);
+              }
+            };
+          find(arms);
+        | Value.Indet(w) => Value.Indet(w)
+        | v => Value.Indet("case on " ++ Value.show(v))
+        }
+    );
+  | XExpectEq(k, a, b) =>
+    let ca = compile_ex(h, false, a);
+    let cb = compile_ex(h, false, b);
+    (
+      fr => {
+        let x = ca(fr);
+        expect_eq(h, k, x, cb(fr));
+      }
+    );
+  | XExpectBool(k, v) =>
+    let cv = compile_ex(h, false, v);
+    (fr => expect_bool(h, k, cv(fr)));
+  | XBuiltin(b, args) =>
+    let cargs = List.map(compile_ex(h, false), args);
+    let f = Builtins.resolve(b);
+    (fr => f(List.map(c => c(fr), cargs)));
+  | XUpdate(r, ls, vs) =>
+    let cr = compile_ex(h, false, r);
+    let cvs = List.map(compile_ex(h, false), vs);
+    (
+      fr => {
+        let old = cr(fr);
+        let news = List.combine(ls, List.map(c => c(fr), cvs));
+        switch (old) {
+        | Value.Record(fs) when List.for_all(((l, _)) => List.mem_assoc(l, fs), news) =>
+          Value.Record(List.map(((l, v)) => (l, switch (List.assoc_opt(l, news)) { | Some(x) => x | None => v }), fs))
+        | Value.Record(fs) => Value.record(fs @ news)
+        | Value.Indet(w) => Value.Indet(w)
+        | v => Value.Indet("update of " ++ Value.show(v))
+        };
+      }
+    );
+  | XLet(slot, v, body) =>
+    let cv = compile_ex(h, false, v);
+    let cb = compile_ex(h, tail, body);
+    (
+      fr => {
+        fr.locals[slot] = cv(fr);
+        cb(fr);
+      }
+    );
+  }
+
+/* the functions of a code object, prepared (None: the machine runs it) */
+and prepare = (h: Hash.t): option(array(pfn)) => {
+  let cx = Option.get(cur^);
+  if (prepared_for^ !== cx.cache) {
+    HT.reset(prepared);
+    prepared_for := cx.cache;
+    last_h := "";
+  };
+  if (h === last_h^) {
+    last_p^;
+  } else {
+  switch (HT.find_opt(prepared, h)) {
+  | Some(p) =>
+    last_h := h;
+    last_p := p;
+    p;
+  | None =>
+    let p =
+      switch (cx.code_of(h)) {
+      | None => None
+      | Some(c) =>
+        switch (
+          Array.of_list(
+            List.map(
+              is => {
+                let size = ref(1);
+                let e = decompile(is, 1, size);
+                {size: size^, body: compile_ex(h, true, e)};
+              },
+              c.Code.fns,
+            ),
+          )
+        ) {
+        | fns => Some(fns)
+        | exception (Unsupported(_)) => None
+        }
+      };
+    HT.replace(prepared, h, p);
+    last_h := h;
+    last_p := p;
+    p;
+  };
+  };
+}
+
+/* apply f to a; a tail call in f's body comes back here and loops */
+and call = (f: Value.t, a: Value.t): Value.t => {
+  incr(depth);
+  if (depth^ > deep_limit^) {
+    raise(Too_deep);
+  };
+  let v = run_call(f, a);
+  decr(depth);
+  v;
+}
+and run_call = (f: Value.t, a: Value.t): Value.t =>
+  switch (f) {
+  | Value.Closure(cl) =>
+    let cx = Option.get(cur^);
+    decr(cx.fuel);
+    if (cx.fuel^ <= 0) {
+      raise(Out_of_fuel);
+    };
+    switch (prepare(cl.code)) {
+    | Some(fns) when cl.fn >= 0 && cl.fn < Array.length(fns) =>
+      let p = fns[cl.fn];
+      let locals = Array.make(p.size, dummy);
+      locals[0] = a;
+      let v = p.body({locals, env: cl.env, self: cl.self ? f : dummy});
+      v === tail_mark ? run_call(tail_f^, tail_a^) : v;
+    | Some(_) => Value.Indet("code " ++ Hash.short(cl.code) ++ " not here")
+    | None => raise(Unsupported("not prepared"))
+    };
+  | Value.Indet(w) => Value.Indet(w)
+  | v => Value.Indet("applied " ++ Value.show(v) ++ ", not a function")
+  };
+
+/* run fast; if it cannot (too deep, or code it does not prepare), run the
+   machine from the start instead, with the fuel it had */
+let with_fallback = (cx: ctx, fast: unit => Value.t, slow: unit => Value.t): Value.t => {
+  let saved_cur = cur^ and saved_depth = depth^ and fuel = cx.fuel^;
+  cur := Some(cx);
+  depth := 0;
+  let restore = () => {
+    cur := saved_cur;
+    depth := saved_depth;
+  };
+  switch (fast()) {
+  | v =>
+    restore();
+    v;
+  | exception (Too_deep | Unsupported(_) | Stack_overflow) =>
+    restore();
+    cx.fuel := fuel;
+    slow();
+  | exception e =>
+    restore();
+    raise(e);
+  };
+};
+
+/* p34/gnome-dig: apply a function value to an argument (the host calls an
+   app's update and view this way) */
+let apply = (cx: ctx, f: Value.t, arg: Value.t): Value.t =>
+  switch (f) {
+  | Value.Closure(_) => with_fallback(cx, () => call(f, arg), () => slow_apply(cx, f, arg))
+  | Value.Indet(w) => Value.Indet(w)
+  | v => Value.Indet("applied " ++ Value.show(v) ++ ", not a function")
+  };
+
+/* run a code object's main block */
+let run = (cx: ctx, h: Hash.t, c: Code.t): Value.t =>
+  with_fallback(
+    cx,
+    () => {
+      let size = ref(0);
+      switch (decompile(c.main, 0, size)) {
+      | e =>
+        let body = compile_ex(h, false, e);
+        body({locals: Array.make(max(1, size^), dummy), env: [||], self: dummy});
+      | exception (Unsupported(w)) => raise(Unsupported(w))
+      };
+    },
+    () => slow_run(cx, h, c),
+  );

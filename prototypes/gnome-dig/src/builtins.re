@@ -170,3 +170,31 @@ let eval = (b: string, args: list(Value.t)): Value.t =>
     }
   };
   };
+
+/* gnome-dig: a built-in's function, found once (the fast engine calls it
+   with its arguments in order). The hot ones skip the name match; the rest
+   go through eval. An indeterminate argument is the result, as in eval. */
+let resolve = (b: string): (list(Value.t) => Value.t) =>
+  switch (b) {
+  | "floatsGet" => (
+      fun
+      | [Value.Floats(a), Value.Nat(i)] when i >= 0 && i < Parr.length(a) => Value.Float(a.chunks[i / Parr.csize][i mod Parr.csize])
+      | args => eval(b, args)
+    )
+  | "intsGet" => (
+      fun
+      | [Value.Ints(a), Value.Nat(i)] when i >= 0 && i < Parr.length(a) => Value.Nat(a.chunks[i / Parr.csize][i mod Parr.csize])
+      | args => eval(b, args)
+    )
+  | "f32" => (
+      fun
+      | [Value.Float(x)] => Value.Float(Parr.f32(x))
+      | args => eval(b, args)
+    )
+  | "toFloat" => (
+      fun
+      | [Value.Nat(n)] => Value.Float(float_of_int(n))
+      | args => eval(b, args)
+    )
+  | _ => (args => eval(b, args))
+  };
