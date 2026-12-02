@@ -485,3 +485,8 @@ each part of a built world, and `levels.json` records those hashes for each leve
   arbor's check term gives, for each view, its draws as numbers (`drawLog`), played onto the
   same canvas; the two lists of calls compared one by one. **The ground: equal**, five views
   (tile sizes 17⅓ to 56), 4,897 calls, every path, colour, width and rectangle.
+- **The walls and the tunnels: equal** (`wallsDraw`, `tunnelsDraw`, the textures `texLayer` and
+  the edge shadings `edgeLayer` as `Layer`s): 2,060 and 63 calls. A picture the page keeps
+  (`tex`, `edges`) is compared by what was painted on it (its size and a hash of its calls) and
+  where it lands, so each texture's own random specks are checked too. Not yet in the tunnels:
+  the roots behind the back walls, the works (frames and ladders set in dug tunnels).

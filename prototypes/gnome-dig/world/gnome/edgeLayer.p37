@@ -1,0 +1,7 @@
+-- a tunnel's edge shading (app.js edges): a picture of a gradient from a dark rgba(8,4,2,a) to nothing, at the canvas's whole size
+\(name: Text) (w: Float) (h: Float) (x0: Float) (y0: Float) (x1: Float) (y1: Float) (a: Float) (t: Float).
+  let ceil = \v: Float. let f = #floor v in #toFloat (if #toFloat f <. v then f + 1 else f) in
+  let cw = ceil w in let ch = ceil h in
+  deps/host/Draw.Layer ("edge:" ++ name ++ ":" ++ #showInt (jsRound (t *. 1000.0))) cw ch (\u0: {}.
+    [deps/host/Draw.LinearFill x0 y0 x1 y1 [deps/host/Stop.Stop 0.0 ("rgba(8,4,2," ++ (if a == 0.55 then "0.55" else "0.35") ++ ")"), deps/host/Stop.Stop 1.0 "rgba(8,4,2,0)"],
+     deps/host/Draw.FillRect 0.0 0.0 cw ch])

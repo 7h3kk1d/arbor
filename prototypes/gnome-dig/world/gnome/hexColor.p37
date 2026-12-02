@@ -1,0 +1,5 @@
+-- a colour as the page writes one from a number ("#" and six hex digits, as toString(16).padStart(6, "0"))
+\v: Int.
+  let digit = \d: Int. #fromCode (if d < 10 then 48 + d else 87 + d) in
+  let rec go : Int -> Int -> Text -> Text = \n: Int. \k: Int. \acc: Text. if k >= 6 then acc else go (n / 16) (k + 1) (digit (n % 16) ++ acc) in
+  "#" ++ go v 0 ""

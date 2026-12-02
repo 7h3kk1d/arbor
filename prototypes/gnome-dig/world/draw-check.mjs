@@ -41,10 +41,14 @@ function recorder() {
     fillRect(...a) { log.push({ op: 'fillRect', args: a, fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     strokeRect(...a) { log.push({ op: 'strokeRect', args: a, line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, alpha: st.globalAlpha, tf: st.tf.slice() }); },
-    drawImage(img, ...a) { log.push({ op: 'drawImage', img: img && (img.key || img.id), args: a, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    // (a picture drawn: known by its size and what was painted on it; placed where its corner lands)
+    drawImage(img, x = 0, y = 0) { const t = st.tf; log.push({ op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha }); },
   };
   return { g, log };
 }
+// (a picture the page makes, newCanvas: a canvas of its own that writes down what is painted on it, known by its size and that)
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+function newCanvas(w, h) { const r = recorder(), W2 = Math.max(1, Math.ceil(w)), H2 = Math.max(1, Math.ceil(h)); return { width: W2, height: H2, getContext: () => r.g, get key() { return W2 + 'x' + H2 + ':' + hash(JSON.stringify(r.log)); } }; }
 // ---- arbor's numbers played onto a recorder: drawLog's codes
 function replay(g, xs) {
   let k = 0; const num = () => xs[k++], txt = () => { const n = num(); let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(num()); return Buffer.from(s, 'latin1').toString('utf8'); };
@@ -61,7 +65,8 @@ function replay(g, xs) {
       case 28: { const t = txt(); g.fillText(t, num(), num()); break; }
       case 29: case 30: { const args = []; for (let i = 0; i < (op === 29 ? 4 : 6); i++) args.push(num()); const gr = op === 29 ? g.createLinearGradient(...args) : g.createRadialGradient(...args);
         const n = num(); for (let i = 0; i < n; i++) { const o = num(); gr.addColorStop(o, txt()); } g.fillStyle = gr; break; }
-      case 32: { const key = txt(); g.drawImage({ key }, num(), num()); break; }
+      case 32: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
+        const sub = newCanvas(w, h); replay(sub.getContext('2d'), inner); g.drawImage(sub, 0, 0); break; }
       default: throw new Error('drawLog code ' + op + ' at ' + (k - 1)); } }
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
@@ -73,10 +78,27 @@ const PARTS = {
     give: 'groundLayerJS',
     views: [[46, 0, 29, 100, 117], [32, 211, 253, 110, 134], [56, 598, 622, 130, 145], [17.333333333333332, 300, 375, 115, 158], [40.96, 860, 895, 180, 207]],
     draw: (P, v) => P.groundLayerJS(...v) },
+  walls: {
+    helpers: [/const AIR = 0, SOIL = 1[^\n]*\n/, /const B_NONE = 0[^\n]*\n/],
+    pre: 'let LINE = false, T = 0; const texCache = new Map(); const COLOR = [0, 8014372, 10510154, 12755819, 13141850, 5988198, 13617848, 9078152, 10260352, 9133611].map(c => "#" + c.toString(16).padStart(6, "0"));',
+    extra: /  function tex\(kind, v\) \{[\s\S]*?\n  \}\n/,
+    names: ['Q', 'text', 'TNOW', 'WW', 'mat', 'bg', 'at', 'newCanvas', 'setT'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.mat, W.bg, (c, r) => r * WW + c, newCanvas],
+    give: 'wallsLayerJS, setT: v => { T = v; texCache.clear(); }',
+    views: [[46, 120, 150, 117, 140], [32, 500, 545, 120, 145], [56, 770, 795, 140, 156], [17.333333333333332, 100, 175, 115, 158]],
+    draw: (P, v) => { P.setT(v[0]); P.wallsLayerJS(...v); } },
+  tunnels: {
+    helpers: [/const AIR = 0, SOIL = 1[^\n]*\n/, /const B_NONE = 0[^\n]*\n/, /const hexRGB = h => [^\n]*\n/, /const BANDS = [^\n]*\n/, /const bandAt = d => [^\n]*\n/,
+              /const colCache = new Map\(\)[^\n]*\n/, /const backCol = d => [^\n]*\n/],
+    pre: 'let LINE = false, T = 0, edgeSet = null; const dropCanvas = () => {}; const drawRootChunks = () => {}, drawWorks = () => {}; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    extra: /  function edges\(\) \{[\s\S]*?\n  \}\n/,
+    names: ['Q', 'text', 'TNOW', 'WW', 'mat', 'bg', 'surf0', 'at', 'newCanvas'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.mat, W.bg, W.surf0, (c, r) => r * WW + c, newCanvas],
+    give: 'tunnelsLayerJS, setT: v => { T = v; edgeSet = null; }',
+    views: [[46, 800, 830, 125, 142], [32, 840, 880, 125, 160], [17.333333333333332, 100, 175, 130, 185]],
+    draw: (P, v) => { P.setT(v[0]); P.tunnelsLayerJS(...v); } },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');
-const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${HELP}\n${region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; } };`)(...part.args());
+const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; } };`)(...part.args());
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
 const t0 = performance.now(); let l = X.main(); const ms = performance.now() - t0;

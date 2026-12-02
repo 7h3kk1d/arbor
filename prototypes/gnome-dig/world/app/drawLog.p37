@@ -1,6 +1,6 @@
 -- a list of draws as numbers, for world/draw-check.mjs to replay onto a canvas that writes down every call: each draw its code then
 -- its numbers; a text its length then its bytes; a gradient its numbers, its stops' count, then each stop's place and colour; a
--- group a save, its draws, a restore; a layer only its key and size (its picture is the host's)
+-- group a save, its draws, a restore; a layer its key, its size, and its picture's draws (their count of numbers, then them)
 \ds: [deps/host/Draw].
   let rec text : Text -> Int -> [Float] -> [Float] = \t: Text. \k: Int. \acc: [Float]. if k < 0 then acc else text t (k - 1) (#toFloat (#code k t) :: acc) in
   let tx = \(t: Text) (acc: [Float]). #toFloat (#length t) :: text t (#length t - 1) acc in
@@ -23,5 +23,7 @@
       | LinearFill a b c e ss -> 29.0 :: a :: b :: c :: e :: #toFloat (count ss) :: stops ss rest
       | RadialFill a b c e f g ss -> 30.0 :: a :: b :: c :: e :: f :: g :: #toFloat (count ss) :: stops ss rest
       | Group ds -> 9.0 :: back (rev ds []) (10.0 :: rest)
-      | Layer k w h f -> 32.0 :: tx k (w :: h :: rest) }) } in
+      | Layer k w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int = \l: [Float]. case l of { [] -> 0 | x :: r -> 1 + len r } in
+                         let rec app : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+                         32.0 :: tx k (w :: h :: #toFloat (len inner) :: app inner rest)) }) } in
   back (rev ds []) []
