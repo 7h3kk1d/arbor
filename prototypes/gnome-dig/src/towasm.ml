@@ -304,7 +304,7 @@ let builtins : (string * (string * Ty.t)) list =
     ("f32", ("rt_f32", Ty.Float)); ("toFloat", ("rt_toFloat", Ty.Float));
     ("floor", ("rt_floor", Ty.Nat)); ("truncate", ("rt_truncate", Ty.Nat)); ("round", ("rt_round", Ty.Nat));
     ("sqrt", ("rt_sqrt", Ty.Float)); ("code", ("rt_code", Ty.Nat)); ("fromCode", ("rt_fromCode", Ty.Text));
-    ("slice", ("rt_slice", Ty.Text)) ]
+    ("slice", ("rt_slice", Ty.Text)); ("floatHi", ("rt_floatHi", Ty.Nat)); ("floatLo", ("rt_floatLo", Ty.Nat)) ]
 
 (* k when e is the constant 2^k (k >= 0); -1 otherwise *)
 let pow2 (e : ex) = match e with
@@ -763,7 +763,10 @@ let getter name v eb =
    hash, with the keys of the types it was numbered by, it is loaded instead of compiled, its type
    indices mapped into this session's (Wasm.map_types). Set cache_dir to use it. *)
 let cache_dir : string option ref = ref None
-let compiler_version = "towasm-1"
+(* the compiler's own identity: a digest of the running program, so a rebuilt compiler (whose
+   IR may differ: Marshal is not type-safe, and a fragment of an older IR read back as this one's
+   is garbage) never loads an older one's fragments *)
+let compiler_version_ = lazy (try "towasm-" ^ String.sub (Digest.to_hex (Digest.file Sys.executable_name)) 0 12 with _ -> "towasm-?")
 let cache_hits = ref 0 and cache_misses = ref 0
 
 let intern_key (k : key) : int =
@@ -773,7 +776,7 @@ let intern_key (k : key) : int =
   | KName n -> unsupported ("a cached fragment's unknown type " ^ n)
   | KRec fs -> rec_type fs
 
-let cache_file h = Option.map (fun d -> Filename.concat d (compiler_version ^ "-" ^ h)) !cache_dir
+let cache_file h = Option.map (fun d -> Filename.concat d (Lazy.force compiler_version_ ^ "-" ^ h)) !cache_dir
 
 let load_cached (h : Hash.t) : fragment option =
   match cache_file h with
@@ -1010,6 +1013,9 @@ let rt : func list =
     fn "rt_truncate" [ ("x", F64) ] [ I32 ] (i32_of_f64 (f64_trunc (g "x")));
     fn "rt_round" [ ("x", F64) ] [ I32 ] (i32_of_f64 (f64_nearest (g "x")));
     fn "rt_sqrt" [ ("x", F64) ] [ F64 ] (f64_sqrt (g "x"));
+    (* i32.wrap_i64 of the bits, and of the bits shifted right 32 (unsigned) *)
+    fn "rt_floatLo" [ ("x", F64) ] [ I32 ] (Op (0xa7, [ i64_of_f64_bits (g "x") ]));
+    fn "rt_floatHi" [ ("x", F64) ] [ I32 ] (Op (0xa7, [ Op (0x88, [ i64_of_f64_bits (g "x"); I64c 32 ]) ]));
     fn "rt_tlen" [ ("t", r_text) ] [ I32 ] (array_len (g "t"));
     (* #code i t: the byte (traps out of range, where the VM is indeterminate); #fromCode n; #slice start len t, clamped *)
     fn "rt_code" [ ("i", I32); ("t", r_text) ] [ I32 ] (array_get_u t_text (g "t") (g "i"));

@@ -17,6 +17,7 @@ type comp = Struct of (storage * bool) list | Array of storage * bool (* mutable
 type ex =
   | I32c of int
   | F64c of float
+  | I64c of int
   | Get of string
   | Set of string * ex
   | Op of int * ex list                    (* a one-byte opcode applied to its operands *)
@@ -129,6 +130,7 @@ let emit_module ?(globals : global list = []) ?(memory : int option) ?(tables = 
       let rec go = function
         | I32c n -> op 0x41; buf_sleb b n
         | F64c x -> op 0x44; buf_f64 b x
+        | I64c n -> op 0x42; buf_sleb b n
         | Get n -> op 0x20; buf_uleb b (lix n)
         | Set (n, e) -> go e; op 0x21; buf_uleb b (lix n)
         | Op (c, es) -> List.iter go es; op c
@@ -299,7 +301,7 @@ let map_vt f = function Ref (n, t) -> Ref (n, f t) | v -> v
 let rec map_types (f : int -> int) (e : ex) : ex =
   let g = map_types f and vts = List.map (map_vt f) in
   match e with
-  | I32c _ | F64c _ | Get _ | Nop | Unreachable | MemSize | GGet _ | RefFunc _ -> e
+  | I32c _ | F64c _ | I64c _ | Get _ | Nop | Unreachable | MemSize | GGet _ | RefFunc _ -> e
   | Set (n, e) -> Set (n, g e)
   | Op (c, es) -> Op (c, List.map g es)
   | GC (c, imms, es) ->

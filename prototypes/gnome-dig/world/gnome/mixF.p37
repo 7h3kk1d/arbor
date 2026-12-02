@@ -1,0 +1,2 @@
+-- a float into a digest, by its bits
+\(h: Int) (x: Float). (h * 16777619 + #floatHi x) * 16777619 + #floatLo x

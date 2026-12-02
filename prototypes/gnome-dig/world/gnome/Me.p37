@@ -1,0 +1,1 @@
+type alias Me = {x: Float, y: Float, hearts: Int, gear: Bool, tool: Int, kit: Int, pack: Bool, carrots: Int}

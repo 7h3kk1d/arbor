@@ -308,3 +308,12 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
 - (A third case-insensitive collision: `plan.p37` overwrote the alias `Plan.p37`. Names that
   differ only in case are one file on macOS; nothing the substrate sees can catch it after the
   editor has written the file. Name terms and types apart.)
+- **Wind, Boulder, Pickup** (`windStep`, `boulderStep`, `pickupStep`; `checkRules` against
+  `world/rules-ref.mjs`, which runs the original modules): equal for seed 42 (2,000 states) and
+  seed 7 (3,000), VM and compiled. Floats are compared by their bits (new built-ins `#floatHi`,
+  `#floatLo`).
+- **A cache bug, and its fix**: fragments are saved with OCaml's `Marshal`, which is not
+  type-safe; after the IR gained a constructor, fragments saved by the previous build were read
+  back as garbage and the compiler crashed (a stack overflow). The cache is now keyed by a
+  digest of the compiler executable as well as the term's hash: a rebuilt compiler never reads
+  an older one's fragments.
