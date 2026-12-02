@@ -700,3 +700,7 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   the tunnels, the vent), the dams' logs and sticks; four views, 953 calls. The saved state
   holds a lodge's and a dam's river as a cycle, so the check finds them again. Not yet: the
   beavers asleep at home (the beavers are not stepped yet).
+- **The open water: equal** (`waterDraw`; `app.js` `waterLayerJS`): the water over everything in
+  it, slopes' triangles, the surface's waves running with the wind and white caps in a strong
+  one; four views, 269 calls. It draws the world's water as the step leaves it, so the rivers
+  and the flooded tunnels move as the water does.

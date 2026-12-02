@@ -34,6 +34,7 @@
      deps/host/Draw.Seq (lodgesDraw m.w s c0 c1),
      deps/host/Draw.Seq (itemsDraw m.w.items s m.now),
      deps/host/Draw.Seq (gnomeAt m s),
+     deps/host/Draw.Seq (waterDraw m.w s c0 c1 r0 r1 m.now 0.2),
      deps/host/Draw.Seq (darkDraw m.w s c0 c1 r0 r1 (#toFloat g.x /. 1000.0) (#toFloat g.y /. 1000.0 -. 0.45)),
      deps/host/Draw.Restore,
      deps/host/Draw.Fill "#0f172a", deps/host/Draw.Font "16px sans-serif",

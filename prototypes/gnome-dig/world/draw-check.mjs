@@ -93,6 +93,14 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the open water: the page's own region ("open water"), the wind set for each view)
+  water: {
+    helpers: [], region: 'open water',
+    pre: 'const S = { windNow: 0.2 }; const AIR = 0; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    names: ['Q', 'text', 'TNOW', 'WW', 'mat', 'shape', 'wat', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.mat, W.shape, W.wat, (c, r) => r * WW + c],
+    give: 'waterLayerJS, S',
+    views: [[46, 410, 445, 110, 135, 0, 0.2], [32, 590, 640, 100, 140, 12345.6, -0.9], [17.333333333333332, 200, 300, 100, 207, 777.7, 1.0], [64, 230, 245, 115, 130, 98765.4, -1.3]],
+    draw: (P, v) => { P.S.windNow = v[6]; P.waterLayerJS(v[0], v[1], v[2], v[3], v[4], v[5]); } },
   // (the lodges and dams: the page's own region, with drawLodgeCached and drawLodge; their rivers found again (the saved state cannot hold
   // them): a dam's the river whose dam it is, a lodge's the river under its middle; no beavers at home yet)
   lodges: {
@@ -349,7 +357,7 @@ const HELP = part.helpers.map(grab).join('').replace('Math.max(0, (v - 0.12) / 0
 // and Math.pow as fdlibm's, as arbor's fpow: V8's is the platform's own, on macOS a last bit apart from fdlibm's one time in eleven;
 // atan and atan2 as fdlibm's, as arbor's arctan and arctan2: V8's on arm64 a last bit apart now and then, likely its compiler's fused multiply-adds)
 Math.sin = fdl.sin; Math.cos = fdl.cos; Math.pow = fdl.pow; Math.atan = fdl.atan; Math.atan2 = fdl.atan2;
-const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
+const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(part.region || PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
 if (part.setup) part.setup(P);
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
