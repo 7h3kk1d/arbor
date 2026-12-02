@@ -1,0 +1,42 @@
+-- the pass down (app.js waterPasses, first loop): from the bottom row up, each awake block's tiles giving water to the tile below,
+-- as fast as the slower ground lets it (faster through roots), never the share that clings. A row's writes are made at once
+-- (each tile's touch only it and the one below it); the wake table goes along, as later blocks look at it
+\(g: Pores) (w: WaterW) (fr: Int) (wt: Int).
+  let eps = 0.001 in
+  let get = \(a: Floats) (i: Int). #floatsGet a i in
+  let rec rows : Int -> Floats -> Ints -> {wat: Floats, wake: Ints} = \r: Int. \wat: Floats. \wake: Ints.
+    if r < w.from then {wat = wat, wake = wake} else
+    let base = r * WW in let rb = (r / 8) * WBC in let edge = r % 8 == 7 in
+    let rec cells : Int -> Int -> [{i: Int, x: Float}] -> Ints -> {ws: [{i: Int, x: Float}], wake: Ints} =
+      \c: Int. \cEnd: Int. \ws: [{i: Int, x: Float}]. \wake: Ints.
+      if c >= cEnd then {ws = ws, wake = wake} else
+      let a = base + c in let wa = get wat a in
+      if wa <=. 0.0005 then cells (c + 1) cEnd ws wake else
+      let ma = #intsGet w.mat a in let pa = get g.pores ma in
+      if pa == 0.0 then cells (c + 1) cEnd ws wake else
+      let b = a + WW in let mb = #intsGet w.mat b in let pb = get g.pores mb in
+      if pb == 0.0 then cells (c + 1) cEnd ws wake else
+      let free = (wa -. get g.cling ma) *. pa in
+      if free <=. 0.0 then cells (c + 1) cEnd ws wake else
+      let wb = get wat b in
+      let room = (1.0 -. wb) *. pb in
+      if room <=. 0.0001 then cells (c + 1) cEnd ws wake else
+      let fa = get g.flow ma in let fb = get g.flow mb in let ra = #intsGet w.root a in
+      let kk = (if fa <. fb then fa else fb) *. (if ra == 0 then 1.0 else 1.0 +. #toFloat ra *. 1.5) in
+      let k = if kk <. 1.0 then kk else 1.0 in
+      let fk = free *. k in let qv = if fk <. room then fk else room in
+      let ws2 = {i = a, x = wa -. qv /. pa} :: {i = b, x = wb +. qv /. pb} :: ws in
+      let wake2 = if qv >. eps then (let w1 = wakeNear wake c r wt in if edge then wakeNear w1 c (r + 1) wt else w1) else wake in
+      cells (c + 1) cEnd ws2 wake2 in
+    let rec blocks : Int -> [{i: Int, x: Float}] -> Ints -> {ws: [{i: Int, x: Float}], wake: Ints} =
+      \bc: Int. \ws: [{i: Int, x: Float}]. \wake: Ints.
+      if bc >= WBC then {ws = ws, wake = wake} else
+      if #intsGet wake (rb + bc) < fr then blocks (bc + 1) ws wake else
+      let c0 = bc * 8 in let o = cells c0 (if c0 + 8 < WW then c0 + 8 else WW) ws wake in
+      blocks (bc + 1) o.ws o.wake in
+    let o = blocks 0 ([] : [{i: Int, x: Float}]) wake in
+    -- the row's writes, oldest first (each tile written once in this pass's row)
+    let rec rev : [{i: Int, x: Float}] -> [{i: Int, x: Float}] -> [{i: Int, x: Float}] = \l: [{i: Int, x: Float}]. \acc: [{i: Int, x: Float}].
+      case l of { [] -> acc | x :: more -> rev more (x :: acc) } in
+    rows (r - 1) (#floatsSetMany wat (rev o.ws ([] : [{i: Int, x: Float}]))) o.wake in
+  rows (WH - 2) w.wat w.wake

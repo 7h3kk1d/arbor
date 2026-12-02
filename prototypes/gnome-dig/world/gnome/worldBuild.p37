@@ -31,11 +31,17 @@
   let top = #intsOfList (tops 0) in
   let rec dry : Int -> [Int] = \i: Int. if i >= 896 * 208 then [] else
     (let bk = #intsGet b.bg i in if #intsGet b.mat i == 0 && (bk == 2 || bk == 3 || bk == 4) then i :: dry (i + 1) else dry (i + 1)) in
+  -- the roots still to grow: the great trees', the trees', the mushrooms' (their order is the page's)
+  let rec gp : [GreatAt] -> [RootPlan] = \l: [GreatAt]. case l of { [] -> [] | t :: m -> {x = t.x, row = t.foot, k = 150, seed = t.v, shroom = false, done = false} :: gp m } in
+  let rec tp : [TreeAt] -> [RootPlan] = \l: [TreeAt]. case l of { [] -> [] | t :: m ->
+    {x = t.x, row = #intsGet w2.surf0 t.x, k = 70 + jsRound (#toFloat (t.h * 4) /. 3.0) + (if t.tall then 30 else 0), seed = t.seed, shroom = false, done = false} :: tp m } in
+  let rec sp : [Place] -> [RootPlan] = \l: [Place]. case l of { [] -> [] | q :: m -> if q.kind == 53 then {x = q.x, row = #intsGet w2.surf0 q.x, k = 0, seed = q.x * 3 + q.v, shroom = true, done = false} :: sp m else sp m } in
+  let rec appP : [RootPlan] -> [RootPlan] -> [RootPlan] = \a: [RootPlan]. \b2: [RootPlan]. case a of { [] -> b2 | x :: xs -> x :: appP xs b2 } in
   {mat = b.mat, bg = b.bg, fix = w2.fix, wat = wat2, gem = b.gem, stone = st, shape = s.shape, root = #intsMake (896 * 208) 0, cave = c.cave,
    surf0 = w2.surf0, top = top, wake = #intsMake (112 * 26) (frame0 + 300),
    rivers = d.rivers, dams = d.dams, lodges = d.lodges, rooms = v.town.rooms, ducts = v.town.ducts, lamps = v.town.lamps, villages = v.town.villages,
    greats = g.greats, houses = g.houses, bridges = g.bridges, trees = g.trees, boulders = b.boulders, caves = c.caves,
-   items = it.items, hearts = it.hearts, dry = dry 0,
+   items = it.items, hearts = it.hearts, dry = dry 0, rootPlan = appP (gp g.greats) (appP (tp g.trees) (sp p.places)),
    g = {x = 12500, y = #intsGet top 12 * 1000, vx = 0, vy = 0, face = 1, ground = true, climb = false, swim = false, under = false, air = 600,
         gear = false, tool = 0, kit = 0, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},
-   hp = 5, frame = frame0, sweep = 1, wetFrom = 0, rain = 0, rainAt = frame0 + 3600, rnd = gm.rnd}
+   pack = false, hp = 5, gems = 0, carrots = 0, hurtAt = 0 - 1000000, faintAt = 0, frame = frame0, sweep = 1, wetFrom = 0, rain = 0, rainAt = frame0 + 3600, rnd = gm.rnd}

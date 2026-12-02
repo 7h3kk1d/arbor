@@ -1,0 +1,4 @@
+-- the gnome hurt (app.js hurt): a heart lost, not twice within 90 frames (the page: 1.5 seconds of the wall clock); none left, it faints
+\w: GW.
+  if w.frame - w.hurtAt < 90 then w else
+  (let hp = w.hp - 1 in {w with hurtAt = w.frame, hp = hp, faintAt = if hp <= 0 then w.frame else w.faintAt})

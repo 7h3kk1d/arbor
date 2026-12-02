@@ -1,0 +1,20 @@
+-- the boulders, a step (app.js bouldersStep): each in turn, asked of the rules (Boulder.step) only when it may move: what is under it
+-- (open: air, nothing built, no other boulder), two under, whether it is wet, where the gnome is; a hit hurts the gnome
+\w: GW.
+  let free = \(bs: [Boulder]) (self: Int) (c: Int) (r: Int).
+    c >= 0 && c < 896 && r >= 0 && r < 208 && #intsGet w.mat (r * 896 + c) == 0 && #intsGet w.fix (r * 896 + c) == 0
+    && (let rec other : [Boulder] -> Int -> Bool = \l: [Boulder]. \k: Int. case l of { [] -> false | o :: m -> (k != self && o.c == c && o.r == r) || other m (k + 1) } in other bs 0 == false) in
+  let rec go : [Boulder] -> Int -> [Boulder] -> GW -> GW = \done: [Boulder]. \k: Int. \todo: [Boulder]. \w2: GW.
+    case todo of {
+      [] -> {w2 with boulders = done}
+    | b :: more ->
+      (let all = (let rec app : [Boulder] -> [Boulder] -> [Boulder] = \x: [Boulder]. \y: [Boulder]. case x of { [] -> y | z :: zs -> z :: app zs y } in app done (b :: more)) in
+       let below = free all k b.c (b.r + 1) in
+       if b.falling == false && below == false && b.wob == 0 - 1 then go (let rec app : [Boulder] -> [Boulder] -> [Boulder] = \x: [Boulder]. \y: [Boulder]. case x of { [] -> y | z :: zs -> z :: app zs y } in app done [b]) (k + 1) more w2 else
+       (let s = {below = below, below2 = free all k b.c (b.r + 2), wet = b.c >= 0 && b.c < 896 && b.r >= 0 && b.r < 208 && #floatsGet w.wat (b.r * 896 + b.c) >. 0.5,
+                 gx = #toFloat w2.g.x /. 1000.0, gy = #toFloat w2.g.y /. 1000.0} in
+        let a = boulderStep {c = b.c, r = b.r, oy = b.oy, wob = b.wob, falling = b.falling} s in
+        let b2 = {c = a.boulder.c, r = a.boulder.r, oy = a.boulder.oy, wob = a.boulder.wob, falling = a.boulder.falling} in
+        go (let rec app : [Boulder] -> [Boulder] -> [Boulder] = \x: [Boulder]. \y: [Boulder]. case x of { [] -> y | z :: zs -> z :: app zs y } in app done [b2]) (k + 1) more
+           (if a.hit then hurtGnome w2 else w2))) } in
+  go [] 0 w.boulders w

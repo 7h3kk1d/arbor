@@ -1,0 +1,7 @@
+-- the slice's step after the first key script, for world/build-compare.mjs (against world/ref/script-script1): its tiles, and the
+-- gnome and the clock as the last part
+let w = runScript (worldBuild 7 17) script1 in
+let g = w.g in
+let b = \v: Bool. if v then 1 else 0 in
+[w.mat, w.bg, w.gem, w.stone, w.shape,
+ #intsOfList [w.frame, g.x, g.y, g.vx, g.vy, g.face, b g.ground, b g.climb, b g.swim, b g.under, g.air, b g.gear, g.tool, g.kit, w.gems, w.hp, w.rain, w.rainAt]]

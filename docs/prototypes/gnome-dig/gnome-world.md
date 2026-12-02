@@ -444,3 +444,24 @@ each part of a built world, and `levels.json` records those hashes for each leve
   the world value; a blob's tiles are computed then written in one `#intsSetMany`; the village
   is written tile by tile through `setTile` (a persistent write per tile), the way the page
   reads, and still costs only milliseconds.
+
+### The step
+
+- **`worldTick w keys`** (app.js `tick`, the parts the slice keeps): roots grown near the
+  gnome (`ensureRoots`: three trees a step within 60 columns, `World.roots` lines marking the
+  porous tiles they cross), the clock, the gnome (`gnomeTick`: the keys as the rules' pad,
+  `World.step` on the window `nearOf` reads with `codeAt`, `digOut`, a loose gem, `Pickup.step`),
+  the boulders (`Boulder.step`, asked only when one may move), the water (`waterTick`: the two
+  passes from `world/arbor`, then the rivers held, the pumps, the rain, the drying).
+- **The oracle**: `world/step-dump.mjs` runs a key script (`world/script1.json`: walking,
+  digging down and sideways, a jump, climbing, a dash, waiting) in the original, its own loop
+  held (`S.asking`), and dumps the world and the gnome after every step.
+- **Equal for all 800 steps**: the gnome (x, y, speeds, event, the tile it digs and how far)
+  after every step, and at the end every tile, gem, stone, slope and water value, the clock and
+  the rain's schedule. Build and 800 steps 0.9 s compiled in Node: about 1.1 ms a step.
+- **Two things found on the way**: the page's frame when the world is built varies between runs
+  (13 to 17 here), and the water's first sleep depends on it, so the build takes it as an
+  argument; and the roots, empty after the build when the rules are compiled, are grown as the
+  gnome goes and change how fast the water drains (without them the water was off after 60
+  steps). The page hurts and faints by the wall clock (1.5 s, 1.8 s); the slice counts frames
+  (90, 108).

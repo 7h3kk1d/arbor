@@ -1,0 +1,5 @@
+{"about": "the slice's first key script: segments of so many steps with keys held (jump: pressed at the segment's first step)",
+ "segments": [
+  {"n": 60, "right": true}, {"n": 120, "down": true}, {"n": 70, "left": true, "dig": true}, {"n": 30, "right": true},
+  {"n": 20, "jump": true, "right": true}, {"n": 40, "up": true}, {"n": 90, "right": true, "dig": true}, {"n": 110, "down": true},
+  {"n": 60, "left": true, "dig": true, "dash": true}, {"n": 200}]}

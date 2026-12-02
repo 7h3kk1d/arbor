@@ -1,0 +1,21 @@
+-- the roots grown as the gnome comes near (app.js ensureRoots and rootSet): of the plan, in order, the first three not yet grown
+-- within columns x0 to x1; each tree's lines (World.roots) cross tiles that, porous, take the water down faster (root, to 3: a thick
+-- line's tiles by 2, a thin one's by 1, at each end and the middle)
+\(w: GW) (x0: Int) (x1: Int).
+  let rec grow : [Line] -> Ints -> Ints = \ls: [Line]. \root: Ints. case ls of { [] -> root | l :: more ->
+    (let rec at : Int -> Ints -> Ints = \qq: Int. \rt: Ints. if qq > 2 then rt else
+       (let c = #floor ((#toFloat l.x0 +. #toFloat (l.x1 - l.x0) *. #toFloat qq /. 2.0) /. 100.0) in
+        let r = #floor ((#toFloat l.y0 +. #toFloat (l.y1 - l.y0) *. #toFloat qq /. 2.0) /. 100.0) in
+        if c >= 0 && c < 896 && r >= 0 && r < 208 && #floatsGet waterKinds.pores (#intsGet w.mat (r * 896 + c)) >. 0.0 then
+          (let i = r * 896 + c in let v = #intsGet rt i + (if l.w >= 10 then 2 else 1) in at (qq + 1) (#intsSet rt i (if v < 3 then v else 3)))
+        else at (qq + 1) rt) in
+     grow more (at 0 root)) } in
+  let rec go : [RootPlan] -> Int -> Ints -> {plan: [RootPlan], root: Ints} = \l: [RootPlan]. \n: Int. \root: Ints. case l of {
+      [] -> {plan = [], root = root}
+    | t :: more ->
+      if t.done || t.x < x0 || t.x > x1 then (let o = go more n root in {plan = t :: o.plan, root = o.root})
+      else if n >= 3 then {plan = l, root = root}
+      else (let root2 = if t.shroom then root else grow (treeRoots (t.x * 100 + 50) t.row t.k t.seed) root in
+            let o = go more (n + 1) root2 in {plan = {t with done = true} :: o.plan, root = o.root}) } in
+  let o = go w.rootPlan 0 w.root in
+  {w with rootPlan = o.plan, root = o.root}
