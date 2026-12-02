@@ -218,6 +218,24 @@ const PARTS = {
       P.wildLayerJS(v[0], v[5], v[1], v[2], v[3], v[4]);
       const [s, c0, c1, now] = [v[0], v[1], v[2], v[5]], drawFrog = P.drawFrog;
       if (P.S.frogs) for (const f of P.S.frogs) if (f.mode === "swim" && f.x > c0 - 1 && f.x < c1 + 1) drawFrog(f, s, now); } },
+  // (the rivers' plants under the water, then the lilies over it: the page's own region (plantsLayerJS, liliesLayerJS) with drawRiverUnder,
+  // drawRiverOver, lotus, taper, bedOf, waterY and sway; the rivers as script1 left them (their levels, their plants from the dump), the bed
+  // found in script1's ground; each view with its own clock (sway reads performance.now: the view's) and wind)
+  plants: {
+    helpers: [/const poly = \(c, pts, fill\) => [^\n]*\n/, /  function taper\(c, p0, p1, p2, w0, w1, fill\) \{[\s\S]*?\n  \}\n/, /  const sway = \(seed, k = 1\) => [^\n]*\n/,
+              /  const waterY = [^\n]*\n/, /  const bedOf = [^\n]*\n[^\n]*\n/, /  function drawRiverUnder\(R, s, now\) \{[\s\S]*?\n  \}\n/, /  function drawRiverOver\(R, s, now\) \{[\s\S]*?\n  \}\n/,
+              /  function lotus\(c, x, y, z, lean, bud, seed, now\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let NOW = 0; const performance = { now: () => NOW }; const S = { windNow: 0, rivers: [] }; const AIR = 0, WW = 896, WH = 208; const at = (c, r) => r * 896 + c;',
+    names: ['Q', 'text', 'TNOW', 'mat', 'shape'], args: () => { const sb = k => new Uint8Array(fs.readFileSync(new URL(`ref/script-script1/${k}.bin`, import.meta.url))); return [new URLSearchParams(''), async () => '', () => 0, sb('mat'), sb('shape')]; },
+    give: 'plantsLayerJS, liliesLayerJS, S, set: now => { NOW = now; }',
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, 1234.5, 0.2], [46, 225, 250, 99999, -0.8], [32, 410, 450, 4321, 1.3], [56, 600, 620, 777, 0], [64, 805, 818, 52000, 0.6], [40, 0, 895, 8000, -1.4]],
+    draw: (P, v) => { const st = ST('script1'), SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')), KIND = ['reed', 'tape', 'pondweed', 'milfoil', 'lily'];
+      P.S.windNow = v[4]; P.set(v[3]);
+      P.S.rivers = SJ.rivers.map((R, i) => ({ ...R, level: st.levels[i], plants: st.plants[i].map(a => { const [kind, k, x, n, cat, hgt, seed, lotus, lx, ...q] = a, pads = [];
+        for (let j = 0; j < q.length; j += 4) pads.push({ x: q[j], rx: q[j + 1], notch: q[j + 2], seed: q[j + 3] });
+        return { kind: KIND[kind], k, x, n, cat: !!cat, hgt, seed, pads, lotus: lotus === 1 ? 'bloom' : lotus === 2 ? 'bud' : null, lx }; }) }));
+      P.plantsLayerJS(v[0], v[1], v[2], v[3]); P.liliesLayerJS(v[0], v[1], v[2], v[3]); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',

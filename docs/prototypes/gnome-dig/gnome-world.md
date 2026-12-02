@@ -552,6 +552,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the smoke, the rain, the leaves, the squirrels and the beavers | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.1 ms (p90 1.5) | 1.2 ms (0.3 + 0 + 0.9) | |
 | 2026-12-02, later | and drawn: the rabbits and Clover, the villagers | 0.3 ms (p90 0.5) | 0.7 ms (p90 0.9) | 1.1 ms (p90 1.5) | 1.4 ms (0.4 + 0 + 1.0) | the original's creatures 0.19 |
 | 2026-12-02, later | and drawn: the frogs, insects and birds (**the slice's drawing 1.8× the original's**: see below) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1–1.2 ms (p90 1.5) | **2.0–2.1 ms** (0.6 + 0 + 1.4–1.5) | the original's wildlife 0.11–0.14 |
+| 2026-12-02, later | and drawn: the rivers' plants and lilies (none in the start's view; this run's drawing came in lower, unexplained, so take it as noise until it repeats) | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.2 ms (p90 1.6) | 1.6 ms (0.5 + 0 + 1.1) | the original's plants 0 |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -902,6 +903,15 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     six views, equal on the first run. The dump gained `wildMore` (the frogs' croaks, tongues and
     leaps, the insects' colours, the songbirds' hops and flights), which the step's rows never
     held; script1 redumped, every other value the same (the page's own random petals aside).
+  - the rivers' plants and lilies (`plantBed`, `plantsDraw`, `lotusDraw`, `liliesDraw`; part
+    `plants`): under the water, after the lodges, the tape grass, pondweed and milfoil swaying
+    with the current, the reeds and cattails leaning with the wind, each lily's rhizome, roots
+    and stems; over the water, after it, the pads riding and tilting on the waves and the lotus
+    in bloom or in bud (its petals in linear gradients). Each plant stands on the bed found
+    under it in the ground as it is now (`plantBed`, the page's `bedOf`). The page keeps where
+    the lotus went (`P.at`) from the under pass for the over pass; the slice works it out again
+    in both, from the same numbers. Six views, every plant kind and both lotus forms, equal on
+    the first run. Not yet seen on the play page: the start's view has no river.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -929,4 +939,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 28 are equal.
+  compiling): all 29 are equal. The trees part's page side holds its big tree pictures in
+  memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
+  16 GB, and all six of its views are equal.

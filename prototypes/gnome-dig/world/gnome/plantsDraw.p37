@@ -1,0 +1,84 @@
+-- the rivers' plants under the water (app.js plantsLayerJS, drawRiverUnder), each river near the view (c0 to c1, two columns over), each plant
+-- on the bed where it grows, swaying with the current (now stronger, now weaker): tape grass, tall ribbons; pondweed and milfoil, a stem
+-- with leaves or whorls; reeds up out of the water, leaning with the wind, a cattail among some; a lily's rhizome along the bed, its roots,
+-- a stem up to each pad where it floats on the waves, and to its lotus
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (now: Float).
+  let fl = \i: Int. #toFloat i in let n = \v: Float. 0.0 -. v in let pi = 3.141592653589793 in
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \x: [deps/host/Draw]. case x of { [] -> cat ds | y :: ys -> y :: a ys } in a d) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [[deps/host/Draw]] = \i: Int. \m: Int. \g: (Int -> [deps/host/Draw]). if i >= m then [] else g i :: upto (i + 1) m g in
+  let wn = w.windNow in
+  let sway = \(seed: Float) (k: Float). k *. (wn *. 0.05 +. (0.012 +. 0.03 *. ab wn) *. sine (now /. (900.0 -. 380.0 *. mn 1.0 (ab wn)) +. seed *. 1.7)) in
+  let waterY = \(rv: River) (x: Float). (let amp = 0.02 +. 0.09 *. mn 1.2 (ab wn) in let ph = now /. 380.0 *. (if wn >=. 0.0 then n 1.0 else 1.0) in
+    fl rv.level +. amp *. sine (x *. 1.9 +. ph) +. amp *. 0.4 *. sine (x *. 4.3 +. ph *. 1.7)) in
+  let sq = \v: Float. v *. v in
+  let river = \(rv: River) (ps: [Plant]).
+    let cur = sine (now /. 1700.0 +. fl rv.x) *. 0.5 +. 0.5 in
+    let plant = \p: Plant.
+      let bed = plantBed w rv p.x in
+      if bed <. 0.0 then [] else
+      (let x0 = p.x *. s in let y0 = bed *. s +. s *. 0.08 in let depth = bed -. fl rv.level in let hn = fl p.n /. 2.0 in
+       if p.kind == 1 then
+         cat (upto 0 p.n (\i: Int. (let fi = fl i in
+           let h = p.hgt *. depth *. (0.65 +. 0.35 *. sq (sine (p.seed +. fi *. 2.1))) *. s in
+           let sw = (0.12 +. 0.18 *. cur) *. sine (now /. 900.0 +. p.seed +. fi *. 0.8) +. 0.12 in let bx = x0 +. (fi -. hn) *. 0.05 *. s in
+           taperDraw bx y0 (bx +. sw *. h *. 0.35) (y0 -. h *. 0.55) (bx +. sw *. h *. 0.9) (y0 -. h) (s *. 0.06) (s *. 0.015) (if i % 3 == 0 then "#5fb34a" else if i % 3 == 1 then "#86c95a" else "#4a9d3e"))))
+       else if p.kind == 2 || p.kind == 3 then
+         (let h = p.hgt *. depth *. s in let sw = (0.08 +. 0.1 *. cur) *. sine (now /. 1100.0 +. p.seed) +. 0.06 in
+          let ax = \t: Float. x0 +. sw *. h *. t *. t in let ay = \t: Float. y0 -. h *. t in
+          let m = p.n + 3 in
+          cat [[deps/host/Draw.Stroke (if p.kind == 2 then "#8a9c38" else "#6aa84a"), deps/host/Draw.LineWidth (mx 1.0 (s *. 0.03)), deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 y0,
+                deps/host/Draw.QuadTo x0 (y0 -. h *. 0.5) (ax 1.0) (ay 1.0), deps/host/Draw.StrokePath],
+               (if p.kind == 2 then
+                  cat (upto 1 m (\i: Int. (let t = fl i /. fl m in let lx = ax t in let ly = ay t in let side = if i % 2 == 1 then 1.0 else n 1.0 in let a = side *. (0.9 -. 0.4 *. t) -. sw in
+                    [deps/host/Draw.Fill (if i % 3 == 0 then "#b2c447" else "#93b83a"), deps/host/Draw.Begin,
+                     deps/host/Draw.Ellipse (lx +. side *. s *. 0.09) ly (s *. 0.12 *. (1.0 -. 0.3 *. t)) (s *. 0.045) a 0.0 7.0, deps/host/Draw.FillPath])))
+                else
+                  cat [[deps/host/Draw.Stroke "#9bd86e", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.018)), deps/host/Draw.Begin],
+                       cat (upto 1 m (\i: Int. (let t = fl i /. fl m in let lx = ax t in let ly = ay t in let z = s *. 0.14 *. (1.0 -. 0.4 *. t) in
+                         cat (upto 0 6 (\a: Int. (let an = fl a *. pi /. 3.0 +. fl i in
+                           [deps/host/Draw.MoveTo lx ly, deps/host/Draw.LineTo (lx +. cosine an *. z) (ly +. sine an *. z *. 0.45 -. z *. 0.15)])))))),
+                       [deps/host/Draw.StrokePath]])])
+       else if p.kind == 0 then
+         (let top = fl rv.level -. (0.7 +. 0.5 *. sq (sine p.seed)) in let lean = sway p.seed 0.6 in
+          cat [cat (upto 0 p.n (\i: Int. (let fi = fl i in
+                 let h = (bed -. top) *. s *. (0.75 +. 0.25 *. sq (sine (p.seed +. fi *. 1.7))) in let bx = x0 +. (fi -. hn) *. 0.06 *. s in
+                 let tx = bx +. lean *. h *. 0.9 +. (fi -. hn) *. 0.05 *. s in
+                 taperDraw bx y0 (bx +. (tx -. bx) *. 0.3) (y0 -. h *. 0.6) tx (y0 -. h) (s *. 0.07) (s *. 0.01) (if i % 2 == 1 then "#5d8a32" else "#7aa23e")))),
+               (if p.cat then
+                  (let h = (bed -. top +. 0.35) *. s in let tx = x0 +. lean *. h *. 0.9 in
+                   [deps/host/Draw.Stroke "#6a7d34", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.035)), deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 y0,
+                    deps/host/Draw.QuadTo x0 (y0 -. h *. 0.6) tx (y0 -. h), deps/host/Draw.StrokePath,
+                    deps/host/Draw.Save, deps/host/Draw.Translate tx (y0 -. h), deps/host/Draw.Rotate (lean *. 0.9), deps/host/Draw.Fill "#6b4226", deps/host/Draw.Begin,
+                    deps/host/Draw.RoundRect (n s *. 0.06) (s *. 0.02) (s *. 0.12) (s *. 0.34) (s *. 0.06), deps/host/Draw.FillPath,
+                    deps/host/Draw.Fill "rgba(255,255,255,0.12)", deps/host/Draw.FillRect (n s *. 0.035) (s *. 0.05) (s *. 0.025) (s *. 0.28),
+                    deps/host/Draw.Stroke "#8a7a50", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.015)), deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 (s *. 0.02), deps/host/Draw.LineTo 0.0 (n s *. 0.16),
+                    deps/host/Draw.StrokePath, deps/host/Draw.Restore])
+                else [])])
+       else if p.kind == 4 then
+         (let rec pads : [LilyPad] -> [[deps/host/Draw]] = \l: [LilyPad]. case l of { [] -> [] | pd :: m ->
+            (let py = waterY rv pd.x *. s in
+             [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x0 +. (pd.x -. p.x) *. s *. 0.25) y0,
+              deps/host/Draw.BezierTo (x0 +. (pd.x -. p.x) *. s *. 0.4) (y0 -. (y0 -. py) *. 0.4) (pd.x *. s +. sine (now /. 1300.0 +. pd.seed) *. s *. 0.15) (py +. (y0 -. py) *. 0.3) (pd.x *. s) (py +. s *. 0.03),
+              deps/host/Draw.StrokePath]) :: pads m } in
+          cat [[deps/host/Draw.Stroke "#5a4630", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.07)), deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (x0 -. s *. 0.3) y0,
+                deps/host/Draw.QuadTo x0 (y0 -. s *. 0.05) (x0 +. s *. 0.3) (y0 +. s *. 0.02), deps/host/Draw.StrokePath,
+                deps/host/Draw.Stroke "rgba(90,70,48,0.8)", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.015)), deps/host/Draw.Begin],
+               cat (upto 0 6 (\i: Int. (let fi = fl i in let rx = x0 +. (fi -. 2.5) *. s *. 0.1 in
+                 [deps/host/Draw.MoveTo rx (y0 +. s *. 0.02),
+                  deps/host/Draw.QuadTo (rx +. sine (p.seed +. fi) *. s *. 0.08) (y0 +. s *. 0.2) (rx +. sine (p.seed +. fi *. 2.0) *. s *. 0.12) (y0 +. s *. (0.3 +. 0.15 *. sq (sine (fi +. p.seed))))]))),
+               [deps/host/Draw.StrokePath, deps/host/Draw.Stroke "#7d8f3a", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.025))],
+               cat (pads p.pads),
+               (if p.lotus != 0 then
+                  (let fy = (waterY rv p.lx -. (if p.lotus == 1 then 0.85 else 0.65)) *. s in let lean = sway p.seed 0.5 in let fx = p.lx *. s +. lean *. s *. 0.6 in
+                   [deps/host/Draw.Stroke "#6f8a3a", deps/host/Draw.LineWidth (mx 1.0 (s *. 0.035)), deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 y0,
+                    deps/host/Draw.BezierTo x0 (y0 -. (y0 -. fy) *. 0.5) (fx -. lean *. s *. 0.4) (fy +. (y0 -. fy) *. 0.3) fx fy, deps/host/Draw.StrokePath])
+                else []),
+               [deps/host/Draw.Cap "butt"]])
+       else []) in
+    let rec each : [Plant] -> [[deps/host/Draw]] = \l: [Plant]. case l of { [] -> [] | p :: m -> plant p :: each m } in
+    drawsFlat (each ps) in
+  let rec rivers : [River] -> [[Plant]] -> [[deps/host/Draw]] = \l: [River]. \pl: [[Plant]]. case l of { [] -> [] | rv :: m ->
+    (case pl of { [] -> [] | ps :: pm ->
+      (if rv.x <= c1 + 2 && rv.x + rv.w >= c0 - 2 && (case ps of { [] -> false | q :: qs -> true }) then river rv ps :: rivers m pm else rivers m pm) }) } in
+  drawsFlat (rivers w.rivers w.plants)

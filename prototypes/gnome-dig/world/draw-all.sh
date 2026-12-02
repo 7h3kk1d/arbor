@@ -7,6 +7,6 @@ T=${CLAUDE_JOB_DIR:+$CLAUDE_JOB_DIR/tmp}; T=${T:-/tmp}
 for p in $(grep -o "^  [a-z]*: {$" world/draw-check.mjs | tr -d ' :{'); do
   f=$(ls world/app | grep -ix "${p}Check.p37" | head -1); [ -n "$f" ] || { echo "$p: no check"; continue; }; t=${f%.p37}
   (cd play/gwapp/gw && ../../../_build/default/bin/p37.exe wasm w/$t $T/dc-$p.wasm >/dev/null 2>&1) || { echo "$p: compile failed"; continue; }
-  out=$(node world/draw-check.mjs $p $T/dc-$p.wasm 2>&1)
+  out=$(node --max-old-space-size=16000 world/draw-check.mjs $p $T/dc-$p.wasm 2>&1)
   echo "$p: $(echo "$out" | grep -c 'every call the same')/$(echo "$out" | grep -c '^view') views equal"
 done
