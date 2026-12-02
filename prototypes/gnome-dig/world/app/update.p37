@@ -26,6 +26,12 @@
        let camX = #toFloat (jsRound (m5.cx *. m5.s)) /. m5.s in
        let dc0 = #floor camX - 1 in let dc1 = 0 - #floor (0.0 -. (camX +. vwT)) + 1 in
        let m3 = {m5 with w = drawnKeep m5.w (if dc0 < 0 then 0 else dc0) (if dc1 > WW - 1 then WW - 1 else dc1)} in
+       -- the caverns' life (app.js cavesStep, as the page draws: over the time since it last did, a twentieth of a second at most), in the
+       -- tiles look draws
+       let camYc = #toFloat (jsRound (m5.cy *. m5.s)) /. m5.s in
+       let cr0 = #floor camYc - 1 in let cr1 = 0 - #floor (0.0 -. (camYc +. vhT)) + 1 in
+       let cv = cavesStep m3.w m.caves (if dc0 < 0 then 0 else dc0) (if dc1 > WW - 1 then WW - 1 else dc1) (if cr0 < 0 then 0 else cr0) (if cr1 > WH - 1 then WH - 1 else cr1)
+                  (let v = (t -. (if m.caveAt >. 0.0 then m.caveAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) t m.dice in
        -- the clouds drift with the wind (app.js draw: SKYC.drift, by the time since the last frame, a twentieth of a second at most)
        let dts = (let v = (t -. (if m.skyAt >. 0.0 then m.skyAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) in
        let wind = m3.w.windNow in
@@ -42,4 +48,5 @@
        {m3 with stride = if striding then (if m.stride <. 0.0 then t else m.stride) +. dtsS *. (1.0 +. 1.4 *. fast) else m.stride,
                 strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
                 mapW = if t -. m.mapT >. 750.0 then m3.w else m.mapW, mapT = if t -. m.mapT >. 750.0 then t else m.mapT,
+                caves = cv.made, caveNear = cv.near, caveAt = t, dice = cv.dice,
                 drift = m.drift +. dts *. ((if wind <. 0.0 then 0.0 -. 1.0 else 1.0) *. (0.25 +. (if wind <. 0.0 then 0.0 -. wind else wind) *. 1.6)), skyAt = t}) }

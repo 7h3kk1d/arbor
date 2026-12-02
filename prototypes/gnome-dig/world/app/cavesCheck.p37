@@ -1,0 +1,23 @@
+-- the caverns drawn for world/draw-check.mjs caves: script1's world (built at frame0, stepped through it from the view (cx, cy, vw, vh));
+-- the life of each cavern near the view made as the page makes it (caveLifeOf, the page's caveLife); in some views (k at least 0) its bats and fish put
+-- somewhere by their place (i) and k, the same as the page's side does: flying or going home, off their roosts, facing either way; each
+-- view with its own clock. The view's draws, then the lights they made (x, y, r each)
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let ws = runScript (worldBuild 7 frame0) script1 {x = cx, y = cy, w = vw, h = vh} in
+let fl = \i: Int. #toFloat i in
+let views = [{s = 17.333333333333332, c0 = 0, c1 = 895, r0 = 0, r1 = 207, now = 1234.5, k = 0 - 1}, {s = 46.0, c0 = 0, c1 = 895, r0 = 0, r1 = 207, now = 99999.0, k = 0},
+             {s = 32.0, c0 = 100, c1 = 300, r0 = 120, r1 = 207, now = 4321.0, k = 1}, {s = 56.0, c0 = 400, c1 = 700, r0 = 120, r1 = 207, now = 777.0, k = 2},
+             {s = 24.0, c0 = 0, c1 = 895, r0 = 100, r1 = 207, now = 52000.0, k = 3}] in
+let rec near : [Cave] -> Int -> Int -> Int -> Int -> [Cave] = \l: [Cave]. \c0: Int. \c1: Int. \r0: Int. \r1: Int. case l of { [] -> [] | cv :: m ->
+  (if cv.x + cv.w + 12 < c0 - 4 || cv.x - 12 > c1 + 4 || cv.y + cv.h + 6 < r0 - 4 || cv.y - 3 > r1 + 4 then near m c0 c1 r0 r1 else cv :: near m c0 c1 r0 r1) } in
+let rec bats : [Bat] -> Int -> Int -> [Bat] = \l: [Bat]. \i: Int. \k: Int. case l of { [] -> [] | b :: m ->
+  (let md = (i + k) % 3 in {b with mode = md, x = b.hx +. fl md *. 0.7, y = b.hy +. fl md *. 0.4, vx = (if (i + k) % 2 == 0 then 0.0 -. 1.5 else 1.5), ph = fl i *. 0.9} :: bats m (i + 1) k) } in
+let rec fish : [CaveFish] -> Int -> Int -> [CaveFish] = \l: [CaveFish]. \i: Int. \k: Int. case l of { [] -> [] | f :: m -> {f with vx = (if (i + k) % 2 == 0 then 0.0 -. f.vx else f.vx)} :: fish m (i + 1) k } in
+let rec lives : [Cave] -> Int -> [CaveLife] = \l: [Cave]. \k: Int. case l of { [] -> [] | cv :: m ->
+  (let lf = caveLifeOf ws cv in (if k < 0 then lf else {bats = bats lf.bats 0 k, fish = fish lf.fish 0 k}) :: lives m k) } in
+let rec lights : [{x: Float, y: Float, r: Float}] -> [Float] = \l: [{x: Float, y: Float, r: Float}]. case l of { [] -> [] | q :: m -> q.x :: q.y :: q.r :: lights m } in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, now: Float, k: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, now: Float, k: Int}].
+  case l of { [] -> [] | v :: more ->
+    (let o = cavesDraw ws v.s v.c0 v.c1 v.r0 v.r1 v.now (lives (near ws.caves v.c0 v.c1 v.r0 v.r1) v.k) in drawLog o.draws) ::
+    (let o = cavesDraw ws v.s v.c0 v.c1 v.r0 v.r1 v.now (lives (near ws.caves v.c0 v.c1 v.r0 v.r1) v.k) in lights o.lights) :: go more } in
+go views

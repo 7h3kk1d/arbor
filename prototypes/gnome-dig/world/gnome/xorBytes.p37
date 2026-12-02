@@ -1,0 +1,6 @@
+-- the exclusive-or of two bytes a and b, at a * 256 + b: a table made once (a term that is a value is worked out once), for the page's
+-- 32-bit hashes (caveHash), the language having no bitwise operations; the page's Hazel does the same (Caves.hz's table of exclusive-ors)
+let rec x8 : Int -> Int -> Int -> Int -> Int = \a: Int. \b: Int. \bit: Int. \acc: Int.
+  if bit >= 256 then acc else x8 a b (bit * 2) (if (a / bit) % 2 != (b / bit) % 2 then acc + bit else acc) in
+let rec all : Int -> [Int] -> [Int] = \i: Int. \acc: [Int]. if i < 0 then acc else all (i - 1) (x8 (i / 256) (i % 256) 1 0 :: acc) in
+#intsOfList (all 65535 [])

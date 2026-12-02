@@ -1,0 +1,20 @@
+-- the caverns' life stepped, for world/draw-check.mjs caveSteps: script1's world (built at frame0, stepped through it from the view (cx,
+-- cy, vw, vh)), the gnome put by a cavern (gx, gy tiles); the lives near the view stepped n frames of a 60th of a second (the first of none, as the page's first) (cavesStep, its
+-- dice from 0), then drawn (cavesDraw) at the last frame's clock: the page's side the same, its cavesStepJS rolling the same dice
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let ws = runScript (worldBuild 7 frame0) script1 {x = cx, y = cy, w = vw, h = vh} in
+let fl = \i: Int. #toFloat i in
+let views = [{s = 46.0, c0 = 770, c1 = 810, r0 = 135, r1 = 160, n = 30, gx = 789.5, gy = 149.5}, {s = 32.0, c0 = 760, c1 = 830, r0 = 130, r1 = 165, n = 200, gx = 789.5, gy = 149.5},
+             {s = 40.0, c0 = 265, c1 = 305, r0 = 125, r1 = 150, n = 400, gx = 283.5, gy = 138.5}, {s = 40.0, c0 = 5, c1 = 45, r0 = 150, r1 = 185, n = 300, gx = 26.5, gy = 161.5},
+             {s = 24.0, c0 = 600, c1 = 700, r0 = 130, r1 = 200, n = 120, gx = 100.5, gy = 120.5},
+             {s = 40.0, c0 = 265, c1 = 305, r0 = 125, r1 = 150, n = 1200, gx = 283.5, gy = 138.5}] in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, n: Int, gx: Float, gy: Float}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, n: Int, gx: Float, gy: Float}].
+  case l of { [] -> [] | v :: more ->
+    (let w2 = {ws with g = {ws.g with x = #floor (v.gx *. 1000.0), y = #floor (v.gy *. 1000.0)}} in
+     let rec steps : Int -> [{id: Int, life: CaveLife}] -> Int -> {made: [{id: Int, life: CaveLife}], near: [CaveLife], dice: Int} =
+       \j: Int. \made: [{id: Int, life: CaveLife}]. \d: Int.
+       (let now = 1000.0 +. fl j *. 16.0 in let dt = if j == 0 then 0.0 else (let v = (now -. (now -. 1000.0 /. 60.0)) /. 1000.0 in if v >. 0.05 then 0.05 else v) in
+        let o = cavesStep w2 made v.c0 v.c1 v.r0 v.r1 dt now d in if j + 1 >= v.n then o else steps (j + 1) o.made o.dice) in
+     let o = steps 0 [] 0 in
+     drawLog (cavesDraw w2 v.s v.c0 v.c1 v.r0 v.r1 (1000.0 +. fl (v.n - 1) *. 16.0) o.near).draws) :: go more } in
+go views

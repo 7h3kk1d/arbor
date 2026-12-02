@@ -277,6 +277,47 @@ const PARTS = {
       P.S.boulders = st.boulders.map((b, i) => k < 0 ? { ...b } : { ...b, wob: (i + k) % 3 === 0 ? 5 : b.wob, oy: ((i + k) % 4) * 0.1 });
       P.S.heartItems = SJ.heartItems.map((h, i) => k < 0 ? { ...h } : { ...h, taken: (i + k) % 4 === 0 });
       P.bouldersLayerJS(v[0], v[1], v[2], v[3], v[4], v[5]); } },
+  // (the caverns: the page's own region (cavesLayerJS) with stalactite, stalagmite, caveShrooms, drawBat, drawCaveFish and caveLife;
+  // script1's ground and water; CAVE the caverns' cells; the life of each cavern near the view made by caveLife, the page's cavesStep
+  // filter, without its step (the bats and fish moved by the page's own dice), in some views posed by place and k as arbor's check term
+  // does; the lights the caverns make (CAVEFX.lights) compared too, arbor's second list for each view)
+  caves: {
+    helpers: [/  const CAVEFX = [^\n]*\n/, /  const caveHash = [^\n]*\n/, /  const rockAt = [^\n]*\n/, /  function stalactite\([\s\S]*?\n  \}\n/, /  function stalagmite\([\s\S]*?\n  \}\n/,
+              /  const SHROOM_GLOW = [^\n]*\n/, /  function caveShrooms\([\s\S]*?\n  \}\n/, /  function caveLife\(C\) \{[\s\S]*?\n  \}\n/, /  function drawBat\([\s\S]*?\n  \}\n/, /  function drawCaveFish\([\s\S]*?\n  \}\n/],
+    pre: 'const WW = 896, WH = 208, NN = WW * WH, AIR = 0, SOIL = 1, GRANITE = 7, B_CAVE = 5; const at = (c, r) => r * WW + c; const inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;',
+    names: ['Q', 'text', 'TNOW', 'mat', 'bg', 'wat', 'CAVE'], args: () => { const sb = (k, T = Uint8Array) => new T(new Uint8Array(fs.readFileSync(new URL(`ref/script-script1/${k}.bin`, import.meta.url))).buffer);
+      const CAVE = new Uint8Array(WW * WH); for (const C of JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).caves) for (const i of C.cells) CAVE[i] = 1;
+      return [new URLSearchParams(''), async () => '', () => 0, sb('mat'), sb('bg'), sb('wat', Float32Array), CAVE]; },
+    give: 'cavesLayerJS, caveLife, CAVEFX',
+    mainArgs: () => stepArgs('script1'),
+    pairs: P => P.CAVEFX.lights.flatMap(l => [l.x, l.y, l.r]),
+    views: [[17.333333333333332, 0, 895, 0, 207, 1234.5, -1], [46, 0, 895, 0, 207, 99999, 0], [32, 100, 300, 120, 207, 4321, 1], [56, 400, 700, 120, 207, 777, 2], [24, 0, 895, 100, 207, 52000, 3]],
+    draw: (P, v) => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')), [s, c0, c1, r0, r1, now, k] = v;
+      const lives = SJ.caves.filter(C => !(C.x + C.w + 12 < c0 - 4 || C.x - 12 > c1 + 4 || C.y + C.h + 6 < r0 - 4 || C.y - 3 > r1 + 4)).map(C => { const L = P.caveLife({ ...C });
+        if (k >= 0) { L.bats.forEach((b, i) => { const md = (i + k) % 3; Object.assign(b, { mode: ['hang', 'fly', 'home'][md], x: b.hx + md * 0.7, y: b.hy + md * 0.4, vx: (i + k) % 2 === 0 ? -1.5 : 1.5, ph: i * 0.9 }); });
+          L.fish.forEach((f, i) => { if ((i + k) % 2 === 0) f.vx = -f.vx; }); }
+        return L; });
+      P.cavesLayerJS(s, c0, c1, r0, r1, now, lives); } },
+  // (the caverns' life stepped: the page's own cavesStep and cavesStepJS, its roll given the slice's dice in order (seededR 1013, from 0:
+  // the page's own are Math.random), the gnome put by a cavern; n frames of a 60th of a second, then drawn by the page's cavesLayerJS)
+  caveSteps: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /  const CAVEFX = [^\n]*\n/, /  const caveHash = [^\n]*\n/, /  const rockAt = [^\n]*\n/, /  function stalactite\([\s\S]*?\n  \}\n/, /  function stalagmite\([\s\S]*?\n  \}\n/,
+              /  const SHROOM_GLOW = [^\n]*\n/, /  function caveShrooms\([\s\S]*?\n  \}\n/, /  function caveLife\(C\) \{[\s\S]*?\n  \}\n/, /  function drawBat\([\s\S]*?\n  \}\n/, /  function drawCaveFish\([\s\S]*?\n  \}\n/],
+    region: 'caves',
+    pre: 'const WW = 896, WH = 208, NN = WW * WH, AIR = 0, SOIL = 1, GRANITE = 7, B_CAVE = 5; const at = (c, r) => r * WW + c; const inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;'
+       + ' const S = { g: null, caves: [], frame: 0 }; const DICE = { k: 0 }; const CDICE = { buf: [], cur: [0], from: 0 }; const diceRefill = () => {}; const CSH = { mode: "js" };',
+    extra: /  function cavesStep\(c0, c1, r0, r1, now, mode = CSH\.mode\) \{[\s\S]*?\n  \}\n  function cavesStepJS\([\s\S]*?\n  \}\n/,
+    names: ['Q', 'text', 'TNOW', 'mat', 'bg', 'wat', 'CAVE'], args: () => { const sb = (k, T = Uint8Array) => new T(new Uint8Array(fs.readFileSync(new URL(`ref/script-script1/${k}.bin`, import.meta.url))).buffer);
+      const CAVE = new Uint8Array(WW * WH); for (const C of JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).caves) for (const i of C.cells) CAVE[i] = 1;
+      return [new URLSearchParams(''), async () => '', () => 0, sb('mat'), sb('bg'), sb('wat', Float32Array), CAVE]; },
+    give: 'cavesLayerJS, cavesStep, CAVEFX, S, DICE',
+    mainArgs: () => stepArgs('script1'),
+    views: [[46, 770, 810, 135, 160, 30, 789.5, 149.5], [32, 760, 830, 130, 165, 200, 789.5, 149.5], [40, 265, 305, 125, 150, 400, 283.5, 138.5], [40, 5, 45, 150, 185, 300, 26.5, 161.5], [24, 600, 700, 130, 200, 120, 100.5, 120.5], [40, 265, 305, 125, 150, 1200, 283.5, 138.5]],
+    draw: (P, v) => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')), [s, c0, c1, r0, r1, n, gx, gy] = v;
+      P.S.caves = SJ.caves.map(C => ({ ...C })); P.S.g = { x: Math.floor(gx * 1000), y: Math.floor(gy * 1000) }; P.DICE.k = 0; P.CAVEFX.at = 0;
+      let lives = []; for (let j = 0; j < n; j++) { const now = 1000 + j * 16; P.CAVEFX.at = j === 0 ? now : now - 1000 / 60; lives = P.cavesStep(c0, c1, r0, r1, now); }
+      if (process.env.OPS) console.log('  bats', JSON.stringify(lives.flatMap(L => L.bats.map(b => b.mode[0]))).replace(/"/g, ''));
+      P.cavesLayerJS(s, c0, c1, r0, r1, 1000 + (n - 1) * 16, lives); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',
@@ -599,7 +640,7 @@ const HELP = part.helpers.map(grab).join('').replace('Math.max(0, (v - 0.12) / 0
 // and Math.pow as fdlibm's, as arbor's fpow: V8's is the platform's own, on macOS a last bit apart from fdlibm's one time in eleven;
 // atan and atan2 as fdlibm's, as arbor's arctan and arctan2: V8's on arm64 a last bit apart now and then, likely its compiler's fused multiply-adds)
 Math.sin = fdl.sin; Math.cos = fdl.cos; Math.pow = fdl.pow; Math.atan = fdl.atan; Math.atan2 = fdl.atan2;
-const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(part.region || PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
+const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra).replace('const roll = () => { const n = CDICE.cur[0], v = CDICE.buf[n]; CDICE.cur[0] = n + 1 >= 1024 ? 0 : n + 1; return v; };', 'const roll = () => seededR(1013)(DICE.k++ % 1000000);') : ''}\n${part.noregion ? '' : region(part.region || PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
 if (part.setup) part.setup(P);
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
@@ -608,12 +649,14 @@ const arbor = []; while (!X.list_is_null(l)) { let f = X.list_head(l); const xs 
 let bad = 0;
 part.views.forEach((v, n) => {
   const a = recorder(); P.setCtx(a.g); part.draw(P, v);
-  const b = recorder(); SUBS.clear(); replay(b.g, arbor[n] || []);
+  const b = recorder(); SUBS.clear(); replay(b.g, (part.pairs ? arbor[2 * n] : arbor[n]) || []);
   const A = a.log, B = b.log; let k = 0; while (k < A.length && k < B.length && JSON.stringify(A[k]) === JSON.stringify(B[k])) k++;
   const ok = k === A.length && k === B.length; if (!ok) bad++;
   console.log(`view ${JSON.stringify(v)}: the page ${A.length} calls, arbor ${B.length}: ${ok ? 'every call the same' : 'first differs at ' + k}`);
+  if (part.pairs) { const pa = JSON.stringify(part.pairs(P)), pb = JSON.stringify(arbor[2 * n + 1] || []); if (pa !== pb) { bad++; console.log('  and their second lists differ: page', pa.slice(0, 300), 'arbor', pb.slice(0, 300)); } else console.log('  and their second lists the same (' + (arbor[2 * n + 1] || []).length + ' numbers)'); }
   if (process.env.OPS) { const c = {}; for (const e of A) c[e.op] = (c[e.op] || 0) + 1; const pics = A.filter(e => e.op === 'drawImage').map(e => (PICS.get(e.img) || []).length);
-    console.log('  ops', JSON.stringify(c), pics.length ? 'pictures of ' + pics.join(', ') + ' calls' : ''); }
+    console.log('  ops', JSON.stringify(c), pics.length ? 'pictures of ' + pics.join(', ') + ' calls' : '');
+    if (process.env.OPS === 'fills') { const f = {}; for (const e of A) if (e.op === 'fill' && typeof e.fill === 'string') f[e.fill] = (f[e.fill] || 0) + 1; console.log('  fills', JSON.stringify(f)); } }
   if (!ok) { console.log('  page :', String(JSON.stringify(A[k])).slice(0, 400)); console.log('  arbor:', String(JSON.stringify(B[k])).slice(0, 400));
     const pa = A[k] && PICS.get(A[k].img), pb = B[k] && PICS.get(B[k].img);
     if (pa && pb) { let j = 0; while (j < pa.length && j < pb.length && JSON.stringify(pa[j]) === JSON.stringify(pb[j])) j++;
