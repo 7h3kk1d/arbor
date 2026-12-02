@@ -1,0 +1,27 @@
+-- the things still to be found, off the screen (app.js draw, its edgePointer for each item not taken): a disc at the screen's edge
+-- toward it (pulsing), its ring and an arrow pointing, its sign in it and how far it is from the gnome below, in whole metres (tiles).
+-- In the screen's pixels; the view (camX, camY, vw x vh tiles) as drawn, the gnome where it is drawn (gx, gy tiles). Then the text set
+-- back to the left and the alphabetic line, as the page leaves it
+\(items: [Item]) (s: Float) (camX: Float) (camY: Float) (vw: Float) (vh: Float) (now: Float) (gx: Float) (gy: Float).
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let mx = \(a: Float) (b: Float). if b >. a then b else a in let mn = \(a: Float) (b: Float). if b <. a then b else a in
+  let icon = \k: Text. if k == "climb" then "🧗" else if k == "gear" then "🤿" else if k == "good" then "⛏️" else if k == "super" then "⚒️"
+    else if k == "carrot" then "🥕" else if k == "carpet" then "🧞" else if k == "flippers" then "🏊" else if k == "tail" then "🐈"
+    else if k == "climber" then "🪝" else if k == "finder" then "🧭" else if k == "cathead" then "🐱" else if k == "shoes" then "👟" else "" in
+  let pointer = \(tx: Float) (ty: Float) (sign: Text) (ring: Text) (fill: Text).
+    (let dx = tx -. (camX +. vw /. 2.0) in let dy = ty -. (camY +. vh /. 2.0) in
+     if ab dx <. vw /. 2.0 -. 0.5 && ab dy <. vh /. 2.0 -. 0.5 then ([] : [deps/host/Draw]) else
+     (let k = mn ((vw /. 2.0 -. 1.4) /. mx 0.001 (ab dx)) ((vh /. 2.0 -. 1.4) /. mx 0.001 (ab dy)) in
+      let px = (vw /. 2.0 +. dx *. k) *. s in let py = (vh /. 2.0 +. dy *. k) *. s in
+      let a = arctan2 dy dx in let pulse = 1.0 +. 0.08 *. sine (now /. 200.0) in
+      [deps/host/Draw.Save, deps/host/Draw.Translate px py, deps/host/Draw.Fill fill, deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 (s *. 0.62 *. pulse) 0.0 7.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Stroke ring, deps/host/Draw.LineWidth (mx 2.0 (s /. 14.0)), deps/host/Draw.StrokePath,
+       deps/host/Draw.Save, deps/host/Draw.Rotate a, deps/host/Draw.Fill ring, deps/host/Draw.Begin, deps/host/Draw.MoveTo (s *. 0.95 *. pulse) 0.0,
+       deps/host/Draw.LineTo (s *. 0.62) (0.0 -. s *. 0.22), deps/host/Draw.LineTo (s *. 0.62) (s *. 0.22), deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Restore,
+       deps/host/Draw.Font (#showInt (jsRound (0.6 *. s)) ++ "px sans-serif"), deps/host/Draw.Align "center", deps/host/Draw.Baseline "middle", deps/host/Draw.Fill "#fff",
+       deps/host/Draw.FillText sign 0.0 (0.0 -. s *. 0.02),
+       deps/host/Draw.Font ("bold " ++ #showInt (jsRound (0.28 *. s)) ++ "px sans-serif"), deps/host/Draw.Fill "#fff8d0",
+       deps/host/Draw.FillText (#showInt (jsRound (jsHypot2 (tx -. gx) (ty -. gy))) ++ " m") 0.0 (s *. 0.85), deps/host/Draw.Restore])) in
+  let rec each : [Item] -> [[deps/host/Draw]] = \l: [Item]. case l of { [] -> [] | it :: m ->
+    (if it.taken then each m else pointer it.x it.y (icon it.kind) "#fde68a" "rgba(30,20,8,0.7)" :: each m) } in
+  drawsFlat [drawsFlat (each items), [deps/host/Draw.Align "left", deps/host/Draw.Baseline "alphabetic"]]

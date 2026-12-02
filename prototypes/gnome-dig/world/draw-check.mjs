@@ -348,6 +348,18 @@ const PARTS = {
     draw: (P, v) => { const [s, c0, c1, r0, r1, n, flip] = v; P.setT(s);
       P.S.pebbles = ST('script1').pebbleSteps[n - 1].map(([x, y, vy, vx, rad, pv, front, rest, floor]) => ({ x, y, vy, vx, rad, v: pv, front: flip ? !front : !!front, rest: !!rest, floor }));
       P.drawPebbles(false, c0, c1, r0, r1); P.drawPebbles(true, c0, c1, r0, r1); } },
+  // (the pointers at the screen's edge to the things still to be found: the page's own edgePointer, over level 1's items, every k-th taken)
+  edges: {
+    helpers: [/const ITEM = \{[\s\S]*?\n  \};\n/],
+    pre: '',
+    noregion: true,
+    code: () => { const a = app.indexOf('    const edgePointer = (tx, ty, icon, ring, fill) =>'), b = app.indexOf('    if (!LINE && S.vortex) edgePointer(', a);
+      return 'function edgesJS(items, s, camX, camY, VW, VH, now, gx, gy) { const S = { items, g: { x: gx * 1000, y: gy * 1000 } }, LINE = false;\n' + app.slice(a, b) + '    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";\n}'; },
+    names: [], args: () => [],
+    give: 'edgesJS',
+    setup: P => { P.items = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).items; },
+    views: [[46, 0, 110, 0, 12.5, 119, 0], [32, 300, 60, 12345.6, 315.25, 70.5, 3], [17.333333333333332, 500, 100, 777.7, 530, 120, 0], [56, 700.5, 150.25, 98765.4, 712.123, 158.9, 2], [46, 868.17, 0, 4321, 880, 5, 0]],
+    draw: (P, v) => { const [s, cx, cy, now, gx, gy, k] = v; P.edgesJS(P.items.map((it, i) => ({ ...it, taken: k > 0 && i % k === 0 })), s, cx, cy, 1280 / s, 720 / s, now, gx, gy); } },
   // (lightning in the sky, the page's skyLightning and skyFlash with the slice's dice: n frames 16 ms apart, the last drawn)
   lightning: {
     helpers: [/const seededR = seed => [^\n]*\n/],

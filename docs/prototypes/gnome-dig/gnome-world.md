@@ -560,6 +560,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: lightning and its flash (no storm in the start's view: calls a frame 8,551 and 8,890) | 0.3–0.4 ms (p90 0.4–0.7) | 0.6–0.9 ms (p90 1.1–1.7) | 0.9–1.8 ms (p90 1.1–2.5) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6) | |
 | 2026-12-02, later | and stepped and drawn: the pebbles (none in the start's view) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.1–1.2 ms (p90 1.3–1.6) | 1.7–1.9 ms (0.5–0.6 + 0 + 1.2–1.3; load average 9–11) | |
 | 2026-12-02, later | and the picture between steps (the page's `LERP`) | 0.4 ms (p90 0.6) | 0.9 ms (p90 1.0–1.7) | 1.4 ms (p90 1.9–2.0) | 2.3 ms (0.7 + 0 + 1.6; load average 4–6) | |
+| 2026-12-02, later | and drawn: the pointers to the things off the screen (twelve in the start's view; calls a frame 8,554 and 9,178) | 0.4 ms (p90 0.6) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.3–2.4 ms (0.7 + 0 + 1.6–1.7; load average 2–5) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1019,6 +1020,15 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     and the view, and the world's frame. The page's setup first zeroes its `acc` (by a frame
     of four steps; it carries the rounding of every frame before) and forgets its kept gnome
     (a restart keeps it). 359 frames at 120 Hz and 599 at 60 Hz are equal to the last bit.
+  - the pointers to the things still to be found (`edgesDraw`; part `edges`): over the HUD's
+    layer, after the camera's restore, each item not taken and off the screen gets a pulsing
+    disc at the screen's edge toward it, with its ring, an arrow, its sign, and its distance
+    from the drawn gnome in whole metres. Level 1 has twelve items, all off the start's view,
+    so the page drew 24 more `fillText` calls a frame than the slice. With the pointers in, the
+    two pages' counts of each kind of call are close (the page's `fillText` 55 a frame, the
+    slice's 50). Five views (some items taken, at the world's corners), every call the same.
+    Not yet: the gem finder's own pointer and compass (once the finder is taken; the page
+    re-aims every 30 frames, state of the drawing's), the vortex's (magic, none in level 1).
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -1046,6 +1056,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 35 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 36 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.
