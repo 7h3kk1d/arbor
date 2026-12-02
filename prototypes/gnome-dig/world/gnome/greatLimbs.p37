@@ -1,0 +1,11 @@
+-- a great tree's limbs (World.limbs; kind 30 with ladders, 31 a stair inside), h tall: from row 22 up, every seven to ten rows, side
+-- to side, up to five rows from its top; seven in ten end in a tree house, the rest a bird house or a squirrel's; on the stair tree,
+-- two limbs in three have a rope bridge
+\(kind: Int) (h: Int) (seed: Int).
+  let rec go : Int -> Int -> Int -> [Limb] = \y: Int. \side: Int. \i: Int.
+    if y > h - 5 then [] else
+    (let r = whash seed i in
+     let pick = md (q r 10) 10 in
+     {y = y, side = side, len = 6 + md r 7, house = if pick < 7 then md (whash seed (i + 50)) 16 else if pick < 9 then 100 else 101,
+      bridge = kind == 31 && md (q r 100) 3 != 0} :: go (y + 7 + md (q r 7) 4) (0 - side) (i + 1)) in
+  go 22 (if md seed 2 == 0 then 1 else 0 - 1) 0

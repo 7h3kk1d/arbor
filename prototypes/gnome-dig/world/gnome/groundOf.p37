@@ -1,0 +1,12 @@
+-- the kinds of ground (World.ground): soil, clay, sand and gravel, sandstone, shale, limestone, granite, masonry, timber; else air
+\k: Int.
+  if k == 1 then {kind = 1, name = "soil", dig = 10, pores = 45, flow = 10, cling = 30, color = 8014372}
+  else if k == 2 then {kind = 2, name = "clay", dig = 18, pores = 0, flow = 0, cling = 0, color = 10510154}
+  else if k == 3 then {kind = 3, name = "sand and gravel", dig = 6, pores = 35, flow = 35, cling = 8, color = 12755819}
+  else if k == 4 then {kind = 4, name = "sandstone", dig = 26, pores = 22, flow = 5, cling = 15, color = 13141850}
+  else if k == 5 then {kind = 5, name = "shale", dig = 34, pores = 0, flow = 0, cling = 0, color = 5988198}
+  else if k == 6 then {kind = 6, name = "limestone", dig = 0, pores = 15, flow = 18, cling = 10, color = 13617848}
+  else if k == 7 then {kind = 7, name = "granite", dig = 0, pores = 0, flow = 0, cling = 0, color = 9078152}
+  else if k == 8 then {kind = 8, name = "masonry", dig = 0, pores = 0, flow = 0, cling = 0, color = 10260352}
+  else if k == 9 then {kind = 9, name = "timber", dig = 0, pores = 0, flow = 0, cling = 0, color = 9133611}
+  else {kind = 0, name = "air", dig = 0, pores = 100, flow = 900, cling = 0, color = 0}

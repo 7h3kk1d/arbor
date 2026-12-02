@@ -1,0 +1,10 @@
+-- a room's things (World.furnish): as many as fit in its width (w tiles) less a little, spread evenly across it
+\(k: Int) (w: Int).
+  let room = w * 10 - 4 in
+  let rec fit : [Thing] -> Int -> [Thing] = \l: [Thing]. \used: Int. case l of { [] -> [] | x :: rest -> if used + x.w > room then [] else x :: fit rest (used + x.w + 2) } in
+  let rec total : [Thing] -> Int = \l: [Thing]. case l of { [] -> 0 | x :: rest -> x.w + total rest } in
+  let rec count : [Thing] -> Int = \l: [Thing]. case l of { [] -> 0 | x :: rest -> 1 + count rest } in
+  let these = fit (roomStuff k) 0 in
+  let gap = q (w * 10 - total these) (count these + 1) in
+  let rec place : [Thing] -> Int -> [Thing] = \l: [Thing]. \at: Int. case l of { [] -> [] | x :: rest -> {kind = x.kind, at = at + gap, w = x.w} :: place rest (at + gap + x.w) } in
+  place these 0

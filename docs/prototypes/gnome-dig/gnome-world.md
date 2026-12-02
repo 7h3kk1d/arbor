@@ -363,3 +363,8 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
   in arrays of doubles, in a trie on the sets' bits (`Rows`): arbor has no double-precision
   array (`Floats` stores single precision, as the page's water does), so a lookup is O(things)
   rather than one step. A `Doubles` array beside `Floats` and `Ints` is the missing piece.
+- **World's tables and layouts** (`groundOf`, `houseStyles`, `roomStuff`, `furnish`,
+  `villageRooms`, `greatLimbs`, `greet`, with aliases `Ground`, `Style`, `Thing`, `Room`,
+  `Limb`, `Talk`; `checkWorldBits`): equal (every ground kind, every room kind at widths 4 to
+  12, the styles, and 400 villages, limb sets and greetings by chance). The tables and
+  Matthew's lines were translated by a script from the Hazel source, not retyped.
