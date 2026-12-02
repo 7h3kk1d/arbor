@@ -490,3 +490,10 @@ each part of a built world, and `levels.json` records those hashes for each leve
   (`tex`, `edges`) is compared by what was painted on it (its size and a hash of its calls) and
   where it lands, so each texture's own random specks are checked too. Not yet in the tunnels:
   the roots behind the back walls, the works (frames and ladders set in dug tunnels).
+- **The surface: equal** (`surfaceDraw`, with `topsoilCol`, `taperDraw`, `stoneLayer`): 3,316
+  calls over four views, with roots set under every slope and a tile half dug so those paths
+  are drawn too. It needed JavaScript's own number work written in arbor: `jsFixed` (toFixed:
+  the product exact by Dekker's method, a tie to the larger; equal to `toFixed` on 200,000
+  values) for the colours' opacities, and `jsHypot2` (V8's Math.hypot: scaled, Kahan-summed)
+  for the roots' shapes. The check gives the page fdlibm's sin and cos, as arbor has them (V8's
+  differ in the last bit now and then, which no pixel shows).

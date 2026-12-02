@@ -6,6 +6,7 @@
 // onto the same canvas; the two lists of calls compared.
 //   node world/draw-check.mjs PART M.wasm
 import fs from 'node:fs';
+import * as fdl from './fdlibm.mjs';
 const [PART, WASM] = process.argv.slice(2);
 const HX = process.env.HOME + '/Projects/hazeljs-examples/world/';
 const app = fs.readFileSync(HX + 'app.js', 'utf8');
@@ -14,7 +15,7 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error('not in ap
 // ---- the world as the original built it
 const REF = new URL('ref/level-1/', import.meta.url), WW = 896, WH = 208;
 const bin = (k, T = Uint8Array) => { const b = fs.readFileSync(new URL(k + '.bin', REF)); return new T(new Uint8Array(b).buffer); };
-const W = { mat: bin('mat'), shape: bin('shape'), bg: bin('bg'), fix: bin('fix'), gem: bin('gem'), stone: bin('stone'), wat: bin('wat', Float32Array), surf0: bin('surf0', Int16Array) };
+const W = { root: bin('root'), top: bin('top'), mat: bin('mat'), shape: bin('shape'), bg: bin('bg'), fix: bin('fix'), gem: bin('gem'), stone: bin('stone'), wat: bin('wat', Float32Array), surf0: bin('surf0', Int16Array) };
 // ---- a canvas that writes down what is drawn
 class Path2DRec { constructor() { this.ops = []; } rect(...a) { this.ops.push(['R', ...a]); } moveTo(x, y) { this.ops.push(['M', x, y]); } lineTo(x, y) { this.ops.push(['L', x, y]); } closePath() { this.ops.push(['Z']); } }
 globalThis.Path2D = Path2DRec;
@@ -95,9 +96,26 @@ const PARTS = {
     give: 'tunnelsLayerJS, setT: v => { T = v; edgeSet = null; }',
     views: [[46, 800, 830, 125, 142], [32, 840, 880, 125, 160], [17.333333333333332, 100, 175, 130, 185]],
     draw: (P, v) => { P.setT(v[0]); P.tunnelsLayerJS(...v); } },
+  surface: {
+    helpers: [/const AIR = 0, SOIL = 1[^\n]*\n/, /const hexRGB = h => [^\n]*\n/, /const BANDS = [^\n]*\n/, /const bandAt = d => [^\n]*\n/, /const HUE = [^\n]*\n/,
+              /const colCache = new Map\(\)[^\n]*\n/, /function slopeTri\(c2, x, y, s, k\) [^\n]*\n/, /const GEMS = [^\n]*\n/, /const STONE_COLS = [^\n]*\n/,
+              /const stoneShape = v => [^\n]*\n/, /function stonePath\(c, x, y, rad, v\) [^\n]*\n/, /function drawStone\(c, x, y, rad, v, set, dim\) \{[\s\S]*?\n  \}\n/,
+              /const stonesIn = v => [^\n]*\n/, /const stoneTiles = new Map\(\);\n/, /function stoneTile\(v\) [^\n]*\n[^\n]*\n[^\n]*\n/,
+              /const seededR = seed => [^\n]*\n/, /const poly = \(c, pts, fill\) => [^\n]*\n/, /function taper\(c, p0, p1, p2, w0, w1, fill\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let LINE = false, T = 0; const dropCanvas = () => {}, mixHex = () => "", lineCtx = c => c; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;'
+       + ' const PORES = [1, 0.45, 0, 0.35, 0.22, 0, 0.15, 0, 0, 0].map(Math.fround); const S = { windNow: 0.2, frame: 0 };'
+       + ' const DIGS = [0, 10, 18, 6, 26, 34, 0, 0, 0, 0]; const digSteps = (m, r, tool) => DIGS[m] || 0;',
+    names: ['Q', 'text', 'TNOW', 'WW', 'mat', 'shape', 'surf0', 'top', 'root', 'wat', 'gem', 'stone', 'at', 'newCanvas'],
+    args: () => { const root = new Uint8Array(W.root); for (let i = 0; i < root.length; i++) if (W.shape[i]) root[i] = 2;
+      return [new URLSearchParams(''), async () => '', () => 0, WW, W.mat, W.shape, W.surf0, W.top, root, W.wat, W.gem, W.stone, (c, r) => r * WW + c, newCanvas]; },
+    give: 'surfaceLayerJS, setT: v => { T = v; stoneTiles.clear(); }',
+    views: [[46, 0, 29, 105, 125], [32, 770, 812, 100, 125], [56, 855, 880, 100, 118], [17.333333333333332, 200, 275, 105, 150]],
+    draw: (P, v) => { P.setT(v[0]); P.surfaceLayerJS(...v, 12345.6, { dc: 22, dr: 121, dt: 3, tool: 0 }); } },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');
+// (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then)
+Math.sin = fdl.sin; Math.cos = fdl.cos;
 const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; } };`)(...part.args());
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;

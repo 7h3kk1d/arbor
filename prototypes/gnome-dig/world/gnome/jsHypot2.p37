@@ -1,0 +1,9 @@
+-- JavaScript's Math.hypot of two numbers, as V8 works it: each over the larger, their squares summed with Kahan's compensation, the
+-- root, times the larger (it can differ from #sqrt (x x + y y) in the last bit)
+\(x: Float) (y: Float).
+  let ax = if x <. 0.0 then 0.0 -. x else x in let ay = if y <. 0.0 then 0.0 -. y else y in
+  let mx = if ax >. ay then ax else ay in
+  if mx == 0.0 then 0.0 else
+  (let n1 = ax /. mx in let s1 = n1 *. n1 in let p1 = 0.0 +. s1 in let c1 = (p1 -. 0.0) -. s1 in
+   let n2 = ay /. mx in let s2 = n2 *. n2 -. c1 in let p2 = p1 +. s2 in
+   #sqrt p2 *. mx)
