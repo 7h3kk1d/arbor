@@ -32,7 +32,6 @@
     (let b = boxOf w.greatBoxes g.v in let gm = b.ox +. 1.0 in
      if #toFloat g.x +. gm <. #toFloat c0 || #toFloat g.x -. gm >. #toFloat c1 then go more else
      (let x = (#toFloat g.x +. 0.5) *. s in let y = #toFloat g.foot *. s in
-      let key = "great:" ++ #showInt g.x ++ ":" ++ #showInt g.v ++ "@" ++ #showInt (#floor (res *. 1000.0)) in
-      deps/host/Draw.Seq (app (swayDraw key (ceil (b.w *. res)) (ceil (b.h *. res)) b.ox b.oy res (\u: {}. greatPaint g res) s x y 1.0 (sway g.v 0.18) false 6 vy0 vy1)
+      deps/host/Draw.Seq (app (swayDraw (ceil (b.w *. res)) (ceil (b.h *. res)) b.ox b.oy res (\u: {}. greatPaint g res) s x y 1.0 (sway g.v 0.18) false 6 vy0 vy1)
                               (if g.kind == 31 then stair g x y else [])) :: go more)) } in
   go w.greats

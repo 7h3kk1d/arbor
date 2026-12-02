@@ -2,7 +2,7 @@
 -- a seven-cornered pebble (stoneShape) of one of seven colours, its rim dark, its top lit, a shadow under it (drawStone, set)
 \(v: Int) (t: Float).
   let ti = #floor t in let tw = #toFloat (if #toFloat ti <. t then ti + 1 else ti) in
-  deps/host/Draw.Layer ("stone:" ++ #showInt v ++ ":" ++ #showInt (jsRound (t *. 1000.0))) tw tw (\u0: {}.
+  deps/host/Draw.Layer tw tw (\u0: {}.
     let n = 1 + v % 3 in
     let r = \i: Int. seededR (v * 5 + 1) i in
     let cols = ["#8f8a80", "#a39a86", "#7d7468", "#9c8a72", "#b5ab98", "#6f675c", "#8a7a66"] in

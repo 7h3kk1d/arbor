@@ -52,16 +52,20 @@ let t_cf = intern (KName "cf") (fun _ -> Array (V F32, true))
 let t_ci = intern (KName "ci") (fun _ -> Array (V I32, true))
 let t_sf = intern (KName "sf") (fun _ -> Array (V (Ref (false, t_cf)), true))
 let t_si = intern (KName "si") (fun _ -> Array (V (Ref (false, t_ci)), true))
-let t_floats = intern (KName "floats") (fun _ -> Struct [ (V I32, false); (V (Ref (false, t_sf)), false) ])
-let t_ints = intern (KName "ints") (fun _ -> Struct [ (V I32, false); (V (Ref (false, t_si)), false) ])
+(* an array: its length, its chunks, and its stamp (0 until a picture's key asks which array it is: then a number no other array has) *)
+let t_floats = intern (KName "floats") (fun _ -> Struct [ (V I32, false); (V (Ref (false, t_sf)), false); (V I32, true) ])
+let t_ints = intern (KName "ints") (fun _ -> Struct [ (V I32, false); (V (Ref (false, t_si)), false); (V I32, true) ])
 let t_cell = intern (KName "cell") (fun i -> Struct [ (V Any, false); (V (Ref (true, i)), false) ])
 let t_boxi = intern (KName "boxi") (fun _ -> Struct [ (V I32, false) ])
 let t_boxf = intern (KName "boxf") (fun _ -> Struct [ (V F64, false) ])
 let t_text = intern (KName "text") (fun _ -> Array (I8, true))
 let rec_type (fs : (string * vt) list) = intern (KRec fs) (fun _ -> Struct (List.map (fun (_, v) -> (V v, false)) fs))
-(* closures: code taking (env, arg) to a result, all as anyref; a variant: its tag and payload *)
+(* closures: code taking (env, arg) to a result, all as anyref; and its key: a function of the env to a
+   64-bit hash of the code's identity and what it captured (a picture's key: the host keeps a picture by
+   it, so two closures with one key paint one picture); a variant: its tag and payload *)
 let t_fty = intern (KName "fty") (fun _ -> Func ([ Any; Any ], [ Any ]))
-let t_clo = intern (KName "clo") (fun _ -> Struct [ (V (Ref (false, t_fty)), false); (V Any, false) ])
+let t_kty = intern (KName "kty") (fun _ -> Func ([ Any ], [ I64 ]))
+let t_clo = intern (KName "clo") (fun _ -> Struct [ (V (Ref (false, t_fty)), false); (V Any, false); (V (Ref (false, t_kty)), false) ])
 let t_var = intern (KName "var") (fun _ -> Struct [ (V I32, false); (V Any, false) ])
 let t_unit = rec_type []
 let env_type n = intern (KName ("env" ^ string_of_int n)) (fun _ -> Struct (List.init n (fun _ -> (V Any, false))))
@@ -353,6 +357,71 @@ and eq_fn cx (t : Ty.t) : string =
   end;
   key
 
+(* ---- a closure's key: what it captured, hashed by type ----------------------------------------
+   numbers and truth by their bits, text by its bytes, lists, records and variants by what is in them,
+   a captured function by its own key, an array by its stamp (arrays are values: the same array is the
+   same contents; an equal one made again is a new stamp, a picture painted again, never a wrong one). *)
+let i64_xor a b = Op (0x85, [ a; b ])
+let i64_mul a b = Op (0x7e, [ a; b ])
+let i64_add a b = Op (0x7c, [ a; b ])
+let i64_shl a b = Op (0x86, [ a; b ])
+let i64_ext a = Op (0xac, [ a ])
+let fnv_prime = i64_add (I64c 0x1b3) (i64_shl (I64c 1) (I64c 40))
+let mix h x = i64_mul (i64_xor h x) fnv_prime
+
+let rec hash_expr cx (ty : Ty.t) (v : ex) : ex =
+  match norm cx ty with
+  | Ty.Nat | Ty.Bool -> i64_ext v
+  | Ty.Float -> i64_of_f64_bits v
+  | Ty.Text -> Call ("rt_thash", [ v; I64c 0x2325 ])
+  | Ty.Ints -> Call ("rt_istamp", [ v ])
+  | Ty.Floats -> Call ("rt_fstamp", [ v ])
+  | Ty.Arrow _ -> Call ("rt_ckey", [ v ])
+  | Ty.Record [] -> I64c 1
+  | Ty.List _ -> Call (hash_fn cx (norm cx ty), [ v; I64c 5 ])
+  | Ty.Record _ | Ty.Data _ as t -> Call (hash_fn cx t, [ v ])
+  (* a value of a generic type (a type variable): its bits cannot be told apart here, so a key that would count
+     on it refuses: asking the key traps (the host reports it), never a picture shared by two that differ *)
+  | _ -> Unreachable
+
+and hash_fn cx (t : Ty.t) : string =
+  let key = "hsh_" ^ string_of_int (Hashtbl.hash (Ty.show t)) ^ "_" ^ string_of_int (String.length (Ty.show t)) in
+  if not (Hashtbl.mem eq_funcs key) then begin
+    Hashtbl.replace eq_funcs key { name = key; params = []; results = []; body = Nop; export = false };
+    let f =
+      (match t with
+       | Ty.List el ->
+         let v = vt_of cx el in
+         { name = key; params = [ ("l", r_list); ("h", I64) ]; results = [ I64 ];
+           body = If ([ I64 ], ref_is_null (Get "l"), Get "h",
+                      RCall (key, [ struct_get t_cell 1 (ref_as_non_null (Get "l"));
+                                    mix (Get "h") (hash_expr cx el (unbox v (struct_get t_cell 0 (ref_as_non_null (Get "l"))))) ]));
+           export = false }
+       | Ty.Record fs ->
+         let st = rec_struct cx fs in
+         { name = key; params = [ ("r", Ref (false, st)) ]; results = [ I64 ];
+           body = List.fold_left (fun acc (k, (_, a)) -> mix acc (hash_expr cx a (struct_get st k (Get "r")))) (I64c 7) (List.mapi (fun k x -> (k, x)) fs);
+           export = false }
+       | Ty.Data (Ty.HRef h, _) ->
+         let _, cs = (match decl cx h with Some d -> d | None -> unsupported "hashing an undeclared type") in
+         let inst = (match Check.expose cx.cctx t with Ty.Variant v -> v | _ -> []) in
+         let arms = List.mapi (fun k (l, fts) ->
+             let ifs = (match List.assoc_opt l inst with Some p -> (match norm cx p with Ty.Record fs -> fs | _ -> []) | None -> []) in
+             let pt = rec_type (List.mapi (fun j ft -> ("_" ^ string_of_int j, storage_vt cx ft)) fts) in
+             let body = List.fold_left (fun acc (j, ft) ->
+                 let ity = (match List.assoc_opt ("_" ^ string_of_int j) ifs with Some t -> t | None -> Ty.Unknown) in
+                 let raw = struct_get pt j (RefCast (false, pt, struct_get t_var 1 (Get "v"))) in
+                 mix acc (hash_expr cx ity (match storage_vt cx ft with Any -> unbox (vt_of cx ity) raw | _ -> raw)))
+                 (I64c (k + 11)) (List.mapi (fun j ft -> (j, ft)) fts) in
+             (k, body)) cs in
+         { name = key; params = [ ("v", r_var) ]; results = [ I64 ];
+           body = List.fold_right (fun (k, body) acc -> If ([ I64 ], i32_eq (struct_get t_var 0 (Get "v")) (I32c k), body, acc)) arms (I64c 0);
+           export = false }
+       | _ -> { name = key; params = [ ("v", Any) ]; results = [ I64 ]; body = Unreachable; export = false }) in
+    Hashtbl.replace eq_funcs key f
+  end;
+  key
+
 let app_of f args = List.fold_left (fun acc a -> Linked.App (acc, a)) f args
 
 let rec lower fc env tail t : ex * Ty.t = to_one fc (lower_any fc env tail t)
@@ -627,7 +696,18 @@ and closure fc env (t : Linked.t) : ex * Ty.t =
         (List.mapi (fun k c -> (k, c)) caps)
         (Let (xn, vt_of cx pty, unbox (vt_of cx pty) (Get "argp"), box (vt_of cx tb) eb)) in
     fc.out := { name; params = [ ("envp", Any); ("argp", Any) ]; results = [ Any ]; body = code; export = false } :: !(fc.out);
-    (struct_new t_clo [ RefFunc name; struct_new envt (List.map (fun (n, ty) -> box (vt_of cx ty) (use_var fc n ty)) caps) ],
+    (* its key: the code's identity, then each capture. The identity is the lambda itself (a digest of its body and
+       its captures' types, 56 bits), not its name here: a local function inlined at two places makes two copies of
+       its lambdas, one code *)
+    let kname = name ^ "_key" in
+    let d = Digest.string (Marshal.to_string (body, List.map (fun (_, ty) -> Ty.show (norm cx ty)) caps) []) in
+    let part k = Char.code d.[k] lor (Char.code d.[k + 1] lsl 8) lor (Char.code d.[k + 2] lsl 16) lor (Char.code d.[k + 3] lsl 24) in
+    let code_id = i64_add (I64c (part 0 land 0xfffffff)) (i64_shl (I64c (part 4 land 0xfffffff)) (I64c 28)) in
+    let kbody = List.fold_left (fun acc (k, (_, ty)) ->
+        mix acc (hash_expr cx ty (unbox (vt_of cx ty) (struct_get envt k (RefCast (false, envt, Get "envp"))))))
+        code_id (List.mapi (fun k c -> (k, c)) caps) in
+    fc.out := { name = kname; params = [ ("envp", Any) ]; results = [ I64 ]; body = kbody; export = false } :: !(fc.out);
+    (struct_new t_clo [ RefFunc name; struct_new envt (List.map (fun (n, ty) -> box (vt_of cx ty) (use_var fc n ty)) caps); RefFunc kname ],
      Ty.Arrow (pty, tb))
   | Linked.Lam (None, _) -> unsupported "a lambda with no parameter type"
   | _ -> unsupported "not a lambda"
@@ -928,7 +1008,7 @@ let rt : func list =
       fn ("rt_" ^ name ^ "make") [ ("n", I32); ("x", x_vt) ] [ Ref (false, t_arr) ]
         (Let ("k", I32, i32_div (i32_add (g "n") (i 1023)) (i 1024),
          Let ("s", Ref (false, t_s), array_new t_s (array_new_default t_c (i 0)) (g "k"),
-              Seq [ Call ("rt_fill_" ^ name, [ g "s"; i 0; g "k"; g "n"; g "x" ]); struct_new t_arr [ g "n"; g "s" ] ]))) ] in
+              Seq [ Call ("rt_fill_" ^ name, [ g "s"; i 0; g "k"; g "n"; g "x" ]); struct_new t_arr [ g "n"; g "s"; i 0 ] ]))) ] in
   let setmany name t_c t_s t_arr t_w ev =
     [ fn ("rt_smgo_" ^ name) [ ("ns", Ref (false, t_s)); ("fresh", Ref (false, t_ci)); ("ws", r_list) ] []
         (If ([], ref_is_null (g "ws"), Nop,
@@ -951,7 +1031,7 @@ let rt : func list =
          Let ("fresh", Ref (false, t_ci), array_new_default t_ci (g "n"),
               Seq [ array_copy t_s t_s (g "ns") (i 0) (g "s") (i 0) (g "n");
                     Call ("rt_smgo_" ^ name, [ g "ns"; g "fresh"; g "ws" ]);
-                    struct_new t_arr [ struct_get t_arr 0 (g "a"); g "ns" ] ])))))) ] in
+                    struct_new t_arr [ struct_get t_arr 0 (g "a"); g "ns"; i 0 ] ])))))) ] in
   (* ofList: count, make, then write each element *)
   let oflist name t_c t_s t_arr unb ev x0 =
     [ fn ("rt_count_" ^ name) [ ("l", r_list); ("n", I32) ] [ I32 ]
@@ -964,6 +1044,20 @@ let rt : func list =
       fn ("rt_" ^ name ^ "ofList") [ ("l", r_list) ] [ Ref (false, t_arr) ]
         (Let ("a", Ref (false, t_arr), Call ("rt_" ^ name ^ "make", [ Call ("rt_count_" ^ name, [ g "l"; i 0 ]); x0 ]),
               Seq [ Call ("rt_put_" ^ name, [ g "a"; g "l"; i 0 ]); g "a" ])) ] in
+  (* a picture's key: text's bytes; an array's stamp (given the first time asked); a closure's own key *)
+  let keys =
+    [ fn "rt_thash" [ ("t", r_text); ("h", I64) ] [ I64 ] (Call ("rt_thash_go", [ g "t"; i 0; mix (g "h") (i64_ext (array_len (g "t"))) ]));
+      fn "rt_thash_go" [ ("t", r_text); ("k", I32); ("h", I64) ] [ I64 ]
+        (If ([ I64 ], i32_ge (g "k") (array_len (g "t")), g "h",
+             RCall ("rt_thash_go", [ g "t"; i32_add (g "k") (i 1); mix (g "h") (i64_ext (array_get_u t_text (g "t") (g "k"))) ])));
+      fn "rt_ckey" [ ("f", Any) ] [ I64 ]
+        (Let ("c", Ref (false, t_clo), RefCast (false, t_clo, g "f"), CallRef (t_kty, [ struct_get t_clo 1 (g "c"); struct_get t_clo 2 (g "c") ])));
+      fn ~export:true "pic_key" [ ("f", Any) ] [ I64 ] (Call ("rt_ckey", [ g "f" ])) ]
+    @ List.map (fun (n, t) ->
+        fn ("rt_" ^ n ^ "stamp") [ ("a", Ref (false, t)) ] [ I64 ]
+          (Seq [ When (i32_eqz (struct_get t 2 (g "a")),
+                       Seq [ GSet ("stamps", i32_add (GGet "stamps") (i 1)); GC (0x05, [ t; 2 ], [ g "a"; GGet "stamps" ]) ]);
+                 i64_ext (struct_get t 2 (g "a")) ])) [ ("i", t_ints); ("f", t_floats) ] in
   (* text *)
   let hex = fn "rt_hex" [ ("d", I32) ] [ I32 ] (If ([ I32 ], i32_lt (g "d") (i 10), i32_add (g "d") (i 48), i32_add (g "d") (i 87))) in
   let fnv name t_c t_s t_arr bits =
@@ -1041,6 +1135,7 @@ let rt : func list =
   @ setmany "f" t_cf t_sf t_floats t_wf f32_demote @ setmany "i" t_ci t_si t_ints t_wi (fun x -> x)
   @ oflist "f" t_cf t_sf t_floats (unbox F64) f32_demote (F64c 0.) @ oflist "i" t_ci t_si t_ints (unbox I32) (fun x -> x) (I32c 0)
   @ fnv "f" t_cf t_sf t_floats i32_of_f32_bits @ fnv "i" t_ci t_si t_ints (fun x -> x)
+  @ keys
   @ teq @ show_int
   (* what a host needs to read a result: lists and text *)
   @ [ fn ~export:true "list_is_null" [ ("l", r_list) ] [ I32 ] (ref_is_null (g "l"));
@@ -1253,7 +1348,7 @@ let link (st : Store.t) (h : Hash.t) : string =
        | _ -> []) in
     let app_globals = if app = [] then [] else
         [ { gname = "wp"; gty = I32; ginit = I32c 0 }; { gname = "th"; gty = I32; ginit = I32c 0 }; { gname = "model"; gty = Any; ginit = RefNull t_unit } ] in
-    emit_module ~globals:(app_globals @ !globals) ?memory:(if app = [] then None else Some 16) ~tables:(if app = [] then 0 else 1)
+    emit_module ~globals:({ gname = "stamps"; gty = I32; ginit = I32c 0 } :: app_globals @ !globals) ?memory:(if app = [] then None else Some 16) ~tables:(if app = [] then 0 else 1)
       (all_types ()) (List.map loop_self (rt @ funcs @ List.of_seq (Hashtbl.to_seq_values eq_funcs) @ exports @ app))
   | _ ->
   (* the entry, exported as main (a record result made a struct) *)
@@ -1267,4 +1362,4 @@ let link (st : Store.t) (h : Hash.t) : string =
        (LetM (ns, body, struct_new (rec_struct cx fs) (List.map (fun (n, _) -> Get n) ns)), [ Ref (false, rec_struct cx fs) ])
      | _ -> (body, entry.results)) in
   let funcs = funcs @ [ { name = "main"; params = entry.params; results; body; export = true } ] in
-  emit_module ~globals:!globals (all_types ()) (List.map loop_self (rt @ funcs @ List.of_seq (Hashtbl.to_seq_values eq_funcs)))
+  emit_module ~globals:({ gname = "stamps"; gty = I32; ginit = I32c 0 } :: !globals) (all_types ()) (List.map loop_self (rt @ funcs @ List.of_seq (Hashtbl.to_seq_values eq_funcs)))

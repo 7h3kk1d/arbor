@@ -34,13 +34,17 @@ let decls = [
      with corners of radius R round text T as the current font measures it (the host measures:
      the fonts are its), roundRect(X - tw/2 - PL, Y, tw + EW, H, R), tw the text's width. RoundRectR X Y W H TL TR BR BL
      a rounded rectangle's path with its own radius at each corner. ArcBack X Y R A0 A1 an arc
-     anticlockwise (Arc's goes clockwise). Blit KEY W H F
-     SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the layer KEY (W x H, its commands F)
-     into DX DY DW DH: the page's drawImage of a part of a kept picture.
-     Layer KEY W H F draws a W x H picture at the origin (under the current
-     transform, alpha, clip and blend), F {} being its commands: the host
-     paints it once per KEY and reuses it, calling F only when KEY is new.
-     One key, one picture: a picture that changes needs a new key. */
+     anticlockwise (Arc's goes clockwise). Blit W H F
+     SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the picture F (W x H) into DX DY DW DH:
+     the page's drawImage of a part of a kept picture.
+     Layer W H F draws a W x H picture at the origin (under the current
+     transform, alpha, clip and blend), F {} being its commands. The host
+     keeps a picture by F's key: its code and what it captured, hashed (a
+     compiled closure's own key function; the VM's code hash and values), so
+     F is called only for a picture not kept; equal keys, one picture, with no
+     key written by hand. A picture's function should capture what it draws
+     from and little more: a capture that changes every frame (the whole
+     world) gives a new key every frame, a picture painted every frame. */
   (
     "Draw",
     "type Draw = Fill Text | Stroke Text | LineWidth Float | Alpha Float | Font Text | Cap Text | Join Text | Blend Text"
@@ -50,9 +54,9 @@ let decls = [
     ++ " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | RoundRect Float Float Float Float Float | Close"
     ++ " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
     ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
-    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])"
+    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Float Float ({} -> [Draw])"
     ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
-    ++ " | Blit Text Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float",
+    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -206,8 +210,8 @@ type draw =
   | DTextBoxPath(string, float, float, float, float, float, float)
   | DRoundRectR(float, float, float, float, float, float, float, float)
   | DArcBack(float, float, float, float, float)
-  | DBlit(string, float, float, Value.t, float, float, float, float, float, float, float, float)
-  | DLayer(string, float, float, Value.t); /* the function, called on a miss */
+  | DBlit(float, float, Value.t, float, float, float, float, float, float, float, float)
+  | DLayer(float, float, Value.t); /* the function, called on a miss; kept by its key */
 
 type node =
   | Txt(string)
@@ -296,13 +300,13 @@ let rec draw = (v: Value.t): option(draw) =>
     | ("Seq", [ds]) => Some(DSeq(List.filter_map(draw, list(ds))))
     | ("Pixels", [x, y, w, h, Value.Nat(sw), Value.Nat(sh), ps]) =>
       Some(DPixels(f(x), f(y), f(w), f(h), sw, sh, List.filter_map(fun | Value.Nat(n) => Some(n) | _ => None, list(ps))))
-    | ("Layer", [k, w, h, fn]) => Some(DLayer(text(k), f(w), f(h), fn))
+    | ("Layer", [w, h, fn]) => Some(DLayer(f(w), f(h), fn))
     | ("Align", [t]) => Some(DAlign(text(t)))
     | ("ArcBack", [x, y, r, a0, a1]) => Some(DArcBack(f(x), f(y), f(r), f(a0), f(a1)))
     | ("RoundRectR", [x, y, w, h, a, b, c, d]) => Some(DRoundRectR(f(x), f(y), f(w), f(h), f(a), f(b), f(c), f(d)))
     | ("Baseline", [t]) => Some(DBaseline(text(t)))
     | ("TextBoxPath", [t, x, y, pl, ew, h, r]) => Some(DTextBoxPath(text(t), f(x), f(y), f(pl), f(ew), f(h), f(r)))
-    | ("Blit", [k, w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh]) => Some(DBlit(text(k), f(w), f(h), fn, f(sx), f(sy), f(sw), f(sh), f(dx), f(dy), f(dw), f(dh)))
+    | ("Blit", [w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh]) => Some(DBlit(f(w), f(h), fn, f(sx), f(sy), f(sw), f(sh), f(dx), f(dy), f(dw), f(dh)))
     | _ => None
     };
   | _ => None

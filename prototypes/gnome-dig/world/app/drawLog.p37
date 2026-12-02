@@ -1,6 +1,6 @@
 -- a list of draws as numbers, for world/draw-check.mjs to replay onto a canvas that writes down every call: each draw its code then
 -- its numbers; a text its length then its bytes; a gradient its numbers, its stops' count, then each stop's place and colour; a
--- group a save, its draws, a restore; a seq its draws; a layer its key, its size, and its picture's draws (their count of numbers, then them);
+-- group a save, its draws, a restore; a seq its draws; a layer its size, and its picture's draws (their count of numbers, then them);
 -- a blit as a layer, then its two rectangles
 \ds: [deps/host/Draw].
   let rec text : Text -> Int -> [Float] -> [Float] = \t: Text. \k: Int. \acc: [Float]. if k < 0 then acc else text t (k - 1) (#toFloat (#code k t) :: acc) in
@@ -32,10 +32,10 @@
       | ArcBack a b c e f -> 40.0 :: a :: b :: c :: e :: f :: rest
       | Align t -> 36.0 :: tx t rest | Baseline t -> 37.0 :: tx t rest
       | TextBoxPath t x y pl ew h r -> 35.0 :: tx t (x :: y :: pl :: ew :: h :: r :: rest)
-      | Blit k w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+      | Blit w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
                          let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
-                         38.0 :: tx k (w :: h :: #toFloat (len inner 0) :: app inner (sx :: sy :: sw :: sh :: dx :: dy :: dw :: dh :: rest)))
-      | Layer k w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                         38.0 :: w :: h :: #toFloat (len inner 0) :: app inner (sx :: sy :: sw :: sh :: dx :: dy :: dw :: dh :: rest))
+      | Layer w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
                          let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
-                         32.0 :: tx k (w :: h :: #toFloat (len inner 0) :: app inner rest)) }) } in
+                         32.0 :: w :: h :: #toFloat (len inner 0) :: app inner rest) }) } in
   back (rev ds []) []

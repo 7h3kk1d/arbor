@@ -3,7 +3,7 @@
 \(shape: Int) (w: Int) (storm: Bool) (res: Float).
   let ceil = \v: Float. let f = #floor v in if #toFloat f <. v then f + 1 else f in
   let wp = #toFloat (ceil (#toFloat w *. res)) in let hp = #toFloat (ceil (#toFloat w *. 0.5 *. res)) in
-  deps/host/Draw.Layer ("cloud:" ++ #showInt shape ++ ":" ++ #showInt w ++ ":" ++ (if storm then "1" else "0") ++ ":" ++ #showInt (jsRound (res *. 1000.0))) wp hp (\u0: {}.
+  deps/host/Draw.Layer wp hp (\u0: {}.
     let r = \i: Int. seededR (shape * 37 + 11) i in
     let base = hp *. 0.84 in let n = 4 + shape % 3 in
     let pi = 3.141592653589793 in

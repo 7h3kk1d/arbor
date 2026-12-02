@@ -720,3 +720,23 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   (beavers, villagers, squirrels, rabbits, birds, frogs, critters), Clover and the other rides,
   the smoke, the opened trees and houses (the page eases them in its draw), the leaves, the
   rain. Their rules are ported and checked; they are not yet in `worldTick`.
+- **Pictures keyed by their functions, not by hand.** `Layer W H F` and `Blit W H F …` no longer
+  take a key. The host keeps a picture by `F`'s key: the closure's code and what it captured,
+  hashed. In compiled code every lambda gets a generated key function, held in the closure as
+  a third field. It starts from the code's identity: a digest of the lambda's body and its
+  captures' types, so the copies a local function's inlining makes share one key. It then mixes
+  in each capture by its type: numbers by their bits, text by its bytes, lists, records and
+  variants by what is in them, a captured function by its own key, an array by a stamp (a number
+  given the first time a key asks for that array). Arrays are values, so the same array means the
+  same contents; an equal array made again only costs a repaint. The module exports `pic_key`.
+  On the VM the host digests the closure's code hash and captured values. A capture of a generic
+  type cannot be told apart, so its key refuses (traps) rather than guess. That trap is untested:
+  the compiler does not yet compile a generic picture function at all. A test checks 11 cases:
+  equal captures one key, different numbers, text or record contents different keys, a
+  captured closure counted by its own key, arrays by which they are.
+  - What it surfaced: a picture should capture only what it draws from. The prop roots captured
+    the whole world, which the step makes anew every frame, so they would have repainted every
+    frame. They now capture the rivers and the land's two arrays, which the step keeps. Their
+    hand key had left out the rivers they read.
+  - In the page: once the camera settles, standing still paints no picture; walking paints only
+    those coming into view (20 in 6 s). Every drawing check is still equal (21 parts).

@@ -60,7 +60,7 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^
 const PICS = new Map();   // (each picture's calls by its key, to show where two pictures differ)
 function newCanvas(w, h) { const r = recorder(), W2 = Math.max(1, Math.ceil(w)), H2 = Math.max(1, Math.ceil(h)); return { width: W2, height: H2, getContext: () => r.g, get key() { const k = W2 + 'x' + H2 + ':' + hash(JSON.stringify(r.log)); PICS.set(k, r.log); return k; } }; }
 // ---- arbor's numbers played onto a recorder: drawLog's codes
-// (a kept picture made once for its key, as the host keeps it: a picture's key names what is painted on it)
+// (a kept picture made once for what is painted on it (its size and its draws' numbers), as the host keeps one picture a key)
 const SUBS = new Map();
 function replay(g, xs) {
   let k = 0; const num = () => xs[k++], txt = () => { const n = num(); let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(num()); return Buffer.from(s, 'latin1').toString('utf8'); };
@@ -82,12 +82,12 @@ function replay(g, xs) {
       case 40: g.arc(num(), num(), num(), num(), num(), true); break;
       case 39: { const x = num(), y = num(), w = num(), h = num(); g.roundRect(x, y, w, h, [num(), num(), num(), num()]); break; }
       case 36: g.textAlign = txt(); break; case 37: g.textBaseline = txt(); break;
-      case 38: { const key = txt(), w = num(), h = num(), n = num(); let sub = SUBS.get(key);
+      case 38: { const w = num(), h = num(), n = num(), key = w + 'x' + h + ':' + hash(xs.slice(k, k + n).join(',')); let sub = SUBS.get(key);
         if (!sub) { sub = newCanvas(w, h); replay(sub.getContext('2d'), xs.slice(k, k + n)); SUBS.set(key, sub); } k += n;
         const a = []; for (let i = 0; i < 8; i++) a.push(num()); g.drawImage(sub, ...a); break; }
       case 34: { const x = num(), y = num(), w = num(), h = num(), sw = num(), sh = num(), n = num(), px = [];
         for (let i = 0; i < n; i++) { const v = num() >>> 0; px.push(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); } g.drawPixels(px, sw, sh, [x, y, w, h]); break; }
-      case 32: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
+      case 32: { const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
         const sub = newCanvas(w, h); replay(sub.getContext('2d'), inner); g.drawImage(sub, 0, 0); break; }
       default: throw new Error('drawLog code ' + op + ' at ' + (k - 1)); } }
 }

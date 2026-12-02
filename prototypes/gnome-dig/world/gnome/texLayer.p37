@@ -4,7 +4,7 @@
 \(kind: Int) (v: Int) (t: Float).
   let ti = #floor t in
   let tw = if #toFloat ti <. t then ti + 1 else ti in
-  deps/host/Draw.Layer ("tex:" ++ #showInt kind ++ ":" ++ #showInt v ++ ":" ++ #showInt (jsRound (t *. 1000.0))) (#toFloat tw) (#toFloat tw) (\u0: {}.
+  deps/host/Draw.Layer (#toFloat tw) (#toFloat tw) (\u0: {}.
     let base = if kind == 100 then "#4a2f1d" else if kind == 101 then "#e8dcc4" else if kind == 102 then "#8a5a33" else if kind == 103 then "#6b6258"
                else if kind == 104 then "#3c3a3a" else hexColor (groundOf kind).color in
     let u = (let q = jsRound (t /. 16.0) in if q > 1 then #toFloat q else 1.0) in

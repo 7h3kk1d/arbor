@@ -394,7 +394,12 @@ let paint_compiled_bytes (c : compiled) (stage : Dom_html.element Js.t) : bool =
         let f = Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject hk |] in
         let n = (Js.Unsafe.meth_call c.x apply_name [| Js.Unsafe.inject f |] : int) in
         Some (P37_paint.Paint.copy_out (mem ()) n) in
-      timed "paint" (fun () -> P37_paint.Paint.paint_bytes ~kinds ~layer canvas w h b 24);
+      (* a picture's key: its closure's own (the module's pic_key, 64 bits, as text) *)
+      let key hk =
+        let f = Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject hk |] in
+        (try Js.to_string (Js.Unsafe.meth_call (Js.Unsafe.meth_call c.x "pic_key" [| Js.Unsafe.inject f |]) "toString" [| Js.Unsafe.inject 36 |])
+         with _ -> failwith "a picture's function captured a value of a generic type: its key cannot be made (capture it at a known type)") in
+      timed "paint" (fun () -> P37_paint.Paint.paint_bytes ~kinds ~layer ~key canvas w h b 24);
       true
     end
 
@@ -613,6 +618,8 @@ let install_api (start_path : string -> bool) =
     Js.Unsafe.obj
       [| ("ready", Js.Unsafe.inject Js._true);
          ("perf", wrap0 (fun () -> str (perf_json ())));
+         (* pictures painted afresh so far (a kept picture's key not found), and how many are kept *)
+         ("pictures", wrap0 (fun () -> str (Printf.sprintf "{\"painted\":%d,\"kept\":%d}" !P37_paint.Paint.layer_misses (Hashtbl.length P37_paint.Paint.layers))));
          ("compiled", wrap0 (fun () -> str !compiled_note));
          ("start", Js.Unsafe.inject (Js.wrap_callback (fun p -> Js.bool (start_path (Js.to_string p)))));
          ("show", wrap0 (fun () -> str (view_text ())));

@@ -16,8 +16,7 @@
      let x0 = cx -. wd -. s in let y0 = topY -. s in
      let cw = 2.0 *. wd +. 2.0 *. s in let ch = by -. topY +. 2.5 *. s in
      let wp = fl (ceil cw) in let hp = fl (ceil ch) in
-     let key = "lodge:" ++ #showInt lg.x ++ ":" ++ #showInt (#floor (lvl *. 1000.0)) ++ ":" ++ #showInt (#floor (base *. 1000.0)) ++ ":" ++ #showInt (#floor (s *. 1000.0)) in
-     deps/host/Draw.Blit key cw ch (\u: {}. deps/host/Draw.Translate (0.0 -. x0) (0.0 -. y0) :: lodgePaint lg.x lg.w lvl base s) 0.0 0.0 wp hp x0 y0 wp hp :: lodges more) } in
+     deps/host/Draw.Blit cw ch (\u: {}. deps/host/Draw.Translate (0.0 -. x0) (0.0 -. y0) :: lodgePaint lg.x lg.w lvl base s) 0.0 0.0 wp hp x0 y0 wp hp :: lodges more) } in
   let rec dams : [DamAt] -> [deps/host/Draw] = \l: [DamAt]. case l of { [] -> [] | d :: more ->
     if d.river < 0 then dams more else
     (let rv = nthR w.rivers d.river in

@@ -147,7 +147,7 @@
     else if k == "carpet" then
       (let cw0 = (let v = jsRound (1.8 *. s) in if v > 28 then v else 28) in let ch0 = (let v = jsRound (0.5 *. s) in if v > 10 then v else 10) in
        let w = s *. 0.95 in let hh = w *. fl ch0 /. fl cw0 in
-       cat [[deps/host/Draw.Blit ("carpet " ++ #showInt cw0 ++ "x" ++ #showInt ch0) (fl cw0) (fl ch0) (carpetTop cw0 ch0) 0.0 0.0 (fl cw0) (fl ch0) (ng w /. 2.0) (ng hh /. 2.0) w hh,
+       cat [[deps/host/Draw.Blit (fl cw0) (fl ch0) (carpetTop cw0 ch0) 0.0 0.0 (fl cw0) (fl ch0) (ng w /. 2.0) (ng hh /. 2.0) w hh,
         deps/host/Draw.Stroke "#fbbf24", deps/host/Draw.LineWidth (mx 1.0 (s /. 34.0)), deps/host/Draw.Begin],
        upto 0 4 (\j: Int. let y = ng hh /. 2.0 +. (fl j +. 0.5) *. hh /. 4.0 in
                      [deps/host/Draw.MoveTo (ng w /. 2.0) y, deps/host/Draw.LineTo (ng w /. 2.0 -. s *. 0.07) y, deps/host/Draw.MoveTo (w /. 2.0) y, deps/host/Draw.LineTo (w /. 2.0 +. s *. 0.07) y]),

@@ -103,6 +103,26 @@ let text_box ctx t x y pl ew h r =
   let tw = Js.float_of_number (Js.Unsafe.get (Js.Unsafe.meth_call ctx "measureText" [| Js.Unsafe.inject t |]) "width") in
   ignore (Js.Unsafe.meth_call ctx "roundRect" [| f (x -. tw /. 2. -. pl); f y; f (tw +. ew); f h; f r |])
 
+(* a picture function's key on the VM: its code's hash, which function, and what it captured, as text, digested
+   (an array by its contents' digest: the VM's arrays are not told apart by which they are) *)
+module V = P37_substrate.Value
+let value_key (v : V.t) : string =
+  let b = Buffer.create 64 in
+  let add c x = Buffer.add_char b c; Buffer.add_string b x; Buffer.add_char b ';' in
+  let rec go (v : V.t) = match v with
+    | V.Nat n -> add 'n' (string_of_int n)
+    | V.Float x -> add 'f' (Int64.to_string (Int64.bits_of_float x))
+    | V.Bool x -> add 'b' (if x then "1" else "0")
+    | V.Text t -> add 't' (string_of_int (String.length t)); Buffer.add_string b t
+    | V.List l -> Buffer.add_char b '['; List.iter go l; Buffer.add_char b ']'
+    | V.Record fs -> Buffer.add_char b '{'; List.iter (fun (l, x) -> add 'l' l; go x) fs; Buffer.add_char b '}'
+    | V.Inj (l, x) -> add 'i' l; go x
+    | V.Closure c -> add 'c' c.code; add 'k' (string_of_int c.fn); add 's' (if c.self then "1" else "0"); Array.iter go c.env
+    | V.Ints a -> add 'I' (string_of_int (P37_substrate.Parr.length a) ^ ":" ^ P37_substrate.Parr.digest_ints a)
+    | V.Floats a -> add 'F' (string_of_int (P37_substrate.Parr.length a) ^ ":" ^ P37_substrate.Parr.digest_floats a)
+    | _ -> add '?' "" in
+  go v; Digest.to_hex (Digest.string (Buffer.contents b))
+
 (* [resolve f] computes a layer's commands from its function (on the VM);
    None when it could not, and then nothing is kept *)
 let rec run ~resolve ctx (d : H.draw) =
@@ -154,11 +174,11 @@ let rec run ~resolve ctx (d : H.draw) =
   | H.DArcBack (x, y, r, a0, a1) -> ignore (Js.Unsafe.meth_call ctx "arc" [| f x; f y; f (Float.abs r); f a0; f a1; Js.Unsafe.inject Js._true |])
   | H.DBaseline t -> Js.Unsafe.set ctx "textBaseline" (str t)
   | H.DTextBoxPath (t, x, y, pl, ew, h, r) -> text_box ctx (s t) x y pl ew h r
-  | H.DLayer (key, w, h, fn) ->
-    let img = layer_image key w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
+  | H.DLayer (w, h, fn) ->
+    let img = layer_image (value_key fn) w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
     Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img
-  | H.DBlit (key, w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh) ->
-    let img = layer_image key w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
+  | H.DBlit (w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh) ->
+    let img = layer_image (value_key fn) w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
     Option.iter (fun img -> blit ctx img sx sy sw sh dx dy dw dh) img
 
 (* a canvas made ready for a frame: sized to its painting (times the device's pixel ratio), cleared, its state reset; its context *)
@@ -230,11 +250,11 @@ let text (b : bytes_view) off : Js.js_string Js.t * int =
   (t, at + ((n + 7) land (lnot 7)))
 
 (* paint the list of draws at [off] of [b]; the place after it. [layer h] gives a layer's own bytes (its draws, a list, at 0) *)
-let rec run_bytes ~(kinds : kind array) ~(layer : int -> bytes_view option) ctx (b : bytes_view) off : int =
+let rec run_bytes ~(kinds : kind array) ~(layer : int -> bytes_view option) ~(key : int -> string) ctx (b : bytes_view) off : int =
   let n = int_of_float (num b off) in
-  let rec each k off = if k >= n then off else each (k + 1) (draw_bytes ~kinds ~layer ctx b off) in
+  let rec each k off = if k >= n then off else each (k + 1) (draw_bytes ~kinds ~layer ~key ctx b off) in
   each 0 (off + 8)
-and draw_bytes ~kinds ~layer ctx b off : int =
+and draw_bytes ~kinds ~layer ~key ctx b off : int =
   let tag = int_of_float (num b off) and o = off + 8 in
   let n1 = num b o and n2 = num b (o + 8) and n3 = num b (o + 16) and n4 = num b (o + 24) in
   let fl x = Js.Unsafe.inject (Js.number_of_float x) in
@@ -280,13 +300,12 @@ and draw_bytes ~kinds ~layer ctx b off : int =
        ignore (Js.Unsafe.meth_call g "addColorStop" [| fl (Float.min 1. (Float.max 0. at)); Js.Unsafe.inject c |]); stops (k + 1) o2) in
     let o = stops 0 (o + 8) in
     Js.Unsafe.set ctx "fillStyle" g; o
-  | KGroup -> ignore (Js.Unsafe.meth_call ctx "save" [||]); let o = run_bytes ~kinds ~layer ctx b o in ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
-  | KSeq -> run_bytes ~kinds ~layer ctx b o
+  | KGroup -> ignore (Js.Unsafe.meth_call ctx "save" [||]); let o = run_bytes ~kinds ~layer ~key ctx b o in ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
+  | KSeq -> run_bytes ~kinds ~layer ~key ctx b o
   | KLayer | KBlit ->
-    let key, o = text b o in
     let w = num b o and h = num b (o + 8) and hk = int_of_float (num b (o + 16)) in
-    let img = layer_image (Js.to_string key) w h
-        (fun lc -> match layer hk with None -> false | Some lb -> ignore (run_bytes ~kinds ~layer lc lb 0); true) in
+    let img = layer_image (key hk) w h
+        (fun lc -> match layer hk with None -> false | Some lb -> ignore (run_bytes ~kinds ~layer ~key lc lb 0); true) in
     (match kinds.(tag) with
      | KBlit ->
        let g k = num b (o + 24 + 8 * k) in
@@ -310,8 +329,8 @@ and draw_bytes ~kinds ~layer ctx b off : int =
   | KOther -> failwith ("a draw the painter does not know, at place " ^ string_of_int tag)
 
 (* paint a painting [w] x [h] whose draws are the list at [off] of [b] *)
-let paint_bytes ~kinds ~layer (canvas : Dom_html.element Js.t) w h (b : bytes_view) off =
+let paint_bytes ~kinds ~layer ~key (canvas : Dom_html.element Js.t) w h (b : bytes_view) off =
   let ctx = prepare canvas w h in
   call ctx "save" [||];
-  ignore (run_bytes ~kinds ~layer ctx b off);
+  ignore (run_bytes ~kinds ~layer ~key ctx b off);
   call ctx "restore" [||]
