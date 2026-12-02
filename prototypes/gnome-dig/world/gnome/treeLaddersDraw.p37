@@ -1,0 +1,50 @@
+-- the ladders up the great trees (app.js drawTreeLadders): on each ladder tree near the view, a ladder in sections, one from the ground to the
+-- first platform and one from each platform to the next, each a little askew and pushed across as the tree's picture is at its height
+-- (treePush: the sway, the more the higher); its shadow on the trunk, its rungs, its rails and a rail's lit edge, rope lashed at its foot and top
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (now: Float) (wind: Float).
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let sway = \(seed: Int) (k: Float). k *. (wind *. 0.05 +. (0.012 +. 0.03 *. absf wind) *. sine (now /. (900.0 -. 380.0 *. (if absf wind <. 1.0 then absf wind else 1.0)) +. fl seed *. 1.7)) in
+  let rec boxOf : [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] -> Int -> {seed: Int, w: Float, h: Float, ox: Float, oy: Float} =
+    \l: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}]. \sd: Int. case l of { [] -> {seed = sd, w = 0.0, h = 1.0, ox = 0.0, oy = 0.0} | b :: more -> if b.seed == sd then b else boxOf more sd } in
+  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
+  -- (the limbs' rows, each once, low to high)
+  let rec ins : Int -> [Int] -> [Int] = \v: Int. \l: [Int]. case l of { [] -> [v] | x :: xs -> if v == x then l else if v < x then v :: l else x :: ins v xs } in
+  let rec rowsOf : [Limb] -> [Int] -> [Int] = \l: [Limb]. \acc: [Int]. case l of { [] -> acc | lb :: more -> rowsOf more (ins lb.y acc) } in
+  let rec lastOf : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | x :: xs -> case xs of { [] -> x | y :: ys -> lastOf xs } } in
+  let rec appI : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: xs -> x :: appI xs b } in
+  let one = \g: GreatAt.
+    let b = boxOf w.greatBoxes g.v in
+    let push = \hy: Float. let v = (b.oy -. hy) /. b.h in (1.0 -. v) *. (1.0 -. v) *. sway g.v 0.18 *. b.h in
+    let rows = rowsOf g.limbs [] in let top = lastOf rows + 1 in
+    let stops = 0 :: appI rows [top] in
+    let r = seededR (g.v * 3 + 1) in let cx = fl g.x +. 0.5 in
+    let rec sections : [Int] -> Int -> [deps/host/Draw] = \l: [Int]. \k: Int. case l of { [] -> [] | a :: more -> case more of { [] -> [] | bb :: rest ->
+      (let h0 = fl a -. (if k > 0 then 0.4 else 0.0) in let h1 = fl bb +. 0.3 in
+       if h1 -. h0 <. 0.6 then sections more (k + 1) else
+       (let skew = (r k -. 0.5) *. 0.18 in
+        let xb = (cx +. skew +. push h0) *. s in let xt = (cx -. skew *. 0.6 +. push h1) *. s in
+        let yb = (fl g.foot -. h0) *. s in let yt = (fl g.foot -. h1) *. s in let hw = 0.3 *. s in
+        let atx = \t: Float. xb +. (xt -. xb) *. t in let aty = \t: Float. yb +. (yt -. yb) *. t in
+        let rails = \(dx: Float) (dy: Float). upto 0 2 (\ei: Int. let e = if ei == 0 then 0.0 -. 1.0 else 1.0 in
+          [deps/host/Draw.Begin, deps/host/Draw.MoveTo (xb +. e *. hw +. dx) (yb +. dy), deps/host/Draw.LineTo (xt +. e *. hw +. dx) (yt +. dy), deps/host/Draw.StrokePath]) in
+        let n = (let v = jsRound ((h1 -. h0) /. 0.34) in if v > 2 then v else 2) in
+        let lash = \t: Float. let x = atx t in let y = aty t in upto 0 2 (\ei: Int. let e = if ei == 0 then 0.0 -. 1.0 else 1.0 in let rx = x +. e *. hw in
+          deps/host/Draw.Begin :: app (upto 0 3 (\q: Int. [deps/host/Draw.MoveTo (rx -. 0.09 *. s) (y -. 0.07 *. s +. fl q *. 0.05 *. s), deps/host/Draw.LineTo (rx +. 0.09 *. s) (y -. 0.03 *. s +. fl q *. 0.05 *. s)])) [deps/host/Draw.StrokePath]) in
+        app [deps/host/Draw.Cap "round", deps/host/Draw.Stroke "rgba(20,12,6,0.35)", deps/host/Draw.LineWidth (0.1 *. s)]
+        (app (rails (0.07 *. s) (0.05 *. s))
+        (app [deps/host/Draw.Stroke "#a0703f", deps/host/Draw.LineWidth (0.075 *. s)]
+        (app (upto 0 n (\j: Int. let t = (fl j +. 0.5) /. fl n in let x = atx t in let y = aty t in
+                [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. hw) y, deps/host/Draw.LineTo (x +. hw) y, deps/host/Draw.StrokePath]))
+        (app [deps/host/Draw.Stroke "#7a4f2a", deps/host/Draw.LineWidth (0.1 *. s)]
+        (app (rails 0.0 0.0)
+        (app [deps/host/Draw.Stroke "rgba(255,230,190,0.3)", deps/host/Draw.LineWidth (mx 1.0 (0.025 *. s))]
+        (app (rails (0.03 *. s) 0.0)
+        (app [deps/host/Draw.Stroke "#d8c49a", deps/host/Draw.LineWidth (mx 1.0 (0.03 *. s)), deps/host/Draw.Cap "butt"]
+        (app (lash 0.06) (app (lash 0.94) (sections more (k + 1)))))))))))))) } } in
+    sections stops 0 in
+  let rec go : [GreatAt] -> [deps/host/Draw] = \l: [GreatAt]. case l of { [] -> [] | g :: more ->
+    if g.kind != 30 || g.x < c0 - 3 || g.x > c1 + 3 then go more else deps/host/Draw.Seq (one g) :: go more } in
+  go w.greats

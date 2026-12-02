@@ -674,3 +674,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   for each corner (`RoundRectR`: the page's `roundRect` with four radii). Its opening is passed
   in for now (shut); the page eases it in its draw while the gnome is in the trunk, which in
   arbor belongs in the step.
+- **The great trees' ladders: equal** (`treeLaddersDraw`; `app.js` `drawTreeLadders`, `treePush`):
+  sections from platform to platform, each askew and pushed with the tree's sway at its height,
+  rungs, rails and lashings; four views, 1,695 calls.

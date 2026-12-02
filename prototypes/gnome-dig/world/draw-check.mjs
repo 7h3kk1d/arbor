@@ -92,6 +92,18 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the great trees' ladders: the page's drawTreeLadders and treePush, with greatCrown and greatBox for the trees' boxes)
+  treeLadders: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const cubicAt = [^\n]*\n/, /const cubicTan = [^\n]*\n/, /function growLimbs\([\s\S]*?\n  \}\n/,
+              /function greatCrown\([\s\S]*?\n  \}\n/, /function crownBox\(L, m\) \{[^\n]*\n[^\n]*\n/, /const greatBox = [^\n]*\n/,
+              /function treePush\(G, hy\) [^\n]*\n/, /function drawTreeLadders\([\s\S]*?\n  \}\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/],
+    pre: 'let NOW = 0; const performance = { now: () => NOW }; const S = { windNow: 0.2, greats: [] };',
+    noregion: true,
+    names: [], args: () => [],
+    give: 'drawTreeLadders, S, set: now => { NOW = now; }',
+    setup: P => { P.S.greats = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).greats.map(G => ({ ...G, box: undefined })); },
+    views: [[46, 50, 80, 0, 0.2], [32, 700, 760, 12345.6, -0.6], [17.333333333333332, 0, 895, 777.7, 1.0], [64, 60, 75, 2222.2, -1.3]],
+    draw: (P, v) => { P.set(v[3]); P.S.windNow = v[4]; P.drawTreeLadders(v[1], v[2], v[0]); } },
   // (the great trees: the frame's own loop over S.greats, cut from app.js, with greatSprite, greatCrown, greatBox and their helpers; the
   // gnome far away, so the stair tree's hollow is shut)
   greats: {
