@@ -93,6 +93,19 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the lodges and dams: the page's own region, with drawLodgeCached and drawLodge; their rivers found again (the saved state cannot hold
+  // them): a dam's the river whose dam it is, a lodge's the river under its middle; no beavers at home yet)
+  lodges: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /function drawLodgeCached\(L, s\) \{[\s\S]*?\n  \}\n/, /function drawLodge\(L, s, cc = ctx, part = "all"\) \{[\s\S]*?\n  \}\n/,
+              /function lodgeBeavers\([\s\S]*?\n  \}\n/],
+    pre: 'let LINE = false; const S = { lodges: [], dams: [], beavers: [] }; const dropCanvas = () => {};',
+    names: ['Q', 'text', 'TNOW', 'WW', 'surf0', 'newCanvas'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.surf0, newCanvas],
+    give: 'lodgesLayerJS, S',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8'));
+      P.S.lodges = SJ.lodges.map(L => ({ ...L, river: SJ.rivers.find(R => L.x + L.w / 2 >= R.x - 3 && L.x + L.w / 2 < R.x + R.w + 3) }));
+      P.S.dams = SJ.rivers.filter(R => R.dam).map(R => ({ ...R.dam, river: R })).sort((a, b) => a.x - b.x); },
+    views: [[46, 420, 450], [32, 580, 640], [17.333333333333332, 0, 895], [64, 425, 445]],
+    draw: (P, v) => P.lodgesLayerJS(v[0], v[1], v[2], 0, 207) },
   // (the village's works: the page's own region; the ducts' rooms found again (the saved state cannot hold them); no smoke yet)
   works: {
     helpers: [],
@@ -349,7 +362,7 @@ part.views.forEach((v, n) => {
   const A = a.log, B = b.log; let k = 0; while (k < A.length && k < B.length && JSON.stringify(A[k]) === JSON.stringify(B[k])) k++;
   const ok = k === A.length && k === B.length; if (!ok) bad++;
   console.log(`view ${JSON.stringify(v)}: the page ${A.length} calls, arbor ${B.length}: ${ok ? 'every call the same' : 'first differs at ' + k}`);
-  if (!ok) { console.log('  page :', JSON.stringify(A[k]).slice(0, 400)); console.log('  arbor:', JSON.stringify(B[k]).slice(0, 400));
+  if (!ok) { console.log('  page :', String(JSON.stringify(A[k])).slice(0, 400)); console.log('  arbor:', String(JSON.stringify(B[k])).slice(0, 400));
     const pa = A[k] && PICS.get(A[k].img), pb = B[k] && PICS.get(B[k].img);
     if (pa && pb) { let j = 0; while (j < pa.length && j < pb.length && JSON.stringify(pa[j]) === JSON.stringify(pb[j])) j++;
       console.log(`  (the pictures: the page's ${pa.length} calls, arbor's ${pb.length}, first differs at ${j})`);
