@@ -559,6 +559,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the flights of birds in the sky, stepped each frame (none in the start's view: calls a frame 8,554 and 8,885) | 0.3 ms (p90 0.7) | 0.6–0.9 ms (p90 1.0–1.7) | 1.1–1.4 ms (p90 2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; load average ~5) | |
 | 2026-12-02, later | and drawn: lightning and its flash (no storm in the start's view: calls a frame 8,551 and 8,890) | 0.3–0.4 ms (p90 0.4–0.7) | 0.6–0.9 ms (p90 1.1–1.7) | 0.9–1.8 ms (p90 1.1–2.5) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6) | |
 | 2026-12-02, later | and stepped and drawn: the pebbles (none in the start's view) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.1–1.2 ms (p90 1.3–1.6) | 1.7–1.9 ms (0.5–0.6 + 0 + 1.2–1.3; load average 9–11) | |
+| 2026-12-02, later | and the picture between steps (the page's `LERP`) | 0.4 ms (p90 0.6) | 0.9 ms (p90 1.0–1.7) | 1.4 ms (p90 1.9–2.0) | 2.3 ms (0.7 + 0 + 1.6; load average 4–6) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -998,6 +999,26 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     gnome) has six views over those steps (one with every pebble turned to the front, one
     out of view), every call the same. `stoneLayer` now draws its stones with `stoneDraw` and
     `stonesIn`, and the surface part is still equal.
+  - the picture between steps (the page's `LERP`, 0.0.174). The world steps 60 times a second,
+    and a frame draws whatever steps have run. On a 120 Hz screen that is a step every other
+    frame; at 60 Hz, now and then a frame with none and the next with two. The page draws the
+    gnome and the view part of the way between the last two steps, by how far the clock has gone
+    toward the next (`acc`), so the picture moves evenly, a step behind. It does this only within
+    two tiles, and not before a step. The slice drew the steps as they left it: motion
+    looked less smooth than the page's, though the speed was the same (both 60 steps a
+    second). Now `update` keeps the gnome's place and the view from before each step (`lgx`,
+    `lgy`, `lcx`, `lcy`) and puts where this frame draws them in the `Model` (`dgx`, `dgy`,
+    `dcx`, `dcy`). `look` draws with those, and so do what the view decides in `update` (the
+    columns the drawing keeps, the caverns' and the flocks' view); the real ones step on. The
+    gnome's place drawn is a Float, as the page's is mid-draw; the world's `Gnome` keeps its
+    whole thousandths. The HUD, Clover's offer and the cracks in the tile being dug still read
+    the world's gnome, where the page reads the drawn one (a fraction of a step apart; their
+    words and tiles would differ only on a frame where that fraction crosses a boundary).
+    `world/lerp-check.mjs` drives both with one frame clock (a seeded wobble about 120 or
+    60 frames a second), right held then left, and compares where each frame draws the gnome
+    and the view, and the world's frame. The page's setup first zeroes its `acc` (by a frame
+    of four steps; it carries the rounding of every frame before) and forgets its kept gnome
+    (a restart keeps it). 359 frames at 120 Hz and 599 at 60 Hz are equal to the last bit.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The

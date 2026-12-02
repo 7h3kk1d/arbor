@@ -1,4 +1,4 @@
--- the slice's picture (app.js draw, the parts the slice has so far): the sky (its gradient, sun, clouds and far hills), then, moved by the camera
+-- the slice's picture (app.js draw, the parts the slice has so far; the gnome and the view where update put them between steps, dgx, dcx): the sky (its gradient, sun, clouds and far hills), then, moved by the camera
 -- (kept in the world, at whole pixels), the trees, the bushes, the mushrooms, the flowers, the great trees, the ground, the walls, the tunnels and the surface (the page's own ways; the wind
 -- the world's own, as it is stepped) and the gnome (the page's own, facing us or in profile), and the dark under the
 -- ground (lit round the gnome, the lamps and the things to find); the ladders and platforms and the things to find before the gnome,
@@ -7,7 +7,7 @@
   let s = m.s in
   let vwT = m.vw /. s in let vhT = m.vh /. s in
   let clampF = \(v: Float) (lo: Float) (hi: Float). if v <. lo then lo else if v >. hi then hi else v in
-  let camX0 = clampF m.cx 0.0 (896.0 -. vwT) in let camY0 = clampF m.cy 0.0 (208.0 -. vhT) in
+  let camX0 = clampF m.dcx 0.0 (896.0 -. vwT) in let camY0 = clampF m.dcy 0.0 (208.0 -. vhT) in
   let camX = #toFloat (jsRound (camX0 *. s)) /. s in let camY = #toFloat (jsRound (camY0 *. s)) /. s in
   let maxI = \(a: Int) (b: Int). if a > b then a else b in let minI = \(a: Int) (b: Int). if a < b then a else b in
   let c0 = maxI 0 (#floor camX - 1) in let c1 = minI 895 (0 - #floor (0.0 -. (camX +. vwT)) + 1) in
@@ -15,8 +15,8 @@
   let g = m.w.g in
   -- how stormy (app.js storminess): through a shower, up over its first second and a half and down over its last
   let st = if m.w.rain > 0 then (let a = if m.w.rain < 840 - m.w.rain then m.w.rain else 840 - m.w.rain in let v = #toFloat a /. 90.0 in if v >. 1.0 then 1.0 else if v <. 0.0 then 0.0 else v) else 0.0 in
-  let gx = #toFloat g.x /. 1000.0 *. s in
-  let caves = cavesDraw m.w s c0 c1 r0 r1 m.now m.caveNear in let gy = #toFloat g.y /. 1000.0 *. s in
+  let gx = m.dgx /. 1000.0 *. s in
+  let caves = cavesDraw m.w s c0 c1 r0 r1 m.now m.caveNear in let gy = m.dgy /. 1000.0 *. s in
   (deps/host/Node.Paint 1280 720
     [deps/host/Draw.Seq (skyDraw m.clouds s m.vw m.vh camX camY m.drift st),
      deps/host/Draw.Seq (skyBoltDraw m.bolt m.now s),
@@ -54,7 +54,7 @@
      deps/host/Draw.Seq (liliesDraw m.w s c0 c1 m.now),
      deps/host/Draw.Seq (wildDraw m.w s c0 c1 r0 r1 m.now),
      (let wd = weatherDraw m.w s c0 c1 r0 r1 in deps/host/Draw.Seq [deps/host/Draw.Seq wd.rain, deps/host/Draw.Seq (skyFlashDraw m.bolt m.now m.vw m.vh), deps/host/Draw.Seq wd.leaves]),
-     deps/host/Draw.Seq (darkDraw m.w s c0 c1 r0 r1 (#toFloat g.x /. 1000.0) (#toFloat g.y /. 1000.0 -. 0.45) caves.lights),
+     deps/host/Draw.Seq (darkDraw m.w s c0 c1 r0 r1 (m.dgx /. 1000.0) (m.dgy /. 1000.0 -. 0.45) caves.lights),
      deps/host/Draw.Restore,
      deps/host/Draw.Seq (hudDraw m.w 1280.0 720.0 m.w.windNow true m.mapW camX0 camY0 vwT vhT)]
    : deps/host/Node Msg)
