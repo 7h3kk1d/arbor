@@ -691,3 +691,7 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   room's things (35 kinds in level 1: beds, hearths with their fires flickering, clocks with
   their pendulums, cradles rocking, wells, looms, shelves of books), a lamp in each, the
   doorways' frames; four views, 1,237 calls.
+- **The village's works: equal** (`worksDraw`; `app.js` `worksLayerJS`): porches, chimneys,
+  light domes and air caps, the ducts through the rooms, the beams of light; four views, 138
+  calls. The page's duct holds its room (an object); arbor's only needs its row, the duct's
+  `y1`. The chimney smoke is the step's, not stepped yet.

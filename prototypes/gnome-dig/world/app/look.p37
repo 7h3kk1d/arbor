@@ -30,6 +30,7 @@
      deps/host/Draw.Seq (fixturesDraw m.w s c0 c1 r0 r1),
      deps/host/Draw.Seq (treeLaddersDraw m.w s c0 c1 m.now 0.2),
      deps/host/Draw.Seq (housesDraw m.w s c0 c1 m.w.frame 0.2),
+     deps/host/Draw.Seq (worksDraw m.w s c0 c1),
      deps/host/Draw.Seq (itemsDraw m.w.items s m.now),
      deps/host/Draw.Seq (gnomeAt m s),
      deps/host/Draw.Seq (darkDraw m.w s c0 c1 r0 r1 (#toFloat g.x /. 1000.0) (#toFloat g.y /. 1000.0 -. 0.45)),

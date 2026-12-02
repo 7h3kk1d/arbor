@@ -93,6 +93,16 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the village's works: the page's own region; the ducts' rooms found again (the saved state cannot hold them); no smoke yet)
+  works: {
+    helpers: [],
+    pre: 'const S = { villages: [], ducts: [], rooms: [], smoke: [] };',
+    names: ['Q', 'text', 'TNOW'], args: () => [new URLSearchParams(''), async () => '', () => 0],
+    give: 'worksLayerJS, S',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.villages = SJ.villages; P.S.rooms = SJ.rooms;
+      P.S.ducts = SJ.ducts.map(d => ({ ...d, room: SJ.rooms.find(R => R.y === d.y1 && R.up === d.kind && d.x >= R.x && d.x < R.x + R.w) })); },
+    views: [[46, 120, 150], [32, 100, 200], [17.333333333333332, 0, 895], [64, 480, 520]],
+    draw: (P, v) => P.worksLayerJS(v[0], v[1], v[2]) },
   // (the rooms: the page's own region, with drawThing; the frame set for each view)
   rooms: {
     helpers: [/function drawThing\(k, x, y, w\) \{[\s\S]*?\n  \}\n/],
