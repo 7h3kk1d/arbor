@@ -39,7 +39,7 @@ let ratio () =
   if Js.Optdef.test r then Float.max 1. (Js.float_of_number r) else 1.
 
 (* an image of pixels (Pixels): put into an offscreen canvas of its size (one kept, grown as needed), then drawn scaled into its
-   rectangle, smoothed: the page's putImageData then drawImage. [px k] is the k-th pixel, 0xRRGGBBAA *)
+   rectangle, smoothed as the context says (Smooth): the page's putImageData then drawImage. [px k] is the k-th pixel, 0xRRGGBBAA *)
 let pixel_canvas : (Dom_html.canvasElement Js.t * Js.Unsafe.any) option ref = ref None
 let draw_pixels ctx x y w h sw sh (px : int -> int) =
   if sw > 0 && sh > 0 then begin
@@ -60,7 +60,6 @@ let draw_pixels ctx x y w h sw sh (px : int -> int) =
       Js.Unsafe.set d (4 * k + 2) ((v lsr 8) land 255); Js.Unsafe.set d (4 * k + 3) (v land 255)
     done;
     ignore (Js.Unsafe.meth_call pc "putImageData" [| Js.Unsafe.inject img; f 0.; f 0. |]);
-    Js.Unsafe.set ctx "imageSmoothingEnabled" Js._true;
     ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject cv; f 0.; f 0.; Js.Unsafe.inject sw; Js.Unsafe.inject sh; f x; f y; f w; f h |])
   end
 
@@ -202,6 +201,7 @@ let rec run ~resolve ctx (d : H.draw) =
   | H.DRoundRectR (x, y, w, h, a, b, c, d) -> round_rect_r ctx x y w h a b c d
   | H.DPanel (ps, j, sp, room, mw, k, x, y, tx, pl, pw, c, rad, lh, ph, tdy, gap, pf, fl) ->
     panel ctx (List.map Js.string ps) (Js.string j) (Js.string sp) room mw k x y tx pl pw c rad lh ph tdy gap (Js.string pf) (Js.string fl)
+  | H.DSmooth b -> Js.Unsafe.set ctx "imageSmoothingEnabled" (Js.bool b)
   | H.DBelow ds ->
     call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; List.iter (run ctx) ds; call ctx "restore" [||]
   | H.DArcBack (x, y, r, a0, a1) -> ignore (Js.Unsafe.meth_call ctx "arc" [| f x; f y; f (Float.abs r); f a0; f a1; Js.Unsafe.inject Js._true |])
@@ -237,6 +237,7 @@ let prepare (canvas : Dom_html.element Js.t) w h =
   setp ctx "textAlign" (str "start");
   setp ctx "textBaseline" (str "alphabetic");
   cursor := 0.;
+  setp ctx "imageSmoothingEnabled" (Js.bool true);
   ctx
 
 (* paint [ds] on [canvas] (an HTMLCanvasElement), a [w] x [h] picture *)
@@ -254,7 +255,7 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
    [kinds] says which draw each place stands for (made once from the declaration). *)
 type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
           | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
-          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KOther
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KSmooth | KOther
 let kind_of_name = function
   | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
   | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
@@ -262,7 +263,7 @@ let kind_of_name = function
   | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
   | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
   | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels
-  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | _ -> KOther
+  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | "Smooth" -> KSmooth | _ -> KOther
 
 (* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
 type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
@@ -359,6 +360,7 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
     let rad = g 9 and lh = g 10 and ph = g 11 and tdy = g 12 and gap = g 13 in
     let pf, o = text b (o + 8 * 14) in let fl, o = text b o in
     panel ctx ps j sp room mw k x y tx pl pw c rad lh ph tdy gap pf fl; o
+  | KSmooth -> Js.Unsafe.set ctx "imageSmoothingEnabled" (Js.bool (n1 <> 0.)); o + 8
   | KBelow ->
     call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; let o = run_bytes ~kinds ~layer ~key ctx b o in call ctx "restore" [||]; o
   | KArcBack -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)); Js.Unsafe.inject Js._true |]); o + 40

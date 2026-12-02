@@ -25,15 +25,17 @@
       | RadialFill a b c e f g ss -> 30.0 :: a :: b :: c :: e :: f :: g :: #toFloat (count ss) :: stops ss rest
       | Group ds -> 9.0 :: back (rev ds []) (10.0 :: rest)
       | Seq ds -> back (rev ds []) rest
-      | Pixels x y w h sw sh ps -> (let rec ints : [Int] -> [Float] -> [Float] = \l: [Int]. \t: [Float]. case l of { [] -> t | v :: vs -> #toFloat v :: ints vs t } in
-                                   let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | v :: vs -> 1 + len vs } in
-                                   34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps) :: ints ps rest)
+      | Pixels x y w h sw sh ps -> (let rec back2 : [Int] -> [Float] -> [Float] = \l: [Int]. \t: [Float]. case l of { [] -> t | v :: vs -> back2 vs (#toFloat v :: t) } in
+                                   let rec revF : [Float] -> [Float] -> [Float] = \l: [Float]. \t: [Float]. case l of { [] -> t | v :: vs -> revF vs (v :: t) } in
+                                   let rec len : [Int] -> Int -> Int = \l: [Int]. \n: Int. case l of { [] -> n | v :: vs -> len vs (n + 1) } in
+                                   34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps 0) :: revF (back2 ps []) rest)
       | RoundRectR a b c e f g h i -> 39.0 :: a :: b :: c :: e :: f :: g :: h :: i :: rest
       | ArcBack a b c e f -> 40.0 :: a :: b :: c :: e :: f :: rest
       | Panel ps j sp room mw k x y tx0 pl pw c rad lh ph tdy gap pf fl ->
           (let rec texts : [Text] -> [Float] -> [Float] = \l: [Text]. \t: [Float]. case l of { [] -> t | q :: qs -> tx q (texts qs t) } in
            let rec cnt : [Text] -> Int -> Int = \l: [Text]. \n: Int. case l of { [] -> n | q :: qs -> cnt qs (n + 1) } in
            41.0 :: #toFloat (cnt ps 0) :: texts ps (tx j (tx sp (room :: mw :: k :: x :: y :: tx0 :: pl :: pw :: (if c then 1.0 else 0.0) :: rad :: lh :: ph :: tdy :: gap :: tx pf (tx fl rest)))))
+      | Smooth b -> 43.0 :: (if b then 1.0 else 0.0) :: rest
       | Below ds -> (let inner = back (rev ds []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
                      let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in
                      42.0 :: #toFloat (len inner 0) :: revOn (revOn inner []) rest)

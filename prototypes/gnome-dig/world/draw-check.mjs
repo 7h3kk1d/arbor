@@ -21,13 +21,14 @@ class Path2DRec { constructor() { this.ops = []; } rect(...a) { this.ops.push(['
 globalThis.Path2D = Path2DRec;
 function recorder() {
   const log = []; let path = [], stack = [];
-  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', textAlign: 'start', textBaseline: 'alphabetic', tf: [1, 0, 0, 1, 0, 0] };
+  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', textAlign: 'start', textBaseline: 'alphabetic', smooth: true, tf: [1, 0, 0, 1, 0, 0] };
   const fmt = v => (v && typeof v === 'object' && v.stops ? { gradient: v.args, stops: v.stops } : v);
   const g = {
     get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; }, get strokeStyle() { return st.strokeStyle; }, set strokeStyle(v) { st.strokeStyle = v; },
     get lineWidth() { return st.lineWidth; }, set lineWidth(v) { st.lineWidth = v; }, get globalAlpha() { return st.globalAlpha; }, set globalAlpha(v) { st.globalAlpha = v; },
     get font() { return st.font; }, set font(v) { st.font = v; }, get lineCap() { return st.lineCap; }, set lineCap(v) { st.lineCap = v; },
     get lineJoin() { return st.lineJoin; }, set lineJoin(v) { st.lineJoin = v; },
+    get imageSmoothingEnabled() { return st.smooth; }, set imageSmoothingEnabled(v) { st.smooth = !!v; }, clearRect() {},
     get textAlign() { return st.textAlign; }, set textAlign(v) { st.textAlign = v; }, get textBaseline() { return st.textBaseline; }, set textBaseline(v) { st.textBaseline = v; },
     // (text measured as no font is: each character a fixed share of the font's size, the same for the page and for arbor's host)
     measureText(t) { const px = +((st.font.match(/(\d+(?:\.\d+)?)px/) || [0, 10])[1]); let w = 0; for (const ch of t) w += (ch.codePointAt(0) < 128 ? 0.55 : 1.1) * px; return { width: w }; }, globalCompositeOperation: 'source-over',
@@ -48,8 +49,9 @@ function recorder() {
     fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, align: st.textAlign, baseline: st.textBaseline, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     // (a picture drawn: known by its size and what was painted on it; placed where its corner lands)
     // (an image of pixels drawn from a part of a canvas, scaled: what was put there, its part and where it goes)
-    drawPixels(px, sw, sh, dst) { log.push({ op: 'pixels', w: sw, h: sh, px: hash(px.join(',')), dst, alpha: st.globalAlpha, tf: st.tf.slice() }); },
-    drawImage(img, x = 0, y = 0, ...more) { if (img && img.pixels) { const [sw, sh] = [more[0], more[1]]; const d = img.pixels(sw, sh); return this.drawPixels(d, sw, sh, [more[2], more[3], more[4], more[5]]); } let src = null, dw = null, dh = null; if (more.length >= 6) { src = [x, y, more[0], more[1]]; [x, y, dw, dh] = more.slice(2, 6); } else if (more.length >= 2) [dw, dh] = more;
+    drawPixels(px, sw, sh, dst) { log.push({ op: 'pixels', w: sw, h: sh, px: hash(px.join(',')), dst, smooth: st.smooth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    drawImage(img, x = 0, y = 0, ...more) { if (img && img.pixels) { if (more.length === 2) { const d = img.pixels(img.width, img.height); return this.drawPixels(d, img.width, img.height, [x, y, more[0], more[1]]); }
+      const [sw, sh] = [more[0], more[1]]; const d = img.pixels(sw, sh); return this.drawPixels(d, sw, sh, [more[2], more[3], more[4], more[5]]); } let src = null, dw = null, dh = null; if (more.length >= 6) { src = [x, y, more[0], more[1]]; [x, y, dw, dh] = more.slice(2, 6); } else if (more.length >= 2) [dw, dh] = more;
       const t = st.tf, e = { op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha };
       e.src = src || [0, 0, img.width, img.height]; e.dst = dw === null ? [img.width, img.height] : [dw, dh]; log.push(e); },
   };
@@ -90,6 +92,7 @@ function replay(g, xs) {
         if (!lines.length) lines.push(''); const tw0 = Math.max(...lines.map(w)), tw = mw > 0 ? Math.min(mw, tw0) : tw0;
         g.fillStyle = pf; g.beginPath(); g.roundRect(c ? x - tw / 2 - pl : x, top, tw + pw, (ph + lh * lines.length) * kk, rad); g.fill();
         g.fillStyle = fl; lines.forEach((l, i) => g.fillText(l, c ? x : tx, top + (tdy + lh * i) * kk)); CURSOR.y = top + (ph + gap + lh * lines.length) * kk; break; }
+      case 43: g.imageSmoothingEnabled = num() !== 0; break;
       case 42: { const n = num(), inner = xs.slice(k, k + n); k += n;
         // (Below: the draws moved down to the host's cursor: each y the draws give, and so each point drawn, that far lower)
         const dy = CURSOR.y, off = (m, ys) => (...a) => g[m](...a.map((v, i) => ys.includes(i) ? v + dy : v));
@@ -134,6 +137,29 @@ const PARTS = {
             [-0.9, [430500, 127500, -1, -1, 3, true, true, 100], 2, 12, 3, true]].flatMap(v => [1280, 420, 300].map(cw => [...v, cw])).sort((a, b) => [1280, 420, 300].indexOf(a[6]) - [1280, 420, 300].indexOf(b[6])),
     draw: (P, v) => { const [wind, gs, hp, found, carrots, pack] = v; P.S.windNow = wind; P.S.hearts = hp; P.S.found = found; P.S.carrots = carrots;
       P.cv.width = v[6]; P.S.g = gs ? { ...P.g0, x: gs[0], y: gs[1], dc: gs[2], dr: gs[3], tool: gs[4], gear: gs[5], under: gs[6], swim: gs[6], air: gs[7], climbPack: pack } : { ...P.g0 }; P.hud(0); } },
+  hudmap: {
+    helpers: [/const ITEM = \{[\s\S]*?\n  \};\n/, /const MAPCOL = [^\n]*\n/, /const MC = \(\(\) => \{[\s\S]*?\}; \}\)\(\);\n/, /  function minimap\(\) \{[\s\S]*?\n  \}\n/, /const ABOUT = \[[^\n]*\n[^\n]*\n/, /  function cellWords\(g\) \{[\s\S]*?\n  \}\n/, /const gemWords = [^\n]*\n/, /  function hud\(now\) \{[\s\S]*?\n  \}\n/,
+              /const riverAt = x => [^\n]*\n/, /const boulderAt = [^\n]*\n/],
+    pre: 'const AIR = 0, GRANITE = 7, MASON = 8, TIMBER = 9, WH = 208; const NAME = []; const PORES = [1, 0.45, 0, 0.35, 0.22, 0, 0.15, 0, 0, 0];'
+       + ' const q = (a, b) => Math.trunc(a / b), dig = k => [0, 10, 18, 6, 26, 34, 0, 0, 0, 0][k] || 0;'
+       + ' const ds = (w, r, tool) => w < 1 || w > 7 || r >= 207 ? 0 : tool <= 0 ? dig(w) : tool === 1 ? (w === 6 ? 16 : w === 7 ? (r >= 204 ? 0 : 24) : (dig(w) >= 18 ? q(dig(w) * 2, 9) : dig(w) < 6 ? 2 : q(dig(w), 3)))'
+       + '   : tool >= 3 ? q(ds(w, r, 2) + 2, 3) : w === 6 ? 5 : w === 7 ? (r >= 204 ? 12 : 8) : Math.max(1, q(dig(w), 9));'
+       + ' const digSteps = (m, r, tool) => ds(m, r, Math.min(3, Math.max(0, tool | 0)));'
+       + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208; const BOT = { on: false }; const BG = new Map(); const NUMF = new Intl.NumberFormat("en");'
+       + ' const hasFinder = () => false, nearClover = () => false, nextRide = () => "clover"; const $ = id => id === "mount" ? null : { textContent: "", title: "" };'
+       + ' const cv = { width: 1280, height: 720 }; const S = { windNow: 0.2, g: null, places: [], rivers: [], boulders: [], items: [], hearts: 5, found: 0, gemTotal: 0, carrots: 0, map: true, banner: null, frame: 1,'
+       + ' cam: { x: 0, y: 0 }, trees: [], greats: [], houses: [], styles: [], minimapAt: -1e9 }; let VW = 0, VH = 0; const GEMAIM = { i: -1 }; const F_LADDER = 1, F_STAIR = 3, F_DOOR = 6, B_PLASTER = 2, B_WOOD = 3, B_STAIR = 4;'
+       + ' const document = { documentElement: { classList: { contains: () => false } } };'
+       + ' const mapImg = { data: new Uint8ClampedArray(896 * 208 * 4) }; const map32 = new Uint32Array(mapImg.data.buffer); const mapCv = { width: 896, height: 208, pixels: (sw, sh) => Array.from(mapImg.data) }; const mapCtx = { putImageData: () => {} };'
+       + ' const map2Cv = newCanvas(1792, 416); const map2Ctx = map2Cv.getContext("2d");',
+    noregion: true,
+    names: ['WW', 'mat', 'wat', 'surf0', 'at', 'fix', 'bg', 'gem', 'newCanvas'], args: () => [WW, W.mat, W.wat, W.surf0, (c, r) => r * WW + c, W.fix, W.bg, W.gem, newCanvas],
+    give: 'hud, S, cv, setView: (x, y, vw, vh) => { S.cam.x = x; S.cam.y = y; VW = vw; VH = vh; }',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.places = SJ.places; P.S.rivers = SJ.rivers; P.S.boulders = SJ.boulders; P.S.items = SJ.items; P.S.trees = SJ.trees; P.S.greats = SJ.greats; P.S.houses = SJ.houses; P.S.styles = SJ.styles;
+      P.S.gemTotal = W.gem.reduce((n, v) => n + (v ? 1 : 0), 0); P.g0 = { x: 12500, y: W.top[12] * 1000, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 }; },
+    views: [[1280, null, 0, 95.6, 27.8, 15.6], [1280, [200500, 125000, 200, 126, 1, false, false, 600], 186.1, 117.2, 27.8, 15.6], [900, [430500, 127500, -1, -1, 0, false, true, 300], 420, 118, 19.5, 15.6]],
+    draw: (P, v) => { const [cw, gs, cx, cy, vw, vh] = v; P.cv.width = cw; P.setView(cx, cy, vw, vh); P.S.hearts = gs && gs[6] ? 2 : 5;
+      P.S.g = gs ? { ...P.g0, x: gs[0], y: gs[1], dc: gs[2], dr: gs[3], tool: gs[4], gear: gs[5], under: gs[6], swim: gs[6], air: gs[7] } : { ...P.g0 }; P.hud(0); } },
   // (the open water: the page's own region ("open water"), the wind set for each view)
   water: {
     helpers: [], region: 'open water',

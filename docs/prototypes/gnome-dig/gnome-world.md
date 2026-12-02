@@ -546,6 +546,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the mushrooms, great trees, their ladders and the tree houses | 0.3 ms (p90 0.5) | 0.7 ms (p90 1.2) | 1.2 ms (p90 1.6) | 1.6 ms (0.4 + 0 + 1.2) | ≈ 0.65 ms and the gnome |
 | 2026-12-02, later | and the rooms, the works, the lodges and dams, the open water | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.3 ms (p90 1.6) | 1.4 ms (0.4 + 0 + 1.0) | ≈ 0.7 ms and the gnome |
 | 2026-12-02, later | and the HUD's words; **canvases matched from here on** (both 1280 × 720; the original's had been 1280 × 813, 13% more to paint, so the rows above flatter the slice) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | **1.1 ms** (p90 1.4) | **1.5 ms** (0.4 + 0 + 1.1) | |
+| 2026-12-02, later | and the HUD's map (186,368 pixels and every tree, great tree and house, remade every 0.75 s) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.0 ms (p90 1.6) | 1.6 ms (0.4 + 0 + 1.2) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -756,3 +757,16 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   window and had been painting 1280 × 813 against the slice's 1280 × 720. `perf-compare.mjs` now
   shortens the original's window until its canvas is 1280 × 720 and checks it. Matched, the
   original draws in 1.1 ms and the slice in 1.5 ms, with fewer layers.
+- **The HUD's map: equal** (`mapPaint`, in `hudDraw`; `app.js` `minimap`, `hud`'s map): the world
+  a pixel a tile (each kind of ground, wet ground through the canvas's own ties-to-even rounding,
+  water, sky, dug ways, rooms, stair, ladders and planks, gems), made sharp at twice its size
+  (`Smooth false`, a host command: the canvas's `imageSmoothingEnabled`), each tree, great tree
+  and house over it as triangles, the view's frame, the things to find, the gnome. Three views, the
+  map's picture compared to the pixel. The page redraws its map every 0.75 s. The model keeps the
+  world as the map last showed it (`mapW`, `mapT`), and the map's picture captures that
+  snapshot's arrays and lists: the snapshot is only a reference (the world's values are
+  immutable), and its key holds still between snapshots, so standing still the page paints the
+  map anew every 0.75 s and nothing else (8 pictures in 6 s). Not the page's: its map is also
+  redrawn a quarter of a second after a tile is dug.
+- The play page is no longer capped at 1100 pixels wide, so Gnome world's 1280-pixel picture
+  shows whole.

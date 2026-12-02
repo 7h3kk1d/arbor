@@ -29,4 +29,5 @@
        let dtsS = (let v = t -. (if m.strideAt <. 0.0 then t else m.strideAt) in if v <. 0.0 then 0.0 else if v >. 100.0 then 100.0 else v) in
        {m3 with stride = if striding then (if m.stride <. 0.0 then t else m.stride) +. dtsS *. (1.0 +. 1.4 *. fast) else m.stride,
                 strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
+                mapW = if t -. m.mapT >. 750.0 then m3.w else m.mapW, mapT = if t -. m.mapT >. 750.0 then t else m.mapT,
                 drift = m.drift +. dts *. ((if wind <. 0.0 then 0.0 -. 1.0 else 1.0) *. (0.25 +. (if wind <. 0.0 then 0.0 -. wind else wind) *. 1.6)), skyAt = t}) }

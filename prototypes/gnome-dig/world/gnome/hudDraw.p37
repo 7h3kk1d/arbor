@@ -2,8 +2,10 @@
 -- there were, the carrots, the wind and its way, where the gnome is (down, up, on the land, swimming), its kit and digger, the place), in as
 -- many lines as keep clear of the map, laid out by the host (its Panel: the fonts are its); under it the ground the gnome digs or stands on
 -- (what it is, how it digs with the digger in hand, how wet it is); under the water without the gear, the air left (drawn here,
--- below the words: Below). cw x hh the canvas; mapOn: the map shown (top right, kept clear of)
-\(w: GW) (cw: Float) (hh: Float) (wind: Float) (mapOn: Bool).
+-- below the words: Below). cw x hh the canvas. mapOn: the map shown, top right: the world as it was
+-- at mw0 (the model's snapshot, taken every three quarters of a second, as the page draws its map), the view's frame (camX, camY, vwT x vhT tiles)
+-- over it, each thing still to be found marked, and the gnome
+\(w: GW) (cw: Float) (hh: Float) (wind: Float) (mapOn: Bool) (mw0: GW) (camX: Float) (camY: Float) (vwT: Float) (vhT: Float).
   let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
   let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
   let k = mx 1.0 (mn 2.2 (cw /. 900.0)) in
@@ -67,6 +69,7 @@
       let wet = if pores0 then "💧 none: water cannot soak in"
         else "💧 " ++ (if wv <. 0.05 then "dry" else if wv <. 0.25 then "damp" else if wv <. 0.5 then "moist" else if wv <. 0.85 then "wet" else "soaked") ++ ", " ++ #showInt pct ++ "% full" in
       [how ++ ": " ++ about, need, wet])) in
+  let rec appD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> x :: appD xs b } in
   let font = \n: Float. #showInt (jsRound (n *. k)) ++ "px sans-serif" in
   let pill = "rgba(0,0,0,0.35)" in
   [deps/host/Draw.Save, deps/host/Draw.Align "left", deps/host/Draw.Baseline "top", deps/host/Draw.Font (font 18.0),
@@ -78,5 +81,25 @@
      (let f = #toFloat g.air /. 600.0 in
       [deps/host/Draw.Below [deps/host/Draw.Fill pill, deps/host/Draw.Begin, deps/host/Draw.RoundRect (10.0 *. k) 0.0 (160.0 *. k) (16.0 *. k) (10.0 *. k), deps/host/Draw.FillPath,
                              deps/host/Draw.Fill (if f <. 0.25 then "#ef4444" else "#7dd3fc"), deps/host/Draw.FillRect (14.0 *. k) (4.0 *. k) (152.0 *. k *. f) (8.0 *. k)]])
+     else []),
+   deps/host/Draw.Seq (if mapOn then
+     (let mw = mn (cw *. 0.3) (340.0 *. k) in let mh = mw *. 208.0 /. 896.0 in let mxp = cw -. mw -. 10.0 *. k in let my = 10.0 *. k in
+      let mat = mw0.mat in let fix = mw0.fix in let bg = mw0.bg in let gem = mw0.gem in let wat = mw0.wat in let surf0 = mw0.surf0 in
+      let trees = mw0.trees in let greats = mw0.greats in let houses = mw0.houses in
+      let icon = \kd: Text. if kd == "climb" then "🧗" else if kd == "gear" then "🤿" else if kd == "good" then "⛏️" else if kd == "super" then "⚒️" else if kd == "carrot" then "🥕"
+        else if kd == "carpet" then "🧞" else if kd == "flippers" then "🏊" else if kd == "tail" then "🐈" else if kd == "climber" then "🪝" else if kd == "finder" then "🧭"
+        else if kd == "cathead" then "🐱" else if kd == "shoes" then "👟" else if kd == "jelly" then "🪼" else kd in
+      let rec items : [Item] -> [deps/host/Draw] = \l: [Item]. case l of { [] -> [] | it :: more -> if it.taken then items more else
+        (let ix = mxp +. it.x /. 896.0 *. mw in let iy = my +. it.y /. 208.0 *. mh in
+         deps/host/Draw.Fill "rgba(0,0,0,0.55)" :: deps/host/Draw.Begin :: deps/host/Draw.Arc ix iy (8.0 *. k) 0.0 7.0 :: deps/host/Draw.FillPath ::
+         deps/host/Draw.Stroke "#fde68a" :: deps/host/Draw.LineWidth 1.5 :: deps/host/Draw.StrokePath :: deps/host/Draw.FillText (icon it.kind) ix (iy +. 0.5 *. k) :: items more) } in
+      deps/host/Draw.Alpha 0.88 :: deps/host/Draw.Smooth true ::
+      deps/host/Draw.Blit 1792.0 416.0 (\u: {}. mapPaint mat fix bg gem wat surf0 trees greats houses) 0.0 0.0 1792.0 416.0 mxp my mw mh ::
+      deps/host/Draw.Alpha 1.0 :: deps/host/Draw.Stroke "#fff" :: deps/host/Draw.LineWidth 1.5 ::
+      deps/host/Draw.StrokeRect (mxp +. camX /. 896.0 *. mw) (my +. camY /. 208.0 *. mh) (vwT /. 896.0 *. mw) (vhT /. 208.0 *. mh) ::
+      deps/host/Draw.Align "center" :: deps/host/Draw.Baseline "middle" :: deps/host/Draw.Font (font 13.0) ::
+      appD (items w.items) [deps/host/Draw.Align "left", deps/host/Draw.Baseline "top", deps/host/Draw.Fill "#ef4444", deps/host/Draw.Begin,
+        deps/host/Draw.Arc (mxp +. gx /. 896.0 *. mw) (my +. #toFloat g.y /. 1000.0 /. 208.0 *. mh) (3.0 *. k) 0.0 7.0, deps/host/Draw.FillPath,
+        deps/host/Draw.Stroke "rgba(255,255,255,0.6)", deps/host/Draw.LineWidth 1.0, deps/host/Draw.StrokeRect mxp my mw mh])
      else []),
    deps/host/Draw.Restore]
