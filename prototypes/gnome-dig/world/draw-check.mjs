@@ -44,7 +44,9 @@ function recorder() {
     strokeRect(...a) { log.push({ op: 'strokeRect', args: a, line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     // (a picture drawn: known by its size and what was painted on it; placed where its corner lands)
-    drawImage(img, x = 0, y = 0) { const t = st.tf; log.push({ op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha }); },
+    // (an image of pixels drawn from a part of a canvas, scaled: what was put there, its part and where it goes)
+    drawPixels(px, sw, sh, dst) { log.push({ op: 'pixels', w: sw, h: sh, px: hash(px.join(',')), dst, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    drawImage(img, x = 0, y = 0, ...more) { if (img && img.pixels) { const [sw, sh] = [more[0], more[1]]; const d = img.pixels(sw, sh); return this.drawPixels(d, sw, sh, [more[2], more[3], more[4], more[5]]); } const t = st.tf; log.push({ op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha }); },
   };
   return { g, log };
 }
@@ -68,6 +70,8 @@ function replay(g, xs) {
       case 29: case 30: { const args = []; for (let i = 0; i < (op === 29 ? 4 : 6); i++) args.push(num()); const gr = op === 29 ? g.createLinearGradient(...args) : g.createRadialGradient(...args);
         const n = num(); for (let i = 0; i < n; i++) { const o = num(); gr.addColorStop(o, txt()); } g.fillStyle = gr; break; }
       case 33: g.roundRect(num(), num(), num(), num(), num()); break;
+      case 34: { const x = num(), y = num(), w = num(), h = num(), sw = num(), sh = num(), n = num(), px = [];
+        for (let i = 0; i < n; i++) { const v = num() >>> 0; px.push(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); } g.drawPixels(px, sw, sh, [x, y, w, h]); break; }
       case 32: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
         const sub = newCanvas(w, h); replay(sub.getContext('2d'), inner); g.drawImage(sub, 0, 0); break; }
       default: throw new Error('drawLog code ' + op + ' at ' + (k - 1)); } }
@@ -142,12 +146,24 @@ const PARTS = {
     draw: (P, v) => { const [x, y, u, face, moving, ground, vy, now, diving, swim, hero, shod, finned] = v;
       P.S.hero = ['dad', 'mom', 'girl', 'boy'][hero]; P.S.g = { kit: (shod ? 1 : 0) | (finned ? 2 : 0), swim: finned, under: false };
       P.gnomeProfileJS(P.ctx(), x, y, u, face, moving, ground, vy, now, diving, swim ? { swim: true, stroke: swim === 2, t: now } : null, null); } },
+  dark: {
+    helpers: [],
+    pre: 'const S = { lamps: [], items: [] }; const CAVEFX = { lights: [] }; const surf0i = null;'
+       + ' let imgData = null; const darkCv = { width: 0, height: 0, pixels: (sw, sh) => { const out = []; for (let j = 0; j < sh; j++) for (let k = 0; k < sw; k++) { const o = (j * darkCv.width + k) * 4; out.push(imgData.data[o], imgData.data[o + 1], imgData.data[o + 2], imgData.data[o + 3]); } return out; } };'
+       + ' const darkCtx = { putImageData: d => { imgData = d; } };'
+       + ' function darkImg(w, h) { darkCv.width = w; darkCv.height = h; imgData = { data: new Uint8ClampedArray(w * h * 4) }; return imgData; }',
+    names: ['Q', 'text', 'TNOW', 'WW', 'WH', 'top', 'surf0', 'setS'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, WH, W.top, W.surf0],
+    give: 'darkLayerJS, S',
+    views: [[46, 0, 29, 108, 126, 12.5, 119.55], [32, 120, 162, 115, 140, 140.3, 128.2], [56, 500, 525, 125, 141, 512, 134], [17.333333333333332, 760, 835, 130, 175, 790.7, 150.1]],
+    setup: P => { const S0 = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.lamps = S0.lamps; P.S.items = S0.items; },
+    draw: (P, v) => P.darkLayerJS(...v) },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');
 // (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then)
 Math.sin = fdl.sin; Math.cos = fdl.cos;
 const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
+if (part.setup) part.setup(P);
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
 const t0 = performance.now(); let l = X.main(); const ms = performance.now() - t0;

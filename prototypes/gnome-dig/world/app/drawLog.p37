@@ -24,6 +24,9 @@
       | RadialFill a b c e f g ss -> 30.0 :: a :: b :: c :: e :: f :: g :: #toFloat (count ss) :: stops ss rest
       | Group ds -> 9.0 :: back (rev ds []) (10.0 :: rest)
       | Seq ds -> back (rev ds []) rest
+      | Pixels x y w h sw sh ps -> (let rec ints : [Int] -> [Float] -> [Float] = \l: [Int]. \t: [Float]. case l of { [] -> t | v :: vs -> #toFloat v :: ints vs t } in
+                                   let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | v :: vs -> 1 + len vs } in
+                                   34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps) :: ints ps rest)
       | Layer k w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int = \l: [Float]. case l of { [] -> 0 | x :: r -> 1 + len r } in
                          let rec app : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> x :: app xs b } in
                          32.0 :: tx k (w :: h :: #toFloat (len inner) :: app inner rest)) }) } in

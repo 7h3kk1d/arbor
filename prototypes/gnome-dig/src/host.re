@@ -27,7 +27,9 @@ let decls = [
      W x H canvas, in its coordinates (floats). As the canvas does: styles and
      transforms persist until changed or restored; a path is begun, built,
      then filled or stroked. Group runs its commands between Save and Restore;
-     Seq runs them as they are (a list nested, nothing saved).
+     Seq runs them as they are (a list nested, nothing saved). Pixels X Y W H SW SH PS
+     draws an SW x SH image (each of PS a pixel, row by row, 0xRRGGBBAA) into the rectangle X Y W H,
+     smoothed: the page's putImageData and drawImage, as a value.
      Layer KEY W H F draws a W x H picture at the origin (under the current
      transform, alpha, clip and blend), F {} being its commands: the host
      paints it once per KEY and reuses it, calling F only when KEY is new.
@@ -41,7 +43,8 @@ let decls = [
     ++ " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | RoundRect Float Float Float Float Float | Close"
     ++ " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
     ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
-    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])",
+    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])"
+    ++ " | Pixels Float Float Float Float Int Int [Int]",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -189,6 +192,7 @@ type draw =
   | DRadial(float, float, float, float, float, float, list((float, string)))
   | DGroup(list(draw))
   | DSeq(list(draw))
+  | DPixels(float, float, float, float, int, int, list(int))
   | DLayer(string, float, float, Value.t); /* the function, called on a miss */
 
 type node =
@@ -276,6 +280,8 @@ let rec draw = (v: Value.t): option(draw) =>
       Some(DRadial(f(a), f(b), f(c), f(d), f(e), f(g), List.filter_map(stop, list(ss))))
     | ("Group", [ds]) => Some(DGroup(List.filter_map(draw, list(ds))))
     | ("Seq", [ds]) => Some(DSeq(List.filter_map(draw, list(ds))))
+    | ("Pixels", [x, y, w, h, Value.Nat(sw), Value.Nat(sh), ps]) =>
+      Some(DPixels(f(x), f(y), f(w), f(h), sw, sh, List.filter_map(fun | Value.Nat(n) => Some(n) | _ => None, list(ps))))
     | ("Layer", [k, w, h, fn]) => Some(DLayer(text(k), f(w), f(h), fn))
     | _ => None
     };

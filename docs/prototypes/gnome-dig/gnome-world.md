@@ -537,6 +537,7 @@ drawn (every drawing check still equal):
   draws asked of the module when its picture is first needed. Nothing is decoded.
 
 | 2026-12-02, later | and the gnome | 0.4 ms (p90 1.4) | 0.9 ms (p90 2.1) | 1.2 ms | 0.9 ms (0.3 + 0 + 0.6) | ≈ 0.3 ms and the gnome |
+| 2026-12-02, later | and the dark | 0.4 ms (p90 0.9) | 0.9 ms (p90 1.5) | 1.1 ms | 0.7 ms (0.2 + 0 + 0.5) | ≈ 0.3 ms, the gnome, dark 0.01 |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -554,3 +555,10 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   `update`, where the page moves it in its draw), else facing us; not drawn on a blink after a
   hurt. Not yet: a climber's sway with a great tree (`ladderPush`), the breath bubbles, the
   splash.
+- **The dark: equal, pixel for pixel** (`darkDraw`; `app.js` `darkLayerJS`): four views (the
+  start, the village among its lamps, the hamlet, deep under the hills). It needed a command the
+  vocabulary lacked: **`Pixels X Y W H SW SH [Int]`**, an image of pixels drawn scaled and smoothed
+  into a rectangle (the page's `putImageData` into a small canvas, then `drawImage` of it, scaled):
+  the dark is a picture one pixel a tile, its fading made by the browser's smoothing. Per-tile
+  rectangles would have been blocky, not the page's picture. (Not yet: the caverns' glowing
+  mushrooms among its lights.)

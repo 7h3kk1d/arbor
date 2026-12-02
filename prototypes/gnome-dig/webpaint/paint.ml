@@ -34,6 +34,32 @@ let ratio () =
   let r = Js.Unsafe.get Js.Unsafe.global "devicePixelRatio" in
   if Js.Optdef.test r then Float.max 1. (Js.float_of_number r) else 1.
 
+(* an image of pixels (Pixels): put into an offscreen canvas of its size (one kept, grown as needed), then drawn scaled into its
+   rectangle, smoothed: the page's putImageData then drawImage. [px k] is the k-th pixel, 0xRRGGBBAA *)
+let pixel_canvas : (Dom_html.canvasElement Js.t * Js.Unsafe.any) option ref = ref None
+let draw_pixels ctx x y w h sw sh (px : int -> int) =
+  if sw > 0 && sh > 0 then begin
+    let cv, pc =
+      match !pixel_canvas with
+      | Some (cv, pc) when cv##.width >= sw && cv##.height >= sh -> cv, pc
+      | _ ->
+        let cv = Dom_html.createCanvas Dom_html.document in
+        cv##.width := max sw (match !pixel_canvas with Some (c, _) -> c##.width | None -> 0);
+        cv##.height := max sh (match !pixel_canvas with Some (c, _) -> c##.height | None -> 0);
+        let pc = Js.Unsafe.meth_call cv "getContext" [| s "2d" |] in
+        pixel_canvas := Some (cv, pc); cv, pc in
+    let img = Js.Unsafe.meth_call pc "createImageData" [| Js.Unsafe.inject sw; Js.Unsafe.inject sh |] in
+    let d = Js.Unsafe.get img "data" in
+    for k = 0 to sw * sh - 1 do
+      let v = px k in
+      Js.Unsafe.set d (4 * k) ((v lsr 24) land 255); Js.Unsafe.set d (4 * k + 1) ((v lsr 16) land 255);
+      Js.Unsafe.set d (4 * k + 2) ((v lsr 8) land 255); Js.Unsafe.set d (4 * k + 3) (v land 255)
+    done;
+    ignore (Js.Unsafe.meth_call pc "putImageData" [| Js.Unsafe.inject img; f 0.; f 0. |]);
+    Js.Unsafe.set ctx "imageSmoothingEnabled" Js._true;
+    ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject cv; f 0.; f 0.; Js.Unsafe.inject sw; Js.Unsafe.inject sh; f x; f y; f w; f h |])
+  end
+
 (* [resolve f] computes a layer's commands from its function (on the VM);
    None when it could not, and then nothing is kept *)
 let rec run ~resolve ctx (d : H.draw) =
@@ -79,6 +105,7 @@ let rec run ~resolve ctx (d : H.draw) =
     List.iter (run ctx) ds;
     ignore (Js.Unsafe.meth_call ctx "restore" [||])
   | H.DSeq ds -> List.iter (run ctx) ds
+  | H.DPixels (x, y, w, h, sw, sh, ps) -> let a = Array.of_list ps in draw_pixels ctx x y w h sw sh (fun k -> if k < Array.length a then a.(k) else 0)
   | H.DLayer (key, w, h, fn) ->
     incr clock;
     let img =
@@ -140,14 +167,14 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
    [kinds] says which draw each place stands for (made once from the declaration). *)
 type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
           | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
-          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KOther
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KOther
 let kind_of_name = function
   | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
   | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
   | "Begin" -> KBegin | "MoveTo" -> KMoveTo | "LineTo" -> KLineTo | "QuadTo" -> KQuadTo | "BezierTo" -> KBezierTo | "Arc" -> KArc
   | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
   | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
-  | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | _ -> KOther
+  | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels | _ -> KOther
 
 (* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
 type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
@@ -247,6 +274,11 @@ and draw_bytes ~kinds ~layer ctx b off : int =
            Some c) in
     Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img;
     o + 24
+  | KPixels ->
+    let sw = int_of_float (num b (o + 32)) and sh = int_of_float (num b (o + 40)) and n = int_of_float (num b (o + 48)) in
+    let at = o + 56 in
+    draw_pixels ctx n1 n2 n3 n4 sw sh (fun k -> if k < n then int_of_float (num b (at + 8 * k)) else 0);
+    at + 8 * n
   | KOther -> failwith ("a draw the painter does not know, at place " ^ string_of_int tag)
 
 (* paint a painting [w] x [h] whose draws are the list at [off] of [b] *)

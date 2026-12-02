@@ -1,0 +1,22 @@
+-- the dark under the ground (app.js darkLayerJS): an image a pixel a tile, over the tiles in view and one round them, drawn scaled up
+-- and smoothed: each tile's darkness, none down to the land (the lower of the highest solid tile and the land as made), then deepening
+-- a sixth a row to 0.9; lessened by the nearest light (its share 1 - distance / its reach, times 1.3): the gnome's (6.5 tiles, at gx
+-- gy), the lamps near, the things not yet taken (3.5). (Not yet: the caverns' glowing mushrooms)
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (gx: Float) (gy: Float).
+  let lw = c1 - c0 + 3 in let lh = r1 - r0 + 3 in
+  let rec lamps : [Lamp] -> [{x: Float, y: Float, r: Float}] -> [{x: Float, y: Float, r: Float}] = \l: [Lamp]. \acc: [{x: Float, y: Float, r: Float}].
+    case l of { [] -> acc | a :: m -> lamps m (if a.x >. #toFloat c0 -. 8.0 && a.x <. #toFloat c1 +. 8.0 && a.y >. #toFloat r0 -. 8.0 && a.y <. #toFloat r1 +. 8.0 then {x = a.x, y = a.y, r = a.r} :: acc else acc) } in
+  let rec things : [Item] -> [{x: Float, y: Float, r: Float}] = \l: [Item]. case l of { [] -> [] | it :: m -> if it.taken then things m else {x = it.x, y = it.y, r = 3.5} :: things m } in
+  let rec rev : [{x: Float, y: Float, r: Float}] -> [{x: Float, y: Float, r: Float}] -> [{x: Float, y: Float, r: Float}] = \a: [{x: Float, y: Float, r: Float}]. \t: [{x: Float, y: Float, r: Float}]. case a of { [] -> t | x :: xs -> rev xs (x :: t) } in
+  let lights = {x = gx, y = gy, r = 6.5} :: rev (lamps w.lamps []) (things w.items) in
+  let rec best : [{x: Float, y: Float, r: Float}] -> Float -> Float -> Float -> Float = \l: [{x: Float, y: Float, r: Float}]. \cx: Float. \cy: Float. \lmax: Float.
+    case l of { [] -> lmax | a :: m -> (let dx = cx -. a.x in let dy = cy -. a.y in let q = 1.0 -. #sqrt (dx *. dx +. dy *. dy) /. a.r in best m cx cy (if q >. lmax then q else lmax)) } in
+  let rec px : Int -> Int -> [Int] -> [Int] = \j: Int. \k: Int. \acc: [Int].
+    if j < 0 then acc else if k < 0 then px (j - 1) (lw - 1) acc else
+    (let c = c0 - 1 + k in let r = r0 - 1 + j in
+     let a0 = if c >= 0 && c < 896 && r >= 0 && r < 208 then
+                (let sky = (let t = #intsGet w.top c in let sf = #intsGet w.surf0 c in if t < sf then t else sf) in
+                 if r <= sky then 0.0 else (let v = #toFloat (r - sky) /. 6.0 in if v <. 0.9 then v else 0.9)) else 0.0 in
+     let a = if a0 >. 0.0 then (let l = best lights (#toFloat c +. 0.5) (#toFloat r +. 0.5) 0.0 in a0 *. (1.0 -. (let v = l *. 1.3 in if v <. 1.0 then v else 1.0))) else a0 in
+     px j (k - 1) ((100928512 + jsRound (a *. 255.0)) :: acc)) in
+  [deps/host/Draw.Pixels (#toFloat (c0 - 1) *. s) (#toFloat (r0 - 1) *. s) (#toFloat lw *. s) (#toFloat lh *. s) lw lh (px (lh - 1) (lw - 1) [])]
