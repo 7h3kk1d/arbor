@@ -377,3 +377,22 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
   together about 120 µs (most of it building an 80-point limb graph); a plan (Held and Karp
   over up to 8 things, trees, targets, chunk) 77 µs; the beavers under 1 µs a step. Dozens of
   creatures a frame stay well under a millisecond; the water (1.45 ms a step) is the step's cost.
+
+## The slice (2026-12-01)
+
+The user chose a hand-built, playable slice of Gnome world before any swarm: faithful to the
+original (not a lesser copy), no sound, built to test arbor's performance and expressiveness.
+The original page has the oracles: `world/?test=1` exposes `WorldTest` (its `digest()` hashes
+each part of a built world, and `levels.json` records those hashes for each level), and
+`node/*-check.mjs` / `*-frames.mjs` compare each drawing component's canvas calls. Plan:
+
+1. **The oracle**: the original page in headless Chrome, its built world dumped whole (tiles,
+   water, backs, fixtures, gems, roots, stones, shapes, surface, places), level 1 (seed 7).
+2. **The build** (`app.js` `build`, ~350 lines): plan → tiles, ported to arbor (tiles in
+   `Ints`, the water in `Floats`, single precision as the page's `Float32Array`), equal to the
+   dump, part by part.
+3. **The step**: the page's tick around the ported rules (keys → pad, the window round the
+   gnome, `World.step` / `finish`, digging, the water).
+4. **The drawing**: sky, ground, surface, tunnels, the gnome, from `draw/*.hz`, each equal to
+   its command buffer; the static parts in `Layer`s.
+5. **The app**, compiled, and measured in Chrome.
