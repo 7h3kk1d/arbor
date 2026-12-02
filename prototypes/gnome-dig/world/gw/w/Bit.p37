@@ -1,0 +1,3 @@
+-- a bit flying (app.js S.parts): dirt from a dug tile, dust from a slide or a dash; where (tiles), how fast aside and down, the steps
+-- it has left, its colour. (The page's fire from the cat tail, and its coins' and carpet's and jellyfish's bits, are not in level 1)
+type alias Bit = {x: Float, y: Float, vx: Float, vy: Float, life: Float, col: Text}

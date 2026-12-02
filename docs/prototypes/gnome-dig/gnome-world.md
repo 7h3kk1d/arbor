@@ -564,6 +564,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the words floating up (none at the start) | 0.4 ms (p90 0.6) | 0.9 ms (p90 1.0–1.1) | 1.3–1.4 ms (p90 2.0) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
 | 2026-12-02, later | and drawn: the banner (gone by the measure's start) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.0–1.2 ms (p90 1.5–1.9) | 1.7–2.1 ms (0.5–0.6 + 0 + 1.2–1.5; load average 7–9) | |
 | 2026-12-02, later | and the gem finder: its aim, the finder over the head, its pointer and its gem on the map (not had at the start; the first layer made as an arbor change in `world/gw`) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.3 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 2–3) | |
+| 2026-12-02, later | and stepped and drawn: the bits flying (none at the start, nor in the measure: it neither digs nor slides) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1129,4 +1130,26 @@ back), every call the same; `hudmap` gained two views with an aim. All 39 parts 
 Made as an arbor change: the terms edited in `w/`, `p37 diff` shows four added and ten changed,
 `p37 describe`, `p37 new`. Riding Clover would move the finder (the page's `HEADTOP` is the
 rider's top then); the slice can't ride yet.
+
+### The bits flying (2026-12-02)
+
+`gw-71`. The page's `S.parts`: seven bits of dirt from each tile dug, in the ground's colour (the
+slice's `digOut` already rolled their three random numbers each, and dropped them); in the world
+now (`GW.parts`, `Bit`), moved and dropped each step (`bitsStep`, the tick's last), drawn after
+the front pebbles (`bitsDraw`).
+
+The page also kicks up dust *as it draws the gnome*: sliding, every other frame, rolled on the
+world's own random numbers; dashing, every third frame, on `Math.random`. So on the page, drawing
+a slide moves the world's random stream, and so what the world does next. The stage check never
+saw this, because it begins each step from the page's state after its drawing. The slice's
+`update` now does the same after the frame's steps (`bitsDust`, from the gnome as drawn; a dash's
+numbers from the slice's dice).
+
+Checked: the dump now records the bits after each step's drawing, the page's `Math.random` held at
+a half while it draws, and `stageSeeds` does the same after each step. `script1` (it digs) and a
+new `script3` (a dash, a slide, a dash back sliding; 38 of its 270 steps roll the world's numbers
+while drawing) are equal every step, bits included. `script3`'s songbirds at first differed
+between two dumps of the page itself: they read the wall clock; dumped with `CLOCK=1` (the page's
+clock its steps') everything is equal. Part `bits` (its colours as the page writes them from the
+ground's numbers): every call the same. All 40 parts are equal.
 

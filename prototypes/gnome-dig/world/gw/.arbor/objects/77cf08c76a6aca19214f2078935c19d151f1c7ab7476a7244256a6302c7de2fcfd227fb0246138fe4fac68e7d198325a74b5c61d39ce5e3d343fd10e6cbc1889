@@ -1,0 +1,12 @@
+text
+-- the bits flying for world/draw-check.mjs bits: k bits (dirt of each kind of ground, in the page's colours from the ground's numbers,
+-- and dust), spread about (x0, y0), drawn at s
+let views = [{s = 46.0, x0 = 12.5, y0 = 119.0, k = 12}, {s = 32.0, x0 = 315.25, y0 = 70.5, k = 3}, {s = 17.333333333333332, x0 = 530.0, y0 = 120.0, k = 20}, {s = 56.0, x0 = 700.123, y0 = 150.9, k = 0}] in
+let rec make : Int -> Int -> Float -> Float -> [Bit] = \i: Int. \k: Int. \x0: Float. \y0: Float.
+  if i >= k then [] else
+  (let f = #toFloat i in
+   {x = x0 +. f *. 0.137 -. 1.0, y = y0 +. sine f *. 0.8, vx = 0.0, vy = 0.0, life = 10.0,
+    col = if i % 10 == 9 then "#c8b48a" else hexColor (groundOf (1 + i % 9)).color} :: make (i + 1) k x0 y0) in
+let rec go : [{s: Float, x0: Float, y0: Float, k: Int}] -> [[Float]] = \l: [{s: Float, x0: Float, y0: Float, k: Int}].
+  case l of { [] -> [] | v :: more -> drawLog (bitsDraw (make 0 v.k v.x0 v.y0) v.s) :: go more } in
+go views

@@ -62,12 +62,16 @@
        let swimPose = (g.swim && g.gear == false) || g.under in
        let striding = m3.w.faintAt == 0 && blink == false && lateral && sliding == false in
        let fast = if g.ground && g.climb == false && swimPose == false then (let v = #toFloat (fabsI g.vx - 100) /. 176.0 in if v <. 0.0 then 0.0 else if v >. 1.0 then 1.0 else v) else 0.0 in
+       -- the dust it kicks up as it is drawn (app.js draw: sliding, on the world's random numbers; dashing, on the slice's dice)
+       let roll = \j: Int. seededR 1013 ((fk.dice + j) % 1000000) in
+       let dashing = lateral && fast >. 0.2 && m3.w.frame % 3 == 0 && sliding == false && m3.w.faintAt == 0 && blink == false in
+       let dw = bitsDust m3.w k m5.dgx m5.dgy blink (roll 0) (roll 1) (roll 2) in
        let dtsS = (let v = t -. (if m.strideAt <. 0.0 then t else m.strideAt) in if v <. 0.0 then 0.0 else if v >. 100.0 then 100.0 else v) in
        {m3 with stride = if striding then (if m.stride <. 0.0 then t else m.stride) +. dtsS *. (1.0 +. 1.4 *. fast) else m.stride,
                 strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
                 mapW = if t -. m.mapT >. 750.0 then m3.w else m.mapW, mapT = if t -. m.mapT >. 750.0 then t else m.mapT,
-                caves = cv.made, caveNear = cv.near, caveAt = t, dice = fk.dice, flock = fk.flock, flockAt = fk.flockAt, flockShow = fk.show, flockKind = fk.kind, bolt = lt.bolt, aimI = ai.i, aimAt = ai.at,
-                w = {m3.w with words = [], notes = []},
+                caves = cv.made, caveNear = cv.near, caveAt = t, dice = if dashing then fk.dice + 3 else fk.dice, flock = fk.flock, flockAt = fk.flockAt, flockShow = fk.show, flockKind = fk.kind, bolt = lt.bolt, aimI = ai.i, aimAt = ai.at,
+                w = {dw with words = [], notes = []},
                 banner = (let rec last : [Text] -> {on: Bool, text: Text, t: Float} -> {on: Bool, text: Text, t: Float} = \l: [Text]. \b: {on: Bool, text: Text, t: Float}.
                             case l of { [] -> b | x :: r -> last r {on = true, text = x, t = t} } in last m3.w.notes m.banner),
                 words = (let rec keep : [{t: Text, x: Float, y: Float, at: Float}] -> [{t: Text, x: Float, y: Float, at: Float}] = \l: [{t: Text, x: Float, y: Float, at: Float}]. case l of {

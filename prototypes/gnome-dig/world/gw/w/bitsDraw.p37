@@ -1,0 +1,5 @@
+-- the bits flying (app.js bitsLayerJS): each a square a tenth of a tile, its colour, in the page's order. In the world's pixels
+\(parts: [Bit]) (s: Float).
+  let rec go : [Bit] -> [deps/host/Draw] = \l: [Bit]. case l of { [] -> [] | p :: m ->
+    deps/host/Draw.Fill p.col :: deps/host/Draw.FillRect (p.x *. s) (p.y *. s) (s *. 0.1) (s *. 0.1) :: go m } in
+  go parts

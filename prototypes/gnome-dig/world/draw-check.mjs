@@ -384,6 +384,20 @@ const PARTS = {
       [17.333333333333332, 500, 100, 777.7, 530, 120, 531.5, 121.25, -5, 0, 1], [46, 300, 60, 500, 12.5, 119, 12.5, 119, 0, 0, 1]],
     draw: (P, v) => { const [s, cx, cy, now, ax, ay, bx, by, df, rm, taken] = v;
       P.finderJS(P.items.map(it => ({ ...it, taken: it.kind === 'finder' ? !!taken : it.taken })), W.gem.slice(), s, cx, cy, now, ax, ay, bx, by, df, rm); } },
+  // (the bits flying: the page's bitsLayerJS over k bits, dirt of each kind of ground (its colour as the page writes it from the ground's
+  // number) and dust, spread about a place)
+  bits: {
+    helpers: [],
+    pre: 'const S = { parts: [] };',
+    noregion: true,
+    code: () => grab(/  function bitsLayerJS\(s\) \{[\s\S]*?\n  \}\n/),
+    names: [], args: () => [],
+    give: 'bitsLayerJS, S',
+    views: [[46, 12.5, 119, 12], [32, 315.25, 70.5, 3], [17.333333333333332, 530, 120, 20], [56, 700.123, 150.9, 0]],
+    draw: (P, v) => { const [s, x0, y0, k] = v, COL = [8014372, 10510154, 12755819, 13141850, 5988198, 13617848, 9078152, 10260352, 9133611];
+      P.S.parts = Array.from({ length: k }, (_, i) => ({ x: x0 + i * 0.137 - 1, y: y0 + Math.sin(i) * 0.8, vx: 0, vy: 0, life: 10,
+        col: i % 10 === 9 ? '#c8b48a' : '#' + COL[i % 9].toString(16).padStart(6, '0') }));
+      P.bitsLayerJS(s); } },
   // (the words floating up: the page's own loop over its words, a few words, each from when it came)
   words: {
     helpers: [],

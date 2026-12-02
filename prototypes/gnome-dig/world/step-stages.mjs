@@ -35,7 +35,13 @@ if (!bad && n >= st.steps) {
   wb.push(`${st.bunnies.length} bunnies ${bb ? bb + ' differ' : 'the same'}`, `Clover ${mb ? 'differs' : 'the same'}`);
   console.log(`after ${n} steps: ${st.squirrels.length} squirrels ${sb ? sb + ' differ' : 'the same'}; ${st.villagers.length} villagers ${vb ? vb + ' differ' : 'the same'}; ${wb.join(', ')}`); }
 // (the pebbles after each step, beside the page's: each step's world the slice's own, only its random state the page's)
-if (st.pebbleSteps) { let pb = 0; pebs.forEach((r, i) => { const want = (st.pebbleSteps[i] || []).flat(); if (pb) return;
+const SEP = -12345.5, pebsOnly = pebs.map(r => r.slice(0, r.indexOf(SEP))), bitsOf = pebs.map(r => r.slice(r.indexOf(SEP) + 1));
+if (st.pebbleSteps) { let pb = 0; pebsOnly.forEach((r, i) => { const want = (st.pebbleSteps[i] || []).flat(); if (pb) return;
     if (want.length !== r.length || want.some((v, j) => !Object.is(v, r[j]))) { pb = i + 1; console.log(`pebbles after step ${i + 1}: the page ${JSON.stringify(st.pebbleSteps[i])}, arbor ${JSON.stringify(r)}`); } });
   if (!pb) console.log(`${pebs.length} steps: the pebbles as the page's every step (${st.pebbleSteps.filter(ps => ps.some(p => !p[7])).length} with one falling)`); }
 if (!bad) console.log(`${rows.length} steps: every stage (${STAGES.map(s => s[0]).join(', ')}) draws as the page's`);
+// (the bits flying after each step's drawing, beside the page's: dirt from each tile dug, the dust from a slide (the world's random
+// numbers) and from a dash (the dump held the page's Math.random at a half, as the slice's check does))
+if (st.partSteps) { let bb = 0; bitsOf.forEach((r, i) => { const want = (st.partSteps[i] || []).flat(); if (bb) return;
+    if (want.length !== r.length || want.some((v, j) => !Object.is(v, r[j]))) { bb = i + 1; console.log(`bits after step ${i + 1}: the page ${JSON.stringify(st.partSteps[i]).slice(0, 400)}, arbor ${JSON.stringify(r).slice(0, 400)}`); } });
+  if (!bb) console.log(`${bitsOf.length} steps: the bits flying as the page's every step (${Math.max(...st.partSteps.slice(0, bitsOf.length).map(p => p.length))} at most at once)`); }

@@ -1,0 +1,4 @@
+{"about": "the slice's third key script: dashing and sliding along the land (the dust the gnome kicks up as it is drawn)",
+ "segments": [
+  {"n": 30, "right": true}, {"n": 60, "right": true, "dash": true}, {"n": 30, "right": true, "down": true}, {"n": 20, "down": true},
+  {"n": 40, "left": true, "dash": true}, {"n": 30, "left": true, "down": true, "dash": true}, {"n": 60}]}

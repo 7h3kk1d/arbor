@@ -1,0 +1,29 @@
+text
+-- a tile dug out (app.js digOut): open now, dug behind, its water what its pores held, square; its block awake; its stones dropped
+-- (as pebbles, at the end of the world's) and its gem found; seven bits of it flying (three of the page's random numbers each, in its colour); the column's top again
+\(w: GW) (c: Int) (r: Int).
+  let i = r * 896 + c in let m = #intsGet w.mat i in
+  if m == 0 then w else
+  (let water = #floatsGet w.wat i *. #floatsGet waterKinds.pores m in
+   let col = hexColor (groundOf m).color in
+   let rec sparks : Int -> Float -> [Bit] -> {s: Float, bits: [Bit]} = \k: Int. \s: Float. \acc: [Bit].
+     if k >= 7 then {s = s, bits = acc} else
+     (let a = folkRand s in let b = folkRand a.s in let d = folkRand b.s in
+      sparks (k + 1) d.s ({x = #toFloat c +. 0.5, y = #toFloat r +. 0.5, vx = (a.u -. 0.5) *. 0.12, vy = (0.0 -. b.u) *. 0.12, life = 30.0 +. d.u *. 20.0, col = col} :: acc)) in
+   let sp = sparks 0 w.rnd [] in
+   let rec revB : [Bit] -> [Bit] -> [Bit] = \a: [Bit]. \t: [Bit]. case a of { [] -> t | x :: xs -> revB xs (x :: t) } in
+   let rec appB : [Bit] -> [Bit] -> [Bit] = \a: [Bit]. \b: [Bit]. case a of { [] -> b | x :: xs -> x :: appB xs b } in
+   let mat = #intsSet w.mat i 0 in
+   let rec topOf : Int -> Int = \r2: Int. if r2 >= 208 then 208 else if #intsGet mat (r2 * 896 + c) != 0 then r2 else topOf (r2 + 1) in
+   let g = #intsGet w.gem i != 0 in
+   let sv = #intsGet w.stone i in
+   let rec drop : [{dx: Float, dy: Float, rad: Float, v: Int}] -> [Pebble] = \l: [{dx: Float, dy: Float, rad: Float, v: Int}]. case l of { [] -> [] | st :: more ->
+     {x = #toFloat c +. st.dx, y = #toFloat r +. st.dy +. st.rad *. 0.6, vy = 0.0, vx = (st.dx -. 0.5) *. 0.01, rad = st.rad, v = st.v,
+      front = seededR st.v 9 <. 0.4, rest = false, floor = 0 - 1} :: drop more } in
+   let rec app : [Pebble] -> [Pebble] -> [Pebble] = \a: [Pebble]. \b: [Pebble]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+   {w with mat = mat, bg = #intsSet w.bg i 1, wat = #floatsSet w.wat i water, shape = #intsSet w.shape i 0,
+           wake = wakeNear w.wake c r (w.frame + 90), stone = if sv != 0 then #intsSet w.stone i 0 else w.stone,
+           pebbles = if sv != 0 then app w.pebbles (drop (stonesIn sv)) else w.pebbles,
+           gem = if g then #intsSet w.gem i 0 else w.gem, gems = if g then w.gems + 1 else w.gems,
+           words = if g then wordAdd w.words "💎" (#toFloat c +. 0.5) (#toFloat r +. 0.3) else w.words,
+           rnd = sp.s, parts = appB w.parts (revB sp.bits []), top = if r <= #intsGet w.top c then #intsSet w.top c (topOf 0) else w.top})
