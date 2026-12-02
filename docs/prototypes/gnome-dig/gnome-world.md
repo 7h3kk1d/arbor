@@ -288,3 +288,14 @@ digests every field of every answer; `world/gnome-ref.mjs` does the same with `p
 - A step, compiled: 7 µs including making its random state; `plain.js` takes 6.3 µs for the
   step alone (it allocates its records and closures per call).
 - (A first mismatch was the harness's: the arbor generator built its list newest first.)
+
+The beaver's step (`World.beaver`): `world/gnome/beaverStep` (named so: on a case-insensitive
+disk `beaver.p37` is the alias `Beaver.p37`) and `checkBeaver`; equal to `plain.js` for 20,000
+states from each of seeds 42 and 7, on the VM and compiled.
+
+**Where the port stops.** Every Gnome world rule with a local JavaScript twin (the water, the
+gnome's step, the beaver's) is now in arbor and agrees with it. The rest (`World.plan`, the
+ground table's use in building the world, Folk, Rivers, Path, Plan, the small modules) has its
+reference only in Hazel: the page runs `rules-aot.json` through Hazel's runtime library, which
+it loads from build.hazel.org (or npm's `hazeljs`). Checking a port of those against the
+original needs that library here.

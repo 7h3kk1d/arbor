@@ -1,0 +1,3 @@
+-- a beaver (World.hz preamble): where it is (hundredths of a tile), its facing, its job, the steps left at it, its tree or pile
+-- (a column, -1 none), its lodge's and its dam's columns; what it did this step: felled (a column, -1), laid a log, cut one
+type alias Beaver = {x: Int, face: Int, job: Int, t: Int, tree: Int, lodge: Int, dam: Int, felled: Int, laid: Bool, cut: Bool}
