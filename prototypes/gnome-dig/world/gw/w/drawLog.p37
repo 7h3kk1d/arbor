@@ -1,8 +1,28 @@
 -- a list of draws as numbers, for world/draw-check.mjs to replay onto a canvas that writes down every call: each draw its code then
 -- its numbers; a text its length then its bytes; a gradient its numbers, its stops' count, then each stop's place and colour; a
 -- group a save, its draws, a restore; a seq its draws; a layer its size, and its picture's draws (their count of numbers, then them);
--- a blit as a layer, then its two rectangles
+-- a blit as a layer, then its two rectangles; a measure the draws its function gives for the width the check's canvas measures
+-- (world/draw-check.mjs's measureText: the font's pixels (its first number before "px"; else 10) times 0.55 a code point under 128,
+-- 1.1 one over, added up in order), so the slice's layout by its measure is checked against the page's on the same canvas
 \ds: [deps/host/Draw].
+  let px = \ft: Text.
+    let n = #length ft in
+    let dig = \i: Int. i >= 0 && i < n && #code i ft >= 48 && #code i ft <= 57 in
+    let rec find : Int -> Int = \i: Int. if i + 1 >= n then 0 - 1 else if #code i ft == 112 && #code (i + 1) ft == 120 && dig (i - 1) then i else find (i + 1) in
+    let p = find 0 in
+    if p < 0 then 10.0 else
+    (let rec back : Int -> Int = \i: Int. if dig (i - 1) || (i - 1 >= 0 && #code (i - 1) ft == 46 && dig (i - 2)) then back (i - 1) else i in
+     let st = back p in
+     let rec num : Int -> Int -> Int -> Int -> {a: Int, b: Int, d: Int} = \i: Int. \a: Int. \b: Int. \d: Int.
+       if i >= p then {a = a, b = b, d = d} else if #code i ft == 46 then num (i + 1) a b 1 else
+       if d == 0 then num (i + 1) (a * 10 + #code i ft - 48) b 0 else num (i + 1) a (b * 10 + #code i ft - 48) (d * 10) in
+     let r = num st 0 0 0 in
+     if r.d == 0 then #toFloat r.a else (#toFloat r.a *. #toFloat r.d +. #toFloat r.b) /. #toFloat r.d) in
+  let width = \(ft: Text) (t: Text).
+    let p = px ft in let n = #length t in
+    let rec go : Int -> Float -> Float = \i: Int. \w: Float. if i >= n then w else
+      (let c = #code i t in if c < 128 then go (i + 1) (w +. 0.55 *. p) else if c >= 192 then go (i + 1) (w +. 1.1 *. p) else go (i + 1) w) in
+    go 0 0.0 in
   let rec text : Text -> Int -> [Float] -> [Float] = \t: Text. \k: Int. \acc: [Float]. if k < 0 then acc else text t (k - 1) (#toFloat (#code k t) :: acc) in
   let tx = \(t: Text) (acc: [Float]). #toFloat (#length t) :: text t (#length t - 1) acc in
   let rec stops : [deps/host/Stop] -> [Float] -> [Float] = \l: [deps/host/Stop]. \acc: [Float]. case l of { [] -> acc | st :: more -> case st of { Stop o c -> o :: tx c (stops more acc) } } in
@@ -47,6 +67,7 @@
       | Blit w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
                          let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
                          38.0 :: w :: h :: #toFloat (len inner 0) :: app inner (sx :: sy :: sw :: sh :: dx :: dy :: dw :: dh :: rest))
+      | Measure ft t k -> back (rev (k (width ft t)) []) rest
       | Layer w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
                          let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
                          32.0 :: w :: h :: #toFloat (len inner 0) :: app inner rest) }) } in

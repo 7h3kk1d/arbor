@@ -1182,6 +1182,8 @@ let type_key cx (t : Ty.t) =
 let ser_funcs : (string, func) Hashtbl.t = Hashtbl.create 16
 (* functions of {} -> X met while writing: the exports that call one and write X *)
 let unit_applies : (string, Ty.t) Hashtbl.t = Hashtbl.create 4
+(* and of Float -> X (a measure's function of a width, Host's Measure): the exports that call one with a number and write X *)
+let float_applies : (string, Ty.t) Hashtbl.t = Hashtbl.create 4
 
 let is_msg cx msg t = match msg with Some m -> Ty.show (norm cx t) = Ty.show (norm cx m) | None -> false
 
@@ -1193,7 +1195,10 @@ let rec ser_expr cx msg (t : Ty.t) (v : ex) : ex =
   | Ty.Text -> Call ("w_text", [ v ])
   | Ty.Record [] -> Drop v
   | Ty.Arrow (a, b) ->
-    (match norm cx a with Ty.Record [] -> ignore (ser_fn cx msg b); Hashtbl.replace unit_applies (type_key cx b) b | _ -> ());
+    (match norm cx a with
+     | Ty.Record [] -> ignore (ser_fn cx msg b); Hashtbl.replace unit_applies (type_key cx b) b
+     | Ty.Float when not (is_msg cx (Some msg) b) -> ignore (ser_fn cx msg b); Hashtbl.replace float_applies (type_key cx b) b
+     | _ -> ());
     Call ("w_handle", [ v ])
   | Ty.List _ | Ty.Record _ | Ty.Data _ as t -> Call (ser_fn cx msg t, [ v ])
   | t -> unsupported ("writing a value of type " ^ Ty.show t)
@@ -1325,7 +1330,7 @@ let link (st : Store.t) (h : Hash.t) : string =
     let app =
       (match List.assoc_opt "init" fields, List.assoc_opt "update" fields, List.assoc_opt "view" fields with
        | Some (SConst model_ty), Some (SFun ([ msg_ty; _ ], _)), Some (SFun (_, view_ty)) ->
-         Hashtbl.reset ser_funcs; Hashtbl.reset unit_applies;
+         Hashtbl.reset ser_funcs; Hashtbl.reset unit_applies; Hashtbl.reset float_applies;
          let mst = vt_of cx model_ty in
          let model = (match mst with Ref (_, t) -> ref_as_non_null (RefCast (true, t, GGet "model")) | _ -> unsupported "a model that is not a record") in
          let write t v = Seq [ GSet ("wp", I32c 0); GSet ("th", I32c 0); ser_expr cx msg_ty t v; GGet "wp" ] in
@@ -1337,7 +1342,11 @@ let link (st : Store.t) (h : Hash.t) : string =
          let applies = List.map (fun (key, x) ->
              { name = "app_apply_unit_" ^ key; params = [ ("f", Any) ]; results = [ I32 ];
                body = write x (unbox (vt_of cx x) (closure_call (struct_new t_unit []))); export = true })
-             (List.of_seq (Hashtbl.to_seq unit_applies)) in
+             (List.of_seq (Hashtbl.to_seq unit_applies))
+           @ List.map (fun (key, x) ->
+             { name = "app_apply_flt_" ^ key; params = [ ("f", Any); ("x", F64) ]; results = [ I32 ];
+               body = write x (unbox (vt_of cx x) (closure_call (box F64 (Get "x")))); export = true })
+             (List.of_seq (Hashtbl.to_seq float_applies)) in
          [ { name = "app_init"; params = []; results = []; body = GSet ("model", Call ("init", [])); export = true };
            { name = "app_update"; params = [ ("m", Any) ]; results = [];
              body = GSet ("model", Call ("update", [ unbox (vt_of cx msg_ty) (Get "m"); model ])); export = true };

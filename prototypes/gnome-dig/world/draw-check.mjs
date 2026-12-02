@@ -398,6 +398,19 @@ const PARTS = {
       P.S.parts = Array.from({ length: k }, (_, i) => ({ x: x0 + i * 0.137 - 1, y: y0 + Math.sin(i) * 0.8, vx: 0, vy: 0, life: 10,
         col: i % 10 === 9 ? '#c8b48a' : '#' + COL[i % 9].toString(16).padStart(6, '0') }));
       P.bitsLayerJS(s); } },
+  // (what a villager says: the page's own drawTalk, its words wrapped as the check's canvas measures them; no speech here, so no listen button)
+  talk: {
+    helpers: [],
+    pre: 'const S = { talk: null }; const SPEECH = null; const LINE = false; const spoken = t => t;',
+    noregion: true,
+    code: () => grab(/  function drawTalk\(s\) \{[\s\S]*?\n  \}\n/),
+    names: [], args: () => [],
+    give: 'drawTalk, S',
+    views: [[46, 20.5, 119, 1, 'Old Bramble', 'Good morning! The soil is soft today.'], [46, 20.5, 119, 0.8, '', '🙂'],
+      [32, 300.25, 70.5, 0.9, 'Hazel', 'Have you seen the river? 🌊 It runs all the way to the east, past the beavers\' dam and the old willow, where the frogs sing at night.'],
+      [17.333333333333332, 530, 120, 1.1, 'Tumbleweed the Younger', 'Supercalifragilisticexpialidociously-long-word and then some more words to wrap'],
+      [56, 700.123, 150.9, 0.75, 'Pip', '💎💎 gems! ❤️']],
+    draw: (P, v) => { const [s, x, y, size, name, line] = v; P.S.talk = { v: { x, y, look: { size } }, name, line }; P.drawTalk(s); } },
   // (the words floating up: the page's own loop over its words, a few words, each from when it came)
   words: {
     helpers: [],

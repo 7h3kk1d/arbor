@@ -97,6 +97,10 @@ let blit ctx img sx sy sw sh dx dy dw dh =
 let cursor = ref 0.
 let measure ctx (t : Js.js_string Js.t) : float =
   Js.float_of_number (Js.Unsafe.get (Js.Unsafe.meth_call ctx "measureText" [| Js.Unsafe.inject t |]) "width")
+(* (Host's Measure) a text's width in a font, the context's own font set back after *)
+let measure_in ctx (font : Js.js_string Js.t) (t : Js.js_string Js.t) : float =
+  let old = Js.Unsafe.get ctx "font" in
+  Js.Unsafe.set ctx "font" font; let w = measure ctx t in Js.Unsafe.set ctx "font" old; w
 let panel ctx (pieces : Js.js_string Js.t list) (joiner : Js.js_string Js.t) (split : Js.js_string Js.t) room maxw k x y textx pilll pillw center radius lineh padh textdy gap
     (pillfill : Js.js_string Js.t) (fill : Js.js_string Js.t) =
   let top = if y >= 0. then y else !cursor in
@@ -156,8 +160,8 @@ let value_key (v : V.t) : string =
     | _ -> add '?' "" in
   go v; Digest.to_hex (Digest.string (Buffer.contents b))
 
-(* [resolve f] computes a layer's commands from its function (on the VM);
-   None when it could not, and then nothing is kept *)
+(* [resolve f x] computes a layer's commands from its function (on the VM), applied to {} (a layer) or to a width (a measure);
+   None when it could not, and then nothing is kept (or drawn) *)
 let rec run ~resolve ctx (d : H.draw) =
   let run = run ~resolve in
   match d with
@@ -216,10 +220,12 @@ let rec run ~resolve ctx (d : H.draw) =
   | H.DBaseline t -> Js.Unsafe.set ctx "textBaseline" (str t)
   | H.DTextBoxPath (t, x, y, pl, ew, h, r) -> text_box ctx (s t) x y pl ew h r
   | H.DLayer (w, h, fn) ->
-    let img = layer_image (value_key fn) w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
+    let img = layer_image (value_key fn) w h (fun lc -> match resolve fn (V.Record []) with None -> false | Some ds -> List.iter (run lc) ds; true) in
     Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img
+  | H.DMeasure (ft, t, fn) ->
+    (match resolve fn (V.Float (measure_in ctx (Js.string ft) (Js.string t))) with None -> () | Some ds -> List.iter (run ctx) ds)
   | H.DBlit (w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh) ->
-    let img = layer_image (value_key fn) w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
+    let img = layer_image (value_key fn) w h (fun lc -> match resolve fn (V.Record []) with None -> false | Some ds -> List.iter (run lc) ds; true) in
     Option.iter (fun img -> blit ctx img sx sy sw sh dx dy dw dh) img
 
 (* a canvas made ready for a frame: sized to its painting (times the device's pixel ratio), cleared, its state reset; its context *)
@@ -263,7 +269,7 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
    [kinds] says which draw each place stands for (made once from the declaration). *)
 type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
           | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
-          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KSmooth | KDash | KIdentity | KStrokeText | KOther
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KSmooth | KDash | KIdentity | KStrokeText | KMeasure | KOther
 let kind_of_name = function
   | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
   | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
@@ -271,7 +277,7 @@ let kind_of_name = function
   | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
   | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
   | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels
-  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | "Smooth" -> KSmooth | "Dash" -> KDash | "Identity" -> KIdentity | "StrokeText" -> KStrokeText | _ -> KOther
+  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | "Smooth" -> KSmooth | "Dash" -> KDash | "Identity" -> KIdentity | "StrokeText" -> KStrokeText | "Measure" -> KMeasure | _ -> KOther
 
 (* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
 type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
@@ -294,11 +300,11 @@ let text (b : bytes_view) off : Js.js_string Js.t * int =
   (t, at + ((n + 7) land (lnot 7)))
 
 (* paint the list of draws at [off] of [b]; the place after it. [layer h] gives a layer's own bytes (its draws, a list, at 0) *)
-let rec run_bytes ~(kinds : kind array) ~(layer : int -> bytes_view option) ~(key : int -> string) ctx (b : bytes_view) off : int =
+let rec run_bytes ~(kinds : kind array) ~(layer : int -> bytes_view option) ~(measure : int -> float -> bytes_view option) ~(key : int -> string) ctx (b : bytes_view) off : int =
   let n = int_of_float (num b off) in
-  let rec each k off = if k >= n then off else each (k + 1) (draw_bytes ~kinds ~layer ~key ctx b off) in
+  let rec each k off = if k >= n then off else each (k + 1) (draw_bytes ~kinds ~layer ~measure ~key ctx b off) in
   each 0 (off + 8)
-and draw_bytes ~kinds ~layer ~key ctx b off : int =
+and draw_bytes ~kinds ~layer ~measure ~key ctx b off : int =
   let tag = int_of_float (num b off) and o = off + 8 in
   (* (each command's numbers read only where it has them: most have two or none, and four reads a command were a third of the
      painter's own time) *)
@@ -346,12 +352,12 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
        ignore (Js.Unsafe.meth_call g "addColorStop" [| fl (Float.min 1. (Float.max 0. at)); Js.Unsafe.inject c |]); stops (k + 1) o2) in
     let o = stops 0 (o + 8) in
     Js.Unsafe.set ctx "fillStyle" g; o
-  | KGroup -> ignore (Js.Unsafe.meth_call ctx "save" [||]); let o = run_bytes ~kinds ~layer ~key ctx b o in ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
-  | KSeq -> run_bytes ~kinds ~layer ~key ctx b o
+  | KGroup -> ignore (Js.Unsafe.meth_call ctx "save" [||]); let o = run_bytes ~kinds ~layer ~measure ~key ctx b o in ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
+  | KSeq -> run_bytes ~kinds ~layer ~measure ~key ctx b o
   | KLayer | KBlit ->
     let w = num b o and h = num b (o + 8) and hk = int_of_float (num b (o + 16)) in
     let img = layer_image (key hk) w h
-        (fun lc -> match layer hk with None -> false | Some lb -> ignore (run_bytes ~kinds ~layer ~key lc lb 0); true) in
+        (fun lc -> match layer hk with None -> false | Some lb -> ignore (run_bytes ~kinds ~layer ~measure ~key lc lb 0); true) in
     (match kinds.(tag) with
      | KBlit ->
        let g k = num b (o + 24 + 8 * k) in
@@ -373,10 +379,13 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
     panel ctx ps j sp room mw k x y tx pl pw c rad lh ph tdy gap pf fl; o
   | KSmooth -> Js.Unsafe.set ctx "imageSmoothingEnabled" (Js.bool (n1 <> 0.)); o + 8
   | KDash -> set_dash ctx n1 (n2 ()); o + 16
+  | KMeasure ->
+    let ft, o = text b o in let t, o = text b o in let hk = int_of_float (num b o) in
+    (match measure hk (measure_in ctx ft t) with None -> () | Some mb -> ignore (run_bytes ~kinds ~layer ~measure ~key ctx mb 0)); o + 8
   | KStrokeText -> let t, o = text b o in ignore (Js.Unsafe.meth_call ctx "strokeText" [| Js.Unsafe.inject t; fl (num b o); fl (num b (o + 8)) |]); o + 16
   | KIdentity -> call ctx "setTransform" [| f 1.; f 0.; f 0.; f 1.; f 0.; f 0. |]; o
   | KBelow ->
-    call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; let o = run_bytes ~kinds ~layer ~key ctx b o in call ctx "restore" [||]; o
+    call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; let o = run_bytes ~kinds ~layer ~measure ~key ctx b o in call ctx "restore" [||]; o
   | KArcBack -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl (n2 ()); fl (Float.abs (n3 ())); fl (n4 ()); fl (num b (o + 32)); Js.Unsafe.inject Js._true |]); o + 40
   | KRoundRectR -> round_rect_r ctx n1 (n2 ()) (n3 ()) (n4 ()) (num b (o + 32)) (num b (o + 40)) (num b (o + 48)) (num b (o + 56)); o + 64
   | KBaseline -> let t, o = text b o in Js.Unsafe.set ctx "textBaseline" t; o
@@ -391,8 +400,8 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
   | KOther -> failwith ("a draw the painter does not know, at place " ^ string_of_int tag)
 
 (* paint a painting [w] x [h] whose draws are the list at [off] of [b] *)
-let paint_bytes ~kinds ~layer ~key (canvas : Dom_html.element Js.t) w h (b : bytes_view) off =
+let paint_bytes ~kinds ~layer ~measure ~key (canvas : Dom_html.element Js.t) w h (b : bytes_view) off =
   let ctx = prepare canvas w h in
   call ctx "save" [||];
-  ignore (run_bytes ~kinds ~layer ~key ctx b off);
+  ignore (run_bytes ~kinds ~layer ~measure ~key ctx b off);
   call ctx "restore" [||]

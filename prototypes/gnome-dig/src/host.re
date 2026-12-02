@@ -46,6 +46,8 @@ let decls = [
      Dash A B: strokes dashed A on, B off (the page's setLineDash([A, B])); Dash 0 0, solid again.
      StrokeText T X Y: T's outline drawn at X Y in the stroke colour (the page's strokeText).
      Identity: the transform set back to none (the page's setTransform(1, 0, 0, 1, 0, 0)), until the next Restore.
+     Measure F T K: T measured in the font F (the context's own font left as it was: the page's measureText), and K of its width
+     drawn; K's draws may measure again. Text laid out by its measure (words wrapped to a width, a box as wide as its widest line).
      Smooth B: whether pictures and Pixels are smoothed as they are scaled (imageSmoothingEnabled; on each frame). Blit W H F
      SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the picture F (W x H) into DX DY DW DH:
      the page's drawImage of a part of a kept picture.
@@ -69,7 +71,7 @@ let decls = [
     ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Float Float ({} -> [Draw])"
     ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
     ++ " | Panel [Text] Text Text Float Float Float Float Float Float Float Float Bool Float Float Float Float Float Text Text | Below [Draw] | Smooth Bool"
-    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float | Identity | StrokeText Text Float Float",
+    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float | Identity | StrokeText Text Float Float | Measure Text Text (Float -> [Draw])",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -230,7 +232,8 @@ type draw =
   | DIdentity /* setTransform(1, 0, 0, 1, 0, 0) */
   | DStrokeText(string, float, float)
   | DBlit(float, float, Value.t, float, float, float, float, float, float, float, float)
-  | DLayer(float, float, Value.t); /* the function, called on a miss; kept by its key */
+  | DLayer(float, float, Value.t) /* the function, called on a miss; kept by its key */
+  | DMeasure(string, string, Value.t); /* the font, the text, the function of its width */
 
 type node =
   | Txt(string)
@@ -320,6 +323,7 @@ let rec draw = (v: Value.t): option(draw) =>
     | ("Pixels", [x, y, w, h, Value.Nat(sw), Value.Nat(sh), ps]) =>
       Some(DPixels(f(x), f(y), f(w), f(h), sw, sh, List.filter_map(fun | Value.Nat(n) => Some(n) | _ => None, list(ps))))
     | ("Layer", [w, h, fn]) => Some(DLayer(f(w), f(h), fn))
+    | ("Measure", [ft, t, fn]) => Some(DMeasure(text(ft), text(t), fn))
     | ("Align", [t]) => Some(DAlign(text(t)))
     | ("Panel", [ps, j, sp, room, mw, k, x, y, tx, pl, pw, c, rad, lh, ph, tdy, gap, pf, fl]) =>
       Some(DPanel(switch (ps) { | Value.List(l) => List.map(text, l) | _ => [] }, text(j), text(sp), f(room), f(mw), f(k), f(x), f(y), f(tx), f(pl), f(pw),

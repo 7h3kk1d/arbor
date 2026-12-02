@@ -1,0 +1,10 @@
+-- what a villager says, for world/draw-check.mjs talk: the bubble over a villager at (x, y) of its size, a name (or none) and its words
+-- (short; long, wrapping; a word longer than the width; emoji), at s
+let views = [{s = 46.0, x = 20.5, y = 119.0, size = 1.0, name = "Old Bramble", line = "Good morning! The soil is soft today."},
+             {s = 46.0, x = 20.5, y = 119.0, size = 0.8, name = "", line = "🙂"},
+             {s = 32.0, x = 300.25, y = 70.5, size = 0.9, name = "Hazel", line = "Have you seen the river? 🌊 It runs all the way to the east, past the beavers' dam and the old willow, where the frogs sing at night."},
+             {s = 17.333333333333332, x = 530.0, y = 120.0, size = 1.1, name = "Tumbleweed the Younger", line = "Supercalifragilisticexpialidociously-long-word and then some more words to wrap"},
+             {s = 56.0, x = 700.123, y = 150.9, size = 0.75, name = "Pip", line = "💎💎 gems! ❤️"}] in
+let rec go : [{s: Float, x: Float, y: Float, size: Float, name: Text, line: Text}] -> [[Float]] = \l: [{s: Float, x: Float, y: Float, size: Float, name: Text, line: Text}].
+  case l of { [] -> [] | v :: more -> drawLog (talkDraw v.x v.y v.size v.name v.line v.s) :: go more } in
+go views

@@ -307,8 +307,8 @@ let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
   | H.Paint (w, h, ds) ->
     let c : Dom_html.element Js.t = Js.Unsafe.coerce d in
     if Js.to_string c##.className <> "painting" then c##.className := str "painting";
-    let resolve fn =
-      match apply_fn fn (S.Value.Record []) with
+    let resolve fn arg =
+      match apply_fn fn arg with
       | S.Value.Indet _ -> None (* not computed: painted blank this frame, tried again next *)
       | v -> Some (List.filter_map H.draw (H.list v))
     in
@@ -394,12 +394,18 @@ let paint_compiled_bytes (c : compiled) (stage : Dom_html.element Js.t) : bool =
         let f = Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject hk |] in
         let n = (Js.Unsafe.meth_call c.x apply_name [| Js.Unsafe.inject f |] : int) in
         Some (P37_paint.Paint.copy_out (mem ()) n) in
+      (* a measure's function of the width (Host's Measure): the module's apply for a function of a Float to the draws *)
+      let flt_name = "app_apply_flt_" ^ String.sub apply_name 15 (String.length apply_name - 15) in
+      let measure hk w =
+        let f = Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject hk |] in
+        let n = (Js.Unsafe.meth_call c.x flt_name [| Js.Unsafe.inject f; Js.Unsafe.inject (Js.number_of_float w) |] : int) in
+        Some (P37_paint.Paint.copy_out (mem ()) n) in
       (* a picture's key: its closure's own (the module's pic_key, 64 bits, as text) *)
       let key hk =
         let f = Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject hk |] in
         (try Js.to_string (Js.Unsafe.meth_call (Js.Unsafe.meth_call c.x "pic_key" [| Js.Unsafe.inject f |]) "toString" [| Js.Unsafe.inject 36 |])
          with _ -> failwith "a picture's function captured a value of a generic type: its key cannot be made (capture it at a known type)") in
-      timed "paint" (fun () -> P37_paint.Paint.paint_bytes ~kinds ~layer ~key canvas w h b 24);
+      timed "paint" (fun () -> P37_paint.Paint.paint_bytes ~kinds ~layer ~measure ~key canvas w h b 24);
       true
     end
 

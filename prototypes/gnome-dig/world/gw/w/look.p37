@@ -51,6 +51,7 @@
      deps/host/Draw.Seq (gnomeAt m s),
      deps/host/Draw.Seq (gemAimDraw m.aimI (m.dgx /. 1000.0) (m.dgy /. 1000.0 -. 1.31) s m.now),
      deps/host/Draw.Seq (pebblesDraw m.w s true c0 c1 r0 r1),
+     deps/host/Draw.Seq (talkShown m.w s),
      deps/host/Draw.Seq (bitsDraw m.w.parts s),
      deps/host/Draw.Seq (waterDraw m.w s c0 c1 r0 r1 m.now m.w.windNow),
      deps/host/Draw.Seq (liliesDraw m.w s c0 c1 m.now),

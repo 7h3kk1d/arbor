@@ -565,6 +565,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the banner (gone by the measure's start) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.0–1.2 ms (p90 1.5–1.9) | 1.7–2.1 ms (0.5–0.6 + 0 + 1.2–1.5; load average 7–9) | |
 | 2026-12-02, later | and the gem finder: its aim, the finder over the head, its pointer and its gem on the map (not had at the start; the first layer made as an arbor change in `world/gw`) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.3 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 2–3) | |
 | 2026-12-02, later | and stepped and drawn: the bits flying (none at the start, nor in the measure: it neither digs nor slides) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4) | |
+| 2026-12-02, later | and drawn: what a villager says (none at the start, nor in the measure) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1152,4 +1153,37 @@ while drawing) are equal every step, bits included. `script3`'s songbirds at fir
 between two dumps of the page itself: they read the wall clock; dumped with `CLOCK=1` (the page's
 clock its steps') everything is equal. Part `bits` (its colours as the page writes them from the
 ground's numbers): every call the same. All 40 parts are equal.
+
+### What a villager says, and the host's Measure (2026-12-02)
+
+`gw-72`, on the host's types `registry-14` (`v14`, grafted at `deps/host`). The page's speech bubble
+(`drawTalk`) is laid out by measuring its text as it draws: each word tried on the line so far
+and measured, a new line past 5.2 tiles; the bubble as wide as its widest line or its name (in
+bold); hung over the villager by its own height. A term can't measure text: only the canvas
+knows the font's metrics. `Panel` (the HUD's) did its layout in the host, which suited one fixed
+shape; the bubble's shape (two fonts, a tail, laid out from the bottom) would have needed another
+such primitive, and every page of text another.
+
+So the host's `Draw` gained one general primitive instead: **`Measure F T K`**, T measured in the
+font F (the context's font left as it was), and `K w`'s draws drawn. K's draws may measure again,
+so a layout is a chain of measures, each deciding the next (`talkDraw`: `wrap` measures a word at
+a time, `widest` each line in turn, then the bubble). It is `Layer`'s shape, a function the host
+calls back, given a number rather than `{}`:
+
+- the VM painter applies K to `Float w` (`resolve fn arg`; `Layer` passes `{}`);
+- the compiler exports `app_apply_flt_<type>` for each `Float -> X` it writes, beside
+  `app_apply_unit_<type>` (`src/towasm.ml`), and the byte painter calls it (`KMeasure`);
+- `drawLog` (the checks') calls K with the width the check's canvas measures (its rule: the font's
+  pixels times 0.55 a code point under 128, 1.1 over), so the layout is compared on the same
+  canvas as the page's.
+
+Part `talk`: five views (a name or none, a greeting, a long line wrapping to four lines, a word
+longer than the width, emoji), every call the same. In the play page (compiled), walking up to a
+villager shows its bubble sized to its words by the browser's own measure. Not yet tried: the VM
+painter's path (`WASM_APP=`), the same two lines as `Layer`'s. The page's listen button is drawn
+only where the browser can speak; the slice can't, so it draws the bubble as the page does then.
+
+The host type change went the new way: `Draw.p37` in `world/registry` edited (and
+`scripts/swarm.py`'s `HOST`, which `world.sh` used to copy from, kept equal), `describe`,
+`release v14`, then `p37 graft deps/host ../registry@v14` in `world/gw`.
 

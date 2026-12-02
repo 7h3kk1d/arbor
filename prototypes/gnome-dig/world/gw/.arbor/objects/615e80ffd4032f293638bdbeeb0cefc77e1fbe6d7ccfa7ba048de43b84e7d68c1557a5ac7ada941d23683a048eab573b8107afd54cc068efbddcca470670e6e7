@@ -1,0 +1,46 @@
+text
+-- what a villager says (app.js drawTalk): over its head (the villager at x, y, its size), a rounded bubble on a tail pointing down to
+-- it, its name in bold then its words, wrapped to 5.2 tiles as the host measures them (a word to a line that would run past it goes on
+-- the next), the bubble as wide as the widest. The page's listen button is drawn only where the browser can speak; the slice can't, so
+-- it draws the bubble as the page does then. In the world's pixels (s a tile); the font left as the page leaves it
+\(x0: Float) (y0: Float) (size: Float) (name: Text) (line: Text) (s: Float).
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let x = x0 *. s in let y = (y0 -. 1.25 *. size) *. s in
+  let fs = (let v = jsRound (0.3 *. s) in if v > 11 then v else 11) in let pad = 0.18 *. s in let maxW = 5.2 *. s in
+  let font = #showInt fs ++ "px system-ui, sans-serif" in let bold = "bold " ++ font in
+  -- (the words, split at each space as the page's split(" "))
+  let n = #length line in
+  let rec split : Int -> Int -> [Text] = \i: Int. \st: Int.
+    if i >= n then [#slice st (n - st) line] else if #code i line == 32 then #slice st (i - st) line :: split (i + 1) (i + 1) else split (i + 1) st in
+  let rec rev : [Text] -> [Text] -> [Text] = \l: [Text]. \a: [Text]. case l of { [] -> a | t :: r -> rev r (t :: a) } in
+  let rec count : [Text] -> Int = \l: [Text]. case l of { [] -> 0 | t :: r -> 1 + count r } in
+  -- (the lines, then k of them: each word tried on the line so far, measured; past the width, and the line not empty, a new line)
+  let rec wrap : [Text] -> Text -> [Text] -> ([Text] -> [deps/host/Draw]) -> [deps/host/Draw] =
+    \ws: [Text]. \cur: Text. \acc: [Text]. \k: [Text] -> [deps/host/Draw].
+    case ws of {
+      [] -> k (rev (if cur != "" then cur :: acc else acc) [])
+    | wd :: rest ->
+        (let t = if cur != "" then cur ++ " " ++ wd else wd in
+         if cur == "" then wrap rest t acc k else
+         [deps/host/Draw.Measure font t (\tw: Float. if tw >. maxW then wrap rest wd (cur :: acc) k else wrap rest t acc k)]) } in
+  -- (the widest of the lines, each measured in turn, from m)
+  let rec widest : [Text] -> Float -> (Float -> [deps/host/Draw]) -> [deps/host/Draw] = \ls: [Text]. \m: Float. \k: Float -> [deps/host/Draw].
+    case ls of { [] -> k m | l :: rest -> [deps/host/Draw.Measure font l (\lw: Float. widest rest (mx m lw) k)] } in
+  let withName = \k: Float -> [deps/host/Draw]. if name != "" then [deps/host/Draw.Measure bold name k] else k 0.0 in
+  wrap (split 0 0) "" [] (\lines: [Text].
+    withName (\nameW: Float.
+      widest lines nameW (\tw: Float.
+        (let lh = #toFloat fs *. 1.25 in
+         let textH = #toFloat (count lines + (if name != "" then 1 else 0)) *. lh in
+         let w = tw +. pad *. 2.0 in let h = textH +. pad *. 1.4 in let bx = x -. w /. 2.0 in let by = y -. h in
+         let rec texts : [Text] -> Float -> [deps/host/Draw] = \l: [Text]. \ty: Float. case l of { [] -> [] | t :: r -> deps/host/Draw.FillText t (bx +. pad) ty :: texts r (ty +. lh) } in
+         let ty0 = by +. pad *. 0.7 in
+         drawsFlat [[deps/host/Draw.Font font, deps/host/Draw.Fill "rgba(255,252,240,0.96)", deps/host/Draw.Stroke "#5a3a1e", deps/host/Draw.LineWidth (mx 1.0 (s /. 30.0)),
+                     deps/host/Draw.Begin, deps/host/Draw.RoundRect bx by w h (0.2 *. s), deps/host/Draw.FillPath, deps/host/Draw.StrokePath,
+                     deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 0.15 *. s) (by +. h -. 1.0), deps/host/Draw.LineTo x (by +. h +. 0.25 *. s), deps/host/Draw.LineTo (x +. 0.15 *. s) (by +. h -. 1.0),
+                     deps/host/Draw.Close, deps/host/Draw.FillPath,
+                     deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 0.15 *. s) (by +. h), deps/host/Draw.LineTo x (by +. h +. 0.25 *. s), deps/host/Draw.LineTo (x +. 0.15 *. s) (by +. h), deps/host/Draw.StrokePath,
+                     deps/host/Draw.Align "left", deps/host/Draw.Baseline "top"],
+                    (if name != "" then [deps/host/Draw.Font bold, deps/host/Draw.Fill "#7a2a1a", deps/host/Draw.FillText name (bx +. pad) ty0, deps/host/Draw.Font font] else []),
+                    deps/host/Draw.Fill "#2a2018" :: texts lines (if name != "" then ty0 +. lh else ty0),
+                    [deps/host/Draw.Baseline "alphabetic"]]))))
