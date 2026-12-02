@@ -16,5 +16,5 @@
        (let s = {below = below, below2 = free done more b.c (b.r + 2), wet = b.c >= 0 && b.c < 896 && b.r >= 0 && b.r < 208 && #floatsGet w.wat (b.r * 896 + b.c) >. 0.5,
                  gx = #toFloat w2.g.x /. 1000.0, gy = #toFloat w2.g.y /. 1000.0} in
         let a = boulderStep {c = b.c, r = b.r, oy = b.oy, wob = b.wob, falling = b.falling} s in
-        go ({c = a.boulder.c, r = a.boulder.r, oy = a.boulder.oy, wob = a.boulder.wob, falling = a.boulder.falling} :: done) more (if a.hit then hurtGnome w2 else w2))) } in
+        go ({c = a.boulder.c, r = a.boulder.r, oy = a.boulder.oy, wob = a.boulder.wob, falling = a.boulder.falling} :: done) more (if a.hit then hurtGnome w2 "💥 a boulder" else w2))) } in
   go [] w.boulders w

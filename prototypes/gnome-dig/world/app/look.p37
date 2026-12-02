@@ -55,6 +55,7 @@
      deps/host/Draw.Seq (wildDraw m.w s c0 c1 r0 r1 m.now),
      (let wd = weatherDraw m.w s c0 c1 r0 r1 in deps/host/Draw.Seq [deps/host/Draw.Seq wd.rain, deps/host/Draw.Seq (skyFlashDraw m.bolt m.now m.vw m.vh), deps/host/Draw.Seq wd.leaves]),
      deps/host/Draw.Seq (darkDraw m.w s c0 c1 r0 r1 (m.dgx /. 1000.0) (m.dgy /. 1000.0 -. 0.45) caves.lights),
+     deps/host/Draw.Seq (wordsDraw m.words m.now s),
      deps/host/Draw.Restore,
      deps/host/Draw.Seq (edgesDraw m.w.items s camX camY vwT vhT m.now (m.dgx /. 1000.0) (m.dgy /. 1000.0)),
      deps/host/Draw.Seq (hudDraw m.w 1280.0 720.0 m.w.windNow true m.mapW camX0 camY0 vwT vhT)]

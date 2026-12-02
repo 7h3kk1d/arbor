@@ -17,4 +17,5 @@
            wake = wakeNear w.wake c r (w.frame + 90), stone = if sv != 0 then #intsSet w.stone i 0 else w.stone,
            pebbles = if sv != 0 then app w.pebbles (drop (stonesIn sv)) else w.pebbles,
            gem = if g then #intsSet w.gem i 0 else w.gem, gems = if g then w.gems + 1 else w.gems,
+           words = if g then wordAdd w.words "💎" (#toFloat c +. 0.5) (#toFloat r +. 0.3) else w.words,
            rnd = sparks 0 w.rnd, top = if r <= #intsGet w.top c then #intsSet w.top c (topOf 0) else w.top})

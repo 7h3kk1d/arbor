@@ -1,0 +1,10 @@
+-- the words floating up (app.js draw, "words floating up"), in the world's pixels: centred, bold, each the newest first, rising a tile
+-- and fading over 1.2 seconds from when it came (at), outlined dark then filled white
+\(words: [{t: Text, x: Float, y: Float, at: Float}]) (now: Float) (s: Float).
+  let rec each : [{t: Text, x: Float, y: Float, at: Float}] -> [[deps/host/Draw]] -> [[deps/host/Draw]] = \l: [{t: Text, x: Float, y: Float, at: Float}]. \acc: [[deps/host/Draw]].
+    case l of { [] -> acc | w :: m ->
+      (let f = (now -. w.at) /. 1200.0 in
+       each m (if f >. 1.0 then acc else
+         [deps/host/Draw.Alpha (1.0 -. f), deps/host/Draw.Fill "#fff", deps/host/Draw.Stroke "rgba(0,0,0,0.6)", deps/host/Draw.LineWidth 3.0,
+          deps/host/Draw.StrokeText w.t (w.x *. s) ((w.y -. f) *. s), deps/host/Draw.FillText w.t (w.x *. s) ((w.y -. f) *. s), deps/host/Draw.Alpha 1.0] :: acc)) } in
+  drawsFlat ([deps/host/Draw.Align "center", deps/host/Draw.Font ("bold " ++ #showInt (jsRound (0.55 *. s)) ++ "px sans-serif")] :: each words [])

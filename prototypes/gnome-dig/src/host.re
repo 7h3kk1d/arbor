@@ -44,6 +44,7 @@ let decls = [
      (times K) down; then the cursor is (PADH + GAP + LINEH n) K below the top. Below DS draws DS
      moved down to the cursor (what follows a panel whose height only the host knows); the cursor unmoved.
      Dash A B: strokes dashed A on, B off (the page's setLineDash([A, B])); Dash 0 0, solid again.
+     StrokeText T X Y: T's outline drawn at X Y in the stroke colour (the page's strokeText).
      Identity: the transform set back to none (the page's setTransform(1, 0, 0, 1, 0, 0)), until the next Restore.
      Smooth B: whether pictures and Pixels are smoothed as they are scaled (imageSmoothingEnabled; on each frame). Blit W H F
      SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the picture F (W x H) into DX DY DW DH:
@@ -68,7 +69,7 @@ let decls = [
     ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Float Float ({} -> [Draw])"
     ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
     ++ " | Panel [Text] Text Text Float Float Float Float Float Float Float Float Bool Float Float Float Float Float Text Text | Below [Draw] | Smooth Bool"
-    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float | Identity",
+    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float | Identity | StrokeText Text Float Float",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -227,6 +228,7 @@ type draw =
   | DSmooth(bool)
   | DDash(float, float) /* setLineDash([a, b]); Dash 0 0, setLineDash([]) */
   | DIdentity /* setTransform(1, 0, 0, 1, 0, 0) */
+  | DStrokeText(string, float, float)
   | DBlit(float, float, Value.t, float, float, float, float, float, float, float, float)
   | DLayer(float, float, Value.t); /* the function, called on a miss; kept by its key */
 
@@ -324,6 +326,7 @@ let rec draw = (v: Value.t): option(draw) =>
                   switch (c) { | Value.Bool(b) => b | _ => false }, f(rad), f(lh), f(ph), f(tdy), f(gap), text(pf), text(fl)))
     | ("Dash", [a, b]) => Some(DDash(f(a), f(b)))
     | ("Identity", []) => Some(DIdentity)
+    | ("StrokeText", [t, x, y]) => Some(DStrokeText(text(t), f(x), f(y)))
     | ("Smooth", [b]) => Some(DSmooth(switch (b) { | Value.Bool(x) => x | _ => true }))
     | ("Below", [ds]) => Some(DBelow(List.filter_map(draw, list(ds))))
     | ("ArcBack", [x, y, r, a0, a1]) => Some(DArcBack(f(x), f(y), f(r), f(a0), f(a1)))
@@ -340,7 +343,7 @@ let rec draw = (v: Value.t): option(draw) =>
 let rec painted_texts = (ds: list(draw)): list((string, float, float)) =>
   List.concat_map(
     fun
-    | DFillText(t, x, y) => [(t, x, y)]
+    | DFillText(t, x, y) | DStrokeText(t, x, y) => [(t, x, y)]
     | DGroup(ds) | DBelow(ds) => painted_texts(ds)
     | DSeq(ds) => painted_texts(ds)
     | _ => [],

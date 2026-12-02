@@ -65,4 +65,9 @@
                 strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
                 mapW = if t -. m.mapT >. 750.0 then m3.w else m.mapW, mapT = if t -. m.mapT >. 750.0 then t else m.mapT,
                 caves = cv.made, caveNear = cv.near, caveAt = t, dice = fk.dice, flock = fk.flock, flockAt = fk.flockAt, flockShow = fk.show, flockKind = fk.kind, bolt = lt.bolt,
+                w = {m3.w with words = []},
+                words = (let rec keep : [{t: Text, x: Float, y: Float, at: Float}] -> [{t: Text, x: Float, y: Float, at: Float}] = \l: [{t: Text, x: Float, y: Float, at: Float}]. case l of {
+                           [] -> (let rec stamp : [{t: Text, x: Float, y: Float}] -> [{t: Text, x: Float, y: Float, at: Float}] = \n: [{t: Text, x: Float, y: Float}]. case n of {
+                                    [] -> [] | q :: r -> {t = q.t, x = q.x, y = q.y, at = t} :: stamp r } in stamp m3.w.words)
+                         | q :: r -> if (t -. q.at) /. 1200.0 >. 1.0 then keep r else q :: keep r } in keep m.words),
                 drift = m.drift +. dts *. ((if wind <. 0.0 then 0.0 -. 1.0 else 1.0) *. (0.25 +. (if wind <. 0.0 then 0.0 -. wind else wind) *. 1.6)), skyAt = t}) }

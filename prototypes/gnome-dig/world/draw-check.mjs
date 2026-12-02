@@ -47,6 +47,7 @@ function recorder() {
     stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, cap: st.lineCap, join: st.lineJoin, ...(st.dash.length ? { dash: st.dash.slice() } : {}), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillRect(...a) { log.push({ op: 'fillRect', args: a, fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     strokeRect(...a) { log.push({ op: 'strokeRect', args: a, line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    strokeText(t, x, y) { log.push({ op: 'strokeText', text: t, x, y, line: fmt(st.strokeStyle), width: st.lineWidth, font: st.font, align: st.textAlign, baseline: st.textBaseline, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, align: st.textAlign, baseline: st.textBaseline, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     // (a picture drawn: known by its size and what was painted on it; placed where its corner lands)
     // (an image of pixels drawn from a part of a canvas, scaled: what was put there, its part and where it goes)
@@ -95,12 +96,13 @@ function replay(g, xs) {
         g.fillStyle = fl; lines.forEach((l, i) => g.fillText(l, c ? x : tx, top + (tdy + lh * i) * kk)); CURSOR.y = top + (ph + gap + lh * lines.length) * kk; break; }
       case 43: g.imageSmoothingEnabled = num() !== 0; break;
       case 45: g.setTransform(1, 0, 0, 1, 0, 0); break;
+      case 46: { const t = txt(); g.strokeText(t, num(), num()); break; }
       case 44: { const a = num(), b = num(); g.setLineDash(a === 0 && b === 0 ? [] : [a, b]); break; }
       case 42: { const n = num(), inner = xs.slice(k, k + n); k += n;
         // (Below: the draws moved down to the host's cursor: each y the draws give, and so each point drawn, that far lower)
         const dy = CURSOR.y, off = (m, ys) => (...a) => g[m](...a.map((v, i) => ys.includes(i) ? v + dy : v));
         const h = new Proxy(g, { get: (t, p) => ({ moveTo: off('moveTo', [1]), lineTo: off('lineTo', [1]), rect: off('rect', [1]), roundRect: off('roundRect', [1]), fillRect: off('fillRect', [1]),
-          strokeRect: off('strokeRect', [1]), arc: off('arc', [1]), ellipse: off('ellipse', [1]), fillText: off('fillText', [2]), quadraticCurveTo: off('quadraticCurveTo', [1, 3]),
+          strokeRect: off('strokeRect', [1]), arc: off('arc', [1]), ellipse: off('ellipse', [1]), fillText: off('fillText', [2]), strokeText: off('strokeText', [2]), quadraticCurveTo: off('quadraticCurveTo', [1, 3]),
           bezierCurveTo: off('bezierCurveTo', [1, 3, 5]) })[p] || (typeof t[p] === 'function' ? t[p].bind(t) : t[p]), set: (t, p, v) => { t[p] = v; return true; } });
         replay(h, inner); break; }
       case 39: { const x = num(), y = num(), w = num(), h = num(); g.roundRect(x, y, w, h, [num(), num(), num(), num()]); break; }
@@ -360,6 +362,18 @@ const PARTS = {
     setup: P => { P.items = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).items; },
     views: [[46, 0, 110, 0, 12.5, 119, 0], [32, 300, 60, 12345.6, 315.25, 70.5, 3], [17.333333333333332, 500, 100, 777.7, 530, 120, 0], [56, 700.5, 150.25, 98765.4, 712.123, 158.9, 2], [46, 868.17, 0, 4321, 880, 5, 0]],
     draw: (P, v) => { const [s, cx, cy, now, gx, gy, k] = v; P.edgesJS(P.items.map((it, i) => ({ ...it, taken: k > 0 && i % k === 0 })), s, cx, cy, 1280 / s, 720 / s, now, gx, gy); } },
+  // (the words floating up: the page's own loop over its words, a few words, each from when it came)
+  words: {
+    helpers: [],
+    pre: '',
+    noregion: true,
+    code: () => { const a = app.indexOf('    ctx.textAlign = "center"; ctx.font = `bold ${Math.round(0.55 * s)}px sans-serif`;'), b = app.indexOf('    ctx.restore();', a);
+      return 'function wordsJS(words, s, now) {\n' + app.slice(a, b) + '}'; },
+    names: [], args: () => [],
+    give: 'wordsJS',
+    views: [[46, 1000], [32, 1600], [56, 2250.5], [17.333333333333332, 2900], [46, 5000]],
+    draw: (P, v) => P.wordsJS([{ t: '💎', x: 20.5, y: 120.3, at: 1000 }, { t: '😵 out of breath', x: 18.25, y: 117.4, at: 1500 }, { t: '❤️', x: 30, y: 110.3, at: 1900 },
+      { t: '💥 a boulder', x: 45.123, y: 130, at: 2100 }], v[0], v[1]) },
   // (lightning in the sky, the page's skyLightning and skyFlash with the slice's dice: n frames 16 ms apart, the last drawn)
   lightning: {
     helpers: [/const seededR = seed => [^\n]*\n/],

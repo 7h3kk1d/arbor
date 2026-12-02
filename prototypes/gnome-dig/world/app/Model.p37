@@ -7,6 +7,7 @@
 -- when last stepped (caveAt, 0 not yet); the dice as far as rolled (the caverns', the lightning's and the flocks'))
 -- (a flight of birds up in the sky, app.js SKYC.flock: none or one; when the next may come; its birds shown this frame and their kind)
 -- (a bolt of lightning, app.js SKYC.bolt: none or one)
+-- (the words floating up, app.js words: each from when it came, at; gone after 1.2 seconds)
 -- (the picture between steps, app.js LERP: the gnome's place and the view before the last step (lgx, lgy, lcx, lcy; lHave, once there is
 -- one); where this frame draws the gnome, in thousandths of a tile (dgx, dgy), and the view (dcx, dcy, kept inside the world))
 type alias Model = {w: GW, keys: Keys, acc: Float, cx: Float, cy: Float, camSet: Bool, now: Float, fps: Float, vw: Float, vh: Float, s: Float,
@@ -14,4 +15,5 @@ type alias Model = {w: GW, keys: Keys, acc: Float, cx: Float, cy: Float, camSet:
                     mapW: GW, mapT: Float, caves: [{id: Int, life: CaveLife}], caveNear: [CaveLife], caveAt: Float, dice: Int,
                     flock: [Flock], flockAt: Float, flockShow: [{x: Float, y: Float, face: Float, flap: Float}], flockKind: Int,
                     bolt: [Bolt],
-                    lHave: Bool, lgx: Int, lgy: Int, lcx: Float, lcy: Float, dgx: Float, dgy: Float, dcx: Float, dcy: Float}
+                    lHave: Bool, lgx: Int, lgy: Int, lcx: Float, lcy: Float, dgx: Float, dgy: Float, dcx: Float, dcy: Float,
+                    words: [{t: Text, x: Float, y: Float, at: Float}]}
