@@ -18,7 +18,7 @@
    arbor code.
 
      dune exec lower/water.exe -- OUT.wasm      then world/water-wasm.mjs runs it *)
-open Lower.Wasm
+open P37_substrate.Wasm
 
 let ww = 896 and wh = 208 and wbc = 112
 let eps = 0.001

@@ -170,3 +170,34 @@ the JavaScript twin's 0.51 ms: **3.8× JavaScript**, which is where Hazel's comp
 still pure and the arrays still persistent. Not yet done: an optimizing pass (Binaryen's
 `wasm-opt`: inlining `fget`/`fdiv`, which V8 may or may not do), and the compiler itself
 (typed terms → this IR, per term, linked by hash).
+
+## The compiler: typed terms to WebAssembly (2026-12-01)
+
+The user: go ahead (Binaryen installed, pinned at 123.0.0, ~94 MB in `node_modules/`, not in
+git). Binaryen's `-O3` over the hand-lowered water: 1.97 → 1.77 ms (10%); V8 already does most
+of it.
+
+`src/towasm.ml` (~550 lines) compiles typed terms through the lower IR (`src/wasm.ml`) to a
+module; `p37 wasm PATH OUT.wasm` writes one exporting the term as `main`; `lower/run.mjs` runs
+it and reads back a value (lists and text through exported readers); `lower/opt.mjs` is the one
+optimizing pass.
+
+- **One fragment per term, keyed by the term's hash** (cached for the session); linking follows
+  the terms a fragment refers to and emits one module with the runtime. Struct types are interned
+  by structure, so two terms' records of one shape are one type.
+- **Representation**: Int/Bool i32, Float f64, Text a byte array, Floats/Ints the chunked arrays,
+  records structs (fields by label), lists cons cells of anyref (numbers boxed).
+- **Functions**: a term that is a function is a Wasm function named by its hash; a term that is a
+  value is a getter computing it once; literals are folded at every use; a local `let`/`let rec`
+  of a lambda is lifted, the outer variables it uses becoming parameters (to a fixpoint); a call
+  in tail position is `return_call`; `floatLit` is folded.
+- **Refused** (the term stays on the VM): functions as values, variants and declared types,
+  unerased polymorphism, holes, marks, tests. Where the VM would compute an indeterminate value,
+  compiled code traps.
+
+**Result: Gnome world's water, compiled from `world/arbor` unchanged, is bit-exact for 120
+steps** (all six digests). A step: **2.41 ms** (2.25 after Binaryen), against the hand-lowered
+1.94 (1.77), the twin's 0.51, the closure engine's 250 and the original VM's 580. The ~25% over the
+hand version is mostly records that are only taken apart (`{ws, wake}` pairs, the scan's carried
+tiles) being allocated as structs where the hand version used several values: scalar
+replacement is the next optimization.

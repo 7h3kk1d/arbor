@@ -1381,6 +1381,21 @@ let () = {
     };
     let dt = (Unix.gettimeofday() -. t0) *. 1000. /. float_of_int(steps);
     print_endline(Printf.sprintf("a step's writes (every wet tile, %d rows, both passes): %.3f ms natively (chunks of %d)", wh - 2 - from, dt, Parr.csize));
+  /* gnome-dig: compile a term (and every term it reaches) to WebAssembly:
+     p37 wasm PATH OUT.wasm. The module exports the term as `main`. */
+  | ["wasm", term, out, ..._] =>
+    let c = open_co(root);
+    let st = c.p.st;
+    switch (Translate.term_at(st, Translate.at(st, Store.L_wired, c.wt.head), path(term))) {
+    | None => fail("no term " ++ term)
+    | Some(h) =>
+      switch (Towasm.link(st, h)) {
+      | bytes =>
+        Disk.write_file(out, bytes);
+        print_endline(Printf.sprintf("wrote %s (%d bytes)", out, String.length(bytes)));
+      | exception (Towasm.Unsupported(why)) => fail(term ++ ": not compiled: " ++ why)
+      };
+    };
   | ["init", ...rest] =>
     if (Disk.load_state(root) != None) {
       fail("already a checkout");

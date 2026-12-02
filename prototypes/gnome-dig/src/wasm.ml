@@ -10,7 +10,7 @@
    One module per emission; an arbor pipeline would emit per term (cached by
    hash) and link, with a single optimizing pass (Binaryen) at the end. *)
 
-type vt = I32 | I64 | F32 | F64 | Ref of bool * int   (* nullable?, type index *)
+type vt = I32 | I64 | F32 | F64 | Ref of bool * int (* nullable?, type index *) | Any (* anyref *)
 type storage = V of vt | I8 | I16
 type comp = Struct of (storage * bool) list | Array of storage * bool   (* mutable? *)
 
@@ -30,6 +30,10 @@ type ex =
   | LetM of (string * vt) list * ex * ex   (* bind several results *)
   | Multi of ex list                       (* several results *)
   | RefNull of int
+  | RefCast of bool * int * ex           (* ref.cast to (ref null? t) *)
+  | ArrayNewFixed of int * ex list
+  | GGet of string
+  | GSet of string * ex
   | Drop of ex
   | Nop
 
@@ -50,12 +54,15 @@ let section out id content = Buffer.add_char out (Char.chr id); buf_uleb out (Bu
 let buf_vt b = function
   | I32 -> Buffer.add_char b '\x7f' | I64 -> Buffer.add_char b '\x7e' | F32 -> Buffer.add_char b '\x7d' | F64 -> Buffer.add_char b '\x7c'
   | Ref (null, t) -> Buffer.add_char b (if null then '\x63' else '\x64'); buf_sleb b t
+  | Any -> Buffer.add_char b '\x6e'
 
 let buf_storage b = function V t -> buf_vt b t | I8 -> Buffer.add_char b '\x78' | I16 -> Buffer.add_char b '\x77'
 
 exception Error of string
 
-let emit_module (types : comp list) (funcs : func list) : string =
+type global = { gname : string; gty : vt; ginit : ex }
+
+let emit_module ?(globals : global list = []) (types : comp list) (funcs : func list) : string =
   let ntypes = List.length types in
   (* function types (and multi-result block types), after the rec group *)
   let ftypes = ref [] in
@@ -69,6 +76,9 @@ let emit_module (types : comp list) (funcs : func list) : string =
   let findex = Hashtbl.create 64 in
   List.iteri (fun i f -> Hashtbl.replace findex f.name i) funcs;
   let fidx name = match Hashtbl.find_opt findex name with Some i -> i | None -> raise (Error ("no function " ^ name)) in
+  let gindex = Hashtbl.create 16 in
+  List.iteri (fun i g -> Hashtbl.replace gindex g.gname i) globals;
+  let gidx name = match Hashtbl.find_opt gindex name with Some i -> i | None -> raise (Error ("no global " ^ name)) in
   let sigs = List.map (fun f -> ftype (List.map snd f.params) f.results) funcs in
   (* code *)
   let code = Buffer.create 4096 in
@@ -108,6 +118,10 @@ let emit_module (types : comp list) (funcs : func list) : string =
         | LetM (bs, e, body) -> go e; List.iter (fun (n, t) -> op 0x21; buf_uleb b (local n t)) (List.rev bs); go body
         | Multi es -> List.iter go es
         | RefNull t -> op 0xd0; buf_sleb b t
+        | RefCast (null, t, e) -> go e; op 0xfb; buf_uleb b (if null then 0x17 else 0x16); buf_sleb b t
+        | ArrayNewFixed (t, es) -> List.iter go es; op 0xfb; buf_uleb b 0x08; buf_uleb b t; buf_uleb b (List.length es)
+        | GGet n -> op 0x23; buf_uleb b (gidx n)
+        | GSet (n, e) -> go e; op 0x24; buf_uleb b (gidx n)
         | Drop e -> go e; op 0x1a
         | Nop -> ()
       in
@@ -137,9 +151,19 @@ let emit_module (types : comp list) (funcs : func list) : string =
   let ex = Buffer.create 256 in
   let exported = List.filter_map (fun f -> if f.export then Some f.name else None) funcs in
   buf_vec ex exported (fun n -> buf_name ex n; Buffer.add_char ex '\x00'; buf_uleb ex (fidx n));
+  (* globals: mutable, initialised by a constant (a const or ref.null) *)
+  let gs = Buffer.create 64 in
+  buf_vec gs globals (fun g ->
+      buf_vt gs g.gty; Buffer.add_char gs '\x01';
+      (match g.ginit with
+       | I32c n -> Buffer.add_char gs '\x41'; buf_sleb gs n
+       | F64c x -> Buffer.add_char gs '\x44'; buf_f64 gs x
+       | RefNull t -> Buffer.add_char gs '\xd0'; buf_sleb gs t
+       | _ -> raise (Error "a global's initial value must be a constant"));
+      Buffer.add_char gs '\x0b');
   let out = Buffer.create 8192 in
   Buffer.add_string out "\x00asm\x01\x00\x00\x00";
-  section out 1 ty; section out 3 fs; section out 7 ex; section out 10 code;
+  section out 1 ty; section out 3 fs; if globals <> [] then section out 6 gs; section out 7 ex; section out 10 code;
   Buffer.contents out
 
 (* ---- opcodes, as functions of their operands ----------------------------------------- *)
@@ -169,3 +193,17 @@ let array_len a = GC (0x0f, [], [ a ])
 let array_copy dt st d di s si n = GC (0x11, [ dt; st ], [ d; di; s; si; n ])
 let and_ a b = If ([ I32 ], a, b, I32c 0)
 let or_ a b = If ([ I32 ], a, I32c 1, b)
+
+let i64_eq a b = Op (0x51, [ a; b ])
+let i64_of_f64_bits a = Op (0xbd, [ a ])
+let i32_of_f32_bits a = Op (0xbc, [ a ])
+let f64_ne a b = Op (0x62, [ a; b ])
+let i32_xor a b = Op (0x73, [ a; b ])
+let i32_shl a b = Op (0x74, [ a; b ])
+let i32_shr_u a b = Op (0x76, [ a; b ])
+let f64_floor a = Op (0x9c, [ a ])
+let f64_trunc a = Op (0x9d, [ a ])
+let f64_nearest a = Op (0x9e, [ a ])
+let f64_sqrt a = Op (0x9f, [ a ])
+let i32_of_f64 a = Op (0xaa, [ a ])           (* i32.trunc_f64_s: traps outside Int *)
+let array_get_u t a i = GC (0x0d, [ t ], [ a; i ])
