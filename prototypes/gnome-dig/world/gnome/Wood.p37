@@ -1,0 +1,3 @@
+-- a tree as the beavers see it (Beavers.hz's Tree; named apart from any tree term): its column, standing, grown, kept, how it fell,
+-- its count to growing again, its pile of logs (logs, of logsMax, seeded), and how much of it lying is cut (cut of pieces)
+type alias Wood = {x: Int, alive: Bool, grow: Float, keep: Bool, fallAt: Int, fallDir: Int, regrow: Int, logs: Int, logsMax: Int, pileSeed: Int, cut: Int, pieces: Int}

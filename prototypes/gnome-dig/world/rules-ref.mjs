@@ -9,10 +9,115 @@ const read = f => readFileSync(dir + f, 'utf8').replace(/\s+$/, '');
 // Hazel's sin is the host's Math.sin, which JavaScript leaves unspecified (V8 uses glibc's); arbor's sine is fdlibm's, the same
 // everywhere, so the comparison runs Hazel with fdlibm's sin and cos too
 Math.sin = fdl.sin; Math.cos = fdl.cos; Math.atan = fdl.atan;
-const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird', 'Rivers', 'Path', 'Folk', 'Plan'].map(name => ({ name, text: read(name + '.hz') })),
-  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, way = Path.way, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk)' });
+const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird', 'Rivers', 'Path', 'Folk', 'Plan', 'World', 'Beavers'].map(name => ({ name, text: read(name + '.hz') })),
+  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, way = Path.way, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk, beavers_step = Beavers.step, roots = World.roots, threads = World.threads, beaver = World.beaver, water_row = World.water_row, ground = World.ground, village = World.village, furnish = World.furnish, limbs = World.limbs, styles = World.styles, greet = World.greet)' });
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
+if (process.env.BEAVER1) {
+  // World.beaver alone, on the states world/gnome/checkBeaver (and gnome-ref.mjs BEAVER=1, plain.js's) makes
+  const [seed = '42', N = '10000'] = process.argv.slice(2), n = +N, per = 32;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const b = v => (v ? 1 : 0), mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
+  let h = -2128831035;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m;
+    const lodge = 100 + pick(0, 600), col = k => lodge - 40 + pick(k, 81);
+    const list = (k, len) => [col(k), col(k + 1), col(k + 2)].slice(0, len);
+    const trees = list(1, pick(4, 4)), piles = list(5, pick(8, 4)), fallen = list(9, pick(12, 4));
+    const anyCol = k => (pick(k, 3) === 0 ? -1 : col(k + 1));
+    const bv = { x: lodge * 100 - 4000 + pick(15, 8001), face: pick(16, 2) === 0 ? -1 : 1, job: pick(17, 8), t: pick(18, 90), tree: anyCol(19), lodge,
+      dam: lodge + pick(21, 61) - 30, felled: -1, laid: false, cut: false };
+    const o = H.beaver(bv, trees, piles, fallen);
+    for (const v of [o.x, o.face, o.job, o.t, o.tree, o.lodge, o.dam, o.felled, b(o.laid), b(o.cut)]) h = mix(h, v);
+  }
+  console.log(`"${h}"`); process.exit(0);
+}
+if (process.env.BITS) {
+  // World's tables and layouts, as world/gnome/checkWorldBits
+  const [seed = '42', N = '400'] = process.argv.slice(2), n = +N;
+  const rs = new Array(n * 12); let s = +seed; for (let k = 0; k < n * 12; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0);
+  const text = (h, t) => mix([...Buffer.from(t, 'utf8')].reduce(mix, h), -1);
+  const list = (h, l, f) => mix(l.reduce(f, h), -1);
+  let h = -2128831035;
+  for (let k = 0; k <= 10; k++) { const g = H.ground(k); h = mix([g.dig, g.pores, g.flow, g.cling, g.color].reduce(mix, text(mix(h, g.kind), g.name)), 0); }
+  for (let k = 0; k <= 12; k++) for (let w = 4; w <= 12; w++) h = list(h, H.furnish(k, w), (a, t) => [t.kind, t.at, t.w].reduce(mix, a));
+  h = list(h, H.styles, (a, x) => [x.roof, x.walls, x.roofc, x.trim, x.clad, x.win, x.more].reduce(mix, text(text(a, x.name), x.latin)));
+  for (let i = 0; i < n; i++) {
+    const pick = (k, m) => Math.floor(rs[i * 12 + k] / 7) % m;
+    h = list(h, H.village(100 + pick(0, 400), 120 + pick(1, 20), pick(2, 2), pick(3, 100000)), (a, r) => [r.kind, r.x, r.y, r.w, r.h, r.up].reduce(mix, a));
+    h = list(h, H.limbs(30 + pick(4, 2), 60 + pick(5, 50), pick(6, 100000)), (a, l) => [l.y, l.side, l.len, l.house, b(l.bridge)].reduce(mix, a));
+    const t = H.greet(pick(7, 1000), pick(8, 3), pick(9, 4), pick(10, 40), pick(11, 12), pick(11, 12) + pick(10, 5));
+    h = text(text(h, t.name), t.line);
+  }
+  console.log(`"${h}"`); process.exit(0);
+}
+if (process.env.ROOTS) {
+  // World.roots and World.threads, as world/gnome/checkRoots
+  const [seed = '42', N = '200'] = process.argv.slice(2), n = +N;
+  const rs = new Array(n * 6); let s = +seed; for (let k = 0; k < n * 6; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
+  const segs = (h, l) => mix(l.reduce((a, x) => [x.x0, x.y0, x.x1, x.y1, x.w].reduce(mix, a), h), -1);
+  let h = -2128831035, count = 0;
+  for (let i = 0; i < n; i++) {
+    const pick = (k, m) => Math.floor(rs[i * 6 + k] / 7) % m;
+    const x = pick(0, 89000) + 300, row = 110 + pick(1, 30);
+    const r = H.roots(x, row, 80 + pick(2, 60), pick(3, 100000)), t = H.threads(x, row, pick(4, 100000));
+    h = segs(segs(h, r), t); count += r.length + t.length;
+  }
+  if (process.env.SHOW) console.error(count + ' segments');
+  console.log(`"${h}"`); process.exit(0);
+}
+if (process.env.BEAVERS) {
+  // the beavers' step, as world/gnome/checkBeavers: the page's objects, linked as the page links them, which Hazel's Act writes into
+  const [seed = '42', N = '20', K = '300'] = process.argv.slice(2), n = +N, k = +K, per = 200;
+  const rs = new Array(n * per); let s = +seed; for (let j = 0; j < n * per; j++) { s = (s * 48271) % 2147483647; rs[j] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
+  const mixF = (h, x) => { dv.setFloat64(0, x, true); return mix(mix(h, dv.getInt32(4, true)), dv.getInt32(0, true)); };
+  let h = -2128831035;
+  const TRACE = process.env.TRACE ? readFileSync(process.env.TRACE, 'utf8').trim().split('\n').map(Number) : null;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (kk, m) => Math.floor(rs[base + kk] / 7) % m, u = kk => pick(kk, 1000000) / 1000000;
+    const lodge = 40 + pick(0, 100);
+    const trees = Array.from({ length: 12 }, (_, j) => { const kk = 10 + 8 * j;
+      return { x: lodge - 40 + pick(kk, 80), alive: pick(kk + 1, 4) !== 0, grow: u(kk + 2) * 1.5, keep: pick(kk + 3, 6) === 0, fallAt: 0, fallDir: 1,
+        regrow: 1 + pick(kk + 4, 60), logs: pick(kk + 5, 6) === 0 ? 1 : 0, logsMax: 4, pileSeed: 0, cut: pick(kk + 6, 3), pieces: 2 + pick(kk + 7, 4) }; });
+    const d0 = lodge - 10 + pick(120, 20), d1 = lodge - 10 + pick(121, 20);
+    const dams = [{ at: d0, logs: pick(122, 40), ri: 0 }, { at: d1, logs: pick(123, 40), ri: pick(124, 2) }];
+    const rivers = [{ natural: 40 + pick(125, 5), bank: 30 + pick(126, 5), level: 40, di: 0 }, { natural: 42, bank: 35 + pick(127, 10), level: 42, di: pick(128, 2) }];
+    for (const d of dams) d.river = rivers[d.ri]; for (const r of rivers) r.dam = dams[r.di];
+    const beavers = [0, 1, 2].map(j => { const kk = 130 + 5 * j;
+      return { b: { x: lodge * 100 + pick(kk, 2000) - 1000, face: 1, job: 0, t: pick(kk + 1, 30), tree: -1, lodge, dam: pick(kk + 2, 2) === 0 ? d0 : d1, felled: -1, laid: false, cut: false } }; });
+    const clock = { frame: 1000 + pick(150, 5000), damAt: pick(151, 3000) };
+    // (BEAVERS=js: the page's default, beaversStepJS, its lines as app.js has them, with Hazel's World.beaver and water_row)
+    const lying = t => !t.alive && t.cut < t.pieces, level = d => { const R = d.river; R.level = R.dam ? H.water_row(R.natural, R.bank, R.dam.logs) : R.natural; };
+    const stepJS = () => {
+      for (const B of beavers) { const lodge = B.b.lodge, by = t => Math.abs(t.x - lodge) <= 36;
+        const near = trees.filter(t => t.alive && t.grow >= 1 && !t.keep && by(t)).map(t => t.x);
+        const piles = trees.filter(t => t.logs > 0 && by(t)).map(t => t.x), fallen = trees.filter(t => lying(t) && by(t)).map(t => t.x);
+        const b2 = H.beaver(B.b, near, piles, fallen);
+        if (b2.felled >= 0) { const t = trees.find(t => t.x === b2.felled && t.alive); if (t) { t.alive = false; t.fallAt = clock.frame; t.fallDir = b2.face; t.regrow = 90 * 60; t.cut = 0; t.logsMax = t.pieces; t.pileSeed = clock.frame; } }
+        if (b2.cut) { const t = trees.find(t => t.x === b2.tree && lying(t)); if (t) { t.cut++; t.logs++; } }
+        if (b2.job === 3 && B.b.job !== 3) { const t = trees.find(t => t.x === b2.tree && t.logs > 0); if (t) t.logs--; }
+        if (b2.laid) { const d = dams.find(d => Math.abs(d.at - b2.dam) <= 2); if (d) { d.logs = Math.min(d.logs + 1, 40); level(d); } }
+        B.b = b2; }
+      if (clock.frame - clock.damAt > 60 * 60) { clock.damAt = clock.frame; for (const d of dams) if (d.logs > 0) { d.logs--; level(d); } }
+      for (const t of trees) if (!t.alive && --t.regrow <= 0) { t.alive = true; t.grow = 0.15; } };
+    for (let j = 0; j < k; j++) {
+      if (process.env.BEAVERS === 'js') stepJS(); else H.beavers_step(clock, trees, dams, beavers);
+      h = mix(mix(h, clock.frame), clock.damAt);
+      for (const t of trees) { h = mix(mix(mix(h, t.x), b(t.alive)), b(t.keep)); h = mixF(h, t.grow); h = [t.fallAt, t.fallDir, t.regrow, t.logs, t.logsMax, t.pileSeed, t.cut, t.pieces].reduce(mix, h); }
+      for (const d of dams) h = [d.at, d.logs, d.ri].reduce(mix, h);
+      for (const r of rivers) h = [r.natural, r.bank, r.level, r.di].reduce(mix, h);
+      for (const { b: x } of beavers) h = [x.x, x.face, x.job, x.t, x.tree, x.lodge, x.dam, x.felled, b(x.laid), b(x.cut)].reduce(mix, h);
+      if (TRACE && TRACE[j] !== h) { console.log(`step ${j}: arbor ${TRACE[j]}, Hazel ${h}`);
+        console.log(JSON.stringify({ clock, trees, dams: dams.map(d => ({ at: d.at, logs: d.logs, ri: d.ri })), rivers: rivers.map(r => ({ natural: r.natural, bank: r.bank, level: r.level, di: r.di })), beavers: beavers.map(x => x.b) }));
+        process.exit(1); }
+      clock.frame += 30;
+    }
+  }
+  console.log(`"${h}"`); process.exit(0);
+}
 if (process.env.PLAN) {
   // Plan's four, as world/gnome/checkPlan
   const [seed = '42', N = '300'] = process.argv.slice(2), n = +N, per = 300;

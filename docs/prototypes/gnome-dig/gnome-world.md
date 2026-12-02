@@ -396,3 +396,13 @@ each part of a built world, and `levels.json` records those hashes for each leve
 4. **The drawing**: sky, ground, surface, tunnels, the gnome, from `draw/*.hz`, each equal to
    its command buffer; the static parts in `Layer`s.
 5. **The app**, compiled, and measured in Chrome.
+- **Beavers** (`beaversStep`, pure: Hazel's `Act` writes into the page's objects become a new
+  `Lodges` value, the dam ↔ river references indices; aliases `Wood`, `Dam`, `Riv`, `Lodges`;
+  `checkBeavers`): equal to the page's default, its JavaScript twin `beaversStepJS` (its lines
+  lifted into `world/rules-ref.mjs`, with Hazel's `World.beaver` and `water_row`), for 20
+  worlds × 800 steps (trees felled, cut up, hauled, laid; dams washed; trees regrown). Against
+  `Beavers.step` itself, run by hazeljs 0.0.16, they part at the first log laid: there the
+  beaver says it laid one and the dam's logs do not change, even with a single dam (the twin,
+  and arbor, add it). The page builds its rules with a newer library (build.hazel.org), and
+  Matthew's `node/beavers-check.mjs` holds the two the same there, so this is likely the npm
+  library's; not run down further. `World.beaver` alone equals `plain.js` (10,000 states).
