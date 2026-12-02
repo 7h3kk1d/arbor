@@ -371,3 +371,9 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
 - **Roots and mycelium** (`rootGrow`, `treeRoots`, `shroomThreads`, `cosd`, alias `Line`;
   `checkRoots`): equal for 200 trees and mushrooms by chance (166,387 segments), VM and
   compiled. Hazel's truncating `/` on negative products (a cosine times a length) is `q`.
+- **What the ported rules cost, compiled** (Node, the first call of a check at two sizes, so an
+  upper bound that includes making each random state): a creature's step (carpet, tail,
+  Clover, jellyfish, bunny, frog, songbird, duck, wind, boulder, pickup) 5–12 µs; Folk's four
+  together about 120 µs (most of it building an 80-point limb graph); a plan (Held and Karp
+  over up to 8 things, trees, targets, chunk) 77 µs; the beavers under 1 µs a step. Dozens of
+  creatures a frame stay well under a millisecond; the water (1.45 ms a step) is the step's cost.
