@@ -11,9 +11,13 @@ const text = t => { const n = X.text_length(t); let s = ''; for (let k = 0; k < 
 const show = v => {
   if (typeof v === 'number') return String(v);
   if (v === null) return '[]';
-  try { return JSON.stringify(text(v)); } catch {}
-  try { const out = []; let l = v; while (!X.list_is_null(l)) { out.push(show(X.list_head(l))); l = X.list_tail(l); } return '[' + out.join(', ') + ']'; } catch {}
-  return '‹a value›';
+  switch (X.kind(v)) {
+    case 0: return JSON.stringify(text(v));
+    case 1: return String(X.box_int(v));
+    case 2: return String(X.box_float(v));
+    case 3: { const out = []; let l = v; while (!X.list_is_null(l)) { out.push(show(X.list_head(l))); l = X.list_tail(l); } return '[' + out.join(', ') + ']'; }
+    default: return '‹a value›';
+  }
 };
 let v; const times = [];
 for (let k = 0; k < +repeat; k++) { const t0 = performance.now(); v = X.main(); times.push(performance.now() - t0); }

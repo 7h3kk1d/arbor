@@ -118,6 +118,7 @@ type shape =
   | SFun of Ty.t list * Ty.t      (* a function of these parameters (curried, all saturated) *)
   | SConst of Ty.t                (* a value *)
   | SLit of ex * Ty.t             (* a literal, folded at every use *)
+  | SModule of (string * shape) list   (* a record of functions and values, each compiled as its own *)
 
 let rec strip (t : Linked.t) = match t with
   | Linked.TLam b | Linked.Gen (_, b) | Linked.TApp (b, _) | Linked.Seal (b, _) -> strip b
@@ -145,14 +146,51 @@ let float_lit (t : Linked.t) = match strip t with
   | Linked.App (f, Linked.Text s) when strip f = Linked.Builtin "floatLit" -> Flt.parse s
   | _ -> None
 
-let shape cx (h : Hash.t) : shape =
+(* A term's leading lets (innermost first) and what they end in. Their values
+   become the module's: a value computed once (a global), a function compiled
+   once; the end is the term (a function, a value, or a record of them). *)
+type pre = PLet of Linked.t | PRec of Ty.t * Linked.t
+let rec prelude t acc = match strip t with
+  | Linked.Let (e, rest) -> prelude rest (PLet e :: acc)
+  | Linked.LetRec (ty, e, rest) -> prelude rest (PRec (ty, e) :: acc)
+  | t -> (t, acc)
+let is_lam e = match strip e with Linked.Lam _ -> true | _ -> false
+let lam_arity e = List.length (fst (lambdas e))
+let rec arrows cx n t =
+  if n = 0 then ([], t) else match norm cx t with
+    | Ty.Arrow (a, b) -> let ps, r = arrows cx (n - 1) b in (a :: ps, r)
+    | t -> unsupported ("not a function of enough arguments: " ^ Ty.show t)
+
+let rec shape cx (h : Hash.t) : shape =
   let m, ty = typed cx h in
-  match strip m with
-  | Linked.Nat n -> SLit (I32c n, Ty.Nat)
-  | Linked.Bool b -> SLit (I32c (if b then 1 else 0), Ty.Bool)
-  | t when float_lit t <> None -> SLit (F64c (Option.get (float_lit t)), Ty.Float)
-  | Linked.Lam _ -> let ps, _ = lambdas m in SFun (ps, result_after cx (List.length ps) ty)
-  | _ -> SConst ty
+  let t, pre = prelude m [] in
+  match pre, strip t with
+  | [], Linked.Nat n -> SLit (I32c n, Ty.Nat)
+  | [], Linked.Bool b -> SLit (I32c (if b then 1 else 0), Ty.Bool)
+  | [], t when float_lit t <> None -> SLit (F64c (Option.get (float_lit t)), Ty.Float)
+  | _ ->
+    (match fun_shape cx pre t ty with
+     | Some s -> s
+     | None ->
+       (match strip t, norm cx ty with
+        | Linked.Record fs, Ty.Record ftys ->
+          let fields = List.map (fun (l, e) ->
+              let fty = (try List.assoc l ftys with Not_found -> unsupported ("no field " ^ l)) in
+              (l, match fun_shape cx pre e fty with Some s -> s | None -> SConst fty)) fs in
+          (* a module only if it holds a function; a record of values is a value *)
+          if List.exists (fun (_, s) -> match s with SFun _ -> true | _ -> false) fields then SModule fields else SConst ty
+        | _ -> SConst ty))
+
+(* is t (at the end of these lets) a function: a lambda, a let-bound one, or another term's *)
+and fun_shape cx pre t ty : shape option =
+  match strip t with
+  | Linked.Lam _ -> let ps, r = arrows cx (lam_arity t) ty in Some (SFun (ps, r))
+  | Linked.Bound k ->
+    (match List.nth_opt pre k with
+     | Some (PLet e) | Some (PRec (_, e)) when is_lam e -> let ps, r = arrows cx (lam_arity e) ty in Some (SFun (ps, r))
+     | _ -> None)
+  | Linked.Ref h' -> (match shape cx h' with SFun _ as s -> Some s | _ -> None)
+  | _ -> None
 
 (* ---- lowering ---------------------------------------------------------------------------- *)
 
@@ -167,6 +205,7 @@ let shape cx (h : Hash.t) : shape =
 
 type lfun = { lname : string; arity : int; ptys : Ty.t list; mutable rty : Ty.t; mutable caps : (string * Ty.t) list }
 type binding =
+  | BGlobal of string * Ty.t                          (* a value of the module: its getter *)
   | BInline of Ty.t list * Linked.t * binding list   (* a local non-recursive function, inlined where called *)
   | BLocal of string * Ty.t
   | BRec of (string * string * Ty.t) list * Ty.t      (* label, local, field type *)
@@ -242,7 +281,8 @@ let builtins : (string * (string * Ty.t)) list =
     ("showInt", ("rt_showInt", Ty.Text)); ("length", ("rt_tlen", Ty.Nat));
     ("f32", ("rt_f32", Ty.Float)); ("toFloat", ("rt_toFloat", Ty.Float));
     ("floor", ("rt_floor", Ty.Nat)); ("truncate", ("rt_truncate", Ty.Nat)); ("round", ("rt_round", Ty.Nat));
-    ("sqrt", ("rt_sqrt", Ty.Float)) ]
+    ("sqrt", ("rt_sqrt", Ty.Float)); ("code", ("rt_code", Ty.Nat)); ("fromCode", ("rt_fromCode", Ty.Text));
+    ("slice", ("rt_slice", Ty.Text)) ]
 
 (* k when e is the constant 2^k (k >= 0); -1 otherwise *)
 let pow2 (e : ex) = match e with
@@ -265,6 +305,7 @@ and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lo
     (match List.nth_opt env i with
      | Some (BLocal (n, ty)) -> One (use_var fc n ty, ty)
      | Some (BRec (fs, ty)) -> Many (Multi (List.map (fun (_, n, a) -> use_var fc n a) fs), ty)
+     | Some (BGlobal (g, ty)) -> One (Call (g, []), ty)
      | Some (BFun _) | Some (BInline _) -> unsupported "a local function used as a value"
      | None -> unsupported "an unbound variable")
   | Linked.Record fs ->
@@ -300,6 +341,14 @@ and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lo
   | Linked.Proj (e, l) ->
     let field fs = let rec idx k = function [] -> unsupported ("no field " ^ l) | (x, a) :: rest -> if x = l then (k, a) else idx (k + 1) rest in idx 0 fs in
     (match strip e with
+     | Linked.Ref h when (match shape cx h with SModule _ -> true | _ -> false) ->
+       (match shape cx h with
+        | SModule fs ->
+          (match List.assoc_opt l fs with
+           | Some (SConst fty) -> fc.deps := h :: !(fc.deps); One (Call (gname h ^ "." ^ l, []), fty)
+           | Some (SLit (e, ty)) -> One (e, ty)
+           | _ -> unsupported ("the module's function " ^ l ^ " used as a value"))
+        | _ -> assert false)
      | Linked.Bound i when (match List.nth_opt env i with Some (BRec _) -> true | _ -> false) ->
        (match List.nth_opt env i with
         | Some (BRec (fs, _)) -> let _, n, a = List.find (fun (x, _, _) -> x = l) fs in One (use_var fc n a, a)
@@ -347,7 +396,8 @@ and lower_one fc env t : ex * Ty.t =
     (match shape cx h with
      | SLit (e, ty) -> (e, ty)
      | SConst ty -> fc.deps := h :: !(fc.deps); (Call (gname h, []), ty)
-     | SFun _ -> unsupported "a term's function used as a value")
+     | SFun _ -> unsupported "a term's function used as a value"
+     | SModule _ -> unsupported "a module used as a value")
   | Linked.Nat n -> (I32c n, Ty.Nat)
   | Linked.Bool b -> (I32c (if b then 1 else 0), Ty.Bool)
   | Linked.Text s -> (ArrayNewFixed (t_text, List.init (String.length s) (fun k -> I32c (Char.code s.[k]))), Ty.Text)
@@ -446,6 +496,16 @@ and lower_app fc env tail t : lowered =
        call (fname h) ps r [] args
      | SFun _ -> unsupported "a term's function not applied to all its arguments"
      | _ -> unsupported "a call of a value")
+  | Linked.Proj (m, l), args when (match strip m with Linked.Ref h -> (match shape cx h with SModule _ -> true | _ -> false) | _ -> false) ->
+    let h = (match strip m with Linked.Ref h -> h | _ -> assert false) in
+    (match shape cx h with
+     | SModule fs ->
+       (match List.assoc_opt l fs with
+        | Some (SFun (ps, r)) when List.length ps = List.length args ->
+          fc.deps := h :: !(fc.deps);
+          call (fname h ^ "." ^ l) ps r [] args
+        | _ -> unsupported ("a call of the module's " ^ l))
+     | _ -> assert false)
   | Linked.Lam (_, _), [ a ] -> lower_any fc env tail (Linked.Let (a, (match strip head with Linked.Lam (_, b) -> b | _ -> assert false)))
   | _ -> unsupported "a call of something else"
 
@@ -497,45 +557,85 @@ and lift (fc : fctx) (env : binding list) (rec_ty : Ty.t option) (e : Linked.t) 
 
 (* ---- a term's fragment --------------------------------------------------------------------- *)
 
+(* a value computed once, on first use: its getter and the two globals it keeps *)
+let getter name v eb =
+  let cache = name ^ "$c" and flag = name ^ "$k" in
+  let cache_ty, init, load =
+    (match v with
+     | Ref (_, t) -> (Ref (true, t), RefNull t, ref_as_non_null (GGet cache))
+     | I32 -> (I32, I32c 0, GGet cache)
+     | F64 -> (F64, F64c 0., GGet cache)
+     | _ -> unsupported "a constant of that type") in
+  ({ name; params = []; results = [ v ]; body = Seq [ When (i32_eqz (GGet flag), Seq [ GSet (cache, eb); GSet (flag, I32c 1) ]); load ]; export = false },
+   [ { gname = cache; gty = cache_ty; ginit = init }; { gname = flag; gty = I32; ginit = I32c 0 } ])
+
 let fragment cx (h : Hash.t) : fragment =
   match Hashtbl.find_opt fragments h with
   | Some f -> f
   | None ->
     let m, ty = typed cx h in
     current_term := (match Hashtbl.find_opt paths h with Some p -> p | None -> Hash.short h);
-    let out = ref [] and deps = ref [] in
-    let f =
-      match shape cx h with
-      | SLit _ -> { funcs = []; globals = []; deps = [] }
-      | SFun (_, r) ->
-        let ptys, body = lambdas m in
-        let pnames = List.map (fun _ -> fresh "p") ptys in
-        let scope = Hashtbl.create 16 in
-        List.iter2 (fun n ty -> List.iter (fun x -> Hashtbl.replace scope x ()) (param_names cx n ty)) pnames ptys;
-        let fc = { cx; scope; free = []; results = results_of cx r; out; deps } in
-        let penv = List.rev (List.map2 (fun n ty -> bind_param cx n ty) pnames ptys) in
-        let eb = lower_body fc penv r body in
-        if fc.free <> [] then unsupported "a term with free variables";
-        { funcs = { name = fname h; params = List.concat (List.map2 (params_of cx) pnames ptys); results = results_of cx r; body = eb; export = false }
-                  :: !out;
-          globals = []; deps = !deps }
-      | SConst _ ->
-        (* computed once, on first use *)
-        let fc = { cx; scope = Hashtbl.create 16; free = []; results = [ vt_of cx ty ]; out; deps } in
-        let eb, tb = lower fc [] false m in
-        let v = vt_of cx tb in
-        let cache = "c_" ^ Hash.short ~len:16 h and flag = "k_" ^ Hash.short ~len:16 h in
-        let cache_ty, init, store, load =
-          (match v with
-           | Ref (_, t) -> (Ref (true, t), RefNull t, (fun e -> GSet (cache, e)), ref_as_non_null (GGet cache))
-           | I32 -> (I32, I32c 0, (fun e -> GSet (cache, e)), GGet cache)
-           | F64 -> (F64, F64c 0., (fun e -> GSet (cache, e)), GGet cache)
-           | _ -> unsupported "a constant of that type") in
-        { funcs = { name = gname h; params = []; results = [ v ];
-                    body = Seq [ When (i32_eqz (GGet flag), Seq [ store eb; GSet (flag, I32c 1) ]); load ]; export = false } :: !out;
-          globals = [ { gname = cache; gty = cache_ty; ginit = init }; { gname = flag; gty = I32; ginit = I32c 0 } ];
-          deps = !deps }
-    in
+    let out = ref [] and deps = ref [] and globals = ref [] in
+    let new_fc results = { cx; scope = Hashtbl.create 16; free = []; results; out; deps } in
+    let t, pre = prelude m [] in
+    (* the module's bindings, outermost first *)
+    let env =
+      List.fold_left
+        (fun env (k, p) ->
+          match p with
+          | PLet e when is_lam e -> let ptys, body = lambdas e in BInline (ptys, body, env) :: env
+          | PRec (rty, e) ->
+            let fc = new_fc [] in
+            let lf = lift fc env (Some rty) e in
+            if lf.caps <> [] then unsupported "a module function with free variables";
+            BFun lf :: env
+          | PLet e ->
+            let fc = new_fc [] in
+            let eb, tb = lower fc env false e in
+            let name = gname h ^ "$" ^ string_of_int k in
+            let f, gs = getter name (vt_of cx tb) eb in
+            out := f :: !out; globals := gs @ !globals;
+            BGlobal (name, tb) :: env)
+        [] (List.mapi (fun k p -> (k, p)) (List.rev pre)) in
+    (* a function at the end of the lets: a lambda, or one of them *)
+    let func name ptys r t =
+      let pnames = List.map (fun _ -> fresh "p") ptys in
+      let scope = Hashtbl.create 16 in
+      List.iter2 (fun n ty -> List.iter (fun x -> Hashtbl.replace scope x ()) (param_names cx n ty)) pnames ptys;
+      let fc = { cx; scope; free = []; results = results_of cx r; out; deps } in
+      let penv = List.rev (List.map2 (fun n ty -> bind_param cx n ty) pnames ptys) in
+      let params = List.concat (List.map2 (params_of cx) pnames ptys) in
+      let body =
+        (match strip t with
+         | Linked.Lam _ -> lower_body fc (penv @ env) r (snd (lambdas t))
+         | Linked.Bound k ->
+           (match List.nth_opt env k with
+            | Some (BInline (_, body, denv)) -> lower_body fc (penv @ denv) r body
+            | Some (BFun lf) -> Call (lf.lname, List.map (fun (n, _) -> Get n) params)
+            | _ -> unsupported "a function of the module")
+         | Linked.Ref h' -> deps := h' :: !deps; Call (fname h', List.map (fun (n, _) -> Get n) params)
+         | _ -> unsupported "a function of the module") in
+      if fc.free <> [] then unsupported "a term with free variables";
+      out := { name; params; results = results_of cx r; body; export = false } :: !out in
+    let value name t =
+      let fc = new_fc [] in
+      let eb, tb = lower fc env false t in
+      let f, gs = getter name (vt_of cx tb) eb in
+      out := f :: !out; globals := gs @ !globals in
+    (match shape cx h with
+     | SLit _ -> ()
+     | SFun (ps, r) -> func (fname h) ps r t
+     | SConst _ -> value (gname h) t
+     | SModule fields ->
+       let fs = (match strip t with Linked.Record fs -> fs | _ -> unsupported "a module") in
+       List.iter (fun (l, fsh) ->
+           let e = List.assoc l fs in
+           match fsh with
+           | SFun (ps, r) -> func (fname h ^ "." ^ l) ps r e
+           | SConst _ -> value (gname h ^ "." ^ l) e
+           | _ -> ()) fields);
+    ignore ty;
+    let f = { funcs = !out; globals = !globals; deps = !deps } in
     Hashtbl.replace fragments h f;
     f
 
@@ -644,6 +744,16 @@ let rt : func list =
     fn "rt_round" [ ("x", F64) ] [ I32 ] (i32_of_f64 (f64_nearest (g "x")));
     fn "rt_sqrt" [ ("x", F64) ] [ F64 ] (f64_sqrt (g "x"));
     fn "rt_tlen" [ ("t", r_text) ] [ I32 ] (array_len (g "t"));
+    (* #code i t: the byte (traps out of range, where the VM is indeterminate); #fromCode n; #slice start len t, clamped *)
+    fn "rt_code" [ ("i", I32); ("t", r_text) ] [ I32 ] (array_get_u t_text (g "t") (g "i"));
+    fn "rt_fromCode" [ ("n", I32) ] [ r_text ] (ArrayNewFixed (t_text, [ g "n" ]));
+    fn "rt_slice" [ ("a", I32); ("len", I32); ("t", r_text) ] [ r_text ]
+      (Let ("n", I32, array_len (g "t"),
+       Let ("s", I32, If ([ I32 ], i32_lt (g "a") (i 0), i 0, If ([ I32 ], i32_gt (g "a") (g "n"), g "n", g "a")),
+       Let ("e", I32, Let ("e0", I32, i32_add (g "s") (If ([ I32 ], i32_lt (g "len") (i 0), i 0, g "len")),
+                           If ([ I32 ], i32_gt (g "e0") (g "n"), g "n", g "e0")),
+       Let ("r", r_text, array_new_default t_text (i32_sub (g "e") (g "s")),
+            Seq [ array_copy t_text t_text (g "r") (i 0) (g "t") (g "s") (i32_sub (g "e") (g "s")); g "r" ])))));
     fn "rt_fset" [ ("a", r_floats); ("i", I32); ("x", F64) ] [ r_floats ]
       (Call ("rt_fsetmany", [ g "a"; struct_new t_cell [ struct_new t_wf [ g "i"; g "x" ]; RefNull t_cell ] ]));
     fn "rt_iset" [ ("a", r_ints); ("i", I32); ("x", I32) ] [ r_ints ]
@@ -658,6 +768,12 @@ let rt : func list =
   @ [ fn ~export:true "list_is_null" [ ("l", r_list) ] [ I32 ] (ref_is_null (g "l"));
       fn ~export:true "list_head" [ ("l", r_list) ] [ Any ] (struct_get t_cell 0 (ref_as_non_null (g "l")));
       fn ~export:true "list_tail" [ ("l", r_list) ] [ r_list ] (struct_get t_cell 1 (ref_as_non_null (g "l")));
+      (* what a value is, to read it: 0 text, 1 an Int (boxed), 2 a Float (boxed), 3 a list cell, 4 something else *)
+      fn ~export:true "kind" [ ("v", Any) ] [ I32 ]
+        (If ([ I32 ], RefTest (false, t_text, g "v"), i 0, If ([ I32 ], RefTest (false, t_boxi, g "v"), i 1,
+         If ([ I32 ], RefTest (false, t_boxf, g "v"), i 2, If ([ I32 ], RefTest (false, t_cell, g "v"), i 3, i 4)))));
+      fn ~export:true "box_int" [ ("v", Any) ] [ I32 ] (struct_get t_boxi 0 (RefCast (false, t_boxi, g "v")));
+      fn ~export:true "box_float" [ ("v", Any) ] [ F64 ] (struct_get t_boxf 0 (RefCast (false, t_boxf, g "v")));
       fn ~export:true "text_length" [ ("t", Any) ] [ I32 ] (array_len (RefCast (false, t_text, g "t")));
       fn ~export:true "text_byte" [ ("t", Any); ("k", I32) ] [ I32 ] (array_get_u t_text (RefCast (false, t_text, g "t")) (g "k")) ]
 
@@ -682,11 +798,26 @@ let link (st : Store.t) (h : Hash.t) : string =
     match shape cx h with
     | SFun _ -> fname h
     | SConst _ -> gname h
+    | SModule _ -> ""
     | SLit _ -> unsupported "a literal needs no module" in
   let funcs = !funcs in
+  (* a module (an app): each field exported under its own name *)
+  match shape cx h with
+  | SModule fields ->
+    let funcs = List.map (fun (f : func) ->
+        match List.find_opt (fun (l, _) -> f.name = fname h ^ "." ^ l || f.name = gname h ^ "." ^ l) fields with
+        | Some _ -> f
+        | None -> f) funcs in
+    let exports = List.filter_map (fun (l, sh) ->
+        let n = (match sh with SFun _ -> fname h ^ "." ^ l | _ -> gname h ^ "." ^ l) in
+        match List.find_opt (fun (f : func) -> f.name = n) funcs with
+        | Some f -> Some { f with name = l; export = true; body = Call (n, List.map (fun (p, _) -> Get p) f.params) }
+        | None -> None) fields in
+    emit_module ~globals:!globals (all_types ()) (List.map loop_self (rt @ funcs @ exports))
+  | _ ->
   (* the entry, exported as main (a record result made a struct) *)
   let entry = List.find (fun (f : func) -> f.name = main) funcs in
-  let ret = (match shape cx h with SFun (_, r) -> r | SConst ty -> ty | SLit (_, ty) -> ty) in
+  let ret = (match shape cx h with SFun (_, r) -> r | SConst ty -> ty | SLit (_, ty) -> ty | SModule _ -> Ty.Unknown) in
   let body = Call (main, List.map (fun (n, _) -> Get n) entry.params) in
   let body, results =
     (match shape cx h, rec_fields cx ret with

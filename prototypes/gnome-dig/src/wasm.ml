@@ -33,6 +33,7 @@ type ex =
   | Continue of string list * ex list    (* set these parameters, go round the loop again *)
   | RefNull of int
   | RefCast of bool * int * ex           (* ref.cast to (ref null? t) *)
+  | RefTest of bool * int * ex           (* ref.test: is it a (ref null? t) *)
   | ArrayNewFixed of int * ex list
   | GGet of string
   | GSet of string * ex
@@ -134,6 +135,7 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
         | Multi es -> List.iter go es
         | RefNull t -> op 0xd0; buf_sleb b t
         | RefCast (null, t, e) -> go e; op 0xfb; buf_uleb b (if null then 0x17 else 0x16); buf_sleb b t
+        | RefTest (null, t, e) -> go e; op 0xfb; buf_uleb b (if null then 0x15 else 0x14); buf_sleb b t
         | ArrayNewFixed (t, es) -> List.iter go es; op 0xfb; buf_uleb b 0x08; buf_uleb b t; buf_uleb b (List.length es)
         | GGet n -> op 0x23; buf_uleb b (gidx n)
         | GSet (n, e) -> go e; op 0x24; buf_uleb b (gidx n)
