@@ -1,6 +1,9 @@
 {
   "name": "gnome-dig-tools",
   "private": true,
-  "description": "gnome-dig: Binaryen, for the single optimizing pass over an app's linked WebAssembly (lower/opt.mjs)",
-  "devDependencies": { "binaryen": "123.0.0" }
+  "description": "gnome-dig: tools only, never part of a runtime: Binaryen (the single optimizing pass, lower/opt.mjs) and hazeljs (Matthew Hammer's Hazel rules run as the reference the arbor ports are compared with)",
+  "devDependencies": {
+    "binaryen": "123.0.0",
+    "hazeljs": "0.0.16"
+  }
 }

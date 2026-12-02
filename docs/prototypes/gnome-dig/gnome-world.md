@@ -293,22 +293,18 @@ The beaver's step (`World.beaver`): `world/gnome/beaverStep` (named so: on a cas
 disk `beaver.p37` is the alias `Beaver.p37`) and `checkBeaver`; equal to `plain.js` for 20,000
 states from each of seeds 42 and 7, on the VM and compiled.
 
-**Where the port stops.** Every Gnome world rule with a local JavaScript twin (the water, the
-gnome's step, the beaver's) is now in arbor and agrees with it. The rest (`World.plan`, the
-ground table's use in building the world, Folk, Rivers, Path, Plan, the small modules) has its
-reference only in Hazel: the page runs `rules-aot.json` through Hazel's runtime library, which
-it loads from build.hazel.org (or npm's `hazeljs`). Checking a port of those against the
-original needs that library here.
+**The rest, against the original Hazel.** The user (2026-12-01): Hazel must not be part of
+arbor's runtime, but may be used to compare. `hazeljs` 0.0.16 (MIT) is a dev-only tool in
+`package.json`, beside Binaryen; `world/plan-ref.mjs` builds Matthew's `World.hz` with it and
+writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
 
-## Fragments kept by hash, across sessions (2026-12-01)
-
-A fragment is a function of its term's hash (and of the compiler), so `p37 wasm` now keeps each
-under the checkout (`.arbor/wasm/towasm-1-HASH`, OCaml's Marshal) with the keys of the types it
-was numbered by; a later session loads it instead of compiling, its type indices mapped into the
-session's (`Wasm.map_types`, which rewrites every type index in the IR). A fragment carries the
-shared functions it calls (structural `==`); linking drops duplicates by name.
-
-On Gnome dig (74 fragments): cold, 74 compiled (0.37 s); again, 74 loaded (0.24 s, the rest being
-the checkout's own typing); after changing one colour in `look/sky`, **4 compiled** (sky and the
-terms above it, whose hashes change with it) and 70 loaded, the module running; after reverting,
-**0 compiled**: the old fragments are still there under their hashes.
+- **`World.plan`** (`world/gnome/worldPlan`, with `rise`, `whash`, `wnext`, `mulmod`): the land,
+  the layers, the water table and every place (rivers, lodges, dams, beavers, great trees,
+  villages, trees, bushes, mushrooms, flowers, clay, gravel, limestone, granite, gems, boulders).
+  Hazel's `Int` is exact and its generator multiplies a 31-bit seed (`s * 48271 + 11`, into the
+  10^14s); arbor's wraps at 32 bits, so `mulmod` does those products in doubles, where they are
+  exact (under 2^48), and comes back to `Int`. Equal to the original for seeds 7 and 42 (500 and
+  506 places), on the VM and compiled. Compiled: 0.6 ms a plan; hazeljs's interpreter 450 ms.
+- (A third case-insensitive collision: `plan.p37` overwrote the alias `Plan.p37`. Names that
+  differ only in case are one file on macOS; nothing the substrate sees can catch it after the
+  editor has written the file. Name terms and types apart.)
