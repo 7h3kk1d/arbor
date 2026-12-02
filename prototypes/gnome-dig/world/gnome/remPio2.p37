@@ -1,4 +1,6 @@
--- fdlibm's __ieee754_rem_pio2 for |x| below 2^19 pi/2 (no Payne-Hanek): x = n pi/2 + a + b
+-- fdlibm's __ieee754_rem_pio2 for |x| up to 2^20 pi/2: x = n pi/2 + a + b. Over that (fdlibm's Payne-Hanek range), up to about 2^23
+-- pi/2: pi/2 split in four parts of 30 bits each, so each product n part is exact, the remainder carried as a sum of two
+-- (the page's seededR asks sin of numbers in the millions, then multiplies it by 43758.5453: its reduction must be exact there)
 \x: Float.
   let ax = if x <. 0.0 then 0.0 -. x else x in
   let ix = #floatHi ax in
@@ -14,6 +16,15 @@
        (let z = x +. p1 in
         if ix != 1073291771 then (let a = z +. p1t in {n = 0 - 1, a = a, b = (z -. a) +. p1t})
         else (let z2 = z +. p2 in let a = z2 +. p2t in {n = 0 - 1, a = a, b = (z2 -. a) +. p2t})))
+  else if ix > 1094263291 then
+    (let n = #truncate (ax *. 0.636619772367581382433 +. 0.5) in
+     let fn = #toFloat n in
+     let r1 = ax -. fn *. 1.570796325802803 in
+     let w2 = fn *. 0.0000000009920935791635221 in let a2 = r1 -. w2 in let b2 = (r1 -. a2) -. w2 in
+     let w3 = fn *. 0.000000000000000000517018297889025 +. fn *. 0.0000000000000000000000000002903855972970775 in
+     let a3 = a2 -. w3 in let b3 = b2 +. ((a2 -. a3) -. w3) in
+     let a = a3 +. b3 in let b = b3 -. (a -. a3) in
+     if x <. 0.0 then {n = 0 - n, a = 0.0 -. a, b = 0.0 -. b} else {n = n, a = a, b = b})
   else
     (let n = #truncate (ax *. 0.636619772367581382433 +. 0.5) in
      let fn = #toFloat n in

@@ -1,0 +1,2 @@
+-- what the villages add to a world besides its tiles (app.js S.rooms, S.ducts, S.lamps, S.items, S.villages)
+type alias Town = {rooms: [RoomAt], ducts: [Duct], lamps: [Lamp], items: [Item], villages: [Village]}

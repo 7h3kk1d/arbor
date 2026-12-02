@@ -1,0 +1,8 @@
+-- the page's lerp (app.js build): the value at i between samples every step (a an array of whole numbers), in doubles as JavaScript works it
+\(a: Ints) (i: Int) (step: Int).
+  let n = #intsLength a in
+  let k = #toFloat i /. #toFloat step in
+  let j0 = #floor k in let j = if j0 < n - 1 then j0 else n - 1 in
+  let f = k -. #toFloat j in
+  let b = #intsGet a (if j + 1 < n - 1 then j + 1 else n - 1) in
+  #toFloat (#intsGet a j) *. (1.0 -. f) +. #toFloat b *. f

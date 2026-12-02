@@ -1,0 +1,7 @@
+-- the villages (app.js build): the village (20) and the hamlet (21), in that order, each by buildVillage
+\(p: Plan) (w: Built).
+  let rec byKind : [Place] -> Int -> [Place] = \l: [Place]. \k: Int. case l of { [] -> [] | q :: r -> if q.kind == k then q :: byKind r k else byKind r k } in
+  let rec go : [Place] -> Built -> Town -> {w: Built, town: Town} = \qs: [Place]. \w2: Built. \t: Town.
+    case qs of { [] -> {w = w2, town = t} | q :: rest -> (let o = buildVillage w2 t q.x q.y (if q.kind == 21 then 1 else 0) p.seed in go rest o.w o.town) } in
+  let rec app : [Place] -> [Place] -> [Place] = \a: [Place]. \b: [Place]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  go (app (byKind p.places 20) (byKind p.places 21)) w {rooms = [], ducts = [], lamps = [], items = [], villages = []}

@@ -1,0 +1,2 @@
+-- the slice's build so far, for world/build-compare.mjs: its parts as a list of Ints
+let p = worldPlan 7 in let r = worldRivers p (worldUnder p (worldTerrain p)) in let v = worldVillages p r.built in [v.w.mat, v.w.bg, v.w.fix, v.w.surf0]

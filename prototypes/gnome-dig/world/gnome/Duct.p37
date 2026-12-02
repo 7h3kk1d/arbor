@@ -1,0 +1,2 @@
+-- a duct up from a room to the meadow (app.js village): its kind (1 chimney, 2 light shaft, 3 air shaft), its column, its rows
+type alias Duct = {kind: Int, x: Int, y0: Int, y1: Int}

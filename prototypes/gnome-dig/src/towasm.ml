@@ -1042,10 +1042,16 @@ let rt : func list =
   @ [ fn ~export:true "list_is_null" [ ("l", r_list) ] [ I32 ] (ref_is_null (g "l"));
       fn ~export:true "list_head" [ ("l", r_list) ] [ Any ] (struct_get t_cell 0 (ref_as_non_null (g "l")));
       fn ~export:true "list_tail" [ ("l", r_list) ] [ r_list ] (struct_get t_cell 1 (ref_as_non_null (g "l")));
-      (* what a value is, to read it: 0 text, 1 an Int (boxed), 2 a Float (boxed), 3 a list cell, 4 something else *)
+      (* what a value is, to read it: 0 text, 1 an Int (boxed), 2 a Float (boxed), 3 a list cell, 5 Ints, 6 Floats, 4 something else *)
       fn ~export:true "kind" [ ("v", Any) ] [ I32 ]
         (If ([ I32 ], RefTest (false, t_text, g "v"), i 0, If ([ I32 ], RefTest (false, t_boxi, g "v"), i 1,
-         If ([ I32 ], RefTest (false, t_boxf, g "v"), i 2, If ([ I32 ], RefTest (false, t_cell, g "v"), i 3, i 4)))));
+         If ([ I32 ], RefTest (false, t_boxf, g "v"), i 2, If ([ I32 ], RefTest (false, t_cell, g "v"), i 3,
+         If ([ I32 ], RefTest (false, t_ints, g "v"), i 5, If ([ I32 ], RefTest (false, t_floats, g "v"), i 6, i 4)))))));
+      (* 5 Ints, 6 Floats: read element by element (a host comparing a built world, or drawing from one) *)
+      fn ~export:true "ints_length" [ ("v", Any) ] [ I32 ] (struct_get t_ints 0 (RefCast (false, t_ints, g "v")));
+      fn ~export:true "ints_get" [ ("v", Any); ("k", I32) ] [ I32 ] (chunk_i (RefCast (false, t_ints, g "v")) (g "k"));
+      fn ~export:true "floats_length" [ ("v", Any) ] [ I32 ] (struct_get t_floats 0 (RefCast (false, t_floats, g "v")));
+      fn ~export:true "floats_get" [ ("v", Any); ("k", I32) ] [ F64 ] (f64_promote (chunk_f (RefCast (false, t_floats, g "v")) (g "k")));
       fn ~export:true "box_int" [ ("v", Any) ] [ I32 ] (struct_get t_boxi 0 (RefCast (false, t_boxi, g "v")));
       fn ~export:true "box_float" [ ("v", Any) ] [ F64 ] (struct_get t_boxf 0 (RefCast (false, t_boxf, g "v")));
       fn ~export:true "text_length" [ ("t", Any) ] [ I32 ] (array_len (RefCast (false, t_text, g "t")));

@@ -406,3 +406,29 @@ each part of a built world, and `levels.json` records those hashes for each leve
   and arbor, add it). The page builds its rules with a newer library (build.hazel.org), and
   Matthew's `node/beavers-check.mjs` holds the two the same there, so this is likely the npm
   library's; not run down further. `World.beaver` alone equals `plain.js` (10,000 states).
+
+### The build, so far
+
+- **The oracle works**: `world/serve-original.mjs` serves Matthew's site with `Water.hz` and
+  `water.hz` read from git by their exact names (the macOS checkout keeps one; the page needs
+  both, so it could not build here as checked out); `world/world-dump.mjs` builds level 1 in
+  headless Chrome and writes every array and `S` (places, rivers, items, …) to `world/ref/`.
+  Its digest equals all 21 parts `levels.json` records for level 1.
+  `world/build-compare.mjs` reads a compiled build's arrays (new runtime exports `ints_get`,
+  `floats_get`) and diffs them with the dump, tile by tile.
+- **Ported and equal so far**: the terrain (surface and layers: `lerpAt`, `jsRound` for
+  JavaScript's `Math.round`), the gravel, limestone (and its caves, by the page's own random
+  numbers), granite and clay bowls, the rivers (banks, channels, beds, slopes), the villages
+  (rooms, walls, floors, doors, stairs, ducts). Every tile those phases write is the original's;
+  what remains differs only where later phases write (caverns, boulders, the great trees).
+  Built compiled in 27 ms so far.
+- **`sine` for large arguments**: the page's `seededR` is `fract(sin(x) × 43758.5453)` with x
+  in the millions (stones); fdlibm's reduction is exact only to 2^20·π/2, so `remPio2` gained
+  a four-part split of π/2 (30 bits each, every product exact) up to 2^23·π/2: 3,000 values
+  up to 10^7 are equal to V8's or within an ulp, which the ×43758 cannot turn into a different
+  stone except about once in a billion.
+- **Expressiveness, as met**: the page's build mutates nine 186,368-tile arrays in place,
+  phase after phase, reading what earlier phases wrote. In arbor each phase is a function of
+  the world value; a blob's tiles are computed then written in one `#intsSetMany`; the village
+  is written tile by tile through `setTile` (a persistent write per tile), the way the page
+  reads, and still costs only milliseconds.

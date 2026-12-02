@@ -1,0 +1,2 @@
+-- a lamp (app.js village): where (tiles), its reach, and whether it is the sun down a shaft
+type alias Lamp = {x: Float, y: Float, r: Float, sun: Bool}

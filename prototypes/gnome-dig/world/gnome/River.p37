@@ -1,0 +1,3 @@
+-- a river as built (app.js build's rivers): kind (10 a creek, 11 the stream, 12 the river), its columns (x, w), its own row and its
+-- level now, its depth, its bed's row in each column, its lower bank's row, its dam (an index into the dams, -1 none), its name
+type alias River = {kind: Int, x: Int, w: Int, natural: Int, level: Int, depth: Int, bed: Ints, bank: Int, dam: Int, name: Text}
