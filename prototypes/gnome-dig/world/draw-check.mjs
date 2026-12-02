@@ -131,6 +131,17 @@ const PARTS = {
     draw: (P, v) => { const [x, y, u, d, ready, moving, now, diving, lamp, cheer, swim, t, hero, shod, finned] = v;
       P.S.hero = ['dad', 'mom', 'girl', 'boy'][hero]; P.S.g = { kit: (shod ? 1 : 0) | (finned ? 2 : 0), swim: finned, under: false };
       const ctx = P.ctx(); P.gnomeJS(ctx, x, y, u, d, ready, moving, now, diving, false, lamp, cheer, swim ? { swim: true, stroke: swim === 2, t } : null, null); } },
+  side: {
+    helpers: [/  const HEROES = \{[\s\S]*?\n  \};\n/, /  const heroLook = who => [^\n]*\n/, /  const TAIL_BANDS = [^\n]*\n/, /  function catTail\(c, x0, y0, dir, wag\) \{[\s\S]*?\n  \}\n/,
+              /  const tailWag = now => [^\n]*\n[^\n]*\n/, /  const KIT = \{ shoes: 1[^\n]*\n/, /  function gnomeProfileJS\(c, x, y, u, face[^\n]*\n[\s\S]*?\n  \}\n/],
+    pre: 'const S = { hero: "dad", g: { kit: 0, swim: false, under: false }, tail: null };',
+    noregion: true,
+    names: ['Q', 'text', 'TNOW', 'WW'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW],
+    give: 'gnomeProfileJS, S',
+    views: JSON.parse(fs.readFileSync(new URL('side-cases.json', import.meta.url), 'utf8')),
+    draw: (P, v) => { const [x, y, u, face, moving, ground, vy, now, diving, swim, hero, shod, finned] = v;
+      P.S.hero = ['dad', 'mom', 'girl', 'boy'][hero]; P.S.g = { kit: (shod ? 1 : 0) | (finned ? 2 : 0), swim: finned, under: false };
+      P.gnomeProfileJS(P.ctx(), x, y, u, face, moving, ground, vy, now, diving, swim ? { swim: true, stroke: swim === 2, t: now } : null, null); } },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');

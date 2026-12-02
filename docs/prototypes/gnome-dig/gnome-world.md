@@ -536,6 +536,8 @@ drawn (every drawing check still equal):
   its bytes are read, each constructor's place mapped once to a canvas call; a layer's own
   draws asked of the module when its picture is first needed. Nothing is decoded.
 
+| 2026-12-02, later | and the gnome | 0.4 ms (p90 1.4) | 0.9 ms (p90 2.1) | 1.2 ms | 0.9 ms (0.3 + 0 + 0.6) | ≈ 0.3 ms and the gnome |
+
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
 - **The gnome facing us: equal** (`gnomeFront`, `heroes`, `GnomeLook`; `app.js` `gnomeJS`): 14
@@ -545,3 +547,10 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   the page's `roundRect`, a path of its own the vocabulary lacked). The check's canvas now
   writes down each stroke's line cap and join too (every part still equal with them). Not drawn
   yet: the cat tail, the love shooter.
+- **The gnome from the side: equal** (`gnomeSide`; `app.js` `gnomeProfileJS`): 12 cases (every
+  hero, both ways, running, jumping, falling, treading, the crawl, the gear, shoes, flippers):
+  525 calls. In the app (`gnomeAt`), chosen as the page chooses: sliding, in profile going
+  along or in the air (leaning into a dash, its stride's clock kept in the model and moved in
+  `update`, where the page moves it in its draw), else facing us; not drawn on a blink after a
+  hurt. Not yet: a climber's sway with a great tree (`ladderPush`), the breath bubbles, the
+  splash.

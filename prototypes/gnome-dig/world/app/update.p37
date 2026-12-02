@@ -17,5 +17,16 @@
        -- the clouds drift with the wind (app.js draw: SKYC.drift, by the time since the last frame, a twentieth of a second at most)
        let dts = (let v = (t -. (if m.skyAt >. 0.0 then m.skyAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) in
        let wind = 0.2 in
-       {m3 with now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
+       -- the gnome's stride (app.js draw: only while it is drawn in profile, going along, not sliding, not blinking)
+       let g = m3.w.g in let k = m3.keys in
+       let fabsI = \v: Int. if v < 0 then 0 - v else v in
+       let lateral = (fabsI g.vx > 10 && (g.climb && (k.up || k.down)) == false) || (g.climb == false && g.ground == false) in
+       let sliding = g.ground && k.down && k.dig == false && fabsI g.vx > 60 in
+       let blink = m3.w.frame - m3.w.hurtAt < 90 && (#floor (t /. 100.0)) % 2 == 0 in
+       let swimPose = (g.swim && g.gear == false) || g.under in
+       let striding = m3.w.faintAt == 0 && blink == false && lateral && sliding == false in
+       let fast = if g.ground && g.climb == false && swimPose == false then (let v = #toFloat (fabsI g.vx - 100) /. 176.0 in if v <. 0.0 then 0.0 else if v >. 1.0 then 1.0 else v) else 0.0 in
+       let dtsS = (let v = t -. (if m.strideAt <. 0.0 then t else m.strideAt) in if v <. 0.0 then 0.0 else if v >. 100.0 then 100.0 else v) in
+       {m3 with stride = if striding then (if m.stride <. 0.0 then t else m.stride) +. dtsS *. (1.0 +. 1.4 *. fast) else m.stride,
+                strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
                 drift = m.drift +. dts *. ((if wind <. 0.0 then 0.0 -. 1.0 else 1.0) *. (0.25 +. (if wind <. 0.0 then 0.0 -. wind else wind) *. 1.6)), skyAt = t}) }
