@@ -556,6 +556,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the felled trees and the piles of logs (none at the start) | 0.4 ms (p90 0.5–0.7) | 0.6 ms (p90 1.6) | 1.3–1.7 ms (p90 1.9–2.5; the machine busier, the original's own parts slower) | 1.6 ms (0.5 + 0 + 1.1) | the original's fallen and piles 0 |
 | 2026-12-02, later | and drawn: the boulders and the hearts (none in the start's view: both pages' calls a frame unchanged, 8,562 and 8,885) | 0.4 ms (p90 0.5–0.7) | 0.6–1.0 ms (p90 1.0–1.7) | 1.2–1.4 ms (p90 2.0–2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; two modes, the machine's load average 6–7) | |
 | 2026-12-02, later | and drawn: the caverns, their bats and fish stepped each frame (none in the start's view) | 0.3 ms (p90 0.7) | 0.6 ms (p90 1.5–1.6) | 1.1 ms (p90 2.6) | 1.6 ms (0.5 + 0 + 1.1) | |
+| 2026-12-02, later | and drawn: the flights of birds in the sky, stepped each frame (none in the start's view: calls a frame 8,554 and 8,885) | 0.3 ms (p90 0.7) | 0.6–0.9 ms (p90 1.0–1.7) | 1.1–1.4 ms (p90 2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; load average ~5) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -958,6 +959,14 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
       and hang again; six views equal. Part `caves` draws over script1's ground with each
       near cavern's life as made, posed by place; five views equal, and their lights.
     - On macOS `caveLife.p37` and `CaveLife.p37` are one file; the function is `caveLifeOf`.
+  - the flights of birds up in the sky (`Flock`, `skyFlockStep`, `skyFlockDraw`; part `flocks`):
+    right after the sky, as the page draws them. The page's `skyBirds` both moves the flock
+    and draws it; the slice splits it, as with the caverns. The flock (its kind, goose or gull,
+    its birds' offsets, where it is and when it began) lives in the `Model` with the time the
+    next one is due; `update` steps it with the slice's dice, rolled in the page's order, and
+    leaves each bird's place, facing and flap for `look`. Part `flocks` gives the page's roll
+    the same dice and steps 1 to 2,000 frames (long enough for a flock to leave and a second
+    to come), comparing the drawing: six views equal.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -985,6 +994,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 32 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 33 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.

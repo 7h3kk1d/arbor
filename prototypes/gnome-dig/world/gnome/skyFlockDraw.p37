@@ -1,0 +1,7 @@
+-- the birds of a flight up in the sky shown this frame (app.js skyBirdsLayerJS; skyFlockStep's show), in the view's pixels: each a goose
+-- (kind 0) or a gull (1) drawn as the birds by the ground are, flying, half their size (up there, further off), facing the flock's way
+\(show: [{x: Float, y: Float, face: Float, flap: Float}]) (kind: Int) (s: Float).
+  let kk = birdKind (if kind == 0 then 4 else 5) in let u = s *. kk.l *. 3.2 in
+  let rec each : [{x: Float, y: Float, face: Float, flap: Float}] -> [[deps/host/Draw]] = \l: [{x: Float, y: Float, face: Float, flap: Float}]. case l of { [] -> [] | b :: m ->
+    drawsFlat [[deps/host/Draw.Save, deps/host/Draw.Translate b.x b.y, deps/host/Draw.Scale b.face 1.0], birdBody u kk b.flap false, [deps/host/Draw.Restore]] :: each m } in
+  drawsFlat (each show)

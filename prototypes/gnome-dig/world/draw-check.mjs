@@ -318,6 +318,22 @@ const PARTS = {
       let lives = []; for (let j = 0; j < n; j++) { const now = 1000 + j * 16; P.CAVEFX.at = j === 0 ? now : now - 1000 / 60; lives = P.cavesStep(c0, c1, r0, r1, now); }
       if (process.env.OPS) console.log('  bats', JSON.stringify(lives.flatMap(L => L.bats.map(b => b.mode[0]))).replace(/"/g, ''));
       P.cavesLayerJS(s, c0, c1, r0, r1, 1000 + (n - 1) * 16, lives); } },
+  // (the flights of birds up in the sky: the page's own skyBirds and skyBirdsLayer (birdBody, BIRD), its Math.random given the slice's
+  // dice in order (seededR 1013, from each view's d0); level 1's land; the camera up in the sky; n frames, only the last recorded)
+  flocks: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /  const BIRD = \{[\s\S]*?\n  \};\n/, /  function birdBody\(c, u, K, flap, perched, now, id\) \{[\s\S]*?\n  \}\n/,
+              /  function skyBirdsLayerJS\([^\n]*\n[^\n]*\n/, /  function skyBirdsLayer\([\s\S]*?\n  \}\n/],
+    pre: 'const WW = 896; const S = { windNow: 0 }; const SKYC = { flock: null, flockAt: 0, at: 0 }; const BDH = { mode: "js" }; const DICE = { k: 0 };',
+    noregion: true,
+    code: () => grab(/  function skyBirds\(now, s, W, Hh, camX, camY\) \{[\s\S]*?\n  \}\n/).replace(/Math\.random\(\)/g, 'seededR(1013)(DICE.k++ % 1000000)'),
+    names: ['surf0'], args: () => [W.surf0],
+    give: 'skyBirds, S, SKYC, DICE',
+    mainArgs: () => stepArgs('script1'),
+    views: [[46, 100, 60, 1, 0, 0.2], [46, 100, 60, 120, 0, 0.2], [32, 400, 40, 300, 7, -0.9], [40, 600, 50, 500, 3, 1.1], [46, 200, 55, 1700, 11, 0], [24, 700, 30, 2000, 2, 0.5]],
+    draw: (P, v) => { const [s, cx, cy, n, d0, wind] = v, camX = Math.round(cx * s) / s, camY = Math.round(cy * s) / s, real = P.ctx();
+      P.S.windNow = wind; P.SKYC.flock = null; P.SKYC.flockAt = 0; P.DICE.k = d0;
+      for (let j = 0; j < n; j++) { const now = 1000 + j * 16; P.SKYC.at = j === 0 ? now : now - 1000 / 60; P.setCtx(j + 1 < n ? recorder().g : real); P.skyBirds(now, s, 1280, 720, camX, camY); }
+      if (process.env.OPS) console.log('  flock', P.SKYC.flock ? P.SKYC.flock.kind + ' x ' + P.SKYC.flock.x.toFixed(2) : 'none, next at ' + P.SKYC.flockAt.toFixed(0)); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',
