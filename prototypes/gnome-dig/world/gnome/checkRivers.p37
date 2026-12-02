@@ -1,0 +1,30 @@
+-- Rivers' hold, pump, starts, next, rain and dry on n cases by chance (as world/rules-ref.mjs RIVERS=1 makes them): one digest
+\(seed: Int) (n: Int).
+  let per = 64 in
+  let rs = randInts seed (n * per) in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in let b = \v: Bool. if v then 1 else 0 in
+  let rec bs : Int -> [Bool] -> Int = \h: Int. \l: [Bool]. case l of { [] -> h | x :: rest -> bs (mix h (b x)) rest } in
+  let rec fs : Int -> [Float] -> Int = \h: Int. \l: [Float]. case l of { [] -> h | x :: rest -> fs (mixF h x) rest } in
+  let rec iws : Int -> [{i: Float, w: Float}] -> Int = \h: Int. \l: [{i: Float, w: Float}]. case l of { [] -> h | x :: rest -> iws (mixF (mixF h x.i) x.w) rest } in
+  let rec ws : Int -> [{w: Float, wj: Float}] -> Int = \h: Int. \l: [{w: Float, wj: Float}]. case l of { [] -> h | x :: rest -> ws (mixF (mixF h x.w) x.wj) rest } in
+  let rec go : Int -> Int -> Int = \i: Int. \h: Int.
+    if i >= n then h else
+    let base = i * per in
+    let pick = \(k: Int) (m: Int). (#intsGet rs (base + k) / 7) % m in
+    let u = \k: Int. #toFloat (pick k 1000000) /. 1000000.0 in
+    let wat = \k: Int. if pick k 4 == 0 then 0.0 else if pick k 4 == 1 then 1.0 else #f32 (u (k + 1)) in
+    let level = 10.0 +. #toFloat (pick 0 5) in
+    let cell = \k: Int. {r = 8.0 +. #toFloat (pick k 8), w = if pick (k + 1) 3 == 0 then (if 8.0 +. #toFloat (pick k 8) >=. level then 1.0 else 0.0) +. u (k + 2) *. 0.0002 else wat (k + 1)} in
+    let hold = riversHold [cell 1, cell 4, cell 7, cell 10] level in
+    let pump = riversPump [wat 13, wat 15, #f32 (u 17 *. 0.005), 0.0] in
+    let st = riversStarts (if pick 18 2 == 0 then 0.0 else 30.0) (#toFloat (pick 19 1000)) (#toFloat (pick 20 1000)) in
+    let nx = riversNext (#toFloat (pick 21 100000)) (u 22) in
+    let drop = \k: Int. {i = #toFloat (pick k 4), pores = if pick (k + 1) 2 == 0 then 0.0 else u (k + 1), w = wat (k + 2), land = pick (k + 3) 4 != 0,
+                         j = #toFloat (4 + pick (k + 4) 3), isOpen = pick (k + 5) 3 != 0, wj = wat (k + 5)} in
+    let rain = riversRain [drop 23, drop 29, drop 35, drop 41, drop 47] in
+    let col = \k: Int. {has = pick k 4 != 0, pores = if pick (k + 1) 2 == 0 then 0.0 else 0.3, w = wat (k + 1), up = pick (k + 2) 3 != 0, wj = if pick (k + 3) 2 == 0 then #f32 (u (k + 3) *. 0.3) else wat (k + 3), river = pick (k + 4) 4 == 0} in
+    let dry = riversDry [col 53, col 58] in
+    let h1 = fs (bs h hold) pump in
+    let h2 = mixF (mixF (mix h1 (b st)) nx.rain) nx.at in
+    go (i + 1) (ws (iws h2 rain) dry) in
+  #showInt (go 0 (0 - 2128831035))

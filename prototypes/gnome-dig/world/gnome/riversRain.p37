@@ -1,0 +1,13 @@
+-- a step of rain (Rivers.rain): a porous top soaks 0.06; on rock, the open tile over it wets by 0.03; the tiles changed, in order
+\drops: [Drop].
+  let rec seen : [{i: Float, w: Float}] -> Float -> Float -> Float = \d: [{i: Float, w: Float}]. \i: Float. \w: Float.
+    case d of { [] -> w | x :: rest -> if x.i == i then x.w else seen rest i w } in
+  let rec go : [Drop] -> [{i: Float, w: Float}] -> [{i: Float, w: Float}] = \ds: [Drop]. \done: [{i: Float, w: Float}].
+    case ds of { [] -> done | d :: rest ->
+      if d.land == false then go rest done
+      else if d.pores >. 0.0 then (let w = seen done d.i d.w +. 0.06 in go rest ({i = d.i, w = f32h (if w <. 1.0 then w else 1.0)} :: done))
+      else if d.isOpen then (let w = seen done d.j d.wj +. 0.03 in go rest ({i = d.j, w = f32h (if w <. 1.0 then w else 1.0)} :: done))
+      else go rest done } in
+  let rec rev : [{i: Float, w: Float}] -> [{i: Float, w: Float}] -> [{i: Float, w: Float}] = \r: [{i: Float, w: Float}]. \t: [{i: Float, w: Float}].
+    case r of { [] -> t | y :: ys -> rev ys (y :: t) } in
+  rev (go drops []) []

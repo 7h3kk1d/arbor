@@ -9,10 +9,37 @@ const read = f => readFileSync(dir + f, 'utf8').replace(/\s+$/, '');
 // Hazel's sin is the host's Math.sin, which JavaScript leaves unspecified (V8 uses glibc's); arbor's sine is fdlibm's, the same
 // everywhere, so the comparison runs Hazel with fdlibm's sin and cos too
 Math.sin = fdl.sin; Math.cos = fdl.cos;
-const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird'].map(name => ({ name, text: read(name + '.hz') })),
-  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim)' });
+const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird', 'Rivers'].map(name => ({ name, text: read(name + '.hz') })),
+  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry)' });
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
+if (process.env.RIVERS) {
+  // Rivers' six functions, as world/gnome/checkRivers
+  const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
+  const mixF = (h, x) => { dv.setFloat64(0, x, true); return mix(mix(h, dv.getInt32(4, true)), dv.getInt32(0, true)); };
+  let h = -2128831035;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m, u = k => pick(k, 1000000) / 1000000;
+    const wat = k => pick(k, 4) === 0 ? 0 : pick(k, 4) === 1 ? 1 : Math.fround(u(k + 1));
+    const level = 10 + pick(0, 5);
+    const cell = k => ({ r: 8 + pick(k, 8), w: pick(k + 1, 3) === 0 ? ((8 + pick(k, 8)) >= level ? 1 : 0) + u(k + 2) * 0.0002 : wat(k + 1) });
+    const hold = H.rivers_hold([1, 4, 7, 10].map(cell), level);
+    const pump = H.rivers_pump([wat(13), wat(15), Math.fround(u(17) * 0.005), 0]);
+    const st = H.rivers_starts(pick(18, 2) === 0 ? 0 : 30, pick(19, 1000), pick(20, 1000));
+    const nx = H.rivers_next(pick(21, 100000), u(22));
+    const drop = k => ({ i: pick(k, 4), pores: pick(k + 1, 2) === 0 ? 0 : u(k + 1), w: wat(k + 2), land: pick(k + 3, 4) !== 0, j: 4 + pick(k + 4, 3), open: pick(k + 5, 3) !== 0, wj: wat(k + 5) });
+    const rain = H.rivers_rain([23, 29, 35, 41, 47].map(drop));
+    const col = k => ({ has: pick(k, 4) !== 0, pores: pick(k + 1, 2) === 0 ? 0 : 0.3, w: wat(k + 1), up: pick(k + 2, 3) !== 0, wj: pick(k + 3, 2) === 0 ? Math.fround(u(k + 3) * 0.3) : wat(k + 3), river: pick(k + 4, 4) === 0 });
+    const dry = H.rivers_dry([col(53), col(58)]);
+    h = pump.reduce(mixF, hold.map(b).reduce(mix, h));
+    h = mixF(mixF(mix(h, b(st)), nx.rain), nx.at);
+    h = rain.reduce((a, x) => mixF(mixF(a, x.i), x.w), h);
+    h = dry.reduce((a, x) => mixF(mixF(a, x.w), x.wj), h);
+  }
+  console.log(`"${h}"`); process.exit(0);
+}
 if (process.env.BIRDS) {
   // the songbird and the duck, as world/gnome/checkBirds
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 80;

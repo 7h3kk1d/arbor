@@ -338,3 +338,8 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
 - **Bird** (`birdStep`, `swimStep`, aliases `Bird`, `Flight`, `Perch`, `Swimmer`; `checkBirds`):
   equal to the original for seed 42, 3,000 states, VM and compiled, on the first run. Its flight
   arc uses `sine`, its flight time `#sqrt` (IEEE correctly rounded, so `Math.sqrt` agrees).
+- **Rivers** (`riversHold`, `riversPump`, `riversStarts`, `riversNext`, `riversRain`,
+  `riversDry`, with `f32h`, Hazel's own rounding by Veltkamp's split, ported as written rather
+  than replaced by `#f32`; `checkRivers`): equal. `Rivers.rain`'s drop has a field `open`, a
+  reserved word in arbor, so arbor's `Drop` calls it `isOpen`: a page handing the same record
+  to both would need a rename at the boundary.

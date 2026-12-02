@@ -1,0 +1,2 @@
+-- a drop of rain (Rivers.hz): the top tile of its column (place, pores, water), whether near the land as made, the tile over it (Hazel's field `open`: a reserved word here)
+type alias Drop = {i: Float, pores: Float, w: Float, land: Bool, j: Float, isOpen: Bool, wj: Float}
