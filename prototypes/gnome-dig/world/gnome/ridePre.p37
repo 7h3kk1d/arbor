@@ -1,0 +1,10 @@
+-- Clover's ride before the gnome's step (Ride.pre): the keys the step is to get, whether this is a leap, her state
+\(g: Gnome) (k: Pad) (c: Clover).
+  let wet = g.swim || g.under in
+  let want = if k.jump then 40 else if c.want > 0 then c.want - 1 else 0 in
+  let leap = (want > 0 || (k.up && c.leapt)) && g.ground && g.climb == false && wet == false in
+  let hop = leap == false && g.ground && k.dx != 0 && k.dig == false && k.down == false && g.climb == false && wet == false in
+  {pad = {dx = if k.dig then k.dx else if k.dash then k.dx * 6 else k.dx * 2, up = k.up || ((c.hop || c.leap) && g.ground == false && g.vy < 0),
+          down = k.down, jump = leap || hop || (k.jump && (g.climb || wet)), dig = k.dig, dash = false},
+   leap = leap,
+   clover = {c with want = if leap then 0 else want}}

@@ -1,0 +1,32 @@
+-- the flying jellyfish, a step (Jelly.hz step): hovers, pulses up the way its bell leans, drifts, sinks; through air and water
+\(g: Gnome) (n: Near) (p: Pad) (j: {vx: Int, vy: Int, beat: Int, lean: Int, face: Int}).
+  let tile = \(col: Int) (row: Int).
+    let k = col - n.cx + 1 in let r = row - n.cy + 3 in
+    if k < 0 || k > 2 || r < 0 || r > 4 then 8
+    else (let rv = if r == 0 then n.r0 else if r == 1 then n.r1 else if r == 2 then n.r2 else if r == 3 then n.r3 else n.r4 in
+          md (if k == 0 then rv else if k == 1 then q rv 512 else q rv 262144) 512) in
+  let stops = \v: Int. let w = md v 16 in v >= 64 || (w >= 1 && w <= 10) in
+  let meets = \(x: Int) (y: Int).
+    if x < 380 || y < 920 then true
+    else (let c0 = q (x - 380) 1000 in let c1 = q (x + 380) 1000 in let r0 = q (y - 920) 1000 in let rb = q (y + 280) 1000 in
+          let rec down : Int -> Int -> Bool = \col: Int. \r: Int. if r > rb then false else stops (tile col r) || down col (r + 1) in
+          down c0 r0 || (c1 != c0 && down c1 r0)) in
+  let calm = \(v: Int) (t: Int). let d = v - t in let a = q (if d < 0 then 0 - d else d) 16 + 2 in
+    if d > a then v - a else if d < 0 - a then v + a else t in
+  let pulse = (p.jump && (j.beat == 0 || j.beat > 12)) || (p.up && j.beat == 0) in
+  let beat = if pulse then 1 else if j.beat > 0 && j.beat < 40 then j.beat + 1 else 0 in
+  let lt = p.dx * 450 in
+  let lean = if lt - j.lean > 30 then j.lean + 30 else if j.lean - lt > 30 then j.lean - 30 else lt in
+  let push = beat >= 1 && beat <= 8 in
+  let vx = calm (j.vx + (if push then q (64 * lean) 1000 else 0)) (p.dx * 100) in
+  let vy = calm (j.vy - (if push then 64 else 0)) (if p.down then 120 else 0) in
+  let try = \(a: Int) (v: Int) (ok: Int -> Bool).
+    if v == 0 then a else if ok (a + v) then a + v else if ok (a + q v 2) then a + q v 2 else if ok (a + q v 4) then a + q v 4 else a in
+  let x = try g.x vx (\x: Int. meets x g.y == false) in
+  let vx2 = if x == g.x + vx then vx else 0 in
+  let y = try g.y vy (\y: Int. meets x y == false) in
+  let vy2 = if y == g.y + vy then vy else 0 in
+  let face = if p.dx != 0 then p.dx else j.face in
+  {gnome = {x = x, y = y, vx = 0, vy = 0, face = face, ground = false, climb = false, swim = false, under = false, air = if g.air > 600 then g.air else 600,
+            gear = g.gear, tool = g.tool, kit = g.kit, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},
+   jelly = {vx = vx2, vy = vy2, beat = beat, lean = lean, face = face}}

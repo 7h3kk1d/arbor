@@ -1,0 +1,2 @@
+-- Clover's ride state (Ride.hz): a press of up kept for landing, leapt and up still held, in a hop or a leap, her last safe place
+type alias Clover = {want: Int, leapt: Bool, hop: Bool, leap: Bool, safe: Bool, sx: Int, sy: Int}
