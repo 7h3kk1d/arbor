@@ -1,0 +1,6 @@
+-- the slice's build's things and hearts, as numbers, to compare with the original's S.json (kinds by their first byte)
+let w = worldBuild 7 0 in
+let rec its : [Item] -> [Float] = \l: [Item]. case l of { [] -> [] | t :: r -> #toFloat (#code 0 t.kind) :: t.x :: t.y :: its r } in
+let rec hs : [HeartAt] -> [Float] = \l: [HeartAt]. case l of { [] -> [] | t :: r -> t.x :: t.y :: hs r } in
+let rec app : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+app (its w.items) (0.0 -. 1.0 :: hs w.hearts)

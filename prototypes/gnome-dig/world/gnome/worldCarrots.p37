@@ -1,0 +1,13 @@
+-- Clover the rabbit's place and the carrots (app.js makeBunnies): she sits at the first open column from 44 (no river within three,
+-- level ground, not by a great tree); one carrot two steps to her right (or the first open after), one in the pantry
+\(surf0: Ints) (rivers: [River]) (greats: [GreatAt]) (rooms: [RoomAt]).
+  let rec nearG : [GreatAt] -> Int -> Bool = \l: [GreatAt]. \c: Int. case l of { [] -> false | g :: r -> (let d = g.x - c in (if d < 0 then 0 - d else d) < 4) || nearG r c } in
+  let clear = \c: Int. c > 4 && c < 896 - 5 && riverAt rivers (#toFloat c) < 0 && riverAt rivers (#toFloat (c - 3)) < 0 && riverAt rivers (#toFloat (c + 3)) < 0
+    && (let d = #intsGet surf0 (c - 1) - #intsGet surf0 (c + 1) in (if d < 0 then 0 - d else d) <= 1) && nearG greats c == false in
+  let rec from : Int -> Int -> Int = \c: Int. \stop: Int. if c < stop && clear c == false then from (c + 1) stop else c in
+  let c = from 44 90 in
+  let cc = from (c + 2) (c + 10) in
+  let rec pantry : [RoomAt] -> [Item] = \l: [RoomAt]. case l of { [] -> [] | rm :: r ->
+    if rm.kind == 3 then [{kind = "carrot", x = #toFloat rm.x +. #toFloat rm.w *. 0.7, y = #toFloat rm.y +. 3.3, taken = false}] else pantry r } in
+  {mount = {x = (c * 1000) + 500, y = #intsGet surf0 c * 1000},
+   items = {kind = "carrot", x = #toFloat cc +. 0.5, y = #toFloat (#intsGet surf0 cc) -. 0.5, taken = false} :: pantry rooms}

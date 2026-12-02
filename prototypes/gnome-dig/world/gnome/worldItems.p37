@@ -1,0 +1,68 @@
+-- the things placed last (app.js build, in its order): the super digger (on the floor of the last limestone cave, scanning the tiles
+-- in order), the magic carpet (the far room of the village farthest right), the running shoes (the near room of the village farthest
+-- left, clear of what is there), the swim flippers (the tree house farthest right), the super climbing gear (the highest), the cat
+-- tail (the farthest left), the gem finder (beside the richest patch of gems in the left quarter, not too deep); and the hearts
+-- (each village's kitchen, each tree house). Each "first of" as the page's stable sort gives it
+\(w: Built) (cave: Ints) (gem: Ints) (rooms: [RoomAt]) (villages: [Village]) (houses: [House]) (items0: [Item]).
+  let ww = 896 in let nn = 896 * 208 in
+  let rec sup : Int -> Int -> Int = \i: Int. \best: Int. if i + ww >= nn then best else
+    sup (i + 1) (if #intsGet w.bg i == 5 && #intsGet w.mat i == 0 && #intsGet w.mat (i + ww) != 0 && #intsGet cave i == 0 then i else best) in
+  let si = sup 0 (0 - 1) in
+  let superItem = {kind = "super", x = #toFloat (si % ww) +. 0.5, y = #toFloat (si / ww) +. 0.45, taken = false} in
+  let rec within : [RoomAt] -> Village -> [RoomAt] = \l: [RoomAt]. \v: Village. case l of { [] -> [] | rm :: r -> if rm.x >= v.x0 && rm.x < v.x1 then rm :: within r v else within r v } in
+  -- the first of a list by a key, the greatest (or least) first, ties to the earlier
+  let rec bestV : [Village] -> (Village -> Village -> Bool) -> Village -> Village = \l: [Village]. \better: Village -> Village -> Bool. \b: Village.
+    case l of { [] -> b | v :: r -> bestV r better (if better v b then v else b) } in
+  let rec bestR : [RoomAt] -> (RoomAt -> RoomAt -> Bool) -> RoomAt -> RoomAt = \l: [RoomAt]. \better: RoomAt -> RoomAt -> Bool. \b: RoomAt.
+    case l of { [] -> b | v :: r -> bestR r better (if better v b then v else b) } in
+  let rec bestH : [House] -> (House -> House -> Bool) -> House -> House = \l: [House]. \better: House -> House -> Bool. \b: House.
+    case l of { [] -> b | v :: r -> bestH r better (if better v b then v else b) } in
+  let v0 = case villages of { [] -> {which = 0, x0 = 0, x1 = 0, top = 0, bottom = 0} | v :: r -> v } in
+  let right = bestV villages (\(a: Village) (b: Village). a.x1 > b.x1) v0 in
+  let left = bestV villages (\(a: Village) (b: Village). a.x0 < b.x0) v0 in
+  let mineR = within rooms right in let mineL = within rooms left in
+  let r0 = \l: [RoomAt]. case l of { [] -> {kind = 0, x = 0, y = 0, w = 0, h = 0, up = 0, things = []} | rm :: r -> rm } in
+  let far = bestR mineR (\(a: RoomAt) (b: RoomAt). a.x + a.w > b.x + b.w || (a.x + a.w == b.x + b.w && a.y > b.y)) (r0 mineR) in
+  let near = bestR mineL (\(a: RoomAt) (b: RoomAt). a.x < b.x || (a.x == b.x && a.y > b.y)) (r0 mineL) in
+  let carpet = {kind = "carpet", x = #toFloat (far.x + far.w) -. 1.4, y = #toFloat far.y +. 3.35, taken = false} in
+  let rec app : [Item] -> [Item] -> [Item] = \a: [Item]. \b: [Item]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let sofar = app items0 [superItem, carpet] in
+  let sy = #toFloat near.y +. 3.35 in
+  let rec clash : [Item] -> Float -> Bool = \l: [Item]. \x: Float. case l of { [] -> false | it :: r ->
+    (let dx = it.x -. x in let dy = it.y -. sy in (if dx <. 0.0 then 0.0 -. dx else dx) <. 1.2 && (if dy <. 0.0 then 0.0 -. dy else dy) <. 1.5) || clash r x } in
+  let rec slide : Float -> Float = \x: Float. if x <. #toFloat (near.x + near.w - 1) && clash sofar x then slide (x +. 1.3) else x in
+  let shoes = {kind = "shoes", x = slide (#toFloat near.x +. 1.4), y = sy, taken = false} in
+  let rec bigs : [House] -> [House] = \l: [House]. case l of { [] -> [] | h :: r -> if h.small then bigs r else h :: bigs r } in
+  let big = bigs houses in
+  let h0 = case big of { [] -> {style = 0, x = 0.0, row = 0, side = 0, small = false, things = []} | h :: r -> h } in
+  let pack = bestH big (\(a: House) (b: House). a.row > b.row) h0 in
+  let rec without : [House] -> House -> [House] = \l: [House]. \o: House. case l of { [] -> [] | h :: r -> if h == o then without r o else h :: without r o } in
+  let rest1 = without big pack in
+  let hd = \l: [House]. case l of { [] -> h0 | h :: r -> h } in
+  let fl = bestH rest1 (\(a: House) (b: House). a.x >. b.x) (hd rest1) in
+  let rest2 = without rest1 fl in
+  let hi = bestH rest2 (\(a: House) (b: House). a.row < b.row) (hd rest2) in
+  let rest3 = without rest2 hi in
+  let lf = bestH rest3 (\(a: House) (b: House). a.x <. b.x) (hd rest3) in
+  let at = \(kind: Text) (h: House). {kind = kind, x = h.x +. 0.5 -. #toFloat h.side *. 1.1, y = #toFloat h.row -. 0.55, taken = false} in
+  -- the gem finder
+  let inside = \(c: Int) (r: Int). c >= 0 && c < ww && r >= 0 && r < 208 in
+  let gemAt = \(c: Int) (r: Int). inside c r && #intsGet gem (r * ww + c) != 0 in
+  let rec around : Int -> Int -> Int -> Int -> Int = \c: Int. \r: Int. \k: Int. \n: Int. if k >= 49 then n else around c r (k + 1) (if gemAt (c + k % 7 - 3) (r + k / 7 - 3) then n + 1 else n) in
+  let rec find : Int -> Int -> {ok: Bool, c: Int, r: Int, score: Float} -> {ok: Bool, c: Int, r: Int, score: Float} = \c: Int. \r: Int. \b: {ok: Bool, c: Int, r: Int, score: Float}.
+    if c >= ww / 4 then b else (let s = #intsGet w.surf0 c in if r > s + 12 then find (c + 1) (#intsGet w.surf0 (c + 1) + 4) b else
+    if inside c r == false then find c (r + 1) b else
+    (let i = r * ww + c in let m = #intsGet w.mat i in
+     if #intsGet gem i != 0 || m < 1 || m > 5 then find c (r + 1) b else
+     (let n = around c r 0 0 in let score = #toFloat (n * 4 - (r - s)) -. #toFloat c /. 30.0 in
+      find c (r + 1) (if n > 0 && (b.ok == false || score >. b.score) then {ok = true, c = c, r = r, score = score} else b)))) in
+  let fd = find 16 (#intsGet w.surf0 16 + 4) {ok = false, c = 0, r = 0, score = 0.0} in
+  let finder = if fd.ok then [{kind = "finder", x = #toFloat fd.c +. 0.5, y = #toFloat fd.r +. 0.5, taken = false}] else [] in
+  let items = app sofar (app [shoes, at "flippers" fl, at "climber" hi, at "tail" lf] finder) in
+  -- the hearts
+  let rec kitchens : [Village] -> [HeartAt] = \l: [Village]. case l of { [] -> [] | v :: r ->
+    (let mine = within rooms v in let rec k1 : [RoomAt] -> RoomAt = \m: [RoomAt]. case m of { [] -> r0 mine | rm :: t -> if rm.kind == 1 then rm else k1 t } in
+     let rm = k1 mine in {x = #toFloat rm.x +. #toFloat rm.w *. 0.5, y = #toFloat rm.y +. 3.3, taken = false} :: kitchens r) } in
+  let rec housesH : [House] -> [HeartAt] = \l: [House]. case l of { [] -> [] | h :: r -> {x = h.x +. 0.5 +. #toFloat h.side *. 0.6, y = #toFloat h.row -. 0.55, taken = false} :: housesH r } in
+  let rec appH : [HeartAt] -> [HeartAt] -> [HeartAt] = \a: [HeartAt]. \b: [HeartAt]. case a of { [] -> b | x :: xs -> x :: appH xs b } in
+  {items = items, hearts = appH (kitchens villages) (housesH big)}

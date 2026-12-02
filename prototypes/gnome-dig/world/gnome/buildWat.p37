@@ -1,22 +1,2 @@
--- the slice's build so far, for world/build-compare.mjs: its water
-let p = worldPlan 7 in let r = worldRivers p (worldUnder p (worldTerrain p)) in let v = worldVillages p r.built in
-let g = worldGreats p v.w r.rivers in
-let d = worldDams p r.rivers in
-let rec appI : [Item] -> [Item] -> [Item] = \a: [Item]. \b: [Item]. case a of { [] -> b | x :: xs -> x :: appI xs b } in
-let items = appI v.town.items (climbItem g.houses) in
-let rec tallM : [TreeAt] -> [{x: Float, d: Int}] = \l: [TreeAt]. case l of { [] -> [] | t :: m -> if t.tall then {x = #toFloat t.x, d = 2} :: tallM m else tallM m } in
-let rec greatM : [GreatAt] -> [{x: Float, d: Int}] = \l: [GreatAt]. case l of { [] -> [] | t :: m -> {x = #toFloat t.x, d = t.half + 3} :: greatM m } in
-let rec villM : [Village] -> [{x: Float, d: Int}] = \l: [Village]. case l of { [] -> [] | t :: m -> {x = #toFloat (t.x0 + 1), d = 3} :: villM m } in
-let rec lodgeM : [Lodge] -> [{x: Float, d: Int}] = \l: [Lodge]. case l of { [] -> [] | t :: m -> {x = #toFloat t.x +. #toFloat t.w /. 2.0, d = (t.w + 1) / 2 + 1} :: lodgeM m } in
-let rec itemM : [Item] -> [{x: Float, d: Int}] = \l: [Item]. case l of { [] -> [] | t :: m -> {x = t.x, d = 0} :: itemM m } in
-let rec damM : [DamAt] -> [{x: Float, d: Int}] = \l: [DamAt]. case l of { [] -> [] | t :: m -> {x = #toFloat t.at, d = 1} :: damM m } in
-let rec app : [{x: Float, d: Int}] -> [{x: Float, d: Int}] -> [{x: Float, d: Int}] = \a: [{x: Float, d: Int}]. \b: [{x: Float, d: Int}]. case a of { [] -> b | x :: xs -> x :: app xs b } in
-let busy = app (tallM g.trees) (app (greatM g.greats) (app (villM v.town.villages) (app (lodgeM d.lodges) (app (itemM items) ({x = 12.5, d = 1} :: damM d.dams))))) in
-let s = shapeSurface g.w busy in
-let w2 = {g.w with mat = s.mat, surf0 = s.surf0} in
-let c = worldCaverns p.seed w2 v.town.villages d.rivers g.greats in
-let gm = worldGems p c.m w2.surf0 g.w.rnd in
-let st = worldStones p.seed c.m w2.surf0 gm.gem in
-let b = worldBoulders p c.m c.bg gm.gem w2.surf0 in
-let wat = holdRivers b.mat b.bg (worldWater p b.mat b.bg w2.wat w2.surf0 d.rivers c.caves) d.rivers in
-[wat]
+-- the slice's build's water, for world/build-compare.mjs
+let w = worldBuild 7 0 in [w.wat]

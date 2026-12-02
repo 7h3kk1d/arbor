@@ -1,0 +1,2 @@
+-- a heart to find (app.js S.heartItems): where, and whether taken (it comes back once out of view)
+type alias HeartAt = {x: Float, y: Float, taken: Bool}

@@ -428,8 +428,12 @@ each part of a built world, and `levels.json` records those hashes for each leve
   (the page's `rand`, a third draw only when the tile takes a gem), the stones (186,368 `seededR`
   draws), the boulders, the water table, the caverns' ponds and the rivers held: `mat`, `bg`,
   `fix`, `surf0`, `shape`, `gem`, `stone` and `wat` all equal the original's tile for tile, the
-  boulders' count and the page's random state after the build too. Built compiled in 28 ms. Not
-  yet: the tree mask (it follows the crowns' drawn shapes) and the things placed last.
+  boulders' count and the page's random state after the build too. Built compiled in 28 ms.
+- **The whole build** (`worldBuild seed frame0` → `GW`, the slice's world value): with the
+  things placed last (the super digger, carpet, shoes, flippers, climbing gear, cat tail, gem
+  finder, Clover's carrots) and the hearts, all 12 things and 26 hearts equal the original's
+  (to the last bit of a float like 325.20000000000005), and `top` too. 30 ms compiled. Not yet:
+  the tree mask (it follows the crowns' drawn shapes), the creatures' places.
 - **`sine` for large arguments**: the page's `seededR` is `fract(sin(x) × 43758.5453)` with x
   in the millions (stones); fdlibm's reduction is exact only to 2^20·π/2, so `remPio2` gained
   a four-part split of π/2 (30 bits each, every product exact) up to 2^23·π/2: 3,000 values
