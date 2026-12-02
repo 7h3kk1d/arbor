@@ -1,0 +1,4 @@
+-- the world after n steps, from its start: the water's digest (for timing a compiled step: call with two n, subtract)
+\n: Int.
+  let rec go : World -> Int -> World = \w: World. \i: Int. if i >= n then w else go (waterStep w) (i + 1) in
+  #floatsDigest (go gen 0).wat

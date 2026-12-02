@@ -94,4 +94,5 @@ for (let i = 1; i <= STEPS; i++) {
   if (i % EVERY === 0 || i === 1) console.log(`step ${i}: ${digest()}  (${awake()} blocks awake of ${wakeTill.length})`);
 }
 times.sort((a, b) => a - b);
+console.log(`fastest step ${times[0].toFixed(3)} ms`);
 console.log(`a step: median ${times[times.length >> 1].toFixed(3)} ms, p90 ${times[Math.floor(times.length * 0.9)].toFixed(3)} ms`);

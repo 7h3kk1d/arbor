@@ -201,3 +201,28 @@ steps** (all six digests). A step: **2.41 ms** (2.25 after Binaryen), against th
 hand version is mostly records that are only taken apart (`{ws, wake}` pairs, the scan's carried
 tiles) being allocated as structs where the hand version used several values: scalar
 replacement is the next optimization.
+
+### Optimizing the compiled water (2026-12-01)
+
+Measured with `lower/bench.mjs` (a term of the step count, `world/arbor/steps`; main(0) and
+main(60) alternately after a warm-up; the fastest of nine, since the machine's noise only adds).
+The twin, timed the same way: **0.50 ms** a step.
+
+| | a step | ×JS |
+|---|---|---|
+| compiled, as first committed | 2.60 ms (2.26 after Binaryen) | 4.5× |
+| + scalar replacement of records (`Many`: fields as several values; structs only where a record escapes) | 2.60 (2.26) | 4.5× |
+| + `/` and `%` by a power of two as a shift and a mask (exact, as both round down) | 2.58 (2.24) | 4.5× |
+| + local non-recursive functions inlined; a function's tail calls to itself a loop | **1.90 (1.45)** | **2.9×** |
+
+The profile and ablations said where it was: the pass across is a scan of ~110,000 columns a
+step, and each column was a tail call carrying ~15 values, twice (`scan` → `pass` → `scan`);
+JavaScript's is a loop iteration that mostly stops at its first test. Neither allocation (scalar
+replacement changed nothing measurable: V8 may already remove the structs) nor division was the
+cost. Purity's own cost, applying the batched writes, is ~0.2 ms (in the pass down); `wakeNear`
+~0.05. Binaryen's extra inlining limits add nothing over `-O3`.
+
+The compiled water (1.45 ms) is now faster than the hand-lowered one (1.77), from unchanged
+arbor source, bit-exact. Kept: scalar replacement (harmless, and Gnome dig's records may need
+it), names for every function (a "name" section, and lifted functions named by their term's
+path, for profiles).

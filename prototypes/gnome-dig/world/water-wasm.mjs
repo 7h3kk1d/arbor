@@ -19,7 +19,7 @@ function kindAt(c, r) {
   if ((c % 150) < 30 && r === s + 12) return 0;
   return [1, 3, 2, 4, 6, 3][((r + (c * 13) % 7) / 18 | 0) % 6];
 }
-const { instance } = await WebAssembly.instantiate(fs.readFileSync(new URL('water.wasm', import.meta.url)));
+const { instance } = await WebAssembly.instantiate(fs.readFileSync(new URL(process.env.WASM || 'water.wasm', import.meta.url)));
 const X = instance.exports;
 const mat = X.imake(NN), root = X.imake(NN), wake0 = X.imake(WBC * 26);
 let wat = X.fmake(NN), wake = wake0;

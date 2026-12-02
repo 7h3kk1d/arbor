@@ -29,6 +29,8 @@ type ex =
   | Let of string * vt * ex * ex
   | LetM of (string * vt) list * ex * ex   (* bind several results *)
   | Multi of ex list                       (* several results *)
+  | Loop of vt list * ex                  (* a loop the body of a function can continue *)
+  | Continue of string list * ex list    (* set these parameters, go round the loop again *)
   | RefNull of int
   | RefCast of bool * int * ex           (* ref.cast to (ref null? t) *)
   | ArrayNewFixed of int * ex list
@@ -102,6 +104,9 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
         | [ t ] -> buf_vt b t
         | ts -> buf_sleb b (ftype [] ts)
       in
+      (* labels: how many blocks enclose this point, and at what depth the loop sits *)
+      let depth = ref 0 and loop_at = ref (-1) in
+      let block f = incr depth; f (); decr depth in
       let rec go = function
         | I32c n -> op 0x41; buf_sleb b n
         | F64c x -> op 0x44; buf_f64 b x
@@ -109,8 +114,18 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
         | Set (n, e) -> go e; op 0x21; buf_uleb b (lix n)
         | Op (c, es) -> List.iter go es; op c
         | GC (c, imms, es) -> List.iter go es; op 0xfb; buf_uleb b c; List.iter (buf_uleb b) imms
-        | If (ts, c, t, e) -> go c; op 0x04; blocktype ts; go t; op 0x05; go e; op 0x0b
-        | When (c, t) -> go c; op 0x04; op 0x40; go t; op 0x0b
+        | If (ts, c, t, e) -> go c; op 0x04; blocktype ts; block (fun () -> go t; op 0x05; go e); op 0x0b
+        | When (c, t) -> go c; op 0x04; op 0x40; block (fun () -> go t); op 0x0b
+        | Loop (ts, body) ->
+          op 0x03; blocktype ts;
+          let saved = !loop_at in
+          block (fun () -> loop_at := !depth; go body);
+          loop_at := saved; op 0x0b
+        | Continue (ps, args) ->
+          List.iter go args;
+          List.iter (fun n -> op 0x21; buf_uleb b (lix n)) (List.rev ps);
+          if !loop_at < 0 then raise (Error "continue outside a loop");
+          op 0x0c; buf_uleb b (!depth - !loop_at)
         | Call (n, es) -> List.iter go es; op 0x10; buf_uleb b (fidx n)
         | RCall (n, es) -> List.iter go es; op 0x12; buf_uleb b (fidx n)
         | Seq es -> List.iter go es
@@ -164,6 +179,13 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
   let out = Buffer.create 8192 in
   Buffer.add_string out "\x00asm\x01\x00\x00\x00";
   section out 1 ty; section out 3 fs; if globals <> [] then section out 6 gs; section out 7 ex; section out 10 code;
+  (* the custom "name" section: function names, for profiles and stack traces *)
+  let names = Buffer.create 1024 in
+  buf_name names "name";
+  let sub = Buffer.create 1024 in
+  buf_vec sub (List.mapi (fun i f -> (i, f.name)) funcs) (fun (i, n) -> buf_uleb sub i; buf_name sub n);
+  Buffer.add_char names '\x01'; buf_uleb names (Buffer.length sub); Buffer.add_buffer names sub;
+  section out 0 names;
   Buffer.contents out
 
 (* ---- opcodes, as functions of their operands ----------------------------------------- *)
@@ -207,3 +229,18 @@ let f64_nearest a = Op (0x9e, [ a ])
 let f64_sqrt a = Op (0x9f, [ a ])
 let i32_of_f64 a = Op (0xaa, [ a ])           (* i32.trunc_f64_s: traps outside Int *)
 let array_get_u t a i = GC (0x0d, [ t ], [ a; i ])
+
+(* a function whose tail calls to itself become a loop: the parameters set, round again *)
+let loop_self (f : func) : func =
+  let found = ref false in
+  let params = List.map fst f.params in
+  let rec tr = function
+    | RCall (n, args) when n = f.name -> found := true; Continue (params, args)
+    | If (ts, c, a, b) -> If (ts, c, tr a, tr b)
+    | Let (n, t, e, body) -> Let (n, t, e, tr body)
+    | LetM (bs, e, body) -> LetM (bs, e, tr body)
+    | Seq es -> (match List.rev es with last :: rest -> Seq (List.rev rest @ [ tr last ]) | [] -> Seq [])
+    | e -> e
+  in
+  let body = tr f.body in
+  if !found then { f with body = Loop (f.results, body) } else f

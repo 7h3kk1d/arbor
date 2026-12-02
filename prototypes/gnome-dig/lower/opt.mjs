@@ -7,6 +7,8 @@ const m = binaryen.readBinary(fs.readFileSync(inp));
 m.setFeatures(binaryen.Features.All);
 if (!m.validate()) { console.log('the module does not validate'); process.exit(1); }
 binaryen.setOptimizeLevel(+level); binaryen.setShrinkLevel(+shrink);
+// INLINE=1: inline much more (the per-tile code is chains of tiny functions)
+if (process.env.INLINE) { binaryen.setAlwaysInlineMaxSize(+(process.env.INLINE_ALWAYS || 40)); binaryen.setFlexibleInlineMaxSize(+(process.env.INLINE_FLEX || 400)); binaryen.setOneCallerInlineMaxSize(+(process.env.INLINE_ONE || 2000)); }
 const t0 = performance.now();
 m.optimize();
 const bytes = m.emitBinary();

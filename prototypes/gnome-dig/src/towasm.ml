@@ -102,11 +102,16 @@ type fragment = { funcs : func list; globals : global list; deps : Hash.t list }
 
 let fragments : (Hash.t, fragment) Hashtbl.t = Hashtbl.create 64
 
-let fname h = "t_" ^ Hash.short ~len:16 h
-let gname h = "g_" ^ Hash.short ~len:16 h
+(* readable names for profiles: a term's path, where the host knows it *)
+let paths : (Hash.t, string) Hashtbl.t = Hashtbl.create 64
+let current_term = ref ""
+
+let fname h = (match Hashtbl.find_opt paths h with Some p -> p ^ "#" | None -> "t_") ^ Hash.short ~len:16 h
+let gname h = (match Hashtbl.find_opt paths h with Some p -> p ^ "#g" | None -> "g_") ^ Hash.short ~len:16 h
 
 let counter = ref 0
 let fresh p = incr counter; p ^ string_of_int !counter
+
 
 (* a term, as the compiler sees it *)
 type shape =
@@ -151,8 +156,23 @@ let shape cx (h : Hash.t) : shape =
 
 (* ---- lowering ---------------------------------------------------------------------------- *)
 
-type lfun = { lname : string; arity : int; rty : Ty.t; mutable caps : (string * Ty.t) list }
-type binding = BLocal of string * Ty.t | BFun of lfun
+(* Scalar replacement: a record need not be a struct. An expression of record
+   type lowers to Many (its fields, in label order, as several values) when it
+   is made in place (a literal, an update, a branch of them, a call of a
+   function in this module, a variable bound to its fields), and to One (a
+   struct) otherwise. A let binds a Many to one local a field; functions in the
+   module take and return records as their fields; a struct is made only where
+   the record is used whole (put in a list, stored in another record, compared,
+   returned from the module). *)
+
+type lfun = { lname : string; arity : int; ptys : Ty.t list; mutable rty : Ty.t; mutable caps : (string * Ty.t) list }
+type binding =
+  | BInline of Ty.t list * Linked.t * binding list   (* a local non-recursive function, inlined where called *)
+  | BLocal of string * Ty.t
+  | BRec of (string * string * Ty.t) list * Ty.t      (* label, local, field type *)
+  | BFun of lfun
+
+type lowered = One of ex * Ty.t | Many of ex * Ty.t
 
 type fctx = {
   cx : cx;
@@ -169,7 +189,48 @@ let use_var fc n ty =
 
 let local fc n = Hashtbl.replace fc.scope n ()
 
-(* runtime built-ins: name -> (function, parameter types, result) *)
+let rec_fields cx ty = match norm cx ty with Ty.Record fs -> Some fs | _ -> None
+let rec_struct cx fs = rec_type (List.map (fun (l, a) -> (l, vt_of cx a)) fs)
+(* how a value of a type travels between functions in the module *)
+let results_of cx ty = match rec_fields cx ty with Some fs -> List.map (fun (_, a) -> vt_of cx a) fs | None -> [ vt_of cx ty ]
+let params_of cx name ty =
+  match rec_fields cx ty with Some fs -> List.map (fun (l, a) -> (name ^ "_" ^ l, vt_of cx a)) fs | None -> [ (name, vt_of cx ty) ]
+let bind_param cx name ty =
+  match rec_fields cx ty with Some fs -> BRec (List.map (fun (l, a) -> (l, name ^ "_" ^ l, a)) fs, ty) | None -> BLocal (name, ty)
+let param_names cx name ty = List.map fst (params_of cx name ty)
+
+let ty_of = function One (_, t) | Many (_, t) -> t
+let map_low f = function One (e, t) -> One (f e, t) | Many (e, t) -> Many (f e, t)
+
+(* a record's fields into fresh locals: (locals, the binding) *)
+let field_locals fc cx ty =
+  match rec_fields cx ty with
+  | Some fs -> let ns = List.map (fun (l, a) -> (l, fresh ("r" ^ l ^ "_"), a)) fs in List.iter (fun (_, n, _) -> local fc n) ns; ns
+  | None -> unsupported "fields of a non-record"
+
+let to_one fc (l : lowered) : ex * Ty.t =
+  match l with
+  | One (e, t) -> (e, t)
+  | Many (e, t) ->
+    let cx = fc.cx in
+    let ns = field_locals fc cx t in
+    let fs = Option.get (rec_fields cx t) in
+    (LetM (List.map (fun (_, n, a) -> (n, vt_of cx a)) ns, e, struct_new (rec_struct cx fs) (List.map (fun (_, n, _) -> Get n) ns)), t)
+
+let to_many fc (l : lowered) : ex * Ty.t =
+  match l with
+  | Many (e, t) -> (e, t)
+  | One (e, t) ->
+    let cx = fc.cx in
+    (match rec_fields cx t with
+     | Some fs ->
+       let rt = rec_struct cx fs in
+       let n = fresh "rs" in
+       local fc n;
+       (Let (n, Ref (false, rt), e, Multi (List.mapi (fun k _ -> struct_get rt k (Get n)) fs)), t)
+     | None -> (e, t))
+
+(* runtime built-ins: name -> (function, result) *)
 let builtins : (string * (string * Ty.t)) list =
   [ ("floatsGet", ("rt_fget", Ty.Float)); ("intsGet", ("rt_iget", Ty.Nat));
     ("floatsMake", ("rt_fmake", Ty.Floats)); ("intsMake", ("rt_imake", Ty.Ints));
@@ -183,16 +244,105 @@ let builtins : (string * (string * Ty.t)) list =
     ("floor", ("rt_floor", Ty.Nat)); ("truncate", ("rt_truncate", Ty.Nat)); ("round", ("rt_round", Ty.Nat));
     ("sqrt", ("rt_sqrt", Ty.Float)) ]
 
-let rec lower (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : ex * Ty.t =
+(* k when e is the constant 2^k (k >= 0); -1 otherwise *)
+let pow2 (e : ex) = match e with
+  | I32c n when n > 0 && n land (n - 1) = 0 -> let rec lg k = if 1 lsl k = n then k else lg (k + 1) in lg 0
+  | _ -> -1
+
+let pick_ty cx ta tb = match norm cx ta with Ty.List Ty.Unknown -> tb | _ -> ta
+
+let rec lower fc env tail t : ex * Ty.t = to_one fc (lower_any fc env tail t)
+
+and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lowered =
   let cx = fc.cx in
   match t with
-  | Linked.TLam b | Linked.Gen (_, b) | Linked.TApp (b, _) | Linked.Seal (b, _) -> lower fc env tail b
-  | Linked.Asc (b, ty) -> let e, ty' = lower fc env tail b in (e, (match norm cx ty' with Ty.List Ty.Unknown -> ty | _ -> ty'))
+  | Linked.TLam b | Linked.Gen (_, b) | Linked.TApp (b, _) | Linked.Seal (b, _) -> lower_any fc env tail b
+  | Linked.Asc (b, ty) ->
+    (match lower_any fc env tail b with
+     | One (e, ty') -> One (e, (match norm cx ty' with Ty.List Ty.Unknown -> ty | _ -> ty'))
+     | m -> m)
   | Linked.Bound i ->
     (match List.nth_opt env i with
-     | Some (BLocal (n, ty)) -> (use_var fc n ty, ty)
-     | Some (BFun _) -> unsupported "a local function used as a value"
+     | Some (BLocal (n, ty)) -> One (use_var fc n ty, ty)
+     | Some (BRec (fs, ty)) -> Many (Multi (List.map (fun (_, n, a) -> use_var fc n a) fs), ty)
+     | Some (BFun _) | Some (BInline _) -> unsupported "a local function used as a value"
      | None -> unsupported "an unbound variable")
+  | Linked.Record fs ->
+    let fs = List.sort (fun (a, _) (b, _) -> compare a b) fs in
+    let low = List.map (fun (l, e) -> let ee, te = lower fc env false e in (l, ee, te)) fs in
+    Many (Multi (List.map (fun (_, ee, _) -> ee) low), Ty.Record (List.map (fun (l, _, te) -> (l, te)) low))
+  | Linked.If (c, a, b) ->
+    let ec, _ = lower fc env false c in
+    let la = lower_any fc env tail a and lb = lower_any fc env tail b in
+    let ty = pick_ty cx (ty_of la) (ty_of lb) in
+    (match rec_fields cx ty with
+     | Some _ -> Many (If (results_of cx ty, ec, fst (to_many fc la), fst (to_many fc lb)), ty)
+     | None -> One (If ([ vt_of cx ty ], ec, fst (to_one fc la), fst (to_one fc lb)), ty))
+  | Linked.Let (e, body) ->
+    (match strip e with
+     | Linked.Lam _ ->
+       let ptys, lbody = lambdas e in
+       lower_any fc (BInline (ptys, lbody, env) :: env) tail body
+     | _ ->
+       (match lower_any fc env false e with
+        | Many (ee, te) ->
+          let ns = field_locals fc cx te in
+          let lb = lower_any fc (BRec (ns, te) :: env) tail body in
+          map_low (fun eb -> LetM (List.map (fun (_, n, a) -> (n, vt_of cx a)) ns, ee, eb)) lb
+        | One (ee, te) ->
+          let n = fresh "v" in
+          local fc n;
+          let lb = lower_any fc (BLocal (n, te) :: env) tail body in
+          map_low (fun eb -> Let (n, vt_of cx te, ee, eb)) lb))
+  | Linked.LetRec (ty, e, body) ->
+    let lf = lift fc env (Some ty) e in
+    lower_any fc (BFun lf :: env) tail body
+  | Linked.Proj (e, l) ->
+    let field fs = let rec idx k = function [] -> unsupported ("no field " ^ l) | (x, a) :: rest -> if x = l then (k, a) else idx (k + 1) rest in idx 0 fs in
+    (match strip e with
+     | Linked.Bound i when (match List.nth_opt env i with Some (BRec _) -> true | _ -> false) ->
+       (match List.nth_opt env i with
+        | Some (BRec (fs, _)) -> let _, n, a = List.find (fun (x, _, _) -> x = l) fs in One (use_var fc n a, a)
+        | _ -> assert false)
+     | _ ->
+       (match lower_any fc env false e with
+        | Many (ee, te) ->
+          let ns = field_locals fc cx te in
+          let _, n, a = List.find (fun (x, _, _) -> x = l) ns in
+          One (LetM (List.map (fun (_, n, a) -> (n, vt_of cx a)) ns, ee, Get n), a)
+        | One (ee, te) ->
+          (match rec_fields cx te with
+           | Some fs -> let k, a = field fs in One (struct_get (rec_struct cx fs) k ee, a)
+           | None -> unsupported ("a field of " ^ Ty.show te))))
+  | Linked.Update (e, ups) ->
+    let ee, te = to_many fc (lower_any fc env false e) in
+    let ns = field_locals fc cx te in
+    let ups = List.map (fun (l, x) -> (l, fst (lower fc env false x))) ups in
+    Many (LetM (List.map (fun (_, n, a) -> (n, vt_of cx a)) ns, ee,
+                Multi (List.map (fun (l, n, _) -> match List.assoc_opt l ups with Some x -> x | None -> Get n) ns)), te)
+  | Linked.ListCase (s, nil, cons) ->
+    let es, ts = lower fc env false s in
+    let el = (match norm cx ts with Ty.List a -> a | t -> unsupported ("a list case on " ^ Ty.show t)) in
+    let sn = fresh "s" and hn = fresh "h" and tn = fresh "t" in
+    local fc sn; local fc hn; local fc tn;
+    let ln = lower_any fc env tail nil in
+    let lc = lower_any fc (BLocal (tn, Ty.List el) :: BLocal (hn, el) :: env) tail cons in
+    let ty = pick_ty cx (ty_of ln) (ty_of lc) in
+    let many = rec_fields cx ty <> None in
+    let pick l = fst (if many then to_many fc l else to_one fc l) in
+    let cell = ref_as_non_null (Get sn) in
+    let e = Let (sn, r_list, es,
+                 If ((if many then results_of cx ty else [ vt_of cx ty ]), ref_is_null (Get sn), pick ln,
+                     Let (hn, vt_of cx el, unbox (vt_of cx el) (struct_get t_cell 0 cell),
+                          Let (tn, r_list, struct_get t_cell 1 cell, pick lc)))) in
+    if many then Many (e, ty) else One (e, ty)
+  | Linked.App _ -> lower_app fc env tail t
+  | _ -> let e, ty = lower_one fc env t in One (e, ty)
+
+(* the forms that are one value *)
+and lower_one fc env t : ex * Ty.t =
+  let cx = fc.cx in
+  match t with
   | Linked.Ref h ->
     (match shape cx h with
      | SLit (e, ty) -> (e, ty)
@@ -206,68 +356,6 @@ let rec lower (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : ex
     let ea, ta = lower fc env false a in
     let eb, tb = lower fc env false b in
     (struct_new t_cell [ box (vt_of cx ta) ea; eb ], (match norm cx tb with Ty.List Ty.Unknown -> Ty.List ta | t -> t))
-  | Linked.If (c, a, b) ->
-    let ec, _ = lower fc env false c in
-    let ea, ta = lower fc env tail a in
-    let eb, tb = lower fc env tail b in
-    let ty = (match norm cx ta with Ty.List Ty.Unknown -> tb | _ -> ta) in
-    (If ([ vt_of cx ty ], ec, ea, eb), ty)
-  | Linked.Let (e, body) ->
-    (match strip e with
-     | Linked.Lam _ ->
-       let lf = lift fc env None e in
-       lower fc (BFun lf :: env) tail body
-     | _ ->
-       let ee, te = lower fc env false e in
-       let n = fresh "v" in
-       local fc n;
-       let eb, tb = lower fc (BLocal (n, te) :: env) tail body in
-       (Let (n, vt_of cx te, ee, eb), tb))
-  | Linked.LetRec (ty, e, body) ->
-    let lf = lift fc env (Some ty) e in
-    lower fc (BFun lf :: env) tail body
-  | Linked.Record fs ->
-    let fs = List.sort (fun (a, _) (b, _) -> compare a b) fs in
-    let low = List.map (fun (l, e) -> let ee, te = lower fc env false e in (l, ee, te)) fs in
-    let tyfs = List.map (fun (l, _, te) -> (l, te)) low in
-    let rt = rec_type (List.map (fun (l, te) -> (l, vt_of cx te)) tyfs) in
-    (struct_new rt (List.map (fun (_, ee, _) -> ee) low), Ty.Record tyfs)
-  | Linked.Proj (e, l) ->
-    let ee, te = lower fc env false e in
-    (match norm cx te with
-     | Ty.Record fs ->
-       let rt = rec_type (List.map (fun (l, a) -> (l, vt_of cx a)) fs) in
-       let rec idx k = function [] -> unsupported ("no field " ^ l) | (x, a) :: rest -> if x = l then (k, a) else idx (k + 1) rest in
-       let k, a = idx 0 fs in
-       (struct_get rt k ee, a)
-     | t -> unsupported ("a field of " ^ Ty.show t))
-  | Linked.Update (e, ups) ->
-    let ee, te = lower fc env false e in
-    (match norm cx te with
-     | Ty.Record fs ->
-       let rt = rec_type (List.map (fun (l, a) -> (l, vt_of cx a)) fs) in
-       let n = fresh "u" in
-       local fc n;
-       let ups = List.map (fun (l, x) -> (l, fst (lower fc env false x))) ups in
-       (Let (n, Ref (false, rt), ee,
-             struct_new rt (List.mapi (fun k (l, _) -> match List.assoc_opt l ups with Some x -> x | None -> struct_get rt k (Get n)) fs)),
-        te)
-     | t -> unsupported ("an update of " ^ Ty.show t))
-  | Linked.ListCase (s, nil, cons) ->
-    let es, ts = lower fc env false s in
-    let el = (match norm cx ts with Ty.List a -> a | t -> unsupported ("a list case on " ^ Ty.show t)) in
-    let sn = fresh "s" and hn = fresh "h" and tn = fresh "t" in
-    local fc sn; local fc hn; local fc tn;
-    let en, tnil = lower fc env tail nil in
-    let ec, tcons = lower fc (BLocal (tn, Ty.List el) :: BLocal (hn, el) :: env) tail cons in
-    let ty = (match norm cx tnil with Ty.List Ty.Unknown -> tcons | _ -> tnil) in
-    let cell = ref_as_non_null (Get sn) in
-    (Let (sn, r_list, es,
-          If ([ vt_of cx ty ], ref_is_null (Get sn), en,
-              Let (hn, vt_of cx el, unbox (vt_of cx el) (struct_get t_cell 0 cell),
-                   Let (tn, r_list, struct_get t_cell 1 cell, ec)))),
-     ty)
-  | Linked.App _ -> lower_app fc env tail t
   | Linked.Lam _ -> unsupported "a lambda used as a value"
   | Linked.Inj _ | Linked.Case _ -> unsupported "variants"
   | Linked.Hole _ | Linked.Mark _ -> unsupported "a hole or a mark"
@@ -276,24 +364,36 @@ let rec lower (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : ex
   | Linked.Decl _ | Linked.Alias _ -> unsupported "a type declaration"
   | Linked.Prim _ | Linked.Builtin _ -> unsupported "a primitive used as a value"
   | Linked.Free x -> unsupported ("an open name " ^ x)
+  | _ -> unsupported "an expression"
 
-and lower_app fc env tail t =
+and lower_app fc env tail t : lowered =
   let cx = fc.cx in
   let rec spine t args = match t with
     | Linked.App (f, a) -> spine f (a :: args)
     | Linked.TApp (f, _) | Linked.Gen (_, f) | Linked.TLam f | Linked.Asc (f, _) -> spine f args
     | f -> (f, args) in
   let head, args = spine t [] in
-  let call name results args ty =
-    if tail && results = fc.results then (RCall (name, args), ty) else (Call (name, args), ty) in
+  (* a call of a function in the module: record arguments as their fields, a record result as its fields *)
+  let call name ptys rty pre args =
+    let args = List.concat (List.map2 (fun pty a ->
+        match rec_fields cx pty with
+        | Some _ -> [ fst (to_many fc (lower_any fc env false a)) ]
+        | None -> [ fst (lower fc env false a) ]) ptys args) in
+    let results = results_of cx rty in
+    let e = if tail && results = fc.results then RCall (name, pre @ args) else Call (name, pre @ args) in
+    if rec_fields cx rty <> None then Many (e, rty) else One (e, rty) in
   match head, args with
   | Linked.Builtin "floatLit", [ Linked.Text s ] ->
-    (match Flt.parse s with Some x -> (F64c x, Ty.Float) | None -> unsupported "a float literal")
+    (match Flt.parse s with Some x -> One (F64c x, Ty.Float) | None -> unsupported "a float literal")
   | Linked.Prim o, [ a; b ] ->
     let ea, ta = lower fc env false a in
     let eb, _ = lower fc env false b in
-    (match o with
+    let e, ty = (match o with
      | Prim.Add -> (i32_add ea eb, Ty.Nat) | Prim.Sub -> (i32_sub ea eb, Ty.Nat) | Prim.Mul -> (i32_mul ea eb, Ty.Nat)
+     (* arbor's / and % round down: by a power of two that is exactly a shift and a mask *)
+     | Prim.Div when pow2 eb > 0 -> (i32_shr ea (I32c (pow2 eb)), Ty.Nat)
+     | Prim.Mod when pow2 eb >= 0 -> (i32_and ea (I32c ((1 lsl pow2 eb) - 1)), Ty.Nat)
+     | Prim.Div when pow2 eb = 0 -> (ea, Ty.Nat)
      | Prim.Div -> (Call ("rt_fdiv", [ ea; eb ]), Ty.Nat) | Prim.Mod -> (Call ("rt_fmod", [ ea; eb ]), Ty.Nat)
      | Prim.Lt -> (i32_lt ea eb, Ty.Bool)
      | Prim.FAdd -> (f64_add ea eb, Ty.Float) | Prim.FSub -> (f64_sub ea eb, Ty.Float)
@@ -306,61 +406,94 @@ and lower_app fc env tail t =
         | Ty.Float -> (Call ("rt_feq", [ ea; eb ]), Ty.Bool)
         | Ty.Text -> (Call ("rt_teq", [ ea; eb ]), Ty.Bool)
         | t -> unsupported ("== on " ^ Ty.show t))
-     | Prim.Cons -> unsupported "(::) as a primitive")
+     | Prim.Cons -> unsupported "(::) as a primitive") in
+    One (e, ty)
   | Linked.Builtin b, args ->
     (match List.assoc_opt b builtins with
-     | Some (f, ty) -> (Call (f, List.map (fun a -> fst (lower fc env false a)) args), ty)
+     | Some (f, ty) -> One (Call (f, List.map (fun a -> fst (lower fc env false a)) args), ty)
      | None -> unsupported ("the built-in #" ^ b))
   | Linked.Bound i, args ->
     (match List.nth_opt env i with
      | Some (BFun lf) when lf.arity = List.length args ->
        let caps = List.map (fun (n, ty) -> use_var fc n ty) lf.caps in
-       call lf.lname [ vt_of cx lf.rty ] (caps @ List.map (fun a -> fst (lower fc env false a)) args) lf.rty
+       call lf.lname lf.ptys lf.rty caps args
      | Some (BFun _) -> unsupported "a local function not applied to all its arguments"
+     | Some (BInline (ptys, lbody, denv)) when List.length ptys = List.length args ->
+       (* its body where it is called: the arguments bound first, as the parameters, over the
+          bindings where it was defined (their locals are this function's, or captures) *)
+       let rec bind ps args env = match ps, args with
+         | [], [] -> lower_any fc env tail lbody
+         | pty :: ps, a :: args ->
+           (match lower_any fc (env_at env) false a with
+            | Many (ea, ta) ->
+              let ns = field_locals fc cx ta in
+              map_low (fun eb -> LetM (List.map (fun (_, n, a) -> (n, vt_of cx a)) ns, ea, eb)) (bind ps args (BRec (ns, ta) :: env))
+            | One (ea, ta) ->
+              let n = fresh "a" in
+              local fc n;
+              let ty = (match norm cx ta with Ty.List Ty.Unknown -> pty | _ -> ta) in
+              map_low (fun eb -> Let (n, vt_of cx ty, ea, eb)) (bind ps args (BLocal (n, ty) :: env)))
+         | _ -> assert false
+       (* an argument is lowered where the call is: in the call's env, not the body's *)
+       and env_at _ = env in
+       bind ptys args denv
+     | Some (BInline _) -> unsupported "a local function not applied to all its arguments"
      | _ -> unsupported "a call of a function value")
   | Linked.Ref h, args ->
     (match shape cx h with
      | SFun (ps, r) when List.length ps = List.length args ->
        fc.deps := h :: !(fc.deps);
-       call (fname h) [ vt_of cx r ] (List.map (fun a -> fst (lower fc env false a)) args) r
+       call (fname h) ps r [] args
      | SFun _ -> unsupported "a term's function not applied to all its arguments"
      | _ -> unsupported "a call of a value")
-  | Linked.Lam (_, _), [ a ] -> lower fc env tail (Linked.Let (a, (match strip head with Linked.Lam (_, b) -> b | _ -> assert false)))
+  | Linked.Lam (_, _), [ a ] -> lower_any fc env tail (Linked.Let (a, (match strip head with Linked.Lam (_, b) -> b | _ -> assert false)))
   | _ -> unsupported "a call of something else"
+
+(* a function's body, as its results say *)
+and lower_body fc env rty body =
+  match rec_fields fc.cx rty with
+  | Some _ -> fst (to_many fc (lower_any fc env true body))
+  | None -> fst (to_one fc (lower_any fc env true body))
 
 (* lift a lambda bound by let (rec_ty None) or let rec (Some its type) *)
 and lift (fc : fctx) (env : binding list) (rec_ty : Ty.t option) (e : Linked.t) : lfun =
   let cx = fc.cx in
   let ptys, body = lambdas e in
   let arity = List.length ptys in
-  let lf = { lname = fresh "f"; arity; rty = (match rec_ty with Some ty -> result_after cx arity ty | None -> Ty.Unknown); caps = [] } in
+  let lf = { lname = fresh (!current_term ^ "/f"); arity; ptys;
+             rty = (match rec_ty with Some ty -> result_after cx arity ty | None -> Ty.Unknown); caps = [] } in
   let self_env = match rec_ty with Some _ -> [ BFun lf ] | None -> [] in
   let mark = List.length !(fc.out) in
-  let rec attempt k (lf : lfun) =
+  let rec attempt k =
     (* drop what an earlier attempt lifted *)
     fc.out := List.filteri (fun i _ -> i >= List.length !(fc.out) - mark) !(fc.out);
     let pnames = List.map (fun _ -> fresh "p") ptys in
     let scope = Hashtbl.create 16 in
-    List.iter (fun n -> Hashtbl.replace scope n ()) pnames;
-    let rty = lf.rty in
-    let inner = { cx; scope; free = []; results = (match rty with Ty.Unknown -> [] | t -> [ vt_of cx t ]); out = fc.out; deps = fc.deps } in
-    let penv = List.rev (List.map2 (fun n ty -> BLocal (n, ty)) pnames ptys) in
-    let eb, tb = lower inner (penv @ self_env @ env) (rty <> Ty.Unknown) body in
-    let rty = (match rty with Ty.Unknown -> tb | t -> t) in
-    let caps = List.sort compare inner.free in
-    if caps = List.sort compare lf.caps || k > 12 then begin
-      fc.out := { name = lf.lname; params = List.map (fun (n, ty) -> (n, vt_of cx ty)) caps @ List.map2 (fun n ty -> (n, vt_of cx ty)) pnames ptys;
-                  results = [ vt_of cx rty ]; body = eb; export = false } :: !(fc.out);
-      { lf with rty; caps }
+    List.iter2 (fun n ty -> List.iter (fun x -> Hashtbl.replace scope x ()) (param_names cx n ty)) pnames ptys;
+    let known = lf.rty <> Ty.Unknown in
+    let inner = { cx; scope; free = []; results = (if known then results_of cx lf.rty else []); out = fc.out; deps = fc.deps } in
+    let penv = List.rev (List.map2 (fun n ty -> bind_param cx n ty) pnames ptys) in
+    let full = penv @ self_env @ env in
+    (* an unknown result: find it first *)
+    if not known then begin
+      let tb = ty_of (lower_any inner full false body) in
+      lf.rty <- tb;
+      attempt k
     end else begin
-      lf.caps <- caps;
-      attempt (k + 1) { lf with rty }
+      let eb = lower_body inner full lf.rty body in
+      let caps = List.sort compare inner.free in
+      if caps = List.sort compare lf.caps || k > 12 then
+        fc.out := { name = lf.lname;
+                    params = List.map (fun (n, ty) -> (n, vt_of cx ty)) caps @ List.concat (List.map2 (params_of cx) pnames ptys);
+                    results = results_of cx lf.rty; body = eb; export = false } :: !(fc.out)
+      else begin
+        lf.caps <- caps;
+        attempt (k + 1)
+      end
     end
   in
-  let done_ = attempt 0 lf in
-  (* the binding the body sees is the final one (its captures and result) *)
-  lf.caps <- done_.caps;
-  { done_ with lname = lf.lname }
+  attempt 0;
+  lf
 
 (* ---- a term's fragment --------------------------------------------------------------------- *)
 
@@ -369,21 +502,21 @@ let fragment cx (h : Hash.t) : fragment =
   | Some f -> f
   | None ->
     let m, ty = typed cx h in
+    current_term := (match Hashtbl.find_opt paths h with Some p -> p | None -> Hash.short h);
     let out = ref [] and deps = ref [] in
     let f =
       match shape cx h with
       | SLit _ -> { funcs = []; globals = []; deps = [] }
-      | SFun (ptys, r) ->
-        let ptys', body = lambdas m in
-        ignore ptys;
-        let pnames = List.map (fun _ -> fresh "p") ptys' in
+      | SFun (_, r) ->
+        let ptys, body = lambdas m in
+        let pnames = List.map (fun _ -> fresh "p") ptys in
         let scope = Hashtbl.create 16 in
-        List.iter (fun n -> Hashtbl.replace scope n ()) pnames;
-        let fc = { cx; scope; free = []; results = [ vt_of cx r ]; out; deps } in
-        let penv = List.rev (List.map2 (fun n ty -> BLocal (n, ty)) pnames ptys') in
-        let eb, _ = lower fc penv true body in
+        List.iter2 (fun n ty -> List.iter (fun x -> Hashtbl.replace scope x ()) (param_names cx n ty)) pnames ptys;
+        let fc = { cx; scope; free = []; results = results_of cx r; out; deps } in
+        let penv = List.rev (List.map2 (fun n ty -> bind_param cx n ty) pnames ptys) in
+        let eb = lower_body fc penv r body in
         if fc.free <> [] then unsupported "a term with free variables";
-        { funcs = { name = fname h; params = List.map2 (fun n ty -> (n, vt_of cx ty)) pnames ptys'; results = [ vt_of cx r ]; body = eb; export = false }
+        { funcs = { name = fname h; params = List.concat (List.map2 (params_of cx) pnames ptys); results = results_of cx r; body = eb; export = false }
                   :: !out;
           globals = []; deps = !deps }
       | SConst _ ->
@@ -551,7 +684,15 @@ let link (st : Store.t) (h : Hash.t) : string =
     | SConst _ -> gname h
     | SLit _ -> unsupported "a literal needs no module" in
   let funcs = !funcs in
-  (* the entry, exported as main *)
+  (* the entry, exported as main (a record result made a struct) *)
   let entry = List.find (fun (f : func) -> f.name = main) funcs in
-  let funcs = funcs @ [ { entry with name = "main"; export = true; body = Call (main, List.map (fun (n, _) -> Get n) entry.params) } ] in
-  emit_module ~globals:!globals (all_types ()) (rt @ funcs)
+  let ret = (match shape cx h with SFun (_, r) -> r | SConst ty -> ty | SLit (_, ty) -> ty) in
+  let body = Call (main, List.map (fun (n, _) -> Get n) entry.params) in
+  let body, results =
+    (match shape cx h, rec_fields cx ret with
+     | SFun _, Some fs ->
+       let ns = List.mapi (fun k (_, a) -> ("m" ^ string_of_int k, vt_of cx a)) fs in
+       (LetM (ns, body, struct_new (rec_struct cx fs) (List.map (fun (n, _) -> Get n) ns)), [ Ref (false, rec_struct cx fs) ])
+     | _ -> (body, entry.results)) in
+  let funcs = funcs @ [ { name = "main"; params = entry.params; results; body; export = true } ] in
+  emit_module ~globals:!globals (all_types ()) (List.map loop_self (rt @ funcs))
