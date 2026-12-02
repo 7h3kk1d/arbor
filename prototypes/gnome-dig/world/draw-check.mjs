@@ -99,11 +99,11 @@ const PARTS = {
               /function drawLimbs\([\s\S]*?\n  \}\n/, /function leafyTree\([\s\S]*?\n  \}\n/, /const PADS = \[\.\.\.Array\(8\)\][\s\S]*?\n  \}\);\n/,
               /function pad\(c, j, x, y, sx, sy, color\) \{[\s\S]*?\n  \}\n/,
               /function taper3\([\s\S]*?\n  \}\n/, /function weepingWillow\([\s\S]*?\n  \}\n/,
-              /function tallCrown\([\s\S]*?\n  \}\n/, /function paintTall\([\s\S]*?\n  \}\n/, /function crownBox\(L, m\) \{[^\n]*\n[^\n]*\n/, /const tallBox = [^\n]*\n/,
+              /function tallCrown\([\s\S]*?\n  \}\n/, /function paintTall\([\s\S]*?\n  \}\n/, /function crownBox\(L, m\) \{[^\n]*\n[^\n]*\n/, /const tallBox = [^\n]*\n/, /const propLRU = \[\];[^\n]*\n/, /function drawPropRoots\([\s\S]*?\n  \}\n/, /function paintPropRoots\([\s\S]*?\n  \}\n/, /const riverAt = x => [^\n]*\n/,
               /const TREE_LOOK = [^\n]*\n[^\n]*\n/, /function treeSprite\([\s\S]*?\n  \}\n/, /function drawTree\([\s\S]*?\n  \}\n/,
               /function underTree\([\s\S]*?\n  \}\n/, /function drawSwaying\([\s\S]*?\n  \}\n/,
               /function blitRows\(sp, sy, sh, dx, dy, f\) \{[\s\S]*?\n  \}\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/, /const landY = c => [^\n]*\n/],
-    pre: 'let T = 0, NOW = 0, LINE = false; const KINDS = [0, 1, 2, 3, 4]; const performance = { now: () => NOW }; const S = { windNow: 0.2, trees: [], g: null, frame: 0 }; const VIEW = { y0: 0, y1: 0 };'
+    pre: 'let T = 0, NOW = 0, LINE = false; const KINDS = [0, 1, 2, 3, 4]; const performance = { now: () => NOW }; const S = { windNow: 0.2, trees: [], g: null, frame: 0, rivers: [] }; const IOS = false; const dropCanvas = () => {}; const VIEW = { y0: 0, y1: 0 };'
        + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;'
        + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res);'
        + ' if (W * Hp > 6e6) return { strips: [], sh: 8 * res, w: W, h: Hp, ox, oy, res, T, key, paint }; const c = newCanvas(W, Hp), g0 = c.getContext("2d");'
@@ -112,10 +112,10 @@ const PARTS = {
        + ' g0.translate(sp.ox * sp.res, sp.oy * sp.res - i * sp.sh); sp.paint(g0, sp.res); return (sp.strips[i] = cv); };',
     noregion: true,
     code: () => 'function treesJS(s, c0, c1) { const reach = t => t.tall ? tallBox(t).ox + 1 : t.h * (t.kind === 1 ? 0.4 : 0.75) + 2;'
-      + ' for (const t of S.trees) { if (!KINDS.includes(t.kind) || !t.alive) continue; const m = reach(t); if (t.x >= c0 - m && t.x <= c1 + m) drawTree(t, (t.x + 0.5) * s, landY(t.x) * s); } }',
+      + ' for (const t of S.trees) { if (!KINDS.includes(t.kind) || !t.alive) continue; const m = reach(t); if (t.x >= c0 - m && t.x <= c1 + m) { drawTree(t, (t.x + 0.5) * s, landY(t.x) * s); drawPropRoots(t, (t.x + 0.5) * s, landY(t.x) * s, s); } } }',
     names: ['WW', 'shape', 'surf0', 'at', 'newCanvas', 'ctxRef'], args: () => [WW, W.shape, W.surf0, (c, r) => r * WW + c, newCanvas, null],
     give: 'treesJS, S, VIEW, set: (t, now) => { T = t; NOW = now; }',
-    setup: P => { P.S.trees = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).trees.map(t => ({ ...t, open: 0, box: undefined, props: undefined })); },
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.trees = SJ.trees.map(t => ({ ...t, open: 0, box: undefined, props: undefined })); P.S.rivers = SJ.rivers; },
     views: [[46, 0, 60, 0, 0.2, 4600, 5300], [32, 200, 300, 12345.6, -0.6, 3000, 3800], [17.333333333333332, 400, 560, 777.7, 1.0, 1700, 2400], [64, 10, 40, 98765.4, -1.3, 6400, 7800], [24, 0, 895, 4321, 0, 0, 9000], [64, 325, 345, 2222.2, 0.7, 5760, 8000]],
     draw: (P, v) => { P.set(v[0], v[3]); P.S.windNow = v[4]; P.VIEW.y0 = v[5]; P.VIEW.y1 = v[6]; P.treesJS(v[0], v[1], v[2]); } },
   // (the bushes: the page's own drawing of them, its bushSprite, pad and PADS, drawSwaying and blitRows; its sprite cache as the page

@@ -658,6 +658,8 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     kept picture once in its replay (strips had made it run out of memory). The level's saved
     state carried each tall tree's box as the page had computed it with V8's `sin`, so the check
     drops it.
+  - The prop roots: equal (`propPaint`; `app.js` `drawPropRoots`, `paintPropRoots`), two or
+    three a side (more by the water), arching from the trunk to the ground or a river's bed,
+    each tree's a picture of its own, kept for its size and foot.
   - Not yet: a tree the gnome is under, opened so its limbs show through (the page eases each
-    tree's `open` in its draw: state, which in arbor belongs in the step); a felled tree; the
-    prop roots.
+    tree's `open` in its draw: state, which in arbor belongs in the step); a felled tree.

@@ -1,8 +1,8 @@
 -- the trees (app.js draw, its trees, and drawTree, treeSprite): each standing tree near the view (as far as its crown reaches), its
 -- picture (kept for its kind, height, number and size, painted at the tile's size up to 56) at the land's top, swaying in the wind in
 -- bands (swayDraw; a pine sways six tenths as far). The pines (kind 1), the broadleaf trees (0, 2 a birch, 3) and the willows (4, their back always drawn, their front's tassels
--- swaying further), and the tall trees (by a great tree, kept in strips when big); not yet the tall trees, a felled tree, the back of
--- a tree the gnome is under (its limbs seen through its crown), and the prop roots are not drawn yet. vy0 to vy1 the rows in view
+-- swaying further), and the tall trees (by a great tree, kept in strips when big), each with its prop roots; not yet the tall trees, a felled tree, the back of
+-- and a tree the gnome is under (its limbs seen through its crown) are not drawn yet. vy0 to vy1 the rows in view
 \(w: GW) (s: Float) (c0: Int) (c1: Int) (now: Float) (wind: Float) (vy0: Float) (vy1: Float).
   let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
   let res = if s <. 56.0 then s else 56.0 in
@@ -45,8 +45,15 @@
     let key = "tree:" ++ #showInt t.kind ++ ":" ++ #showInt t.h ++ ":" ++ #showInt t.seed ++ ":1:front@" ++ #showInt (#floor (res *. 1000.0)) in
     swayDraw key (ceil (bx.w *. res)) (ceil (bx.h *. res)) bx.ox bx.oy res (\u: {}. tallPaint t.seed hT res false)
              s ((#toFloat t.x +. 0.5) *. s) (landY t.x *. s) 1.0 (sway t.seed 1.0) false 6 vy0 vy1 in
+  -- its prop roots (app.js drawPropRoots): a picture of them, 12 tiles by 8 round the tree's foot, kept for the tree, the size and its foot
+  let props = \t: TreeAt.
+    if (if t.alive then false else true) || t.grow <. 0.6 then [] else
+    (let x = (#toFloat t.x +. 0.5) *. s in let y = landY t.x *. s in let ox = 6.0 *. s in let oy = 2.5 *. s in
+     let wp = #toFloat (ceil (12.0 *. s)) in let hp = #toFloat (ceil (8.0 *. s)) in
+     let key = "props:" ++ #showInt t.seed ++ ":" ++ #showInt (#floor (s *. 1000.0)) ++ ":" ++ #showInt (#floor (y *. 1000.0)) in
+     [deps/host/Draw.Blit key (12.0 *. s) (8.0 *. s) (\u: {}. deps/host/Draw.Translate (ox -. x) (oy -. y) :: propPaint w t x y s) 0.0 0.0 wp hp (x -. ox) (y -. oy) wp hp]) in
   let rec go : [TreeAt] -> [deps/host/Draw] = \l: [TreeAt]. case l of { [] -> [] | t :: more ->
     (let m = if t.tall then (boxOf w.boxes t.seed).ox +. 1.0 else #toFloat t.h *. (if t.kind == 1 then 0.4 else 0.75) +. 2.0 in
      if t.kind <= 4 && t.alive && #toFloat t.x >=. #toFloat c0 -. m && #toFloat t.x <=. #toFloat c1 +. m
-     then deps/host/Draw.Seq (if t.tall then tall t else if t.kind == 4 then willow t else one t) :: go more else go more) } in
+     then deps/host/Draw.Seq (if t.tall then tall t else if t.kind == 4 then willow t else one t) :: deps/host/Draw.Seq (props t) :: go more else go more) } in
   go w.trees
