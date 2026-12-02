@@ -35,10 +35,11 @@ try {
       if (k === 0 && sg.jump) S.jumpQueued = true;
       if (steps < ${TRACE}) window.__RT = []; T.steps(1, true); const sT = T.seed(); if (window.__RT) { const by = {}; for (const f of window.__RT) by[f] = (by[f] || 0) + 1; drawsBy.push(by); window.__RT = null; } T.draw(); steps++; trace.push([S.g.x, S.g.y, S.g.vx, S.g.vy, S.g.ev, S.g.dc, S.g.dr, S.g.dt]);
       seeds.push([sT, T.seed()]); cams.push([S.cam.x, S.cam.y]); }
-    const beavers = S.beavers.map(B => ({ ...B.b, px: B.px }));
+    const beavers = S.beavers.map(B => ({ ...B.b, px: B.px, py: B.py ?? 0 }));
     const trees = S.trees.map(t => ({ x: t.x, alive: t.alive, grow: t.grow, fallAt: t.fallAt, fallDir: t.fallDir || 0, regrow: t.regrow, logs: t.logs || 0, logsMax: t.logsMax || 0, pileSeed: t.pileSeed || 0, cut: t.cut || 0, pieces: t.pieces || 0 }));
-    const homes = (S.treeHomes || []).map(H => ({ n: H.n, tree: H.tree ? S.trees.indexOf(H.tree) : -1, cx: H.cx, half: H.half, oy: H.oy, spH: H.spH, spOy: H.spOy, pts: H.graph.pts, nb: H.graph.nb }));
-    const squirrels = S.squirrels.map(q => ({ home: S.treeHomes.indexOf(q.H), id: q.id, kind: q.kind, at: q.at, to: q.to, prev: q.prev, f: q.f, wait: q.wait, sat: !!q.sat, acorn: !!q.acorn, scared: !!q.scared, scold: q.scold ?? -1 }));
+    const homes = (S.treeHomes || []).map(H => ({ n: H.n, tree: H.tree ? S.trees.indexOf(H.tree) : -1, cx: H.cx, half: H.half, oy: H.oy, spH: H.spH, spOy: H.spOy, pts: H.graph.pts, nb: H.graph.nb,
+      swaySeed: H.tree ? H.tree.seed : (S.greats.find(G => G.x + 0.5 === H.cx) || { v: 0 }).v, swayK: H.tree ? 1 : 0.18 }));
+    const squirrels = S.squirrels.map(q => ({ home: S.treeHomes.indexOf(q.H), id: q.id, kind: q.kind, at: q.at, to: q.to, prev: q.prev, f: q.f, wait: q.wait, sat: !!q.sat, acorn: !!q.acorn, scared: !!q.scared, scold: q.scold ?? -1, ang: q.ang ?? 0, face: q.face }));
     const MODE = { stand: 0, walk: 1, busy: 2 }, villagers = S.villagers.map(v => [v.id, v.kind, v.where, v.rank, v.count, v.x, v.y, v.face, v.mode === undefined ? 0 : MODE[v.mode], v.timer ?? 0, v.to ?? v.x, v.step ?? 0, v.n, v.nextAt]);
     const talk = S.talk ? { who: S.villagers.indexOf(S.talk.v), name: S.talk.name, line: S.talk.line, until: S.talk.until } : null;
     const PK = { reed: 0, tape: 1, pondweed: 2, milfoil: 3, lily: 4 }, plants = S.rivers.map(R => (R.plants || []).map(P => [PK[P.kind], P.k, P.x, P.n ?? 0, +!!P.cat, P.hgt ?? 0, P.seed, P.lotus === 'bloom' ? 1 : P.lotus === 'bud' ? 2 : 0, P.lx ?? 0, ...(P.pads || []).flatMap(q => [q.x, q.rx, q.notch, q.seed])]));

@@ -29,7 +29,7 @@ rows.forEach((r, i) => { if (bad) return; let s = seeds[i]; const by = st.drawsB
 // (the creatures after the steps, beside the page's: only when every step was run, and every stage drew as the page's)
 const cmp = (what, want, got) => { let k = 0; want.forEach((w, i) => { const g = got[i] || []; if (w.length !== g.length || w.some((v, j) => !Object.is(v, g[j]))) { if (k++ < 3) console.log(`${what} ${i}: the page ${JSON.stringify(w)}, arbor ${JSON.stringify(g)}`); } }); return k; };
 if (!bad && n >= st.steps) {
-  const sb = cmp('squirrel', st.squirrels.map(q => [q.home, q.id, q.kind, q.at, q.to, q.prev, q.f, q.wait, +q.sat, +q.acorn, +q.scared, q.scold]), squirrels);
+  const sb = cmp('squirrel', st.squirrels.map(q => [q.home, q.id, q.kind, q.at, q.to, q.prev, q.f, q.wait, +q.sat, +q.acorn, +q.scared, q.scold, q.ang, q.face]), squirrels);
   const vb = cmp('villager', st.villagers, villagers);
   const wb = ['frogs', 'bugs', 'perches', 'songs', 'hawks', 'swims'].map((k, i) => [k, cmp(k, st.wild[k], wild[i])]).map(([k, d]) => `${st.wild[k].length} ${k} ${d ? d + ' differ' : 'the same'}`);
   const bb = cmp('bunny', st.bunnies, bunnies), mb = cmp('Clover', st.mount, mount);

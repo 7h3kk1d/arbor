@@ -21,7 +21,11 @@
        let m4 = if ran.n == 0 then camStep ran.m else ran.m in
        let vwT = m4.vw /. m4.s in let vhT = m4.vh /. m4.s in
        let clampV = \(a: Float) (hi: Float). if a >. hi then hi else if a <. 0.0 then 0.0 else a in
-       let m3 = {m4 with cx = clampV m4.cx (#toFloat WW -. vwT), cy = clampV m4.cy (#toFloat WH -. vhT)} in
+       let m5 = {m4 with cx = clampV m4.cx (#toFloat WW -. vwT), cy = clampV m4.cy (#toFloat WH -. vhT)} in
+       -- (what the page's drawing keeps from frame to frame, for the columns this frame draws, as look works them out: drawnKeep)
+       let camX = #toFloat (jsRound (m5.cx *. m5.s)) /. m5.s in
+       let dc0 = #floor camX - 1 in let dc1 = 0 - #floor (0.0 -. (camX +. vwT)) + 1 in
+       let m3 = {m5 with w = drawnKeep m5.w (if dc0 < 0 then 0 else dc0) (if dc1 > WW - 1 then WW - 1 else dc1)} in
        -- the clouds drift with the wind (app.js draw: SKYC.drift, by the time since the last frame, a twentieth of a second at most)
        let dts = (let v = (t -. (if m.skyAt >. 0.0 then m.skyAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) in
        let wind = m3.w.windNow in

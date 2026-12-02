@@ -12,11 +12,12 @@
     if i >= m || s.left <= 0 then s else
     (let w0 = case s.seeds of { [] -> s.w | x :: xs -> {s.w with rnd = x} } in
      let r = stages w0 (if i == 0 then k else {k with jump = false}) s.v in
-     seg {w = r.w, v = viewFollow r.w.g s.v s.first, first = false, left = s.left - 1, seeds = (case s.seeds of { [] -> [] | x :: xs -> xs }), out = r.marks :: s.out} k (i + 1) m) in
+     let v2 = viewFollow r.w.g s.v s.first in
+     seg {w = drawnAt r.w v2, v = v2, first = false, left = s.left - 1, seeds = (case s.seeds of { [] -> [] | x :: xs -> xs }), out = r.marks :: s.out} k (i + 1) m) in
   let rec rev : [[Float]] -> [[Float]] -> [[Float]] = \l: [[Float]]. \a: [[Float]]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
   let fl = \i: Int. #toFloat i in let b = \v: Bool. if v then 1.0 else 0.0 in
   -- (and after the steps, each squirrel and each villager, to set beside the page's: the stages before each drew the same numbers)
-  let rec sq : [SquirrelAt] -> [[Float]] = \l: [SquirrelAt]. case l of { [] -> [] | q :: m -> [fl q.home, fl q.id, fl q.kind, q.q.at, q.q.to, q.q.prev, q.q.f, q.q.wait, b q.q.sat, b q.q.acorn, b q.scared, fl q.scold] :: sq m } in
+  let rec sq : [SquirrelAt] -> [[Float]] = \l: [SquirrelAt]. case l of { [] -> [] | q :: m -> [fl q.home, fl q.id, fl q.kind, q.q.at, q.q.to, q.q.prev, q.q.f, q.q.wait, b q.q.sat, b q.q.acorn, b q.scared, fl q.scold, q.ang, fl q.face] :: sq m } in
   let rec vl : [VillagerAt] -> [[Float]] = \l: [VillagerAt]. case l of { [] -> [] | v :: m -> [fl v.id, fl v.kind, fl v.where, fl v.rank, fl v.count, v.v.x, v.v.y, v.v.face, v.v.mode, v.v.timer, v.v.to, v.v.step, fl v.n, fl v.nextAt] :: vl m } in
   let rec app : [[Float]] -> [[Float]] -> [[Float]] = \a: [[Float]]. \c: [[Float]]. case a of { [] -> c | x :: xs -> x :: app xs c } in
   let rec drive : [{n: Int, k: Keys}] -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]]} -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]]} =

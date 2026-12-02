@@ -21,7 +21,7 @@ class Path2DRec { constructor() { this.ops = []; } rect(...a) { this.ops.push(['
 globalThis.Path2D = Path2DRec;
 function recorder() {
   const log = []; let path = [], stack = [];
-  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', textAlign: 'start', textBaseline: 'alphabetic', smooth: true, tf: [1, 0, 0, 1, 0, 0] };
+  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', textAlign: 'start', textBaseline: 'alphabetic', smooth: true, dash: [], tf: [1, 0, 0, 1, 0, 0] };
   const fmt = v => (v && typeof v === 'object' && v.stops ? { gradient: v.args, stops: v.stops } : v);
   const g = {
     get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; }, get strokeStyle() { return st.strokeStyle; }, set strokeStyle(v) { st.strokeStyle = v; },
@@ -32,6 +32,7 @@ function recorder() {
     get textAlign() { return st.textAlign; }, set textAlign(v) { st.textAlign = v; }, get textBaseline() { return st.textBaseline; }, set textBaseline(v) { st.textBaseline = v; },
     // (text measured as no font is: each character a fixed share of the font's size, the same for the page and for arbor's host)
     measureText(t) { const px = +((st.font.match(/(\d+(?:\.\d+)?)px/) || [0, 10])[1]); let w = 0; for (const ch of t) w += (ch.codePointAt(0) < 128 ? 0.55 : 1.1) * px; return { width: w }; }, globalCompositeOperation: 'source-over',
+    setLineDash(a) { st.dash = a.slice(); },
     save() { stack.push({ ...st, tf: st.tf.slice() }); }, restore() { const s = stack.pop(); if (s) Object.assign(st, s); },
     translate(x, y) { st.tf[4] += st.tf[0] * x + st.tf[2] * y; st.tf[5] += st.tf[1] * x + st.tf[3] * y; },
     scale(x, y) { st.tf[0] *= x; st.tf[1] *= x; st.tf[2] *= y; st.tf[3] *= y; },
@@ -43,7 +44,7 @@ function recorder() {
     quadraticCurveTo(...a) { path.push(['Q', ...a]); }, bezierCurveTo(...a) { path.push(['C', ...a]); }, arc(...a) { path.push(['A', ...a]); }, ellipse(...a) { path.push(['E', ...a]); },
     roundRect(...a) { path.push(['RR', ...a]); }, clip() { log.push({ op: 'clip', path: path.slice(), tf: st.tf.slice() }); },
     fill(p) { log.push({ op: 'fill', path: p ? p.ops.slice() : path.slice(), fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
-    stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, cap: st.lineCap, join: st.lineJoin, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, cap: st.lineCap, join: st.lineJoin, ...(st.dash.length ? { dash: st.dash.slice() } : {}), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillRect(...a) { log.push({ op: 'fillRect', args: a, fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     strokeRect(...a) { log.push({ op: 'strokeRect', args: a, line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, align: st.textAlign, baseline: st.textBaseline, alpha: st.globalAlpha, tf: st.tf.slice() }); },
@@ -93,6 +94,7 @@ function replay(g, xs) {
         g.fillStyle = pf; g.beginPath(); g.roundRect(c ? x - tw / 2 - pl : x, top, tw + pw, (ph + lh * lines.length) * kk, rad); g.fill();
         g.fillStyle = fl; lines.forEach((l, i) => g.fillText(l, c ? x : tx, top + (tdy + lh * i) * kk)); CURSOR.y = top + (ph + gap + lh * lines.length) * kk; break; }
       case 43: g.imageSmoothingEnabled = num() !== 0; break;
+      case 44: { const a = num(), b = num(); g.setLineDash(a === 0 && b === 0 ? [] : [a, b]); break; }
       case 42: { const n = num(), inner = xs.slice(k, k + n); k += n;
         // (Below: the draws moved down to the host's cursor: each y the draws give, and so each point drawn, that far lower)
         const dy = CURSOR.y, off = (m, ys) => (...a) => g[m](...a.map((v, i) => ys.includes(i) ? v + dy : v));
@@ -112,7 +114,49 @@ function replay(g, xs) {
       default: throw new Error('drawLog code ' + op + ' at ' + (k - 1)); } }
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
+// (the world after a key script, as world/step-dump.mjs wrote the page's (world/ref/script-NAME/state.json): for the parts that draw what
+// the step moves; arbor's check term steps its own world through the same script, given the frame the build began at and the view)
+const ST = name => JSON.parse(fs.readFileSync(new URL(`ref/script-${name}/state.json`, import.meta.url), 'utf8'));
+const stepArgs = name => { const st = ST(name); return [st.frame0, ...st.cam0, ...st.vwh]; };
 const PARTS = {
+  // (the rain and the leaves: the page's own region; the leaves as script1 left them (not the petals, which the page's drawing blows off
+  // by Math.random), the rain as each view's frame and wind make it over the land's top as built)
+  weather: {
+    helpers: [],
+    pre: 'const S = { leaves: [], frame: 0, windNow: 0 };',
+    names: ['Q', 'text', 'TNOW', 'WW', 'top'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.top],
+    give: 'rainLayerJS, leavesLayerJS, S',
+    setup: P => { P.S.leaves = ST('script1').leaves.filter(l => !l.petal); },
+    mainArgs: () => stepArgs('script1'),
+    views: [[46, 0, 29, 100, 117, 0, 0.2], [32, 120, 162, 105, 130, 777, -0.9], [56, 500, 525, 110, 126, 12345, 1.3], [17.333333333333332, 0, 895, 60, 140, 4321, 0.6]],
+    draw: (P, v) => { P.S.frame = v[5]; P.S.windNow = v[6]; P.rainLayerJS(v[0], v[1], v[2], v[3], v[4]); P.leavesLayerJS(v[0]); } },
+  // (the squirrels and the beavers as script1 left them: the page's own placing (squirrelPlaces, beaversPlaced: each view from that state,
+  // as arbor's drawnKeep from its own) and drawing, each tree home swaying by the view's clock and wind)
+  critters: {
+    helpers: [/const riverAt = x => [^\n]*\n/, /const landY = c => [^\n]*\n/, /  const sway = \(seed, k = 1\) => [^\n]*\n/, /  function squirrelPlaces\(c0, c1\) \{[\s\S]*?\n  \}\n/,
+              /  function squirrelBody\(c, s, q, run, sit\) \{[\s\S]*?\n  \}\n/, /  function beaversPlaced\(c0, c1, s\) \{[\s\S]*?\n  \}\n/, /  function drawBeaver\(B, x, y, swimming\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0, NOW = 0; const performance = { now: () => NOW }; const S = { squirrels: [], beavers: [], rivers: [], frame: 0, windNow: 0 }; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    names: ['Q', 'text', 'TNOW', 'WW', 'shape', 'surf0', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.shape, W.surf0, (c, r) => r * WW + c],
+    give: 'squirrelsLayerJS, beaversLayerJS, squirrelPlaces, beaversPlaced, sway, S, setT: v => { T = v; }, setNow: v => { NOW = v; }',
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, 1234.5, 0.2], [46, 425, 455, 99999, -0.8], [32, 300, 345, 4321, 1.3], [56, 55, 80, 777, 0.5]],
+    draw: (P, v) => { const st = ST('script1'), SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8'));
+      P.setT(v[0]); P.setNow(v[3]); P.S.windNow = v[4]; P.S.frame = st.frame; P.S.rivers = SJ.rivers.map((R, i) => ({ ...R, level: st.levels[i] }));
+      const homes = st.homes.map(h => ({ graph: { pts: h.pts }, spOy: h.spOy, oy: h.oy, spH: h.spH, tree: h.tree >= 0 ? st.trees[h.tree] : undefined, lean: () => P.sway(h.swaySeed, h.swayK) }));
+      P.S.squirrels = st.squirrels.map(q => ({ ...q, H: homes[q.home], scold: q.scold >= 0 ? q.scold : undefined }));
+      P.S.beavers = st.beavers.map(e => ({ b: { ...e }, px: e.px, py: e.py || undefined }));
+      P.squirrelsLayerJS(P.squirrelPlaces(v[1], v[2])); P.beaversLayerJS(P.beaversPlaced(v[1], v[2], v[0])); } },
+  // (the village's works with the smoke as script1 left it)
+  smoke: {
+    helpers: [], region: 'works',
+    pre: 'const S = { villages: [], ducts: [], rooms: [], smoke: [] };',
+    names: ['Q', 'text', 'TNOW'], args: () => [new URLSearchParams(''), async () => '', () => 0],
+    give: 'worksLayerJS, S',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.villages = SJ.villages; P.S.rooms = SJ.rooms;
+      P.S.ducts = SJ.ducts.map(d => ({ ...d, room: SJ.rooms.find(R => R.y === d.y1 && R.up === d.kind && d.x >= R.x && d.x < R.x + R.w) })); P.S.smoke = ST('script1').smoke; },
+    mainArgs: () => stepArgs('script1'),
+    views: [[46, 120, 150], [32, 500, 540]],
+    draw: (P, v) => P.worksLayerJS(v[0], v[1], v[2]) },
   // (the HUD's words: the page's own hud(), cellWords and gemWords, the map off (not drawn yet), the gnome put as each view says (its x, y,
   // digging tile, digger, gear, under the water, air; the hearts, gems, carrots, the pack); the page's dig table filled by World.dig_steps'
   // JavaScript twin, as Hazel fills it)
@@ -428,7 +472,7 @@ const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d;
 if (part.setup) part.setup(P);
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
-const t0 = performance.now(); let l = X.main(); const ms = performance.now() - t0;
+const t0 = performance.now(); let l = X.main(...(part.mainArgs ? part.mainArgs() : [])); const ms = performance.now() - t0;
 const arbor = []; while (!X.list_is_null(l)) { let f = X.list_head(l); const xs = []; while (!X.list_is_null(f)) { xs.push(X.box_float(X.list_head(f))); f = X.list_tail(f); } arbor.push(xs); l = X.list_tail(l); }
 let bad = 0;
 part.views.forEach((v, n) => {

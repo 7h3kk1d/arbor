@@ -18,7 +18,7 @@ ns = {}; exec(src[st:en], ns)
 for n, t in ns['HOST'].items():
     f = os.path.join(sys.argv[1], n + '.p37'); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'w').write(t)
 PY
-  (cd "$out/registry" && $P init registry >/dev/null && $P status >/dev/null && $P release v1 >/dev/null)
+  (cd "$out/registry" && $P init registry >/dev/null && { $P status >/dev/null || true; } && $P release v1 >/dev/null)   # (a fresh registry's first status exits 1)
   (cd "$out/gw" && $P init gw >/dev/null && $P graft deps/host "$out/registry@v1" >/dev/null)
 fi
 mkdir -p "$out/gw/w"

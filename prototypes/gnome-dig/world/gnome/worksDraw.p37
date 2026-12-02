@@ -1,6 +1,6 @@
 -- the village's works (app.js worksLayerJS): each village's door on the hill (a porch over its hatch, red-roofed, white-spotted); each duct near
 -- the view (a chimney, a light shaft's glass dome, an air shaft's cap), as a pipe through the rooms above its own, and a beam of light into its
--- room from a light shaft (its room's row is the duct's y1). (The smoke from the chimneys is the step's, and not stepped yet)
+-- room from a light shaft (its room's row is the duct's y1). Then the smoke, the air shafts' and the tree houses' (the step's)
 \(w: GW) (s: Float) (c0: Int) (c1: Int).
   let pi = 3.141592653589793 in
   let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
@@ -31,4 +31,8 @@
                  deps/host/Draw.LineTo (x -. 0.8 *. s) ((ry +. 4.0) *. s), deps/host/Draw.FillPath]
                else [])
               (ducts more)))) } in
-  app (villages w.villages) (ducts w.ducts)
+  -- the smoke, each puff fading as it ages
+  let rec puffs : [Puff] -> [deps/host/Draw] = \l: [Puff]. case l of { [] -> [] | p :: more ->
+    deps/host/Draw.Fill ("rgba(200,200,200," ++ jsFixed (0.5 *. (1.0 -. #toFloat p.life /. 200.0)) 3 ++ ")") :: deps/host/Draw.Begin ::
+    deps/host/Draw.Arc (p.x *. s) (p.y *. s) (p.r *. s) 0.0 7.0 :: deps/host/Draw.FillPath :: puffs more } in
+  app (villages w.villages) (app (ducts w.ducts) (puffs w.smoke))

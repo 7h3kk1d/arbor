@@ -35,6 +35,7 @@
           (let rec texts : [Text] -> [Float] -> [Float] = \l: [Text]. \t: [Float]. case l of { [] -> t | q :: qs -> tx q (texts qs t) } in
            let rec cnt : [Text] -> Int -> Int = \l: [Text]. \n: Int. case l of { [] -> n | q :: qs -> cnt qs (n + 1) } in
            41.0 :: #toFloat (cnt ps 0) :: texts ps (tx j (tx sp (room :: mw :: k :: x :: y :: tx0 :: pl :: pw :: (if c then 1.0 else 0.0) :: rad :: lh :: ph :: tdy :: gap :: tx pf (tx fl rest)))))
+      | Dash a b -> 44.0 :: a :: b :: rest
       | Smooth b -> 43.0 :: (if b then 1.0 else 0.0) :: rest
       | Below ds -> (let inner = back (rev ds []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
                      let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in
