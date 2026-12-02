@@ -791,3 +791,47 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   many frames were drawn. The step-dump steps without drawing, which is what the comparison
   matches. arbor's drawing is pure and cannot draw from the step's stream: the slice is
   deterministic where the original is not.
+- **The page's own stream does not repeat between runs, until two things are pinned.** Two
+  step-dumps of the same 20,000-step script gave different water. There were two causes. The frame
+  the build starts at varied with how many frames the page ran before the dump took hold (15 or
+  17), and that moves the every-ninth-frame smoke. Also, a restart rebuilds the creatures but
+  keeps the wind (`S.wind`, `S.windNow`) and its leaves, so a gust left over from before the
+  restart could blow a leaf (two extra draws). With the build at frame 15 and the wind as a fresh
+  page has it, the page repeats exactly over 20,000 steps, water included, with or without its
+  clock driven by the steps. (A correction to the entry above: the dump's `T.tick` draws after
+  each step. In these scripts the drawing draws no random numbers, so it doesn't matter here.)
+- **Watching the stream, draw by draw.** The comparison server (`world/serve-original.mjs`)
+  rewrites two lines of the page it serves:
+  - `WorldTest.seed()` reads the page's random state.
+  - With `window.__RT` set, each `rand()` records its caller.
+
+  The dump records, for every step, the state after the step, after the drawing, and how many
+  numbers each caller drew. It also records the view before the first step: the page's world
+  reads the camera, since the house smoke and the creatures go only near it.
+
+  Over script2, the census by caller: songbirds 600,072, rabbits 140,200, wind 102,049, insects
+  76,294, squirrels 42,766, rain 40,322, chimney smoke 17,776, villagers 111. No frog, hawk, duck
+  or house-smoke draws, since none are near the view. Script1 also draws for digging's sparks.
+- **A check per stage, begun each step from the page's own state** (`world/app/stageSeeds.p37`,
+  `world/step-stages.mjs`). Each step starts from the page's seed and records the slice's seed
+  after each stage. Each stage's expected draws are the page's counts for its callers. A stage
+  is checked as soon as it is ported, before the whole step matches. The first stages are ported:
+  - the air shafts' smoke (`smokePush`);
+  - the wind, through the mind ported from `Wind.hz`, and its leaves (`windTick`);
+  - the tree houses' smoke near the view (`houseSmoke`, `houseChim`);
+  - the smoke's drift (`smokeDrift`).
+
+  `GW` carries the wind, the leaves and the smoke. `worldTick` takes a `View`, which `runScript`
+  moves after each step as the page's drawing does (`viewFollow`). The play page passes its
+  camera, eased after each step and clamped when a frame is drawn, as the page does. The clouds
+  drift with the world's wind. All four stages draw as the page does over all 800 steps of
+  script1 and all 20,000 of script2.
+- **Fast checks.** `p37 status` ran every term on the VM with a budget of 10M steps, so each
+  check took about a minute. Most of that was big terms failing slowly. There were two fixes:
+  - `P37_FUEL` sets the VM budget. A check whose answer comes from the compiled module ingests
+    with a budget of 1.
+  - The compiler exports `list_nil` and `list_cons_float`, so a long series (the page's 20,000
+    seeds) is passed to `main` rather than written into a term.
+
+  A 20,000-element list literal had cost `status` 10 s and crashed compiling. The stage check now
+  takes 2.5 s for 300 steps and 10 s for 20,000.

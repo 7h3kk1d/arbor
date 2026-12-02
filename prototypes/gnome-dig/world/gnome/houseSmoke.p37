@@ -1,0 +1,18 @@
+-- every eleventh frame a puff from the chimney of each tree house (not the small ones) within a view's width of the view's middle
+-- (app.js houseSmoke), on two of the page's random numbers
+\(w: GW) (v: View).
+  if w.frame % 11 != 0 then w else
+  (let mid = v.x +. v.w /. 2.0 in
+   let styles = houseStyles in
+   let rec nthS : [Style] -> Int -> Style = \l: [Style]. \i: Int. case l of { [] -> {name = "", latin = "", roof = 0, walls = 0, roofc = 0, trim = 0, clad = 0, win = 0, more = 0} | t :: ts -> if i <= 0 then t else nthS ts (i - 1) } in
+   let fabs = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+   let rec go : [House] -> Float -> [Puff] -> {s: Float, out: [Puff]} = \l: [House]. \s: Float. \out: [Puff].
+     case l of { [] -> {s = s, out = out} | hs :: m ->
+       if hs.small || fabs (hs.x -. mid) >. v.w then go m s out else
+       (let c = houseChim (nthS styles (hs.style % 16)) in
+        let a = folkRand s in let b = folkRand a.s in
+        go m b.s ({x = hs.x +. 0.5 +. c.x +. (a.u -. 0.5) *. 0.1, y = #toFloat hs.row +. c.y -. 0.3, r = 0.12, life = 0, drift = 0.003 +. b.u *. 0.004} :: out)) } in
+   let rec rev : [Puff] -> [Puff] -> [Puff] = \l: [Puff]. \a: [Puff]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
+   let rec app : [Puff] -> [Puff] -> [Puff] = \l: [Puff]. \t: [Puff]. case l of { [] -> t | x :: m -> x :: app m t } in
+   let r = go w.houses w.rnd [] in
+   {w with smoke = app w.smoke (rev r.out []), rnd = r.s})

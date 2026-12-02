@@ -1,0 +1,31 @@
+-- the wind's step (app.js windStep): five of the page's random numbers to the wind's mind (windStep, Wind.hz); in a gale, one time in
+-- four, a leaf off a standing tree within thirty tiles of the gnome (which tree, where on it, its turn and colour by more random
+-- numbers); the leaves blown on, falling, turning, gone after 400 frames or below the world
+\(w: GW).
+  let r1 = folkRand w.rnd in let r2 = folkRand r1.s in let r3 = folkRand r2.s in let r4 = folkRand r3.s in let r5 = folkRand r4.s in
+  let a = windStep w.wind w.frame {a = r1.u, b = r2.u, c = r3.u, d = r4.u, e = r5.u} in
+  let now = a.now in
+  let fabs = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+  let rec len : [TreeAt] -> Int = \l: [TreeAt]. case l of { [] -> 0 | t :: m -> 1 + len m } in
+  let rec nthT : [TreeAt] -> Int -> TreeAt = \l: [TreeAt]. \i: Int. case l of { [] -> {x = 0, kind = 0, h = 0, alive = false, grow = 0.0, fallAt = 0, regrow = 0, seed = 0, tall = false, keep = false} | t :: m -> if i <= 0 then t else nthT m (i - 1) } in
+  let rec nthW : [Wood] -> Int -> Bool = \l: [Wood]. \i: Int. case l of { [] -> false | t :: m -> if i <= 0 then t.alive else nthW m (i - 1) } in
+  let blown =
+    if fabs now >. 0.75 then
+      (let p = folkRand r5.s in
+       if p.u <. 0.25 then
+         (let n = len w.trees in
+          let q = folkRand p.s in let i = #floor (q.u *. #toFloat n) in
+          let t = nthT w.trees i in
+          if i < n && nthW w.wood i && fabs (#toFloat t.x -. #toFloat w.g.x /. 1000.0) <. 30.0 then
+            (let ra = folkRand q.s in let rb = folkRand ra.s in let rc = folkRand rb.s in let rd = folkRand rc.s in
+             let h = #toFloat t.h in
+             {s = rd.s, leaf = [{x = #toFloat t.x +. (ra.u -. 0.5) *. h *. 0.6, y = #toFloat (#intsGet w.surf0 t.x) -. h *. (0.6 +. 0.3 *. rb.u), vy = 0.004,
+                                 a = rc.u *. 6.0, life = 0, col = #floor (rd.u *. 4.0)}]})
+          else {s = q.s, leaf = []})
+       else {s = p.s, leaf = []})
+    else {s = r5.s, leaf = []} in
+  let rec move : [Leaf] -> [Leaf] = \l: [Leaf]. case l of { [] -> [] | f :: m ->
+    (let g = {x = f.x +. (now *. 0.06 +. sine f.a *. 0.01), y = f.y +. (f.vy +. cosine (f.a *. 0.7) *. 0.004), vy = f.vy, a = f.a +. 0.08, life = f.life + 1, col = f.col} in
+     if g.life < 400 && g.y <. #toFloat WH then g :: move m else move m) } in
+  let rec app : [Leaf] -> [Leaf] -> [Leaf] = \l: [Leaf]. \t: [Leaf]. case l of { [] -> t | x :: m -> x :: app m t } in
+  {w with wind = a.wind, windNow = now, leaves = move (app w.leaves blown.leaf), rnd = blown.s}

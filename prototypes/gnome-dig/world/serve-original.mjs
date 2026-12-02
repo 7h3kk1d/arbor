@@ -13,7 +13,10 @@ http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/+/, '');
   if (p === '' || p.endsWith('/')) p += 'index.html';
   try {
-    const body = CASED.has(p) ? execFileSync('git', ['-C', ROOT, 'show', 'HEAD:' + p]) : fs.readFileSync(path.join(ROOT, p));
+    let body = CASED.has(p) ? execFileSync('git', ['-C', ROOT, 'show', 'HEAD:' + p]) : fs.readFileSync(path.join(ROOT, p));
+    // (for the step checks: the page's random state, read and set through the test hook; nothing else of the page changes)
+    if (p === 'world/app.js') body = Buffer.from(String(body).replace('if (Q.has("test")) window.WorldTest = {', 'if (Q.has("test")) window.WorldTest = { seed: v => (v === undefined ? seedRand : (seedRand = v)), VWH: () => [VW, VH],')
+      .replace('const rand = () => { seedRand =', 'const rand = () => { if (window.__RT) window.__RT.push(new Error().stack.split("\\n")[2].trim().split(" ")[1]); seedRand ='));   // (and, with window.__RT an array, each draw's caller)
     res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'text/plain', 'cache-control': 'no-store' }); res.end(body);
   } catch (e) { res.writeHead(404); res.end('not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log('serving', ROOT, 'on', PORT));

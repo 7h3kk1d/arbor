@@ -1154,7 +1154,10 @@ let rt : func list =
       fn ~export:true "box_int" [ ("v", Any) ] [ I32 ] (struct_get t_boxi 0 (RefCast (false, t_boxi, g "v")));
       fn ~export:true "box_float" [ ("v", Any) ] [ F64 ] (struct_get t_boxf 0 (RefCast (false, t_boxf, g "v")));
       fn ~export:true "text_length" [ ("t", Any) ] [ I32 ] (array_len (RefCast (false, t_text, g "t")));
-      fn ~export:true "text_byte" [ ("t", Any); ("k", I32) ] [ I32 ] (array_get_u t_text (RefCast (false, t_text, g "t")) (g "k")) ]
+      fn ~export:true "text_byte" [ ("t", Any); ("k", I32) ] [ I32 ] (array_get_u t_text (RefCast (false, t_text, g "t")) (g "k"));
+      (* and to give one a list of Floats (a check handing in a long series, too long to write as a term) *)
+      fn ~export:true "list_nil" [] [ r_list ] (RefNull t_cell);
+      fn ~export:true "list_cons_float" [ ("x", F64); ("l", r_list) ] [ r_list ] (struct_new t_cell [ struct_new t_boxf [ g "x" ]; g "l" ]) ]
 
 
 (* ---- the host bridge: values written to linear memory -------------------------------------

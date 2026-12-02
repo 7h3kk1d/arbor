@@ -1,0 +1,12 @@
+-- every ninth frame a puff from each air shaft (app.js tick: ducts of kind 3), on two of the page's random numbers
+\(w: GW).
+  if w.frame % 9 != 0 then w else
+  (let rec go : [Duct] -> Float -> [Puff] -> {s: Float, out: [Puff]} = \l: [Duct]. \s: Float. \out: [Puff].
+     case l of { [] -> {s = s, out = out} | d :: m ->
+       if d.kind != 3 then go m s out else
+       (let a = folkRand s in let b = folkRand a.s in
+        go m b.s ({x = #toFloat d.x +. 0.5 +. (a.u -. 0.5) *. 0.2, y = #toFloat d.y0 -. 2.2, r = 0.18, life = 0, drift = 0.004 +. b.u *. 0.006} :: out)) } in
+   let rec rev : [Puff] -> [Puff] -> [Puff] = \l: [Puff]. \a: [Puff]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
+   let rec app : [Puff] -> [Puff] -> [Puff] = \l: [Puff]. \t: [Puff]. case l of { [] -> t | x :: m -> x :: app m t } in
+   let r = go w.ducts w.rnd [] in
+   {w with smoke = app w.smoke (rev r.out []), rnd = r.s})

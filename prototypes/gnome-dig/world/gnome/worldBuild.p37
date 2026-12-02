@@ -52,4 +52,5 @@
    boxes = (let rec bx : [TreeAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [TreeAt]. case l of { [] -> [] | t :: m -> if t.tall then (let b = tallBox t in {seed = t.seed, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: bx m) else bx m } in bx g.trees),
    g = {x = 12500, y = #intsGet top 12 * 1000, vx = 0, vy = 0, face = 1, ground = true, climb = false, swim = false, under = false, air = 600,
         gear = false, tool = 0, kit = 0, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},
-   pack = false, hp = 5, gems = 0, carrots = 0, hurtAt = 0 - 1000000, faintAt = 0, frame = frame0, sweep = 1, wetFrom = 0, rain = 0, rainAt = frame0 + 3600, rnd = gm.rnd}
+   pack = false, hp = 5, gems = 0, carrots = 0, hurtAt = 0 - 1000000, faintAt = 0, frame = frame0, sweep = 1, wetFrom = 0, rain = 0, rainAt = frame0 + 3600, rnd = gm.rnd,
+   wind = {v = 0.25, aim = 0.3, next = 0, gust = 0.0}, windNow = 0.0, leaves = [], smoke = []}

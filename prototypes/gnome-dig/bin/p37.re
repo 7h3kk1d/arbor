@@ -1351,6 +1351,13 @@ let usage = {|usage: p37 [-C DIR] COMMAND
 /* ---- main ----------------------------------------------------------------------------------- */
 
 let () = {
+  /* P37_FUEL: each term's budget of VM steps (default 10,000,000). A low one
+     makes `status` quick where only the compiled module matters (the checks
+     that run in wasm): terms past it fail as out of fuel, and say so */
+  switch (Option.bind(Sys.getenv_opt("P37_FUEL"), int_of_string_opt)) {
+  | Some(n) when n > 0 => Pipeline.fuel_limit := n
+  | _ => ()
+  };
   let argv = Array.to_list(Sys.argv) |> List.tl;
   let (root, argv) =
     switch (argv) {

@@ -5,8 +5,8 @@ import fs from 'node:fs';
 const [WASM, WWASM, NAME = 'script1'] = process.argv.slice(2);
 const dir = new URL(`ref/script-${NAME}/`, import.meta.url), st = JSON.parse(fs.readFileSync(new URL('state.json', dir), 'utf8'));
 const X = (await WebAssembly.instantiate(fs.readFileSync(WASM))).instance.exports, XW = (await WebAssembly.instantiate(fs.readFileSync(WWASM))).instance.exports;
-const which = +NAME.replace(/\D/g, '') || 1, lst = X.main(st.frame0, which), arrs = []; for (let l = lst; !X.list_is_null(l); l = X.list_tail(l)) arrs.push(X.list_head(l));
-const water = XW.main(st.frame0, which);
+const which = +NAME.replace(/\D/g, '') || 1, lst = X.main(st.frame0, which, ...st.cam0, ...st.vwh), arrs = []; for (let l = lst; !X.list_is_null(l); l = X.list_tail(l)) arrs.push(X.list_head(l));
+const water = XW.main(st.frame0, which, ...st.cam0, ...st.vwh);
 const bin = (k, T) => new T(new Uint8Array(fs.readFileSync(new URL(k + '.bin', dir))).buffer);
 let bad = 0;
 for (const [k, T] of [['mat', Uint8Array], ['bg', Uint8Array], ['gem', Uint8Array], ['wat', Float32Array]]) {

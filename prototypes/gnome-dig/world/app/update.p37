@@ -10,13 +10,21 @@
   | Frame t ->
       (let dt = if m.now >. 0.0 then t -. m.now else 0.0 in
        let acc = m.acc +. (if dt <. 100.0 then dt else 100.0) *. 60.0 /. 1000.0 in
-       let rec run : Model -> Float -> Int -> Model = \m2: Model. \a: Float. \n: Int.
-         if a >=. 1.0 && n < 4 then run (camStep {m2 with w = worldTick m2.w m2.keys, keys = {m2.keys with jump = false}}) (a -. 1.0) (n + 1)
-         else {m2 with acc = if n >= 4 then 0.0 else a} in
-       let m3 = run m acc 0 in
+       -- (the world's step reads the view where the page has it: eased after each step (camStep), kept inside the world only as the
+       -- frame is drawn)
+       let view = \m2: Model. {x = m2.cx, y = m2.cy, w = m2.vw /. m2.s, h = m2.vh /. m2.s} in
+       let rec run : Model -> Float -> Int -> {m: Model, n: Int} = \m2: Model. \a: Float. \n: Int.
+         if a >=. 1.0 && n < 4 then run (camStep {m2 with w = worldTick m2.w m2.keys (view m2), keys = {m2.keys with jump = false}}) (a -. 1.0) (n + 1)
+         else {m = {m2 with acc = if n >= 4 then 0.0 else a}, n = n} in
+       let ran = run m acc 0 in
+       -- (app.js draw: a frame with no step eases the view once itself; then the view is kept inside the world)
+       let m4 = if ran.n == 0 then camStep ran.m else ran.m in
+       let vwT = m4.vw /. m4.s in let vhT = m4.vh /. m4.s in
+       let clampV = \(a: Float) (hi: Float). if a >. hi then hi else if a <. 0.0 then 0.0 else a in
+       let m3 = {m4 with cx = clampV m4.cx (#toFloat WW -. vwT), cy = clampV m4.cy (#toFloat WH -. vhT)} in
        -- the clouds drift with the wind (app.js draw: SKYC.drift, by the time since the last frame, a twentieth of a second at most)
        let dts = (let v = (t -. (if m.skyAt >. 0.0 then m.skyAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) in
-       let wind = 0.2 in
+       let wind = m3.w.windNow in
        -- the gnome's stride (app.js draw: only while it is drawn in profile, going along, not sliding, not blinking)
        let g = m3.w.g in let k = m3.keys in
        let fabsI = \v: Int. if v < 0 then 0 - v else v in

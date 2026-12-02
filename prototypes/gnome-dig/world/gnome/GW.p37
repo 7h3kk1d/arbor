@@ -2,7 +2,8 @@
 -- stone, shape, root, cave), the surface as made and the highest solid tile now (surf0, top), the water's waking (wake: each 8 x 8
 -- block's last awake frame), the places and things (and the plan's places: the bushes, mushrooms and flowers are drawn from them; each tall tree's picture's box, as the page keeps it on the tree; the gems there were when it was built; each tree's felling and regrowing (wood, by the trees' order), the beavers
 -- (and where each is drawn, easing after it), when a log last washed from the dams), the gnome (its climbing pack, hearts, gems found, carrots; when last hurt and
--- when it fainted, in frames: the page times these by the wall clock), and the clock, the water's sweep, the rain, the page's random state
+-- when it fainted, in frames: the page times these by the wall clock), and the clock, the water's sweep, the rain, the page's random state;
+-- the wind (how it blows now, with its gusts), the leaves it has blown off and the smoke
 type alias GW = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, gem: Ints, stone: Ints, shape: Ints, root: Ints, cave: Ints,
                  surf0: Ints, top: Ints, wake: Ints,
                  rivers: [River], dams: [DamAt], lodges: [Lodge], rooms: [RoomAt], ducts: [Duct], lamps: [Lamp], villages: [Village],
@@ -11,4 +12,5 @@ type alias GW = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, gem: Ints, stone: 
                  boxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}], greatBoxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}], gemTotal: Int,
                  wood: [Wood], beavers: [{b: Beaver, px: Float}], damAt: Int,
                  g: Gnome, pack: Bool, hp: Int, gems: Int, carrots: Int, hurtAt: Int, faintAt: Int,
-                 frame: Int, sweep: Int, wetFrom: Int, rain: Int, rainAt: Int, rnd: Float}
+                 frame: Int, sweep: Int, wetFrom: Int, rain: Int, rainAt: Int, rnd: Float,
+                 wind: Wind, windNow: Float, leaves: [Leaf], smoke: [Puff]}

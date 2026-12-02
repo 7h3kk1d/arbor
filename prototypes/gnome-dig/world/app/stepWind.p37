@@ -1,0 +1,9 @@
+-- the wind, the leaves and the smoke after a key script (which: 1 or 2; the view before its first step, as the page had it), for
+-- world/step-wind.mjs: [now, v, aim, next, gust], then each leaf [x, y, vy, a, life, col], then each puff [x, y, r, life, drift]
+\frame0: Int. \which: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+  let w = runScript (worldBuild 7 frame0) (if which == 2 then script2 else script1) {x = cx, y = cy, w = vw, h = vh} in
+  let fl = \i: Int. #toFloat i in
+  let rec ls : [Leaf] -> [[Float]] = \l: [Leaf]. case l of { [] -> [] | f :: m -> [f.x, f.y, f.vy, f.a, fl f.life, fl f.col] :: ls m } in
+  let rec ps : [Puff] -> [[Float]] = \l: [Puff]. case l of { [] -> [] | p :: m -> [p.x, p.y, p.r, fl p.life, p.drift] :: ps m } in
+  let rec app : [[Float]] -> [[Float]] -> [[Float]] = \a: [[Float]]. \c: [[Float]]. case a of { [] -> c | x :: xs -> x :: app xs c } in
+  [w.windNow, w.wind.v, w.wind.aim, fl w.wind.next, w.wind.gust] :: app (ls w.leaves) (ps w.smoke)

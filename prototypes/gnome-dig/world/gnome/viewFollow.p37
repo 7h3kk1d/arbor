@@ -1,0 +1,9 @@
+-- the view after a step, as the page's drawing moves it (app.js draw): toward the gnome (a tile and a fifth ahead of the way it faces,
+-- centred), an eighth of the way and a little less; set there at once the first time (first); kept inside the world
+\(g: Gnome) (v: View) (first: Bool).
+  let tx = #toFloat g.x /. 1000.0 +. #toFloat g.face *. 1.2 -. v.w /. 2.0 in
+  let ty = #toFloat g.y /. 1000.0 -. 0.45 -. v.h /. 2.0 in
+  let x0 = if first then tx else v.x +. (tx -. v.x) *. 0.12 in
+  let y0 = if first then ty else v.y +. (ty -. v.y) *. 0.12 in
+  let clamp = \(a: Float) (hi: Float). if a >. hi then hi else if a <. 0.0 then 0.0 else a in
+  {v with x = clamp x0 (#toFloat WW -. v.w), y = clamp y0 (#toFloat WH -. v.h)}

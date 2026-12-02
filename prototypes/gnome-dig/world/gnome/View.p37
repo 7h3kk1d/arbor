@@ -1,0 +1,3 @@
+-- the view, in tiles (app.js S.cam, VW, VH): its top left corner and its size. The page's world reads it: the house smoke and the
+-- creatures go only near it
+type alias View = {x: Float, y: Float, w: Float, h: Float}
