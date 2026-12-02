@@ -540,6 +540,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the dark | 0.4 ms (p90 0.9) | 0.9 ms (p90 1.5) | 1.1 ms | 0.7 ms (0.2 + 0 + 0.5) | ≈ 0.3 ms, the gnome, dark 0.01 |
 | 2026-12-02, later | the same, measured 7 s after loading (`WARM`) | 0.4 ms (p90 0.5) | 0.6–0.7 ms (p90 0.9–1.2) | 1.2–1.3 ms | 1.0 ms (0.3 + 0 + 0.7) | |
 | 2026-12-02, later | and the fixtures, and the things to find (all twelve, every frame, as the page draws them) | 0.3 ms (p90 0.4) | 0.6 ms (p90 0.7) | 1.1 ms (p90 1.4) | 1.1 ms (0.3 + 0 + 0.8) | ≈ 0.4 ms and the gnome (ladders 0.08; the items are in the page's creatures, 0.18) |
+| 2026-12-02, later | and the flowers | 0.3 ms (p90 0.4) | 0.5 ms (p90 0.7) | 1.2 ms (p90 1.4) | 1.2 ms (0.3 + 0 + 0.9) | ≈ 0.5 ms and the gnome (flowers 0.09) |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -588,3 +589,9 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   both sides (a fixed share of the font's size a character) and writes down a picture's source
   rectangle and its scale. Every part checked before is still equal with the new canvas. Not
   drawn: the cat head gem and the jellyfish (not in level 1).
+- **The flowers: equal** (`flowersDraw`; `app.js` `flowersLayerJS`, `drawFlowers`): five views
+  and five winds (0.2, −0.6, 1.0, −1.3, 0.75; strong enough to draw the petals out downwind),
+  5,618 calls, the whole world's width in one of them. The world now keeps the plan's places
+  (`GW.places`), which the bushes and mushrooms are drawn from too. Not here: the petals a
+  strong wind blows off (the page rolls `Math.random` for them inside its draw and pushes them
+  into its leaves: a draw with an effect, which in arbor belongs in the step, with the leaves).

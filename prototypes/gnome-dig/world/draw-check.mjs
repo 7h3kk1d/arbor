@@ -87,6 +87,17 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the flowers: the page's flowersLayerJS and its drawFlowers, the wind set for each view as S.windNow)
+  flowers: {
+    helpers: [/const PETAL = [^\n]*\n/, /function drawFlowers\(f, x0, y0, now\) \{[\s\S]*?\n  \}\n/, /const landY = c => [^\n]*\n/,
+              /function flowersLayerJS\(s, c0, c1, now\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0; const S = { windNow: 0.2, leaves: [], flowers: [] }; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    noregion: true,
+    names: ['WW', 'shape', 'surf0', 'top', 'at'], args: () => [WW, W.shape, W.surf0, W.top, (c, r) => r * WW + c],
+    give: 'flowersLayerJS, S, setT: v => { T = v; }',
+    setup: P => { P.S.flowers = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).flowers; },
+    views: [[46, 0, 60, 0, 0.2], [32, 200, 300, 12345.6, -0.6], [17.333333333333332, 400, 560, 777.7, 1.0], [56, 600, 660, 98765.4, -1.3], [24, 0, 895, 4321, 0.75]],
+    draw: (P, v) => { P.setT(v[0]); P.S.windNow = v[4]; P.S.leaves.length = 0; P.flowersLayerJS(v[0], v[1], v[2], v[3]); } },
   // (the things to find: the frame's own loop over S.items, cut from app.js, run as a function of the items, the size and the time)
   items: {
     helpers: [/const TAIL_BANDS = [^\n]*\n/, /const CARPET_FILL = [^\n]*\n/, /const ITEM = \{[\s\S]*?\n  \};\n/,

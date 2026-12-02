@@ -1,11 +1,11 @@
 -- Gnome world as the slice keeps it (app.js's arrays and S, as one value): the tiles and what is with them (mat, bg, fix, wat, gem,
 -- stone, shape, root, cave), the surface as made and the highest solid tile now (surf0, top), the water's waking (wake: each 8 x 8
--- block's last awake frame), the places and things, the gnome (its climbing pack, hearts, gems found, carrots; when last hurt and
+-- block's last awake frame), the places and things (and the plan's places: the bushes, mushrooms and flowers are drawn from them), the gnome (its climbing pack, hearts, gems found, carrots; when last hurt and
 -- when it fainted, in frames: the page times these by the wall clock), and the clock, the water's sweep, the rain, the page's random state
 type alias GW = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, gem: Ints, stone: Ints, shape: Ints, root: Ints, cave: Ints,
                  surf0: Ints, top: Ints, wake: Ints,
                  rivers: [River], dams: [DamAt], lodges: [Lodge], rooms: [RoomAt], ducts: [Duct], lamps: [Lamp], villages: [Village],
                  greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt], boulders: [Boulder], caves: [Cave],
-                 items: [Item], hearts: [HeartAt], dry: [Int], rootPlan: [RootPlan],
+                 items: [Item], hearts: [HeartAt], dry: [Int], rootPlan: [RootPlan], places: [Place],
                  g: Gnome, pack: Bool, hp: Int, gems: Int, carrots: Int, hurtAt: Int, faintAt: Int,
                  frame: Int, sweep: Int, wetFrom: Int, rain: Int, rainAt: Int, rnd: Float}
