@@ -1,0 +1,18 @@
+-- the lodges and dams (app.js build): each lodge on the river under its middle, or three past either side; each dam on the river
+-- under its middle, which it holds (the last dam on a river holds it), and each held river at the row its dam's logs give
+\(p: Plan) (rivers: [River]).
+  let rec byKind : [Place] -> Int -> [Place] = \l: [Place]. \k: Int. case l of { [] -> [] | q :: r -> if q.kind == k then q :: byKind r k else byKind r k } in
+  let half = \q: Place. #toFloat q.x +. #toFloat q.w /. 2.0 in
+  let rec lodges : [Place] -> [Lodge] = \l: [Place]. case l of { [] -> [] | q :: r ->
+    (let a = riverAt rivers (half q) in let b = riverAt rivers (#toFloat (q.x + q.w + 3)) in
+     {x = q.x, w = q.w, river = if a >= 0 then a else if b >= 0 then b else riverAt rivers (#toFloat (q.x - 3))} :: lodges r) } in
+  let rec dams : [Place] -> [DamAt] = \l: [Place]. case l of { [] -> [] | q :: r ->
+    {x = q.x, w = q.w, logs = q.v, river = riverAt rivers (half q), at = q.x + q.w / 2} :: dams r } in
+  let ds = dams (byKind p.places 14) in
+  let rec heldBy : [DamAt] -> Int -> Int -> Int -> Int = \l: [DamAt]. \k: Int. \ri: Int. \last: Int. case l of { [] -> last | d :: r -> heldBy r (k + 1) ri (if d.river == ri then k else last) } in
+  let rec nthD : [DamAt] -> Int -> DamAt = \l: [DamAt]. \k: Int. case l of { [] -> {x = 0, w = 0, logs = 0, river = 0 - 1, at = 0} | d :: r -> if k == 0 then d else nthD r (k - 1) } in
+  let rec held : [River] -> Int -> [River] = \l: [River]. \k: Int. case l of { [] -> [] | rv :: r ->
+    (let di = heldBy ds 0 k (0 - 1) in
+     (if di < 0 then rv else (let d = nthD ds di in
+       {rv with dam = di, level = (let lv = rv.natural - q d.logs 3 in if lv < rv.bank + 1 then rv.bank + 1 else lv)})) :: held r (k + 1)) } in
+  {lodges = lodges (byKind p.places 13), dams = ds, rivers = held rivers 0}

@@ -422,6 +422,14 @@ each part of a built world, and `levels.json` records those hashes for each leve
   (rooms, walls, floors, doors, stairs, ducts). Every tile those phases write is the original's;
   what remains differs only where later phases write (caverns, boulders, the great trees).
   Built compiled in 27 ms so far.
+- **Then every tile array** (2026-12-01, later): the great trees (ladders, the stair, platforms,
+  rope bridges, houses), the dams and the rivers' levels, `shapeSurface` (bumps levelled,
+  slopes), the caverns (`seededR`; a rejected cavern's tiles stay cut, as in the page), the gems
+  (the page's `rand`, a third draw only when the tile takes a gem), the stones (186,368 `seededR`
+  draws), the boulders, the water table, the caverns' ponds and the rivers held: `mat`, `bg`,
+  `fix`, `surf0`, `shape`, `gem`, `stone` and `wat` all equal the original's tile for tile, the
+  boulders' count and the page's random state after the build too. Built compiled in 28 ms. Not
+  yet: the tree mask (it follows the crowns' drawn shapes) and the things placed last.
 - **`sine` for large arguments**: the page's `seededR` is `fract(sin(x) × 43758.5453)` with x
   in the millions (stones); fdlibm's reduction is exact only to 2^20·π/2, so `remPio2` gained
   a four-part split of π/2 (30 bits each, every product exact) up to 2^23·π/2: 3,000 values

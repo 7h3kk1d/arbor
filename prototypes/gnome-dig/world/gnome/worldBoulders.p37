@@ -1,0 +1,14 @@
+-- the boulders (app.js build): each (45) in ground a gnome digs, two under the land at least, with such ground under it: its tile
+-- dug out behind it (air, dug, no gem), and the boulder there
+\(p: Plan) (mat: Ints) (bg: Ints) (gem: Ints) (surf0: Ints).
+  let dig = \(m: Ints) (c: Int) (r: Int). c >= 0 && c < 896 && r >= 0 && r < 208 && (let k = #intsGet m (r * 896 + c) in k >= 1 && k <= 5) in
+  let rec go : [Place] -> Ints -> Ints -> Ints -> [Boulder] -> {mat: Ints, bg: Ints, gem: Ints, boulders: [Boulder]} = \qs: [Place]. \m: Ints. \b: Ints. \g: Ints. \acc: [Boulder].
+    case qs of {
+      [] -> (let rec rev : [Boulder] -> [Boulder] -> [Boulder] = \a: [Boulder]. \t: [Boulder]. case a of { [] -> t | x :: xs -> rev xs (x :: t) } in {mat = m, bg = b, gem = g, boulders = rev acc []})
+    | q :: rest ->
+      if q.kind != 45 then go rest m b g acc else
+      (let c = q.x in let r = q.y in
+       if c >= 0 && c < 896 && r >= 0 && r < 208 && r > #intsGet surf0 c + 1 && dig m c r && dig m c (r + 1) then
+         (let i = r * 896 + c in go rest (#intsSet m i 0) (#intsSet b i 1) (#intsSet g i 0) ({c = c, r = r, oy = 0.0, wob = 0 - 1, falling = false} :: acc))
+       else go rest m b g acc) } in
+  go p.places mat bg gem []

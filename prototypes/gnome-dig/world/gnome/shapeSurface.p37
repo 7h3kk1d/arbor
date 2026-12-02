@@ -1,0 +1,34 @@
+-- the land's slopes (app.js shapeSurface): where the land steps up or down by one tile, the higher ground's corner sloped (1 up
+-- to the east, 2 up to the west), not under a great or tall tree, a village's door, a lodge, a thing to find, the gnome's start or a
+-- dam; a one-tile bump levelled first (its top tile taken away). The tiles, the surface and the slopes
+\(w: Built) (busyCols: [{x: Float, d: Int}]).
+  let ww = 896 in
+  let rec marks : [{x: Float, d: Int}] -> [Int] = \l: [{x: Float, d: Int}]. case l of { [] -> [] | m :: r ->
+    (let c0 = #floor m.x in let rec span : Int -> [Int] = \c: Int. if c > c0 + m.d then marks r else (if c >= 0 && c < ww then c :: span (c + 1) else span (c + 1)) in span (c0 - m.d)) } in
+  let rec ones : [Int] -> [{i: Int, x: Int}] = \l: [Int]. case l of { [] -> [] | c :: r -> {i = c, x = 1} :: ones r } in
+  let busy = #intsSetMany (#intsMake ww 0) (ones (marks busyCols)) in
+  let inside = \(c: Int) (r: Int). c >= 0 && c < ww && r >= 0 && r < 208 in
+  let ok = \(m: Ints) (c: Int) (r: Int).
+    inside c r && #intsGet busy c == 0 && (let k = #intsGet m (r * ww + c) in k >= 1 && k <= 7) && inside c (r - 1)
+    && (let j = (r - 1) * ww + c in #intsGet m j == 0 && #intsGet w.fix j == 0 && #intsGet w.bg j == 0) in
+  -- a bump one tile wide and one high, levelled
+  let rec level : Int -> Ints -> Ints -> {mat: Ints, surf0: Ints} = \c: Int. \m: Ints. \sf: Ints.
+    if c + 1 >= ww then {mat = m, surf0 = sf} else
+    (let s = #intsGet sf c in
+     if #intsGet sf (c - 1) == s + 1 && #intsGet sf (c + 1) == s + 1 && ok m c s then level (c + 1) (#intsSet m (s * ww + c) 0) (#intsSet sf c (s + 1))
+     else level (c + 1) m sf) in
+  let lv = level 1 w.mat w.surf0 in
+  let m = lv.mat in let sf = lv.surf0 in
+  -- the slopes wanted: a tile wanted both ways is a peak, left square
+  let rec want : Int -> Ints -> Ints = \c: Int. \sh: Ints.
+    if c + 1 >= ww then sh else
+    (let a = #intsGet sf c in let b = #intsGet sf (c + 1) in
+     let sh1 = if b == a - 1 && ok m (c + 1) b then (let i = b * ww + c + 1 in #intsSet sh i (if #intsGet sh i != 0 then 3 else 1)) else sh in
+     let sh2 = if b == a + 1 && ok m c a then (let i = a * ww + c in #intsSet sh1 i (if #intsGet sh1 i != 0 then 3 else 2)) else sh1 in
+     want (c + 1) sh2) in
+  let rec peaks : Int -> [{i: Int, x: Int}] -> Ints -> Ints = \c: Int. \acc: [{i: Int, x: Int}]. \sh: Ints.
+    if c >= ww then #intsSetMany sh acc else
+    (let rec col : Int -> [{i: Int, x: Int}] -> [{i: Int, x: Int}] = \r: Int. \a: [{i: Int, x: Int}]. if r > #intsGet sf c + 1 then a else
+       (let i = r * ww + c in col (r + 1) (if r >= 0 && r < 208 && #intsGet sh i == 3 then {i = i, x = 0} :: a else a)) in
+     peaks (c + 1) (col (#intsGet sf c - 1) acc) sh) in
+  {mat = m, surf0 = sf, shape = peaks 0 [] (want 0 (#intsMake (ww * 208) 0))}

@@ -1,0 +1,6 @@
+-- the tree-climbing pack (app.js build): in the lowest big house (the first of the lowest, as the page's stable sort gives it)
+\houses: [House].
+  let rec low : [House] -> {ok: Bool, h: House} -> {ok: Bool, h: House} = \l: [House]. \best: {ok: Bool, h: House}.
+    case l of { [] -> best | h :: r -> if h.small then low r best else if best.ok == false || h.row > best.h.row then low r {ok = true, h = h} else low r best } in
+  let b = low houses {ok = false, h = {style = 0, x = 0.0, row = 0, side = 0, small = false, things = []}} in
+  if b.ok then [{kind = "climb", x = b.h.x +. 0.5 -. #toFloat b.h.side *. 1.1, y = #toFloat b.h.row -. 0.55, taken = false}] else []

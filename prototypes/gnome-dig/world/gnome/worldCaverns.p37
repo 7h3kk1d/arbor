@@ -1,0 +1,40 @@
+-- the caverns (app.js build): sixteen or so, ten to twenty-five tiles across and five to nine high, a smaller chamber off one side,
+-- fourteen under the land at least and ten over the bedrock, not by a village, a river or a great tree, nor near each other; by a
+-- chance of their own (seededR (101 seed + 7)). Their tiles cut whether or not the cavern is kept (24 tiles at least)
+\(seed: Int) (w: Built) (villages: [Village]) (rivers: [River]) (greats: [GreatAt]).
+  let q = \j: Int. seededR (seed * 101 + 7) j in
+  let fl = \(j: Int) (n: Int). #floor (q j *. #toFloat n) in
+  let rec anyV : [Village] -> Int -> Bool = \l: [Village]. \x: Int. case l of { [] -> false | v :: r -> (x > v.x0 - 8 && x < v.x1 + 8) || anyV r x } in
+  let rec anyR : [River] -> Int -> Bool = \l: [River]. \x: Int. case l of { [] -> false | v :: r -> (x > v.x - 8 && x < v.x + v.w + 8) || anyR r x } in
+  let rec anyG : [GreatAt] -> Int -> Bool = \l: [GreatAt]. \x: Int. case l of { [] -> false | g :: r -> (let d = g.x - x in (if d < 0 then 0 - d else d) < 6) || anyG r x } in
+  let busy = \x: Int. anyV villages x || anyR rivers x || anyG greats x in
+  let rec overlaps : [Cave] -> Int -> Int -> Int -> Int -> Bool = \cs: [Cave]. \x: Int. \y: Int. \cw: Int. \ch: Int.
+    case cs of { [] -> false | c :: r -> (x < c.x + c.w + 10 && x + cw + 10 > c.x && y < c.y + c.h + 6 && y + ch + 6 > c.y) || overlaps r x y cw ch } in
+  let rec count : [Cave] -> Int = \l: [Cave]. case l of { [] -> 0 | c :: r -> 1 + count r } in
+  -- a blob cut: rock (soil to granite) with nothing behind it becomes a cavern's tile
+  let cut = \(m: Ints) (bg: Ints) (cave: Ints) (cells: [Int]).
+    let rec keep : [Int] -> Ints -> [Int] = \l: [Int]. \m2: Ints. case l of { [] -> [] | i :: r ->
+      (let k = #intsGet m2 i in if k >= 1 && k <= 7 && #intsGet bg i == 0 then i :: keep r m2 else keep r m2) } in
+    let ks = keep cells m in
+    let rec fill : [Int] -> Int -> [{i: Int, x: Int}] = \l: [Int]. \v: Int. case l of { [] -> [] | i :: r -> {i = i, x = v} :: fill r v } in
+    let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | i :: r -> 1 + len r } in
+    {m = #intsSetMany m (fill ks 0), bg = #intsSetMany bg (fill ks 5), cave = #intsSetMany cave (fill ks 1), cut = ks, n = len ks} in
+  let rec app : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let rec appC : [Cave] -> [Cave] -> [Cave] = \a: [Cave]. \b: [Cave]. case a of { [] -> b | x :: xs -> x :: appC xs b } in
+  let rec go : Int -> Int -> Ints -> Ints -> Ints -> [Cave] -> {m: Ints, bg: Ints, cave: Ints, caves: [Cave]} =
+    \tries: Int. \j: Int. \m: Ints. \bg: Ints. \cave: Ints. \caves: [Cave].
+    if count caves >= 16 || tries >= 400 then {m = m, bg = bg, cave = cave, caves = caves} else
+    (let cw = 10 + fl j 16 in let ch = 5 + fl (j + 1) 5 in let x = 8 + fl (j + 2) (896 - 16 - cw) in let mid = x + cw / 2 in
+     if busy x || busy (x + cw) || busy mid then go (tries + 1) (j + 3) m bg cave caves else
+     (let top0 = #intsGet w.surf0 mid + 14 in let bot = 208 - 10 - ch in
+      if bot <= top0 then go (tries + 1) (j + 3) m bg cave caves else
+      (let y = top0 + fl (j + 3) (bot - top0) in
+       if overlaps caves x y cw ch then go (tries + 1) (j + 4) m bg cave caves else
+       (let pond = q (j + 4) <. 0.6 in
+        let a = cut m bg cave (blobCells w.surf0 x y cw ch) in
+        let sw = 5 + fl (j + 5) 6 in let sh = 3 + fl (j + 6) 3 in let side = if q (j + 7) <. 0.5 then 0 - 1 else 1 in
+        let sy = y + ch - sh - 1 + fl (j + 8) 2 in
+        let b = cut a.m a.bg a.cave (blobCells w.surf0 (if side < 0 then x - sw + 3 else x + cw - 3) sy sw sh) in
+        let c = {x = x, y = y, w = cw, h = ch, n = a.n + b.n, pond = pond, id = count caves, cells = app a.cut b.cut} in
+        go (tries + 1) (j + 9) b.m b.bg b.cave (if c.n >= 24 then appC caves [c] else caves))))) in
+  go 0 0 w.mat w.bg (#intsMake (896 * 208) 0) []

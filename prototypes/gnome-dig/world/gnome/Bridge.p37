@@ -1,0 +1,2 @@
+-- a rope bridge (app.js greatTree): its columns and row
+type alias Bridge = {x0: Int, x1: Int, row: Int}
