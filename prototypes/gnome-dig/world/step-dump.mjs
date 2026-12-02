@@ -26,9 +26,11 @@ try {
       seeds.push([sT, T.seed()]); cams.push([S.cam.x, S.cam.y]); }
     const beavers = S.beavers.map(B => ({ ...B.b, px: B.px }));
     const trees = S.trees.map(t => ({ x: t.x, alive: t.alive, grow: t.grow, fallAt: t.fallAt, fallDir: t.fallDir || 0, regrow: t.regrow, logs: t.logs || 0, logsMax: t.logsMax || 0, pileSeed: t.pileSeed || 0, cut: t.cut || 0, pieces: t.pieces || 0 }));
+    const homes = (S.treeHomes || []).map(H => ({ n: H.n, tree: H.tree ? S.trees.indexOf(H.tree) : -1, cx: H.cx, half: H.half, oy: H.oy, spH: H.spH, spOy: H.spOy, pts: H.graph.pts, nb: H.graph.nb }));
+    const squirrels = S.squirrels.map(q => ({ home: S.treeHomes.indexOf(q.H), id: q.id, kind: q.kind, at: q.at, to: q.to, prev: q.prev, f: q.f, wait: q.wait, sat: !!q.sat, acorn: !!q.acorn, scared: !!q.scared, scold: q.scold ?? -1 }));
     const dams = S.dams.map(d => ({ at: d.at, logs: d.logs })), levels = S.rivers.map(R => R.level);
     return { frame0, steps, frame: S.frame, g: S.g, gems: S.gems, hearts: S.hearts, boulders: S.boulders, seed0, vwh, cam0, seeds, cams, drawsBy, seed: T.seed(), wind: S.wind, windNow: S.windNow, smoke: S.smoke, leaves: S.leaves, rain: S.rain, rainAt: S.rainAt, trace,
-             beavers, trees, dams, levels, damAt: S.damAt }; })()`);
+             beavers, trees, dams, levels, damAt: S.damAt, homes, squirrels }; })()`);
   fs.writeFileSync(new URL('state.json', OUT), JSON.stringify(info, null, 1));
   for (const k of ['mat', 'wat', 'bg', 'gem', 'stone', 'shape']) {
     const b64 = await P.eval(`(() => { const a = WorldTest.${k}; const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); })()`);

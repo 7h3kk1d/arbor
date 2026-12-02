@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 const [NAME = 'script1', N = '300'] = process.argv.slice(2), n = +N;
 const st = JSON.parse(fs.readFileSync(`world/ref/script-${NAME}/state.json`, 'utf8'));
 // (the stages, in the page's order, and the page's consumers each covers: a stage's draws are those of its consumers)
-const STAGES = [['the world up to its creatures', ['gnomeStep', 'digOut', 'bouldersStep', 'waterTail', 'beaversStep']], ['the air shafts\' smoke', ['tick']], ['the wind', ['windStep']], ['the house smoke', ['houseSmoke']]];
+const STAGES = [['the world up to its creatures', ['gnomeStep', 'digOut', 'bouldersStep', 'waterTail', 'beaversStep']], ['the air shafts\' smoke', ['tick']], ['the wind', ['windStep']], ['the house smoke', ['houseSmoke']], ['the squirrels', ['squirrelsJS', 'squirrelsHazel']]];
 const seeds = [st.seed0, ...st.seeds.map(s => s[1])].slice(0, n);
 for (const d of ['world/gnome', 'world/app']) for (const x of fs.readdirSync(d)) fs.copyFileSync(`${d}/${x}`, `play/gwapp/gw/w/${x}`);
 const P = '../../../_build/default/bin/p37.exe', W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/stages.wasm';

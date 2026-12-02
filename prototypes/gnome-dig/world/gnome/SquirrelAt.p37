@@ -1,0 +1,3 @@
+-- a squirrel in the world (app.js S.squirrels): its home (its place among the tree homes), its id, red (0) or grey (1), its mind's state
+-- (Squirrel, Folk.squirrel's), whether the gnome scares it, and the frame it last scolded (or -1)
+type alias SquirrelAt = {home: Int, id: Int, kind: Int, q: Squirrel, scared: Bool, scold: Int}

@@ -1,0 +1,16 @@
+-- the squirrels' step (app.js squirrelsStep, squirrelsJS's twin Folk.squirrel): each but those whose tall tree is felled, about its tree,
+-- shy of the gnome (its middle, 0.6 tiles over its feet), on the page's random numbers
+\(w: GW).
+  let gx = #toFloat w.g.x /. 1000.0 in let gy = #toFloat w.g.y /. 1000.0 -. 0.6 in
+  let rec nthH : [Home] -> Int -> Home = \l: [Home]. \i: Int. case l of { [] -> {n = 0, tree = 0 - 1, cx = 0.0, half = 0.0, oy = 0.0, spH = 0.0, spOy = 0.0, swaySeed = 0, swayK = 0.0, pts = [], nb = [], ptc = [], nbc = []} | h :: m -> if i <= 0 then h else nthH m (i - 1) } in
+  let rec alive : [Wood] -> Int -> Bool = \l: [Wood]. \i: Int. case l of { [] -> false | t :: m -> if i <= 0 then t.alive else alive m (i - 1) } in
+  let rec go : [SquirrelAt] -> Float -> [SquirrelAt] -> {s: Float, out: [SquirrelAt]} = \l: [SquirrelAt]. \s: Float. \out: [SquirrelAt].
+    case l of { [] -> {s = s, out = out} | q :: m ->
+      (let hm = nthH w.homes q.home in
+       if hm.tree >= 0 && alive w.wood hm.tree == false then go m s (q :: out) else
+       (let o = folkSquirrel q.q hm.ptc hm.nbc gx gy s in
+        go m o.s ({q with q = {at = o.at, to = o.to, prev = o.prev, f = o.f, wait = o.wait, sat = o.sat, acorn = o.acorn}, scared = o.scared,
+                          scold = if o.scold then w.frame else q.scold} :: out))) } in
+  let rec rev : [SquirrelAt] -> [SquirrelAt] -> [SquirrelAt] = \l: [SquirrelAt]. \a: [SquirrelAt]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
+  let r = go w.squirrels w.rnd [] in
+  {w with squirrels = rev r.out [], rnd = r.s}

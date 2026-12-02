@@ -5,8 +5,8 @@
 \frame0: Int. \which: Int. \n: Int. \seeds: [Float]. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
   let script = if which == 2 then script2 else script1 in
   let stages = \(w: GW) (k: Keys) (v: View).
-    let w1 = worldPre w k in let w2 = smokePush w1 in let w3 = windTick w2 in let w4 = houseSmoke w3 v in
-    {w = smokeDrift w4, marks = [w1.rnd, w2.rnd, w3.rnd, w4.rnd]} in
+    let w1 = worldPre w k in let w2 = smokePush w1 in let w3 = windTick w2 in let w4 = houseSmoke w3 v in let w5 = squirrelsTick w4 in
+    {w = smokeDrift w5, marks = [w1.rnd, w2.rnd, w3.rnd, w4.rnd, w5.rnd]} in
   let rec seg : {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]]} -> Keys -> Int -> Int -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]]} =
     \s: {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]]}. \k: Keys. \i: Int. \m: Int.
     if i >= m || s.left <= 0 then s else

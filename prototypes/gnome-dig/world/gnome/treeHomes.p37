@@ -1,0 +1,31 @@
+-- the trees the squirrels live in (app.js makeSquirrels' homes): each great tree (three squirrels; its crown with its trunk carrying on to the
+-- top and a stretch of ground under it), then each tall tree (one; its wood and the ground round its foot)
+\(w: GW).
+  let seg = \(ax: Float) (ay: Float) (bx: Float) (by: Float) (cx: Float) (cy: Float) (dx: Float) (dy: Float) (w0: Float) (w1: Float).
+    {ax = ax, ay = ay, bx = bx, by = by, cx = cx, cy = cy, dx = dx, dy = dy, w0 = w0, w1 = w1, lvl = 0, k = 0, base = 0.0} in
+  let rec appS : [Seg] -> [Seg] -> [Seg] = \a: [Seg]. \b: [Seg]. case a of { [] -> b | x :: xs -> x :: appS xs b } in
+  let rec boxOf : [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] -> Int -> {seed: Int, w: Float, h: Float, ox: Float, oy: Float} =
+    \l: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}]. \sd: Int. case l of { [] -> {seed = sd, w = 0.0, h = 0.0, ox = 0.0, oy = 0.0} | b :: more -> if b.seed == sd then b else boxOf more sd } in
+  let rec chunkP : [{x: Float, y: Float}] -> Int -> [{x: Float, y: Float}] -> [[{x: Float, y: Float}]] = \l: [{x: Float, y: Float}]. \k: Int. \cur: [{x: Float, y: Float}].
+    (let rec rv : [{x: Float, y: Float}] -> [{x: Float, y: Float}] -> [{x: Float, y: Float}] = \a: [{x: Float, y: Float}]. \t: [{x: Float, y: Float}]. case a of { [] -> t | x :: m -> rv m (x :: t) } in
+     case l of { [] -> (case cur of { [] -> [] | c :: cs -> [rv cur []] }) | p :: m -> if k == 32 then rv cur [] :: chunkP l 0 [] else chunkP m (k + 1) (p :: cur) }) in
+  let rec toF : [Int] -> [Float] = \l: [Int]. case l of { [] -> [] | x :: m -> #toFloat x :: toF m } in
+  let rec chunkN : [[Int]] -> Int -> [[Float]] -> [[[Float]]] = \l: [[Int]]. \k: Int. \cur: [[Float]].
+    (let rec rv : [[Float]] -> [[Float]] -> [[Float]] = \a: [[Float]]. \t: [[Float]]. case a of { [] -> t | x :: m -> rv m (x :: t) } in
+     case l of { [] -> (case cur of { [] -> [] | c :: cs -> [rv cur []] }) | p :: m -> if k == 32 then rv cur [] :: chunkN l 0 [] else chunkN m (k + 1) (toF p :: cur) }) in
+  let home = \(n: Int) (tree: Int) (g: {pts: [{x: Float, y: Float}], nb: [[Int]]}) (cx: Float) (half: Float) (oy: Float) (spH: Float) (spOy: Float) (sd: Int) (k: Float).
+    {n = n, tree = tree, cx = cx, half = half, oy = oy, spH = spH, spOy = spOy, swaySeed = sd, swayK = k, pts = g.pts, nb = g.nb, ptc = chunkP g.pts 0 [], nbc = chunkN g.nb 0 []} in
+  let rec greats : [GreatAt] -> [Home] = \l: [GreatAt]. case l of { [] -> [] | g :: m ->
+    (let topY = 0.0 -. #toFloat g.h *. 0.74 in
+     let segs = appS (greatCrown g 1.0).segs [seg 0.0 (0.0 -. 0.1) 0.15 (topY *. 0.33) (0.0 -. 0.1) (topY *. 0.66) 0.0 (topY +. 0.4) 3.0 1.0,
+                                              seg (0.0 -. 4.5) 0.0 (0.0 -. 1.5) 0.0 1.5 0.0 4.5 0.0 2.5 2.5] in
+     let b = boxOf w.greatBoxes g.v in
+     home 3 (0 - 1) (treeGraph segs (#toFloat g.x +. 0.5) (#toFloat g.foot)) (#toFloat g.x +. 0.5) (#toFloat g.half +. 0.4) (#toFloat g.foot) b.h b.oy g.v 0.18 :: greats m) } in
+  let rec talls : [TreeAt] -> Int -> [Home] = \l: [TreeAt]. \i: Int. case l of { [] -> [] | t :: m ->
+    if t.tall == false then talls m (i + 1) else
+    (let hT = #toFloat t.h *. 1.45 in
+     let segs = appS (tallCrown t.seed hT 1.0).frame.segs [seg (0.0 -. 3.0) 0.0 (0.0 -. 1.0) 0.0 1.0 0.0 3.0 0.0 0.5 0.5] in
+     let b = boxOf w.boxes t.seed in let oy = #toFloat (#intsGet w.surf0 t.x) in
+     home 1 i (treeGraph segs (#toFloat t.x +. 0.5) oy) (#toFloat t.x +. 0.5) 0.5 oy b.h b.oy t.seed 1.0 :: talls m (i + 1)) } in
+  let rec app : [Home] -> [Home] -> [Home] = \a: [Home]. \b: [Home]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  app (greats w.greats) (talls w.trees 0)

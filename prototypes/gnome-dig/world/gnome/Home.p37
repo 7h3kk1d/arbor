@@ -1,0 +1,5 @@
+-- a tree the squirrels live in and the birds perch on (app.js S.treeHomes): how many squirrels, its tree's place among the trees (or -1, a
+-- great tree), its middle and half its trunk's width, its foot's row, its picture's height and where its foot is in it (to sway with it), what
+-- it sways by (its seed and how much), and its limbs as paths (treeGraph), also 32 points to a chunk, as Folk.squirrel takes them
+type alias Home = {n: Int, tree: Int, cx: Float, half: Float, oy: Float, spH: Float, spOy: Float, swaySeed: Int, swayK: Float,
+                   pts: [{x: Float, y: Float}], nb: [[Int]], ptc: [[{x: Float, y: Float}]], nbc: [[[Float]]]}

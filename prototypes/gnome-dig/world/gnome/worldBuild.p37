@@ -37,6 +37,7 @@
     {x = t.x, row = #intsGet w2.surf0 t.x, k = 70 + jsRound (#toFloat (t.h * 4) /. 3.0) + (if t.tall then 30 else 0), seed = t.seed, shroom = false, done = false} :: tp m } in
   let rec sp : [Place] -> [RootPlan] = \l: [Place]. case l of { [] -> [] | q :: m -> if q.kind == 53 then {x = q.x, row = #intsGet w2.surf0 q.x, k = 0, seed = q.x * 3 + q.v, shroom = true, done = false} :: sp m else sp m } in
   let rec appP : [RootPlan] -> [RootPlan] -> [RootPlan] = \a: [RootPlan]. \b2: [RootPlan]. case a of { [] -> b2 | x :: xs -> x :: appP xs b2 } in
+  let built =
   {mat = b.mat, bg = b.bg, fix = w2.fix, wat = wat2, gem = b.gem, stone = st, shape = s.shape, root = #intsMake (896 * 208) 0, cave = c.cave,
    surf0 = w2.surf0, top = top, wake = #intsMake (112 * 26) (frame0 + 300),
    rivers = d.rivers, dams = d.dams, lodges = d.lodges, rooms = v.town.rooms, ducts = v.town.ducts, lamps = v.town.lamps, villages = v.town.villages,
@@ -53,4 +54,7 @@
    g = {x = 12500, y = #intsGet top 12 * 1000, vx = 0, vy = 0, face = 1, ground = true, climb = false, swim = false, under = false, air = 600,
         gear = false, tool = 0, kit = 0, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},
    pack = false, hp = 5, gems = 0, carrots = 0, hurtAt = 0 - 1000000, faintAt = 0, frame = frame0, sweep = 1, wetFrom = 0, rain = 0, rainAt = frame0 + 3600, rnd = gm.rnd,
-   wind = {v = 0.25, aim = 0.3, next = 0, gust = 0.0}, windNow = 0.0, leaves = [], smoke = []}
+   wind = {v = 0.25, aim = 0.3, next = 0, gust = 0.0}, windNow = 0.0, leaves = [], smoke = [], homes = [], squirrels = []} in
+  -- the trees the squirrels live in, and the squirrels (app.js build: makeSquirrels)
+  let homes = treeHomes built in
+  {built with homes = homes, squirrels = makeSquirrels seed homes}
