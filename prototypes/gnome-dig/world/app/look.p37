@@ -26,6 +26,7 @@
      deps/host/Draw.Seq (greatsDraw m.w s c0 c1 m.now 0.2 (camY *. s) ((camY +. vhT) *. s) (\v: Int. 0.0)),
      deps/host/Draw.Seq (groundDraw m.w s c0 c1 r0 r1), deps/host/Draw.Seq (wallsDraw m.w s c0 c1 r0 r1), deps/host/Draw.Seq (tunnelsDraw m.w s c0 c1 r0 r1),
      deps/host/Draw.Seq (surfaceDraw m.w s c0 c1 r0 r1 m.now 0.2),
+     deps/host/Draw.Seq (roomsDraw m.w s c0 c1 r0 r1 m.w.frame),
      deps/host/Draw.Seq (fixturesDraw m.w s c0 c1 r0 r1),
      deps/host/Draw.Seq (treeLaddersDraw m.w s c0 c1 m.now 0.2),
      deps/host/Draw.Seq (housesDraw m.w s c0 c1 m.w.frame 0.2),

@@ -93,6 +93,15 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the rooms: the page's own region, with drawThing; the frame set for each view)
+  rooms: {
+    helpers: [/function drawThing\(k, x, y, w\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0; const S = { rooms: [], frame: 0 }; const F_DOOR = 6;',
+    names: ['Q', 'text', 'TNOW', 'WW', 'fix', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.fix, (c, r) => r * WW + c],
+    give: 'roomsLayerJS, S, setT: v => { T = v; }',
+    setup: P => { P.S.rooms = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).rooms; },
+    views: [[46, 0, 40, 110, 140, 0], [32, 100, 200, 100, 160, 1234], [17.333333333333332, 0, 895, 0, 207, 777], [64, 480, 520, 115, 140, 98765]],
+    draw: (P, v) => { P.setT(v[0]); P.S.frame = v[5]; P.roomsLayerJS(v[0], v[1], v[2], v[3], v[4]); } },
   // (the tree houses: the frame's loop over S.houses, drawHouse, drawHouseFront, paintHouse, paintSmallHouse and their helpers; the gnome far
   // away, so no house is opened; the frame and the wind set for each view)
   houses: {

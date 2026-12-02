@@ -687,3 +687,7 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   the weathercock, the bees. It needed an anticlockwise arc (`ArcBack`: a shingle's scalloped
   edge) and a test for a word in a style's Latin name (`textHas`). Not yet: a house opened
   while the gnome is in it.
+- **The rooms: equal** (`roomsDraw`, `thingDraw`; `app.js` `roomsLayerJS`, `drawThing`): every
+  room's things (35 kinds in level 1: beds, hearths with their fires flickering, clocks with
+  their pendulums, cradles rocking, wells, looms, shelves of books), a lamp in each, the
+  doorways' frames; four views, 1,237 calls.
