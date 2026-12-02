@@ -281,12 +281,13 @@ let copy_out (memory_buffer : Js.Unsafe.any) (len : int) : bytes_view =
 let num (b : bytes_view) off : float = Js.float_of_number (Js.Unsafe.get b.f64 (off lsr 3))
 (* a text: plain ASCII read byte by byte; any other, as UTF-8 *)
 let decoder = lazy (Js.Unsafe.new_obj Js.Unsafe.global##._TextDecoder [||])
+(* (the bytes themselves handed to String.fromCharCode, not copied into an OCaml array and out again: a colour a draw, thousands a frame) *)
+let from_codes : Js.Unsafe.any = Js.Unsafe.pure_js_expr "(function (a) { return String.fromCharCode.apply(null, a); })"
 let text (b : bytes_view) off : Js.js_string Js.t * int =
   let n = int_of_float (num b off) and at = off + 8 in
   let rec ascii k = k >= n || ((Js.Unsafe.get b.u8 (at + k) : int) < 128 && ascii (k + 1)) in
   let t =
-    if ascii 0 then (Js.Unsafe.meth_call (Js.Unsafe.pure_js_expr "String") "fromCharCode"
-                       (Array.init n (fun k -> Js.Unsafe.inject (Js.Unsafe.get b.u8 (at + k) : int))) : Js.js_string Js.t)
+    if ascii 0 then (Js.Unsafe.fun_call from_codes [| Js.Unsafe.inject (Js.Unsafe.meth_call b.u8 "subarray" [| Js.Unsafe.inject at; Js.Unsafe.inject (at + n) |]) |] : Js.js_string Js.t)
     else Js.Unsafe.meth_call (Lazy.force decoder) "decode" [| Js.Unsafe.inject (Js.Unsafe.meth_call b.u8 "subarray" [| Js.Unsafe.inject at; Js.Unsafe.inject (at + n) |]) |] in
   (t, at + ((n + 7) land (lnot 7)))
 
@@ -297,7 +298,9 @@ let rec run_bytes ~(kinds : kind array) ~(layer : int -> bytes_view option) ~(ke
   each 0 (off + 8)
 and draw_bytes ~kinds ~layer ~key ctx b off : int =
   let tag = int_of_float (num b off) and o = off + 8 in
-  let n1 = num b o and n2 = num b (o + 8) and n3 = num b (o + 16) and n4 = num b (o + 24) in
+  (* (each command's numbers read only where it has them: most have two or none, and four reads a command were a third of the
+     painter's own time) *)
+  let n1 = num b o and n2 () = num b (o + 8) and n3 () = num b (o + 16) and n4 () = num b (o + 24) in
   let fl x = Js.Unsafe.inject (Js.number_of_float x) in
   match (if tag >= 0 && tag < Array.length kinds then kinds.(tag) else KOther) with
   | KFill -> let t, o = text b o in Js.Unsafe.set ctx "fillStyle" t; o
@@ -310,29 +313,29 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
   | KBlend -> let t, o = text b o in Js.Unsafe.set ctx "globalCompositeOperation" t; o
   | KSave -> ignore (Js.Unsafe.meth_call ctx "save" [||]); o
   | KRestore -> ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
-  | KTranslate -> ignore (Js.Unsafe.meth_call ctx "translate" [| fl n1; fl n2 |]); o + 16
+  | KTranslate -> ignore (Js.Unsafe.meth_call ctx "translate" [| fl n1; fl (n2 ()) |]); o + 16
   | KRotate -> ignore (Js.Unsafe.meth_call ctx "rotate" [| fl n1 |]); o + 8
-  | KScale -> ignore (Js.Unsafe.meth_call ctx "scale" [| fl n1; fl n2 |]); o + 16
+  | KScale -> ignore (Js.Unsafe.meth_call ctx "scale" [| fl n1; fl (n2 ()) |]); o + 16
   | KBegin -> ignore (Js.Unsafe.meth_call ctx "beginPath" [||]); o
-  | KMoveTo -> ignore (Js.Unsafe.meth_call ctx "moveTo" [| fl n1; fl n2 |]); o + 16
-  | KLineTo -> ignore (Js.Unsafe.meth_call ctx "lineTo" [| fl n1; fl n2 |]); o + 16
-  | KQuadTo -> ignore (Js.Unsafe.meth_call ctx "quadraticCurveTo" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
-  | KBezierTo -> ignore (Js.Unsafe.meth_call ctx "bezierCurveTo" [| fl n1; fl n2; fl n3; fl n4; fl (num b (o + 32)); fl (num b (o + 40)) |]); o + 48
-  | KArc -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)) |]); o + 40
-  | KEllipse -> ignore (Js.Unsafe.meth_call ctx "ellipse" [| fl n1; fl n2; fl (Float.abs n3); fl (Float.abs n4); fl (num b (o + 32)); fl (num b (o + 40)); fl (num b (o + 48)) |]); o + 56
-  | KRectPath -> ignore (Js.Unsafe.meth_call ctx "rect" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
-  | KRoundRect -> ignore (Js.Unsafe.meth_call ctx "roundRect" [| fl n1; fl n2; fl n3; fl n4; fl (num b (o + 32)) |]); o + 40
+  | KMoveTo -> ignore (Js.Unsafe.meth_call ctx "moveTo" [| fl n1; fl (n2 ()) |]); o + 16
+  | KLineTo -> ignore (Js.Unsafe.meth_call ctx "lineTo" [| fl n1; fl (n2 ()) |]); o + 16
+  | KQuadTo -> ignore (Js.Unsafe.meth_call ctx "quadraticCurveTo" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()) |]); o + 32
+  | KBezierTo -> ignore (Js.Unsafe.meth_call ctx "bezierCurveTo" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()); fl (num b (o + 32)); fl (num b (o + 40)) |]); o + 48
+  | KArc -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl (n2 ()); fl (Float.abs (n3 ())); fl (n4 ()); fl (num b (o + 32)) |]); o + 40
+  | KEllipse -> ignore (Js.Unsafe.meth_call ctx "ellipse" [| fl n1; fl (n2 ()); fl (Float.abs (n3 ())); fl (Float.abs (n4 ())); fl (num b (o + 32)); fl (num b (o + 40)); fl (num b (o + 48)) |]); o + 56
+  | KRectPath -> ignore (Js.Unsafe.meth_call ctx "rect" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()) |]); o + 32
+  | KRoundRect -> ignore (Js.Unsafe.meth_call ctx "roundRect" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()); fl (num b (o + 32)) |]); o + 40
   | KClose -> ignore (Js.Unsafe.meth_call ctx "closePath" [||]); o
   | KFillPath -> ignore (Js.Unsafe.meth_call ctx "fill" [||]); o
   | KStrokePath -> ignore (Js.Unsafe.meth_call ctx "stroke" [||]); o
   | KClip -> ignore (Js.Unsafe.meth_call ctx "clip" [||]); o
-  | KFillRect -> ignore (Js.Unsafe.meth_call ctx "fillRect" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
-  | KStrokeRect -> ignore (Js.Unsafe.meth_call ctx "strokeRect" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
+  | KFillRect -> ignore (Js.Unsafe.meth_call ctx "fillRect" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()) |]); o + 32
+  | KStrokeRect -> ignore (Js.Unsafe.meth_call ctx "strokeRect" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()) |]); o + 32
   | KFillText -> let t, o = text b o in ignore (Js.Unsafe.meth_call ctx "fillText" [| Js.Unsafe.inject t; fl (num b o); fl (num b (o + 8)) |]); o + 16
   | KLinear | KRadial ->
     let radial = (match kinds.(tag) with KRadial -> true | _ -> false) in
-    let g = if radial then Js.Unsafe.meth_call ctx "createRadialGradient" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)); fl (Float.abs (num b (o + 40))) |]
-            else Js.Unsafe.meth_call ctx "createLinearGradient" [| fl n1; fl n2; fl n3; fl n4 |] in
+    let g = if radial then Js.Unsafe.meth_call ctx "createRadialGradient" [| fl n1; fl (n2 ()); fl (Float.abs (n3 ())); fl (n4 ()); fl (num b (o + 32)); fl (Float.abs (num b (o + 40))) |]
+            else Js.Unsafe.meth_call ctx "createLinearGradient" [| fl n1; fl (n2 ()); fl (n3 ()); fl (n4 ()) |] in
     let o = o + (if radial then 48 else 32) in
     (* the stops: a list of Stop Float Text, each its constructor's place (0) then its two fields *)
     let ns = int_of_float (num b o) in
@@ -367,11 +370,11 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
     let pf, o = text b (o + 8 * 14) in let fl, o = text b o in
     panel ctx ps j sp room mw k x y tx pl pw c rad lh ph tdy gap pf fl; o
   | KSmooth -> Js.Unsafe.set ctx "imageSmoothingEnabled" (Js.bool (n1 <> 0.)); o + 8
-  | KDash -> set_dash ctx n1 n2; o + 16
+  | KDash -> set_dash ctx n1 (n2 ()); o + 16
   | KBelow ->
     call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; let o = run_bytes ~kinds ~layer ~key ctx b o in call ctx "restore" [||]; o
-  | KArcBack -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)); Js.Unsafe.inject Js._true |]); o + 40
-  | KRoundRectR -> round_rect_r ctx n1 n2 n3 n4 (num b (o + 32)) (num b (o + 40)) (num b (o + 48)) (num b (o + 56)); o + 64
+  | KArcBack -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl (n2 ()); fl (Float.abs (n3 ())); fl (n4 ()); fl (num b (o + 32)); Js.Unsafe.inject Js._true |]); o + 40
+  | KRoundRectR -> round_rect_r ctx n1 (n2 ()) (n3 ()) (n4 ()) (num b (o + 32)) (num b (o + 40)) (num b (o + 48)) (num b (o + 56)); o + 64
   | KBaseline -> let t, o = text b o in Js.Unsafe.set ctx "textBaseline" t; o
   | KTextBox ->
     let t, o = text b o in
@@ -379,7 +382,7 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
   | KPixels ->
     let sw = int_of_float (num b (o + 32)) and sh = int_of_float (num b (o + 40)) and n = int_of_float (num b (o + 48)) in
     let at = o + 56 in
-    draw_pixels ctx n1 n2 n3 n4 sw sh (fun k -> if k < n then int_of_float (num b (at + 8 * k)) else 0);
+    draw_pixels ctx n1 (n2 ()) (n3 ()) (n4 ()) sw sh (fun k -> if k < n then int_of_float (num b (at + 8 * k)) else 0);
     at + 8 * n
   | KOther -> failwith ("a draw the painter does not know, at place " ^ string_of_int tag)
 

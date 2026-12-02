@@ -217,7 +217,4 @@
         else if va.v.mode == 2.0 then cat [front va true, busyDraw va (if va.room >= 0 then actOf (nthRoom w.rooms va.room) else 0 - 1)]
         else front va false) :: each m
      else each m) } in
-  -- (all of them, one list: built backwards and turned, so that no call nests as deep as the list is long)
-  let rec onto : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [deps/host/Draw]. \acc: [deps/host/Draw]. case l of { [] -> acc | x :: m -> onto m (x :: acc) } in
-  let rec flat : [[deps/host/Draw]] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. \acc: [deps/host/Draw]. case l of { [] -> onto acc [] | d :: ds -> flat ds (onto d acc) } in
-  flat (each w.villagers) []
+  drawsFlat (each w.villagers)

@@ -24,6 +24,9 @@ try {
       hawks: S.birds.filter(b => b.kind === 'hawk').map(b => [b.x, b.y, b.cx, b.a, b.r, b.face, b.wait, ['soar', 'fly', 'rest'].indexOf(b.mode), b.id]),
       swims: S.birds.filter(b => b.kind === 'duck' || b.kind === 'swan').map(b => [S.rivers.indexOf(b.R), +(b.kind === 'swan'), b.x, b.tx, b.face, b.dab, b.wait, +!!b.hen, b.id]) });
     const wild0 = wildNow();
+    // (what the drawing reads besides: each frog's croak, tongue (where it reached) and jump; each insect's colour; each songbird's hop and flight's ends)
+    const wildMore = () => ({ frogs: S.frogs.map(f => { const J = f.jump; return [f.croak, f.tongue, f.tx ?? 0, f.ty ?? 0, +!!J, ...(J ? [J.x0, J.y0, J.x1, J.y1, J.t, J.dur, J.h, J.into] : [0, 0, 0, 0, 0, 0, 0, 0])]; }),
+      bugs: S.bugs.map(b => b.col), songs: S.birds.filter(b => BK[b.kind] !== undefined).map(b => [+!!b.hop, b.hop ? b.hop.t : 0, b.fly ? b.fly.y0 : 0, b.fly ? b.fly.y1 : 0]) });
     const bunniesNow = () => ({ bunnies: S.bunnies.map(b => { const H = b.hop; return [b.x, b.home, b.face, b.wait | 0, b.nib | 0, b.ear, +!!b.flee, +!!H, H ? H.x0 : 0, H ? H.x1 : 0, H ? H.y0 : 0, H ? H.y1 : 0, H ? H.t : 0, H ? H.dur : 0, H ? H.h : 0, b.id, ['#9c8466', '#a8a39a', '#8a6a4a', '#c9b89a'].indexOf(b.fur[0])]; }),
       mount: [[S.mount.x, S.mount.y, S.mount.face, +!!S.mount.tame, S.mount.nib, S.mount.ear, S.mount.wait]] });
     const bunnies0 = bunniesNow();
@@ -45,7 +48,7 @@ try {
     const PK = { reed: 0, tape: 1, pondweed: 2, milfoil: 3, lily: 4 }, plants = S.rivers.map(R => (R.plants || []).map(P => [PK[P.kind], P.k, P.x, P.n ?? 0, +!!P.cat, P.hgt ?? 0, P.seed, P.lotus === 'bloom' ? 1 : P.lotus === 'bud' ? 2 : 0, P.lx ?? 0, ...(P.pads || []).flatMap(q => [q.x, q.rx, q.notch, q.seed])]));
     const dams = S.dams.map(d => ({ at: d.at, logs: d.logs })), levels = S.rivers.map(R => R.level);
     return { frame0, steps, frame: S.frame, g: S.g, gems: S.gems, hearts: S.hearts, boulders: S.boulders, seed0, vwh, cam0, seeds, cams, drawsBy, seed: T.seed(), wind: S.wind, windNow: S.windNow, smoke: S.smoke, leaves: S.leaves, rain: S.rain, rainAt: S.rainAt, trace,
-             beavers, trees, dams, levels, damAt: S.damAt, homes, squirrels, villagers, talk, plants, wild0, wild: wildNow(), bunnies0, ...bunniesNow() }; })()`);
+             beavers, trees, dams, levels, damAt: S.damAt, homes, squirrels, villagers, talk, plants, wild0, wild: wildNow(), wildMore: wildMore(), bunnies0, ...bunniesNow() }; })()`);
   fs.writeFileSync(new URL('state.json', OUT), JSON.stringify(info, null, 1));
   for (const k of ['mat', 'wat', 'bg', 'gem', 'stone', 'shape']) {
     const b64 = await P.eval(`(() => { const a = WorldTest.${k}; const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); })()`);

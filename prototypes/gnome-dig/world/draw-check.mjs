@@ -182,6 +182,42 @@ const PARTS = {
         const k = v[6], m = k < 0 ? mode : (id + k) % 3;
         return { id, kind, where, x, y, face, mode: MODE[m], step: k < 0 ? step : id * 7 + k, room, act: room ? P.ACT[room.kind] || 'sweep' : null, look: P.LOOK(id, kind) }; });
       P.villagersLayerJS(vs.filter(q => q.x > v[1] - 2 && q.x < v[2] + 2 && q.y > v[3] - 2 && q.y < v[4] + 3 && !P.villagerAway(q)), v[0], v[5]); } },
+  // (the wild things as script1 left them: the page's own region (wildLayerJS, birdsLayerJS) with drawFrog, drawBug, birdBody and drawBird;
+  // the frogs' croaks, tongues and leaps, the insects' colours and the songbirds' hops and flights from the dump's wildMore; in some views
+  // each put in a pose by its place in its list (i) and k, as arbor's check term does; each view with its own wind)
+  wild: {
+    helpers: [/const mixHex = [^\n]*\n[^\n]*\n/, /  const waterY = [^\n]*\n/, /  function drawFrog\(f, s, now\) \{[\s\S]*?\n  \}\n/, /  const BFLY = [^\n]*\n/, /  function drawBug\(b, s, now\) \{[\s\S]*?\n  \}\n/,
+              /  const BIRD = \{[\s\S]*?\n  \};\n/, /  function birdBody\(c, u, K, flap, perched, now, id\) \{[\s\S]*?\n  \}\n/, /  function drawBird\(b, s, now\) \{[\s\S]*?\n  \}\n/],
+    pre: 'const S = { frogs: [], bugs: [], birds: [], frame: 0, windNow: 0 };',
+    names: ['Q', 'text', 'TNOW'], args: () => [new URLSearchParams(''), async () => '', () => 0],
+    give: 'wildLayerJS, drawFrog, S',
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, 0, 207, 1234.5, -1, 0.2], [46, 0, 895, 0, 207, 99999, 0, -0.8], [32, 0, 895, 0, 207, 4321, 1, 1.3], [56, 0, 895, 0, 207, 777, 2, 0],
+            [40, 0, 895, 0, 207, 52000, 3, 0.6], [46, 300, 340, 90, 130, 8000, 4, -0.3]],
+    draw: (P, v) => { const st = ST('script1'), SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')), W2 = st.wild, M = st.wildMore, k = v[6];
+      const rivers = SJ.rivers.map((R, i) => ({ ...R, level: st.levels[i] }));
+      P.S.frame = st.frame; P.S.windNow = v[7];
+      P.S.frogs = W2.frogs.map((a, i) => { const [ri, x, y, mode, face] = a, m = M.frogs[i];
+        const f = { R: rivers[ri], x, y, mode: ['sit', 'jump', 'swim'][mode], face, croak: m[0], tongue: m[1], tx: m[2], ty: m[3], jump: m[4] ? { x0: m[5], y0: m[6], x1: m[7], y1: m[8], t: m[9], dur: m[10], h: m[11], into: m[12] } : undefined };
+        if (k >= 0) { const md = (i + k) % 3; if (md === 1) { f.mode = 'jump'; f.jump = { x0: x, y0: y, x1: x + 2, y1: y - 1, t: ((i + k) % 5) * 0.3, dur: 28, h: 0.75, into: 0 }; }
+          else if (md === 2) { f.croak = st.frame - (i * 7 + k * 5) % 50; f.tongue = st.frame - (i * 3 + k) % 15; f.tx = x + 0.8; f.ty = y - 0.6; }
+          else if (k % 2 === 1) f.mode = 'swim'; }
+        return f; });
+      P.S.bugs = W2.bugs.map((a, i) => { const [kind, x, y, vx, vy, tx, ty, wait, rest, land, face, gone, id] = a;
+        const b = { kind: ['dragon', 'bee', 'fly'][kind], x, y, rest, face, gone, id, col: M.bugs[i] };
+        if (k >= 0) { b.rest = (i + k) % 2; if ((i + k) % 3 === 0) b.face = -1; } return b; });
+      const songs = W2.songs.map((a, i) => { const [kind, x, y, mode, face, wait, peck, home, perch, id] = a, m = M.songs[i];
+        const b = { kind: ['sparrow', 'robin', 'jay'][kind], x, y, mode: ['ground', 'perch', 'fly'][mode], face, peck, id, hop: m[0] ? { t: m[1] } : null, fly: { y0: m[2], y1: m[3] } };
+        if (k >= 0) { const md = (i + k) % 4; if (md === 1) { b.mode = 'fly'; b.fly = { y0: y, y1: y + ((i % 5) - 2) * 2 }; } else if (md === 2) b.hop = { t: ((i + k) % 7) / 7 }; else if (md === 3) b.peck = 5; }
+        return b; });
+      const hawks = W2.hawks.map((a, i) => { const [x, y, cx, an, r, face, wait, mode, id] = a; const b = { kind: 'hawk', x, y, face, mode: ['soar', 'fly', 'rest'][mode], id, fly: { y0: 0, y1: 0 } };
+        if (k >= 0) { b.mode = ['soar', 'fly', 'rest'][(i + k) % 3]; b.fly = { y0: y, y1: y + 3 }; } return b; });
+      const swims = W2.swims.map((a, i) => { const [ri, swan, x, tx, face, dab, wait, hen, id] = a; const b = { kind: swan ? 'swan' : 'duck', R: rivers[ri], x, face, dab, hen: !!hen, id };
+        if (k >= 0) b.dab = (i + k) % 2 === 1 ? 5 : 0; return b; });
+      P.S.birds = [...songs, ...hawks, ...swims];
+      P.wildLayerJS(v[0], v[5], v[1], v[2], v[3], v[4]);
+      const [s, c0, c1, now] = [v[0], v[1], v[2], v[5]], drawFrog = P.drawFrog;
+      if (P.S.frogs) for (const f of P.S.frogs) if (f.mode === "swim" && f.x > c0 - 1 && f.x < c1 + 1) drawFrog(f, s, now); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',

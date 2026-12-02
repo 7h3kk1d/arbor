@@ -1,0 +1,4 @@
+-- a bird's kind as drawn (app.js BIRD): its length, its colours (body, back, belly, head, cap, face, bill, tail, its marks), and whether
+-- it has a crest (the jay), barred wings (the jay) or a hooked bill (the hawk); which kind (0 sparrow, 1 robin, 2 jay, 3 hawk, 4 goose,
+-- 5 gull), for the marks only one kind has
+type alias BirdK = {k: Int, l: Float, body: Text, back: Text, belly: Text, head: Text, cap: Text, face: Text, bill: Text, tail: Text, mark: Text, crest: Bool, bars: Bool, hook: Bool}

@@ -1,0 +1,62 @@
+-- the birds drawn (app.js birdsLayerJS, drawBird), in the page's order (the songbirds, the hawks, the ducks and swans), each in view (from a
+-- column left of c0 to two right of c1, two rows above r0 to two below r1; a duck or swan by its river's level): a songbird or a hawk from
+-- the side, its kind's size (birdBody), on the ground (hopping, pecking), perched, or flying (its wings beating; a hawk soaring on still
+-- wings, a beat now and then; tilted with its flight); a duck or a swan riding the waves (by the clock and the wind), only what is over
+-- the water, dabbling head down, a drake's curl and chestnut breast, a swan's long neck, and a ripple under it
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (now: Float).
+  let fl = \i: Int. #toFloat i in let n = \v: Float. 0.0 -. v in let pi = 3.141592653589793 in
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \x: [deps/host/Draw]. case x of { [] -> cat ds | y :: ys -> y :: a ys } in a d) } in
+  let vis = \(x: Float) (y: Float). x >. fl c0 -. 1.0 && x <. fl c1 +. 2.0 && y >. fl r0 -. 2.0 && y <. fl r1 +. 2.0 in
+  let rec nthR : [River] -> Int -> Int = \l: [River]. \i: Int. case l of { [] -> 0 | r :: m -> if i <= 0 then r.level else nthR m (i - 1) } in
+  let wn = w.windNow in
+  let waterY = \(lv: Int) (x: Float). (let amp = 0.02 +. 0.09 *. mn 1.2 (ab wn) in let ph = now /. 380.0 *. (if wn >=. 0.0 then n 1.0 else 1.0) in
+    fl lv +. amp *. sine (x *. 1.9 +. ph) +. amp *. 0.4 *. sine (x *. 4.3 +. ph *. 1.7)) in
+  -- (a songbird or a hawk: where, facing, flying, soaring, hopping (how far), pecking, its flight's rise)
+  let bird = \(kk: BirdK) (x: Float) (y: Float) (face: Float) (flying: Bool) (soar: Bool) (fly: Bool) (hops: Bool) (hopT: Float) (peck: Bool) (rise: Float) (id: Int).
+    let u = s *. kk.l *. 6.0 in
+    let flap = if soar then (if sine (now /. 900.0 +. fl id) >. 0.85 then now /. 70.0 else 0.35) else if flying then now /. (if kk.k == 3 then 90.0 else 45.0) +. fl id else 0.0 in
+    let hopY = if hops then n (sine (pi *. hopT)) *. 0.12 else 0.0 in
+    cat [[deps/host/Draw.Save, deps/host/Draw.Translate (x *. s) ((y +. hopY) *. s -. (if flying then 0.0 else 0.3 *. u)), deps/host/Draw.Scale face 1.0],
+         (if peck then [deps/host/Draw.Rotate 0.5] else if fly then [deps/host/Draw.Rotate (mx (n 0.4) (mn 0.4 (rise *. 0.1)))] else []),
+         birdBody u kk flap (flying == false), [deps/host/Draw.Restore]] in
+  let swimmer = \(lv: Int) (sw: Swimmer) (hen: Bool).
+    let swan = sw.swan in let wy = waterY lv sw.x in let x = sw.x *. s in let y = wy *. s in let u = s *. (if swan then 2.8 else 1.9) in
+    let e = \(col: Text) (ex: Float) (ey: Float) (rx: Float) (ry: Float).
+      [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.Ellipse (ex *. u) (ey *. u) (rx *. u) (ry *. u) 0.0 0.0 7.0, deps/host/Draw.FillPath] in
+    let dab = sw.dab > 0 in let drake = swan == false && hen == false in
+    let body = if swan then "#fbfbf7" else if hen then "#9a7a55" else "#b8b8b0" in let back = if swan then "#ecece6" else if hen then "#7a5a38" else "#8a8a82" in
+    cat [[deps/host/Draw.Save, deps/host/Draw.Translate x y, deps/host/Draw.Scale (fl sw.face) 1.0, deps/host/Draw.Begin, deps/host/Draw.RectPath (n u) (n 2.0 *. u) (2.0 *. u) (2.0 *. u +. 0.04 *. u), deps/host/Draw.Clip],
+         (if dab then [deps/host/Draw.Rotate 0.9] else []),
+         e body 0.0 (n 0.08) 0.42 0.18, e back (n 0.08) (n 0.14) 0.3 0.08,
+         [deps/host/Draw.Fill (if swan then "#ecece6" else if hen then "#6a4a2a" else "#1a1a1a"), deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 0.36 *. u) (n 0.12 *. u),
+          deps/host/Draw.LineTo (n 0.5 *. u) (n 0.24 *. u), deps/host/Draw.LineTo (n 0.4 *. u) (n 0.06 *. u), deps/host/Draw.FillPath],
+         (if drake then cat [[deps/host/Draw.Stroke "#1a1a1a", deps/host/Draw.LineWidth (mx 1.0 (0.03 *. u)), deps/host/Draw.Begin, deps/host/Draw.Arc (n 0.42 *. u) (n 0.27 *. u) (0.04 *. u) 0.5 4.0, deps/host/Draw.StrokePath],
+                             e "#6b3a2a" 0.25 (n 0.1) 0.13 0.1, e "#3a5ea8" (n 0.08) (n 0.14) 0.07 0.03] else []),
+         (if dab then [] else if swan then
+            cat [[deps/host/Draw.Stroke body, deps/host/Draw.LineWidth (0.09 *. u), deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.25 *. u) (n 0.12 *. u),
+                  deps/host/Draw.BezierTo (0.45 *. u) (n 0.3 *. u) (0.15 *. u) (n 0.5 *. u) (0.32 *. u) (n 0.72 *. u), deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"],
+                 e body 0.36 (n 0.74) 0.08 0.06,
+                 [deps/host/Draw.Fill "#e8722a", deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.4 *. u) (n 0.77 *. u), deps/host/Draw.LineTo (0.56 *. u) (n 0.7 *. u), deps/host/Draw.LineTo (0.42 *. u) (n 0.69 *. u), deps/host/Draw.FillPath],
+                 e "#1a1a1a" 0.41 (n 0.75) 0.035 0.03, e "#111" 0.36 (n 0.76) 0.014 0.014]
+          else
+            cat [e (if hen then "#8a6a45" else "#1f6e3a") 0.33 (n 0.3) 0.11 0.09,
+                 (if hen then [] else cat [e "rgba(120,220,160,0.35)" 0.3 (n 0.33) 0.06 0.03,
+                                           [deps/host/Draw.Stroke "#fff", deps/host/Draw.LineWidth (mx 1.0 (0.025 *. u)), deps/host/Draw.Begin, deps/host/Draw.Arc (0.3 *. u) (n 0.2 *. u) (0.06 *. u) 0.6 2.8, deps/host/Draw.StrokePath]]),
+                 [deps/host/Draw.Fill (if hen then "#c87a2a" else "#e8c43a"), deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.42 *. u) (n 0.31 *. u),
+                  deps/host/Draw.QuadTo (0.56 *. u) (n 0.29 *. u) (0.55 *. u) (n 0.25 *. u), deps/host/Draw.LineTo (0.41 *. u) (n 0.26 *. u), deps/host/Draw.FillPath],
+                 e "#111" 0.37 (n 0.33) 0.018 0.018]),
+         [deps/host/Draw.Restore, deps/host/Draw.Stroke "rgba(230,245,255,0.55)", deps/host/Draw.LineWidth (mx 1.0 (s /. 30.0)), deps/host/Draw.Begin,
+          deps/host/Draw.Ellipse x (y +. 0.02 *. s) (u *. 0.5) (u *. 0.05) 0.0 0.0 pi, deps/host/Draw.StrokePath]] in
+  let rec songs : [{kind: Int, b: Bird, id: Int}] -> [[deps/host/Draw]] = \l: [{kind: Int, b: Bird, id: Int}]. case l of { [] -> [] | q :: m ->
+    (let b = q.b in
+     if vis b.x b.y then bird (birdKind q.kind) b.x b.y (fl b.face) (b.mode == 2) false (b.mode == 2) b.hop.on b.hop.t (b.peck > 0) (b.fly.y1 -. b.fly.y0) q.id :: songs m
+     else songs m) } in
+  let rec hawks : [{h: Hawk, rest: Int, id: Int}] -> [[deps/host/Draw]] = \l: [{h: Hawk, rest: Int, id: Int}]. case l of { [] -> [] | q :: m ->
+    (let h = q.h in
+     if vis h.x h.y then bird (birdKind 3) h.x h.y h.face (h.mode == 0.0 || h.mode == 1.0) (h.mode == 0.0) (h.mode == 1.0) false 0.0 false (h.y1 -. h.y0) q.id :: hawks m
+     else hawks m) } in
+  let rec swims : [{river: Int, s: Swimmer, hen: Bool, id: Int}] -> [[deps/host/Draw]] = \l: [{river: Int, s: Swimmer, hen: Bool, id: Int}]. case l of { [] -> [] | q :: m ->
+    (let lv = nthR w.rivers q.river in
+     if vis q.s.x (fl lv) then swimmer lv q.s q.hen :: swims m else swims m) } in
+  drawsFlat [drawsFlat (songs w.wild.songs), drawsFlat (hawks w.wild.hawks), drawsFlat (swims w.wild.swims)]

@@ -1,0 +1,56 @@
+-- the frogs drawn (app.js wildLayerJS's frogs, drawFrog): each not swimming and in view (from a column left of c0 to two right of c1, two
+-- rows above r0 to two below r1); or (swim) those swimming, from a column left of c0 to one right of c1 (app.js draw, under the beavers); from the side, facing the way it does; leaping, stretched out, leaning along its arc; sitting, its hind
+-- leg folded, its eye up on its head, its throat puffed for forty frames after a croak, its tongue out to an insect for twelve
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (now: Float) (swim: Bool).
+  let fl = \i: Int. #toFloat i in let n = \v: Float. 0.0 -. v in let pi = 3.141592653589793 in
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \x: [deps/host/Draw]. case x of { [] -> cat ds | y :: ys -> y :: a ys } in a d) } in
+  let g = "#5aa13a" in let gd = "#3f7d28" in let spot = "#2f6a24" in let belly = "#dfe9a8" in
+  let frog = \fe: {river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}.
+    let f = fe.f in let u = s *. 0.62 in let x = f.x *. s in let y = f.y *. s in
+    let e = \(col: Text) (ex: Float) (ey: Float) (rx: Float) (ry: Float) (a: Float).
+      [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.Ellipse (ex *. u) (ey *. u) (rx *. u) (ry *. u) a 0.0 7.0, deps/host/Draw.FillPath] in
+    let start = [deps/host/Draw.Save, deps/host/Draw.Translate x y, deps/host/Draw.Scale (fl f.face) 1.0] in
+    if f.mode == 1 || f.mode == 2 then
+      (let j = f.jump in let swim = f.mode == 2 in
+       let ang = if f.mode == 1 then arctan2 ((j.y1 -. j.y0) -. cosine (pi *. (if j.t <. 1.0 then j.t else 1.0)) *. pi *. j.h) (ab (j.x1 -. j.x0) +. 0.01) *. 0.6 else 0.0 in
+       let k = if swim then sine (now /. 120.0) else 1.0 in
+       let leg = \side: Float. (let ext = 0.45 +. 0.25 *. k *. side *. (if swim then 1.0 else 0.0) in let col = if side <. 0.0 then gd else g in
+         cat [[deps/host/Draw.Stroke col, deps/host/Draw.LineWidth (0.1 *. u), deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 0.25 *. u) 0.0,
+               deps/host/Draw.LineTo (n (0.25 +. ext *. 0.6) *. u) ((0.05 +. side *. 0.05) *. u), deps/host/Draw.LineTo (n (0.25 +. ext *. 1.3) *. u) ((0.02 +. side *. 0.08) *. u), deps/host/Draw.StrokePath],
+              e col (n (0.3 +. ext *. 1.3)) (0.02 +. side *. 0.08) 0.1 0.035 0.3]) in
+       cat [start, [deps/host/Draw.Translate 0.0 (n 0.2 *. u), deps/host/Draw.Rotate ang], leg (n 1.0), leg 1.0,
+            e g 0.0 0.0 0.42 0.17 0.0, e belly 0.05 0.08 0.3 0.07 0.0, e g 0.38 (n 0.03) 0.18 0.13 0.0,
+            e spot (n 0.15) (n 0.08) 0.05 0.035 0.0, e spot 0.05 (n 0.1) 0.05 0.035 0.0, e spot (n 0.28) (n 0.02) 0.05 0.035 0.0,
+            e g 0.38 (n 0.14) 0.08 0.07 0.0, e "#e8c43a" 0.39 (n 0.15) 0.055 0.05 0.0, e "#111" 0.395 (n 0.15) 0.04 0.02 0.0,
+            [deps/host/Draw.Stroke g, deps/host/Draw.LineWidth (0.07 *. u), deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.25 *. u) (0.08 *. u), deps/host/Draw.LineTo (0.5 *. u) (0.18 *. u),
+             deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt", deps/host/Draw.Restore]])
+    else
+      (let sp = \(sx: Float) (sy: Float) (r: Float). e spot sx sy r (r *. 0.75) 0.0 in
+       let cr = w.frame - fe.croak in let tg = w.frame - fe.tongue in
+       cat [start,
+            e gd (n 0.02) (n 0.03) 0.3 0.06 0.08, e gd 0.28 (n 0.03) 0.09 0.035 0.0,
+            e g (n 0.2) (n 0.16) 0.26 0.15 (n 0.35),
+            e g 0.02 (n 0.3) 0.4 0.22 (n 0.4), e belly 0.12 (n 0.2) 0.26 0.11 (n 0.35),
+            e g 0.33 (n 0.47) 0.21 0.15 (n 0.12),
+            sp (n 0.12) (n 0.42) 0.05, sp 0.04 (n 0.47) 0.04, sp (n 0.27) (n 0.24) 0.045, sp 0.1 (n 0.36) 0.03, sp (n 0.25) (n 0.12) 0.035,
+            e g 0.33 (n 0.6) 0.1 0.09 0.0, e "#e8c43a" 0.34 (n 0.61) 0.072 0.066 0.0, e "#111" 0.345 (n 0.61) 0.052 0.024 0.0, e "#fff" 0.36 (n 0.635) 0.016 0.013 0.0,
+            e gd 0.42 (n 0.55) 0.025 0.02 0.0,
+            [deps/host/Draw.Stroke "#2a4a1a", deps/host/Draw.LineWidth (mx 1.0 (0.025 *. u)), deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.18 *. u) (n 0.42 *. u),
+             deps/host/Draw.QuadTo (0.4 *. u) (n 0.4 *. u) (0.53 *. u) (n 0.46 *. u), deps/host/Draw.StrokePath],
+            e "#8a6a3a" 0.2 (n 0.47) 0.04 0.04 0.0,
+            [deps/host/Draw.Stroke g, deps/host/Draw.LineWidth (0.07 *. u), deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.22 *. u) (n 0.25 *. u),
+             deps/host/Draw.LineTo (0.3 *. u) (n 0.05 *. u), deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"],
+            (if cr < 40 then (let puff = 0.6 +. 0.4 *. ab (sine (fl cr /. 6.0)) in e "rgba(248,244,205,0.95)" 0.36 (n 0.33) (0.13 *. puff) (0.11 *. puff) 0.0) else []),
+            (if tg < 12 then
+               (let k = sine (pi *. fl tg /. 12.0) in
+                [deps/host/Draw.Stroke "#e0607a", deps/host/Draw.LineWidth (mx 1.5 (0.05 *. u)), deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.52 *. u) (n 0.45 *. u),
+                 deps/host/Draw.LineTo (0.52 *. u +. ((fe.tx -. f.x) *. fl f.face *. s -. 0.52 *. u) *. k) (n 0.45 *. u +. ((fe.ty -. f.y) *. s +. 0.45 *. u) *. k), deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"])
+             else []),
+            [deps/host/Draw.Restore]]) in
+  let rec each : [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}] -> [[deps/host/Draw]] =
+    \l: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}]. case l of { [] -> [] | fe :: m ->
+      (let x = fe.f.x in let y = fe.f.y in
+       if (if swim then fe.f.mode == 2 && x >. fl c0 -. 1.0 && x <. fl c1 +. 1.0
+           else fe.f.mode != 2 && x >. fl c0 -. 1.0 && x <. fl c1 +. 2.0 && y >. fl r0 -. 2.0 && y <. fl r1 +. 2.0) then frog fe :: each m else each m) } in
+  drawsFlat (each w.wild.frogs)

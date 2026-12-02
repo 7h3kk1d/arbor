@@ -1,0 +1,17 @@
+-- the wild things as built (after: 0) or after a key script's steps through stageSeeds' stages, for world/step-wild.mjs: frogs, insects,
+-- perches, songbirds, hawks, ducks and swans, each a row as world/step-dump.mjs writes the page's
+\(wd: Wild).
+  let fl = \i: Int. #toFloat i in let b = \v: Bool. if v then 1.0 else 0.0 in
+  let rec frogs : [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}] -> [[Float]] = \l: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}].
+    case l of { [] -> [] | x :: m -> [fl x.river, x.f.x, x.f.y, fl x.f.mode, fl x.f.face, fl x.f.wait, fl x.f.pad, x.bank, fl x.id] :: frogs m } in
+  let rec bugs : [{b: Insect, col: Int}] -> [[Float]] = \l: [{b: Insect, col: Int}]. case l of { [] -> [] | x :: m -> (let q = x.b in
+    [(if q.kind == 0.0 then 0.0 else if q.kind == 1.0 then 1.0 else 2.0), q.x, q.y, q.vx, q.vy, q.tx, q.ty, q.wait, q.rest, b q.land, q.face, q.gone, q.id, q.hx, q.hy, q.hw]) :: bugs m } in
+  let rec perches : [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [[Float]] = \l: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}].
+    case l of { [] -> [] | p :: m -> [fl p.home, fl p.i, fl p.tree, p.fx, p.fy, p.px] :: perches m } in
+  let rec songs : [{kind: Int, b: Bird, id: Int}] -> [[Float]] = \l: [{kind: Int, b: Bird, id: Int}]. case l of { [] -> [] | x :: m -> (let q = x.b in
+    [fl x.kind, q.x, q.y, fl q.mode, fl q.face, fl q.wait, fl q.peck, q.home, fl q.perch, fl x.id]) :: songs m } in
+  let rec hawks : [{h: Hawk, rest: Int, id: Int}] -> [[Float]] = \l: [{h: Hawk, rest: Int, id: Int}]. case l of { [] -> [] | x :: m -> (let q = x.h in
+    [q.x, q.y, q.cx, q.a, q.r, q.face, q.wait, q.mode, fl x.id]) :: hawks m } in
+  let rec swims : [{river: Int, s: Swimmer, hen: Bool, id: Int}] -> [[Float]] = \l: [{river: Int, s: Swimmer, hen: Bool, id: Int}]. case l of { [] -> [] | x :: m -> (let q = x.s in
+    [fl x.river, b q.swan, q.x, q.tx, fl q.face, fl q.dab, fl q.wait, b x.hen, fl x.id]) :: swims m } in
+  [frogs wd.frogs, bugs wd.bugs, perches wd.perches, songs wd.songs, hawks wd.hawks, swims wd.swims]

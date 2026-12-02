@@ -551,6 +551,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and stepped: the villagers, the frogs, insects and birds, the rabbits and Clover; **the step now does all the original's does** but the rides (both steps alike from here on) | 0.3 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1 ms (p90 1.5–1.7) | 1.7 ms (0.5 + 0 + 1.2) | |
 | 2026-12-02, later | and drawn: the smoke, the rain, the leaves, the squirrels and the beavers | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.1 ms (p90 1.5) | 1.2 ms (0.3 + 0 + 0.9) | |
 | 2026-12-02, later | and drawn: the rabbits and Clover, the villagers | 0.3 ms (p90 0.5) | 0.7 ms (p90 0.9) | 1.1 ms (p90 1.5) | 1.4 ms (0.4 + 0 + 1.0) | the original's creatures 0.19 |
+| 2026-12-02, later | and drawn: the frogs, insects and birds (**the slice's drawing 1.8× the original's**: see below) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1–1.2 ms (p90 1.5) | **2.0–2.1 ms** (0.6 + 0 + 1.4–1.5) | the original's wildlife 0.11–0.14 |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -893,6 +894,33 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     compared: 14,155 calls in five views, equal on the first run. Not yet: the speech bubble
     (`drawTalk`), which wraps its words by measuring them; a term can't measure text, and
     `TextBoxPath` only measures one line.
+  - the wild things (`frogsDraw`, `bugsDraw`, `birdBody`, `birdsDraw`, `wildDraw`; part `wild`): the
+    frogs sitting (croaking, the tongue out), leaping or swimming (drawn apart, under the
+    beavers, as the page does); the dragonflies, bees and the four butterflies; the sparrows,
+    robins and jays on the ground, hopping, pecking, perched or flying, the hawks soaring, flying
+    or resting, the ducks, drakes, hens and swans riding the waves or dabbling. 21,000 calls in
+    six views, equal on the first run. The dump gained `wildMore` (the frogs' croaks, tongues and
+    leaps, the insects' colours, the songbirds' hops and flights), which the step's rows never
+    held; script1 redumped, every other value the same (the page's own random petals aside).
+
+  Every creature layer is tens of thousands of draws in a full view, so appending lists the
+  plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
+  layers now join their creatures with `drawsFlat` (built backwards, then turned).
+
+  **What the wild costs.** The wild layer took the slice's drawing from 1.4–1.7 to 2.0–2.1 ms
+  (the original's: 1.1–1.2 ms, its wildlife 0.12). Counting every canvas call over two seconds
+  shows the same work on both sides: 8,553 calls a frame in the original, 8,885 in the slice
+  (7,610 without the wild layer). So the ~1,280 calls of the birds, frogs and bugs in the start's
+  view cost the slice ~0.45 ms, about 0.35 µs a call, where the original spends ~0.1 µs. About 0.2
+  ms is building the list (the view: `birdBody`'s lists, and four `mixHexT` colour mixes per
+  bird per frame, constants the page also works out each time but in native string code) and
+  ~0.3 ms is the painter reading the bytes back and calling the canvas. Two changes to the
+  painter (`webpaint/paint.ml`: each command's numbers read only where it has them, not four
+  up front; a colour's bytes handed straight to `String.fromCharCode`, not through an OCaml
+  array) made no difference I could measure, and are kept as harmless. Not yet tried: colours
+  mixed once per kind rather than per bird per frame; a perched bird (still, its picture fixed
+  by kind and size) kept as a `Layer` picture, which the page doesn't do (its calls would then
+  differ from the page's, though not its pixels).
 
   A check term can now take arguments (`mainArgs`), so it can step its world through a script,
   and the page's side reads the dump's state. Views can put a creature in a pose the script
@@ -901,4 +929,4 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 27 are equal.
+  compiling): all 28 are equal.

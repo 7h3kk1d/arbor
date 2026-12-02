@@ -29,4 +29,4 @@
     [u.x, u.home, fl u.face, fl u.wait, fl u.nib, u.ear, b u.flee, b h.on, (if h.on then h.x0 else 0.0), (if h.on then h.x1 else 0.0), (if h.on then h.y0 else 0.0), (if h.on then h.y1 else 0.0),
      (if h.on then h.t else 0.0), (if h.on then h.dur else 0.0), (if h.on then h.h else 0.0), fl q.id, fl q.fur]) :: bn m } in
   let mt = end.w.mount in
-  app3 [rev end.out [], sq end.w.squirrels, vl end.w.villagers] (app3 (wildCheck end.w.wild) [bn end.w.bunnies, [[fl mt.x, fl mt.y, fl mt.face, b mt.tame, fl mt.nib, mt.ear, fl mt.wait]]])
+  app3 [rev end.out [], sq end.w.squirrels, vl end.w.villagers] (app3 (wildRows end.w.wild) [bn end.w.bunnies, [[fl mt.x, fl mt.y, fl mt.face, b mt.tame, fl mt.nib, mt.ear, fl mt.wait]]])

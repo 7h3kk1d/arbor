@@ -1,0 +1,6 @@
+-- lists of draws as one list, in order (built backwards and turned, so that no call nests as deep as the list is long: a layer of many
+-- creatures is tens of thousands of draws, past the WebAssembly stack for a non-tail append)
+\l: [[deps/host/Draw]].
+  let rec onto : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [deps/host/Draw]. \acc: [deps/host/Draw]. case l of { [] -> acc | x :: m -> onto m (x :: acc) } in
+  let rec flat : [[deps/host/Draw]] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. \acc: [deps/host/Draw]. case l of { [] -> onto acc [] | d :: ds -> flat ds (onto d acc) } in
+  flat l []
