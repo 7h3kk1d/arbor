@@ -9,10 +9,41 @@ const read = f => readFileSync(dir + f, 'utf8').replace(/\s+$/, '');
 // Hazel's sin is the host's Math.sin, which JavaScript leaves unspecified (V8 uses glibc's); arbor's sine is fdlibm's, the same
 // everywhere, so the comparison runs Hazel with fdlibm's sin and cos too
 Math.sin = fdl.sin; Math.cos = fdl.cos;
-const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog'].map(name => ({ name, text: read(name + '.hz') })),
-  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step)' });
+const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird'].map(name => ({ name, text: read(name + '.hz') })),
+  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim)' });
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
+if (process.env.BIRDS) {
+  // the songbird and the duck, as world/gnome/checkBirds
+  const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 80;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
+  const mixF = (h, x) => { dv.setFloat64(0, x, true); return mix(mix(h, dv.getInt32(4, true)), dv.getInt32(0, true)); };
+  let hb = -2128831035, hs = hb;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m, u = k => pick(k, 1000000) / 1000000;
+    const x = 3 + u(0) * 40;
+    const pc = k => ({ i: pick(k, 9), x: x + (u(k + 1) - 0.5) * 24, y: 1 + u(k + 2) * 4 });
+    const perches = [2, 5, 8, 11].slice(0, pick(1, 5)).map(pc);
+    const bd = { jay: pick(14, 3) === 0, x, y: 3 + u(15) * 3, mode: pick(16, 3), face: pick(17, 2) === 0 ? -1 : 1, wait: pick(18, 30) - 3,
+      peck: pick(19, 6) - 2, home: x + (u(20) - 0.5) * 9, hashome: pick(21, 3) !== 0, perch: pick(22, 10) - 1,
+      hop: { on: pick(23, 3) === 0, x0: x - 0.2, x1: x + u(24) * 0.5, t: u(25) },
+      fly: { x0: x - u(26) * 4, y0: 2 + u(27) * 3, x1: x + u(28) * 4, y1: 2 + u(29) * 3, t: u(30), dur: 30 + u(31) * 40, next: pick(32, 2) } };
+    const gg = { x: x + (u(33) - 0.5) * 12, y: 3 + u(34) * 4 };
+    const c0 = Math.trunc(x) - 1, rv = k => { const a = c0 + u(k) * 3; return { x0: a, x1: a + u(k + 1) }; };
+    const wb = { at: { ok: pick(35, 5) !== 0, x: x + u(36), y: 2 + u(37) }, homey: 5 + u(38), land: 5 + u(39), c0, ww: 46,
+      land3: [5 + u(40), 5 + u(41), 5 + u(42)], rivers: pick(43, 3) === 0 ? [rv(44)] : [], perches };
+    const bo = H.bird(bd, gg, wb, { a: u(50), b: u(51), c: u(52), d: u(53), e: u(54), f: u(55) }), o = bo.bird, fl = o.fly;
+    let h = mix(mix(mix(mix(mixF(mixF(mix(hb, b(o.jay)), o.x), o.y), o.mode), o.face), o.wait), o.peck);
+    h = mix(mixF(mixF(mixF(mix(mix(mixF(h, o.home), b(o.hashome)), o.perch), o.hop.x0), o.hop.x1), o.hop.t), b(o.hop.on));
+    hb = mix(mix([fl.x0, fl.y0, fl.x1, fl.y1, fl.t, fl.dur].reduce(mixF, h), fl.next), b(bo.call));
+    const sw = { swan: pick(56, 3) === 0, x, tx: x + (u(57) - 0.5) * 4, face: pick(58, 2) === 0 ? -1 : 1, dab: pick(59, 5) - 1, wait: pick(60, 8) - 2 };
+    const so = H.swim(sw, { x: x + (u(61) - 0.5) * 8, y: u(62) * 6, wet: pick(63, 3) === 0 }, { x: x - 2, w: 3 + u(64) * 3, level: 3 + u(65) },
+      { a: u(66) * 0.05, b: u(67), c: u(68), d: u(69), e: u(70), f: u(71) }), q = so.bird;
+    hs = mix(mix(mix(mix(mixF(mixF(mix(hs, b(q.swan)), q.x), q.tx), q.face), q.dab), q.wait), b(so.call));
+  }
+  console.log(`"bird ${hb} swim ${hs}"`); process.exit(0);
+}
 if (process.env.CRITTERS) {
   // the bunny and the frog, as world/gnome/checkCritters
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 80;

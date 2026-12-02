@@ -335,3 +335,6 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
   mid-jump depends on it; nothing later does). A float built-in whose result the platform
   chooses would break content addressing's "same term, same value": transcendental functions
   belong in the language, or in a built-in with one specified algorithm.
+- **Bird** (`birdStep`, `swimStep`, aliases `Bird`, `Flight`, `Perch`, `Swimmer`; `checkBirds`):
+  equal to the original for seed 42, 3,000 states, VM and compiled, on the first run. Its flight
+  arc uses `sine`, its flight time `#sqrt` (IEEE correctly rounded, so `Math.sqrt` agrees).

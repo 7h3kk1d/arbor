@@ -1,0 +1,2 @@
+-- a duck or a swan (Bird.hz swim): where it is (tiles) and is going, facing, how long it dabbles, its wait
+type alias Swimmer = {swan: Bool, x: Float, tx: Float, face: Int, dab: Int, wait: Int}

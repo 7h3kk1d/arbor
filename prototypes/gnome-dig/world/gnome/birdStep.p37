@@ -1,0 +1,72 @@
+-- a songbird's mind, a step (Bird.hz step): fly on along an eased arc; perched, sit, or (scared or waited out) fly home or to a perch
+-- near; on the ground, scared, fly to one of the three nearest perches, else hop, peck or wait. Answers the bird and whether it calls
+\(b: Bird) (g: {x: Float, y: Float})
+  (w: {at: {ok: Bool, x: Float, y: Float}, homey: Float, land: Float, c0: Int, ww: Int, land3: [Float], rivers: [{x0: Float, x1: Float}], perches: [Perch]})
+  (r: {a: Float, b: Float, c: Float, d: Float, e: Float, f: Float}).
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let sq = \(x: Float) (y: Float). x *. x +. y *. y in
+  let rec nth : [Float] -> Int -> Float = \l: [Float]. \k: Int. case l of { [] -> 0.0 | y :: rest -> if k == 0 then y else nth rest (k - 1) } in
+  let rec river : [{x0: Float, x1: Float}] -> Float -> Bool = \l: [{x0: Float, x1: Float}]. \x: Float.
+    case l of { [] -> false | v :: rest -> (x >=. v.x0 && x <. v.x1) || river rest x } in
+  let rec size : [Perch] -> Int = \l: [Perch]. case l of { [] -> 0 | p :: rest -> 1 + size rest } in
+  let rec pick : [Perch] -> Int -> Perch = \l: [Perch]. \k: Int. case l of { [] -> {i = 0 - 1, x = 0.0, y = 0.0} | p :: rest -> if k == 0 then p else pick rest (k - 1) } in
+  let rec free : [Perch] -> Bool -> Float -> Float -> [Perch] = \l: [Perch]. \mine: Bool. \x: Float. \reach: Float.
+    case l of { [] -> [] | p :: rest ->
+      if (mine == false || p.i != b.perch) && ab (p.x -. x) <. reach && sq (p.x -. g.x) (p.y -. g.y) >. 16.0 then p :: free rest mine x reach else free rest mine x reach } in
+  let rec putIn : Perch -> [Perch] -> [Perch] = \p: Perch. \l: [Perch].
+    case l of { [] -> [p] | qp :: rest -> if ab (p.x -. b.x) <=. ab (qp.x -. b.x) then p :: qp :: rest else qp :: putIn p rest } in
+  let rec nearestFirst : [Perch] -> [Perch] = \l: [Perch]. case l of { [] -> [] | p :: rest -> putIn p (nearestFirst rest) } in
+  let flyTo = \(x: Float) (y: Float) (wait: Int) (x1: Float) (y1: Float) (nxt: Int) (perch: Int).
+    let v = #sqrt (sq (x1 -. x) (y1 -. y)) *. 6.0 in
+    {b with x = x, y = y, mode = 2, face = if x1 >=. x then 1 else 0 - 1, wait = wait, perch = perch,
+            fly = {x0 = x, y0 = y, x1 = x1, y1 = y1, t = 0.0, dur = if v >. 30.0 then v else 30.0, next = nxt}} in
+  let scare = sq (b.x -. g.x) (b.y -. g.y) <. (if b.jay then 4.84 else 9.0) in
+  if b.mode == 2 then
+    (let f = b.fly in
+     let t = f.t +. 1.0 /. f.dur in
+     let fly = {f with t = t} in
+     if t >=. 1.0 then {bird = {b with x = f.x1, y = f.y1, mode = f.next, fly = fly}, call = false}
+     else
+       (let e = t *. t *. (3.0 -. 2.0 *. t) in
+        let len = #sqrt (sq (f.x1 -. f.x0) (f.y1 -. f.y0)) *. 0.25 in
+        let arc = sine (3.141592653589793 *. t) *. (if len <. 2.0 then len else 2.0) in
+        {bird = {b with x = f.x0 +. (f.x1 -. f.x0) *. e, y = f.y0 +. (f.y1 -. f.y0) *. e -. arc, mode = 2, fly = fly}, call = false}))
+  else if b.mode == 1 then
+    (if w.at.ok == false then {bird = {b with mode = 0, home = b.x, hashome = true}, call = false}
+     else
+       (let x = w.at.x in let y = w.at.y in
+        let wait = if scare then b.wait else b.wait - 1 in
+        if scare == false && wait > 0 then {bird = {b with x = x, y = y, mode = 1, wait = wait}, call = false}
+        else
+          (let nw = 200 + #truncate (r.a *. 500.0) in
+           if b.hashome && scare == false && sq (b.home -. g.x) (w.homey -. g.y) >. 36.0 then {bird = flyTo x y nw b.home w.homey 0 b.perch, call = false}
+           else
+             (let opts = free w.perches true x (if scare then 12.0 else 7.0) in
+              let n = size opts in
+              if n > 0 then (let p = pick opts (#truncate (r.b *. #toFloat n)) in {bird = flyTo x y nw p.x p.y 1 p.i, call = r.c <. 0.4})
+              else {bird = {b with x = x, y = y, mode = 1, wait = nw}, call = false}))))
+  else
+    (let y = w.land in
+     let opts = if scare then nearestFirst (free w.perches false b.x 12.0) else [] in
+     let n = size opts in
+     if scare && n > 0 then
+       (let p = pick opts (#truncate (r.b *. #toFloat (if n < 3 then n else 3))) in
+        {bird = flyTo b.x y (300 + #truncate (r.a *. 300.0)) p.x p.y 1 p.i, call = true})
+     else if b.hop.on then
+       (let t = b.hop.t +. 1.0 /. 10.0 in
+        {bird = {b with x = b.hop.x0 +. (b.hop.x1 -. b.hop.x0) *. (if t <. 1.0 then t else 1.0), y = y, mode = 0, hop = {b.hop with on = t <. 1.0, t = t}}, call = false})
+     else if b.peck > 0 then {bird = {b with y = y, mode = 0, peck = b.peck - 1}, call = false}
+     else
+       (let wait = b.wait - 1 in
+        if wait > 0 then {bird = {b with y = y, mode = 0, wait = wait}, call = false}
+        else
+          (let nw = 20 + #truncate (r.a *. 90.0) in
+           if r.c <. 0.45 then {bird = {b with y = y, mode = 0, wait = nw, peck = 18 + #truncate (r.d *. 20.0)}, call = false}
+           else
+             (let dx = (if r.e <. 0.5 then 0.0 -. 1.0 else 1.0) *. (0.15 +. r.f *. 0.25) in
+              let to = if ab (b.x +. dx -. b.home) >. 3.0 then b.x -. dx else b.x +. dx in
+              let c = #truncate to in
+              let land = nth w.land3 (c - w.c0) in
+              if c > 0 && c < w.ww - 1 && river w.rivers to == false && ab (land -. y) <. 0.6 then
+                {bird = {b with y = y, mode = 0, face = if to >. b.x then 1 else 0 - 1, wait = nw, hop = {on = true, x0 = b.x, x1 = to, t = 0.0}}, call = false}
+              else {bird = {b with y = y, mode = 0, wait = nw}, call = false}))))
