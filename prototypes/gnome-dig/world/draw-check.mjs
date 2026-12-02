@@ -21,12 +21,13 @@ class Path2DRec { constructor() { this.ops = []; } rect(...a) { this.ops.push(['
 globalThis.Path2D = Path2DRec;
 function recorder() {
   const log = []; let path = [], stack = [];
-  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', tf: [1, 0, 0, 1, 0, 0] };
+  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', tf: [1, 0, 0, 1, 0, 0] };
   const fmt = v => (v && typeof v === 'object' && v.stops ? { gradient: v.args, stops: v.stops } : v);
   const g = {
     get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; }, get strokeStyle() { return st.strokeStyle; }, set strokeStyle(v) { st.strokeStyle = v; },
     get lineWidth() { return st.lineWidth; }, set lineWidth(v) { st.lineWidth = v; }, get globalAlpha() { return st.globalAlpha; }, set globalAlpha(v) { st.globalAlpha = v; },
-    get font() { return st.font; }, set font(v) { st.font = v; }, lineCap: 'butt', lineJoin: 'miter', globalCompositeOperation: 'source-over',
+    get font() { return st.font; }, set font(v) { st.font = v; }, get lineCap() { return st.lineCap; }, set lineCap(v) { st.lineCap = v; },
+    get lineJoin() { return st.lineJoin; }, set lineJoin(v) { st.lineJoin = v; }, globalCompositeOperation: 'source-over',
     save() { stack.push({ ...st, tf: st.tf.slice() }); }, restore() { const s = stack.pop(); if (s) Object.assign(st, s); },
     translate(x, y) { st.tf[4] += st.tf[0] * x + st.tf[2] * y; st.tf[5] += st.tf[1] * x + st.tf[3] * y; },
     scale(x, y) { st.tf[0] *= x; st.tf[1] *= x; st.tf[2] *= y; st.tf[3] *= y; },
@@ -38,7 +39,7 @@ function recorder() {
     quadraticCurveTo(...a) { path.push(['Q', ...a]); }, bezierCurveTo(...a) { path.push(['C', ...a]); }, arc(...a) { path.push(['A', ...a]); }, ellipse(...a) { path.push(['E', ...a]); },
     roundRect(...a) { path.push(['RR', ...a]); }, clip() { log.push({ op: 'clip', path: path.slice(), tf: st.tf.slice() }); },
     fill(p) { log.push({ op: 'fill', path: p ? p.ops.slice() : path.slice(), fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
-    stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, cap: st.lineCap, join: st.lineJoin, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillRect(...a) { log.push({ op: 'fillRect', args: a, fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     strokeRect(...a) { log.push({ op: 'strokeRect', args: a, line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, alpha: st.globalAlpha, tf: st.tf.slice() }); },
@@ -119,12 +120,23 @@ const PARTS = {
     give: 'skyLayerJS, SKYC, setT: v => { T = v; }',
     views: [[46, 1280, 720, 0, 104, 0, 0], [32, 1280, 720, 211.5, 98.25, 17.3, 0], [56, 1568, 882, 600.125, 60, 431.9, 0.4], [17.333333333333332, 1280, 720, 820, 120, 2.5, 1]],
     draw: (P, v) => { const [s, W, H, x, y, d, st] = v; P.setT(s); P.SKYC.drift = d; P.skyLayerJS(0, s, W, H, x, y, st); } },
+  gnome: {
+    helpers: [/  const HEROES = \{[\s\S]*?\n  \};\n/, /  const heroLook = who => [^\n]*\n/, /  const TAIL_BANDS = [^\n]*\n/, /  function catTail\(c, x0, y0, dir, wag\) \{[\s\S]*?\n  \}\n/,
+              /  const tailWag = now => [^\n]*\n[^\n]*\n/, /  const KIT = \{ shoes: 1[^\n]*\n/, /  function gnomeJS\(c, x, y, u, d, ready[^\n]*\n[\s\S]*?\n  \}\n/],
+    pre: 'const S = { hero: "dad", g: { kit: 0, swim: false, under: false }, tail: null }; const loverAt = () => {};',
+    noregion: true,
+    names: ['Q', 'text', 'TNOW', 'WW'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW],
+    give: 'gnomeJS, S',
+    views: JSON.parse(fs.readFileSync(new URL('gnome-cases.json', import.meta.url), 'utf8')),
+    draw: (P, v) => { const [x, y, u, d, ready, moving, now, diving, lamp, cheer, swim, t, hero, shod, finned] = v;
+      P.S.hero = ['dad', 'mom', 'girl', 'boy'][hero]; P.S.g = { kit: (shod ? 1 : 0) | (finned ? 2 : 0), swim: finned, under: false };
+      const ctx = P.ctx(); P.gnomeJS(ctx, x, y, u, d, ready, moving, now, diving, false, lamp, cheer, swim ? { swim: true, stroke: swim === 2, t } : null, null); } },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');
 // (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then)
 Math.sin = fdl.sin; Math.cos = fdl.cos;
-const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; } };`)(...part.args());
+const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
 const t0 = performance.now(); let l = X.main(); const ms = performance.now() - t0;

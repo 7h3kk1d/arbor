@@ -538,3 +538,10 @@ drawn (every drawing check still equal):
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
+- **The gnome facing us: equal** (`gnomeFront`, `heroes`, `GnomeLook`; `app.js` `gnomeJS`): 14
+  cases, every hero (dad, mom, girl, boy), every way (back, right, front, left), walking,
+  cheering, treading water and the crawl, the diving gear, running shoes and flippers, a lantern
+  lit, unlit or none: 1,033 calls. The host gained `RoundRect` (the boots, the tank, the mask:
+  the page's `roundRect`, a path of its own the vocabulary lacked). The check's canvas now
+  writes down each stroke's line cap and join too (every part still equal with them). Not drawn
+  yet: the cat tail, the love shooter.
