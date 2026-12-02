@@ -12,7 +12,7 @@
 
 type vt = I32 | I64 | F32 | F64 | Ref of bool * int (* nullable?, type index *) | Any (* anyref *)
 type storage = V of vt | I8 | I16
-type comp = Struct of (storage * bool) list | Array of storage * bool   (* mutable? *)
+type comp = Struct of (storage * bool) list | Array of storage * bool (* mutable? *) | Func of vt list * vt list
 
 type ex =
   | I32c of int
@@ -31,6 +31,17 @@ type ex =
   | Multi of ex list                       (* several results *)
   | Loop of vt list * ex                  (* a loop the body of a function can continue *)
   | Continue of string list * ex list    (* set these parameters, go round the loop again *)
+  | RefFunc of string                    (* a reference to a function (declared in an element segment) *)
+  | CallRef of int * ex list             (* call_ref through a function type: args, then the reference *)
+  | Unreachable
+  | Store of int * int * ex * ex          (* opcode (f64.store 0x39, i32.store8 0x3a, i32.store 0x36), alignment, address, value *)
+  | Load of int * int * ex                (* opcode (i32.load8_u 0x2d), alignment, address *)
+  | MemSize
+  | MemGrow of ex
+  | TableGet of int * ex
+  | TableSet of int * ex * ex
+  | TableGrow of int * ex * ex           (* table.grow t: init value, delta (returns the old size) *)
+  | TableSize of int
   | RefNull of int
   | RefCast of bool * int * ex           (* ref.cast to (ref null? t) *)
   | RefTest of bool * int * ex           (* ref.test: is it a (ref null? t) *)
@@ -65,7 +76,8 @@ exception Error of string
 
 type global = { gname : string; gty : vt; ginit : ex }
 
-let emit_module ?(globals : global list = []) (types : comp list) (funcs : func list) : string =
+(* memory: Some pages (exported as "memory"); tables: that many anyref tables *)
+let emit_module ?(globals : global list = []) ?(memory : int option) ?(tables = 0) (types : comp list) (funcs : func list) : string =
   let ntypes = List.length types in
   (* function types (and multi-result block types), after the rec group *)
   let ftypes = ref [] in
@@ -82,7 +94,13 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
   let gindex = Hashtbl.create 16 in
   List.iteri (fun i g -> Hashtbl.replace gindex g.gname i) globals;
   let gidx name = match Hashtbl.find_opt gindex name with Some i -> i | None -> raise (Error ("no global " ^ name)) in
-  let sigs = List.map (fun f -> ftype (List.map snd f.params) f.results) funcs in
+  let in_group ps rs =
+    let rec find i = function [] -> None | Func (p, r) :: _ when p = ps && r = rs -> Some i | _ :: rest -> find (i + 1) rest in
+    find 0 types in
+  let sigs = List.map (fun f ->
+      let ps = List.map snd f.params in
+      match in_group ps f.results with Some i -> i | None -> ftype ps f.results) funcs in
+  let referenced = ref [] in
   (* code *)
   let code = Buffer.create 4096 in
   buf_uleb code (List.length funcs);
@@ -134,6 +152,17 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
         | LetM (bs, e, body) -> go e; List.iter (fun (n, t) -> op 0x21; buf_uleb b (local n t)) (List.rev bs); go body
         | Multi es -> List.iter go es
         | RefNull t -> op 0xd0; buf_sleb b t
+        | RefFunc n -> op 0xd2; buf_uleb b (fidx n); if not (List.mem n !referenced) then referenced := n :: !referenced
+        | CallRef (t, es) -> List.iter go es; op 0x14; buf_uleb b t
+        | Unreachable -> op 0x00
+        | Store (c, align, addr, v) -> go addr; go v; op c; buf_uleb b align; buf_uleb b 0
+        | Load (c, align, addr) -> go addr; op c; buf_uleb b align; buf_uleb b 0
+        | MemSize -> op 0x3f; op 0x00
+        | MemGrow e -> go e; op 0x40; op 0x00
+        | TableGet (t, i) -> go i; op 0x25; buf_uleb b t
+        | TableSet (t, i, v) -> go i; go v; op 0x26; buf_uleb b t
+        | TableGrow (t, v, n) -> go v; go n; op 0xfc; buf_uleb b 15; buf_uleb b t
+        | TableSize t -> op 0xfc; buf_uleb b 16; buf_uleb b t
         | RefCast (null, t, e) -> go e; op 0xfb; buf_uleb b (if null then 0x17 else 0x16); buf_sleb b t
         | RefTest (null, t, e) -> go e; op 0xfb; buf_uleb b (if null then 0x15 else 0x14); buf_sleb b t
         | ArrayNewFixed (t, es) -> List.iter go es; op 0xfb; buf_uleb b 0x08; buf_uleb b t; buf_uleb b (List.length es)
@@ -160,14 +189,18 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
   List.iter
     (function
       | Struct fs -> Buffer.add_char ty '\x5f'; buf_vec ty fs (fun (s, m) -> buf_storage ty s; Buffer.add_char ty (if m then '\x01' else '\x00'))
-      | Array (s, m) -> Buffer.add_char ty '\x5e'; buf_storage ty s; Buffer.add_char ty (if m then '\x01' else '\x00'))
+      | Array (s, m) -> Buffer.add_char ty '\x5e'; buf_storage ty s; Buffer.add_char ty (if m then '\x01' else '\x00')
+      | Func (ps, rs) -> Buffer.add_char ty '\x60'; buf_vec ty ps (buf_vt ty); buf_vec ty rs (buf_vt ty))
     types;
   List.iter (fun (ps, rs) -> Buffer.add_char ty '\x60'; buf_vec ty ps (buf_vt ty); buf_vec ty rs (buf_vt ty)) ft;
   let fs = Buffer.create 64 in
   buf_vec fs sigs (buf_uleb fs);
   let ex = Buffer.create 256 in
   let exported = List.filter_map (fun f -> if f.export then Some f.name else None) funcs in
-  buf_vec ex exported (fun n -> buf_name ex n; Buffer.add_char ex '\x00'; buf_uleb ex (fidx n));
+  let mem_export = (match memory with Some _ -> 1 | None -> 0) in
+  buf_uleb ex (List.length exported + mem_export);
+  List.iter (fun n -> buf_name ex n; Buffer.add_char ex '\x00'; buf_uleb ex (fidx n)) exported;
+  if mem_export = 1 then (buf_name ex "memory"; Buffer.add_char ex '\x02'; buf_uleb ex 0);
   (* globals: mutable, initialised by a constant (a const or ref.null) *)
   let gs = Buffer.create 64 in
   buf_vec gs globals (fun g ->
@@ -180,7 +213,20 @@ let emit_module ?(globals : global list = []) (types : comp list) (funcs : func 
       Buffer.add_char gs '\x0b');
   let out = Buffer.create 8192 in
   Buffer.add_string out "\x00asm\x01\x00\x00\x00";
-  section out 1 ty; section out 3 fs; if globals <> [] then section out 6 gs; section out 7 ex; section out 10 code;
+  (* the functions referenced by ref.func: one declarative element segment *)
+  let el = Buffer.create 64 in
+  buf_uleb el 1; buf_uleb el 3; Buffer.add_char el '\x00';
+  buf_vec el (List.rev !referenced) (fun n -> buf_uleb el (fidx n));
+  let tb = Buffer.create 16 in
+  buf_uleb tb tables; for _ = 1 to tables do Buffer.add_char tb '\x6e'; Buffer.add_char tb '\x00'; buf_uleb tb 0 done;
+  let mm = Buffer.create 16 in
+  (match memory with Some p -> buf_uleb mm 1; Buffer.add_char mm '\x00'; buf_uleb mm p | None -> ());
+  section out 1 ty; section out 3 fs;
+  if tables > 0 then section out 4 tb;
+  if memory <> None then section out 5 mm;
+  if globals <> [] then section out 6 gs; section out 7 ex;
+  if !referenced <> [] then section out 9 el;
+  section out 10 code;
   (* the custom "name" section: function names, for profiles and stack traces *)
   let names = Buffer.create 1024 in
   buf_name names "name";

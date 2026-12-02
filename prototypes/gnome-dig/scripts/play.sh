@@ -10,4 +10,13 @@ dune build webplay/main.bc.js bin/p37.exe
 cp _build/default/webplay/main.bc.js "$out/play.js"; chmod u+w "$out/play.js"
 ARBOR_EVENTS=/dev/null _build/default/bin/p37.exe -C "$party" export "$out/party.js"
 cp public/play.html "$out/play.html"
+# gnome-dig: WASM_APP=PATH compiles that app to WebAssembly (p37 wasm), carried in app-wasm.js; the page runs
+# it compiled (its model, update, view and subscriptions in the module). Without it, the VM runs every app.
+if [ -n "${WASM_APP:-}" ] && ARBOR_EVENTS=/dev/null _build/default/bin/p37.exe -C "$party" wasm "$WASM_APP" "$out/app.wasm" >/dev/null; then
+  if [ -f node_modules/binaryen/package.json ]; then node lower/opt.mjs "$out/app.wasm" "$out/app.wasm" >/dev/null || true; fi
+  printf 'window.APP_WASM_PATH = %s;\nwindow.APP_WASM = "%s";\n' "\"$WASM_APP\"" "$(base64 < "$out/app.wasm" | tr -d '\n')" > "$out/app-wasm.js"
+  echo "compiled $WASM_APP to WebAssembly ($(wc -c < "$out/app.wasm" | tr -d ' ') bytes)"
+else
+  echo "window.APP_WASM = null;" > "$out/app-wasm.js"
+fi
 echo "open $out/play.html"

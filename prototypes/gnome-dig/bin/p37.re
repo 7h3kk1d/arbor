@@ -1389,6 +1389,7 @@ let () = {
     switch (Translate.term_at(st, Translate.at(st, Store.L_wired, c.wt.head), path(term))) {
     | None => fail("no term " ++ term)
     | Some(h) =>
+      List.iter(((p, x)) => Hashtbl.replace(Towasm.paths, x, String.concat("/", p)), Translate.flatten(st, Translate.at(st, Store.L_wired, c.wt.head)));
       switch (Towasm.link(st, h)) {
       | bytes =>
         Disk.write_file(out, bytes);

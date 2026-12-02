@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import binaryen from 'binaryen';
 const [inp, out, level = '3', shrink = '0'] = process.argv.slice(2);
 const m = binaryen.readBinary(fs.readFileSync(inp));
-m.setFeatures(binaryen.Features.All);
+// only the standard features this code uses (Features.All lets Binaryen emit encodings browsers reject)
+const F = binaryen.Features;
+m.setFeatures(F.GC | F.ReferenceTypes | F.TailCall | F.Multivalue | F.BulkMemory | F.SignExt | F.MutableGlobals | F.NontrappingFPToInt);
 if (!m.validate()) { console.log('the module does not validate'); process.exit(1); }
 binaryen.setOptimizeLevel(+level); binaryen.setShrinkLevel(+shrink);
 // INLINE=1: inline much more (the per-tile code is chains of tiny functions)

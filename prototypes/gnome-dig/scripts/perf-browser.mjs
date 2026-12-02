@@ -25,9 +25,10 @@ for (let i = 0; i < 100 && !port; i++) { try { port = +fs.readFileSync(path.join
 const url = 'file://' + path.resolve(pageDir, 'play.html') + '?app=' + encodeURIComponent(app);
 const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${url}`, { method: 'PUT' })).json();
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
-let id = 0; const pending = new Map(); const thrown = [];
+let id = 0; const pending = new Map(); const thrown = []; const logs = [];
 ws.onmessage = e => { const m = JSON.parse(e.data); if (pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  if (m.method === 'Runtime.exceptionThrown') thrown.push(m.params.exceptionDetails?.exception?.description || 'exception'); };
+  if (m.method === 'Runtime.exceptionThrown') thrown.push(m.params.exceptionDetails?.exception?.description || 'exception');
+  if (m.method === 'Runtime.consoleAPICalled') logs.push(m.params.args.map(a => a.value ?? a.description).join(' ')); };
 await new Promise(r => ws.onopen = r);
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async expr => (await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
@@ -57,6 +58,8 @@ const frames = (after.frame?.n || 0) - (before.frame?.n || 0);
 console.log(JSON.stringify(after, null, 1));
 console.log(`frames drawn: ${frames} in ${elapsed.toFixed(1)} s = ${(frames / elapsed).toFixed(1)} per second`);
 if (thrown.length) console.log('exceptions:', thrown.slice(0, 3));
+console.log('status:', await ev('p37.last()'), '| compiled:', await ev('p37.compiled()'), '| window.APP_WASM:', await ev('typeof window.APP_WASM + " " + (window.APP_WASM ? window.APP_WASM.length : 0)'));
+console.log('console:', JSON.stringify(logs.slice(0, 5)));
 if (profiling) {
   // self time by function, the top 25
   const { result: { profile } } = await send('Profiler.stop');

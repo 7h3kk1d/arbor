@@ -403,6 +403,35 @@ type sub =
   | KeyUps(Value.t)
   | Frame(Value.t); /* gnome-dig: once a display frame, with its time in ms */
 
+/* gnome-dig: subscriptions from their values (as the app's subs function returns them) */
+let subs_of_values = (vs: list(Value.t)): list(sub) =>
+  List.filter_map(
+    v =>
+      switch (v) {
+      | Value.Inj("Every", p) =>
+        switch (fields(p)) {
+        | [ms, m] => Some(Every(int(ms), m))
+        | _ => None
+        }
+      | Value.Inj("Keys", p) =>
+        switch (fields(p)) {
+        | [f] => Some(Keys(f))
+        | _ => None
+        }
+      | Value.Inj("KeyUps", p) =>
+        switch (fields(p)) {
+        | [f] => Some(KeyUps(f))
+        | _ => None
+        }
+      | Value.Inj("Frame", p) =>
+        switch (fields(p)) {
+        | [f] => Some(Frame(f))
+        | _ => None
+        }
+      | _ => None
+      },
+    vs,
+  );
 let subs = (st, app: app, model: Value.t): list(sub) =>
   switch (app.subs) {
   | None => []

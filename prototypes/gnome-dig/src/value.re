@@ -14,6 +14,9 @@ type t =
   | Nat(int)
   | Float(float) /* after phase 8 */
   | Floats(Parr.t(float)) /* gnome-dig: persistent arrays (Parr) */
+  /* gnome-dig: a value that lives in a compiled module (a message, a closure), held by the host
+     as it is; only passed back. Never stored, never hashed. */
+  | Foreign(Obj.t)
   | Ints(Parr.t(int))
   | Bool(bool)
   | Text(string)
@@ -53,6 +56,7 @@ let rec put = (p: Hash.token => unit, v: t): unit =>
     p(Tag(10));
     List.iter(b => p(Tag(b)), Flt.bytes(x));
   /* gnome-dig: an array by its length and every element (hashed only when asked) */
+  | Foreign(_) => p(Tag(42)) /* not hashed: it is never stored */
   | Floats(a) =>
     p(Tag(40));
     p(Nat(Parr.length(a)));
@@ -116,6 +120,7 @@ let rec show = (v: t): string =>
   | Nat(n) => string_of_int(n)
   | Float(x) => Flt.show(x)
   | Floats(a) => show_arr("floats", Flt.show, a)
+  | Foreign(_) => "‹compiled›"
   | Ints(a) => show_arr("ints", string_of_int, a)
   | Bool(b) => b ? "true" : "false"
   | Text(s) => "\"" ++ String.escaped(s) ++ "\""
@@ -199,6 +204,7 @@ let rec equal = (a: t, b: t): result(bool, string) =>
   /* equal when the bits are (one NaN): what hashes alike is equal */
   | (Float(x), Float(y)) => Ok(Flt.same(x, y))
   | (Floats(x), Floats(y)) => Ok(Parr.for_all2(Flt.same, x, y))
+  | (Foreign(x), Foreign(y)) => Ok(x === y)
   | (Ints(x), Ints(y)) => Ok(Parr.for_all2((==), x, y))
   | (Bool(x), Bool(y)) => Ok(x == y)
   | (Text(x), Text(y)) => Ok(x == y)

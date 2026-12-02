@@ -226,3 +226,50 @@ The compiled water (1.45 ms) is now faster than the hand-lowered one (1.77), fro
 arbor source, bit-exact. Kept: scalar replacement (harmless, and Gnome dig's records may need
 it), names for every function (a "name" section, and lifted functions named by their term's
 path, for profiles).
+
+## Gnome dig compiled, running in the browser (2026-12-01)
+
+The compiler grew what the whole game needs:
+
+- **Modules and preludes**: a term's leading lets become the module's (values computed once in
+  getters, functions compiled once); a term ending in a record that holds a function is a module
+  whose fields are called directly (`marks.has a b`); `let rec go = … in go` is a function.
+- **Variants**: a declared type's value is `{tag, payload}`, constructors numbered as the store
+  sorts them; a payload field of a type variable (`OnClick msg`) is stored as anyref and unboxed
+  at the case, where the instantiated type is known (`Check.expose`).
+- **Closures**: `{code, env}` with one signature (env, arg → anyref), called with `call_ref`;
+  a constructor, a term's function or a local function used as a value is eta-expanded into one
+  (`Sub.Keys Msg.Key`, `Layer … (\u: {}. …)`).
+- **Structural equality** generated per type (lists and records); `#code`, `#slice`, `#fromCode`.
+- **The host bridge**: an app module also gets per-type serializers writing its view and
+  subscriptions into linear memory as a flat stream of slots (a message or a function as a
+  handle in a table); exports `app_init`, `app_update`, `app_view`, `app_subs`, `app_apply_*`.
+  The model stays in the module. On the page, `src/wasmview.ml` decodes the stream into the very
+  values the VM would give (a plan per type, made once), so the renderer is unchanged; messages
+  and closures are `Value.Foreign`, only passed back.
+- `scripts/play.sh` with `WASM_APP=dig/play` carries the module in `app-wasm.js`; `game.sh` does
+  it by default.
+
+Checks: the robot's games (seeds 42, 7, 1234), compiled, equal `dig/plain.js`'s; `update` folded
+over the robot script and the key script gives the same model as the VM (`dig/playRun`); after
+the same 300 paused ticks the VM's page and the compiled page draw the same picture (the
+differences: the fps figure and a time-animated sparkle).
+
+| Gnome dig in Chrome (headless) | VM | compiled |
+|---|---|---|
+| a frame (median / p90), robot playing | 2.5 / 6.5 ms | **0.5 / 0.8 ms** |
+| the view (compute, carry, read) | 1.3–1.9 ms | 0.2 ms |
+| a step | 0.4–1.4 ms | ~0 ms |
+| 1,000 robot steps (Node) | ~0.5 s | 16 ms |
+
+Lessons: a decoder that normalised and printed types per value cost 3.9 ms a frame, more than
+everything else, until it made a plan per type once; Binaryen's `Features.All` emits encodings
+browsers reject (now only GC, reference types, tail calls, multi-value, bulk memory, sign
+extension, mutable globals, non-trapping conversions); js_of_ocaml reads `##._APP_WASM` as
+`window.APP` (the part after the last underscore is an overload suffix).
+
+Limits: fragments are cached per session, not stored as a level yet; functions as values all go
+through boxed anyref (fine for callbacks, slow in a hot loop); structural variants (`` `Tag``),
+polymorphism that is not erased and equality on variants are refused; where the VM computes an
+indeterminate value, compiled code traps; the table of handles is reset per view (a subscription's
+handle stays right only while the subscriptions keep their order).

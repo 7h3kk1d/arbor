@@ -1,0 +1,8 @@
+-- the app's update folded over a script from init, the model summed up as text (to compare the VM with compiled code)
+\(script: [Msg]).
+  let rec run : [Msg] -> Model -> Model = \ms: [Msg]. \m: Model. case ms of { [] -> m | x :: rest -> run rest (update x m) } in
+  let m = run script init in
+  let g = m.game in
+  "t " ++ #showInt g.t ++ " score " ++ #showInt g.score ++ " level " ++ #showInt (g.level + 1) ++ " lives " ++ #showInt g.lives
+  ++ " at " ++ #showInt g.px ++ "," ++ #showInt g.py ++ " gems " ++ #showInt g.gems ++ " seed " ++ #showInt g.seed
+  ++ " robot " ++ (if m.robot then "on" else "off") ++ " party " ++ (if m.party then "on" else "off")

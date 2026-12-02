@@ -50,6 +50,71 @@ let () =
       | None -> incr undecoded; if !sample = "" then sample := "undecodable: " ^ String.sub s 0 (min 80 (String.length s)))
     keys
 
+(* ---- gnome-dig: an app compiled to WebAssembly (window.APP_WASM, for window.APP_WASM_PATH) ----
+   Its model lives in the module; update, view and subscriptions run there. The view and the
+   subscriptions come back through memory (Towasm's bridge), decoded by Wasmview into the very
+   values the VM would give, so everything below draws them as before. *)
+type compiled = { x : Js.Unsafe.any; msg : S.Ty.t; view_ty : S.Ty.t; subs_ty : S.Ty.t; wcx : S.Towasm.cx }
+let compiled : compiled option ref = ref None
+let compiled_note = ref "no compiled app"
+
+let wasm_reader (c : compiled) : S.Wasmview.reader =
+  let buf = Js.Unsafe.get (Js.Unsafe.get c.x "memory") "buffer" in
+  let f64 = Js.Unsafe.new_obj Js.Unsafe.global##._Float64Array [| Js.Unsafe.inject buf |] in
+  let u8 = Js.Unsafe.new_obj Js.Unsafe.global##._Uint8Array [| Js.Unsafe.inject buf |] in
+  { S.Wasmview.slot = (fun off -> Js.float_of_number (Js.Unsafe.get f64 (off / 8)));
+    byte = (fun off -> (Js.Unsafe.get u8 off : int));
+    handle = (fun k -> Obj.repr (Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject k |])) }
+
+let wasm_decode c ty = S.Wasmview.decode c.wcx c.msg ty (wasm_reader c)
+
+(* apply a function value: the module's (a foreign value) through its exports, else the VM's *)
+let apply_fn (f : S.Value.t) (arg : S.Value.t) : S.Value.t =
+  match S.Wasmview.foreign f, !compiled with
+  | Some fo, Some c ->
+    let wrap m = S.Value.Foreign (Obj.repr { S.Wasmview.r = Obj.repr m; unit_result = None }) in
+    (match arg with
+     | S.Value.Text t ->
+       let u8 = Js.Unsafe.new_obj Js.Unsafe.global##._Uint8Array [| Js.Unsafe.inject (Js.Unsafe.get (Js.Unsafe.get c.x "memory") "buffer") |] in
+       String.iteri (fun k ch -> Js.Unsafe.set u8 k (Char.code ch)) t;
+       wrap (Js.Unsafe.meth_call c.x "app_apply_text" [| Js.Unsafe.inject (Obj.magic fo.r : Js.Unsafe.any); Js.Unsafe.inject (String.length t) |])
+     | S.Value.Float x -> wrap (Js.Unsafe.meth_call c.x "app_apply_float" [| Js.Unsafe.inject (Obj.magic fo.r : Js.Unsafe.any); Js.Unsafe.inject (Js.number_of_float x) |])
+     | S.Value.Record [] ->
+       (match fo.unit_result with
+        | Some b ->
+          ignore (Js.Unsafe.meth_call c.x ("app_apply_unit_" ^ S.Towasm.type_key c.wcx b) [| Js.Unsafe.inject (Obj.magic fo.r : Js.Unsafe.any) |]);
+          wasm_decode c b
+        | None -> S.Value.Indet "a compiled function of {} with no known result")
+     | _ -> S.Value.Indet "a compiled function applied to that")
+  | _ -> S.Pipeline.apply st f arg
+
+(* the module for an app, if the page carries one for this path *)
+let load_compiled path th : compiled option =
+  (* (by string: jsoo reads ##._APP_WASM as window.APP, the part after the last underscore dropped) *)
+  let w = Js.Unsafe.get Js.Unsafe.global "APP_WASM" and p = Js.Unsafe.get Js.Unsafe.global "APP_WASM_PATH" in
+  let say m = compiled_note := m; Js_of_ocaml.Firebug.console##log (Js.string ("compiled app: " ^ m)) in
+  if Js.to_string (Js.typeof w) <> "string" then (say ("APP_WASM is a " ^ Js.to_string (Js.typeof w)); None)
+  else if Js.to_string p <> path then (say ("for " ^ Js.to_string p ^ ", not " ^ path); None)
+  else
+    match S.Store.get st th with
+    | Some (S.Store.Typed (_, ty)) ->
+      (match H.app_type ty with
+       | Some shape ->
+         let bytes = Js.Unsafe.fun_call
+             (Js.Unsafe.js_expr "(function(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;})")
+             [| Js.Unsafe.inject w |] in
+         let m = Js.Unsafe.new_obj (Js.Unsafe.get Js.Unsafe.global##._WebAssembly "Module") [| Js.Unsafe.inject bytes |] in
+         let inst = Js.Unsafe.new_obj (Js.Unsafe.get Js.Unsafe.global##._WebAssembly "Instance") [| Js.Unsafe.inject m; Js.Unsafe.inject (Js.Unsafe.obj [||]) |] in
+         let x = Js.Unsafe.get inst "exports" in
+         ignore (Js.Unsafe.meth_call x "app_init" [||]);
+         say "running compiled";
+         let msg = shape.H.msg in
+         Some { x; msg; wcx = S.Towasm.make_cx st;
+                view_ty = S.Ty.Data (S.Ty.HRef (H.node_hash ()), [ msg ]);
+                subs_ty = S.Ty.List (S.Ty.Data (S.Ty.HRef (H.hash_of "Sub"), [ msg ])) }
+       | None -> say "not an app type"; None)
+    | _ -> say "no typed term"; None
+
 (* every app at the head: (path, typed hash) *)
 let apps () =
   S.Translate.flatten st (S.Translate.at st S.Store.L_typed head)
@@ -227,7 +292,7 @@ let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
               (match !current, index_on_page "box" e with
                | Some ses, Some i -> Option.iter (fun g -> record (RType (i, g))) (S.Use.gesture_of_type st ses.app ses.model i v)
                | _ -> ());
-              dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text v));
+              dispatch (fun () -> apply_fn f (S.Value.Text v));
               Js._true))
      | None -> Js.Unsafe.set e "oninput" Js.null);
     patch_kids dispatch d kids
@@ -243,7 +308,7 @@ let rec patch dispatch (d : Dom.node Js.t) (n : H.node) : unit =
     let c : Dom_html.element Js.t = Js.Unsafe.coerce d in
     if Js.to_string c##.className <> "painting" then c##.className := str "painting";
     let resolve fn =
-      match S.Pipeline.apply st fn (S.Value.Record []) with
+      match apply_fn fn (S.Value.Record []) with
       | S.Value.Indet _ -> None (* not computed: painted blank this frame, tried again next *)
       | v -> Some (List.filter_map H.draw (H.list v))
     in
@@ -277,6 +342,12 @@ let frame_fn : S.Value.t option ref = ref None
 (* the page's own frames-a-second: when each of the last frames was drawn *)
 let drawn_at : float Queue.t = Queue.create ()
 
+(* the current view's value: the module's, decoded, or the VM's *)
+let view_of ses =
+  match !compiled with
+  | Some c -> ignore (Js.Unsafe.meth_call c.x "app_view" [||]); wasm_decode c c.view_ty
+  | None -> H.view_value st ses.app ses.model
+
 let rec draw () =
   match !current with
   | None -> ()
@@ -284,7 +355,7 @@ let rec draw () =
     let t0 = now () in
     let stage = by_id "stage" in
     (try
-       let v = timed "view" (fun () -> H.view_value st ses.app ses.model) in
+       let v = timed "view" (fun () -> view_of ses) in
        let n = timed "node" (fun () -> H.node v) in
        timed "dom" (fun () -> patch_kids dispatch (stage :> Dom.node Js.t) [ n ])
      with e -> clear stage; Dom.appendChild stage (text ("the view failed: " ^ Printexc.to_string e)));
@@ -296,7 +367,7 @@ let rec draw () =
       let info = by_id "model" in
       clear info;
       Dom.appendChild info (text (Printf.sprintf "%s · %d message(s)%s\n\nmodel: %s" ses.path ses.steps
-        (if ses.last = "" then "" else "\n" ^ ses.last) (short ses.model))));
+        (if ses.last = "" then "" else "\n" ^ ses.last) (if !compiled <> None then "(in the compiled module)" else short ses.model))));
     timed "subs" (fun () -> subscribe ses);
     psample "frame" (now () -. t0)
 
@@ -308,7 +379,11 @@ and dispatch (msg : unit -> S.Value.t) =
   | Some ses ->
     (try
        let m = msg () in
-       match timed "step" (fun () -> H.step st ses.app ses.model m) with
+       match timed "step" (fun () ->
+           match !compiled, S.Wasmview.foreign m with
+           | Some c, Some fo -> ignore (Js.Unsafe.meth_call c.x "app_update" [| Js.Unsafe.inject (Obj.magic fo.r : Js.Unsafe.any) |]); ses.model
+           | Some _, None -> S.Value.Indet "not a message of the compiled app"
+           | None, _ -> H.step st ses.app ses.model m) with
        | S.Value.Indet why -> ses.last <- "the update did not finish: " ^ why
        | next -> ses.model <- next; ses.steps <- ses.steps + 1; ses.last <- "last message: " ^ short m
      with e -> ses.last <- "the message failed: " ^ Printexc.to_string e);
@@ -318,7 +393,12 @@ and dispatch (msg : unit -> S.Value.t) =
    every message restarted a tick's interval each time it fired (and on every
    key), and replaced the key handler under a key being held *)
 and subscribe ses =
-  let subs = try H.subs st ses.app ses.model with _ -> [] in
+  let subs =
+    try
+      (match !compiled with
+       | Some c -> ignore (Js.Unsafe.meth_call c.x "app_subs" [||]); H.subs_of_values (H.list (wasm_decode c c.subs_ty))
+       | None -> H.subs st ses.app ses.model)
+    with _ -> [] in
   let k =
     String.concat ";"
       (List.map (function H.Every (ms, msg) -> string_of_int ms ^ ":" ^ S.Value.show msg | H.Keys _ -> "keys" | H.KeyUps _ -> "keyups" | H.Frame _ -> "frame") subs)
@@ -360,7 +440,7 @@ let rec frame _ =
       if tm.due < t -. 4. *. tm.ms then tm.due <- t +. tm.ms)
     !timers;
   (match !frame_fn with
-   | Some f when not !paused -> dispatch (fun () -> S.Pipeline.apply st f (S.Value.Float t))
+   | Some f when not !paused -> dispatch (fun () -> apply_fn f (S.Value.Float t))
    | _ -> ());
   if !dirty then begin
     dirty := false;
@@ -403,7 +483,7 @@ let () =
           else begin
             counts.keys <- counts.keys + 1;
             record (RGesture ("key " ^ key));
-            dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text key));
+            dispatch (fun () -> apply_fn f (S.Value.Text key));
             Js._false
           end)
 
@@ -416,7 +496,7 @@ let () =
           let key = Js.Optdef.case ev##.key (fun () -> "") Js.to_string in
           let tag = Js.Opt.case ev##.target (fun () -> "") (fun t -> String.lowercase_ascii (Js.to_string t##.tagName)) in
           if List.mem tag [ "input"; "textarea"; "select" ] then Js._true
-          else (dispatch (fun () -> S.Pipeline.apply st f (S.Value.Text key)); Js._false))
+          else (dispatch (fun () -> apply_fn f (S.Value.Text key)); Js._false))
 
 let start path th =
   match H.load st th with
@@ -427,7 +507,8 @@ let start path th =
     recorded := [];
     counts.clicks <- 0; counts.inputs <- 0; counts.keys <- 0; counts.ticks <- 0;
     P37_paint.Paint.clear_layers ();
-    current := Some { app; path; model = app.H.init; steps = 0; last = "" };
+    compiled := (try load_compiled path th with e -> compiled_note := "did not load: " ^ Printexc.to_string e; None);
+    current := Some { app; path; model = app.H.init; steps = 0; last = (if !compiled <> None then "compiled to WebAssembly" else "") };
     draw ()
   | Error m -> let stage = by_id "stage" in clear stage; Dom.appendChild stage (text ("cannot run " ^ path ^ ": " ^ m))
 
@@ -456,7 +537,7 @@ let install_api (start_path : string -> bool) =
   let wrap0 f = Js.Unsafe.inject (Js.wrap_callback (fun () -> f ())) in
   let view_text () =
     match !current with
-    | Some ses -> S.Use.show (H.node (H.view_value st ses.app ses.model))
+    | Some ses -> S.Use.show (H.node (view_of ses))
     | None -> ""
   in
   let resolve g =
@@ -479,6 +560,7 @@ let install_api (start_path : string -> bool) =
     Js.Unsafe.obj
       [| ("ready", Js.Unsafe.inject Js._true);
          ("perf", wrap0 (fun () -> str (perf_json ())));
+         ("compiled", wrap0 (fun () -> str !compiled_note));
          ("start", Js.Unsafe.inject (Js.wrap_callback (fun p -> Js.bool (start_path (Js.to_string p)))));
          ("show", wrap0 (fun () -> str (view_text ())));
          ("model", wrap0 (fun () -> str (match !current with Some ses -> S.Value.show ses.model | None -> "")));

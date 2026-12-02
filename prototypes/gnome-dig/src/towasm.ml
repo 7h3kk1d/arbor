@@ -57,6 +57,13 @@ let t_boxi = intern (KName "boxi") (fun _ -> Struct [ (V I32, false) ])
 let t_boxf = intern (KName "boxf") (fun _ -> Struct [ (V F64, false) ])
 let t_text = intern (KName "text") (fun _ -> Array (I8, true))
 let rec_type (fs : (string * vt) list) = intern (KRec fs) (fun _ -> Struct (List.map (fun (_, v) -> (V v, false)) fs))
+(* closures: code taking (env, arg) to a result, all as anyref; a variant: its tag and payload *)
+let t_fty = intern (KName "fty") (fun _ -> Func ([ Any; Any ], [ Any ]))
+let t_clo = intern (KName "clo") (fun _ -> Struct [ (V (Ref (false, t_fty)), false); (V Any, false) ])
+let t_var = intern (KName "var") (fun _ -> Struct [ (V I32, false); (V Any, false) ])
+let t_unit = rec_type []
+let env_type n = intern (KName ("env" ^ string_of_int n)) (fun _ -> Struct (List.init n (fun _ -> (V Any, false))))
+let r_clo = Ref (false, t_clo) and r_var = Ref (false, t_var)
 (* the records #floatsSetMany and #intsSetMany take *)
 let t_wf = rec_type [ ("i", I32); ("x", F64) ]
 let t_wi = rec_type [ ("i", I32); ("x", I32) ]
@@ -86,7 +93,12 @@ let rec vt_of cx (t : Ty.t) : vt =
   | Ty.Ints -> r_ints
   | Ty.List _ -> r_list
   | Ty.Record fs -> Ref (false, rec_type (List.map (fun (l, a) -> (l, vt_of cx a)) fs))
+  | Ty.Arrow _ -> r_clo
+  | Ty.Data _ | Ty.Variant _ -> r_var
   | t -> unsupported ("a value of type " ^ Ty.show t)
+
+(* how a declaration's field is stored: a type variable as anyref (boxed), else as its type *)
+let storage_vt cx (t : Ty.t) = match t with Ty.Var _ -> Any | _ -> vt_of cx t
 
 let box v e = match v with
   | I32 -> struct_new t_boxi [ e ] | F64 -> struct_new t_boxf [ e ] | _ -> e
@@ -94,6 +106,7 @@ let unbox v e = match v with
   | I32 -> struct_get t_boxi 0 (RefCast (false, t_boxi, e))
   | F64 -> struct_get t_boxf 0 (RefCast (false, t_boxf, e))
   | Ref (null, t) -> RefCast (null, t, e)
+  | Any -> e
   | _ -> unsupported "a list of that"
 
 (* ---- fragments ------------------------------------------------------------------------- *)
@@ -191,6 +204,13 @@ and fun_shape cx pre t ty : shape option =
      | _ -> None)
   | Linked.Ref h' -> (match shape cx h' with SFun _ as s -> Some s | _ -> None)
   | _ -> None
+
+(* a declaration's constructors (sorted by name, as the store keeps them), if h is one *)
+let decl cx h = Pipeline.decl_of cx.st h
+let ctor_index cs l =
+  let rec go k = function [] -> unsupported ("no constructor " ^ l) | (x, fts) :: rest -> if x = l then (k, fts) else go (k + 1) rest in
+  go 0 cs
+let is_ctor cx t = match strip t with Linked.Proj (r, _) -> (match strip r with Linked.Ref h -> decl cx h <> None | _ -> false) | _ -> false
 
 (* ---- lowering ---------------------------------------------------------------------------- *)
 
@@ -291,6 +311,46 @@ let pow2 (e : ex) = match e with
 
 let pick_ty cx ta tb = match norm cx ta with Ty.List Ty.Unknown -> tb | _ -> ta
 
+(* structural ==, by type: a function generated once per type (lists and records of what has
+   == itself); kept for the session and added to every module *)
+let eq_funcs : (string, func) Hashtbl.t = Hashtbl.create 16
+
+let rec eq_expr cx (ty : Ty.t) (a : ex) (b : ex) : ex =
+  match norm cx ty with
+  | Ty.Nat | Ty.Bool -> i32_eq a b
+  | Ty.Float -> Call ("rt_feq", [ a; b ])
+  | Ty.Text -> Call ("rt_teq", [ a; b ])
+  | Ty.List _ | Ty.Record _ as t -> Call (eq_fn cx t, [ a; b ])
+  | t -> unsupported ("== on " ^ Ty.show t)
+
+and eq_fn cx (t : Ty.t) : string =
+  let key = "eq_" ^ string_of_int (Hashtbl.hash (Ty.show t)) ^ "_" ^ string_of_int (String.length (Ty.show t)) in
+  if not (Hashtbl.mem eq_funcs key) then begin
+    Hashtbl.replace eq_funcs key { name = key; params = []; results = []; body = Nop; export = false };   (* for recursion *)
+    let f =
+      (match t with
+       | Ty.List el ->
+         let v = vt_of cx el in
+         let x = ref_as_non_null (Get "a") and y = ref_as_non_null (Get "b") in
+         { name = key; params = [ ("a", r_list); ("b", r_list) ]; results = [ I32 ];
+           body = If ([ I32 ], ref_is_null (Get "a"), ref_is_null (Get "b"),
+                      If ([ I32 ], ref_is_null (Get "b"), I32c 0,
+                          If ([ I32 ], eq_expr cx el (unbox v (struct_get t_cell 0 x)) (unbox v (struct_get t_cell 0 y)),
+                              RCall (key, [ struct_get t_cell 1 x; struct_get t_cell 1 y ]), I32c 0)));
+           export = false }
+       | Ty.Record fs ->
+         let st = rec_struct cx fs in
+         { name = key; params = [ ("a", Ref (false, st)); ("b", Ref (false, st)) ]; results = [ I32 ];
+           body = List.fold_right (fun (k, (_, a)) acc -> If ([ I32 ], eq_expr cx a (struct_get st k (Get "a")) (struct_get st k (Get "b")), acc, I32c 0))
+               (List.mapi (fun k x -> (k, x)) fs) (I32c 1);
+           export = false }
+       | _ -> assert false) in
+    Hashtbl.replace eq_funcs key f
+  end;
+  key
+
+let app_of f args = List.fold_left (fun acc a -> Linked.App (acc, a)) f args
+
 let rec lower fc env tail t : ex * Ty.t = to_one fc (lower_any fc env tail t)
 
 and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lowered =
@@ -306,7 +366,8 @@ and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lo
      | Some (BLocal (n, ty)) -> One (use_var fc n ty, ty)
      | Some (BRec (fs, ty)) -> Many (Multi (List.map (fun (_, n, a) -> use_var fc n a) fs), ty)
      | Some (BGlobal (g, ty)) -> One (Call (g, []), ty)
-     | Some (BFun _) | Some (BInline _) -> unsupported "a local function used as a value"
+     | Some (BFun lf) -> let e, ty = eta fc env lf.ptys (fun n args -> app_of (Linked.Bound (i + n)) args) in One (e, ty)
+     | Some (BInline (ptys, _, _)) -> let e, ty = eta fc env ptys (fun n args -> app_of (Linked.Bound (i + n)) args) in One (e, ty)
      | None -> unsupported "an unbound variable")
   | Linked.Record fs ->
     let fs = List.sort (fun (a, _) (b, _) -> compare a b) fs in
@@ -341,6 +402,11 @@ and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lo
   | Linked.Proj (e, l) ->
     let field fs = let rec idx k = function [] -> unsupported ("no field " ^ l) | (x, a) :: rest -> if x = l then (k, a) else idx (k + 1) rest in idx 0 fs in
     (match strip e with
+     | Linked.Ref h when decl cx h <> None ->
+       let _, cs = Option.get (decl cx h) in
+       let _, fts = ctor_index cs l in
+       if fts = [] then (let e, ty = construct fc env h l [] in One (e, ty))
+       else (let e, ty = eta fc env fts (fun _ args -> app_of t args) in One (e, ty))
      | Linked.Ref h when (match shape cx h with SModule _ -> true | _ -> false) ->
        (match shape cx h with
         | SModule fs ->
@@ -386,6 +452,7 @@ and lower_any (fc : fctx) (env : binding list) (tail : bool) (t : Linked.t) : lo
                           Let (tn, r_list, struct_get t_cell 1 cell, pick lc)))) in
     if many then Many (e, ty) else One (e, ty)
   | Linked.App _ -> lower_app fc env tail t
+  | Linked.Case (s, arms) -> lower_case fc env tail s arms
   | _ -> let e, ty = lower_one fc env t in One (e, ty)
 
 (* the forms that are one value *)
@@ -396,7 +463,7 @@ and lower_one fc env t : ex * Ty.t =
     (match shape cx h with
      | SLit (e, ty) -> (e, ty)
      | SConst ty -> fc.deps := h :: !(fc.deps); (Call (gname h, []), ty)
-     | SFun _ -> unsupported "a term's function used as a value"
+     | SFun (ps, _) -> eta fc env ps (fun _ args -> app_of (Linked.Ref h) args)
      | SModule _ -> unsupported "a module used as a value")
   | Linked.Nat n -> (I32c n, Ty.Nat)
   | Linked.Bool b -> (I32c (if b then 1 else 0), Ty.Bool)
@@ -406,15 +473,15 @@ and lower_one fc env t : ex * Ty.t =
     let ea, ta = lower fc env false a in
     let eb, tb = lower fc env false b in
     (struct_new t_cell [ box (vt_of cx ta) ea; eb ], (match norm cx tb with Ty.List Ty.Unknown -> Ty.List ta | t -> t))
-  | Linked.Lam _ -> unsupported "a lambda used as a value"
-  | Linked.Inj _ | Linked.Case _ -> unsupported "variants"
+  | Linked.Lam _ -> closure fc env t
+  | Linked.Inj _ | Linked.Case _ -> unsupported "structural variants"
   | Linked.Hole _ | Linked.Mark _ -> unsupported "a hole or a mark"
   | Linked.Expect _ -> unsupported "a test"
   | Linked.Struct _ | Linked.Open _ -> unsupported "modules"
   | Linked.Decl _ | Linked.Alias _ -> unsupported "a type declaration"
   | Linked.Prim _ | Linked.Builtin _ -> unsupported "a primitive used as a value"
   | Linked.Free x -> unsupported ("an open name " ^ x)
-  | _ -> unsupported "an expression"
+  | t -> unsupported ("the expression " ^ (let x = Linked.show t in if String.length x > 80 then String.sub x 0 80 ^ "…" else x))
 
 and lower_app fc env tail t : lowered =
   let cx = fc.cx in
@@ -451,11 +518,7 @@ and lower_app fc env tail t : lowered =
      | Prim.FLt -> (f64_lt ea eb, Ty.Bool)
      | Prim.Concat -> (Call ("rt_concat", [ ea; eb ]), Ty.Text)
      | Prim.Eq ->
-       (match norm cx ta with
-        | Ty.Nat | Ty.Bool -> (i32_eq ea eb, Ty.Bool)
-        | Ty.Float -> (Call ("rt_feq", [ ea; eb ]), Ty.Bool)
-        | Ty.Text -> (Call ("rt_teq", [ ea; eb ]), Ty.Bool)
-        | t -> unsupported ("== on " ^ Ty.show t))
+       (eq_expr cx ta ea eb, Ty.Bool)
      | Prim.Cons -> unsupported "(::) as a primitive") in
     One (e, ty)
   | Linked.Builtin b, args ->
@@ -467,7 +530,12 @@ and lower_app fc env tail t : lowered =
      | Some (BFun lf) when lf.arity = List.length args ->
        let caps = List.map (fun (n, ty) -> use_var fc n ty) lf.caps in
        call lf.lname lf.ptys lf.rty caps args
-     | Some (BFun _) -> unsupported "a local function not applied to all its arguments"
+     | Some (BFun lf) when lf.arity < List.length args ->
+       let caps = List.map (fun (n, ty) -> use_var fc n ty) lf.caps in
+       let first = List.filteri (fun k _ -> k < lf.arity) args and rest = List.filteri (fun k _ -> k >= lf.arity) args in
+       let r = (match call lf.lname lf.ptys lf.rty caps first with One (e, t) -> (e, t) | m -> to_one fc m) in
+       apply_value fc env r rest
+     | Some (BFun _) -> apply_value fc env (to_one fc (lower_any fc env false head)) args
      | Some (BInline (ptys, lbody, denv)) when List.length ptys = List.length args ->
        (* its body where it is called: the arguments bound first, as the parameters, over the
           bindings where it was defined (their locals are this function's, or captures) *)
@@ -487,15 +555,20 @@ and lower_app fc env tail t : lowered =
        (* an argument is lowered where the call is: in the call's env, not the body's *)
        and env_at _ = env in
        bind ptys args denv
-     | Some (BInline _) -> unsupported "a local function not applied to all its arguments"
-     | _ -> unsupported "a call of a function value")
+     | Some (BInline _) -> apply_value fc env (to_one fc (lower_any fc env false head)) args
+     | _ -> apply_value fc env (to_one fc (lower_any fc env false head)) args)
   | Linked.Ref h, args ->
     (match shape cx h with
      | SFun (ps, r) when List.length ps = List.length args ->
        fc.deps := h :: !(fc.deps);
        call (fname h) ps r [] args
-     | SFun _ -> unsupported "a term's function not applied to all its arguments"
-     | _ -> unsupported "a call of a value")
+     | SFun (ps, r) when List.length ps < List.length args ->
+       fc.deps := h :: !(fc.deps);
+       let n = List.length ps in
+       let first = List.filteri (fun k _ -> k < n) args and rest = List.filteri (fun k _ -> k >= n) args in
+       let res = (match call (fname h) ps r [] first with One (e, t) -> (e, t) | m -> to_one fc m) in
+       apply_value fc env res rest
+     | _ -> apply_value fc env (to_one fc (lower_any fc env false head)) args)
   | Linked.Proj (m, l), args when (match strip m with Linked.Ref h -> (match shape cx h with SModule _ -> true | _ -> false) | _ -> false) ->
     let h = (match strip m with Linked.Ref h -> h | _ -> assert false) in
     (match shape cx h with
@@ -506,8 +579,121 @@ and lower_app fc env tail t : lowered =
           call (fname h ^ "." ^ l) ps r [] args
         | _ -> unsupported ("a call of the module's " ^ l))
      | _ -> assert false)
+  | Linked.Proj (r, l), args when is_ctor cx head ->
+    let h = (match strip r with Linked.Ref h -> h | _ -> assert false) in
+    let _, cs = Option.get (decl cx h) in
+    let _, fts = ctor_index cs l in
+    if List.length args = List.length fts then (let e, ty = construct fc env h l args in One (e, ty))
+    else apply_value fc env (to_one fc (lower_any fc env false head)) args
   | Linked.Lam (_, _), [ a ] -> lower_any fc env tail (Linked.Let (a, (match strip head with Linked.Lam (_, b) -> b | _ -> assert false)))
-  | _ -> unsupported "a call of something else"
+  | _ -> apply_value fc env (to_one fc (lower_any fc env false head)) args
+
+(* apply a function value (a closure) to arguments, one at a time *)
+and apply_value fc env ((fe, fty) : ex * Ty.t) (args : Linked.t list) : lowered =
+  let cx = fc.cx in
+  match args with
+  | [] -> (match rec_fields cx fty with Some _ -> Many (fst (to_many fc (One (fe, fty))), fty) | None -> One (fe, fty))
+  | a :: rest ->
+    (match norm cx fty with
+     | Ty.Arrow (pa, r) ->
+       let ea, _ = lower fc env false a in
+       let c = fresh "c" in
+       local fc c;
+       let call = Let (c, r_clo, fe, CallRef (t_fty, [ struct_get t_clo 1 (Get c); box (vt_of cx pa) ea; struct_get t_clo 0 (Get c) ])) in
+       apply_value fc env (unbox (vt_of cx r) call, r) rest
+     | t -> unsupported ("a call of a value of type " ^ Ty.show t))
+
+(* a lambda as a value: a closure. Its code takes (env, arg) as anyref and returns anyref; what
+   it uses from outside is captured in its environment (boxed) *)
+and closure fc env (t : Linked.t) : ex * Ty.t =
+  let cx = fc.cx in
+  match strip t with
+  | Linked.Lam (Some pty, body) ->
+    let name = fresh (!current_term ^ "/clo") in
+    let xn = fresh "x" in
+    let scope = Hashtbl.create 16 in
+    List.iter (fun n -> Hashtbl.replace scope n ()) [ xn; "envp"; "argp" ];
+    let inner = { cx; scope; free = []; results = [ Any ]; out = fc.out; deps = fc.deps } in
+    let eb, tb = lower inner (BLocal (xn, pty) :: env) false body in
+    let caps = List.rev inner.free in
+    let envt = env_type (List.length caps) in
+    let code =
+      List.fold_right (fun (k, (n, ty)) acc ->
+          Let (n, vt_of cx ty, unbox (vt_of cx ty) (struct_get envt k (RefCast (false, envt, Get "envp"))), acc))
+        (List.mapi (fun k c -> (k, c)) caps)
+        (Let (xn, vt_of cx pty, unbox (vt_of cx pty) (Get "argp"), box (vt_of cx tb) eb)) in
+    fc.out := { name; params = [ ("envp", Any); ("argp", Any) ]; results = [ Any ]; body = code; export = false } :: !(fc.out);
+    (struct_new t_clo [ RefFunc name; struct_new envt (List.map (fun (n, ty) -> box (vt_of cx ty) (use_var fc n ty)) caps) ],
+     Ty.Arrow (pty, tb))
+  | Linked.Lam (None, _) -> unsupported "a lambda with no parameter type"
+  | _ -> unsupported "not a lambda"
+
+(* a function used as a value: \x1 … xn. f x1 … xn, as a closure *)
+and eta fc env (ptys : Ty.t list) (mk : int -> Linked.t list -> Linked.t) : ex * Ty.t =
+  let n = List.length ptys in
+  let args = List.init n (fun k -> Linked.Bound (n - 1 - k)) in
+  let body = mk n args in
+  closure fc env (List.fold_right (fun p acc -> Linked.Lam (Some p, acc)) ptys body)
+
+(* a constructor applied to all its fields: the variant {tag, payload} *)
+and construct fc env h l (args : Linked.t list) : ex * Ty.t =
+  let cx = fc.cx in
+  let n, cs = Option.get (decl cx h) in
+  let k, fts = ctor_index cs l in
+  let payload =
+    if fts = [] then RefNull t_unit
+    else begin
+      let pt = rec_type (List.mapi (fun j ft -> ("_" ^ string_of_int j, storage_vt cx ft)) fts) in
+      struct_new pt (List.map2 (fun ft a ->
+          let ea, ta = lower fc env false a in
+          match storage_vt cx ft with Any -> box (vt_of cx ta) ea | _ -> ea) fts args)
+    end in
+  (struct_new t_var [ I32c k; payload ], Ty.Data (Ty.HRef h, List.init n (fun _ -> Ty.Unknown)))
+
+(* case on a declared type: the tag chooses the arm; the arm sees the payload's fields *)
+and lower_case fc env tail s arms : lowered =
+  let cx = fc.cx in
+  let es, ts = lower fc env false s in
+  let h, args = (match norm cx ts with Ty.Data (Ty.HRef h, args) -> (h, args) | t -> unsupported ("a case on " ^ Ty.show t)) in
+  let _, cs = (match decl cx h with Some d -> d | None -> unsupported "a case on a type that is not declared") in
+  let inst = (match Check.expose cx.cctx (Ty.Data (Ty.HRef h, args)) with Ty.Variant v -> v | _ -> []) in
+  let sn = fresh "sv" in
+  local fc sn;
+  let arm (l, b) =
+    if l = "_" then (l, lower_any fc (BLocal (sn, ts) :: env) tail b)
+    else begin
+      let k, fts = ctor_index cs l in
+      let ifs = (match List.assoc_opt l inst with Some p -> (match norm cx p with Ty.Record fs -> fs | _ -> []) | None -> []) in
+      let ns = List.mapi (fun j _ -> let lab = "_" ^ string_of_int j in (lab, fresh ("f" ^ string_of_int j ^ "_"),
+                                                                       (match List.assoc_opt lab ifs with Some t -> t | None -> Ty.Unknown))) fts in
+      List.iter (fun (_, n, _) -> local fc n) ns;
+      let lb = lower_any fc (BRec (ns, Ty.Record (List.map (fun (l, _, t) -> (l, t)) ns)) :: env) tail b in
+      let pt = rec_type (List.mapi (fun j ft -> ("_" ^ string_of_int j, storage_vt cx ft)) fts) in
+      let unpack body =
+        if fts = [] then body
+        else
+          List.fold_right (fun (j, ((_, n, ity), ft)) acc ->
+              let raw = struct_get pt j (RefCast (false, pt, struct_get t_var 1 (Get sn))) in
+              Let (n, vt_of cx ity, (match storage_vt cx ft with Any -> unbox (vt_of cx ity) raw | _ -> raw), acc))
+            (List.mapi (fun j x -> (j, x)) (List.combine ns fts)) body in
+      ignore k;
+      (l, map_low unpack lb)
+    end in
+  let lowered = List.map arm arms in
+  let ty = List.fold_left (fun acc (_, l) -> match acc with Some t -> Some t | None ->
+      (match norm cx (ty_of l) with Ty.Unknown | Ty.List Ty.Unknown -> None | _ -> Some (ty_of l))) None lowered in
+  let ty = (match ty with Some t -> t | None -> (match lowered with (_, l) :: _ -> ty_of l | [] -> unsupported "an empty case")) in
+  let many = rec_fields cx ty <> None in
+  let pick l = fst (if many then to_many fc l else to_one fc l) in
+  let results = if many then results_of cx ty else [ vt_of cx ty ] in
+  let wild = List.assoc_opt "_" lowered in
+  let named = List.filter (fun (l, _) -> l <> "_") lowered in
+  let default = (match wild with Some l -> pick l | None -> Unreachable) in
+  let chain = List.fold_right (fun (l, lw) acc ->
+      let k, _ = ctor_index cs l in
+      If (results, i32_eq (struct_get t_var 0 (Get sn)) (I32c k), pick lw, acc)) named default in
+  let e = Let (sn, r_var, es, chain) in
+  if many then Many (e, ty) else One (e, ty)
 
 (* a function's body, as its results say *)
 and lower_body fc env rty body =
@@ -777,6 +963,120 @@ let rt : func list =
       fn ~export:true "text_length" [ ("t", Any) ] [ I32 ] (array_len (RefCast (false, t_text, g "t")));
       fn ~export:true "text_byte" [ ("t", Any); ("k", I32) ] [ I32 ] (array_get_u t_text (RefCast (false, t_text, g "t")) (g "k")) ]
 
+
+(* ---- the host bridge: values written to linear memory -------------------------------------
+
+   A host (the play page) cannot read a struct of a compiled module, and calling in for every
+   field costs more than the work (Matthew's measurement for compiled Hazel). So an app's view
+   and subscriptions are written out, type by type, as a flat stream of 8-byte slots in the
+   module's memory: a number as one f64; text as its length, then its bytes (padded to 8); a
+   list as its count, then its elements; a record its fields in label order; a declared type
+   its tag (constructors sorted by name), then its fields. A value of the app's message type, and
+   a function, is a handle: its index in a table the host reads it back from (Wasmview decodes;
+   the host keeps it as a foreign value and only ever passes it back). *)
+
+(* a type's name in export names: FNV-1a of its printed form, in Int32 so it is the same natively and
+   under js_of_ocaml (the decoder on the page computes it too) *)
+let type_key cx (t : Ty.t) =
+  let x = Ty.show (norm cx t) in
+  let h = ref 0x811c9dc5l in
+  String.iter (fun c -> h := Int32.mul (Int32.logxor !h (Int32.of_int (Char.code c))) 0x01000193l) x;
+  Printf.sprintf "%08lx_%d" !h (String.length x)
+
+let ser_funcs : (string, func) Hashtbl.t = Hashtbl.create 16
+(* functions of {} -> X met while writing: the exports that call one and write X *)
+let unit_applies : (string, Ty.t) Hashtbl.t = Hashtbl.create 4
+
+let is_msg cx msg t = match msg with Some m -> Ty.show (norm cx t) = Ty.show (norm cx m) | None -> false
+
+let rec ser_expr cx msg (t : Ty.t) (v : ex) : ex =
+  if is_msg cx (Some msg) t then Call ("w_handle", [ v ])
+  else match norm cx t with
+  | Ty.Nat | Ty.Bool -> Call ("w_slot", [ f64_of_i32 v ])
+  | Ty.Float -> Call ("w_slot", [ v ])
+  | Ty.Text -> Call ("w_text", [ v ])
+  | Ty.Record [] -> Drop v
+  | Ty.Arrow (a, b) ->
+    (match norm cx a with Ty.Record [] -> ignore (ser_fn cx msg b); Hashtbl.replace unit_applies (type_key cx b) b | _ -> ());
+    Call ("w_handle", [ v ])
+  | Ty.List _ | Ty.Record _ | Ty.Data _ as t -> Call (ser_fn cx msg t, [ v ])
+  | t -> unsupported ("writing a value of type " ^ Ty.show t)
+
+and ser_fn cx msg (t : Ty.t) : string =
+  let t = norm cx t in
+  let key = "ser_" ^ type_key cx t in
+  if not (Hashtbl.mem ser_funcs key) then begin
+    Hashtbl.replace ser_funcs key { name = key; params = []; results = []; body = Nop; export = false };
+    let f =
+      (match t with
+       | Ty.List el ->
+         let v = vt_of cx el in
+         (* the count goes in a slot written first, filled in after *)
+         let each = key ^ "_each" in
+         Hashtbl.replace ser_funcs each
+           { name = each; params = [ ("l", r_list); ("n", I32) ]; results = [ I32 ];
+             body = If ([ I32 ], ref_is_null (Get "l"), Get "n",
+                        Seq [ ser_expr cx msg el (unbox v (struct_get t_cell 0 (ref_as_non_null (Get "l"))));
+                              RCall (each, [ struct_get t_cell 1 (ref_as_non_null (Get "l")); i32_add (Get "n") (I32c 1) ]) ]);
+             export = false };
+         { name = key; params = [ ("l", r_list) ]; results = [];
+           body = Let ("at", I32, GGet "wp",
+                       Seq [ Call ("w_slot", [ F64c 0. ]);
+                             Store (0x39, 3, Get "at", f64_of_i32 (Call (each, [ Get "l"; I32c 0 ]))) ]);
+           export = false }
+       | Ty.Record fs ->
+         let st = rec_struct cx fs in
+         { name = key; params = [ ("r", Ref (false, st)) ]; results = [];
+           body = Seq (List.mapi (fun k (_, a) -> ser_expr cx msg a (struct_get st k (Get "r"))) fs); export = false }
+       | Ty.Data (Ty.HRef h, args) ->
+         let _, cs = (match decl cx h with Some d -> d | None -> unsupported "writing an undeclared type") in
+         let inst = (match Check.expose cx.cctx t with Ty.Variant v -> v | _ -> []) in
+         let arms = List.mapi (fun k (l, fts) ->
+             let ifs = (match List.assoc_opt l inst with Some p -> (match norm cx p with Ty.Record fs -> fs | _ -> []) | None -> []) in
+             let pt = rec_type (List.mapi (fun j ft -> ("_" ^ string_of_int j, storage_vt cx ft)) fts) in
+             let fields = List.mapi (fun j ft ->
+                 let ity = (match List.assoc_opt ("_" ^ string_of_int j) ifs with Some t -> t | None -> Ty.Unknown) in
+                 let raw = struct_get pt j (RefCast (false, pt, struct_get t_var 1 (Get "v"))) in
+                 (* a type variable's field holds anyref: a message stays one (a handle); else unboxed *)
+                 if is_msg cx (Some msg) ity then Call ("w_handle", [ raw ])
+                 else ser_expr cx msg ity (match storage_vt cx ft with Any -> unbox (vt_of cx ity) raw | _ -> raw)) fts in
+             (k, Seq fields)) cs in
+         ignore args;
+         { name = key; params = [ ("v", r_var) ]; results = [];
+           body = Seq [ Call ("w_slot", [ f64_of_i32 (struct_get t_var 0 (Get "v")) ]);
+                        List.fold_right (fun (k, body) acc -> If ([], i32_eq (struct_get t_var 0 (Get "v")) (I32c k), body, acc)) arms Nop ];
+           export = false }
+       | t -> unsupported ("writing a value of type " ^ Ty.show t)) in
+    Hashtbl.replace ser_funcs key f
+  end;
+  key
+
+(* the writer's runtime: a write pointer, room made by growing the memory, a table of handles *)
+let writer : func list =
+  let g n = Get n and i n = I32c n in
+  let room n = When (i32_gt (i32_add (GGet "wp") n) (i32_mul (MemSize) (i 65536)),
+                     Drop (MemGrow (i32_add (i32_div n (i 65536)) (i 1)))) in
+  [ { name = "w_slot"; params = [ ("x", F64) ]; results = [];
+      body = Seq [ room (i 8); Store (0x39, 3, GGet "wp", g "x"); GSet ("wp", i32_add (GGet "wp") (i 8)) ]; export = false };
+    { name = "w_bytes"; params = [ ("t", r_text); ("k", I32); ("at", I32) ]; results = [];
+      body = If ([], i32_ge (g "k") (array_len (g "t")), Nop,
+                 Seq [ Store (0x3a, 0, i32_add (g "at") (g "k"), array_get_u t_text (g "t") (g "k"));
+                       RCall ("w_bytes", [ g "t"; i32_add (g "k") (i 1); g "at" ]) ]); export = false };
+    { name = "w_text"; params = [ ("t", r_text) ]; results = [];
+      body = Let ("n", I32, array_len (g "t"),
+             Seq [ Call ("w_slot", [ f64_of_i32 (g "n") ]); room (i32_add (g "n") (i 8));
+                   Call ("w_bytes", [ g "t"; i 0; GGet "wp" ]);
+                   GSet ("wp", i32_add (GGet "wp") (i32_and (i32_add (g "n") (i 7)) (i (-8)))) ]); export = false };
+    { name = "w_handle"; params = [ ("v", Any) ]; results = [];
+      body = Seq [ If ([], i32_lt (GGet "th") (TableSize 0), TableSet (0, GGet "th", g "v"), Drop (TableGrow (0, g "v", i 1)));
+                   Call ("w_slot", [ f64_of_i32 (GGet "th") ]); GSet ("th", i32_add (GGet "th") (i 1)) ]; export = false };
+    { name = "handle"; params = [ ("k", I32) ]; results = [ Any ]; body = TableGet (0, g "k"); export = true };
+    (* text the host wrote at the start of memory, as a value *)
+    { name = "w_read"; params = [ ("t", r_text); ("k", I32) ]; results = [];
+      body = If ([], i32_ge (g "k") (array_len (g "t")), Nop,
+                 Seq [ array_set t_text (g "t") (g "k") (Load (0x2d, 0, g "k"));
+                       RCall ("w_read", [ g "t"; i32_add (g "k") (i 1) ]) ]); export = false } ]
+
 (* ---- linking ---------------------------------------------------------------------------------- *)
 
 (* the module for a term: its fragment and every fragment it reaches, the
@@ -801,19 +1101,60 @@ let link (st : Store.t) (h : Hash.t) : string =
     | SModule _ -> ""
     | SLit _ -> unsupported "a literal needs no module" in
   let funcs = !funcs in
-  (* a module (an app): each field exported under its own name *)
+  (* a module (an app): each field exported under its own name, records as structs *)
   match shape cx h with
   | SModule fields ->
-    let funcs = List.map (fun (f : func) ->
-        match List.find_opt (fun (l, _) -> f.name = fname h ^ "." ^ l || f.name = gname h ^ "." ^ l) fields with
-        | Some _ -> f
-        | None -> f) funcs in
     let exports = List.filter_map (fun (l, sh) ->
-        let n = (match sh with SFun _ -> fname h ^ "." ^ l | _ -> gname h ^ "." ^ l) in
-        match List.find_opt (fun (f : func) -> f.name = n) funcs with
-        | Some f -> Some { f with name = l; export = true; body = Call (n, List.map (fun (p, _) -> Get p) f.params) }
-        | None -> None) fields in
-    emit_module ~globals:!globals (all_types ()) (List.map loop_self (rt @ funcs @ exports))
+        match sh with
+        | SFun (ps, r) ->
+          let pn = List.mapi (fun k p -> ("x" ^ string_of_int k, p)) ps in
+          let args = List.concat_map (fun (n, p) ->
+              match rec_fields cx p with
+              | Some fs -> let st = rec_struct cx fs in List.mapi (fun k _ -> struct_get st k (Get n)) fs
+              | None -> [ Get n ]) pn in
+          let call = Call (fname h ^ "." ^ l, args) in
+          let body, results =
+            (match rec_fields cx r with
+             | Some fs ->
+               let ns = List.mapi (fun k (_, a) -> ("r" ^ string_of_int k, vt_of cx a)) fs in
+               (LetM (ns, call, struct_new (rec_struct cx fs) (List.map (fun (n, _) -> Get n) ns)), [ Ref (false, rec_struct cx fs) ])
+             | None -> (call, [ vt_of cx r ])) in
+          Some { name = l; params = List.map (fun (n, p) -> (n, vt_of cx p)) pn; results; body; export = true }
+        | SConst ty -> Some { name = l; params = []; results = [ vt_of cx ty ]; body = Call (gname h ^ "." ^ l, []); export = true }
+        | _ -> None) fields in
+    (* an app (init, update, view, subs): the model kept in the module, the view and the
+       subscriptions written to memory for the host *)
+    let app =
+      (match List.assoc_opt "init" fields, List.assoc_opt "update" fields, List.assoc_opt "view" fields with
+       | Some (SConst model_ty), Some (SFun ([ msg_ty; _ ], _)), Some (SFun (_, view_ty)) ->
+         Hashtbl.reset ser_funcs; Hashtbl.reset unit_applies;
+         let mst = vt_of cx model_ty in
+         let model = (match mst with Ref (_, t) -> ref_as_non_null (RefCast (true, t, GGet "model")) | _ -> unsupported "a model that is not a record") in
+         let write t v = Seq [ GSet ("wp", I32c 0); GSet ("th", I32c 0); ser_expr cx msg_ty t v; GGet "wp" ] in
+         let subs = (match List.assoc_opt "subs" fields with
+             | Some (SFun (_, subs_ty)) -> [ { name = "app_subs"; params = []; results = [ I32 ]; body = write subs_ty (Call ("subs", [ model ])); export = true } ]
+             | _ -> []) in
+         let view = { name = "app_view"; params = []; results = [ I32 ]; body = write view_ty (Call ("view", [ model ])); export = true } in
+         let closure_call arg = CallRef (t_fty, [ struct_get t_clo 1 (RefCast (false, t_clo, Get "f")); arg; struct_get t_clo 0 (RefCast (false, t_clo, Get "f")) ]) in
+         let applies = List.map (fun (key, x) ->
+             { name = "app_apply_unit_" ^ key; params = [ ("f", Any) ]; results = [ I32 ];
+               body = write x (unbox (vt_of cx x) (closure_call (struct_new t_unit []))); export = true })
+             (List.of_seq (Hashtbl.to_seq unit_applies)) in
+         [ { name = "app_init"; params = []; results = []; body = GSet ("model", Call ("init", [])); export = true };
+           { name = "app_update"; params = [ ("m", Any) ]; results = [];
+             body = GSet ("model", Call ("update", [ unbox (vt_of cx msg_ty) (Get "m"); model ])); export = true };
+           view;
+           (* a function of Text or Float to a message, called by the host (keys, frames) with what it wrote or a number *)
+           { name = "app_apply_text"; params = [ ("f", Any); ("n", I32) ]; results = [ Any ];
+             body = Let ("t", r_text, array_new_default t_text (Get "n"), Seq [ Call ("w_read", [ Get "t"; I32c 0 ]); closure_call (Get "t") ]);
+             export = true };
+           { name = "app_apply_float"; params = [ ("f", Any); ("x", F64) ]; results = [ Any ]; body = closure_call (box F64 (Get "x")); export = true } ]
+         @ subs @ applies @ writer @ List.of_seq (Hashtbl.to_seq_values ser_funcs)
+       | _ -> []) in
+    let app_globals = if app = [] then [] else
+        [ { gname = "wp"; gty = I32; ginit = I32c 0 }; { gname = "th"; gty = I32; ginit = I32c 0 }; { gname = "model"; gty = Any; ginit = RefNull t_unit } ] in
+    emit_module ~globals:(app_globals @ !globals) ?memory:(if app = [] then None else Some 16) ~tables:(if app = [] then 0 else 1)
+      (all_types ()) (List.map loop_self (rt @ funcs @ List.of_seq (Hashtbl.to_seq_values eq_funcs) @ exports @ app))
   | _ ->
   (* the entry, exported as main (a record result made a struct) *)
   let entry = List.find (fun (f : func) -> f.name = main) funcs in
@@ -826,4 +1167,4 @@ let link (st : Store.t) (h : Hash.t) : string =
        (LetM (ns, body, struct_new (rec_struct cx fs) (List.map (fun (n, _) -> Get n) ns)), [ Ref (false, rec_struct cx fs) ])
      | _ -> (body, entry.results)) in
   let funcs = funcs @ [ { name = "main"; params = entry.params; results; body; export = true } ] in
-  emit_module ~globals:!globals (all_types ()) (List.map loop_self (rt @ funcs))
+  emit_module ~globals:!globals (all_types ()) (List.map loop_self (rt @ funcs @ List.of_seq (Hashtbl.to_seq_values eq_funcs)))

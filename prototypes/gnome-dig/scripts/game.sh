@@ -1,7 +1,7 @@
 #!/bin/bash
 # gnome-dig: build the game as a checkout with a history, and two pages for it.
 #   scripts/game.sh OUT_DIR        then serve OUT_DIR over http (python3 -m http.server)
-#     OUT_DIR/play/play.html?app=dig/play     play it
+#     OUT_DIR/play/play.html?app=dig/play     play it (compiled to WebAssembly; WASM_APP= for the VM)
 #     OUT_DIR/code/index.html                 its code in the workbench (text to value, history)
 # The checkout (OUT_DIR/dig) is built from spike/dig in the order the game
 # was made, one change each, so the workbench's history shows it.
@@ -41,7 +41,7 @@ step "the look: Scene.hz's trees, roots, mycelium and burrows, and the page's dr
 $P log | head -8
 $P status | tail -1
 cd "$here"
-scripts/play.sh "$out/dig" "$out/play" >/dev/null
+WASM_APP=${WASM_APP-dig/play} scripts/play.sh "$out/dig" "$out/play" >/dev/null
 mkdir -p "$out/code"
 cp public/index.html public/styles.css "$out/code/"
 cp _build/default/webmain/main.bc.js "$out/code/p37.js"; chmod u+w "$out/code/p37.js"
