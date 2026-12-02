@@ -1,0 +1,3 @@
+-- a tree's wood as the page grows it (app.js growLimbs' L): its limbs in the order grown, the tips of its twigs (where and which way),
+-- and its forks (where, and how thick)
+type alias TreeFrame = {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], joints: [{x: Float, y: Float, r: Float}]}

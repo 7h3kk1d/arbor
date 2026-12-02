@@ -111,3 +111,23 @@ export const pow = (x, y) => {
   if ((j >> 20) <= 0) z = scalbn(z, n); else z = mk(hi(z) + (n << 20), lo(z));
   return s * z;
 };
+// fdlibm's atan2 (e_atan2.c, as FreeBSD's msun and V8's base::ieee754::atan2 have it): the angle of (x, y), by atan of |y/x| and the quadrant
+const pi_o_4 = 7.8539816339744827900E-01, pi_o_2 = 1.5707963267948965580E+00, PI = 3.1415926535897931160E+00, pi_lo = 1.2246467991473531772E-16, tiny2 = 1.0e-300;
+export const atan2 = (y, x) => {
+  const hx = hi(x), ix = hx & 0x7fffffff, lx = lo(x) >>> 0, hy = hi(y), iy = hy & 0x7fffffff, ly = lo(y) >>> 0;
+  if (x !== x || y !== y) return x + y;
+  if (hx === 0x3ff00000 && lx === 0) return atan(y);
+  let m = ((hy >>> 31) & 1) | ((hx >>> 30) & 2);
+  if ((iy | ly) === 0) { switch (m) { case 0: case 1: return y; case 2: return PI + tiny2; default: return -PI - tiny2; } }
+  if ((ix | lx) === 0) return hy < 0 ? -pi_o_2 - tiny2 : pi_o_2 + tiny2;
+  if (ix === 0x7ff00000) {
+    if (iy === 0x7ff00000) { switch (m) { case 0: return pi_o_4 + tiny2; case 1: return -pi_o_4 - tiny2; case 2: return 3.0 * pi_o_4 + tiny2; default: return -3.0 * pi_o_4 - tiny2; } }
+    else { switch (m) { case 0: return 0; case 1: return -0; case 2: return PI + tiny2; default: return -PI - tiny2; } }
+  }
+  if (iy === 0x7ff00000) return hy < 0 ? -pi_o_2 - tiny2 : pi_o_2 + tiny2;
+  const k = (iy - ix) >> 20; let z;
+  if (k > 60) { z = pi_o_2 + 0.5 * pi_lo; m &= 1; }
+  else if (hx < 0 && k < -60) z = 0.0;
+  else z = atan(Math.abs(y / x));
+  switch (m) { case 0: return z; case 1: return -z; case 2: return PI - (z - pi_lo); default: return (z - pi_lo) - PI; }
+};

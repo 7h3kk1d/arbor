@@ -91,11 +91,13 @@ const PARTS = {
   // the bushes; the gnome nowhere, so no tree is opened)
   trees: {
     helpers: [/const seededR = seed => [^\n]*\n/, /const poly = \(c, pts, fill\) => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/,
-              /function taper\(c, p0, p1, p2, w0, w1, fill\) \{[\s\S]*?\n  \}\n/, /function pineTree\([\s\S]*?\n  \}\n/,
+              /function taper\(c, p0, p1, p2, w0, w1, fill\) \{[\s\S]*?\n  \}\n/, /function pineTree\([\s\S]*?\n  \}\n/, /const cubicAt = [^\n]*\n/, /const cubicTan = [^\n]*\n/, /function growLimbs\([\s\S]*?\n  \}\n/, /function leafyFrame\([\s\S]*?\n  \}\n/,
+              /function drawLimbs\([\s\S]*?\n  \}\n/, /function leafyTree\([\s\S]*?\n  \}\n/, /const PADS = \[\.\.\.Array\(8\)\][\s\S]*?\n  \}\);\n/,
+              /function pad\(c, j, x, y, sx, sy, color\) \{[\s\S]*?\n  \}\n/,
               /const TREE_LOOK = [^\n]*\n[^\n]*\n/, /function treeSprite\([\s\S]*?\n  \}\n/, /function drawTree\([\s\S]*?\n  \}\n/,
               /function underTree\([\s\S]*?\n  \}\n/, /function drawSwaying\([\s\S]*?\n  \}\n/,
               /function blitRows\(sp, sy, sh, dx, dy, f\) \{[\s\S]*?\n  \}\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/, /const landY = c => [^\n]*\n/],
-    pre: 'let T = 0, NOW = 0, LINE = false; const KINDS = [1]; const performance = { now: () => NOW }; const S = { windNow: 0.2, trees: [], g: null, frame: 0 }; const VIEW = { y0: 0, y1: 0 };'
+    pre: 'let T = 0, NOW = 0, LINE = false; const KINDS = [0, 1, 2, 3]; const performance = { now: () => NOW }; const S = { windNow: 0.2, trees: [], g: null, frame: 0 }; const VIEW = { y0: 0, y1: 0 };'
        + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;'
        + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res), c = newCanvas(W, Hp), g0 = c.getContext("2d");'
        + ' g0.translate(ox * res, oy * res); paint(g0, res); return { cv: c, ox, oy, res, T, w: W, h: Hp }; };',
@@ -241,8 +243,9 @@ const PARTS = {
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');
 // (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then;
-// and Math.pow as fdlibm's, as arbor's fpow: V8's is the platform's own, on macOS a last bit apart from fdlibm's one time in eleven)
-Math.sin = fdl.sin; Math.cos = fdl.cos; Math.pow = fdl.pow;
+// and Math.pow as fdlibm's, as arbor's fpow: V8's is the platform's own, on macOS a last bit apart from fdlibm's one time in eleven;
+// atan and atan2 as fdlibm's, as arbor's arctan and arctan2: V8's on arm64 a last bit apart now and then, likely its compiler's fused multiply-adds)
+Math.sin = fdl.sin; Math.cos = fdl.cos; Math.pow = fdl.pow; Math.atan = fdl.atan; Math.atan2 = fdl.atan2;
 const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
 if (part.setup) part.setup(P);
 // ---- arbor's
