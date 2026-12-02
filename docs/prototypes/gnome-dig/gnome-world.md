@@ -545,6 +545,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the trees (every kind, tall ones in strips) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.0–1.2 ms (p90 1.6–2.2) | 1.5 ms (0.4 + 0 + 1.1) | ≈ 0.55 ms and the gnome (trees 0.04) |
 | 2026-12-02, later | and the mushrooms, great trees, their ladders and the tree houses | 0.3 ms (p90 0.5) | 0.7 ms (p90 1.2) | 1.2 ms (p90 1.6) | 1.6 ms (0.4 + 0 + 1.2) | ≈ 0.65 ms and the gnome |
 | 2026-12-02, later | and the rooms, the works, the lodges and dams, the open water | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.3 ms (p90 1.6) | 1.4 ms (0.4 + 0 + 1.0) | ≈ 0.7 ms and the gnome |
+| 2026-12-02, later | and the HUD's words; **canvases matched from here on** (both 1280 × 720; the original's had been 1280 × 813, 13% more to paint, so the rows above flatter the slice) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | **1.1 ms** (p90 1.4) | **1.5 ms** (0.4 + 0 + 1.1) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -740,3 +741,18 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     hand key had left out the rivers they read.
   - In the page: once the camera settles, standing still paints no picture; walking paints only
     those coming into view (20 in 6 s). Every drawing check is still equal (21 parts).
+- **The HUD's words: equal** (`hudDraw`; `app.js` `hud`, `cellWords`, `gemWords`): the status
+  (hearts, gems of all there were, carrots, the wind and its way, where the gnome is, its kit and
+  digger, the place), the ground in hand (what it is, how it digs with the digger held, how wet
+  it is), the air left under the water. 21 views: seven states of the gnome at three widths
+  (1280, 420, 300), so the lines wrap. The layout is the host's (decided: the driver wraps). A
+  host `Panel` wraps text pieces into lines by the host's own measure, exactly as the page's
+  `hud` does: a long piece broken at its dots, greedy lines, a box as wide as the widest. It
+  leaves a cursor below itself, and `Below [Draw]` draws ordinary arbor draws moved down to it
+  (the air gauge). The host holds no game knowledge, only text layout: an earlier `Gauge`
+  command that drew the HUD's air bar in the host was replaced by `Below` and arbor draws. Not
+  yet: the map, the banner, the pointers at the screen's edge.
+- **The ledger now paints the same canvas on both sides.** The original sizes its canvas to its
+  window and had been painting 1280 × 813 against the slice's 1280 × 720. `perf-compare.mjs` now
+  shortens the original's window until its canvas is 1280 × 720 and checks it. Matched, the
+  original draws in 1.1 ms and the slice in 1.5 ms, with fewer layers.

@@ -34,7 +34,15 @@ let decls = [
      with corners of radius R round text T as the current font measures it (the host measures:
      the fonts are its), roundRect(X - tw/2 - PL, Y, tw + EW, H, R), tw the text's width. RoundRectR X Y W H TL TR BR BL
      a rounded rectangle's path with its own radius at each corner. ArcBack X Y R A0 A1 an arc
-     anticlockwise (Arc's goes clockwise). Blit W H F
+     anticlockwise (Arc's goes clockwise). Panel PIECES JOINER SPLIT ROOM MAXW K X Y TEXTX PILLL PILLW
+     CENTER RADIUS LINEH PADH TEXTDY GAP PILLFILL FILL lays text out as the host measures it (the
+     fonts are its; the page's own HUD layout): each piece wider than ROOM broken at SPLIT (each part
+     but the last ending in SPLIT without its trailing space), the pieces joined by JOINER into as
+     few lines as fit ROOM (greedy); TW the widest (no more than MAXW, if MAXW > 0); a rounded box
+     (PILLFILL, RADIUS) at X (CENTER: X - TW/2 - PILLL), its top Y (Y < 0: the host's cursor),
+     TW + PILLW wide, (PADH + LINEH n) K high; each line in FILL at TEXTX (CENTER: X), TEXTDY + LINEH j
+     (times K) down; then the cursor is (PADH + GAP + LINEH n) K below the top. Below DS draws DS
+     moved down to the cursor (what follows a panel whose height only the host knows); the cursor unmoved. Blit W H F
      SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the picture F (W x H) into DX DY DW DH:
      the page's drawImage of a part of a kept picture.
      Layer W H F draws a W x H picture at the origin (under the current
@@ -56,6 +64,7 @@ let decls = [
     ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
     ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Float Float ({} -> [Draw])"
     ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
+    ++ " | Panel [Text] Text Text Float Float Float Float Float Float Float Float Bool Float Float Float Float Float Text Text | Below [Draw]"
     ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
@@ -210,6 +219,8 @@ type draw =
   | DTextBoxPath(string, float, float, float, float, float, float)
   | DRoundRectR(float, float, float, float, float, float, float, float)
   | DArcBack(float, float, float, float, float)
+  | DPanel(list(string), string, string, float, float, float, float, float, float, float, float, bool, float, float, float, float, float, string, string)
+  | DBelow(list(draw))
   | DBlit(float, float, Value.t, float, float, float, float, float, float, float, float)
   | DLayer(float, float, Value.t); /* the function, called on a miss; kept by its key */
 
@@ -302,6 +313,10 @@ let rec draw = (v: Value.t): option(draw) =>
       Some(DPixels(f(x), f(y), f(w), f(h), sw, sh, List.filter_map(fun | Value.Nat(n) => Some(n) | _ => None, list(ps))))
     | ("Layer", [w, h, fn]) => Some(DLayer(f(w), f(h), fn))
     | ("Align", [t]) => Some(DAlign(text(t)))
+    | ("Panel", [ps, j, sp, room, mw, k, x, y, tx, pl, pw, c, rad, lh, ph, tdy, gap, pf, fl]) =>
+      Some(DPanel(switch (ps) { | Value.List(l) => List.map(text, l) | _ => [] }, text(j), text(sp), f(room), f(mw), f(k), f(x), f(y), f(tx), f(pl), f(pw),
+                  switch (c) { | Value.Bool(b) => b | _ => false }, f(rad), f(lh), f(ph), f(tdy), f(gap), text(pf), text(fl)))
+    | ("Below", [ds]) => Some(DBelow(List.filter_map(draw, list(ds))))
     | ("ArcBack", [x, y, r, a0, a1]) => Some(DArcBack(f(x), f(y), f(r), f(a0), f(a1)))
     | ("RoundRectR", [x, y, w, h, a, b, c, d]) => Some(DRoundRectR(f(x), f(y), f(w), f(h), f(a), f(b), f(c), f(d)))
     | ("Baseline", [t]) => Some(DBaseline(text(t)))
@@ -317,14 +332,14 @@ let rec painted_texts = (ds: list(draw)): list((string, float, float)) =>
   List.concat_map(
     fun
     | DFillText(t, x, y) => [(t, x, y)]
-    | DGroup(ds) => painted_texts(ds)
+    | DGroup(ds) | DBelow(ds) => painted_texts(ds)
     | DSeq(ds) => painted_texts(ds)
     | _ => [],
     ds,
   );
 
 let rec count_draws = (ds: list(draw)): int =>
-  List.fold_left((n, d) => n + (switch (d) { | DGroup(ds) => 1 + count_draws(ds) | DSeq(ds) => count_draws(ds) | _ => 1 }), 0, ds);
+  List.fold_left((n, d) => n + (switch (d) { | DGroup(ds) => 1 + count_draws(ds) | DSeq(ds) | DBelow(ds) => count_draws(ds) | _ => 1 }), 0, ds);
 
 let attr = (v: Value.t): option(attr) =>
   switch (v) {

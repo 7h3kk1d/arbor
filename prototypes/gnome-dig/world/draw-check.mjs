@@ -62,6 +62,7 @@ function newCanvas(w, h) { const r = recorder(), W2 = Math.max(1, Math.ceil(w)),
 // ---- arbor's numbers played onto a recorder: drawLog's codes
 // (a kept picture made once for what is painted on it (its size and its draws' numbers), as the host keeps one picture a key)
 const SUBS = new Map();
+const CURSOR = { y: 0 };   // (the host's cursor under a Panel)
 function replay(g, xs) {
   let k = 0; const num = () => xs[k++], txt = () => { const n = num(); let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(num()); return Buffer.from(s, 'latin1').toString('utf8'); };
   while (k < xs.length) { const op = num();
@@ -80,6 +81,22 @@ function replay(g, xs) {
       case 33: g.roundRect(num(), num(), num(), num(), num()); break;
       case 35: { const t = txt(), x = num(), y = num(), pl = num(), ew = num(), h = num(), r = num(), tw = g.measureText(t).width; g.roundRect(x - tw / 2 - pl, y, tw + ew, h, r); break; }
       case 40: g.arc(num(), num(), num(), num(), num(), true); break;
+      case 41: { const cnt = num(), ps = []; for (let i = 0; i < cnt; i++) ps.push(txt()); const j = txt(), sp = txt(), a = []; for (let i = 0; i < 9; i++) a.push(num());
+        const [room, mw, kk, x, y, tx, pl, pw, c] = a, rad = num(), lh = num(), ph = num(), tdy = num(), gap = num(), pf = txt(), fl = txt();
+        // (the host's Panel, as webpaint/paint.ml lays it out)
+        const top = y >= 0 ? y : CURSOR.y, w = t => g.measureText(t).width, tail = sp.trimEnd();
+        const parts = ps.flatMap(p => sp.length > 0 && w(p) > room ? p.split(sp).map((q, i, all) => i < all.length - 1 ? q + tail : q) : [p]), lines = [];
+        for (const p of parts) { const last = lines[lines.length - 1]; if (last !== undefined && w(last + j + p) <= room) lines[lines.length - 1] = last + j + p; else lines.push(p); }
+        if (!lines.length) lines.push(''); const tw0 = Math.max(...lines.map(w)), tw = mw > 0 ? Math.min(mw, tw0) : tw0;
+        g.fillStyle = pf; g.beginPath(); g.roundRect(c ? x - tw / 2 - pl : x, top, tw + pw, (ph + lh * lines.length) * kk, rad); g.fill();
+        g.fillStyle = fl; lines.forEach((l, i) => g.fillText(l, c ? x : tx, top + (tdy + lh * i) * kk)); CURSOR.y = top + (ph + gap + lh * lines.length) * kk; break; }
+      case 42: { const n = num(), inner = xs.slice(k, k + n); k += n;
+        // (Below: the draws moved down to the host's cursor: each y the draws give, and so each point drawn, that far lower)
+        const dy = CURSOR.y, off = (m, ys) => (...a) => g[m](...a.map((v, i) => ys.includes(i) ? v + dy : v));
+        const h = new Proxy(g, { get: (t, p) => ({ moveTo: off('moveTo', [1]), lineTo: off('lineTo', [1]), rect: off('rect', [1]), roundRect: off('roundRect', [1]), fillRect: off('fillRect', [1]),
+          strokeRect: off('strokeRect', [1]), arc: off('arc', [1]), ellipse: off('ellipse', [1]), fillText: off('fillText', [2]), quadraticCurveTo: off('quadraticCurveTo', [1, 3]),
+          bezierCurveTo: off('bezierCurveTo', [1, 3, 5]) })[p] || (typeof t[p] === 'function' ? t[p].bind(t) : t[p]), set: (t, p, v) => { t[p] = v; return true; } });
+        replay(h, inner); break; }
       case 39: { const x = num(), y = num(), w = num(), h = num(); g.roundRect(x, y, w, h, [num(), num(), num(), num()]); break; }
       case 36: g.textAlign = txt(); break; case 37: g.textBaseline = txt(); break;
       case 38: { const w = num(), h = num(), n = num(), key = w + 'x' + h + ':' + hash(xs.slice(k, k + n).join(',')); let sub = SUBS.get(key);
@@ -93,6 +110,30 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the HUD's words: the page's own hud(), cellWords and gemWords, the map off (not drawn yet), the gnome put as each view says (its x, y,
+  // digging tile, digger, gear, under the water, air; the hearts, gems, carrots, the pack); the page's dig table filled by World.dig_steps'
+  // JavaScript twin, as Hazel fills it)
+  hud: {
+    helpers: [/const ABOUT = \[[^\n]*\n[^\n]*\n/, /  function cellWords\(g\) \{[\s\S]*?\n  \}\n/, /const gemWords = [^\n]*\n/, /  function hud\(now\) \{[\s\S]*?\n  \}\n/,
+              /const riverAt = x => [^\n]*\n/, /const boulderAt = [^\n]*\n/],
+    pre: 'const AIR = 0, GRANITE = 7, MASON = 8, TIMBER = 9, WH = 208; const NAME = []; const PORES = [1, 0.45, 0, 0.35, 0.22, 0, 0.15, 0, 0, 0];'
+       + ' const q = (a, b) => Math.trunc(a / b), dig = k => [0, 10, 18, 6, 26, 34, 0, 0, 0, 0][k] || 0;'
+       + ' const ds = (w, r, tool) => w < 1 || w > 7 || r >= 207 ? 0 : tool <= 0 ? dig(w) : tool === 1 ? (w === 6 ? 16 : w === 7 ? (r >= 204 ? 0 : 24) : (dig(w) >= 18 ? q(dig(w) * 2, 9) : dig(w) < 6 ? 2 : q(dig(w), 3)))'
+       + '   : tool >= 3 ? q(ds(w, r, 2) + 2, 3) : w === 6 ? 5 : w === 7 ? (r >= 204 ? 12 : 8) : Math.max(1, q(dig(w), 9));'
+       + ' const digSteps = (m, r, tool) => ds(m, r, Math.min(3, Math.max(0, tool | 0)));'
+       + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208; const BOT = { on: false }; const BG = new Map(); const NUMF = new Intl.NumberFormat("en");'
+       + ' const hasFinder = () => false, nearClover = () => false, nextRide = () => "clover"; const $ = id => id === "mount" ? null : { textContent: "", title: "" };'
+       + ' const cv = { width: 1280, height: 720 }; const S = { windNow: 0.2, g: null, places: [], rivers: [], boulders: [], items: [], hearts: 5, found: 0, gemTotal: 0, carrots: 0, map: false, banner: null, frame: 1 };',
+    noregion: true,
+    names: ['WW', 'mat', 'wat', 'surf0', 'at'], args: () => [WW, W.mat, W.wat, W.surf0, (c, r) => r * WW + c],
+    give: 'hud, S, cv',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.places = SJ.places; P.S.rivers = SJ.rivers; P.S.boulders = SJ.boulders;
+      P.S.gemTotal = W.gem.reduce((n, v) => n + (v ? 1 : 0), 0); P.g0 = { x: 12500, y: W.top[12] * 1000, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 }; },
+    views: [[0.2, null, 5, 0, 0, false], [-0.6, [200500, 125000, 200, 126, 1, true, false, 600], 3, 4, 2, true], [1.0, [430500, 127500, -1, -1, 3, false, true, 100], 1, 0, 0, false],
+            [0.1, [70500, 90000, -1, -1, 2, false, false, 600], 0, 0, 0, false], [-1.3, [140500, 135000, 140, 136, 0, false, false, 600], 5, 0, 0, false], [0.5, [300500, 205000, 300, 206, 1, false, false, 600], 5, 0, 0, false],
+            [-0.9, [430500, 127500, -1, -1, 3, true, true, 100], 2, 12, 3, true]].flatMap(v => [1280, 420, 300].map(cw => [...v, cw])).sort((a, b) => [1280, 420, 300].indexOf(a[6]) - [1280, 420, 300].indexOf(b[6])),
+    draw: (P, v) => { const [wind, gs, hp, found, carrots, pack] = v; P.S.windNow = wind; P.S.hearts = hp; P.S.found = found; P.S.carrots = carrots;
+      P.cv.width = v[6]; P.S.g = gs ? { ...P.g0, x: gs[0], y: gs[1], dc: gs[2], dr: gs[3], tool: gs[4], gear: gs[5], under: gs[6], swim: gs[6], air: gs[7], climbPack: pack } : { ...P.g0 }; P.hud(0); } },
   // (the open water: the page's own region ("open water"), the wind set for each view)
   water: {
     helpers: [], region: 'open water',

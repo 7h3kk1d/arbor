@@ -93,6 +93,35 @@ let blit ctx img sx sy sw sh dx dy dw dh =
   ignore (Js.Unsafe.meth_call ctx "drawImage"
             [| Js.Unsafe.inject img; f (sx *. r); f (sy *. r); f (sw *. r); f (sh *. r); f dx; f dy; f dw; f dh |])
 
+(* the HUD's text laid out as the host measures it (Host's Panel): the cursor a panel leaves below it, for the next
+   (Below); text as JavaScript strings throughout, so a piece is split, joined and measured as the page does *)
+let cursor = ref 0.
+let measure ctx (t : Js.js_string Js.t) : float =
+  Js.float_of_number (Js.Unsafe.get (Js.Unsafe.meth_call ctx "measureText" [| Js.Unsafe.inject t |]) "width")
+let panel ctx (pieces : Js.js_string Js.t list) (joiner : Js.js_string Js.t) (split : Js.js_string Js.t) room maxw k x y textx pilll pillw center radius lineh padh textdy gap
+    (pillfill : Js.js_string Js.t) (fill : Js.js_string Js.t) =
+  let top = if y >= 0. then y else !cursor in
+  let w t = measure ctx t in
+  let cat a b = (a##concat b : Js.js_string Js.t) in
+  let tail = (Js.Unsafe.meth_call split "trimEnd" [||] : Js.js_string Js.t) in
+  let parts = List.concat_map (fun p ->
+      if split##.length > 0 && w p > room then
+        (let xs = Array.to_list (Js.to_array (Js.str_array (p##split split))) in
+         let n = List.length xs in List.mapi (fun j x -> if j < n - 1 then cat x tail else x) xs)
+      else [ p ]) pieces in
+  let lines = List.rev (List.fold_left (fun acc p ->
+      match acc with last :: rest when w (cat (cat last joiner) p) <= room -> cat (cat last joiner) p :: rest | _ -> p :: acc) [] parts) in
+  let lines = if lines = [] then [ Js.string "" ] else lines in
+  let n = float_of_int (List.length lines) in
+  let tw0 = List.fold_left (fun m l -> Float.max m (w l)) neg_infinity lines in
+  let tw = if maxw > 0. then Float.min maxw tw0 else tw0 in
+  setp ctx "fillStyle" pillfill;
+  call ctx "beginPath" [||];
+  call ctx "roundRect" [| f (if center then x -. tw /. 2. -. pilll else x); f top; f (tw +. pillw); f ((padh +. lineh *. n) *. k); f radius |];
+  call ctx "fill" [||];
+  setp ctx "fillStyle" fill;
+  List.iteri (fun j l -> call ctx "fillText" [| Js.Unsafe.inject l; f (if center then x else textx); f (top +. (textdy +. lineh *. float_of_int j) *. k) |]) lines;
+  cursor := top +. (padh +. gap +. lineh *. n) *. k
 (* a rounded rectangle's path, its own radius at each corner: the page's roundRect(x, y, w, h, [tl, tr, br, bl]) *)
 let round_rect_r ctx x y w h a b c d =
   let radii = Js.array [| Js.number_of_float a; Js.number_of_float b; Js.number_of_float c; Js.number_of_float d |] in
@@ -171,6 +200,10 @@ let rec run ~resolve ctx (d : H.draw) =
   | H.DPixels (x, y, w, h, sw, sh, ps) -> let a = Array.of_list ps in draw_pixels ctx x y w h sw sh (fun k -> if k < Array.length a then a.(k) else 0)
   | H.DAlign t -> Js.Unsafe.set ctx "textAlign" (str t)
   | H.DRoundRectR (x, y, w, h, a, b, c, d) -> round_rect_r ctx x y w h a b c d
+  | H.DPanel (ps, j, sp, room, mw, k, x, y, tx, pl, pw, c, rad, lh, ph, tdy, gap, pf, fl) ->
+    panel ctx (List.map Js.string ps) (Js.string j) (Js.string sp) room mw k x y tx pl pw c rad lh ph tdy gap (Js.string pf) (Js.string fl)
+  | H.DBelow ds ->
+    call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; List.iter (run ctx) ds; call ctx "restore" [||]
   | H.DArcBack (x, y, r, a0, a1) -> ignore (Js.Unsafe.meth_call ctx "arc" [| f x; f y; f (Float.abs r); f a0; f a1; Js.Unsafe.inject Js._true |])
   | H.DBaseline t -> Js.Unsafe.set ctx "textBaseline" (str t)
   | H.DTextBoxPath (t, x, y, pl, ew, h, r) -> text_box ctx (s t) x y pl ew h r
@@ -203,6 +236,7 @@ let prepare (canvas : Dom_html.element Js.t) w h =
   setp ctx "font" (str "12px system-ui, sans-serif");
   setp ctx "textAlign" (str "start");
   setp ctx "textBaseline" (str "alphabetic");
+  cursor := 0.;
   ctx
 
 (* paint [ds] on [canvas] (an HTMLCanvasElement), a [w] x [h] picture *)
@@ -220,7 +254,7 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
    [kinds] says which draw each place stands for (made once from the declaration). *)
 type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
           | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
-          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KOther
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KOther
 let kind_of_name = function
   | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
   | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
@@ -228,7 +262,7 @@ let kind_of_name = function
   | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
   | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
   | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels
-  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | _ -> KOther
+  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | _ -> KOther
 
 (* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
 type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
@@ -315,6 +349,18 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
        Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img;
        o + 24)
   | KAlign -> let t, o = text b o in Js.Unsafe.set ctx "textAlign" t; o
+  | KPanel ->
+    let cnt = int_of_float n1 in
+    let rec texts i o acc = if i >= cnt then (List.rev acc, o) else (let t, o = text b o in texts (i + 1) o (t :: acc)) in
+    let ps, o = texts 0 (o + 8) [] in
+    let j, o = text b o in let sp, o = text b o in
+    let g i = num b (o + 8 * i) in
+    let room = g 0 and mw = g 1 and k = g 2 and x = g 3 and y = g 4 and tx = g 5 and pl = g 6 and pw = g 7 and c = g 8 <> 0. in
+    let rad = g 9 and lh = g 10 and ph = g 11 and tdy = g 12 and gap = g 13 in
+    let pf, o = text b (o + 8 * 14) in let fl, o = text b o in
+    panel ctx ps j sp room mw k x y tx pl pw c rad lh ph tdy gap pf fl; o
+  | KBelow ->
+    call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; let o = run_bytes ~kinds ~layer ~key ctx b o in call ctx "restore" [||]; o
   | KArcBack -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)); Js.Unsafe.inject Js._true |]); o + 40
   | KRoundRectR -> round_rect_r ctx n1 n2 n3 n4 (num b (o + 32)) (num b (o + 40)) (num b (o + 48)) (num b (o + 56)); o + 64
   | KBaseline -> let t, o = text b o in Js.Unsafe.set ctx "textBaseline" t; o

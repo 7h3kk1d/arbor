@@ -1,4 +1,4 @@
-// gnome-dig/world: the slice against the original Gnome world, the same headless Chrome, the same window (1280 x 900), the same keys
+// gnome-dig/world: the slice against the original Gnome world, the same headless Chrome, the same canvas (1280 x 720: the original's window shortened to make it so), the same keys
 // (right held, then left, a jump now and then) for SECONDS each: the original's own timings (its PERF: the world's steps a frame, the
 // drawing a frame, and its drawing part by part) beside the slice's (the play page's p37.perf(): the step, the view, reading it, the
 // painting). The gap between the two is the measure of how arbor is doing as each layer lands, not the frames a second.
@@ -23,6 +23,13 @@ const out = {};
 try {
   { const P = await C.open(ORIG, 'original');
     await P.until('!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok)', 'the original built');
+    // (the same picture as the slice's: the original sizes its canvas to its window, so the window shortened until its canvas is
+    // 1280 x 720, as the slice's is; it painted 13% more before)
+    for (let tries = 0; tries < 3; tries++) {
+      const v = await P.eval('({ ch: document.querySelector("canvas").height, cw: document.querySelector("canvas").width, ih: innerHeight, iw: innerWidth })');
+      if (v.ch === 720) break;
+      await P.send('Emulation.setDeviceMetricsOverride', { width: v.iw, height: v.ih - (v.ch - 720), deviceScaleFactor: 1, mobile: false });
+      await P.eval('dispatchEvent(new Event("resize")), true'); await sleep(600); }
     await sleep(WARM);
     const ticks = [], draws = []; let stop = false;
     const poll = (async () => { while (!stop) { const v = await P.eval('({ t: WorldTest.PERF.ticks.slice(), d: WorldTest.PERF.draws.slice() })'); ticks.push(...v.t); draws.push(...v.d); await sleep(1000); } })();

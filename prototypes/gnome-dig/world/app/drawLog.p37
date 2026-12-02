@@ -30,6 +30,13 @@
                                    34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps) :: ints ps rest)
       | RoundRectR a b c e f g h i -> 39.0 :: a :: b :: c :: e :: f :: g :: h :: i :: rest
       | ArcBack a b c e f -> 40.0 :: a :: b :: c :: e :: f :: rest
+      | Panel ps j sp room mw k x y tx0 pl pw c rad lh ph tdy gap pf fl ->
+          (let rec texts : [Text] -> [Float] -> [Float] = \l: [Text]. \t: [Float]. case l of { [] -> t | q :: qs -> tx q (texts qs t) } in
+           let rec cnt : [Text] -> Int -> Int = \l: [Text]. \n: Int. case l of { [] -> n | q :: qs -> cnt qs (n + 1) } in
+           41.0 :: #toFloat (cnt ps 0) :: texts ps (tx j (tx sp (room :: mw :: k :: x :: y :: tx0 :: pl :: pw :: (if c then 1.0 else 0.0) :: rad :: lh :: ph :: tdy :: gap :: tx pf (tx fl rest)))))
+      | Below ds -> (let inner = back (rev ds []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                     let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in
+                     42.0 :: #toFloat (len inner 0) :: revOn (revOn inner []) rest)
       | Align t -> 36.0 :: tx t rest | Baseline t -> 37.0 :: tx t rest
       | TextBoxPath t x y pl ew h r -> 35.0 :: tx t (x :: y :: pl :: ew :: h :: r :: rest)
       | Blit w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
