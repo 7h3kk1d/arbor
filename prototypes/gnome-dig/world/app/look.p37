@@ -32,6 +32,7 @@
      deps/host/Draw.Seq (treeLaddersDraw m.w s c0 c1 m.now m.w.windNow),
      deps/host/Draw.Seq (housesDraw m.w s c0 c1 m.w.frame m.w.windNow),
      deps/host/Draw.Seq (squirrelsDraw m.w s c0 c1 m.now m.w.windNow),
+     deps/host/Draw.Seq (villagersDraw m.w s c0 c1 r0 r1 m.now),
      deps/host/Draw.Seq (worksDraw m.w s c0 c1),
      deps/host/Draw.Seq (lodgesDraw m.w s c0 c1),
      deps/host/Draw.Seq (beaversDraw m.w s c0 c1),

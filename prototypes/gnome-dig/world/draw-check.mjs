@@ -162,6 +162,26 @@ const PARTS = {
       const m = st.mount[0]; P.S.mount = { x: m[0], y: m[1], face: m[2], tame: !!m[3], nib: v[4], ear: m[5], wait: m[6] };
       P.S.g = v[5] ? { x: m[0] + 500, y: m[1] } : st.g; P.S.carrots = v[6];
       P.drawBunnies(v[1], v[2], 0); P.drawClover(v[1], v[2], 0); } },
+  // (the villagers as script1 left them: the page's own drawing (villagersLayerJS, drawVillager, drawVillagerProfile, drawBusy), each one's look
+  // by the page's own makeVillagers' look from the seed (7), its room's act by the page's ACT; in some views every villager put in a mode
+  // ((id + k) mod 3: standing, walking, busy) and a stride (id * 7 + k), so every pose, act and thing in hand is drawn; the page's filter
+  // (in view, not gone up from a flooded room) over script1's water
+  villagers: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /  const ACT = \{[^\n]*\n/, /  const villagerAway = [^\n]*\n/,
+              /  function drawVillager\(v, s, now, c0 = ctx, busy = false\) \{[\s\S]*?\n  \}\n/, /  function drawVillagerProfile\(v, s, now, c0 = ctx\) \{[\s\S]*?\n  \}\n/,
+              /  function drawBusy\(v, s, now, c0 = ctx\) \{[\s\S]*?\n  \}\n/],
+    pre: 'const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208, at = (c, r) => r * 896 + c;',
+    names: ['Q', 'text', 'TNOW', 'wat'], args: () => [new URLSearchParams(''), async () => '', () => 0, new Float32Array(new Uint8Array(fs.readFileSync(new URL('ref/script-script1/wat.bin', import.meta.url))).buffer)],
+    give: 'villagersLayerJS, villagerAway, ACT, LOOK',
+    code: () => 'const LOOK = (k, kind) => { const r = seededR(7 * 17 + 3), q = j => r(k * 31 + j); return ' + grab(/\{ cap: kind === 1 \? V_WIFE[\s\S]*?cheeks: q\(15\) < 0\.6 \}/) + '; };\n' + grab(/  const V_CAPS = [^\n]*\n/) + grab(/  const V_BEARD = [^\n]*\n/) + grab(/  const V_TUNIC = [^\n]*\n/),
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, 0, 207, 1234.5, -1], [46, 100, 160, 100, 140, 99999, 0], [32, 0, 895, 0, 207, 4321, 1], [56, 0, 895, 0, 207, 777, 2], [40, 0, 895, 0, 207, 52000, 5]],
+    draw: (P, v) => { const st = ST('script1'), SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); const MODE = ['stand', 'walk', 'busy'];
+      const rooms = []; for (const R of SJ.rooms) { const n = R.w >= 6 ? 2 : 1; for (let j = 0; j < n; j++) rooms.push(R); }
+      const vs = st.villagers.map((a, i) => { const [id, kind, where, rank, count, x, y, face, mode, timer, to, step] = a, room = rooms[i];
+        const k = v[6], m = k < 0 ? mode : (id + k) % 3;
+        return { id, kind, where, x, y, face, mode: MODE[m], step: k < 0 ? step : id * 7 + k, room, act: room ? P.ACT[room.kind] || 'sweep' : null, look: P.LOOK(id, kind) }; });
+      P.villagersLayerJS(vs.filter(q => q.x > v[1] - 2 && q.x < v[2] + 2 && q.y > v[3] - 2 && q.y < v[4] + 3 && !P.villagerAway(q)), v[0], v[5]); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',

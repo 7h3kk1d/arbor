@@ -4,8 +4,8 @@
 \(seed: Int) (w: GW).
   let r = seededR (seed * 17 + 3) in
   let mk = \(k: Int) (x: Float) (y: Float) (where: Int) (bias: Float) (room: Int).
-    (let u = r (k * 31 + 1) in
-     {id = k, kind = (if u <. 0.5 -. bias then 0 else if u <. 0.82 then 1 else 2), where = where, rank = 0, count = 1, room = room, n = 0, nextAt = 0, a = 0.0, b = 0.0,
+    (let u = r (k * 31 + 1) in let kind = if u <. 0.5 -. bias then 0 else if u <. 0.82 then 1 else 2 in
+     {id = k, kind = kind, look = vLookOf seed k kind, where = where, rank = 0, count = 1, room = room, n = 0, nextAt = 0, a = 0.0, b = 0.0,
       v = {x = x, y = y, face = (if r (k * 31 + 2) <. 0.5 then 0.0 -. 1.0 else 1.0), mode = 0.0, timer = 0.0, to = x, step = 0.0, busy = room >= 0, fresh = true}}) in
   let rec rooms : [RoomAt] -> Int -> Int -> [VillagerAt] -> {id: Int, out: [VillagerAt]} = \l: [RoomAt]. \i: Int. \id: Int. \out: [VillagerAt].
     case l of { [] -> {id = id, out = out} | rm :: m ->

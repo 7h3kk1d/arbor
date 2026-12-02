@@ -550,6 +550,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and stepped: the smoke, the wind and its leaves, the squirrels (the original's world steps all its creatures) | 0.4 ms (p90 0.5) | 0.7 ms (p90 0.8) | 1.2 ms (p90 1.6) | 1.7 ms (0.4 + 0 + 1.3) | |
 | 2026-12-02, later | and stepped: the villagers, the frogs, insects and birds, the rabbits and Clover; **the step now does all the original's does** but the rides (both steps alike from here on) | 0.3 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1 ms (p90 1.5–1.7) | 1.7 ms (0.5 + 0 + 1.2) | |
 | 2026-12-02, later | and drawn: the smoke, the rain, the leaves, the squirrels and the beavers | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.1 ms (p90 1.5) | 1.2 ms (0.3 + 0 + 0.9) | |
+| 2026-12-02, later | and drawn: the rabbits and Clover, the villagers | 0.3 ms (p90 0.5) | 0.7 ms (p90 0.9) | 1.1 ms (p90 1.5) | 1.4 ms (0.4 + 0 + 1.0) | the original's creatures 0.19 |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -883,6 +884,15 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     sitting, nibbling, hopping (each stage of the hop's hind feet and paws), the shadow, her
     saddle and bridle, and her word when the gnome is by her. Riding her is not drawn (the rider,
     the kit, the pack, the swimming and climbing poses), as it is not stepped.
+  - the villagers (`villagersDraw`; part `villagers`): from the front (breathing, blinking, the
+    ears, hair, beard or braids, brows, nose, smile, the cap striped or patched, what each holds),
+    from the side when walking (striding, its arms swinging), and busy at what its room is for
+    (stirring, sweeping, hammering, reading, knitting, scrubbing, watering, the bucket, carrying,
+    rocking). Each one's look (`VLook`, built by `vLookOf` from the seed in `makeVillagers`) is
+    the page's. Views put every villager in each mode, so every pose, act and thing in hand is
+    compared: 14,155 calls in five views, equal on the first run. Not yet: the speech bubble
+    (`drawTalk`), which wraps its words by measuring them; a term can't measure text, and
+    `TextBoxPath` only measures one line.
 
   A check term can now take arguments (`mainArgs`), so it can step its world through a script,
   and the page's side reads the dump's state. Views can put a creature in a pose the script
@@ -890,4 +900,5 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
 
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
-  dash. `world/draw-all.sh` runs every part: all 26 are equal.
+  dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
+  compiling): all 27 are equal.
