@@ -1,0 +1,7 @@
+\(n: Near) (g: Gnome) (p: Pad) (feet: Int) (head: Int) (upTile: Int).
+  let digs = \(c: Int) (r: Int). digSteps (whatOf n c r) r g.tool in
+  let cx = q g.x 1000 in let ahead = cx + (if p.dx != 0 then p.dx else g.face) in
+  if p.dig == false then 0 - 1
+  else if p.down then (let feet1 = feet + 1 in if shapeOf n cx feet > 0 && digs cx feet > 0 then cx * 1000 + feet else if digs cx feet1 > 0 then cx * 1000 + feet1 else 0 - 1)
+  else if p.up then (if digs cx upTile > 0 then cx * 1000 + upTile else 0 - 1)
+  else if digs ahead feet > 0 then ahead * 1000 + feet else if digs ahead head > 0 then ahead * 1000 + head else 0 - 1

@@ -1,0 +1,1 @@
+\(n: Near) (c: Int) (r: Int). md (at n c r) 16

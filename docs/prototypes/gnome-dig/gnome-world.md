@@ -273,3 +273,18 @@ through boxed anyref (fine for callbacks, slow in a hot loop); structural varian
 polymorphism that is not erased and equality on variants are refused; where the VM computes an
 indeterminate value, compiled code traps; the table of handles is reset per view (a subscription's
 handle stays right only while the subscriptions keep their order).
+
+## Gnome world: the gnome's step, ported (2026-12-01)
+
+`world/gnome/` (21 terms): Gnome world's `World.step` and `finish`, `slope_at`, `slide_vx`,
+`dig_ahead`, `dig_steps`, `tile`, ported from `world/plain.js` (its JavaScript twin of
+World.hz). Hazel's `Int` division truncates toward zero where arbor's rounds down: the port has
+its own `q`/`md`. `world/gnome/checkStep SEED N` steps N states made by chance (Park–Miller, the
+same in both: a tile window of random kinds, water, ladders and slopes, a random pad) and
+digests every field of every answer; `world/gnome-ref.mjs` does the same with `plain.js`.
+
+- Equal for 20,000 states from each of seeds 42 and 7 (compiled to WebAssembly), and for 300 on
+  the VM.
+- A step, compiled: 7 µs including making its random state; `plain.js` takes 6.3 µs for the
+  step alone (it allocates its records and closures per call).
+- (A first mismatch was the harness's: the arbor generator built its list newest first.)

@@ -1,0 +1,4 @@
+-- the gnome (World.hz preamble): feet at x, y (thousandths of a tile), speeds, facing, standing, climbing, floating, under water,
+-- breath, diving gear, digger, kit, the tile being dug (dc, dr) and for how long, what happened
+type alias Gnome = {x: Int, y: Int, vx: Int, vy: Int, face: Int, ground: Bool, climb: Bool, swim: Bool, under: Bool, air: Int, gear: Bool,
+                    tool: Int, kit: Int, dc: Int, dr: Int, dt: Int, ev: Int}

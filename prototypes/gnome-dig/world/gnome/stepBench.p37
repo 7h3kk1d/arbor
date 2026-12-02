@@ -1,0 +1,2 @@
+-- the gnome step on n states by chance (for timing: main(n))
+\n: Int. checkStep 42 n

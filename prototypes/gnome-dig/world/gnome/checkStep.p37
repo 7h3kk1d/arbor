@@ -1,0 +1,26 @@
+-- the gnome's step on n states made by chance from a seed (Park-Miller, as world/gnome-ref.mjs makes them): a digest of every
+-- field of every answer, to compare with world/plain.js
+\(seed: Int) (n: Int).
+  let next = \s: Int. let t = 48271 * (s % 44488) - 3399 * (s / 44488) in if t < 0 then t + 2147483647 else t in
+  let per = 64 in
+  let rec rands : Int -> Int -> [Int] -> [Int] = \s: Int. \k: Int. \acc: [Int]. if k <= 0 then acc else (let s1 = next s in rands s1 (k - 1) (s1 :: acc)) in
+  let rec rev : [Int] -> [Int] -> [Int] = \l: [Int]. \acc: [Int]. case l of { [] -> acc | x :: more -> rev more (x :: acc) } in
+  let rs = #intsOfList (rev (rands seed (n * per) ([] : [Int])) ([] : [Int])) in
+  let b = \v: Bool. if v then 1 else 0 in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in
+  let rec go : Int -> Int -> Int = \i: Int. \h: Int. if i >= n then h else
+    let base = i * per in
+    let pick = \(k: Int) (m: Int). (#intsGet rs (base + k) / 7) % m in
+    let x = 330 + pick 0 895340 in let y = 880 + pick 1 206000 in
+    let tl = \k: Int. pick k 12 + 16 * (if pick (k + 1) 4 == 0 then 1 else 0) + 32 * (if pick (k + 2) 6 == 0 then 1 else 0)
+                      + 64 * (if pick (k + 3) 5 == 0 then 1 + pick (k + 4) 2 else 0) in
+    let row = \k: Int. tl k + 512 * tl (k + 5) + 262144 * tl (k + 10) in
+    let g = {x = x, y = y, vx = pick 2 561 - 280, vy = pick 3 541 - 270, face = if pick 4 2 == 0 then 0 - 1 else 1,
+             ground = pick 5 2 == 1, climb = pick 6 4 == 0, swim = pick 7 4 == 0, under = pick 8 6 == 0, air = pick 9 601, gear = pick 10 3 == 0,
+             tool = pick 11 4, kit = pick 12 8, dc = q x 1000 + pick 13 3 - 1, dr = q (y - 1) 1000 + pick 14 3 - 1, dt = pick 15 30, ev = 0} in
+    let nr = {cx = q x 1000, cy = q (y - 1) 1000, r0 = row 16, r1 = row 17, r2 = row 18, r3 = row 19, r4 = row 20} in
+    let p = {dx = pick 36 3 - 1, up = pick 37 3 == 0, down = pick 38 4 == 0, jump = pick 39 5 == 0, dig = pick 40 4 == 0, dash = pick 41 4 == 0} in
+    let o = step g nr p in
+    go (i + 1) (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix h o.x) o.y) o.vx) o.vy) o.face) (b o.ground)) (b o.climb))
+                    (b o.swim)) (b o.under)) o.air) (b o.gear)) o.tool) o.kit) o.dc) o.dr) o.dt) o.ev) in
+  #showInt (go 0 (0 - 2128831035))

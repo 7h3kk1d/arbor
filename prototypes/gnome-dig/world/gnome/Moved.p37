@@ -1,0 +1,1 @@
+type alias Moved = {x: Int, y: Int, vx: Int, vy: Int, hc: Int, ground: Bool, climb: Bool, floating: Bool, jumped: Bool}

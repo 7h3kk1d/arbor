@@ -1,0 +1,2 @@
+-- Hazel's Int division, truncating toward zero (arbor's / rounds down)
+\(a: Int) (b: Int). let d = a / b in if (a < 0) != (b < 0) && a % b != 0 then d + 1 else d
