@@ -136,3 +136,37 @@ needs is a compiler. Hazel's history says the same (its interpreter is ~4,000× 
 code; compiled, its water is 1.6–2.4 ms). The natural arbor shape is one more cached arrow,
 `code → js`, keyed by the code hash, with `Floats` as `Float32Array` chunks so the arithmetic is
 the twin's.
+
+## Faster engines: a better interpreter, then WebAssembly (2026-12-01)
+
+The user asked for the order proposed: first measure what a better interpreter recovers, then a
+spike of a typed lower IR emitted as WebAssembly. Incrementality and linking where possible; a
+single optimizing pass at the end is fine if inherent.
+
+- **A closure-compiling engine for the VM's code** (`src/vm.re`, the second half): each code
+  object, prepared once, is turned back into the expression tree its stack code was compiled
+  from, locals resolved to array slots, globals to cells, sorted records built directly, tail
+  calls returned to the caller's loop; deep non-tail recursion and anything unexpected run again
+  on the explicit-stack machine (pure, so that is safe). Same code objects, same hashes, same
+  values. **The water: 0.58 → 0.25 s a step (2.3×)**, bit-exact. Gnome dig: browser view 1.8 →
+  1.3 ms, a robot step 0.49 → 0.24 ms natively. Its profile is now a typical closure
+  interpreter's: frames and environments allocated, every number boxed.
+- **A typed lower IR and a WebAssembly emitter** (`lower/wasm.ml`, ~250 lines): functions over
+  unboxed i32/f64 and GC references, expressions as trees, lets as locals, several results,
+  `return_call`; WasmGC structs and arrays in one recursive group; the binary format written
+  directly (no toolchain was installed; Node 25 runs WasmGC and tail calls).
+- **The water lowered by hand** (`lower/water.ml`), as a compiler would lower
+  `world/arbor/*.p37`: one Wasm function per arbor term or inner `let rec`; `Int`/`Float`
+  unboxed; records only taken apart become several values (the scan's carried tiles are three
+  parameters each; `{wat, wake}` two results); closed-over constants one environment struct;
+  `/` and `%` rounding down as arbor's. The persistent chunked arrays and the per-row write lists
+  are kept exactly (real immutable lists of structs, reversed, applied as a batch copying the
+  touched chunks): no in-place update a compiler could not justify.
+- `world/water-wasm.mjs` loads the same world into the module's arrays and steps it.
+
+**Result: 1.94 ms a step, bit-exact** (the same digests at steps 0, 1, 30, 60, 90, 120), against
+the JavaScript twin's 0.51 ms: **3.8× JavaScript**, which is where Hazel's compiled code sits
+(hazel-jit, ~4×). That is 130× the closure engine and 300× the original VM, with the language
+still pure and the arrays still persistent. Not yet done: an optimizing pass (Binaryen's
+`wasm-opt`: inlining `fget`/`fdiv`, which V8 may or may not do), and the compiler itself
+(typed terms → this IR, per term, linked by hash).

@@ -1,0 +1,10 @@
+; gnome-dig: a typed lower IR and a WebAssembly (GC + tail calls) emitter,
+; and the water spike lowered into it by hand (see water.ml)
+(library
+ (name lower)
+ (modules wasm))
+
+(executable
+ (name water)
+ (modules water)
+ (libraries lower))
