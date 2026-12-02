@@ -111,6 +111,13 @@ const PARTS = {
     give: 'surfaceLayerJS, setT: v => { T = v; stoneTiles.clear(); }',
     views: [[46, 0, 29, 105, 125], [32, 770, 812, 100, 125], [56, 855, 880, 100, 118], [17.333333333333332, 200, 275, 105, 150]],
     draw: (P, v) => { P.setT(v[0]); P.surfaceLayerJS(...v, 12345.6, { dc: 22, dr: 121, dt: 3, tool: 0 }); } },
+  sky: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = \(h, to, t\) => [^\n]*\n[^\n]*\n/],
+    pre: 'let T = 0; const TCAP = 56, SKY = 80; const dropCanvas = () => {}; const S = { seed: 7, rain: 0 };',
+    names: ['Q', 'text', 'TNOW', 'WW', 'newCanvas'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, newCanvas],
+    give: 'skyLayerJS, SKYC, setT: v => { T = v; }',
+    views: [[46, 1280, 720, 0, 104, 0, 0], [32, 1280, 720, 211.5, 98.25, 17.3, 0], [56, 1568, 882, 600.125, 60, 431.9, 0.4], [17.333333333333332, 1280, 720, 820, 120, 2.5, 1]],
+    draw: (P, v) => { const [s, W, H, x, y, d, st] = v; P.setT(s); P.SKYC.drift = d; P.skyLayerJS(0, s, W, H, x, y, st); } },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');

@@ -497,3 +497,9 @@ each part of a built world, and `levels.json` records those hashes for each leve
   values) for the colours' opacities, and `jsHypot2` (V8's Math.hypot: scaled, Kahan-summed)
   for the roots' shapes. The check gives the page fdlibm's sin and cos, as arbor has them (V8's
   differ in the last bit now and then, which no pixel shows).
+- **The sky: equal** (`skyDraw`, `skyClouds`, `cloudLayer`): four views, fair, part stormy and
+  full storm, the cloud pictures by their contents. The clouds' wrap is JavaScript's `%` on
+  doubles, an exact remainder, written as `jsMod` (the product exact by Dekker's method, the
+  quotient put right; equal to `%` on 200,000 pairs). The clouds are made once (1,320, in the
+  model) and their drift moves in `update` each display frame, where the page moves it in its
+  draw. In the app: still 60 fps; the view 1.1 ms, the painting 1.2 ms (the big cloud pictures).

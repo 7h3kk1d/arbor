@@ -14,4 +14,8 @@
          if a >=. 1.0 && n < 4 then run (camStep {m2 with w = worldTick m2.w m2.keys, keys = {m2.keys with jump = false}}) (a -. 1.0) (n + 1)
          else {m2 with acc = if n >= 4 then 0.0 else a} in
        let m3 = run m acc 0 in
-       {m3 with now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps}) }
+       -- the clouds drift with the wind (app.js draw: SKYC.drift, by the time since the last frame, a twentieth of a second at most)
+       let dts = (let v = (t -. (if m.skyAt >. 0.0 then m.skyAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) in
+       let wind = 0.2 in
+       {m3 with now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
+                drift = m.drift +. dts *. ((if wind <. 0.0 then 0.0 -. 1.0 else 1.0) *. (0.25 +. (if wind <. 0.0 then 0.0 -. wind else wind) *. 1.6)), skyAt = t}) }

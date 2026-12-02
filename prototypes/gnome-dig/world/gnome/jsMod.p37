@@ -1,0 +1,11 @@
+-- JavaScript's % on doubles (an exact remainder, the sign of a) for b > 0 and |a| far under 2^53: a less trunc (a / b) b, the product
+-- worked out exactly as a sum of two doubles (Dekker), the quotient put right when a / b rounded across a whole number
+\(a: Float) (b: Float).
+  let ab = if a <. 0.0 then 0.0 -. a else a in
+  let qf = #toFloat (#floor (ab /. b)) in
+  let split = \x: Float. let c = 134217729.0 *. x in let h = c -. (c -. x) in {h = h, l = x -. h} in
+  let rem = \q: Float. let p = q *. b in let sq = split q in let sb = split b in
+    let e = ((sq.h *. sb.h -. p) +. sq.h *. sb.l +. sq.l *. sb.h) +. sq.l *. sb.l in (ab -. p) -. e in
+  let r0 = rem qf in
+  let r = if r0 <. 0.0 then rem (qf -. 1.0) else if r0 >=. b then rem (qf +. 1.0) else r0 in
+  if a <. 0.0 then 0.0 -. r else r
