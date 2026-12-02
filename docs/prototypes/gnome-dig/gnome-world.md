@@ -563,6 +563,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the pointers to the things off the screen (twelve in the start's view; calls a frame 8,554 and 9,178) | 0.4 ms (p90 0.6) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.3–2.4 ms (0.7 + 0 + 1.6–1.7; load average 2–5) | |
 | 2026-12-02, later | and drawn: the words floating up (none at the start) | 0.4 ms (p90 0.6) | 0.9 ms (p90 1.0–1.1) | 1.3–1.4 ms (p90 2.0) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
 | 2026-12-02, later | and drawn: the banner (gone by the measure's start) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.0–1.2 ms (p90 1.5–1.9) | 1.7–2.1 ms (0.5–0.6 + 0 + 1.2–1.5; load average 7–9) | |
+| 2026-12-02, later | and the gem finder: its aim, the finder over the head, its pointer and its gem on the map (not had at the start; the first layer made as an arbor change in `world/gw`) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.3 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 2–3) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1111,3 +1112,21 @@ and `world/gw` grafts its releases at `deps/host`. `world/gnome` and `world/app`
 
 Not yet: `status` without `P37_FUEL=1` still evaluates every term (~68 s), because values
 aren't cached across runs. That is the incrementality the store could give and doesn't yet.
+
+### The gem finder, the first layer made in the checkout (2026-12-02)
+
+`gw-70` in `world/gw` (`p37 log`): once the finder is had, the page aims it at the gem still in
+the ground nearest the gnome as drawn, looked for again when that gem is gone or 30 frames on
+(`gemAim`; the page keeps `GEMAIM` from frame to frame, so the slice's `Model` keeps `aimI`,
+`aimAt`, and `update` works it out from the gnome between steps). Drawn: the gem glowing and the
+finder over the gnome's cap, its needle toward the gem (`gemAimDraw`, with the compass lifted out
+of `itemsDraw` as `gemCompass`); its pointer at the screen's edge when the gem is off it
+(`edgesDraw` takes the aim); the gem big and pulsing on the map, and 🧭 in the status line
+(`hudDraw`). Part `finder`: seven views (the finder had or not; the aim kept 10 frames on though
+the gnome moved, looked for again at 30, again when its gem is dug out, again when the frame runs
+back), every call the same; `hudmap` gained two views with an aim. All 39 parts are equal.
+
+Made as an arbor change: the terms edited in `w/`, `p37 diff` shows four added and ten changed,
+`p37 describe`, `p37 new`. Riding Clover would move the finder (the page's `HEADTOP` is the
+rider's top then); the slice can't ride yet.
+

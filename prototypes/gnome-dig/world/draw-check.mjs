@@ -362,6 +362,28 @@ const PARTS = {
     setup: P => { P.items = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).items; },
     views: [[46, 0, 110, 0, 12.5, 119, 0], [32, 300, 60, 12345.6, 315.25, 70.5, 3], [17.333333333333332, 500, 100, 777.7, 530, 120, 0], [56, 700.5, 150.25, 98765.4, 712.123, 158.9, 2], [46, 868.17, 0, 4321, 880, 5, 0]],
     draw: (P, v) => { const [s, cx, cy, now, gx, gy, k] = v; P.edgesJS(P.items.map((it, i) => ({ ...it, taken: k > 0 && i % k === 0 })), s, cx, cy, 1280 / s, 720 / s, now, gx, gy); } },
+  // (the gem finder: the page's gemAim, its glow and the finder over the gnome's head, and the pointers with the aimed gem's; the finder had
+  // or not, its aim looked for at frame 100 from one place, then from another some frames on, the gem first aimed at dug out or not)
+  finder: {
+    helpers: [/const ITEM = \{[\s\S]*?\n  \};\n/],
+    pre: '',
+    noregion: true,
+    code: () => { const a0 = app.indexOf('  const GEMAIM = { i: -1, at: -1e9 }'), b0 = app.indexOf('  // ---- picking things up', a0);
+      const a1 = app.indexOf('    { const gi = !LINE && g ? gemAim() : -1;'), b1 = app.indexOf('    if (!LINE && ((S.rainbows', a1);
+      const a2 = app.indexOf('    const edgePointer = (tx, ty, icon, ring, fill) =>'), b2 = app.indexOf('    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";', a2);
+      return 'function finderJS(items, gem, s, camX, camY, now, ax, ay, bx, by, df, rm) { const WW = 896, NN = 896 * 208, VW = 1280 / s, VH = 720 / s, LINE = false;\n'
+        + '  const S = { items, g: { x: ax * 1000, y: ay * 1000 }, frame: 100 };\n' + app.slice(a0, b0)
+        + '  gemAim(); if (rm && GEMAIM.i >= 0) gem[GEMAIM.i] = 0;\n'
+        + '  S.frame = 100 + df; S.g = { x: bx * 1000, y: by * 1000 }; const g = S.g, gx = bx; HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - 1.31;\n'
+        + app.slice(a1, b1) + app.slice(a2, b2) + '    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";\n}'; },
+    names: [], args: () => [],
+    give: 'finderJS',
+    setup: P => { P.items = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).items; },
+    views: [[46, 0, 110, 1000, 12.5, 119, 12.5, 119, 0, 0, 1], [46, 0, 110, 2000, 12.5, 119, 60, 119, 10, 0, 1], [46, 0, 110, 2500, 12.5, 119, 60, 119, 30, 0, 1],
+      [32, 300, 60, 12345.6, 315.25, 70.5, 315.25, 70.5, 5, 1, 1], [56, 700.5, 150.25, 98765.4, 712.123, 158.9, 712.123, 158.9, 0, 0, 0],
+      [17.333333333333332, 500, 100, 777.7, 530, 120, 531.5, 121.25, -5, 0, 1], [46, 300, 60, 500, 12.5, 119, 12.5, 119, 0, 0, 1]],
+    draw: (P, v) => { const [s, cx, cy, now, ax, ay, bx, by, df, rm, taken] = v;
+      P.finderJS(P.items.map(it => ({ ...it, taken: it.kind === 'finder' ? !!taken : it.taken })), W.gem.slice(), s, cx, cy, now, ax, ay, bx, by, df, rm); } },
   // (the words floating up: the page's own loop over its words, a few words, each from when it came)
   words: {
     helpers: [],
@@ -446,7 +468,7 @@ const PARTS = {
        + '   : tool >= 3 ? q(ds(w, r, 2) + 2, 3) : w === 6 ? 5 : w === 7 ? (r >= 204 ? 12 : 8) : Math.max(1, q(dig(w), 9));'
        + ' const digSteps = (m, r, tool) => ds(m, r, Math.min(3, Math.max(0, tool | 0)));'
        + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208; const BOT = { on: false }; const BG = new Map(); const NUMF = new Intl.NumberFormat("en");'
-       + ' const hasFinder = () => false, nearClover = () => false, nextRide = () => "clover"; const $ = id => id === "mount" ? null : { textContent: "", title: "" };'
+       + ' const FINDER = { on: false }, hasFinder = () => FINDER.on, nearClover = () => false, nextRide = () => "clover"; const $ = id => id === "mount" ? null : { textContent: "", title: "" };'
        + ' const cv = { width: 1280, height: 720 }; const S = { windNow: 0.2, g: null, places: [], rivers: [], boulders: [], items: [], hearts: 5, found: 0, gemTotal: 0, carrots: 0, map: true, banner: null, frame: 1,'
        + ' cam: { x: 0, y: 0 }, trees: [], greats: [], houses: [], styles: [], minimapAt: -1e9 }; let VW = 0, VH = 0; const GEMAIM = { i: -1 }; const F_LADDER = 1, F_STAIR = 3, F_DOOR = 6, B_PLASTER = 2, B_WOOD = 3, B_STAIR = 4;'
        + ' const document = { documentElement: { classList: { contains: () => false } } };'
@@ -454,12 +476,13 @@ const PARTS = {
        + ' const map2Cv = newCanvas(1792, 416); const map2Ctx = map2Cv.getContext("2d");',
     noregion: true,
     names: ['WW', 'mat', 'wat', 'surf0', 'at', 'fix', 'bg', 'gem', 'newCanvas'], args: () => [WW, W.mat, W.wat, W.surf0, (c, r) => r * WW + c, W.fix, W.bg, W.gem, newCanvas],
-    give: 'hud, S, cv, setView: (x, y, vw, vh) => { S.cam.x = x; S.cam.y = y; VW = vw; VH = vh; }',
-    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.places = SJ.places; P.S.rivers = SJ.rivers; P.S.boulders = SJ.boulders; P.S.items = SJ.items; P.S.trees = SJ.trees; P.S.greats = SJ.greats; P.S.houses = SJ.houses; P.S.styles = SJ.styles;
+    give: 'hud, S, cv, GEMAIM, FINDER, setView: (x, y, vw, vh) => { S.cam.x = x; S.cam.y = y; VW = vw; VH = vh; }',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.places = SJ.places; P.S.rivers = SJ.rivers; P.S.boulders = SJ.boulders; P.S.items = SJ.items; P.items0 = SJ.items; P.S.trees = SJ.trees; P.S.greats = SJ.greats; P.S.houses = SJ.houses; P.S.styles = SJ.styles;
       P.S.gemTotal = W.gem.reduce((n, v) => n + (v ? 1 : 0), 0); P.g0 = { x: 12500, y: W.top[12] * 1000, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 }; },
-    views: [[1280, null, 0, 95.6, 27.8, 15.6], [1280, [200500, 125000, 200, 126, 1, false, false, 600], 186.1, 117.2, 27.8, 15.6], [900, [430500, 127500, -1, -1, 0, false, true, 300], 420, 118, 19.5, 15.6]],
-    draw: (P, v) => { const [cw, gs, cx, cy, vw, vh] = v; P.cv.width = cw; P.setView(cx, cy, vw, vh); P.S.hearts = gs && gs[6] ? 2 : 5;
-      P.S.g = gs ? { ...P.g0, x: gs[0], y: gs[1], dc: gs[2], dr: gs[3], tool: gs[4], gear: gs[5], under: gs[6], swim: gs[6], air: gs[7] } : { ...P.g0 }; P.hud(0); } },
+    views: [[1280, null, 0, 95.6, 27.8, 15.6], [1280, [200500, 125000, 200, 126, 1, false, false, 600], 186.1, 117.2, 27.8, 15.6], [900, [430500, 127500, -1, -1, 0, false, true, 300], 420, 118, 19.5, 15.6],
+      [1280, null, 0, 95.6, 27.8, 15.6, 131 * 896 + 32, 1234.5], [900, [430500, 127500, -1, -1, 0, false, true, 300], 420, 118, 19.5, 15.6, 129 * 896 + 541, 98765.4]],
+    draw: (P, v) => { const [cw, gs, cx, cy, vw, vh, aim = -1, now = 0] = v; P.cv.width = cw; P.GEMAIM.i = aim; P.FINDER.on = aim >= 0; P.S.minimapT = now;   /* (one world for every view: its map drawn once, as the check's canvas keeps every call) */ P.S.items = P.items0.map(it => it.kind === 'finder' ? { ...it, taken: aim >= 0 } : it); P.setView(cx, cy, vw, vh); P.S.hearts = gs && gs[6] ? 2 : 5;
+      P.S.g = gs ? { ...P.g0, x: gs[0], y: gs[1], dc: gs[2], dr: gs[3], tool: gs[4], gear: gs[5], under: gs[6], swim: gs[6], air: gs[7] } : { ...P.g0 }; P.hud(now); } },
   // (the open water: the page's own region ("open water"), the wind set for each view)
   water: {
     helpers: [], region: 'open water',

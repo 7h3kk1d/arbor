@@ -2,7 +2,8 @@
 -- toward it (pulsing), its ring and an arrow pointing, its sign in it and how far it is from the gnome below, in whole metres (tiles).
 -- In the screen's pixels; the view (camX, camY, vw x vh tiles) as drawn, the gnome where it is drawn (gx, gy tiles). Then the text set
 -- back to the left and the alphabetic line, as the page leaves it
-\(items: [Item]) (s: Float) (camX: Float) (camY: Float) (vw: Float) (vh: Float) (now: Float) (gx: Float) (gy: Float).
+-- (and the gem the finder points to, aim (a tile; -1, none): its pointer too, 💎 on violet)
+\(items: [Item]) (s: Float) (camX: Float) (camY: Float) (vw: Float) (vh: Float) (now: Float) (gx: Float) (gy: Float) (aim: Int).
   let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in
   let mx = \(a: Float) (b: Float). if b >. a then b else a in let mn = \(a: Float) (b: Float). if b <. a then b else a in
   let icon = \k: Text. if k == "climb" then "🧗" else if k == "gear" then "🤿" else if k == "good" then "⛏️" else if k == "super" then "⚒️"
@@ -24,4 +25,6 @@
        deps/host/Draw.FillText (#showInt (jsRound (jsHypot2 (tx -. gx) (ty -. gy))) ++ " m") 0.0 (s *. 0.85), deps/host/Draw.Restore])) in
   let rec each : [Item] -> [[deps/host/Draw]] = \l: [Item]. case l of { [] -> [] | it :: m ->
     (if it.taken then each m else pointer it.x it.y (icon it.kind) "#fde68a" "rgba(30,20,8,0.7)" :: each m) } in
-  drawsFlat [drawsFlat (each items), [deps/host/Draw.Align "left", deps/host/Draw.Baseline "alphabetic"]]
+  drawsFlat [drawsFlat (each items),
+             (if aim >= 0 then pointer (#toFloat (aim % 896) +. 0.5) (#toFloat (aim / 896) +. 0.5) "💎" "#c4b5fd" "rgba(46,16,101,0.78)" else []),
+             [deps/host/Draw.Align "left", deps/host/Draw.Baseline "alphabetic"]]

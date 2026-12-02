@@ -1,0 +1,15 @@
+-- the gem finder's aim (app.js gemAim), as the page draws a frame: once the finder is had, the gem still in the ground nearest the
+-- gnome as drawn (gx, gy: its place in thousandths of a tile, between steps), looked for again when the one it points to is gone, or
+-- 30 frames on (the world's frame); else kept. i: the tile (-1, none), at: the frame it was looked for
+\(w: GW) (gx: Float) (gy: Float) (i0: Int) (at0: Int).
+  let rec had : [Item] -> Bool = \l: [Item]. case l of { [] -> false | it :: r -> if it.kind == "finder" && it.taken then true else had r } in
+  if had w.items == false then {i = 0 - 1, at = at0} else
+  if i0 >= 0 && #intsGet w.gem i0 != 0 && w.frame - at0 < 30 && w.frame >= at0 then {i = i0, at = at0} else
+  (let x = gx /. 1000.0 in let y = gy /. 1000.0 -. 0.5 in
+   let rec go : Int -> Int -> Float -> Int = \k: Int. \best: Int. \bd: Float.
+     if k >= 896 * 208 then best else
+     if #intsGet w.gem k != 0 then
+       (let c = k % 896 in let r = k / 896 in let dx = #toFloat c +. 0.5 -. x in let dy = #toFloat r +. 0.5 -. y in let d = dx *. dx +. dy *. dy in
+        if d <. bd then go (k + 1) k d else go (k + 1) best bd)
+     else go (k + 1) best bd in
+   {i = go 0 (0 - 1) 1000000000.0, at = w.frame})

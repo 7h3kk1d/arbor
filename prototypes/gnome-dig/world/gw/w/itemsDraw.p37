@@ -47,20 +47,6 @@
     upto 0 12 (\i: Int. piece i "rgba(60, 20, 0, 0.55)" (6.4 -. fl i *. 0.26)),
     upto 0 12 (\i: Int. piece i (if i == 11 then "#fef3c7" else bands (i % 3)) (5.0 -. fl i *. 0.24)),
     [deps/host/Draw.Cap "butt", deps/host/Draw.Restore]] in
-  -- the gem finder (app.js gemCompass): a glow, a gold rim, a starry face, its ticks, the needle turned to ang, its pivot
-  let compass = \(u: Float) (ang: Float).
-    cat [[deps/host/Draw.RadialFill 0.0 0.0 (u *. 0.2) 0.0 0.0 (u *. 0.75) [deps/host/Stop.Stop 0.0 "rgba(167,139,250,0.55)", deps/host/Stop.Stop 1.0 "rgba(167,139,250,0)"], deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 (u *. 0.75) 0.0 7.0, deps/host/Draw.FillPath,
-     deps/host/Draw.Fill "#b7791f", deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 (u *. 0.42) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill "#f6d365", deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 (u *. 0.37) 0.0 7.0, deps/host/Draw.FillPath,
-     deps/host/Draw.RadialFill (ng u *. 0.08) (ng u *. 0.08) (u *. 0.02) 0.0 0.0 (u *. 0.32) [deps/host/Stop.Stop 0.0 "#3b4cca", deps/host/Stop.Stop 1.0 "#1e1b4b"], deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 (u *. 0.31) 0.0 7.0, deps/host/Draw.FillPath],
-    upto 0 6 (\k: Int. let a = fl k *. 1.047 +. 0.4 in let r = u *. (0.12 +. 0.05 *. fl (k % 3)) in let tw = 0.5 +. 0.5 *. sine (now /. 240.0 +. fl k *. 1.7) in
-                  [deps/host/Draw.Fill ("rgba(255,255,255," ++ jsFixed (0.35 +. 0.55 *. tw) 2 ++ ")"), deps/host/Draw.Begin, deps/host/Draw.Arc (cosine a *. r) (sine a *. r) (u *. 0.018 *. (1.0 +. tw)) 0.0 7.0, deps/host/Draw.FillPath]),
-    [deps/host/Draw.Stroke "#f6d365", deps/host/Draw.LineWidth (mx 1.0 (u *. 0.025)), deps/host/Draw.Begin],
-    upto 0 4 (\k: Int. let a = fl k *. pi /. 2.0 in [deps/host/Draw.MoveTo (cosine a *. u *. 0.25) (sine a *. u *. 0.25), deps/host/Draw.LineTo (cosine a *. u *. 0.31) (sine a *. u *. 0.31)]),
-    [deps/host/Draw.StrokePath, deps/host/Draw.Save, deps/host/Draw.Rotate ang,
-         deps/host/Draw.Fill "#ef4444", deps/host/Draw.Begin, deps/host/Draw.MoveTo (u *. 0.3) 0.0, deps/host/Draw.LineTo 0.0 (ng u *. 0.06), deps/host/Draw.LineTo 0.0 (u *. 0.06), deps/host/Draw.Close, deps/host/Draw.FillPath,
-         deps/host/Draw.Fill "#f1f5f9", deps/host/Draw.Begin, deps/host/Draw.MoveTo (ng u *. 0.24) 0.0, deps/host/Draw.LineTo 0.0 (ng u *. 0.06), deps/host/Draw.LineTo 0.0 (u *. 0.06), deps/host/Draw.Close, deps/host/Draw.FillPath,
-         deps/host/Draw.Fill "#fde68a", deps/host/Draw.Begin, deps/host/Draw.Arc (u *. 0.3) 0.0 (u *. 0.03 *. (1.2 +. sine (now /. 120.0))) 0.0 7.0, deps/host/Draw.FillPath,
-         deps/host/Draw.Restore, deps/host/Draw.Fill "#f6d365", deps/host/Draw.Begin, deps/host/Draw.Arc 0.0 0.0 (u *. 0.045) 0.0 7.0, deps/host/Draw.FillPath]] in
   -- the magic carpet's top (app.js carpetTop), a picture kept for its size: diamond shingles on a 13 by 5 grid, laid from the middle
   -- out, ring by ring (those nearer the middle lines first, in the page's stable order), each with its shadow, gold-edged, a seed in
   -- it; a gold border, broad and fine
@@ -127,7 +113,7 @@
          deps/host/Draw.StrokePath :: ink] in
        app (shoe (ng 0.1) (ng 0.1) "#b91c1c") (shoe 0.06 0.06 "#dc2626"))
     else if k == "tail" then cat [[deps/host/Draw.Save, deps/host/Draw.Scale (s /. 34.0) (s /. 34.0)], catTail (0.0 -. 9.0) 8.0 1.0 (sine (now /. 300.0) *. 0.2), [deps/host/Draw.Restore]]
-    else if k == "finder" then compass (s *. 0.95) (now /. 700.0 +. sine (now /. 430.0) *. 0.8)
+    else if k == "finder" then gemCompass (s *. 0.95) (now /. 700.0 +. sine (now /. 430.0) *. 0.8) now
     else if k == "flippers" then
       (let fin = \(ox: Float) (rot: Float).
          cat [[deps/host/Draw.Save, deps/host/Draw.Translate (ox *. s) 0.0, deps/host/Draw.Rotate rot,

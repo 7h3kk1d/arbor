@@ -1,0 +1,22 @@
+-- the gem finder for world/draw-check.mjs finder: level 1's world, the finder had (taken) or not; its aim looked for from the gnome at
+-- (ax, ay) at frame 100, then, df frames on, from (bx, by) (the gem it aimed at first dug out, rm), drawn: the glow and the finder over
+-- the gnome's head (its cap's tip 1.31 tiles over its feet), then the pointers to things off the screen, the aimed gem's among them
+let w = worldBuild 7 0 in
+let views = [{s = 46.0, cx = 0.0, cy = 110.0, now = 1000.0, ax = 12.5, ay = 119.0, bx = 12.5, by = 119.0, df = 0, rm = false, taken = true},
+             {s = 46.0, cx = 0.0, cy = 110.0, now = 2000.0, ax = 12.5, ay = 119.0, bx = 60.0, by = 119.0, df = 10, rm = false, taken = true},
+             {s = 46.0, cx = 0.0, cy = 110.0, now = 2500.0, ax = 12.5, ay = 119.0, bx = 60.0, by = 119.0, df = 30, rm = false, taken = true},
+             {s = 32.0, cx = 300.0, cy = 60.0, now = 12345.6, ax = 315.25, ay = 70.5, bx = 315.25, by = 70.5, df = 5, rm = true, taken = true},
+             {s = 56.0, cx = 700.5, cy = 150.25, now = 98765.4, ax = 712.123, ay = 158.9, bx = 712.123, by = 158.9, df = 0, rm = false, taken = false},
+             {s = 17.333333333333332, cx = 500.0, cy = 100.0, now = 777.7, ax = 530.0, ay = 120.0, bx = 531.5, by = 121.25, df = 0 - 5, rm = false, taken = true},
+             {s = 46.0, cx = 300.0, cy = 60.0, now = 500.0, ax = 12.5, ay = 119.0, bx = 12.5, by = 119.0, df = 0, rm = false, taken = true}] in
+let rec had : [Item] -> Bool -> [Item] = \l: [Item]. \t: Bool. case l of { [] -> [] | it :: m -> (if it.kind == "finder" then {it with taken = t} else it) :: had m t } in
+let rec go : [{s: Float, cx: Float, cy: Float, now: Float, ax: Float, ay: Float, bx: Float, by: Float, df: Int, rm: Bool, taken: Bool}] -> [[Float]] =
+  \l: [{s: Float, cx: Float, cy: Float, now: Float, ax: Float, ay: Float, bx: Float, by: Float, df: Int, rm: Bool, taken: Bool}].
+  case l of { [] -> [] | v :: more ->
+    (let w1 = {w with items = had w.items v.taken, frame = 100} in
+     let a = gemAim w1 (v.ax *. 1000.0) (v.ay *. 1000.0) (0 - 1) 0 in
+     let w2 = {w1 with frame = 100 + v.df, gem = if v.rm && a.i >= 0 then #intsSetMany w1.gem [{i = a.i, x = 0}] else w1.gem} in
+     let b = gemAim w2 (v.bx *. 1000.0) (v.by *. 1000.0) a.i a.at in
+     drawLog (drawsFlat [gemAimDraw b.i v.bx (v.by -. 1.31) v.s v.now,
+                         edgesDraw w2.items v.s v.cx v.cy (1280.0 /. v.s) (720.0 /. v.s) v.now v.bx v.by b.i])) :: go more } in
+go views
