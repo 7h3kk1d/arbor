@@ -1,0 +1,8 @@
+text
+-- sin x as fdlibm computes it, the same bits on every platform (for |x| below 2^19 pi/2). JavaScript's Math.sin is not specified:
+-- V8 uses glibc's and differs from fdlibm in the last bit about one time in 200
+\x: Float.
+  if #floatHi (if x <. 0.0 then 0.0 -. x else x) <= 1072243195 then kernelSin x 0.0 false else
+  let r = remPio2 x in let m = md r.n 4 in let k = if m < 0 then m + 4 else m in
+  if k == 0 then kernelSin r.a r.b true else if k == 1 then kernelCos r.a r.b
+  else if k == 2 then 0.0 -. kernelSin r.a r.b true else 0.0 -. kernelCos r.a r.b

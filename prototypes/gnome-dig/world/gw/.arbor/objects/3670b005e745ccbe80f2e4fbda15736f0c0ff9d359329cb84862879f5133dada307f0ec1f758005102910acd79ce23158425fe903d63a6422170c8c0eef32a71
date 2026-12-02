@@ -1,0 +1,93 @@
+text
+-- a tree's wood drawn as wood is lit (app.js drawLimbs), from above and the east: each limb (thickest first) its bark, a band each side of
+-- its curve; the forks; the shade along each limb's underside and the light along its top; a sheen on each fork; the furrows of the bark
+-- following the big limbs, a knot here and there and moss on the biggest; twigs at the tips. tile: its units a tile; px: pixels a unit
+\(segs0: [Seg]) (joints: [{x: Float, y: Float, r: Float}]) (tips: [{x: Float, y: Float, a: Float}]) (bark: Text) (tile: Float) (px: Float).
+  let pi = 3.141592653589793 in
+  let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | x :: xs -> app x (cat xs) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
+  -- (thickest first, the page's stable sort)
+  let rec ins : Seg -> [Seg] -> [Seg] = \s: Seg. \l: [Seg]. case l of { [] -> [s] | d :: ds -> if s.w0 >. d.w0 then s :: l else d :: ins s ds } in
+  let rec sort : [Seg] -> [Seg] -> [Seg] = \l: [Seg]. \acc: [Seg]. case l of { [] -> acc | s :: ss -> sort ss (ins s acc) } in
+  let segs = sort segs0 [] in
+  -- each limb's outline: 17 points along it, its normal toward the light's side, its half width
+  let dk = mixHexT bark "#000000" 0.5 in let lt = mixHexT bark "#fff1d6" 0.4 in let thin = 0.8 /. px in
+  let hyp1 = \(a: Float) (b: Float). let d = jsHypot2 a b in if d == 0.0 then 1.0 else d in
+  let curveOf = \s: Seg.
+    let at = \t: Float. let m = 1.0 -. t in
+      {x = m *. m *. m *. s.ax +. 3.0 *. m *. m *. t *. s.bx +. 3.0 *. m *. t *. t *. s.cx +. t *. t *. t *. s.dx,
+       y = m *. m *. m *. s.ay +. 3.0 *. m *. m *. t *. s.by +. 3.0 *. m *. t *. t *. s.cy +. t *. t *. t *. s.dy} in
+    let tan = \t: Float. let m = 1.0 -. t in
+      {x = 3.0 *. m *. m *. (s.bx -. s.ax) +. 6.0 *. m *. t *. (s.cx -. s.bx) +. 3.0 *. t *. t *. (s.dx -. s.cx),
+       y = 3.0 *. m *. m *. (s.by -. s.ay) +. 6.0 *. m *. t *. (s.cy -. s.by) +. 3.0 *. t *. t *. (s.dy -. s.cy)} in
+    let mt = tan 0.5 in let md = hyp1 mt.x mt.y in
+    let flip = if ((0.0 -. mt.y) /. md) *. 0.45 +. (mt.x /. md) *. (0.0 -. 0.89) >. 0.0 then 0.0 -. 1.0 else 1.0 in
+    let rec pts : Int -> [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] = \i: Int. if i > 16 then [] else
+      (let t = fl i /. 16.0 in let p = at t in let d = tan t in let dd = hyp1 d.x d.y in
+       {x = p.x, y = p.y, nx = (0.0 -. d.y) /. dd *. flip, ny = d.x /. dd *. flip, w = (s.w0 +. (s.w1 -. s.w0) *. fpow t 0.7) /. 2.0} :: pts (i + 1)) in
+    pts 0 in
+  let rec nth : [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] -> Int -> {x: Float, y: Float, nx: Float, ny: Float, w: Float} =
+    \l: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]. \i: Int. case l of { [] -> {x = 0.0, y = 0.0, nx = 0.0, ny = 0.0, w = 0.0} | p :: ps -> if i <= 0 then p else nth ps (i - 1) } in
+  let band = \(c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]) (a: Float) (b: Float) (fill: Text).
+    let rec fwd : [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] -> Bool -> [deps/host/Draw] -> [deps/host/Draw] = \l: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]. \first: Bool. \tail: [deps/host/Draw].
+      case l of { [] -> tail | p :: ps -> (let x = p.x +. p.nx *. p.w *. a in let y = p.y +. p.ny *. p.w *. a in if first then deps/host/Draw.MoveTo x y else deps/host/Draw.LineTo x y) :: fwd ps false tail } in
+    let rec back : [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]. \acc: [deps/host/Draw].
+      case l of { [] -> acc | p :: ps -> back ps (deps/host/Draw.LineTo (p.x +. p.nx *. p.w *. b) (p.y +. p.ny *. p.w *. b) :: acc) } in
+    deps/host/Draw.Fill fill :: deps/host/Draw.Begin :: fwd c true (back c [deps/host/Draw.Close, deps/host/Draw.FillPath]) in
+  let rec withC : [Seg] -> [{s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}] = \l: [Seg]. case l of { [] -> [] | s :: ss -> {s = s, c = curveOf s} :: withC ss } in
+  let cs = withC segs in
+  let rec eachC : [{s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}] -> ({s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]} -> [deps/host/Draw]) -> [deps/host/Draw] =
+    \l: [{s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}]. \f: {s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]} -> [deps/host/Draw].
+    case l of { [] -> [] | x :: xs -> app (f x) (eachC xs f) } in
+  let rec eachJ : [{x: Float, y: Float, r: Float}] -> ({x: Float, y: Float, r: Float} -> [deps/host/Draw]) -> [deps/host/Draw] =
+    \l: [{x: Float, y: Float, r: Float}]. \f: {x: Float, y: Float, r: Float} -> [deps/host/Draw]. case l of { [] -> [] | x :: xs -> app (f x) (eachJ xs f) } in
+  let rec drop : [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] -> Int -> [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] =
+    \l: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]. \n: Int. if n <= 0 then l else case l of { [] -> [] | p :: ps -> drop ps (n - 1) } in
+  cat [
+    eachC cs (\sc: {s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}. band sc.c (0.0 -. 1.0) 1.0 bark),
+    eachJ joints (\j: {x: Float, y: Float, r: Float}. [deps/host/Draw.Fill bark, deps/host/Draw.Begin, deps/host/Draw.Ellipse j.x j.y j.r j.r 0.0 0.0 7.0, deps/host/Draw.FillPath]),
+    eachC cs (\sc: {s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}. if sc.s.w0 *. px <. 2.5 then [] else
+      (let cb = drop sc.c (if sc.s.base <. 0.0 then 1 else jsRound (16.0 *. sc.s.base)) in cat [band cb 0.2 1.0 "rgba(30,18,8,0.2)", band cb 0.6 1.0 "rgba(30,18,8,0.2)", [deps/host/Draw.Alpha 0.4], band cb (0.0 -. 0.9) (0.0 -. 0.42) lt, [deps/host/Draw.Alpha 1.0]])),
+    eachJ joints (\j: {x: Float, y: Float, r: Float}. if j.r *. px <. 2.0 then [] else
+      [deps/host/Draw.RadialFill (j.x +. 0.45 *. j.r *. 0.4) (j.y +. (0.0 -. 0.89) *. j.r *. 0.4) (j.r *. 0.1) j.x j.y (j.r *. 1.05)
+         [deps/host/Stop.Stop 0.0 "rgba(255,240,214,0.16)", deps/host/Stop.Stop 0.55 "rgba(0,0,0,0)", deps/host/Stop.Stop 1.0 "rgba(30,18,8,0.3)"],
+       deps/host/Draw.Begin, deps/host/Draw.Ellipse j.x j.y j.r j.r 0.0 0.0 7.0, deps/host/Draw.FillPath]),
+    eachC cs (\sc: {s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}. let s = sc.s in if s.w0 <. 0.18 *. tile then [] else
+      (let rr = seededR (s.k + 3) in
+       let n = (let v = #floor (s.w0 /. (0.11 *. tile)) in let v2 = if v > 2 then v else 2 in if v2 < 6 then v2 else 6) in
+       cat [[deps/host/Draw.Stroke dk, deps/host/Draw.Alpha 0.42, deps/host/Draw.LineWidth (mx thin (0.028 *. tile))],
+            upto 0 n (\j: Int.
+              let f = 0.0 -. 0.8 +. 1.6 *. (fl j +. 0.5) /. fl n +. (rr j -. 0.5) *. 0.15 in let t1 = 0.55 +. 0.45 *. rr (j + 9) in
+              let rec furrow : [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] -> Int -> Bool -> [deps/host/Draw] = \l: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]. \i: Int. \on: Bool.
+                case l of { [] -> [deps/host/Draw.StrokePath] | p :: ps ->
+                  (let t = fl i /. 16.0 in
+                   if t <. (if s.base <. 0.0 then 0.15 else s.base) || t >. t1 || p.w *. 2.0 <. 0.07 *. tile then furrow ps (i + 1) on else
+                   (let q = f *. p.w +. sine (t *. 9.0 +. fl j *. 1.7 +. fl s.k) *. p.w *. 0.07 in
+                    (if on then deps/host/Draw.LineTo (p.x +. p.nx *. q) (p.y +. p.ny *. q) else deps/host/Draw.MoveTo (p.x +. p.nx *. q) (p.y +. p.ny *. q)) :: furrow ps (i + 1) true)) } in
+              deps/host/Draw.Begin :: furrow sc.c 0 false),
+            [deps/host/Draw.Alpha 1.0],
+            (if s.w0 >. 0.3 *. tile && rr 20 <. 0.45 then
+               (let p = nth sc.c (#floor (16.0 *. (0.3 +. 0.4 *. rr 21))) in let a = arctan2 p.ny p.nx +. pi /. 2.0 in
+                let ex = p.x +. p.nx *. p.w *. 0.1 in let ey = p.y +. p.ny *. p.w *. 0.1 in
+                [deps/host/Draw.Fill dk, deps/host/Draw.Alpha 0.6, deps/host/Draw.Begin, deps/host/Draw.Ellipse ex ey (p.w *. 0.3) (p.w *. 0.18) a 0.0 7.0, deps/host/Draw.FillPath,
+                 deps/host/Draw.Alpha 0.5, deps/host/Draw.Stroke lt, deps/host/Draw.LineWidth (mx thin (0.03 *. tile)), deps/host/Draw.Begin,
+                 deps/host/Draw.Ellipse ex ey (p.w *. 0.42) (p.w *. 0.28) a 0.0 7.0, deps/host/Draw.StrokePath, deps/host/Draw.Alpha 1.0])
+             else []),
+            (if s.w0 >. 0.35 *. tile && rr 30 <. 0.5 then
+               upto 0 9 (\q: Int. let p = nth sc.c (#floor (16.0 *. (0.08 +. 0.6 *. rr (31 + q)))) in
+                 [deps/host/Draw.Fill (if q % 3 == 0 then "#5a7a2a" else if q % 3 == 1 then "#6b8f32" else "#4d6b22"), deps/host/Draw.Begin,
+                  deps/host/Draw.Ellipse (p.x -. p.nx *. p.w *. 0.82) (p.y -. p.ny *. p.w *. 0.82) ((0.05 +. 0.07 *. rr (40 + q)) *. tile) (0.035 *. tile) (arctan2 p.ny p.nx +. pi /. 2.0) 0.0 7.0,
+                  deps/host/Draw.FillPath])
+             else [])])),
+    [deps/host/Draw.Stroke (mixHexT bark "#000000" 0.2), deps/host/Draw.Cap "round"],
+    (let rec twigs : [{x: Float, y: Float, a: Float}] -> Int -> [deps/host/Draw] = \l: [{x: Float, y: Float, a: Float}]. \i: Int. case l of { [] -> [] | tp :: more ->
+       (let rr = seededR (i * 7 + 5) in
+        app (upto 0 3 (\j: Int. let b = tp.a +. fl (j - 1) *. 0.6 +. (rr j -. 0.5) *. 0.3 in let l2 = (0.25 +. 0.25 *. rr (j + 3)) *. tile in
+               [deps/host/Draw.LineWidth (mx thin (0.04 *. tile)), deps/host/Draw.Begin, deps/host/Draw.MoveTo tp.x tp.y,
+                deps/host/Draw.QuadTo (tp.x +. cosine b *. l2 *. 0.5) (tp.y +. sine b *. l2 *. 0.5 -. 0.05 *. tile) (tp.x +. cosine (b +. 0.25) *. l2) (tp.y +. sine (b +. 0.25) *. l2), deps/host/Draw.StrokePath]))
+            (twigs more (i + 1))) } in twigs tips 0),
+    [deps/host/Draw.Cap "butt"]]

@@ -1,0 +1,3 @@
+text
+-- a perch near a bird (Bird.hz): its place among the perches, and where it is now
+type alias Perch = {i: Int, x: Float, y: Float}

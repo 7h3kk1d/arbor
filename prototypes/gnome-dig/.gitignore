@@ -1,3 +1,5 @@
 play/
 __pycache__/
 node_modules/
+world/*/.arbor/wasm/
+world/*/.arbor/events.jsonl

@@ -1,0 +1,19 @@
+text
+-- a stone drawn (app.js drawStone): a seven-cornered pebble (stoneShape) of look v at (x, y), radius rad, in one of seven colours
+-- (dim: darkened, behind the gnome), its rim dark if set in a tile, its top lit, a shadow under it
+\(x: Float) (y: Float) (rad: Float) (v: Int) (set: Bool) (dim: Bool).
+  let q = \i: Int. seededR (v * 13 + 7) i in
+  let cols = ["#8f8a80", "#a39a86", "#7d7468", "#9c8a72", "#b5ab98", "#6f675c", "#8a7a66"] in
+  let rec nth : [Text] -> Int -> Text = \l: [Text]. \k: Int. case l of { [] -> "" | c :: m -> if k == 0 then c else nth m (k - 1) } in
+  let rec corners : Int -> [deps/host/Draw] = \k: Int. if k >= 7 then [deps/host/Draw.Close] else
+    (let a = #toFloat k /. 7.0 *. 3.141592653589793 *. 2.0 in let rr = 0.75 +. 0.3 *. q k in
+     let px = cosine a *. rr in let py = sine a *. rr *. (0.62 +. 0.2 *. q 20) in
+     (if k == 0 then deps/host/Draw.MoveTo (x +. px *. rad) (y +. py *. rad) else deps/host/Draw.LineTo (x +. px *. rad) (y +. py *. rad)) :: corners (k + 1)) in
+  let col = nth cols (#floor (q 30 *. 7.0)) in
+  drawsFlat [deps/host/Draw.Begin :: corners 0,
+             [deps/host/Draw.Fill (if dim then mixHexT col "#1a120c" 0.38 else col), deps/host/Draw.FillPath],
+             (if set then [deps/host/Draw.Stroke "rgba(20,12,6,0.55)", deps/host/Draw.LineWidth (if rad *. 0.22 >. 1.0 then rad *. 0.22 else 1.0), deps/host/Draw.StrokePath] else []),
+             [deps/host/Draw.Fill (if dim then "rgba(255,245,225,0.1)" else "rgba(255,245,225,0.3)"), deps/host/Draw.Begin,
+              deps/host/Draw.Ellipse (x +. rad *. 0.2) (y -. rad *. 0.25) (rad *. 0.38) (rad *. 0.16) (0.0 -. 0.3) 0.0 7.0, deps/host/Draw.FillPath,
+              deps/host/Draw.Fill "rgba(0,0,0,0.18)", deps/host/Draw.Begin,
+              deps/host/Draw.Ellipse (x -. rad *. 0.1) (y +. rad *. 0.3) (rad *. 0.55) (rad *. 0.14) 0.0 0.0 3.141592653589793, deps/host/Draw.FillPath]]

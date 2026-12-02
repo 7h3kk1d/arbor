@@ -1,0 +1,17 @@
+text
+-- the gems (app.js build): in each vein (44) as many tries as it says, each a tile by the page's rand in or about the vein's box;
+-- one in ground a gnome digs (soil to shale), two under the land at least, gets a gem of five kinds (another rand)
+\(p: Plan) (mat: Ints) (surf0: Ints) (rnd: Float).
+  let rec go : [Place] -> Int -> Float -> [{i: Int, x: Int}] -> {gems: [{i: Int, x: Int}], rnd: Float} = \qs: [Place]. \k: Int. \s: Float. \acc: [{i: Int, x: Int}].
+    case qs of {
+      [] -> {gems = acc, rnd = s}
+    | q :: rest ->
+      if q.kind != 44 || k >= q.v then go rest 0 s acc else
+      (let r1 = folkRand s in let c = q.x + #floor (r1.u *. #toFloat (q.w + 2)) - 1 in
+       let r2 = folkRand r1.s in let r = q.y + #floor (r2.u *. #toFloat (q.h + 2)) - 1 in
+       if c >= 0 && c < 896 && r >= 0 && r < 208 && r > #intsGet surf0 c + 1 && (let m = #intsGet mat (r * 896 + c) in m >= 1 && m <= 5) then
+         (let r3 = folkRand r2.s in go qs (k + 1) r3.s ({i = r * 896 + c, x = 1 + #floor (r3.u *. 5.0)} :: acc))
+       else go qs (k + 1) r2.s acc) } in
+  let rec rev : [{i: Int, x: Int}] -> [{i: Int, x: Int}] -> [{i: Int, x: Int}] = \a: [{i: Int, x: Int}]. \t: [{i: Int, x: Int}]. case a of { [] -> t | x :: xs -> rev xs (x :: t) } in
+  let o = go p.places 0 rnd [] in
+  {gem = #intsSetMany (#intsMake (896 * 208) 0) (rev o.gems []), rnd = o.rnd}

@@ -1,0 +1,14 @@
+text
+-- the page's four heroes (app.js HEROES): 0 Gnome dad, 1 Gnome mom, 2 Gnome girl, 3 Gnome boy
+\k: Int.
+  let base = {size = 1.0, cap = "", capDk = "", brim = "", coat = "", coatDk = "", cuff = "", legFar = "", hair = "", hair2 = "", hairDk = "", brow = "", nose = 2.0,
+              beard = false, dress = false, apron = "", braids = false, pigtails = false, ponytail = false, fringe = false, lashes = false, freckles = false, stripe = ""} in
+  if k == 1 then {base with size = 0.95, cap = "#4f7d2e", capDk = "#3f6824", brim = "#33561c", coat = "#a3557a", coatDk = "#874262", cuff = "#733654", legFar = "#5b3a4c",
+                            hair = "#b0703c", hair2 = "#9a5e30", hairDk = "#7a4520", brow = "#7a4520", nose = 2.3, dress = true, apron = "#f4ecd8", braids = true, lashes = true}
+  else if k == 2 then {base with size = 0.8, cap = "#e0287f", capDk = "#b81d66", brim = "#1c181e", stripe = "#1c181e", coat = "#2a2430", coatDk = "#1a161e", cuff = "#d6247a",
+                                 legFar = "#141016", hair = "#6e4326", hair2 = "#5c351c", hairDk = "#3f2412", brow = "#4a2c16", nose = 2.0, dress = true, apron = "#e0287f",
+                                 pigtails = true, lashes = true, freckles = true}
+  else if k == 3 then {base with size = 0.8, cap = "#2f6db5", capDk = "#245a96", brim = "#1e4c80", coat = "#4f9a3a", coatDk = "#3f7f2e", cuff = "#356b27", legFar = "#2f5f25",
+                                 hair = "#d9b46c", hair2 = "#c49d58", hairDk = "#94743a", brow = "#a08048", nose = 2.0, fringe = true, ponytail = true, freckles = true}
+  else {base with size = 1.0, cap = "#dc2626", capDk = "#b91c1c", brim = "#a51c1c", coat = "#5ba3d6", coatDk = "#4386b8", cuff = "#3f7fae", legFar = "#3a6f99",
+                  hair = "#f1f5f9", hair2 = "#e5e7eb", hairDk = "#cbd5e1", brow = "#f8fafc", nose = 2.9, beard = true}

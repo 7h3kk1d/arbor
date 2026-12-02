@@ -1,0 +1,36 @@
+text
+-- the beavers' step (beaversStep) on n worlds by chance, each run for k steps, the clock 30 frames a step (as world/rules-ref.mjs
+-- BEAVERS=1 makes them): a digest of the whole world after every step
+\(seed: Int) (n: Int) (k: Int).
+  let per = 200 in
+  let rs = randInts seed (n * per) in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in let b = \v: Bool. if v then 1 else 0 in
+  let digest = \(h0: Int) (w: Lodges).
+    let rec ts : Int -> [Wood] -> Int = \h: Int. \l: [Wood]. case l of { [] -> h | t :: r ->
+      ts (mix (mix (mix (mix (mix (mix (mix (mix (mixF (mix (mix (mix h t.x) (b t.alive)) (b t.keep)) t.grow) t.fallAt) t.fallDir) t.regrow) t.logs) t.logsMax) t.pileSeed) t.cut) t.pieces) r } in
+    let rec ds : Int -> [Dam] -> Int = \h: Int. \l: [Dam]. case l of { [] -> h | d :: r -> ds (mix (mix (mix h d.at) d.logs) d.river) r } in
+    let rec rv : Int -> [Riv] -> Int = \h: Int. \l: [Riv]. case l of { [] -> h | x :: r -> rv (mix (mix (mix (mix h x.natural) x.bank) x.level) x.dam) r } in
+    let rec bs : Int -> [Beaver] -> Int = \h: Int. \l: [Beaver]. case l of { [] -> h | x :: r ->
+      bs (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix h x.x) x.face) x.job) x.t) x.tree) x.lodge) x.dam) x.felled) (b x.laid)) (b x.cut)) r } in
+    bs (rv (ds (ts (mix (mix h0 w.frame) w.damAt) w.trees) w.dams) w.rivers) w.beavers in
+  let rec run : Lodges -> Int -> Int -> Int = \w: Lodges. \j: Int. \h: Int.
+    if j >= k then h else (let w2 = beaversStep w in run {w2 with frame = w2.frame + 30} (j + 1) (digest h w2)) in
+  let rec go : Int -> Int -> Int = \i: Int. \h: Int.
+    if i >= n then h else
+    let base = i * per in
+    let pick = \(kk: Int) (m: Int). (#intsGet rs (base + kk) / 7) % m in
+    let u = \kk: Int. #toFloat (pick kk 1000000) /. 1000000.0 in
+    let lodge = 40 + pick 0 100 in
+    let tree = \j: Int. let kk = 10 + 8 * j in
+      {x = lodge - 40 + pick kk 80, alive = pick (kk + 1) 4 != 0, grow = u (kk + 2) *. 1.5, keep = pick (kk + 3) 6 == 0, fallAt = 0, fallDir = 1,
+       regrow = 1 + pick (kk + 4) 60, logs = if pick (kk + 5) 6 == 0 then 1 else 0, logsMax = 4, pileSeed = 0, cut = pick (kk + 6) 3, pieces = 2 + pick (kk + 7) 4} in
+    let rec trees : Int -> [Wood] = \j: Int. if j >= 12 then [] else tree j :: trees (j + 1) in
+    let d0 = lodge - 10 + pick 120 20 in let d1 = lodge - 10 + pick 121 20 in
+    let dams = [{at = d0, logs = pick 122 40, river = 0}, {at = d1, logs = pick 123 40, river = pick 124 2}] in
+    let rivers = [{natural = 40 + pick 125 5, bank = 30 + pick 126 5, level = 40, dam = 0}, {natural = 42, bank = 35 + pick 127 10, level = 42, dam = pick 128 2}] in
+    let beaver = \j: Int. let kk = 130 + 5 * j in
+      {x = lodge * 100 + pick kk 2000 - 1000, face = 1, job = 0, t = pick (kk + 1) 30, tree = 0 - 1, lodge = lodge, dam = if pick (kk + 2) 2 == 0 then d0 else d1,
+       felled = 0 - 1, laid = false, cut = false} in
+    let w = {frame = 1000 + pick 150 5000, damAt = pick 151 3000, trees = trees 0, dams = dams, rivers = rivers, beavers = [beaver 0, beaver 1, beaver 2]} in
+    go (i + 1) (run w 0 h) in
+  #showInt (go 0 (0 - 2128831035))

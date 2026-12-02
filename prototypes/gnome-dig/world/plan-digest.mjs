@@ -1,4 +1,4 @@
-// the digest world/gnome/planDigest computes, of the original Hazel's plans in world/ref/plans.jsonl
+// the digest world/gw/w/planDigest computes, of the original Hazel's plans in world/ref/plans.jsonl
 import fs from 'node:fs';
 const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
 for (const line of fs.readFileSync(new URL('ref/plans.jsonl', import.meta.url), 'utf8').trim().split('\n')) {

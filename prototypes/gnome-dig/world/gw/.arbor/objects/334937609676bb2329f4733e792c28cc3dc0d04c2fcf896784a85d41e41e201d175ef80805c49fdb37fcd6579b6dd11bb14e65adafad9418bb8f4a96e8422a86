@@ -1,0 +1,11 @@
+text
+-- app.js's wakeNear: a tile's block awake until t, and the block beside it across an edge it lies on; unchanged blocks are not written
+\(wake: Ints) (c: Int) (r: Int) (t: Int).
+  if c < 0 || c >= WW || r < 0 || r >= WH then wake else
+  let k = (r / 8) * WBC + c / 8 in let cm = c % 8 in let rm = r % 8 in
+  let across = if cm == 0 then (if c > 0 then [k - 1] else ([] : [Int])) else if cm == 7 && c + 1 < WW then [k + 1] else ([] : [Int]) in
+  let down = if rm == 0 then (if r > 0 then [k - WBC] else ([] : [Int])) else if rm == 7 && r + 1 < WH then [k + WBC] else ([] : [Int]) in
+  let rec need : [Int] -> [{i: Int, x: Int}] = \ks: [Int]. case ks of { [] -> ([] : [{i: Int, x: Int}]) | j :: more ->
+    if #intsGet wake j == t then need more else {i = j, x = t} :: need more } in
+  let rec cat : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: rest -> x :: cat rest b } in
+  case need (k :: cat across down) of { [] -> wake | w :: ws -> #intsSetMany wake (w :: ws) }

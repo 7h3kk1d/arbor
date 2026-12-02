@@ -1,0 +1,7 @@
+text
+-- the smoke rising, drifting with the wind, spreading (app.js tick, after the creatures); gone after 200 frames
+\(w: GW).
+  let rec go : [Puff] -> [Puff] = \l: [Puff]. case l of { [] -> [] | p :: m ->
+    (let q = {x = p.x +. (p.drift +. w.windNow *. 0.02), y = p.y -. 0.012, r = p.r +. 0.006, life = p.life + 1, drift = p.drift} in
+     if q.life < 200 then q :: go m else go m) } in
+  {w with smoke = go w.smoke}

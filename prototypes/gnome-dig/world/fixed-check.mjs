@@ -1,4 +1,4 @@
-// gnome-dig/world: arbor's jsFixed against JavaScript's toFixed (world/app/fixedCheck.p37 compiled): the same values, the same text
+// gnome-dig/world: arbor's jsFixed against JavaScript's toFixed (world/gw/w/fixedCheck.p37 compiled): the same values, the same text
 import fs from 'node:fs';
 const X = (await WebAssembly.instantiate(fs.readFileSync(process.argv[2]))).instance.exports;
 const t = X.main(); let s = ''; const n = X.text_length(t); for (let k = 0; k < n; k++) s += String.fromCharCode(X.text_byte(t, k));

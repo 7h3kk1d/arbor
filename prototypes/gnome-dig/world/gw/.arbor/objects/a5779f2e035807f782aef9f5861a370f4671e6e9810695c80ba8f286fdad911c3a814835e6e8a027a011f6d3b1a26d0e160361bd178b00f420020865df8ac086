@@ -1,0 +1,60 @@
+text
+-- the page's growLimbs: limbs grown as wood grows, from starts (where, which way, how long, how thick, the level, the flare); each a
+-- wavering cubic bending up toward the light (by up), forking at its end into a leader and one or two side limbs (spread apart, shrink
+-- shorter), a big one putting out a shoot partway along; numbered in the order grown (23 apart), each number its chances. In that order;
+-- the ends of the limbs one above the twigs too (mids)
+\(r: Int -> Float) (starts: [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}]) (up: Float) (spread: Float) (shrink: Float) (wob: Float).
+  let pi = 3.141592653589793 in
+  let rec norm : Float -> Float = \d: Float. if d >. pi then norm (d -. 2.0 *. pi) else d in
+  let rec normUp : Float -> Float = \d: Float. if d <. 0.0 -. pi then normUp (d +. 2.0 *. pi) else d in
+  let toward = \(a: Float) (b: Float) (f: Float). a +. normUp (norm (b -. a)) *. f in
+  let cubicAt = \(s: Seg) (t: Float). let m = 1.0 -. t in
+    {x = m *. m *. m *. s.ax +. 3.0 *. m *. m *. t *. s.bx +. 3.0 *. m *. t *. t *. s.cx +. t *. t *. t *. s.dx,
+     y = m *. m *. m *. s.ay +. 3.0 *. m *. m *. t *. s.by +. 3.0 *. m *. t *. t *. s.cy +. t *. t *. t *. s.dy} in
+  let cubicTan = \(s: Seg) (t: Float). let m = 1.0 -. t in
+    {x = 3.0 *. m *. m *. (s.bx -. s.ax) +. 6.0 *. m *. t *. (s.cx -. s.bx) +. 3.0 *. t *. t *. (s.dx -. s.cx),
+     y = 3.0 *. m *. m *. (s.by -. s.ay) +. 6.0 *. m *. t *. (s.cy -. s.by) +. 3.0 *. t *. t *. (s.dy -. s.cy)} in
+  -- (the frame so far, its lists back to front, and the last number given)
+  let rec grow : {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int}
+                 -> Float -> Float -> Float -> Float -> Float -> Int -> Float
+                 -> {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int} =
+    \st: {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int}.
+    \x: Float. \y: Float. \a: Float. \len: Float. \w: Float. \lvl: Int. \flare: Float.
+    let id = st.id + 1 in let k = id * 23 in
+    let aE = toward a (0.0 -. pi /. 2.0) up +. (r k -. 0.5) *. 0.45 in
+    let am = toward a aE 0.5 in
+    let ex = x +. cosine am *. len *. 0.96 in let ey = y +. sine am *. len *. 0.96 in
+    let px = 0.0 -. sine am in let py = cosine am in
+    let v1 = (r (k + 1) -. 0.5) *. 2.0 *. wob *. len in let v2 = (r (k + 2) -. 0.5) *. 2.0 *. wob *. len in
+    let w1 = w *. (if lvl == 0 then 0.42 else 0.72) in
+    let seg = {ax = x, ay = y, bx = x +. cosine a *. len *. 0.36 +. px *. v1, by = y +. sine a *. len *. 0.36 +. py *. v1,
+               cx = ex -. cosine aE *. len *. 0.34 +. px *. v2, cy = ey -. sine aE *. len *. 0.34 +. py *. v2, dx = ex, dy = ey,
+               w0 = w *. flare, w1 = w1, lvl = lvl, k = k, base = 0.0 -. 1.0} in
+    let st1 = {segs = seg :: st.segs, tips = st.tips, mids = st.mids, joints = st.joints, id = id} in
+    if lvl == 0 then {segs = st1.segs, tips = {x = ex, y = ey, a = aE} :: st1.tips, mids = st1.mids, joints = st1.joints, id = id} else
+    (let st2 = {segs = st1.segs, tips = st1.tips, mids = (if lvl == 1 then {x = ex, y = ey} :: st1.mids else st1.mids), joints = {x = ex, y = ey, r = w1 *. 0.58} :: st1.joints, id = id} in
+     let bx = ex -. cosine aE *. w1 *. 0.3 in let by = ey -. sine aE *. w1 *. 0.3 in
+     let side = if r (k + 6) <. 0.5 then 0.0 -. 1.0 else 1.0 in let n = 1 + (if r (k + 5) <. 0.55 then 1 else 0) in
+     let st3 = grow st2 bx by (aE +. (r (k + 3) -. 0.5) *. 0.35) (len *. (0.72 +. 0.12 *. r (k + 4))) (w1 *. 0.86) (lvl - 1) 1.12 in
+     let rec sides : Int -> {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int}
+                     -> {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int} =
+       \j: Int. \s: {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int}.
+       if j >= n then s else
+       sides (j + 1) (grow s bx by (aE +. (if j == 0 then side else 0.0 -. side) *. (spread +. 0.35 *. r (k + 7 + j))) (len *. (shrink +. 0.1 *. r (k + 9 + j))) (w1 *. 0.64) (lvl - 1) 1.2) in
+     let st4 = sides 0 st3 in
+     if lvl >= 2 && r (k + 12) <. 0.7 then
+       (let t = 0.4 +. 0.25 *. r (k + 13) in let sp = cubicAt seg t in let tg = cubicTan seg t in
+        let sd = if r (k + 14) <. 0.5 then 0.0 -. 1.0 else 1.0 in let wt = w +. (w1 -. w) *. t in
+        grow st4 sp.x sp.y (arctan2 tg.y tg.x +. sd *. (0.75 +. 0.3 *. r (k + 15))) (len *. 0.5) (wt *. 0.46) (lvl - 2) 1.3)
+     else st4) in
+  let rec all : [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}]
+                -> {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int}
+                -> {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int} =
+    \l: [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}]. \st: {segs: [Seg], tips: [{x: Float, y: Float, a: Float}], mids: [{x: Float, y: Float}], joints: [{x: Float, y: Float, r: Float}], id: Int}.
+    case l of { [] -> st | s0 :: more -> all more (grow st s0.x s0.y s0.a s0.len s0.w s0.lvl s0.flare) } in
+  let fin = all starts {segs = [], tips = [], mids = [], joints = [], id = 0} in
+  let rec revS : [Seg] -> [Seg] -> [Seg] = \l: [Seg]. \t: [Seg]. case l of { [] -> t | x :: xs -> revS xs (x :: t) } in
+  let rec revT : [{x: Float, y: Float, a: Float}] -> [{x: Float, y: Float, a: Float}] -> [{x: Float, y: Float, a: Float}] = \l: [{x: Float, y: Float, a: Float}]. \t: [{x: Float, y: Float, a: Float}]. case l of { [] -> t | x :: xs -> revT xs (x :: t) } in
+  let rec revJ : [{x: Float, y: Float, r: Float}] -> [{x: Float, y: Float, r: Float}] -> [{x: Float, y: Float, r: Float}] = \l: [{x: Float, y: Float, r: Float}]. \t: [{x: Float, y: Float, r: Float}]. case l of { [] -> t | x :: xs -> revJ xs (x :: t) } in
+  let rec revM : [{x: Float, y: Float}] -> [{x: Float, y: Float}] -> [{x: Float, y: Float}] = \l: [{x: Float, y: Float}]. \t: [{x: Float, y: Float}]. case l of { [] -> t | x :: xs -> revM xs (x :: t) } in
+  {segs = revS fin.segs [], tips = revT fin.tips [], mids = revM fin.mids [], joints = revJ fin.joints []}

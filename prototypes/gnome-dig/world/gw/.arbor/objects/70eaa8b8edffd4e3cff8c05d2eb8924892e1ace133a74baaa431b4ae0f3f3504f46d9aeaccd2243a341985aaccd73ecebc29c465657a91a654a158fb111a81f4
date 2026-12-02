@@ -1,0 +1,83 @@
+text
+-- a pine (app.js pineTree), 200 high, in its own units: its trunk tapering all the way up, lit on the east, furrowed low down; four
+-- limbs low on it curving out and up into the lowest tier's needles, each forking, now and then a dead twig; n tiers of drooping
+-- boughs (three a side, the back darker, the front lighter), ragged tufts of needles hanging under each, needles catching the light;
+-- the leader at each tier's top; cones under the upper boughs
+\(seed: Int) (color: Text) (n: Int).
+  let pi = 3.141592653589793 in
+  let r = seededR seed in
+  let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let dk = mixHexT color "#000000" 0.35 in let lt = mixHexT color "#8bc34a" 0.3 in let hi = mixHexT color "#e6f5c8" 0.4 in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | x :: xs -> app x (cat xs) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
+  let trunk = [deps/host/Draw.Fill "#5e3d22", deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.0 -. 7.0) 2.0, deps/host/Draw.LineTo (0.0 -. 1.2) (0.0 -. 188.0), deps/host/Draw.LineTo 1.2 (0.0 -. 188.0), deps/host/Draw.LineTo 7.0 2.0, deps/host/Draw.FillPath,
+               deps/host/Draw.Fill "rgba(255,228,196,0.16)", deps/host/Draw.Begin, deps/host/Draw.MoveTo 2.0 2.0, deps/host/Draw.LineTo 0.3 (0.0 -. 186.0), deps/host/Draw.LineTo 1.2 (0.0 -. 186.0), deps/host/Draw.LineTo 7.0 2.0, deps/host/Draw.FillPath,
+               deps/host/Draw.Stroke "rgba(30,15,5,0.4)", deps/host/Draw.LineWidth 0.8, deps/host/Draw.Begin] in
+  let furrows = upto 0 4 (\k: Int. let x0 = 0.0 -. 4.5 +. fl k *. 3.0 in
+    let rec down : Int -> [deps/host/Draw] = \y: Int. if y <= 0 - 70 then [] else
+      deps/host/Draw.LineTo (x0 *. (1.0 +. fl y /. 260.0) +. (r (k * 30 + y) -. 0.5) *. 1.2) (fl (y - 7)) :: down (y - 7) in
+    deps/host/Draw.MoveTo x0 2.0 :: down 0) in
+  -- the low limbs
+  let th0 = 60.0 in let tip0 = 0.0 -. 24.0 -. th0 in let y0f = tip0 +. th0 *. 0.84 *. 0.95 in let d0 = th0 *. (0.22 +. 0.2 *. r 11) in
+  let mid = \(sd: Int) (x: Float). let ll = 62.0 *. (0.9 +. 0.2 *. r (6 + sd)) in let t = mn 1.0 (x /. ll) in let s2 = t /. (1.1 -. 0.1 *. t) in
+    let top = (1.0 -. s2) *. (1.0 -. s2) *. (y0f -. 4.0) +. 2.0 *. s2 *. (1.0 -. s2) *. (y0f -. 6.0 -. d0 *. 0.15) +. s2 *. s2 *. (y0f +. d0 -. 1.5) in
+    let under = y0f +. d0 *. t *. t +. 3.0 in (top +. under) /. 2.0 in
+  let tw = \x: Float. mx 1.4 (7.0 -. 0.0305 *. (0.0 -. x)) in
+  let limb = \(p0x: Float) (p0y: Float) (p1x: Float) (p1y: Float) (p2x: Float) (p2y: Float) (w0: Float) (w1: Float).
+    app (taperDraw p0x p0y p1x p1y p2x p2y w0 w1 "#4a3019")
+      [deps/host/Draw.Stroke "rgba(255,228,196,0.2)", deps/host/Draw.LineWidth (mx 0.4 (w1 *. 0.45)), deps/host/Draw.Begin, deps/host/Draw.MoveTo p0x (p0y -. w0 *. 0.3),
+       deps/host/Draw.QuadTo p1x (p1y -. (w0 +. w1) *. 0.15) p2x (p2y -. w1 *. 0.3), deps/host/Draw.StrokePath] in
+  let atX = \(a: Float) (b: Float) (c: Float) (u: Float). (1.0 -. u) *. (1.0 -. u) *. a +. 2.0 *. u *. (1.0 -. u) *. b +. u *. u *. c in
+  let limbs = upto 0 4 (\k: Int.
+    let sdi = if k == 0 || k == 3 then 0 - 1 else 1 in let sd = fl sdi in
+    let ys = 0.0 -. 11.0 -. fl k *. 5.5 -. 2.0 *. r (k + 60) in let low = k < 2 in
+    let bx = if low then 32.0 +. 10.0 *. r (k + 61) else 22.0 +. 7.0 *. r (k + 61) in let by = mid sdi bx in
+    let p0x = sd *. tw ys *. 0.5 in let p0y = ys in let p2x = sd *. bx in let p2y = by in let p1x = sd *. bx *. 0.45 in let p1y = ys -. (ys -. by) *. 0.25 -. 2.0 in
+    let fa = 0.42 +. 0.12 *. r (k + 62) in let f0x = atX p0x p1x p2x fa in let f0y = atX p0y p1y p2y fa in
+    let fx = sd *. bx *. (0.62 +. 0.1 *. r (k + 63)) in let f2y = mid sdi (absf fx) -. 7.0 -. 4.0 *. r (k + 64) in
+    let f1x = (f0x +. fx) /. 2.0 -. sd *. 2.0 in let f1y = (f0y +. f2y) /. 2.0 +. 2.0 in
+    let ga = 0.72 +. 0.08 *. r (k + 65) in let g0x = atX p0x p1x p2x ga in let g0y = atX p0y p1y p2y ga in
+    let gx = sd *. mn (bx +. 6.0) 44.0 in let g2y = mid sdi (absf gx) -. 1.5 in
+    let g1x = (g0x +. gx) /. 2.0 in let g1y = (g0y +. g2y) /. 2.0 +. 1.5 in
+    let w0 = if low then 3.6 else 3.0 in
+    cat [limb f0x f0y f1x f1y fx f2y (w0 *. 0.55) 0.6, limb g0x g0y g1x g1y gx g2y (w0 *. 0.4) 0.5, limb p0x p0y p1x p1y p2x p2y w0 1.1,
+         (if r (k + 66) <. 0.5 then (let u = 0.22 +. 0.1 *. r (k + 67) in let nx = atX p0x p1x p2x u in let ny = atX p0y p1y p2y u in
+                                      limb nx ny (nx +. sd *. 2.5) (ny +. 1.5) (nx +. sd *. 4.5) (ny +. 3.5) 1.1 0.5) else [])]) in
+  -- a bough: its top a curve out and down, its underside tufts of needles hanging; its shadow under it
+  let bough = \(sd: Float) (y0: Float) (len: Float) (droop: Float) (col: Text) (j: Int) (b: Int).
+    let tx = sd *. len in let ty = y0 +. droop in let mxx = sd *. len *. 0.55 in
+    let n2 = (let v = jsRound (len /. 4.5) in if v > 5 then v else 5) in
+    let path = \dy: Float.
+      let rec tufts : Int -> Float -> Float -> [deps/host/Draw] = \i: Int. \px: Float. \py: Float. if i > n2 then [deps/host/Draw.Close] else
+        (let t = 1.0 -. fl i /. fl n2 in let x = tx *. t in let yb = y0 +. droop *. t *. t +. 3.0 +. dy in
+         let hang = (3.5 +. 4.0 *. r (j * 97 + b * 13 + i)) *. (0.55 +. 0.45 *. (1.0 -. t)) in
+         deps/host/Draw.QuadTo ((px +. x) /. 2.0 +. sd *. 1.2) (mx py yb +. hang) x yb :: tufts (i + 1) x yb) in
+      deps/host/Draw.Begin :: deps/host/Draw.MoveTo 0.0 (y0 -. 4.0 +. dy) :: deps/host/Draw.QuadTo mxx (y0 -. 6.0 -. droop *. 0.15 +. dy) tx (ty -. 1.5 +. dy) :: tufts 1 tx (ty +. 2.0 +. dy) in
+    cat [[deps/host/Draw.Fill "rgba(0,0,0,0.24)"], path 3.5, [deps/host/Draw.FillPath, deps/host/Draw.Fill col], path 0.0,
+         [deps/host/Draw.FillPath, deps/host/Draw.LineWidth 0.8, deps/host/Draw.Alpha (if b > 1 then 0.75 else 0.45), deps/host/Draw.Stroke hi, deps/host/Draw.Begin],
+         upto 1 n2 (\i: Int. let t = fl i /. fl n2 in let x = tx *. t in let y = y0 -. 1.5 -. droop *. 0.12 *. sine (pi *. t) +. droop *. t *. t *. 0.85 in
+           [deps/host/Draw.MoveTo x y, deps/host/Draw.LineTo (x +. sd *. 3.0) (y +. 1.6), deps/host/Draw.MoveTo (x +. sd *. 1.5) (y +. 0.4), deps/host/Draw.LineTo (x +. sd *. 3.6) (y -. 0.6)]),
+         [deps/host/Draw.StrokePath, deps/host/Draw.Stroke dk, deps/host/Draw.Alpha 0.5, deps/host/Draw.Begin],
+         upto 0 n2 (\i2: Int. let i = 2 * i2 + 1 in if i >= n2 then [] else (let t = fl i /. fl n2 in let x = tx *. t in let y = y0 +. droop *. t *. t +. 1.0 in
+           [deps/host/Draw.MoveTo x y, deps/host/Draw.LineTo (x +. sd *. 2.6) (y +. 2.2)])),
+         [deps/host/Draw.StrokePath, deps/host/Draw.Alpha 1.0]] in
+  let tiers = upto 0 n (\j: Int.
+    let u = fl j /. fl n in let y = 0.0 -. 24.0 -. u *. 156.0 in let hw = 62.0 *. (1.0 -. u *. 0.84) in let th = 60.0 -. 22.0 *. u in let tip = y -. th in
+    cat [upto 0 3 (\b: Int. upto 0 2 (\si: Int. let sdi = if si == 0 then 0 - 1 else 1 in let sd = fl sdi in let f = fl (b + 1) /. 3.0 in
+           let len = hw *. (0.55 +. 0.45 *. f) *. (0.9 +. 0.2 *. r (j * 20 + b * 3 + sdi)) in let y0 = tip +. th *. (0.22 +. 0.62 *. f) *. 0.95 in
+           let droop = th *. (0.22 +. 0.2 *. r (j * 20 + b + 9)) in
+           bough sd y0 len droop (if b == 0 then dk else if b == 1 then color else lt) j (b * 2 + (if sdi > 0 then 1 else 0)))),
+         [deps/host/Draw.Fill color, deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 (tip -. 2.0), deps/host/Draw.LineTo (hw *. 0.12) (tip +. th *. 0.3), deps/host/Draw.LineTo ((0.0 -. hw) *. 0.12) (tip +. th *. 0.3), deps/host/Draw.Close, deps/host/Draw.FillPath],
+         (if u >. 0.35 && u <. 0.9 then upto 0 2 (\si: Int. let sdi = if si == 0 then 0 - 1 else 1 in let sd = fl sdi in
+            if r (j * 7 + sdi + 300) <. 0.35 then
+              (let cx = sd *. hw *. (0.55 +. 0.25 *. r (j + 310)) in let cy = tip +. th *. 0.8 in
+               cat [[deps/host/Draw.Fill "#7a4a26", deps/host/Draw.Begin, deps/host/Draw.Ellipse cx (cy +. 4.0) 1.8 3.2 (sd *. 0.2) 0.0 7.0, deps/host/Draw.FillPath,
+                     deps/host/Draw.Stroke "#4a2c14", deps/host/Draw.LineWidth 0.5, deps/host/Draw.Begin],
+                    upto 0 3 (\q: Int. [deps/host/Draw.MoveTo (cx -. 1.6) (cy +. 2.3 +. fl q *. 1.7), deps/host/Draw.LineTo (cx +. 1.6) (cy +. 3.0 +. fl q *. 1.7)]),
+                    [deps/host/Draw.StrokePath]])
+            else []) else [])]) in
+  cat [trunk, furrows, [deps/host/Draw.StrokePath, deps/host/Draw.Cap "round"], limbs, tiers, [deps/host/Draw.Cap "butt"]]

@@ -1,0 +1,72 @@
+text
+-- the overview map's picture (app.js minimap), two pixels a tile: the world a pixel a tile, made sharp twice its size (the sky, the land's
+-- kinds of ground, wet ground bluer, the water, the dug ways, the rooms and the stair, ladders and planks, each gem its own colour); over it,
+-- each tree's crown as triangles (a leafy tree's pads three, two, one; a pine's tiers; a willow's dome and tassels), its trunk, a felled
+-- tree's stump; each great tree's crown in rows of pads, its trunk, its limbs, its ladder; each tree house's walls and roof in its colours
+\(mat: Ints) (fix: Ints) (bg: Ints) (gem: Ints) (wat: Floats) (surf0: Ints) (trees0: [TreeAt]) (greats0: [GreatAt]) (houses0: [House]).
+  let fl = \i: Int. #toFloat i in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
+  -- (a pixel 0xRRGGBBAA; a wet colour through the canvas's own rounding: ties to even, clamped)
+  let px = \(r: Int) (g: Int) (b: Int). r * 16777216 + g * 65536 + b * 256 + 255 in
+  let even = \v: Float. let f = #floor v in let d = v -. fl f in
+    let n = if d >. 0.5 then f + 1 else if d <. 0.5 then f else (if f % 2 == 0 then f else f + 1) in if n < 0 then 0 else if n > 255 then 255 else n in
+  let mapcol = \(m: Int) (j: Int). let t = if m == 1 then [122, 74, 36] else if m == 2 then [160, 99, 74] else if m == 3 then [194, 163, 107] else if m == 4 then [200, 135, 90]
+      else if m == 5 then [91, 95, 102] else if m == 6 then [207, 202, 184] else if m == 7 then [138, 133, 136] else if m == 8 then [156, 143, 128] else if m == 9 then [139, 90, 43] else [0, 0, 0] in
+    let rec nth : [Int] -> Int -> Int = \l: [Int]. \k: Int. case l of { [] -> 0 | x :: xs -> if k <= 0 then x else nth xs (k - 1) } in nth t j in
+  let solid = \m: Int. px (mapcol m 0) (mapcol m 1) (mapcol m 2) in
+  let wet = \m: Int. px (even (fl (mapcol m 0) *. 0.6)) (even (fl (mapcol m 1) *. 0.7)) (even (fl (mapcol m 2) *. 0.6 +. 80.0)) in
+  let gemCol = \gm: Int. if gm == 1 then px 255 90 90 else if gm == 2 then px 90 235 120 else if gm == 3 then px 110 160 255 else if gm == 4 then px 200 120 255 else if gm == 5 then px 255 200 60 else px 0 0 0 in
+  let pores = \m: Int. m == 1 || m == 3 || m == 4 || m == 6 in
+  let pixel = \i: Int.
+    let c = i % 896 in let r = i / 896 in let m = #intsGet mat i in
+    if m == 0 then
+      (let f = #intsGet fix i in
+       if f != 0 && f != 6 then (if f == 1 || f == 3 then px 196 150 95 else px 139 94 52)
+       else if #floatsGet wat i >. 0.5 then px 50 110 200 else if r < #intsGet surf0 c then px 150 200 235
+       else (let b = #intsGet bg i in if b == 2 || b == 3 then px 230 200 140 else if b == 4 then px 120 110 100 else px 60 40 28))
+    else (let gm = #intsGet gem i in if gm != 0 then gemCol gm else if pores m && #floatsGet wat i >. 0.6 then wet m else solid m) in
+  let rec pixels : Int -> [Int] -> [Int] = \i: Int. \acc: [Int]. if i < 0 then acc else pixels (i - 1) (pixel i :: acc) in
+  let tri = \(x0: Float) (y0: Float) (x1: Float) (y1: Float) (x2: Float) (y2: Float) (col: Text).
+    [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 y0, deps/host/Draw.LineTo x1 y1, deps/host/Draw.LineTo x2 y2, deps/host/Draw.Close, deps/host/Draw.FillPath] in
+  let pad = \(x: Float) (y: Float) (pw: Float) (ph: Float) (col: Text). tri (x -. pw /. 2.0) y (x +. pw /. 2.0) y x (y -. ph) col in
+  let leaf = \(kind: Int) (k: Int). let j = k % 3 in
+    if kind == 2 then (if j == 0 then "#5a8f2a" else if j == 1 then "#6aa832" else "#93d04a") else if kind == 3 then (if j == 0 then "#6f9228" else if j == 1 then "#86a83a" else "#c2d86a")
+    else if kind == 4 then (if j == 0 then "#5a7820" else if j == 1 then "#86a92e" else "#bcd75a") else (if j == 0 then "#285e2a" else if j == 1 then "#2f7d32" else "#47a047") in
+  let rec trees : [TreeAt] -> [deps/host/Draw] = \l: [TreeAt]. case l of { [] -> [] | t :: more ->
+    (let foot = fl (#intsGet surf0 t.x) in let cx = fl t.x +. 0.5 in
+     if (if t.alive then false else true) then app [deps/host/Draw.Fill "#6b4a2b", deps/host/Draw.FillRect (fl t.x +. 0.25) (foot -. 0.5) 0.5 0.5] (trees more) else
+     (let h = fl t.h *. (if t.tall then 1.45 else 1.0) *. t.grow in
+      let trunk = [deps/host/Draw.Fill (if t.kind == 2 then "#e9e4dc" else if t.kind == 3 then "#c9c7b3" else "#6b4a2b"), deps/host/Draw.FillRect (cx -. 0.25) (foot -. h *. 0.5) 0.5 (h *. 0.5)] in
+      if t.kind == 1 then app trunk (app (upto 0 4 (\k: Int. pad cx (foot -. h *. (0.18 +. 0.2 *. fl k)) (h *. (0.62 -. 0.12 *. fl k)) (h *. 0.32)
+                                                  (if k == 0 then "#1f5f3a" else if k == 1 then "#245f34" else if k == 2 then "#2a6b3c" else "#357a46"))) (trees more)) else
+      (let hw = h *. (if t.kind == 4 then 0.62 else if t.kind == 0 then 0.52 else 0.42) in let cy = foot -. h *. 0.58 in let th = h *. 0.2 in
+       let tassels = if t.kind == 4 then upto 0 7 (\j: Int. let x = cx -. hw +. (fl j +. 0.5) *. hw *. 2.0 /. 7.0 in let y0 = cy -. h *. 0.05 *. cosine ((fl j -. 3.0) /. 3.5 *. 1.4) in
+           tri (x -. hw /. 7.0) y0 (x +. hw /. 7.0) y0 (x +. 0.1) (foot -. h *. (0.06 +. 0.08 *. fl (j % 2))) (leaf t.kind (j % 2))) else [] in
+       let crown = upto 0 3 (\k: Int. let n = 3 - k in let pw = hw *. 2.0 /. 3.0 *. (1.15 -. 0.08 *. fl k) in let y = cy -. fl k *. th *. 0.85 in
+           upto 0 n (\j: Int. pad (if n == 1 then cx else cx -. hw *. (1.0 -. 0.33 *. fl k) +. pw /. 2.0 +. fl j *. (hw *. 2.0 *. (1.0 -. 0.33 *. fl k) -. pw) /. fl (n - 1)) y pw th (leaf t.kind k))) in
+       app trunk (app tassels (app crown (trees more)))))) } in
+  let rec greats : [GreatAt] -> [deps/host/Draw] = \l: [GreatAt]. case l of { [] -> [] | g :: more ->
+    (let cx = fl g.x +. 0.5 in let h = fl g.h in let foot = fl g.foot in
+     let crown = upto 0 4 (\k: Int. let n = 6 - k in let pw = h *. 0.28 in let y = foot -. h *. (0.72 +. 0.11 *. fl k) in let half = h *. (0.5 -. 0.08 *. fl k) in
+         upto 0 n (\j: Int. pad (cx -. half +. pw /. 2.0 +. fl j *. (half *. 2.0 -. pw) /. fl (n - 1)) y pw (h *. 0.12) (leaf 0 (j + k)))) in
+     let rec limbs : [Limb] -> [deps/host/Draw] = \ls: [Limb]. case ls of { [] -> [] | lb :: rest ->
+       (let side = fl lb.side in let ex = cx +. side *. (fl g.half +. fl lb.len) in let y = foot -. fl lb.y in
+        app [deps/host/Draw.Begin, deps/host/Draw.MoveTo cx (y +. 1.5), deps/host/Draw.LineTo ex (y +. 0.4), deps/host/Draw.StrokePath]
+            (app (pad (cx +. side *. (fl g.half +. fl lb.len *. 0.55)) (y -. 4.2) 2.6 1.1 (leaf 0 1)) (app (pad (cx +. side *. (fl g.half +. fl lb.len *. 0.85)) (y -. 4.6) 2.2 1.0 (leaf 0 2)) (limbs rest)))) } in
+     let rec ladder : Int -> Int -> [deps/host/Draw] = \r: Int. \c: Int. if r >= g.foot then [] else if c > g.x + g.half then ladder (r + 1) (g.x - g.half) else
+       (let f = if c >= 0 && c < 896 && r >= 0 && r < 208 then #intsGet fix (r * 896 + c) else 0 in
+        if f == 1 || f == 3 then deps/host/Draw.FillRect (fl c) (fl r) 1.0 1.0 :: ladder r (c + 1) else ladder r (c + 1)) in
+     app crown (app [deps/host/Draw.Fill "#6b4a2b", deps/host/Draw.FillRect (fl (g.x - g.half)) (foot -. h *. 0.78) (fl (g.half * 2 + 1)) (h *. 0.78), deps/host/Draw.Stroke "#6b4a2b", deps/host/Draw.LineWidth 0.6]
+       (app (limbs g.limbs) (deps/host/Draw.Fill "#d8b07a" :: app (ladder (g.foot - g.h) (g.x - g.half)) (greats more))))) } in
+  let rec nthS : [Style] -> Int -> Style = \l: [Style]. \i: Int. case l of { [] -> {name = "", latin = "", roof = 0, walls = 0, roofc = 0, trim = 0, clad = 0, win = 0, more = 0} | t :: ts -> if i <= 0 then t else nthS ts (i - 1) } in
+  let styles = houseStyles in
+  let rec houses : [House] -> [deps/host/Draw] = \l: [House]. case l of { [] -> [] | hs :: more ->
+    if hs.small then app [deps/host/Draw.Fill "#c0703a", deps/host/Draw.FillRect hs.x (fl hs.row -. 1.0) 0.8 0.8] (houses more) else
+    (let st = nthS styles (hs.style % 16) in let x0 = hs.x +. 0.5 -. 1.9 in let row = fl hs.row in
+     app [deps/host/Draw.Fill (hexColor st.walls), deps/host/Draw.FillRect x0 (row -. 2.5) 3.8 2.5]
+       (app (tri (x0 -. 0.4) (row -. 2.5) (x0 +. 4.2) (row -. 2.5) (x0 +. 1.9) (row -. 3.8) (hexColor st.roofc))
+         (app [deps/host/Draw.Fill "#3a2414", deps/host/Draw.FillRect (x0 +. 1.6) (row -. 1.2) 0.6 1.2] (houses more)))) } in
+  deps/host/Draw.Smooth false :: deps/host/Draw.Pixels 0.0 0.0 1792.0 416.0 896 208 (pixels (896 * 208 - 1) []) ::
+  deps/host/Draw.Save :: deps/host/Draw.Scale 2.0 2.0 :: app (trees trees0) (app (greats greats0) (app (houses houses0) [deps/host/Draw.Restore]))

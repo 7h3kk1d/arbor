@@ -1,0 +1,7 @@
+text
+-- the mushrooms drawn for world/draw-check.mjs: level 1's world, each view (size, columns) drawn by shroomsDraw, as numbers
+let w = worldBuild 7 0 in
+let views = [{s = 46.0, c0 = 0, c1 = 60}, {s = 32.0, c0 = 200, c1 = 300}, {s = 17.333333333333332, c0 = 400, c1 = 560}, {s = 24.0, c0 = 0, c1 = 895}] in
+let rec go : [{s: Float, c0: Int, c1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int}].
+  case l of { [] -> [] | v :: more -> drawLog (shroomsDraw w v.s v.c0 v.c1) :: go more } in
+go views

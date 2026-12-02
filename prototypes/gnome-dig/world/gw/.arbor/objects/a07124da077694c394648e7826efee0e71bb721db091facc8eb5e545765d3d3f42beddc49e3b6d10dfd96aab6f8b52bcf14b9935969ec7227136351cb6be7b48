@@ -1,0 +1,4 @@
+text
+-- the land as first laid (app.js build, its first loop): the tiles (mat, row by row, 896 across, 208 down) and the surface's row
+-- in each column (surf0)
+type alias Terrain = {mat: Ints, surf0: Ints}

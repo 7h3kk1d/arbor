@@ -1,0 +1,2 @@
+commit d5b7a6a6b0c1c95229c4e00f6cc6f96f059494142dfb9fc6b92c5cd6832ea52a0fd62b06fdd05c2eb983ad9850ee476a09633b68f1ae65d8fe1b0ff5c520f939 gw-24 1 c58f33a21ea1cba424ba90ffa372ea448dbf92dabd2452e7341150aa0abe535f1ae26ace3f9744dbeeb87dc0f83b038a43a677bdef309aefa54eeeac4f2c3ad4
+git 32acea0d: gnome-dig: the slice's drawing 3.5x cheaper; Seq and RoundRect in the host's vocabulary

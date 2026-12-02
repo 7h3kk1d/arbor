@@ -1,4 +1,4 @@
-// gnome-dig/world: arbor's fpow against fdlibm's pow (world/fdlibm.mjs; world/app/powCheck.p37 compiled): the same pairs, the bits digested
+// gnome-dig/world: arbor's fpow against fdlibm's pow (world/fdlibm.mjs; world/gw/w/powCheck.p37 compiled): the same pairs, the bits digested
 import fs from 'node:fs';
 import { pow } from './fdlibm.mjs';
 const X = (await WebAssembly.instantiate(fs.readFileSync(process.argv[2]))).instance.exports;

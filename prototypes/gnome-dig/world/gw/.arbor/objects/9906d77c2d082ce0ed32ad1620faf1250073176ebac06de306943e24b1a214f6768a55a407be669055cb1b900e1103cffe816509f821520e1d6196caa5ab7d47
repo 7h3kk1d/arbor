@@ -1,0 +1,3 @@
+text
+-- the slice's messages: a key pressed or let go (its name, as the browser gives it), a display frame (at so many ms)
+type Msg = Key Text | KeyUp Text | Frame Float

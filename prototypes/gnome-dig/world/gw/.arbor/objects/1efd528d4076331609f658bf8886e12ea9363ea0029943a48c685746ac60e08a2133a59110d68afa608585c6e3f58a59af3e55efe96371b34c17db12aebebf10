@@ -1,0 +1,7 @@
+text
+-- n numbers by chance from a seed (Park-Miller), in order: the checks' inputs (world/rules-ref.mjs makes the same)
+\(seed: Int) (n: Int).
+  let next = \s: Int. let t = 48271 * (s % 44488) - 3399 * (s / 44488) in if t < 0 then t + 2147483647 else t in
+  let rec go : Int -> Int -> [Int] -> [Int] = \s: Int. \k: Int. \acc: [Int]. if k <= 0 then acc else (let s1 = next s in go s1 (k - 1) (s1 :: acc)) in
+  let rec rev : [Int] -> [Int] -> [Int] = \l: [Int]. \acc: [Int]. case l of { [] -> acc | x :: more -> rev more (x :: acc) } in
+  #intsOfList (rev (go seed n ([] : [Int])) ([] : [Int]))

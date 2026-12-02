@@ -1,0 +1,3 @@
+text
+-- a songbird's flight (Bird.hz): from (x0, y0) to (x1, y1), t of the way, in dur steps, and its mode after (next)
+type alias Flight = {x0: Float, y0: Float, x1: Float, y1: Float, t: Float, dur: Float, next: Int}

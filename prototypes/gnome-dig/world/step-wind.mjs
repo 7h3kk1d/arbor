@@ -1,11 +1,10 @@
-// the slice's wind, leaves (not the petals: the page's drawing blows those off by Math.random) and smoke after a key script (world/app/stepWind.p37) against the page's (world/ref/script-NAME/state.json)
+// the slice's wind, leaves (not the petals: the page's drawing blows those off by Math.random) and smoke after a key script (world/gw/w/stepWind.p37) against the page's (world/ref/script-NAME/state.json)
 //   node world/step-wind.mjs NAME     (run from prototypes/gnome-dig)
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const NAME = process.argv[2] || 'script1', st = JSON.parse(fs.readFileSync(`world/ref/script-${NAME}/state.json`, 'utf8'));
-for (const d of ['world/gnome', 'world/app']) for (const x of fs.readdirSync(d)) fs.copyFileSync(`${d}/${x}`, `play/gwapp/gw/w/${x}`);
-const P = '../../../_build/default/bin/p37.exe', W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/wind.wasm';
-const OPT = { cwd: 'play/gwapp/gw', env: { ...process.env, ARBOR_EVENTS: '/dev/null', P37_FUEL: '1' } };
+const P = '../../_build/default/bin/p37.exe', W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/wind.wasm';
+const OPT = { cwd: 'world/gw', env: { ...process.env, ARBOR_EVENTS: '/dev/null', P37_FUEL: '1' } };
 try { execFileSync(P, ['status'], OPT); } catch (e) { }
 execFileSync(P, ['wasm', 'w/stepWind', W], OPT);
 const X = (await WebAssembly.instantiate(fs.readFileSync(W))).instance.exports;

@@ -1,0 +1,3 @@
+text
+-- a great tree as the planner sees it (Plan.trees): its column, foot, height, kind (31 the stair tree), half-width, and limbs
+type alias Great = {x: Int, foot: Int, h: Int, kind: Int, half: Int, limbs: [{y: Int, side: Int, len: Int, house: Int}]}

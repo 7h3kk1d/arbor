@@ -1,0 +1,25 @@
+text
+-- JavaScript's Math.atan2 as fdlibm computes it (e_atan2.c, as FreeBSD's msun and V8 have it; world/fdlibm.mjs atan2): the angle of
+-- (x, y), from arctan |y/x| and the quadrant, the special values as fdlibm gives them. (V8 on arm64 differs from fdlibm in the last bit
+-- about one time in two thousand, as its atan does, likely by fused multiply-adds its compiler made: the drawing check gives the page this)
+\(y: Float) (x: Float).
+  let neg = \v: Float. (0.0 -. 1.0) *. v in
+  let pi = 3.1415926535897931160 in let pio2 = 1.5707963267948965580 in let pio4 = 0.78539816339744827900 in
+  let pilo = 0.00000000000000012246467991473531772 in
+  let hx = #floatHi x in let lx = #floatLo x in let hy = #floatHi y in let ly = #floatLo y in
+  let ix = #floatHi (if hx < 0 then neg x else x) in let iy = #floatHi (if hy < 0 then neg y else y) in
+  let nanX = ix > 2146435072 || (ix == 2146435072 && lx != 0) in let nanY = iy > 2146435072 || (iy == 2146435072 && ly != 0) in
+  if nanX || nanY then x +. y else
+  if hx == 1072693248 && lx == 0 then arctan y else
+  let m = (if hy < 0 then 1 else 0) + (if hx < 0 then 2 else 0) in
+  if iy == 0 && ly == 0 then (if m < 2 then y else if m == 2 then pi else neg pi) else
+  if ix == 0 && lx == 0 then (if hy < 0 then neg pio2 else pio2) else
+  if ix == 2146435072 then
+    (if iy == 2146435072 then (if m == 0 then pio4 else if m == 1 then neg pio4 else if m == 2 then 3.0 *. pio4 else neg (3.0 *. pio4))
+     else (if m == 0 then 0.0 else if m == 1 then neg 0.0 else if m == 2 then pi else neg pi)) else
+  if iy == 2146435072 then (if hy < 0 then neg pio2 else pio2) else
+  let k = (iy - ix) / 1048576 in
+  let big = k > 60 in
+  let z = if big then pio2 +. 0.5 *. pilo else if hx < 0 && k < 0 - 60 then 0.0 else arctan (let q = y /. x in if #floatHi q < 0 then neg q else q) in
+  let m2 = if big then m % 2 else m in
+  if m2 == 0 then z else if m2 == 1 then neg z else if m2 == 2 then pi -. (z -. pilo) else (z -. pilo) -. pi

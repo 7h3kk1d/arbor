@@ -1,0 +1,13 @@
+text
+\(n: Near) (g: Gnome) (x: Int) (y: Int) (vy: Int) (climbing: Bool) (midw: Bool).
+  let c = q x 1000 in let f = q (y - 1) 1000 in
+  let r = if shapeOf n c f > 0 then f else if shapeOf n c (f + 1) > 0 then f + 1 else if g.ground && shapeOf n c (f - 1) > 0 then f - 1 else 0 - 1 in
+  if climbing || vy < 0 then 0 - 1 else
+  if r >= 0 then
+    (let sy = (r + 1) * 1000 - (if shapeOf n c r == 1 then x - c * 1000 else 1000 - (x - c * 1000)) in
+     if (y > sy && g.y <= sy + 300) || (g.ground && midw == false && y < sy && sy - y < 300) then sy else 0 - 1)
+  else
+    let w = whatOf n c f in
+    if g.ground && w >= 1 && w <= 10 && y - f * 1000 <= 450 then f * 1000
+    else if g.ground && midw == false && (f + 1) * 1000 - y < 300 && whatOf n c (f + 1) >= 1 && whatOf n c (f + 1) <= 10 then (f + 1) * 1000
+    else 0 - 1

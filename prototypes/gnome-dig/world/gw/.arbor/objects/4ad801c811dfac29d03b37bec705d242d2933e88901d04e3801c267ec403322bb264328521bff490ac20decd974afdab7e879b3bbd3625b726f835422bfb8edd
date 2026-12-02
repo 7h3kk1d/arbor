@@ -1,0 +1,3 @@
+text
+-- a cavern's life (app.js caveLife): its bats and its pond's fish
+type alias CaveLife = {bats: [Bat], fish: [CaveFish]}

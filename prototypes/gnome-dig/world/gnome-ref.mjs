@@ -1,6 +1,6 @@
 // gnome-dig/world: the gnome's step (World.step, as hazeljs-examples/world/plain.js has it) on n states made by
-// chance from a seed, exactly as world/gnome/checkStep makes them; prints a digest of every field of every answer.
-//   node world/gnome-ref.mjs SEED N [PLAIN_JS]          (BEAVER=1: the beaver's step, as world/gnome/checkBeaver)
+// chance from a seed, exactly as world/gw/w/checkStep makes them; prints a digest of every field of every answer.
+//   node world/gnome-ref.mjs SEED N [PLAIN_JS]          (BEAVER=1: the beaver's step, as world/gw/w/checkBeaver)
 import fs from 'node:fs'; import vm from 'node:vm';
 const [seed = '42', N = '10000', plain = process.env.HOME + '/Projects/hazeljs-examples/world/plain.js'] = process.argv.slice(2);
 const mod = { exports: {} }; vm.runInNewContext(fs.readFileSync(plain, 'utf8'), { module: mod, Math });

@@ -1,4 +1,4 @@
-// gnome-dig/world: the slice's tiles after a key script (world/app/stepTiles.p37 and stepWater.p37 compiled) against the original's (world/ref/script-NAME):
+// gnome-dig/world: the slice's tiles after a key script (world/gw/w/stepTiles.p37 and stepWater.p37 compiled) against the original's (world/ref/script-NAME):
 // mat, bg, gem, and the water to the bit (its Float32 values)
 //   node world/step-tiles.mjs TILES.wasm WATER.wasm [NAME]
 import fs from 'node:fs';

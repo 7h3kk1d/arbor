@@ -1,0 +1,54 @@
+text
+-- under the ground (app.js build): old river gravel (41), limestone shelves (42) with two or three caves each, cut by the page's
+-- random numbers, granite bodies (43), and bowls of clay (40) holding water in sand. Each blob's writes applied together
+\(p: Plan) (t: Terrain).
+  let rec byKind : [Place] -> Int -> [Place] = \l: [Place]. \k: Int. case l of { [] -> [] | q :: r -> if q.kind == k then q :: byKind r k else byKind r k } in
+  let rec fill : [Int] -> Int -> [{i: Int, x: Int}] = \cs: [Int]. \v: Int. case cs of { [] -> [] | i :: r -> {i = i, x = v} :: fill r v } in
+  let blobs = \(m: Ints) (qs: [Place]) (kind: Int).
+    let rec go : Ints -> [Place] -> Ints = \m2: Ints. \l: [Place]. case l of { [] -> m2 | q :: r -> go (#intsSetMany m2 (fill (blobCells t.surf0 q.x q.y q.w q.h) kind)) r } in go m qs in
+  let m1 = blobs t.mat (byKind p.places 41) 3 in
+  let maxF = \(a: Float) (b: Float). if a >. b then a else b in
+  -- the limestone, and its caves: the page's rand, a 31-bit generator in doubles (as Folk's)
+  let rec lime : Ints -> Ints -> Float -> [Place] -> {mat: Ints, bg: Ints, rnd: Float} = \m: Ints. \bg: Ints. \s: Float. \l: [Place].
+    case l of {
+      [] -> {mat = m, bg = bg, rnd = s}
+    | q :: rest ->
+      (let m2 = #intsSetMany m (fill (blobCells t.surf0 q.x q.y q.w q.h) 6) in
+       let rec caves : Int -> Ints -> Ints -> Float -> {mat: Ints, bg: Ints, rnd: Float} = \k: Int. \mm: Ints. \bb: Ints. \s2: Float.
+         if k >= 2 + q.v % 2 then {mat = mm, bg = bb, rnd = s2} else
+         (let r1 = folkRand s2 in let w = 4 + #floor (r1.u *. maxF 2.0 (#toFloat q.w /. 3.0)) in
+          let r2 = folkRand r1.s in let hh = 2 + #floor (r2.u *. 2.0) in
+          let r3 = folkRand r2.s in let x = q.x + 2 + #floor (r3.u *. maxF 1.0 (#toFloat (q.w - w - 4))) in
+          let r4 = folkRand r3.s in let y = q.y + 2 + #floor (r4.u *. maxF 1.0 (#toFloat (q.h - hh - 3))) in
+          let rec lims : [Int] -> [Int] = \cs: [Int]. case cs of { [] -> [] | i :: r -> if #intsGet mm i == 6 then i :: lims r else lims r } in
+          let cut = lims (blobCells t.surf0 x y w (hh + 1)) in
+          caves (k + 1) (#intsSetMany mm (fill cut 0)) (#intsSetMany bb (fill cut 5)) r4.s) in
+       let o = caves 0 m2 bg s in
+       lime o.mat o.bg o.rnd rest) } in
+  let bg0 = #intsMake (896 * 208) 0 in
+  let l = lime m1 bg0 (#toFloat (p.seed * 7 + 3)) (byKind p.places 42) in
+  let m3 = blobs l.mat (byKind p.places 43) 7 in
+  -- the bowls of clay, water standing in sand inside them
+  let rec bowls : Ints -> Floats -> [Place] -> {mat: Ints, wat: Floats} = \m: Ints. \wat: Floats. \qs: [Place].
+    case qs of {
+      [] -> {mat = m, wat = wat}
+    | q :: rest ->
+      (let cx = #toFloat q.x +. #toFloat q.w /. 2.0 in
+       let rec col : Int -> Ints -> Floats -> {mat: Ints, wat: Floats} = \c: Int. \mm: Ints. \ww: Floats.
+         if c >= q.x + q.w then {mat = mm, wat = ww} else if c < 0 || c >= 896 then col (c + 1) mm ww else
+         (let u = (#toFloat c +. 0.5 -. cx) /. (#toFloat q.w /. 2.0) in
+          let d = jsRound (#toFloat q.h *. #sqrt (maxF 0.0 (1.0 -. u *. u))) in
+          let bottom = q.y + (if d > 1 then d else 1) in
+          let s = #intsGet t.surf0 c in
+          let rec rows : Int -> Int -> [Int] = \r: Int. \stop: Int. if r >= stop || r >= 204 then [] else (if r > s + 2 then (r * 896 + c) :: rows (r + 1) stop else rows (r + 1) stop) in
+          let sand = rows q.y bottom in
+          let clay = rows bottom (bottom + 2) in
+          let rec fl : [Int] -> Float -> [{i: Int, x: Float}] = \cs: [Int]. \v: Float. case cs of { [] -> [] | i :: r -> {i = i, x = v} :: fl r v } in
+          let m2 = #intsSetMany (#intsSetMany mm (fill sand 3)) (fill clay 2) in
+          let w2 = #floatsSetMany ww (fl sand 1.0) in
+          let ab = if u <. 0.0 then 0.0 -. u else u in
+          if ab >. 0.85 then (let rim = rows (q.y - 1) bottom in col (c + 1) (#intsSetMany m2 (fill rim 2)) (#floatsSetMany w2 (fl rim 0.0)))
+          else col (c + 1) m2 w2) in
+       let o = col q.x m wat in bowls o.mat o.wat rest) } in
+  let b = bowls m3 (#floatsMake (896 * 208) 0.0) (byKind p.places 40) in
+  {mat = b.mat, bg = l.bg, fix = #intsMake (896 * 208) 0, wat = b.wat, surf0 = t.surf0, rnd = l.rnd}

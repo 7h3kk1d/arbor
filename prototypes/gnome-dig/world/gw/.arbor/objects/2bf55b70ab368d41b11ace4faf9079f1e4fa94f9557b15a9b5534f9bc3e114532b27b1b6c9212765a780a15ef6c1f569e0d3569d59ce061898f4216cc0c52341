@@ -1,0 +1,6 @@
+text
+-- the pumps (Rivers.pump): each room's and stair's water drawn down by 0.004 a step
+\ws: [Float].
+  let rec go : [Float] -> [Float] = \l: [Float].
+    case l of { [] -> [] | w :: rest -> (if w >. 0.0 then f32h (if w -. 0.004 >. 0.0 then w -. 0.004 else 0.0) else w) :: go rest } in
+  go ws

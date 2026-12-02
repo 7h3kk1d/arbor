@@ -1,0 +1,27 @@
+text
+-- picking things up, a step (Pickup.hz step)
+\(me: Me) (things: [{x: Float, y: Float, kind: Text, taken: Bool}]) (hearts: [{x: Float, y: Float, taken: Bool}]).
+  let near = \(tx: Float) (ty: Float). let dx = tx -. me.x in let dy = ty -. (me.y -. 0.5) in
+    (if dx <. 0.0 then 0.0 -. dx else dx) <. 0.8 && (if dy <. 0.0 then 0.0 -. dy else dy) <. 1.0 in
+  let withBit = \(kit: Int) (b: Int). if q kit b - q (q kit b) 2 * 2 == 1 then kit else kit + b in
+  let take = \(m: Me) (kind: Text).
+    if kind == "climb" then {m with pack = true}
+    else if kind == "gear" then {m with gear = true}
+    else if kind == "carrot" then {m with carrots = m.carrots + 1}
+    else if kind == "carpet" || kind == "tail" || kind == "finder" || kind == "cathead" || kind == "jelly" then m
+    else if kind == "shoes" then {m with kit = withBit m.kit 1}
+    else if kind == "flippers" then {m with kit = withBit m.kit 2}
+    else if kind == "climber" then {m with kit = withBit m.kit 4}
+    else {m with tool = withBit m.tool (if kind == "super" then 2 else 1)} in
+  let rec walk : [{x: Float, y: Float, kind: Text, taken: Bool}] -> Int -> Me -> {me: Me, items: [Int]} =
+    \l: [{x: Float, y: Float, kind: Text, taken: Bool}]. \i: Int. \m: Me.
+    case l of { [] -> {me = m, items = ([] : [Int])} | t :: rest ->
+      if t.taken == false && near t.x t.y then (let r = walk rest (i + 1) (take m t.kind) in {me = r.me, items = i :: r.items}) else walk rest (i + 1) m } in
+  let rec mend : [{x: Float, y: Float, taken: Bool}] -> Int -> Int -> {n: Int, hearts: [Int]} =
+    \l: [{x: Float, y: Float, taken: Bool}]. \i: Int. \n: Int.
+    if n >= 5 then {n = n, hearts = ([] : [Int])} else
+    case l of { [] -> {n = n, hearts = ([] : [Int])} | h :: rest ->
+      if h.taken == false && near h.x h.y then (let r = mend rest (i + 1) (n + 1) in {n = r.n, hearts = i :: r.hearts}) else mend rest (i + 1) n } in
+  let w = walk things 0 me in
+  let hs = mend hearts 0 me.hearts in
+  {me = {w.me with hearts = hs.n}, items = w.items, hearts = hs.hearts}

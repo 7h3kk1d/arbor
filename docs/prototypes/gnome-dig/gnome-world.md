@@ -1083,3 +1083,31 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   compiling): all 38 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.
+
+## The slice kept in arbor, not in files (2026-12-02)
+
+Until now the slice's terms were plain files (`world/gnome/`, `world/app/`), copied into a
+throwaway checkout (`play/gwapp/gw`, ignored by git) before each check. arbor's history and
+incrementality went unused: git versioned the text, and every rebuild started a fresh store.
+
+Now the checkout is the source. `world/gw` is a p37 checkout kept in git with its store
+(`.arbor/objects`, `oplog`, `state`; the compile cache `.arbor/wasm` and `events.jsonl` are
+ignored); its terms are under `w/`. The host's types are a second checkout, `world/registry`,
+and `world/gw` grafts its releases at `deps/host`. `world/gnome` and `world/app` are gone.
+
+- **History replayed.** Each of the 71 git commits that touched the terms or the host's types
+  became an arbor change: a host change is a registry change and a release (`v1`…`v13`), then
+  a graft in `world/gw`; then the commit's terms are written in (removed ones `p37 rm`'d),
+  `status`, `describe "git <hash>: <subject>"`, `new`. `p37 log` in `world/gw` shows 69
+  changes (two early commits touched only the host). The last one's terms equal the files
+  byte for byte (425), and `status` gives the same as the old checkout.
+- **The checks work in it.** `world/draw-all.sh`, `world/step-*.mjs` and
+  `world/lerp-check.mjs` run in `world/gw` with no copying; `scripts/world.sh OUT` builds the
+  play page from it. All 38 draw parts, the 800 step stages and the 359 lerp frames are equal,
+  as before.
+- **From here on.** A layer is an arbor change: edit `w/`, `p37 status`, `p37 describe`,
+  `p37 new` (then commit to git, which carries the store). A host type change is a registry
+  change, `p37 release vN` there, and `p37 graft deps/host ../registry@vN` here.
+
+Not yet: `status` without `P37_FUEL=1` still evaluates every term (~68 s), because values
+aren't cached across runs. That is the incrementality the store could give and doesn't yet.

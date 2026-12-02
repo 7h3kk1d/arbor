@@ -1,0 +1,8 @@
+text
+-- the ground drawn for world/draw-check.mjs: level 1's world, each view (tile size, columns, rows) drawn by groundDraw, as numbers
+let w = worldBuild 7 0 in
+let views = [{s = 46.0, c0 = 0, c1 = 29, r0 = 100, r1 = 117}, {s = 32.0, c0 = 211, c1 = 253, r0 = 110, r1 = 134}, {s = 56.0, c0 = 598, c1 = 622, r0 = 130, r1 = 145},
+             {s = 17.333333333333332, c0 = 300, c1 = 375, r0 = 115, r1 = 158}, {s = 40.96, c0 = 860, c1 = 895, r0 = 180, r1 = 207}] in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}].
+  case l of { [] -> [] | v :: more -> drawLog (groundDraw w v.s v.c0 v.c1 v.r0 v.r1) :: go more } in
+go views

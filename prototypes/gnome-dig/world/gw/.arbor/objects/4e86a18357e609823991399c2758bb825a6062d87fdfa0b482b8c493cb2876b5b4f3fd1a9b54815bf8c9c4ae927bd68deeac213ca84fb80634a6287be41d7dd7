@@ -1,0 +1,13 @@
+text
+-- a bolt of lightning drawn (app.js skyLightning, its drawing), for its first 160 ms: its line, near white, then a wide pale blue glow
+-- over it (the join left round, as the page leaves it)
+\(bolt: [Bolt]) (now: Float) (s: Float).
+  case bolt of {
+    [] -> ([] : [deps/host/Draw])
+  | b :: m -> (if now -. b.at <. 160.0 then
+                 (let rec rest : [{x: Float, y: Float}] -> [deps/host/Draw] = \l: [{x: Float, y: Float}]. case l of { [] -> [] | p :: q -> deps/host/Draw.LineTo p.x p.y :: rest q } in
+                  let path = case b.pts of { [] -> ([] : [deps/host/Draw]) | p :: q -> deps/host/Draw.MoveTo p.x p.y :: rest q } in
+                  drawsFlat [[deps/host/Draw.Stroke "rgba(255,255,240,0.95)", deps/host/Draw.LineWidth (if s /. 10.0 >. 2.0 then s /. 10.0 else 2.0), deps/host/Draw.Join "round", deps/host/Draw.Begin],
+                             path,
+                             [deps/host/Draw.StrokePath, deps/host/Draw.Stroke "rgba(200,220,255,0.45)", deps/host/Draw.LineWidth (if s /. 4.0 >. 5.0 then s /. 4.0 else 5.0), deps/host/Draw.StrokePath]])
+               else ([] : [deps/host/Draw])) }

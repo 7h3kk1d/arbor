@@ -1,0 +1,3 @@
+text
+-- whether a shower begins this step (Rivers.starts): none falling, and its time come
+\(rain: Float) (at: Float) (now: Float). rain <=. 0.0 && now >. at

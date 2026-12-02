@@ -1,0 +1,24 @@
+text
+-- World's ground, village, furnish, limbs, styles and greet over many arguments (as world/rules-ref.mjs BITS=1 gives them): one digest
+\(seed: Int) (n: Int).
+  let rs = randInts seed (n * 12) in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in let b = \v: Bool. if v then 1 else 0 in
+  let rec text : Int -> Text -> Int -> Int = \h: Int. \t: Text. \k: Int. if k >= #length t then mix h (0 - 1) else text (mix h (#code k t)) t (k + 1) in
+  let rec rooms : Int -> [Room] -> Int = \h: Int. \l: [Room]. case l of { [] -> mix h (0 - 1) | r :: m -> rooms (mix (mix (mix (mix (mix (mix h r.kind) r.x) r.y) r.w) r.h) r.up) m } in
+  let rec things : Int -> [Thing] -> Int = \h: Int. \l: [Thing]. case l of { [] -> mix h (0 - 1) | t :: m -> things (mix (mix (mix h t.kind) t.at) t.w) m } in
+  let rec limbs : Int -> [Limb] -> Int = \h: Int. \l: [Limb]. case l of { [] -> mix h (0 - 1) | t :: m -> limbs (mix (mix (mix (mix (mix h t.y) t.side) t.len) t.house) (b t.bridge)) m } in
+  let rec styles : Int -> [Style] -> Int = \h: Int. \l: [Style]. case l of { [] -> mix h (0 - 1) | s :: m ->
+    styles (mix (mix (mix (mix (mix (mix (mix (text (text h s.name 0) s.latin 0) s.roof) s.walls) s.roofc) s.trim) s.clad) s.win) s.more) m } in
+  let rec grounds : Int -> Int -> Int = \h: Int. \k: Int. if k > 10 then h else
+    (let g = groundOf k in grounds (mix (mix (mix (mix (mix (mix (text (mix h g.kind) g.name 0) g.dig) g.pores) g.flow) g.cling) g.color) 0) (k + 1)) in
+  let rec furn : Int -> Int -> Int = \h: Int. \k: Int. if k > 12 then h else
+    (let rec ws : Int -> Int -> Int = \h2: Int. \w: Int. if w > 12 then h2 else ws (things h2 (furnish k w)) (w + 1) in furn (ws h 4) (k + 1)) in
+  let h0 = styles (furn (grounds (0 - 2128831035) 0) 0) houseStyles in
+  let rec go : Int -> Int -> Int = \i: Int. \h: Int.
+    if i >= n then h else
+    let pick = \(k: Int) (m: Int). (#intsGet rs (i * 12 + k) / 7) % m in
+    let h1 = rooms h (villageRooms (100 + pick 0 400) (120 + pick 1 20) (pick 2 2) (pick 3 100000)) in
+    let h2 = limbs h1 (greatLimbs (30 + pick 4 2) (60 + pick 5 50) (pick 6 100000)) in
+    let t = greet (pick 7 1000) (pick 8 3) (pick 9 4) (pick 10 40) (pick 11 12) (pick 11 12 + pick 10 5) in
+    go (i + 1) (text (text h2 t.name 0) t.line 0) in
+  #showInt (go 0 h0)

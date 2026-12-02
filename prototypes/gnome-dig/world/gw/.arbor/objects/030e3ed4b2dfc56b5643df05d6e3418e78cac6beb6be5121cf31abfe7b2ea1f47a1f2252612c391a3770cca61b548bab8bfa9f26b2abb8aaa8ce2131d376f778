@@ -1,0 +1,3 @@
+text
+-- the picture a tall tree needs (app.js tallBox): its wood's box at a tile a unit (crownBox), 3 tiles round it
+\t: TreeAt. crownBox (tallCrown t.seed (#toFloat t.h *. 1.45) 1.0).frame.segs 3.0

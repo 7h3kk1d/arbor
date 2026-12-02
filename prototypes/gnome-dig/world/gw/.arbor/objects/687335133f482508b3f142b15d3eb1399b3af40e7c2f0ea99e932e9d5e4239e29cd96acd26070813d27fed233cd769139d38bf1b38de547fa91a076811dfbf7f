@@ -1,0 +1,3 @@
+text
+-- a thing in a room (World.hz's Thing): its kind (1 a bed, 2 a table, ...), where it stands and its width, in tenths of a tile
+type alias Thing = {kind: Int, at: Int, w: Int}

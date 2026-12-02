@@ -1,0 +1,49 @@
+text
+-- a picture standing in the wind (app.js sprite, drawSwaying, blitRows): kept as the layer key, wp x hp pixels at res pixels a tile, its
+-- foot at ox, oy tiles in it, painted by paint (from its foot); drawn at x, y with tiles of t, k times its size, in m bands (n at least,
+-- more the more it leans, 80 at most), each band moved across by whole pixels, the more the higher (lean: how far its top leans, in tiles
+-- a tile of its height), or for a willow's tassels the more the nearer their tips; bands out of view (rows vy0 to vy1, in pixels) left
+-- out. Not leaning, drawn whole. A picture over six million pixels is kept in strips eight tiles tall, each its own layer (painted
+-- the first time it is drawn), a band drawn from the strips it falls in
+\(key: Text) (wp: Int) (hp: Int) (ox: Float) (oy: Float) (res: Float) (paint: {} -> [deps/host/Draw])
+ (t: Float) (x: Float) (y: Float) (k: Float) (lean: Float) (tassels: Bool) (n: Int) (vy0: Float) (vy1: Float).
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let mn = \(a: Float) (b: Float). if a <. b then a else b in let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let w = #toFloat wp in let h = #toFloat hp in
+  let strips = wp * hp > 6000000 in let ssh = 8.0 *. res in
+  let f = t /. res *. k in let hT = h /. res *. k in let one = absf (f -. 1.0) <. 0.001 in
+  let push = \v: Float. (if tassels then fpow (let a = (v -. 0.12) /. 0.88 in if a >. 0.0 then a else 0.0) 1.3 *. 1.6 +. (1.0 -. v) *. 0.3 else (1.0 -. v) *. (1.0 -. v)) *. lean *. hT *. t in
+  let x0 = x -. ox *. t *. k in let y0 = y -. oy *. t *. k in
+  let rx = #toFloat (jsRound x0) in let ry = #toFloat (jsRound y0) in
+  let whole = \u: {}. deps/host/Draw.Translate (ox *. res) (oy *. res) :: paint {} in
+  let blit = \(sx: Float) (sy: Float) (sw: Float) (sh: Float) (dx: Float) (dy: Float) (dw: Float) (dh: Float).
+    deps/host/Draw.Blit key w h whole sx sy sw sh dx dy dw dh in
+  -- rows sy to sy + sh at dx, dy, scaled by fs: from the picture, or from the strips they fall in
+  let rows = \(sy: Float) (sh: Float) (dx: Float) (dy: Float) (fs: Float) (isOne: Bool).
+    if strips then
+      (let e = sy +. sh in
+       let rec go : Int -> [deps/host/Draw] = \i: Int. if #toFloat i *. ssh >=. e then [] else
+         (let a = mx sy (#toFloat i *. ssh) in let b = mn e (mn (#toFloat (i + 1) *. ssh) h) in
+          if b <=. a then go (i + 1) else
+          (let hs = mn ssh (h -. #toFloat i *. ssh) in
+           let strip = \u: {}. deps/host/Draw.Translate (ox *. res) (oy *. res -. #toFloat i *. ssh) :: paint {} in
+           let sk = key ++ "#" ++ #showInt i in
+           (if isOne then deps/host/Draw.Blit sk w hs strip 0.0 (a -. #toFloat i *. ssh) w (b -. a) dx (dy +. (a -. sy)) w (b -. a)
+            else deps/host/Draw.Blit sk w hs strip 0.0 (a -. #toFloat i *. ssh) w (b -. a) dx (dy +. (a -. sy) *. fs) (w *. fs) ((b -. a) *. fs)) :: go (i + 1))) in
+       go (#floor (sy /. ssh)))
+    else [if isOne then blit 0.0 sy w sh dx dy w sh else blit 0.0 sy w sh dx dy (w *. fs) (sh *. fs)] in
+  if absf lean <. 0.0005 && (if strips then false else true) then [if one then blit 0.0 0.0 w h rx ry w h else blit 0.0 0.0 w h x0 y0 (w *. f) (h *. f)] else
+  let span = absf (push 1.0 -. push 0.0) +. absf (push 0.5 -. push 0.0) in
+  let c = 0 - #floor (0.0 -. span /. 2.5) in
+  let m = (let a = if c < 80 then c else 80 in let b = if a > n then a else n in let sn = if strips then 0 - #floor (0.0 -. h /. ssh) else 0 in if sn > b then sn else b) in
+  let seen = \(sy: Float) (sh: Float). y0 +. (sy +. sh) *. f >=. vy0 -. t && y0 +. sy *. f <=. vy1 +. t in
+  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+  let rec bands : Int -> [deps/host/Draw] = \i: Int. if i >= m then [] else
+    (let sy = #floor (#toFloat i *. h /. #toFloat m) in let sh = #floor (#toFloat (i + 1) *. h /. #toFloat m) - sy in
+     let syf = #toFloat sy in let shf = #toFloat sh in
+     if sh <= 0 || (if seen syf shf then false else true) then bands (i + 1) else
+     (let dx = #toFloat (jsRound (push ((syf +. shf /. 2.0) /. h))) in
+      app (if one then rows syf shf (rx +. dx) (ry +. syf) 1.0 true
+           else (let sh2 = (if hp - sy < sh + 1 then hp - sy else sh + 1) in rows syf (#toFloat sh2) (x0 +. dx) (y0 +. syf *. f) f false))
+          (bands (i + 1)))) in
+  bands 0

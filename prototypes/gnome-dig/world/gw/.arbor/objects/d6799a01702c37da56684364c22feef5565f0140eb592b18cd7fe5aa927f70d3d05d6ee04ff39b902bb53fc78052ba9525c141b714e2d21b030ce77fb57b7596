@@ -1,0 +1,11 @@
+text
+-- the tiles of a blob (app.js build's blob): in the box (x, y, w, h), under the land by three and over the bedrock, inside an ellipse
+-- whose edge wobbles (1 + 0.25 sin (1.7 c + r)); in the page's order, column by column
+\(surf0: Ints) (x: Int) (y: Int) (w: Int) (h: Int).
+  let cx = #toFloat x +. #toFloat w /. 2.0 in let cy = #toFloat y +. #toFloat h /. 2.0 in
+  let rec go : Int -> Int -> [Int] = \c: Int. \r: Int.
+    if c >= x + w then [] else if r >= y + h then go (c + 1) y
+    else if c < 0 || c >= 896 || r < 0 || r >= 208 || r < #intsGet surf0 c + 3 || r >= 204 then go c (r + 1)
+    else (let u = (#toFloat c +. 0.5 -. cx) /. (#toFloat w /. 2.0) in let v = (#toFloat r +. 0.5 -. cy) /. (#toFloat h /. 2.0) in
+          if u *. u +. v *. v <=. 1.0 +. 0.25 *. sine (#toFloat c *. 1.7 +. #toFloat r) then (r * 896 + c) :: go c (r + 1) else go c (r + 1)) in
+  go x y

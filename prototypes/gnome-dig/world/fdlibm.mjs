@@ -1,4 +1,4 @@
-// fdlibm's sin and cos (as world/gnome/sine and cosine), for the comparisons: JavaScript's Math.sin is not specified (V8 uses glibc's)
+// fdlibm's sin and cos (as world/gw/w/sine and cosine), for the comparisons: JavaScript's Math.sin is not specified (V8 uses glibc's)
 const dv = new DataView(new ArrayBuffer(8));
 const hi = x => { dv.setFloat64(0, x); return dv.getInt32(0); };
 const mk = (h, l) => { dv.setInt32(0, h); dv.setInt32(4, l); return dv.getFloat64(0); };

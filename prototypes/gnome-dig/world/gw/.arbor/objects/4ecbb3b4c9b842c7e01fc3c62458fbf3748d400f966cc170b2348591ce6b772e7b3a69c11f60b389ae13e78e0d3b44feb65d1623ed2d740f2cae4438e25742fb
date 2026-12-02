@@ -1,0 +1,56 @@
+text
+-- a broadleaf tree (app.js leafyTree, leafyFrame, drawLimbs), 320 high in its own units, wide as its kind: its shadow, its root flares,
+-- its limbs grown from a trunk (growLimbs) and drawn as wood is lit (the bark; the forks; the shade along each limb's underside and the
+-- light along its top; a sheen on each fork; the bark's furrows following the big limbs, a knot and moss here and there; twigs at the
+-- tips), a birch's dark marks; then (not bare) its crown of leaf pads, the back ones first, lower ones before higher. tile: its units
+-- a tile; px: pixels a unit
+\(seed: Int) (wide: Float) (bark: Text) (greens: [Text]) (marks: Bool) (bare: Bool) (tile: Float) (px: Float).
+  let pi = 3.141592653589793 in
+  let r = seededR seed in
+  let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | x :: xs -> app x (cat xs) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
+  let h2 = 320.0 in
+  let lean = (r 1 -. 0.5) *. 0.18 in let topX = sine lean *. h2 *. 0.45 in let topY = (0.0 -. h2) *. 0.44 in
+  -- the frame (leafyFrame): three limbs from the trunk's top, then the trunk itself
+  let starts = [0, 1, 2] in
+  let rec mk : [Int] -> [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}] = \l: [Int]. case l of { [] -> [] | k :: ks ->
+    {x = topX +. fl (k - 1) *. 3.0, y = topY +. 10.0 +. 8.0 *. r (25 + k), a = (0.0 -. pi) /. 2.0 +. fl (k - 1) *. 0.7 *. wide +. (r (10 + k) -. 0.5) *. 0.3,
+     len = h2 *. (0.21 +. 0.05 *. r (20 + k)), w = 15.0, lvl = 1, flare = 1.25} :: mk ks } in
+  let fr = growLimbs r (mk starts) 0.22 (0.55 *. wide) 0.7 0.15 in
+  let trunk = {ax = 0.0, ay = 2.0, bx = topX *. 0.15 +. 4.0 *. (r 3 -. 0.5), by = (0.0 -. h2) *. 0.15, cx = topX *. 0.75 -. 4.0 *. (r 4 -. 0.5), cy = (0.0 -. h2) *. 0.3,
+               dx = topX, dy = topY, w0 = 30.0, w1 = 19.0, lvl = 3, k = seed, base = 0.0 -. 1.0} in
+  let rec appS : [Seg] -> [Seg] -> [Seg] = \a: [Seg]. \b: [Seg]. case a of { [] -> b | x :: xs -> x :: appS xs b } in
+  let wood = limbsDraw (appS fr.segs [trunk]) fr.joints fr.tips bark tile px in
+  let flares = upto 0 2 (\ei: Int. let e = if ei == 0 then 0.0 -. 1.0 else 1.0 in
+    [deps/host/Draw.Fill bark, deps/host/Draw.Begin, deps/host/Draw.MoveTo (e *. 10.0) (0.0 -. 24.0), deps/host/Draw.QuadTo (e *. 16.0) (0.0 -. 4.0) (e *. (30.0 +. 8.0 *. r (2 + (if ei == 0 then 0 - 1 else 1)))) 2.0,
+     deps/host/Draw.LineTo (e *. 6.0) 2.0, deps/host/Draw.Close, deps/host/Draw.FillPath]) in
+  let birch = if marks then deps/host/Draw.Fill "#292524" :: upto 0 7 (\i: Int. let q = 0.08 +. fl i *. 0.12 in let x = topX *. q *. 0.9 in let y = (0.0 -. h2) *. 0.44 *. q -. 6.0 in
+      [deps/host/Draw.FillRect (x -. 8.0 +. fl (i % 2) *. 6.0) y 9.0 3.0]) else [] in
+  -- the crown: four big pads at the top (layer 0), two at each twig's tip (1 over, 2 under); by layer, then from the top down
+  let rec nthT : [Text] -> Int -> Text = \l: [Text]. \i: Int. case l of { [] -> "#000000" | x :: xs -> if i <= 0 then x else nthT xs (i - 1) } in
+  let rec lenT : [Text] -> Int = \l: [Text]. case l of { [] -> 0 | x :: xs -> 1 + lenT xs } in
+  let top4 = [0, 1, 2, 3] in
+  let rec bigs : [Int] -> [{x: Float, y: Float, sc: Float, layer: Int}] = \l: [Int]. case l of { [] -> [] | i :: is ->
+    {x = topX +. (r (30 + i) -. 0.5) *. 140.0 *. wide, y = topY -. 60.0 -. 70.0 *. r (34 + i), sc = 0.55 +. 0.2 *. r (38 + i), layer = 0} :: bigs is } in
+  let rec tipPads : [{x: Float, y: Float, a: Float}] -> Int -> [{x: Float, y: Float, sc: Float, layer: Int}] = \l: [{x: Float, y: Float, a: Float}]. \i: Int. case l of { [] -> [] | tp :: more ->
+    {x = tp.x +. (r (40 + i) -. 0.5) *. 30.0, y = tp.y -. 16.0, sc = 0.42 +. 0.16 *. r (50 + i), layer = 1} ::
+    {x = tp.x +. (r (60 + i) -. 0.5) *. 40.0, y = tp.y +. 8.0, sc = 0.36 +. 0.14 *. r (70 + i), layer = 2} :: tipPads more (i + 1) } in
+  let rec appP : [{x: Float, y: Float, sc: Float, layer: Int}] -> [{x: Float, y: Float, sc: Float, layer: Int}] -> [{x: Float, y: Float, sc: Float, layer: Int}] =
+    \a: [{x: Float, y: Float, sc: Float, layer: Int}]. \b: [{x: Float, y: Float, sc: Float, layer: Int}]. case a of { [] -> b | x :: xs -> x :: appP xs b } in
+  let before = \(a: {x: Float, y: Float, sc: Float, layer: Int}) (b: {x: Float, y: Float, sc: Float, layer: Int}). a.layer < b.layer || (a.layer == b.layer && a.y <. b.y) in
+  let rec insP : {x: Float, y: Float, sc: Float, layer: Int} -> [{x: Float, y: Float, sc: Float, layer: Int}] -> [{x: Float, y: Float, sc: Float, layer: Int}] =
+    \p: {x: Float, y: Float, sc: Float, layer: Int}. \l: [{x: Float, y: Float, sc: Float, layer: Int}]. case l of { [] -> [p] | d :: ds -> if before p d then p :: l else d :: insP p ds } in
+  let rec sortP : [{x: Float, y: Float, sc: Float, layer: Int}] -> [{x: Float, y: Float, sc: Float, layer: Int}] -> [{x: Float, y: Float, sc: Float, layer: Int}] =
+    \l: [{x: Float, y: Float, sc: Float, layer: Int}]. \acc: [{x: Float, y: Float, sc: Float, layer: Int}]. case l of { [] -> acc | p :: ps -> sortP ps (insP p acc) } in
+  let pads = sortP (appP (bigs top4) (tipPads fr.tips 0)) [] in
+  let ng = lenT greens in
+  let rec crown : [{x: Float, y: Float, sc: Float, layer: Int}] -> Int -> [deps/host/Draw] = \l: [{x: Float, y: Float, sc: Float, layer: Int}]. \i: Int. case l of { [] -> [] | p :: more ->
+    (let j = #floor (r (80 + i) *. 8.0) in let sx = p.sc *. (if r (90 + i) <. 0.5 then 0.0 -. 1.0 else 1.0) *. wide in
+     let gi = (let v = p.layer + #floor (r (100 + i) *. 3.0) in if v < ng - 1 then v else ng - 1) in
+     app (padDraw j p.x p.y sx p.sc (nthT greens gi)) (crown more (i + 1))) } in
+  cat [[deps/host/Draw.Fill "rgba(0, 0, 0, 0.15)", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 2.0 (70.0 *. wide) 11.0 0.0 0.0 7.0, deps/host/Draw.FillPath],
+       flares, wood, birch, (if bare then [] else crown pads 0)]

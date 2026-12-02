@@ -1,0 +1,15 @@
+text
+-- each river held at its level (app.js holdRiver): the open tiles of its channel from four rows over its level (or its own row) down
+-- to its bed, full under the level and empty over it (where a tile is more than a ten-thousandth off)
+\(mat: Ints) (bg: Ints) (wat: Floats) (rivers: [River]).
+  let rec one : [River] -> Floats -> Floats = \rs: [River]. \w: Floats. case rs of { [] -> w | rv :: more ->
+    (let top = (if rv.level < rv.natural then rv.level else rv.natural) - 4 in
+     let rec go : Int -> Int -> [{i: Int, x: Float}] -> [{i: Int, x: Float}] = \k: Int. \r: Int. \acc: [{i: Int, x: Float}].
+       if k >= rv.w then acc else if r >= #intsGet rv.bed k then go (k + 1) top acc else if r < 0 then go k (r + 1) acc else
+       (let i = r * 896 + rv.x + k in
+        if #intsGet mat i == 0 && #intsGet bg i == 0 then
+          (let want = if r >= rv.level then 1.0 else 0.0 in let d = #floatsGet w i -. want in
+           go k (r + 1) (if (if d <. 0.0 then 0.0 -. d else d) >. 0.0001 then {i = i, x = want} :: acc else acc))
+        else go k (r + 1) acc) in
+     one more (#floatsSetMany w (go 0 top []))) } in
+  one rivers wat

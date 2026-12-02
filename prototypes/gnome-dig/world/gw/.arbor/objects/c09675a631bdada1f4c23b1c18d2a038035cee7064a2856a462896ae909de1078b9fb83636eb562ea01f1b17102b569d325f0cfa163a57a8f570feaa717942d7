@@ -1,0 +1,4 @@
+text
+-- Clover, not ridden (app.js S.mount): where she is (thousandths of a tile), the way she faces, whether she is tamed, her nibbling, her
+-- ears, her wait; and look, the steps till she looks for dry land again (the page's cloverLook)
+type alias Mount = {x: Int, y: Int, face: Int, tame: Bool, nib: Int, ear: Float, wait: Int, look: Int}

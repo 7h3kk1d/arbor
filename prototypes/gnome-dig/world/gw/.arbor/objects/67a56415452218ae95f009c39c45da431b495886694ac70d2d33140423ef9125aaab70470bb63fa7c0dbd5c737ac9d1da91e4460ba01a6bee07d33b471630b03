@@ -1,0 +1,32 @@
+text
+-- the beavers drawn (app.js beaversPlaced, drawBeaver): each within three columns of the view (c0 to c1) but those resting in their lodges,
+-- at its height as drawn (drawnKeep); the flat tail, the body, the head (bobbing as it gnaws or builds), eye, nose, teeth and ear; its feet
+-- unless it swims; a log carried on its back, its cut end ringed
+\(w: GW) (s: Float) (c0: Int) (c1: Int).
+  let fl = \i: Int. #toFloat i in let n = \v: Float. 0.0 -. v in
+  let one = \(e: {b: Beaver, px: Float}) (py: Float) (swim: Bool).
+    let b = e.b in let f = if b.face == 0 then 1 else b.face in let job = b.job in
+    if job == 0 then [] else
+    (let bob = if job == 2 || job == 7 then sine (fl w.frame /. 3.0) *. 0.05 *. s else 0.0 in
+     [deps/host/Draw.Save, deps/host/Draw.Translate ((e.px +. 0.5) *. s) (py *. s), deps/host/Draw.Scale (fl f) 1.0,
+      deps/host/Draw.Fill "#3b2a1e", deps/host/Draw.Begin, deps/host/Draw.Ellipse (n 0.55 *. s) (n 0.1 *. s) (0.32 *. s) (0.11 *. s) (n 0.2) 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#7a4a28", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 (n 0.3 *. s) (0.42 *. s) (0.28 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Begin, deps/host/Draw.Ellipse (0.38 *. s) (n 0.42 *. s +. bob) (0.2 *. s) (0.17 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#1a1008", deps/host/Draw.Begin, deps/host/Draw.Arc (0.45 *. s) (n 0.48 *. s +. bob) (0.035 *. s) 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Begin, deps/host/Draw.Arc (0.57 *. s) (n 0.42 *. s +. bob) (0.04 *. s) 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#fde68a", deps/host/Draw.FillRect (0.5 *. s) (n 0.36 *. s +. bob) (0.06 *. s) (0.08 *. s),
+      deps/host/Draw.Fill "#5a3a1e", deps/host/Draw.Begin, deps/host/Draw.Arc (0.28 *. s) (n 0.58 *. s +. bob) (0.06 *. s) 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Seq (if swim then [] else [deps/host/Draw.Fill "#5a3a1e", deps/host/Draw.FillRect (n 0.2 *. s) (n 0.1 *. s) (0.1 *. s) (0.12 *. s), deps/host/Draw.FillRect (0.2 *. s) (n 0.1 *. s) (0.1 *. s) (0.12 *. s)]),
+      deps/host/Draw.Seq (if job != 3 then [] else
+        [deps/host/Draw.Fill "#6b4a2b", deps/host/Draw.Begin, deps/host/Draw.RoundRect (n 1.05 *. s) (n 0.56 *. s) (1.15 *. s) (0.26 *. s) (0.12 *. s), deps/host/Draw.FillPath,
+         deps/host/Draw.Stroke "rgba(0,0,0,0.25)", deps/host/Draw.LineWidth (if s /. 30.0 >. 1.0 then s /. 30.0 else 1.0), deps/host/Draw.Begin,
+         deps/host/Draw.MoveTo (n 0.95 *. s) (n 0.47 *. s), deps/host/Draw.LineTo 0.0 (n 0.47 *. s), deps/host/Draw.MoveTo (n 0.9 *. s) (n 0.38 *. s), deps/host/Draw.LineTo (n 0.1 *. s) (n 0.38 *. s), deps/host/Draw.StrokePath,
+         deps/host/Draw.Fill "#d9b98a", deps/host/Draw.Begin, deps/host/Draw.Ellipse (n 1.05 *. s) (n 0.43 *. s) (0.07 *. s) (0.13 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+         deps/host/Draw.Stroke "rgba(120,80,40,0.6)", deps/host/Draw.Begin, deps/host/Draw.Ellipse (n 1.05 *. s) (n 0.43 *. s) (0.035 *. s) (0.07 *. s) 0.0 0.0 7.0, deps/host/Draw.StrokePath]),
+      deps/host/Draw.Restore]) in
+  let rec each : [{b: Beaver, px: Float}] -> [Float] -> [deps/host/Draw] = \l: [{b: Beaver, px: Float}]. \ys: [Float]. case l of { [] -> [] | e :: m ->
+    (let py = case ys of { [] -> 0.0 | y :: r -> y } in let rest = case ys of { [] -> [] | y :: r -> r } in
+     let c = #floor e.px in
+     if c < c0 - 3 || c > c1 + 3 then each m rest
+     else deps/host/Draw.Seq (one e py (riverAt w.rivers (fl c +. 0.5) >= 0)) :: each m rest) } in
+  each w.beavers w.beaverY

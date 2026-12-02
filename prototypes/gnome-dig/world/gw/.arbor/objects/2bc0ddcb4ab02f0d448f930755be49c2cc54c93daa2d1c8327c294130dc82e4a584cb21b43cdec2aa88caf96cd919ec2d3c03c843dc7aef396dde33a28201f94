@@ -1,0 +1,61 @@
+text
+-- the caverns' life stepped (app.js cavesStep, cavesStepJS), each frame as the page draws it: each cavern near the view (c0 to c1, r0 to
+-- r1, twelve columns and a few rows beyond) its life, made as it first comes near (caveLifeOf) and kept (made, by the cavern's id);
+-- all their bats, then all their fish, moved over dt seconds: a bat hanging takes flight as the gnome comes within six tiles, flits
+-- about (bouncing off rock), and when its time is up and the gnome away goes home to hang again (taking flight again if the gnome comes
+-- near); a fish swims on, turning at the pond's end or the rock, or now and then for no reason. The dice the slice's own (seededR
+-- 1013, from dice on), where the page's are Math.random; the order they are rolled in, the page's. The lives near, in order, for the
+-- drawing; the dice as far as rolled
+\(w: GW) (made: [{id: Int, life: CaveLife}]) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (dt: Float) (now: Float) (dice: Int).
+  let fl = \i: Int. #toFloat i in let ww = 896 in let nn = 896 * 208 in
+  let rockAt = \i: Int. i >= 0 && i < nn && (let m = #intsGet w.mat i in m >= 1 && m <= 7) in
+  let roll = \k: Int. seededR 1013 (k % 1000000) in
+  let openAt = \(x: Float) (y: Float). (let c = #floor x in let r = #floor y in c >= 0 && c < 896 && r >= 0 && r < 208 && #intsGet w.mat (r * ww + c) == 0 && rockAt (r * ww + c) == false) in
+  let rec near : [Cave] -> [Cave] = \l: [Cave]. case l of { [] -> [] | cv :: m ->
+    (if cv.x + cv.w + 12 < c0 - 4 || cv.x - 12 > c1 + 4 || cv.y + cv.h + 6 < r0 - 4 || cv.y - 3 > r1 + 4 then near m else cv :: near m) } in
+  let rec find : [{id: Int, life: CaveLife}] -> Int -> [CaveLife] = \l: [{id: Int, life: CaveLife}]. \id: Int. case l of { [] -> [] | q :: m -> if q.id == id then [q.life] else find m id } in
+  let rec lives : [Cave] -> [{id: Int, life: CaveLife}] = \l: [Cave]. case l of { [] -> [] | cv :: m ->
+    {id = cv.id, life = (case find made cv.id of { [] -> caveLifeOf w cv | lf :: x -> lf })} :: lives m } in
+  let here = lives (near w.caves) in
+  let gx = fl w.g.x /. 1000.0 in let gy = fl w.g.y /. 1000.0 -. 0.5 in
+  let sq = \v: Float. v *. v in
+  let bat = \(b: Bat) (d: Int).
+    let nearG = #sqrt (sq (b.x -. gx) +. sq (b.y -. gy)) <. 6.0 in
+    let b1 = if b.mode == 0 && nearG then {b with mode = 1, t = 6.0 +. roll d *. 5.0, vx = (roll (d + 1) -. 0.5) *. 6.0, vy = 2.0 +. roll (d + 2) *. 2.0} else b in
+    let d1 = if b.mode == 0 && nearG then d + 3 else d in
+    if b1.mode == 1 then
+      (let t = b1.t -. dt in let vx0 = b1.vx +. (roll d1 -. 0.5) *. 30.0 *. dt in let vy0 = b1.vy +. (roll (d1 + 1) -. 0.5) *. 30.0 *. dt in
+       let sp = #sqrt (vx0 *. vx0 +. vy0 *. vy0) in
+       let vx1 = if sp >. 5.0 then vx0 *. (5.0 /. sp) else vx0 in let vy1 = if sp >. 5.0 then vy0 *. (5.0 /. sp) else vy0 in
+       let md = if t <=. 0.0 && nearG == false then 2 else 1 in
+       let nx = b1.x +. vx1 *. dt in let ny = b1.y +. vy1 *. dt in
+       let ox = openAt nx b1.y in let x2 = if ox then nx else b1.x in let vx2 = if ox then vx1 else 0.0 -. vx1 in
+       let oy = openAt x2 ny in
+       {b = {b1 with t = t, vx = vx2, vy = if oy then vy1 else 0.0 -. vy1, x = x2, y = if oy then ny else b1.y, mode = md}, d = d1 + 2})
+    else if b1.mode == 2 then
+      (let dx = b1.hx -. b1.x in let dy = b1.hy -. b1.y in let dd = #sqrt (dx *. dx +. dy *. dy) in
+       if dd <. 0.15 then {b = {b1 with mode = 0, x = b1.hx, y = b1.hy}, d = d1} else
+       (let sp = if dd *. 3.0 <. 4.0 then dd *. 3.0 else 4.0 in let vx = dx /. dd *. sp +. sine (now /. 90.0 +. b1.ph) *. 0.8 in let vy = dy /. dd *. sp in
+        let b2 = {b1 with vx = vx, vy = vy, x = b1.x +. vx *. dt, y = b1.y +. vy *. dt} in
+        {b = if nearG then {b2 with mode = 1, t = 4.0} else b2, d = d1}))
+    else {b = b1, d = d1} in
+  let fish = \(f: CaveFish) (d: Int).
+    let nx = f.x +. f.vx *. dt in let sg = if f.vx >. 0.0 then 1.0 else if f.vx <. 0.0 then 0.0 -. 1.0 else 0.0 in
+    let c = #floor (nx +. sg *. 0.35) in let r = #floor f.y in
+    let blocked = c < 0 || c >= 896 || r < 0 || r >= 208 || #intsGet w.mat (r * ww + c) != 0 || #floatsGet w.wat (r * ww + c) <. 0.5 in
+    if blocked then {f = {f with vx = 0.0 -. f.vx}, d = d}
+    else if roll d <. 0.002 then {f = {f with vx = 0.0 -. f.vx}, d = d + 1}
+    else {f = {f with x = nx}, d = d + 1} in
+  -- (all the bats first, cavern by cavern; then all the fish)
+  let rec bats : [{id: Int, life: CaveLife}] -> Int -> {l: [{id: Int, life: CaveLife}], d: Int} = \l: [{id: Int, life: CaveLife}]. \d: Int. case l of { [] -> {l = [], d = d} | q :: m ->
+    (let rec each : [Bat] -> Int -> {l: [Bat], d: Int} = \bs: [Bat]. \d: Int. case bs of { [] -> {l = [], d = d} | b :: bm -> (let o = bat b d in let r = each bm o.d in {l = o.b :: r.l, d = r.d}) } in
+     let o = each q.life.bats d in let r = bats m o.d in {l = {id = q.id, life = {q.life with bats = o.l}} :: r.l, d = r.d}) } in
+  let rec fishes : [{id: Int, life: CaveLife}] -> Int -> {l: [{id: Int, life: CaveLife}], d: Int} = \l: [{id: Int, life: CaveLife}]. \d: Int. case l of { [] -> {l = [], d = d} | q :: m ->
+    (let rec each : [CaveFish] -> Int -> {l: [CaveFish], d: Int} = \fs: [CaveFish]. \d: Int. case fs of { [] -> {l = [], d = d} | f :: fm -> (let o = fish f d in let r = each fm o.d in {l = o.f :: r.l, d = r.d}) } in
+     let o = each q.life.fish d in let r = fishes m o.d in {l = {id = q.id, life = {q.life with fish = o.l}} :: r.l, d = r.d}) } in
+  let b = bats here dice in let f = fishes b.l b.d in
+  -- (the lives kept: those stepped now, and the rest as they were)
+  let rec stepped : [{id: Int, life: CaveLife}] -> Int -> Bool = \l: [{id: Int, life: CaveLife}]. \id: Int. case l of { [] -> false | q :: m -> q.id == id || stepped m id } in
+  let rec keep : [{id: Int, life: CaveLife}] -> [{id: Int, life: CaveLife}] = \l: [{id: Int, life: CaveLife}]. case l of { [] -> f.l | q :: m -> if stepped f.l q.id then keep m else q :: keep m } in
+  let rec lifes : [{id: Int, life: CaveLife}] -> [CaveLife] = \l: [{id: Int, life: CaveLife}]. case l of { [] -> [] | q :: m -> q.life :: lifes m } in
+  {made = keep made, near = lifes f.l, dice = f.d}

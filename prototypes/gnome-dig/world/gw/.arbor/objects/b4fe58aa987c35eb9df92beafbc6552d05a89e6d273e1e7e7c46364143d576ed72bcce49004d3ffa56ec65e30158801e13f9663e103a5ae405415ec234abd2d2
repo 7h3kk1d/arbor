@@ -1,0 +1,6 @@
+text
+-- the cosine of a direction a (in tens of degrees; 9 straight down), in thousandths (World.cosd)
+\a: Int.
+  let rec nth : [Int] -> Int -> Int = \xs: [Int]. \i: Int. case xs of { [] -> 0 | x :: rest -> if i <= 0 then x else nth rest (i - 1) } in
+  nth [1000, 985, 940, 866, 766, 643, 500, 342, 174, 0, 0 - 174, 0 - 342, 0 - 500, 0 - 643, 0 - 766, 0 - 866, 0 - 940, 0 - 985, 0 - 1000, 0 - 985, 0 - 940,
+       0 - 866, 0 - 766, 0 - 643, 0 - 500, 0 - 342, 0 - 174, 0, 174, 342, 500, 643, 766, 866, 940, 985] (md (md a 36 + 36) 36)

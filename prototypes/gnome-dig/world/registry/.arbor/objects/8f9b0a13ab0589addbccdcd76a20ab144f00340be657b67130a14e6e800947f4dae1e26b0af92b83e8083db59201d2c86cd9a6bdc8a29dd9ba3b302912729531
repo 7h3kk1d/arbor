@@ -1,0 +1,2 @@
+text
+type Stop = Stop Float Text

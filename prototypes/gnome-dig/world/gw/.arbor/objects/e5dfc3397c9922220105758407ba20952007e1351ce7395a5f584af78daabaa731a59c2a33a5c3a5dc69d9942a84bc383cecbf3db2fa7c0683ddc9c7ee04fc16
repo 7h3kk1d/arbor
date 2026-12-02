@@ -1,0 +1,6 @@
+text
+-- a gnome into a digest, every field
+\(h: Int) (o: Gnome).
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in let b = \v: Bool. if v then 1 else 0 in
+  mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix (mix h o.x) o.y) o.vx) o.vy) o.face) (b o.ground)) (b o.climb))
+    (b o.swim)) (b o.under)) o.air) (b o.gear)) o.tool) o.kit) o.dc) o.dr) o.dt) o.ev

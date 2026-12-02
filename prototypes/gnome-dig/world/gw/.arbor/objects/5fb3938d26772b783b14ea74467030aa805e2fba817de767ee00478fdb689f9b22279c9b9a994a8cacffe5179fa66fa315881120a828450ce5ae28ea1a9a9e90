@@ -1,0 +1,23 @@
+text
+-- the wild bunnies (app.js makeBunnies, by the world's seed): every 28 to 57 columns from 20, where the ground is open (no river within
+-- three, level, no great tree within four), one bunny or two, each facing, waiting and furred by chance; numbered by the draws before it
+\(seed: Int) (w: GW).
+  let rr = seededR (seed * 11 + 91) in
+  let rec nearG : [GreatAt] -> Int -> Bool = \l: [GreatAt]. \c: Int. case l of { [] -> false | g :: r -> (let d = g.x - c in (if d < 0 then 0 - d else d) < 4) || nearG r c } in
+  let isOpen = \c: Int. c > 4 && c < WW - 5 && riverAt w.rivers (#toFloat c) < 0 && riverAt w.rivers (#toFloat (c - 3)) < 0 && riverAt w.rivers (#toFloat (c + 3)) < 0
+    && (let d = #intsGet w.surf0 (c - 1) - #intsGet w.surf0 (c + 1) in (if d < 0 then 0 - d else d) <= 1) && nearG w.greats c == false in
+  let noHop = {on = false, x0 = 0.0, x1 = 0.0, y0 = 0.0, y1 = 0.0, t = 0.0, dur = 1.0, h = 0.0} in
+  let rec at : Int -> Int -> [BunnyAt] -> [BunnyAt] = \x: Int. \j: Int. \out: [BunnyAt].
+    if x >= WW - 20 then out else
+    (if isOpen x then
+       (let n = if rr j <. 0.4 then 2 else 1 in
+        let rec each : Int -> Int -> [BunnyAt] -> {j: Int, out: [BunnyAt]} = \i: Int. \jj: Int. \o: [BunnyAt].
+          if i >= n then {j = jj, out = o} else
+          each (i + 1) (jj + 3) ({id = jj + 2, fur = 1 + #floor (rr (jj + 2) *. 3.0),
+                                  b = {x = #toFloat x +. 0.5 +. #toFloat i *. 1.4, home = #toFloat x +. 0.5, face = if rr jj <. 0.5 then 0 - 1 else 1, wait = #floor (rr (jj + 1) *. 200.0),
+                                       nib = 0, ear = 0.0, flee = false, hop = noHop}} :: o) in
+        let e = each 0 (j + 1) out in
+        at (x + 28 + #floor (rr e.j *. 30.0)) (e.j + 1) e.out)
+     else at (x + 28 + #floor (rr j *. 30.0)) (j + 1) out) in
+  let rec rev : [BunnyAt] -> [BunnyAt] -> [BunnyAt] = \l: [BunnyAt]. \a: [BunnyAt]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
+  rev (at 20 0 []) []

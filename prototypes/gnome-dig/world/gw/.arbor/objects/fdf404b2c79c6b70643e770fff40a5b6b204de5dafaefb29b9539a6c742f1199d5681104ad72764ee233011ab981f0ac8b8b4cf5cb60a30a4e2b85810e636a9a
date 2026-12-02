@@ -1,0 +1,3 @@
+text
+-- a wild bunny in the world (app.js S.bunnies): its mind's state (Bunny), its number, its fur (1 to 3, among RABBIT_FUR's)
+type alias BunnyAt = {b: Bunny, id: Int, fur: Int}

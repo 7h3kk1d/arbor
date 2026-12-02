@@ -1,0 +1,3 @@
+text
+-- a frog of the rivers (Frog.hz): where it is (tiles), mode (0 sits, 1 jumps, 2 swims), the way it faces, its wait, its pad (or -1), its jump
+type alias Frog = {x: Float, y: Float, mode: Int, face: Int, wait: Int, pad: Int, jump: Jump}

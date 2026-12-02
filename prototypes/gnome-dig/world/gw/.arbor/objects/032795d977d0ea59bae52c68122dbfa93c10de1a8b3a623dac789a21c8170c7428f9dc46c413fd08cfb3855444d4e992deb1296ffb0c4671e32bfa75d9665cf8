@@ -1,0 +1,45 @@
+text
+-- a tree's prop roots (app.js paintPropRoots), in the world's pixels (tiles of s), the tree at x, y: two or three each side (four, by the
+-- water, and one more for a willow), from a little way up the trunk, arching out a tile or two and down to where they land (the ground,
+-- or a river's bed; never more than four tiles under the tree's foot), each a tapering curve of bark with its top lit, a rootlet off
+-- most of them
+\(rivers: [River]) (surf0: Ints) (shape: Ints) (t: TreeAt) (x: Float) (y: Float) (s: Float).
+  let r = seededR (t.seed * 3 + 17) in
+  let fl = \i: Int. #toFloat i in
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let mn = \(a: Float) (b: Float). if a <. b then a else b in let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+  let hT = fl t.h *. (if t.tall then 1.45 else 1.0) *. (if t.kind == 4 then 1.1 else 1.0) in
+  let trunkW = if t.tall then mx 0.9 (hT *. 0.026) else if t.kind == 1 then 0.3 else mn 1.1 (0.075 *. hT) in
+  let rec anyWet : [River] -> Bool = \l: [River]. case l of { [] -> false | rv :: more ->
+    absf (fl t.x +. 0.5 -. (fl rv.x +. fl rv.w /. 2.0)) <. fl rv.w /. 2.0 +. 7.0 || anyWet more } in
+  let wet = anyWet rivers in
+  let per = (if wet then 4 else 2) + (if t.kind == 4 then 1 else 0) in
+  let bark = if t.kind == 2 then "#cfc8bc" else if t.kind == 3 then "#b9b6a3" else "#5e4630" in
+  let landY = \c: Int. let rw = #intsGet surf0 c in fl rw +. (if c >= 0 && c < 896 && rw >= 0 && rw < 208 && #intsGet shape (rw * 896 + c) != 0 then 0.5 else 0.0) in
+  let rec nthR : [River] -> Int -> River = \l: [River]. \i: Int. case l of { [] -> {kind = 0, x = 0, w = 0, natural = 0, level = 0, depth = 0, bed = #intsMake 1 0, bank = 0, dam = 0 - 1, name = ""} | rv :: more -> if i <= 0 then rv else nthR more (i - 1) } in
+  let one = \(sd: Float) (sdi: Int) (k: Int).
+    let q = \j: Int. r (sdi * 50 + k * 7 + j) in
+    let x0 = x +. sd *. trunkW *. (0.25 +. 0.2 *. q 1) *. s in let y0 = y -. (0.25 +. (if wet then 0.9 else 0.5) *. q 2) *. s in
+    let reach = (if wet then 1.2 else 0.7) +. (if wet then 1.6 else 0.9) *. q 3 +. trunkW *. 0.5 in
+    let ex = fl t.x +. 0.5 +. sd *. reach in let ec = #floor ex in
+    let rc = if ec >= 0 && ec < 896 then #intsGet surf0 ec else 0 in
+    if ec < 0 || ec >= 896 || rc < 0 || rc >= 208 then [] else
+    (let ri = riverAt rivers (fl ec +. 0.5) in
+     let ey0 = if ri >= 0 then (let rv = nthR rivers ri in fl (#intsGet rv.bed (let v = ec - rv.x in if v < 0 then 0 else if v > rv.w - 1 then rv.w - 1 else v))) else landY ec in
+     let ey = mn ey0 (landY t.x +. 4.0) +. 0.15 in
+     let x1 = ex *. s in let y1 = ey *. s in
+     let w0 = (0.12 +. 0.08 *. q 4) *. s *. mn 1.4 (0.6 +. trunkW *. 0.5) in
+     let cx1 = x0 +. (x1 -. x0) *. 0.45 in let cy1 = mn y0 y1 -. (0.25 +. 0.35 *. q 5) *. s in
+     app (taperDraw x0 y0 cx1 cy1 x1 y1 w0 (w0 *. 0.3) bark)
+       (app [deps/host/Draw.Stroke "rgba(255,240,215,0.22)", deps/host/Draw.LineWidth (mx 1.0 (w0 *. 0.25)), deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 (y0 -. w0 *. 0.3),
+             deps/host/Draw.QuadTo cx1 (cy1 -. w0 *. 0.3) x1 (y1 -. w0 *. 0.2), deps/host/Draw.StrokePath]
+            (if q 6 <. 0.6 then
+               (let t2 = 0.55 +. 0.2 *. q 7 in
+                let mxx = (1.0 -. t2) *. (1.0 -. t2) *. x0 +. 2.0 *. t2 *. (1.0 -. t2) *. cx1 +. t2 *. t2 *. x1 in
+                let myy = (1.0 -. t2) *. (1.0 -. t2) *. y0 +. 2.0 *. t2 *. (1.0 -. t2) *. cy1 +. t2 *. t2 *. y1 in
+                let lx = mxx +. sd *. (0.3 +. 0.4 *. q 8) *. s in
+                taperDraw mxx myy (lx -. sd *. 0.1 *. s) (myy +. 0.1 *. s) lx (y1 +. 0.05 *. s) (w0 *. 0.45) (w0 *. 0.15) bark)
+             else []))) in
+  let rec side : Float -> Int -> Int -> [deps/host/Draw] = \sd: Float. \sdi: Int. \k: Int. if k >= per then [] else app (one sd sdi k) (side sd sdi (k + 1)) in
+  app (side (0.0 -. 1.0) (0 - 1) 0) (side 1.0 1 0)

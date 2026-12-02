@@ -1,0 +1,11 @@
+text
+-- lightning lights the whole view a moment (app.js skyFlash): pale over the view (w x h pixels, whatever the camera), a third
+-- for 90 ms after the strike, then fading over the next 330
+\(bolt: [Bolt]) (now: Float) (w: Float) (h: Float).
+  case bolt of {
+    [] -> ([] : [deps/host/Draw])
+  | b :: m -> (let age = now -. b.at in
+               let a = if age <. 90.0 then 0.32 else if age <. 420.0 then 0.32 *. (1.0 -. (age -. 90.0) /. 330.0) else 0.0 in
+               if a <=. 0.0 then ([] : [deps/host/Draw]) else
+               [deps/host/Draw.Save, deps/host/Draw.Identity, deps/host/Draw.Fill ("rgba(235,240,255," ++ jsFixed a 3 ++ ")"),
+                deps/host/Draw.FillRect 0.0 0.0 w h, deps/host/Draw.Restore]) }

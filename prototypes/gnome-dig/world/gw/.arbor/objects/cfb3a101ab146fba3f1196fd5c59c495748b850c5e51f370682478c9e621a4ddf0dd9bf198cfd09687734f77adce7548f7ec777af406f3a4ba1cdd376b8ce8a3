@@ -1,0 +1,3 @@
+text
+-- the slice's build's water, for world/build-compare.mjs
+let w = worldBuild 7 0 in [w.wat]

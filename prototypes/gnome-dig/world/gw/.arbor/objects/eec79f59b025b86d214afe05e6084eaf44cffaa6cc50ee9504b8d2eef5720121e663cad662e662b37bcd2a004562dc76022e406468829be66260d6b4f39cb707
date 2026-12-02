@@ -1,0 +1,32 @@
+text
+-- the dig's next chunk (Plan.chunk): of chunks of 8 by 8 tiles (w across), each's tiles left to dig, the gnome's chunk (cc, cr), a chance u:
+-- its own if some are left; else one of the eight round it that have some, by the chance; else one of the nearest that have some (-1: none)
+\(left: [Int]) (w: Int) (cc: Int) (cr: Int) (u: Float).
+  let rec count : [Int] -> Int -> Int = \ys: [Int]. \k: Int. case ys of { [] -> k | y :: rest -> count rest (k + 1) } in
+  let h = count left 0 / w in
+  let rec scan : [Int] -> Int -> {own: Bool, near: [Int], best: Float, far: [Int]} -> {own: Bool, near: [Int], best: Float, far: [Int]} =
+    \xs: [Int]. \k: Int. \acc: {own: Bool, near: [Int], best: Float, far: [Int]}.
+    case xs of {
+      [] -> acc
+    | v :: rest ->
+      if v <= 0 then scan rest (k + 1) acc
+      else (let x = k - (k / w) * w in let y = k / w in let dx = x - cc in let dy = y - cr in
+            let own = acc.own || (dx == 0 && dy == 0) in
+            let near = if (dx != 0 || dy != 0) && dx >= 0 - 1 && dx <= 1 && dy >= 0 - 1 && dy <= 1 then k :: acc.near else acc.near in
+            let d = #toFloat (if dx < 0 then 0 - dx else dx) +. #toFloat (if dy < 0 then 0 - dy else dy) *. 1.5 in
+            scan rest (k + 1) {own = own, near = near, best = if d <. acc.best then d else acc.best,
+                               far = if d <. acc.best then [k] else if d == acc.best then k :: acc.far else acc.far}) } in
+  let s = scan left 0 {own = false, near = [], best = 1.0 /. 0.0, far = []} in
+  let rec rev : [Int] -> [Int] -> [Int] = \r: [Int]. \t: [Int]. case r of { [] -> t | y :: ys -> rev ys (y :: t) } in
+  let rec nthi : [Int] -> Int -> Int = \xs: [Int]. \i: Int. case xs of { [] -> 0 - 1 | z :: zs -> if i <= 0 then z else nthi zs (i - 1) } in
+  let cands = rev s.near [] in
+  let rec has : [Int] -> Int -> Bool = \ks: [Int]. \k: Int. case ks of { [] -> false | z :: zs -> z == k || has zs k } in
+  let rec order : Int -> Int -> [Int] -> [Int] = \dy: Int. \dx: Int. \acc: [Int].
+    if dy > 1 then rev acc []
+    else if dx > 1 then order (dy + 1) (0 - 1) acc
+    else (let x = cc + dx in let y = cr + dy in let k = y * w + x in
+          order dy (dx + 1) (if (dx != 0 || dy != 0) && x >= 0 && x < w && y >= 0 && y < h && has cands k then k :: acc else acc)) in
+  let around = order (0 - 1) (0 - 1) [] in
+  if s.own then cr * w + cc
+  else (let pick = case around of { [] -> rev s.far [] | z :: zs -> around } in
+        case pick of { [] -> 0 - 1 | z :: zs -> nthi pick (#floor (u *. #toFloat (count pick 0))) })

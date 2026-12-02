@@ -1,0 +1,7 @@
+text
+-- a key script run on a world: each segment's keys held for its steps, its jump pressed at its first step only
+\(w: GW) (script: [{n: Int, k: Keys}]).
+  let rec seg : GW -> Keys -> Int -> Int -> GW = \w2: GW. \k: Keys. \i: Int. \n: Int.
+    if i >= n then w2 else seg (worldTick w2 (if i == 0 then k else {k with jump = false})) k (i + 1) n in
+  let rec go : [{n: Int, k: Keys}] -> GW -> GW = \l: [{n: Int, k: Keys}]. \w2: GW. case l of { [] -> w2 | s :: more -> go more (seg w2 s.k 0 s.n) } in
+  go script w

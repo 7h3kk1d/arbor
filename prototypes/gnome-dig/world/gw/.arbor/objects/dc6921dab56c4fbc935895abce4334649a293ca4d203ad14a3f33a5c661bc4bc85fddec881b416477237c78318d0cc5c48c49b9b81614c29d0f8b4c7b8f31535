@@ -1,0 +1,63 @@
+text
+-- the squirrels drawn (app.js squirrelPlaces, squirrelsLayerJS, squirrelBody): each in view (its bough's point within columns c0 - 2 to
+-- c1 + 2), its tree not felled, on its bough swaying with its tree (by the clock, now, and the wind), turned along the bough (level, or
+-- upright and not going, square) and facing the way it last went (drawnKeep); twice the size: red or grey, its tail bushy (a dashed
+-- shadow under it), sitting up (an acorn in its paws, perhaps) or going on all fours (bounding, if going), scolding (two strokes) for
+-- forty frames after
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (now: Float) (wind: Float).
+  let fl = \i: Int. #toFloat i in
+  let ab = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+  let pi = 3.141592653589793 in
+  let sway = \(seed: Int) (k: Float). (let aw = ab wind in k *. (wind *. 0.05 +. (0.012 +. 0.03 *. aw) *. sine (now /. (900.0 -. 380.0 *. (if aw <. 1.0 then aw else 1.0)) +. fl seed *. 1.7))) in
+  let rec nthH : [Home] -> Int -> Home = \l: [Home]. \i: Int. case l of { [] -> {n = 0, tree = 0 - 1, cx = 0.0, half = 0.0, oy = 0.0, spH = 1.0, spOy = 0.0, swaySeed = 0, swayK = 0.0, pts = [], nb = [], ptc = [], nbc = []} | h :: m -> if i <= 0 then h else nthH m (i - 1) } in
+  let rec nthPt : [{x: Float, y: Float}] -> Int -> {x: Float, y: Float} = \l: [{x: Float, y: Float}]. \i: Int. case l of { [] -> {x = 0.0, y = 0.0} | p :: m -> if i <= 0 then p else nthPt m (i - 1) } in
+  let rec alive : [Wood] -> Int -> Bool = \l: [Wood]. \i: Int. case l of { [] -> false | t :: m -> if i <= 0 then t.alive else alive m (i - 1) } in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \x: [deps/host/Draw]. case x of { [] -> cat ds | y :: ys -> y :: a ys } in a d) } in
+  let body = \(z: Float) (q: SquirrelAt) (run: Bool) (sit: Bool).
+    let grey = q.kind != 0 in
+    let fur = if grey then "#8d8b88" else "#b5531d" in let dark = if grey then "#66635f" else "#7f3410" in let belly = if grey then "#efece6" else "#f3dcb8" in
+    let t = fl w.frame *. (if q.scared then 0.7 else 0.38) in let ph = if run then sine t else 0.0 in
+    let ell = \(col: Text) (x: Float) (y: Float) (rx: Float) (ry: Float) (a: Float).
+      [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.Ellipse (x *. z) (y *. z) (rx *. z) (ry *. z) a 0.0 7.0, deps/host/Draw.FillPath] in
+    let tail = \(p0: Float) (p1: Float) (p2: Float) (p3: Float) (p4: Float) (p5: Float) (p6: Float) (p7: Float) (wd: Float).
+      (let path = [deps/host/Draw.Begin, deps/host/Draw.MoveTo (p0 *. z) (p1 *. z), deps/host/Draw.BezierTo (p2 *. z) (p3 *. z) (p4 *. z) (p5 *. z) (p6 *. z) (p7 *. z)] in
+       cat [[deps/host/Draw.Cap "round", deps/host/Draw.Stroke dark, deps/host/Draw.Alpha 0.45, deps/host/Draw.LineWidth (wd *. 1.3 *. z), deps/host/Draw.Dash (wd *. 0.18 *. z) (wd *. 0.12 *. z)],
+            path, [deps/host/Draw.StrokePath, deps/host/Draw.Dash 0.0 0.0, deps/host/Draw.Alpha 1.0, deps/host/Draw.Stroke fur, deps/host/Draw.LineWidth (wd *. z)],
+            path, [deps/host/Draw.StrokePath, deps/host/Draw.Stroke (if grey then "rgba(255,255,255,0.35)" else "rgba(255,214,160,0.4)"), deps/host/Draw.LineWidth (wd *. 0.35 *. z),
+                   deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"]]) in
+    let head = \(hx: Float) (hy: Float). cat [ell fur hx hy 0.075 0.064 0.0, ell belly (hx +. 0.03) (hy +. 0.025) 0.04 0.025 0.0,
+      [deps/host/Draw.Fill fur, deps/host/Draw.Begin, deps/host/Draw.MoveTo ((hx -. 0.04) *. z) ((hy -. 0.04) *. z), deps/host/Draw.LineTo ((hx -. 0.02) *. z) ((hy -. 0.12) *. z),
+       deps/host/Draw.LineTo ((hx +. 0.01) *. z) ((hy -. 0.05) *. z), deps/host/Draw.FillPath],
+      ell "#111" (hx +. 0.03) (hy -. 0.012) 0.014 0.016 0.0, ell "#fff" (hx +. 0.035) (hy -. 0.018) 0.005 0.005 0.0, ell "#3a1a0a" (hx +. 0.075) (hy +. 0.005) 0.012 0.01 0.0] in
+    let n = \v: Float. 0.0 -. v in
+    let pose = if sit then
+        (let wv = sine (fl w.frame /. 9.0 +. fl q.id) *. 0.02 in
+         cat [tail (n 0.1) (n 0.06) (n 0.36) (n 0.12) (n 0.32) (n 0.56 +. wv) (n 0.1) (n 0.56 +. wv) 0.15,
+              ell fur (n 0.03) (n 0.1) 0.12 0.1 0.0, ell fur 0.03 (n 0.25) 0.08 0.14 (n 0.25), ell belly 0.07 (n 0.23) 0.045 0.1 (n 0.25), head 0.08 (n 0.41),
+              ell dark 0.06 (n 0.01) 0.07 0.022 0.0,
+              (if q.q.acorn then cat [ell "#8a5a2a" 0.14 (n 0.29) 0.032 0.038 0.0, ell "#5a3a1e" 0.14 (n 0.315) 0.036 0.018 0.0] else []),
+              ell fur 0.12 (n 0.29) 0.03 0.022 0.0])
+      else
+        (let st = 1.0 +. 0.18 *. ph in let lift = if run then (let v = sine t in if v >. 0.0 then v else 0.0) *. 0.05 else 0.0 in
+         cat [tail (n 0.15) (n 0.13 -. lift) (n 0.38) (n 0.1 +. 0.06 *. ph) (n 0.44) (n 0.4) (n 0.24) (n 0.44 +. 0.05 *. ph) 0.14,
+              ell dark (n 0.1 -. 0.05 *. ph) (n 0.035) 0.065 0.032 0.0, ell fur 0.0 (n 0.12 -. lift) (0.19 *. st) 0.095 0.0, ell belly 0.03 (n 0.075 -. lift) 0.12 0.035 0.0,
+              ell dark (0.13 +. 0.05 *. ph) (n 0.03) 0.045 0.024 0.0, head (0.2 +. 0.03 *. ph) (n 0.18 -. lift)]) in
+    let scold = if q.scold >= 0 && w.frame - q.scold < 40 then
+        [deps/host/Draw.Stroke "#222", deps/host/Draw.LineWidth (if z /. 30.0 >. 1.0 then z /. 30.0 else 1.0), deps/host/Draw.Begin,
+         deps/host/Draw.MoveTo (0.28 *. z) (n 0.32 *. z), deps/host/Draw.LineTo (0.33 *. z) (n 0.42 *. z),
+         deps/host/Draw.MoveTo ((0.28 +. 0.08) *. z) ((n 0.32 -. 0.04) *. z), deps/host/Draw.LineTo ((0.33 +. 0.08) *. z) ((n 0.42 -. 0.04) *. z), deps/host/Draw.StrokePath]
+      else [] in
+    cat [pose, scold] in
+  let rec each : [SquirrelAt] -> [[deps/host/Draw]] = \l: [SquirrelAt]. case l of { [] -> [] | q :: m ->
+    (let hm = nthH w.homes q.home in
+     if hm.tree >= 0 && alive w.wood hm.tree == false then each m else
+     (let a = nthPt hm.pts (#floor q.q.at) in let b = nthPt hm.pts (#floor q.q.to) in let x0 = a.x +. (b.x -. a.x) *. q.q.f in let y = a.y +. (b.y -. a.y) *. q.q.f in
+      if x0 <. fl c0 -. 2.0 || x0 >. fl c1 +. 2.0 then each m else
+      (let v = (hm.spOy -. (hm.oy -. y)) /. hm.spH in let x = x0 +. (1.0 -. v) *. (1.0 -. v) *. sway hm.swaySeed hm.swayK *. hm.spH in
+       let moving = q.q.to != q.q.at && q.q.wait <=. 0.0 in
+       let level = ab (sine q.ang) <. 0.6 in
+       let r0 = if q.face > 0 then q.ang else pi -. q.ang in let r1 = arctan2 (sine r0) (cosine r0) in
+       let rot = if moving == false && level then 0.0 else r1 in
+       cat [[deps/host/Draw.Save, deps/host/Draw.Translate (x *. s) (y *. s), deps/host/Draw.Scale (fl q.face) 1.0, deps/host/Draw.Rotate rot, deps/host/Draw.Translate 0.0 (0.0 -. 0.1 *. s)],
+            body (s *. 2.0) q moving (q.q.sat && level), [deps/host/Draw.Restore]] :: each m))) } in
+  cat (each w.squirrels)

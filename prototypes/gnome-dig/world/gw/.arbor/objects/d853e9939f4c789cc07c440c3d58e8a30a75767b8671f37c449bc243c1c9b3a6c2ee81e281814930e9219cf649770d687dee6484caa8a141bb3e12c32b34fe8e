@@ -1,0 +1,9 @@
+text
+-- fdlibm's __kernel_sin: sin (x + y) for |x| <= pi/4, y the tail of x (used when tail)
+\(x: Float) (y: Float) (tail: Bool).
+  let ix = #floatHi (if x <. 0.0 then 0.0 -. x else x) in
+  if ix < 1044381696 then x else
+  let z = x *. x in let v = z *. x in
+  let r = 0.00833333333332248946124 +. z *. ((0.0 -. 0.000198412698298579493134) +. z *. (0.00000275573137070700676789 +. z *. ((0.0 -. 0.0000000250507602534068634195) +. z *. 0.000000000158969099521155010221))) in
+  if tail then x -. ((z *. (0.5 *. y -. v *. r) -. y) -. v *. (0.0 -. 0.166666666666666324348))
+  else x +. v *. ((0.0 -. 0.166666666666666324348) +. z *. r)

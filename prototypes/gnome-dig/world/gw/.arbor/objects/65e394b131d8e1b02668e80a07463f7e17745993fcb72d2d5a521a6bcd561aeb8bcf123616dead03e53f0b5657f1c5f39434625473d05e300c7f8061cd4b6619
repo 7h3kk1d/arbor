@@ -1,0 +1,26 @@
+text
+-- the mushrooms on the land (app.js shroomsLayerJS, drawShroom): each the plan placed (its kind 53) near the view, at the land's top; a fly
+-- agaric (kind 0: a pale stem and its ring, a red cap flecked white, its shadow under the rim) or a bolete (stout, a brown cap, lit)
+\(w: GW) (s: Float) (c0: Int) (c1: Int).
+  let pi = 3.141592653589793 in
+  let landY = \c: Int. let r = #intsGet w.surf0 c in #toFloat r +. (if c >= 0 && c < 896 && r >= 0 && r < 208 && #intsGet w.shape (r * 896 + c) != 0 then 0.5 else 0.0) in
+  let one = \(m: Place) (x: Float) (y: Float).
+    let s0 = s *. (0.7 +. #toFloat (m.x % 3) *. 0.12) in
+    if m.v == 0 then
+      [deps/host/Draw.Fill "#f3efe4", deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. s0 *. 0.08) y, deps/host/Draw.LineTo (x -. s0 *. 0.06) (y -. s0 *. 0.45), deps/host/Draw.LineTo (x +. s0 *. 0.06) (y -. s0 *. 0.45), deps/host/Draw.LineTo (x +. s0 *. 0.1) y, deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "#e9e1cf", deps/host/Draw.FillRect (x -. s0 *. 0.1) (y -. s0 *. 0.3) (s0 *. 0.2) (s0 *. 0.04),
+       deps/host/Draw.Fill "#c8321e", deps/host/Draw.Begin, deps/host/Draw.Ellipse x (y -. s0 *. 0.45) (s0 *. 0.3) (s0 *. 0.2) 0.0 pi 0.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "rgba(0,0,0,0.18)", deps/host/Draw.Begin, deps/host/Draw.Ellipse x (y -. s0 *. 0.46) (s0 *. 0.3) (s0 *. 0.05) 0.0 0.0 pi, deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "#fffaf0",
+       deps/host/Draw.Begin, deps/host/Draw.Arc (x +. (0.0 -. 0.15) *. s0) (y +. (0.0 -. 0.52) *. s0) (0.035 *. s0) 0.0 7.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Begin, deps/host/Draw.Arc (x +. 0.02 *. s0) (y +. (0.0 -. 0.6) *. s0) (0.03 *. s0) 0.0 7.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Begin, deps/host/Draw.Arc (x +. 0.16 *. s0) (y +. (0.0 -. 0.5) *. s0) (0.03 *. s0) 0.0 7.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Begin, deps/host/Draw.Arc (x +. (0.0 -. 0.04) *. s0) (y +. (0.0 -. 0.5) *. s0) (0.025 *. s0) 0.0 7.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Begin, deps/host/Draw.Arc (x +. 0.1 *. s0) (y +. (0.0 -. 0.56) *. s0) (0.02 *. s0) 0.0 7.0, deps/host/Draw.FillPath]
+    else
+      [deps/host/Draw.Fill "#e5d6b8", deps/host/Draw.Begin, deps/host/Draw.Ellipse x (y -. s0 *. 0.16) (s0 *. 0.11) (s0 *. 0.17) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "#7a4a26", deps/host/Draw.Begin, deps/host/Draw.Ellipse x (y -. s0 *. 0.34) (s0 *. 0.22) (s0 *. 0.14) 0.0 pi 0.0, deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "#9a6438", deps/host/Draw.Begin, deps/host/Draw.Ellipse (x +. s0 *. 0.05) (y -. s0 *. 0.4) (s0 *. 0.08) (s0 *. 0.04) 0.0 0.0 7.0, deps/host/Draw.FillPath] in
+  let rec go : [Place] -> [deps/host/Draw] = \l: [Place]. case l of { [] -> [] | m :: more ->
+    if m.kind == 53 && m.x >= c0 - 1 && m.x <= c1 + 1 then deps/host/Draw.Seq (one m ((#toFloat m.x +. 0.5) *. s) (landY m.x *. s)) :: go more else go more } in
+  go w.places

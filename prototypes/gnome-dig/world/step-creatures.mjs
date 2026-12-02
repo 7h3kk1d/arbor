@@ -1,4 +1,4 @@
-// gnome-dig/world: the slice's beavers, trees' felling, dams and rivers after a key script (world/app/stepBeavers.p37, compiled with the
+// gnome-dig/world: the slice's beavers, trees' felling, dams and rivers after a key script (world/gw/w/stepBeavers.p37, compiled with the
 // frame the original's build began at) against the original's (world/ref/script-NAME/state.json, as world/step-dump.mjs wrote it)
 //   node world/step-creatures.mjs M.wasm [NAME]
 import fs from 'node:fs';

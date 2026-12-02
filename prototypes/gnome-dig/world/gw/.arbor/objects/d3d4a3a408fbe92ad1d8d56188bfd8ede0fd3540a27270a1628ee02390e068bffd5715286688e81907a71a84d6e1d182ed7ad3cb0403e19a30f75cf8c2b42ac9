@@ -1,0 +1,5 @@
+text
+-- a limb of a tree as the page grows it (app.js growLimbs, a segment): a cubic curve a, b, c, d; its width at its start and end; its
+-- level (0 a twig's, up to 3 the trunk's); its number (for its furrows' chances); where along it its shade and furrows start
+-- (base; -1 for the page's own, 0.06 and 0.15)
+type alias Seg = {ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, dx: Float, dy: Float, w0: Float, w1: Float, lvl: Int, k: Int, base: Float}

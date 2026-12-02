@@ -1,0 +1,3 @@
+text
+-- a boulder (app.js S.boulders): its tile, how far it has slipped, its wobble, whether falling
+type alias Boulder = {c: Int, r: Int, oy: Float, wob: Int, falling: Bool}

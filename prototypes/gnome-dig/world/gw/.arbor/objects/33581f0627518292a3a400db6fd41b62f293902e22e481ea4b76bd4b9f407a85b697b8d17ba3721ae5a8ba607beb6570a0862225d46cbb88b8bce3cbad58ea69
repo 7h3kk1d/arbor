@@ -1,0 +1,7 @@
+text
+-- a step of the slice's world (app.js tick): the gnome, the boulders, the water, the beavers and the trees (worldPre); then, in the page's
+-- order, each drawing on the page's one stream of random numbers: a puff from each air shaft every ninth frame, the wind (and its
+-- leaves), the tree houses' smoke near the view, the squirrels, the pebbles (drawing none), the villagers (and their greetings); the smoke drifting. The view: where the page's drawing last left it (the house smoke and
+-- the creatures go only near it)
+\(w: GW) (k: Keys) (v: View).
+  smokeDrift (bunniesTick (wildTick (villagersTick (pebblesStep (squirrelsTick (houseSmoke (windTick (smokePush (worldPre w k))) v))) v) v) v)

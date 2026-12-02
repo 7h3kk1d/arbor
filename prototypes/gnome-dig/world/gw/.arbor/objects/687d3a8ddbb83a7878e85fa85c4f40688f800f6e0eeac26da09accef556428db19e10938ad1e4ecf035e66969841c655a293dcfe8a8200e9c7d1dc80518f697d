@@ -1,0 +1,44 @@
+text
+-- a beavers' lodge (app.js drawLodge's body), tiles of s, in the world's pixels: a dome of mud packed among 140 sticks; inside it the chamber
+-- just above the water (its floor a little over the waterline, the nest higher to the east, bedding, chips of wood), two tunnels down to the
+-- entrances under the water, the air vent at the top; its outline; stones round its foot. lvl: its river's level now; base: the bed under it
+\(lx: Int) (lw: Int) (lvl: Float) (base: Float) (s: Float).
+  let pi = 3.141592653589793 in
+  let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> revD qs (q :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | q :: qs -> app q (cat qs) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \n: Int. \f: Int -> [deps/host/Draw]. if i >= n then [] else app (f i) (upto (i + 1) n f) in
+  let r = seededR (lx * 7 + 3) in
+  let mid = fl lx +. fl lw /. 2.0 in
+  let cx = mid *. s in let by = base *. s in let wd = (fl lw /. 2.0 +. 1.1) *. s in let topY = (mn lvl base -. 3.3) *. s in let ry = by -. topY in
+  let dome = [deps/host/Draw.Begin, deps/host/Draw.MoveTo (cx -. wd) by, deps/host/Draw.BezierTo (cx -. wd) (by -. ry *. 0.75) (cx -. wd *. 0.55) topY cx topY,
+              deps/host/Draw.BezierTo (cx +. wd *. 0.55) topY (cx +. wd) (by -. ry *. 0.75) (cx +. wd) by, deps/host/Draw.Close] in
+  let stickCol = \j: Int. let k = j % 5 in if k == 0 then "#8a6440" else if k == 1 then "#a07a4a" else if k == 2 then "#6b4a2b" else if k == 3 then "#c4a274" else "#4a3220" in
+  let fy = (lvl -. 0.15) *. s in let chH = mn (1.7 *. s) ((fy -. topY) *. 0.66) in let chW = wd *. 0.62 in
+  cat [[deps/host/Draw.Fill "#5e4128"], dome, [deps/host/Draw.FillPath, deps/host/Draw.Save], dome, [deps/host/Draw.Clip, deps/host/Draw.Cap "round"],
+       upto 0 140 (\j: Int.
+         let a = r j *. pi in let d = 0.55 +. 0.45 *. r (j + 300) in
+         let x = cx +. cosine a *. wd *. d *. (if r (j + 600) <. 0.5 then 0.0 -. 1.0 else 1.0) in
+         let y = by -. sine a *. ry *. d *. (0.4 +. 0.6 *. r (j + 900)) +. (r (j + 1200) -. 0.5) *. s *. 0.3 in
+         let ang = (r (j + 1500) -. 0.5) *. 2.4 in let len = s *. (0.4 +. 0.7 *. r (j + 1800)) in
+         [deps/host/Draw.Stroke (stickCol j), deps/host/Draw.LineWidth (mx 1.0 (s *. (0.05 +. 0.05 *. r (j + 2100)))), deps/host/Draw.Begin,
+          deps/host/Draw.MoveTo (x -. cosine ang *. len /. 2.0) (y -. sine ang *. len /. 2.0), deps/host/Draw.LineTo (x +. cosine ang *. len /. 2.0) (y +. sine ang *. len /. 2.0), deps/host/Draw.StrokePath]),
+       [deps/host/Draw.Fill "#24170d", deps/host/Draw.Begin, deps/host/Draw.MoveTo (cx -. chW) fy, deps/host/Draw.BezierTo (cx -. chW) (fy -. chH *. 0.9) (cx -. chW *. 0.4) (fy -. chH *. 1.1) (cx +. chW *. 0.1) (fy -. chH),
+        deps/host/Draw.BezierTo (cx +. chW *. 0.7) (fy -. chH *. 1.15) (cx +. chW *. 1.05) (fy -. chH *. 0.8) (cx +. chW) (fy -. s *. 0.25), deps/host/Draw.LineTo (cx +. chW *. 0.3) (fy -. s *. 0.25),
+        deps/host/Draw.LineTo (cx +. chW *. 0.25) fy, deps/host/Draw.Close, deps/host/Draw.FillPath,
+        deps/host/Draw.Fill "#4a3220", deps/host/Draw.FillRect (cx -. chW) (fy -. s *. 0.06) (chW *. 1.25) (s *. 0.1), deps/host/Draw.FillRect (cx +. chW *. 0.25) (fy -. s *. 0.31) (chW *. 0.75) (s *. 0.1),
+        deps/host/Draw.Stroke "#d8c48a", deps/host/Draw.LineWidth (mx 1.0 (s /. 28.0)), deps/host/Draw.Begin],
+       upto 0 26 (\j: Int. let x = cx +. chW *. (0.3 +. 0.65 *. r (j + 2400)) in let y = fy -. s *. (0.32 +. 0.12 *. r (j + 2500)) in
+         [deps/host/Draw.MoveTo x y, deps/host/Draw.LineTo (x +. s *. (r (j + 2600) -. 0.5) *. 0.4) (y -. s *. 0.04 *. r (j + 2700))]),
+       [deps/host/Draw.StrokePath, deps/host/Draw.Stroke "#e8d8b0", deps/host/Draw.LineWidth (mx 1.0 (s /. 16.0)), deps/host/Draw.Begin],
+       upto 0 3 (\j: Int. let x = cx -. chW *. (0.8 -. 0.25 *. fl j) in [deps/host/Draw.MoveTo x (fy -. s *. 0.1), deps/host/Draw.LineTo (x +. s *. 0.35) (fy -. s *. 0.14)]),
+       [deps/host/Draw.StrokePath, deps/host/Draw.Stroke "#1b2833", deps/host/Draw.LineWidth (s *. 0.42)],
+       (let tun = \(x0: Float) (x1: Float). [deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 (fy -. s *. 0.05), deps/host/Draw.QuadTo ((x0 +. x1) /. 2.0) (fy +. (by -. fy) *. 0.35) x1 (by -. s *. 0.35), deps/host/Draw.StrokePath] in
+        app (tun (cx -. chW *. 0.55) (cx -. wd *. 0.85)) (tun (cx -. chW *. 0.1) (cx +. wd *. 0.2))),
+       [deps/host/Draw.Stroke "rgba(255,240,210,0.25)", deps/host/Draw.LineWidth (mx 1.0 (s /. 20.0)), deps/host/Draw.Begin],
+       upto 0 5 (\j: Int. let x = cx +. fl (j - 2) *. s *. 0.12 in [deps/host/Draw.MoveTo x (topY +. s *. 0.1), deps/host/Draw.LineTo (x +. s *. 0.05) (topY +. s *. 0.5)]),
+       [deps/host/Draw.StrokePath, deps/host/Draw.Restore, deps/host/Draw.Stroke "#3a2818", deps/host/Draw.LineWidth (mx 1.0 (s /. 14.0))], dome, [deps/host/Draw.StrokePath],
+       upto 0 7 (\j: Int. [deps/host/Draw.Fill (let k = j % 3 in if k == 0 then "#8a8580" else if k == 1 then "#a39e98" else "#6f6a66"), deps/host/Draw.Begin,
+                           deps/host/Draw.Ellipse (cx -. wd +. (fl j +. 0.5) *. wd *. 2.0 /. 7.0) (by -. s *. 0.08) (s *. (0.18 +. 0.1 *. r (j + 3000))) (s *. 0.12) 0.0 0.0 7.0, deps/host/Draw.FillPath])]

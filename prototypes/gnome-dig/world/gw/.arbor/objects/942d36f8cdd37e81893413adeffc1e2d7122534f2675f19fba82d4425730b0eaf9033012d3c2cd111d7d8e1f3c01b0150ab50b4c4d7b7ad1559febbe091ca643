@@ -1,0 +1,27 @@
+text
+-- what the page's drawing keeps from frame to frame, kept here as a step of its own after each drawn frame's view (app.js squirrelPlaces,
+-- beaversPlaced): each squirrel drawn (its bough's point within columns c0 - 2 to c1 + 2) going along a bough takes that bough's angle
+-- (Math.atan2), and faces along it unless it is near upright; each beaver's height eases a quarter of the way to its river's surface
+-- (swimming) or the land's top, drawn or not
+\(w: GW) (c0: Int) (c1: Int).
+  let fl = \i: Int. #toFloat i in
+  let rec nthH : [Home] -> Int -> Home = \l: [Home]. \i: Int. case l of { [] -> {n = 0, tree = 0 - 1, cx = 0.0, half = 0.0, oy = 0.0, spH = 1.0, spOy = 0.0, swaySeed = 0, swayK = 0.0, pts = [], nb = [], ptc = [], nbc = []} | h :: m -> if i <= 0 then h else nthH m (i - 1) } in
+  let rec nthPt : [{x: Float, y: Float}] -> Int -> {x: Float, y: Float} = \l: [{x: Float, y: Float}]. \i: Int. case l of { [] -> {x = 0.0, y = 0.0} | p :: m -> if i <= 0 then p else nthPt m (i - 1) } in
+  let rec alive : [Wood] -> Int -> Bool = \l: [Wood]. \i: Int. case l of { [] -> false | t :: m -> if i <= 0 then t.alive else alive m (i - 1) } in
+  let rec sq : [SquirrelAt] -> [SquirrelAt] = \l: [SquirrelAt]. case l of { [] -> [] | q :: m ->
+    (let hm = nthH w.homes q.home in
+     if hm.tree >= 0 && alive w.wood hm.tree == false then q :: sq m else
+     (let a = nthPt hm.pts (#floor q.q.at) in let b = nthPt hm.pts (#floor q.q.to) in let x = a.x +. (b.x -. a.x) *. q.q.f in
+      if x <. fl c0 -. 2.0 || x >. fl c1 +. 2.0 then q :: sq m else
+      (let moving = q.q.to != q.q.at && q.q.wait <=. 0.0 in
+       let ang = if moving then arctan2 (b.y -. a.y) (b.x -. a.x) else q.ang in
+       let c = cosine ang in let ac = if c <. 0.0 then 0.0 -. c else c in
+       {q with ang = ang, face = if ac >. 0.2 then (if c >. 0.0 then 1 else 0 - 1) else q.face} :: sq m))) } in
+  let clampC = \c: Int. if c < 0 then 0 else if c > WW - 1 then WW - 1 else c in
+  let rec nthR : [River] -> Int -> River = \l: [River]. \i: Int. case l of { [] -> {kind = 0, x = 0, w = 0, natural = 0, level = 0, depth = 0, bed = #intsMake 0 0, bank = 0, dam = 0, name = ""} | r :: m -> if i <= 0 then r else nthR m (i - 1) } in
+  let rec bv : [{b: Beaver, px: Float}] -> [Float] -> [Float] = \l: [{b: Beaver, px: Float}]. \ys: [Float]. case l of { [] -> [] | e :: m ->
+    (let c = #floor e.px in let ri = riverAt w.rivers (fl c +. 0.5) in
+     let y = if ri >= 0 then fl (nthR w.rivers ri).level +. 0.35 else landY w (clampC c) in
+     let py = case ys of { [] -> 0.0 | v :: vs -> v } in
+     (if py != 0.0 then py +. (y -. py) *. 0.25 else y) :: bv m (case ys of { [] -> [] | v :: vs -> vs })) } in
+  {w with squirrels = sq w.squirrels, beaverY = bv w.beavers w.beaverY}

@@ -1,0 +1,3 @@
+text
+-- a style of tree house (World.hz's Style): its names, roof, colours (walls, roof, trim), cladding, windows and one thing more
+type alias Style = {name: Text, latin: Text, roof: Int, walls: Int, roofc: Int, trim: Int, clad: Int, win: Int, more: Int}

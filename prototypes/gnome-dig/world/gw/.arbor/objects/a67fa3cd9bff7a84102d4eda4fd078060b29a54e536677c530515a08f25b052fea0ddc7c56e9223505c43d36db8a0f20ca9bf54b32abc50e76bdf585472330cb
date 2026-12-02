@@ -1,0 +1,6 @@
+text
+-- the river at x (app.js riverAt; x in tiles, a half either side of its columns), or -1: its place in the list
+\(rivers: [River]) (x: Float).
+  let rec go : [River] -> Int -> Int = \l: [River]. \k: Int.
+    case l of { [] -> 0 - 1 | r :: more -> if x >=. #toFloat r.x -. 0.5 && x <. #toFloat (r.x + r.w) +. 0.5 then k else go more (k + 1) } in
+  go rivers 0

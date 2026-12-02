@@ -1,0 +1,24 @@
+text
+-- the water (app.js build): in each column the table (the plan's every 16th column, lerped; near a river, no higher than the river's
+-- level and a third of a row for each column away); below it the ground full and open tiles under the land full, above it the ground
+-- damp (0.3, sand 0.15, the top row 0.3); then each cavern's lowest row a pond (or dry), and each river held at its level
+\(p: Plan) (mat: Ints) (bg: Ints) (wat0: Floats) (surf0: Ints) (rivers: [River]) (caves: [Cave]).
+  let table = #intsOfList p.table in
+  let pores = \m: Int. m == 1 || m == 3 || m == 4 || m == 6 in
+  let rec tableAt : [River] -> Int -> Float -> Float = \rs: [River]. \c: Int. \t: Float. case rs of { [] -> t | rv :: more ->
+    (let d = if c < rv.x then rv.x - c else if c >= rv.x + rv.w then c - (rv.x + rv.w - 1) else 0 in
+     tableAt more c (if d < 40 then (let l = #toFloat rv.level +. #toFloat d /. 3.0 in if l <. t then l else t) else t)) } in
+  let rec col : Int -> Int -> Float -> [{i: Int, x: Float}] -> [{i: Int, x: Float}] = \c: Int. \r: Int. \t: Float. \acc: [{i: Int, x: Float}].
+    if c >= 896 then acc else if r >= 208 then (if c + 1 >= 896 then acc else col (c + 1) 0 (tableAt rivers (c + 1) (lerpAt table (c + 1) 16)) acc) else
+    (let i = r * 896 + c in let m = #intsGet mat i in let s = #intsGet surf0 c in let fr = #toFloat r in
+     if m == 0 then col c (r + 1) t (if fr >=. t && r > s then {i = i, x = 1.0} :: acc else acc)
+     else if pores m && #floatsGet wat0 i == 0.0 then col c (r + 1) t ({i = i, x = if fr >=. t then 1.0 else if r < s + 1 then 0.3 else if m == 3 then 0.15 else 0.3} :: acc)
+     else col c (r + 1) t acc) in
+  let w1 = #floatsSetMany wat0 (col 0 0 (tableAt rivers 0 (lerpAt table 0 16)) []) in
+  -- the caverns' ponds
+  let rec maxRow : [Int] -> Int -> Int = \l: [Int]. \m: Int. case l of { [] -> m | i :: r -> maxRow r (if i / 896 > m then i / 896 else m) } in
+  let rec ponds : [Cave] -> Floats -> Floats = \cs: [Cave]. \w: Floats. case cs of { [] -> w | cv :: more ->
+    (let low = maxRow cv.cells 0 in let top = if cv.pond then low else low + 1 in
+     let rec fill : [Int] -> [{i: Int, x: Float}] = \l: [Int]. case l of { [] -> [] | i :: r -> {i = i, x = if i / 896 >= top then 1.0 else 0.0} :: fill r } in
+     ponds more (#floatsSetMany w (fill cv.cells))) } in
+  ponds caves w1

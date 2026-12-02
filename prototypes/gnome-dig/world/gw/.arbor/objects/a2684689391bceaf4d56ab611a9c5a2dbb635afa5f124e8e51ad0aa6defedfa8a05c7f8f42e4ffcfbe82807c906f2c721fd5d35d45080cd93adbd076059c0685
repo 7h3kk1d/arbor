@@ -1,0 +1,44 @@
+text
+-- each river's plants, placed once from the river itself (app.js plantRiver, by a seed of its place, width and kind): at its edges where
+-- shallow, reeds; else where it is deep enough, tape grass (where deep), pondweed or milfoil; and where five rows deep or less toward the
+-- banks, a clump of two to four lily pads, now and then with a lotus. None where a lodge stands
+\(w: GW).
+  let rec lodged : [Lodge] -> Int -> Int -> Bool = \l: [Lodge]. \ri: Int. \c: Int. case l of { [] -> false | lg :: m -> (lg.river == ri && c >= lg.x - 1 && c <= lg.x + lg.w) || lodged m ri c } in
+  let none = {kind = 0, k = 0, x = 0.0, n = 0, cat = false, hgt = 0.0, seed = 0.0, pads = [], lotus = 0, lx = 0.0} in
+  let rec each : [River] -> Int -> [[Plant]] = \l: [River]. \ri: Int. case l of { [] -> [] | rv :: more ->
+    (let r = seededR (rv.x * 31 + rv.w * 7 + rv.kind) in
+     let rec cols : Int -> Int -> [Plant] -> [Plant] = \k: Int. \j: Int. \out: [Plant].
+       if k >= rv.w then out else
+       (let c = rv.x + k in let cf = #toFloat c in
+        let depth = #intsGet rv.bed k - rv.level in
+        let edge = if k < rv.w - 1 - k then k else rv.w - 1 - k in
+        if lodged w.lodges ri c then cols (k + 1) j out else
+        (let reedTry = edge <= 1 && depth <= 3 in
+         let j1 = if reedTry then j + 1 else j in
+         let a = if reedTry && r j <. 0.7 then
+             {j = j1 + 4, out = {none with kind = 0, k = k, x = cf +. 0.2 +. r j1 *. 0.6, n = 3 + #floor (r (j1 + 1) *. 4.0), cat = r (j1 + 2) <. 0.65, seed = r (j1 + 3) *. 100.0} :: out}
+           else if depth >= 1 then
+             (if r j1 <. 0.42 then
+                (let v = r (j1 + 1) in
+                 {j = j1 + 6, out = {none with kind = (if depth >= 4 && v <. 0.5 then 1 else if v <. 0.78 then 2 else 3), k = k, x = cf +. 0.15 +. r (j1 + 2) *. 0.7,
+                                     n = 4 + #floor (r (j1 + 3) *. 5.0), hgt = 0.45 +. r (j1 + 4) *. 0.4, seed = r (j1 + 5) *. 100.0} :: out})
+              else {j = j1 + 1, out = out})
+           else {j = j1, out = out} in
+         let lilyTry = depth >= 1 && depth <= 5 && edge <= 4 in
+         if lilyTry == false then cols (k + 1) a.j a.out else
+         (if r a.j <. 0.3 then
+            (let j2 = a.j + 1 in let n = 2 + #floor (r j2 *. 3.0) in
+             let rec pads : Int -> Int -> [LilyPad] -> {j: Int, pads: [LilyPad]} = \i: Int. \jj: Int. \acc: [LilyPad].
+               if i >= n then {j = jj, pads = acc} else
+               (let x0 = cf +. 0.5 +. (#toFloat i -. #toFloat (n - 1) /. 2.0) *. (0.7 +. r jj *. 0.35) in
+                let lo = #toFloat rv.x +. 0.4 in let hi = #toFloat (rv.x + rv.w) -. 0.4 in
+                let x1 = if x0 >. hi then hi else x0 in let x = if x1 <. lo then lo else x1 in
+                pads (i + 1) (jj + 4) ({x = x, rx = 0.34 +. r (jj + 1) *. 0.2, notch = r (jj + 2) *. 6.28, seed = r (jj + 3) *. 100.0} :: acc)) in
+             let p = pads 0 (j2 + 1) [] in
+             let rec rv2 : [LilyPad] -> [LilyPad] -> [LilyPad] = \x: [LilyPad]. \t: [LilyPad]. case x of { [] -> t | y :: ys -> rv2 ys (y :: t) } in
+             let lt = if r p.j <. 0.5 then (if r (p.j + 1) <. 0.72 then {v = 1, j = p.j + 2} else {v = 2, j = p.j + 2}) else {v = 0, j = p.j + 1} in
+             cols (k + 1) (lt.j + 2) ({none with kind = 4, k = k, x = cf +. 0.5, pads = rv2 p.pads [], lotus = lt.v, lx = cf +. 0.3 +. r lt.j *. 0.4, seed = r (lt.j + 1) *. 100.0} :: a.out))
+          else cols (k + 1) (a.j + 1) a.out))) in
+     let rec rev : [Plant] -> [Plant] -> [Plant] = \x: [Plant]. \t: [Plant]. case x of { [] -> t | y :: ys -> rev ys (y :: t) } in
+     rev (cols 0 0 []) [] :: each more (ri + 1)) } in
+  each w.rivers 0

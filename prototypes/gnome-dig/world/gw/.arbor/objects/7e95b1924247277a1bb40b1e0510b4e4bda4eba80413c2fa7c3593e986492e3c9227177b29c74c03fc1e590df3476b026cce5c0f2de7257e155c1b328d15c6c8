@@ -1,0 +1,44 @@
+text
+-- the pebbles' step (app.js pebblesStepJS), each in turn, seeing those before it as stepped: one lying still stays so until, every
+-- eighth frame, the floor it lies over is found dug away; else it falls (slowly in water), kept inside its column, and lands on the
+-- stones lying there as it reaches the top of the heap (rolling a little off to one side) or else on the floor; landing fast it
+-- bounces a quarter as fast back up, else it lies still over that floor
+\w: GW.
+  case w.pebbles of { [] -> w | p0 :: m0 ->
+  (let fl = \i: Int. #toFloat i in
+   let inside = \(c: Int) (r: Int). c >= 0 && c < 896 && r >= 0 && r < 208 in
+   let rec boulderAt : [Boulder] -> Int -> Int -> Bool = \l: [Boulder]. \c: Int. \r: Int. case l of { [] -> false | b :: more ->
+     (b.c == c && (b.r == r || (b.falling && b.oy >. 0.0 && b.r + 1 == r))) || boulderAt more c r } in
+   let floorAt = \(c: Int) (r: Int). (inside c r == false) || #intsGet w.mat (r * 896 + c) != 0
+       || (let f = #intsGet w.fix (r * 896 + c) in f == 2 || f == 4 || f == 5) || boulderAt w.boulders c r in
+   let maxF = \(a: Float) (b: Float). if b >. a then b else a in let minF = \(a: Float) (b: Float). if b <. a then b else a in
+   let rec len : [Pebble] -> Int = \l: [Pebble]. case l of { [] -> 0 | x :: m -> 1 + len m } in
+   let rec nth : [Pebble] -> Int -> Pebble = \l: [Pebble]. \k: Int. case l of { [] -> p0 | x :: m -> if k == 0 then x else nth m (k - 1) } in
+   let rec setAt : [Pebble] -> Int -> Pebble -> [Pebble] = \l: [Pebble]. \k: Int. \q: Pebble. case l of { [] -> [] | x :: m -> if k == 0 then q :: m else x :: setAt m (k - 1) q } in
+   let fall = \(ps: [Pebble]) (i: Int) (p: Pebble).
+     (let c = #floor p.x in let fy = #floor p.y in
+      let wet = inside c fy && #floatsGet w.wat (fy * 896 + c) >=. 0.5 in
+      let vy = minF (if wet then 0.04 else 0.45) (p.vy +. (if wet then 0.004 else 0.012)) in
+      let y = p.y +. vy in
+      let x = maxF (fl c +. p.rad) (minF (fl (c + 1) -. p.rad) (p.x +. p.vx)) in
+      let fr = #floor y in
+      -- (the top of the heap it reaches: the highest of the stones lying in its column that it overlaps and has just come down to)
+      let rec heap : [Pebble] -> Int -> {on: Bool, land: Float, under: Pebble} -> {on: Bool, land: Float, under: Pebble} =
+        \l: [Pebble]. \j: Int. \a: {on: Bool, land: Float, under: Pebble}. case l of { [] -> a | o :: m ->
+          heap m (j + 1) (if j != i && o.rest && #floor o.x == c && (let d = o.x -. x in (if d <. 0.0 then 0.0 -. d else d)) <. (o.rad +. p.rad) *. 0.9 then
+                            (let s2 = o.y -. o.rad *. 1.1 in if y >=. s2 && y -. vy <=. s2 +. 0.002 && (a.on == false || s2 <. a.land) then {on = true, land = s2, under = o} else a)
+                          else a) } in
+      let h = heap ps 0 {on = false, land = 0.0, under = p} in
+      let landed = if h.on then {on = true, land = h.land} else if floorAt c fr then {on = true, land = fl fr} else {on = false, land = 0.0} in
+      if landed.on == false then {p with x = x, y = y, vy = vy} else
+      (let x2 = if h.on then maxF (fl c +. p.rad) (minF (fl (c + 1) -. p.rad) (x +. (if x <. h.under.x then 0.0 -. 1.0 else 1.0) *. p.rad *. 0.4 *. (seededR p.v 3 +. 0.3))) else x in
+       if vy >. 0.12 then {p with x = x2, y = landed.land -. 0.01, vy = (0.0 -. vy) *. 0.25}
+       else {p with x = x2, y = landed.land, vy = 0.0, rest = true, vx = 0.0, floor = if h.on then (if h.under.floor >= 0 then h.under.floor else fr) else fr})) in
+   let n = len w.pebbles in
+   let rec each : Int -> [Pebble] -> [Pebble] = \i: Int. \ps: [Pebble]. if i >= n then ps else
+     (let p = nth ps i in
+      if p.rest then
+        (if w.frame % 8 == 0 && floorAt (#floor p.x) (if p.floor >= 0 then p.floor else #floor (p.y +. 0.02)) == false
+         then each (i + 1) (setAt ps i (fall ps i {p with rest = false})) else each (i + 1) ps)
+      else each (i + 1) (setAt ps i (fall ps i p))) in
+   {w with pebbles = each 0 w.pebbles}) }

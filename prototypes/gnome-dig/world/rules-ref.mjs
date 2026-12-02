@@ -1,5 +1,5 @@
 // gnome-dig/world: the original Hazel's Wind, Boulder and Pickup steps (hazeljs, a comparison tool: never arbor's runtime) on
-// n states each, made by chance exactly as world/gnome/checkRules makes them; prints the same three digests.
+// n states each, made by chance exactly as world/gw/w/checkRules makes them; prints the same three digests.
 //   node world/rules-ref.mjs SEED N
 import Hazel from 'hazeljs';
 import { readFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'B
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
 if (process.env.BEAVER1) {
-  // World.beaver alone, on the states world/gnome/checkBeaver (and gnome-ref.mjs BEAVER=1, plain.js's) makes
+  // World.beaver alone, on the states world/gw/w/checkBeaver (and gnome-ref.mjs BEAVER=1, plain.js's) makes
   const [seed = '42', N = '10000'] = process.argv.slice(2), n = +N, per = 32;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const b = v => (v ? 1 : 0), mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
@@ -33,7 +33,7 @@ if (process.env.BEAVER1) {
   console.log(`"${h}"`); process.exit(0);
 }
 if (process.env.BITS) {
-  // World's tables and layouts, as world/gnome/checkWorldBits
+  // World's tables and layouts, as world/gw/w/checkWorldBits
   const [seed = '42', N = '400'] = process.argv.slice(2), n = +N;
   const rs = new Array(n * 12); let s = +seed; for (let k = 0; k < n * 12; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0);
@@ -53,7 +53,7 @@ if (process.env.BITS) {
   console.log(`"${h}"`); process.exit(0);
 }
 if (process.env.ROOTS) {
-  // World.roots and World.threads, as world/gnome/checkRoots
+  // World.roots and World.threads, as world/gw/w/checkRoots
   const [seed = '42', N = '200'] = process.argv.slice(2), n = +N;
   const rs = new Array(n * 6); let s = +seed; for (let k = 0; k < n * 6; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
@@ -69,7 +69,7 @@ if (process.env.ROOTS) {
   console.log(`"${h}"`); process.exit(0);
 }
 if (process.env.BEAVERS) {
-  // the beavers' step, as world/gnome/checkBeavers: the page's objects, linked as the page links them, which Hazel's Act writes into
+  // the beavers' step, as world/gw/w/checkBeavers: the page's objects, linked as the page links them, which Hazel's Act writes into
   const [seed = '42', N = '20', K = '300'] = process.argv.slice(2), n = +N, k = +K, per = 200;
   const rs = new Array(n * per); let s = +seed; for (let j = 0; j < n * per; j++) { s = (s * 48271) % 2147483647; rs[j] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
@@ -119,7 +119,7 @@ if (process.env.BEAVERS) {
   console.log(`"${h}"`); process.exit(0);
 }
 if (process.env.PLAN) {
-  // Plan's four, as world/gnome/checkPlan
+  // Plan's four, as world/gw/w/checkPlan
   const [seed = '42', N = '300'] = process.argv.slice(2), n = +N, per = 300;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
@@ -148,7 +148,7 @@ if (process.env.PLAN) {
   console.log(`"order ${ho} trees ${ht} nearest ${hn} chunk ${hc}"`); process.exit(0);
 }
 if (process.env.FOLK) {
-  // Folk's four, as world/gnome/checkFolk
+  // Folk's four, as world/gw/w/checkFolk
   const [seed = '42', N = '500'] = process.argv.slice(2), n = +N, per = 700;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
@@ -190,7 +190,7 @@ if (process.env.FOLK) {
   console.log(`"walk ${hw} bug ${hi} hawk ${hk} squirrel ${hq}"`); process.exit(0);
 }
 if (process.env.PATH_) {
-  // the speed run's A*, as world/gnome/checkPath
+  // the speed run's A*, as world/gw/w/checkPath
   const [seed = '42', N = '200'] = process.argv.slice(2), n = +N;
   const rs = new Array(n * 4000); let s = +seed; for (let k = 0; k < n * 4000; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
@@ -208,7 +208,7 @@ if (process.env.PATH_) {
   console.log(`"${h}"`); process.exit(0);
 }
 if (process.env.RIVERS) {
-  // Rivers' six functions, as world/gnome/checkRivers
+  // Rivers' six functions, as world/gw/w/checkRivers
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
@@ -235,7 +235,7 @@ if (process.env.RIVERS) {
   console.log(`"${h}"`); process.exit(0);
 }
 if (process.env.BIRDS) {
-  // the songbird and the duck, as world/gnome/checkBirds
+  // the songbird and the duck, as world/gw/w/checkBirds
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 80;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
@@ -266,7 +266,7 @@ if (process.env.BIRDS) {
   console.log(`"bird ${hb} swim ${hs}"`); process.exit(0);
 }
 if (process.env.CRITTERS) {
-  // the bunny and the frog, as world/gnome/checkCritters
+  // the bunny and the frog, as world/gw/w/checkCritters
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 80;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
@@ -299,7 +299,7 @@ if (process.env.CRITTERS) {
   console.log(`"bunny ${hb} frog ${hf}"`); process.exit(0);
 }
 if (process.env.RIDE) {
-  // Clover's ride and the jellyfish, as world/gnome/checkRide
+  // Clover's ride and the jellyfish, as world/gw/w/checkRide
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), q = (a, d) => Math.trunc(a / d) + 0;
@@ -326,7 +326,7 @@ if (process.env.RIDE) {
   console.log(`"ride ${hr} jelly ${hj}"`); process.exit(0);
 }
 if (process.env.FLY) {
-  // the carpet and the cat tail, as world/gnome/checkFly
+  // the carpet and the cat tail, as world/gw/w/checkFly
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;
   const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
   const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), q = (a, d) => Math.trunc(a / d) + 0;

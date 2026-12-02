@@ -1,0 +1,6 @@
+text
+-- a villager in the world (app.js S.villagers): its number, a gnome (0), a wife (1) or a child (2), where it lives (0 the village, 1 the land,
+-- 2 a tree house's platform, 3 by the water), its rank among those of its place and how many they are, its room (its place among the rooms,
+-- or -1), how often it has spoken and the frame it may speak again, the reach it walks in (once stepped), and its walking mind's state, and its look
+-- (Villager, Folk.walk's)
+type alias VillagerAt = {id: Int, kind: Int, where: Int, rank: Int, count: Int, room: Int, n: Int, nextAt: Int, a: Float, b: Float, v: Villager, look: VLook}

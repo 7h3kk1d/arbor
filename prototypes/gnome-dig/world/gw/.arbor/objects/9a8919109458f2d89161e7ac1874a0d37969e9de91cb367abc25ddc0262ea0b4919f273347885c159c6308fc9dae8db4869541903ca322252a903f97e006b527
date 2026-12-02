@@ -1,0 +1,101 @@
+text
+-- a thing in a room (app.js drawThing), kind k, standing on y from x, w wide (tiles of s): a bed, a table, a chair, the hearth (its fire
+-- flickering), a stove, shelves, a barrel, an anvil, a slide, a workbench, books, a desk, a tub, a plant, a washstand, mushrooms, a loom, a
+-- spinning wheel, a jug, a clock (its pendulum swinging), a cradle (rocking), a dresser, a rug, a sofa, a chest, a well (its bucket going up and
+-- down), a pot plant, a painting, a long table, a sink, a grindstone, a globe, a lamp, cloaks, bunks. frame: the page's frame, for what moves
+\(k: Int) (x: Float) (y: Float) (w: Float) (s: Float) (frame: Int).
+  let fr = #toFloat frame in let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let m = x +. w /. 2.0 in
+  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | q :: qs -> app q (cat qs) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \n: Int. \f: Int -> [deps/host/Draw]. if i >= n then [] else app (f i) (upto (i + 1) n f) in
+  let box = \(col: Text) (bx: Float) (by: Float) (bw: Float) (bh: Float) (rr: Float). [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.RoundRect bx by bw bh rr, deps/host/Draw.FillPath] in
+  let b0 = \(col: Text) (bx: Float) (by: Float) (bw: Float) (bh: Float). box col bx by bw bh 0.0 in
+  let boxR = \(col: Text) (bx: Float) (by: Float) (bw: Float) (bh: Float) (a: Float) (b: Float) (c: Float) (d: Float). [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.RoundRectR bx by bw bh a b c d, deps/host/Draw.FillPath] in
+  let ell = \(col: Text) (ex: Float) (ey: Float) (rx: Float) (ry: Float). [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.Ellipse ex ey rx ry 0.0 0.0 7.0, deps/host/Draw.FillPath] in
+  let pick = \(l: [Text]) (i: Int). let rec go : [Text] -> Int -> Text = \q: [Text]. \j: Int. case q of { [] -> "#000000" | t :: ts -> if j <= 0 then t else go ts (j - 1) } in go l i in
+  let wood = "#8b5a2b" in let dark = "#5a3a1e" in
+  if k == 1 then cat [b0 dark x (y -. 0.9 *. s) (0.12 *. s) (0.9 *. s), b0 dark (x +. w -. 0.12 *. s) (y -. 0.6 *. s) (0.12 *. s) (0.6 *. s), box "#e9e1d0" (x +. 0.1 *. s) (y -. 0.55 *. s) (w -. 0.2 *. s) (0.25 *. s) 3.0,
+                      box "#c0392b" (x +. 0.4 *. s) (y -. 0.5 *. s) (w -. 0.5 *. s) (0.22 *. s) 3.0, ell "#fff" (x +. 0.3 *. s) (y -. 0.62 *. s) (0.22 *. s) (0.1 *. s), b0 wood x (y -. 0.3 *. s) w (0.12 *. s)]
+  else if k == 2 then cat [b0 wood x (y -. 0.8 *. s) w (0.1 *. s), b0 dark (x +. 0.1 *. s) (y -. 0.7 *. s) (0.08 *. s) (0.7 *. s), b0 dark (x +. w -. 0.18 *. s) (y -. 0.7 *. s) (0.08 *. s) (0.7 *. s), ell "#e9e1d0" m (y -. 0.86 *. s) (0.18 *. s) (0.05 *. s)]
+  else if k == 3 then cat [b0 dark (x +. 0.05 *. s) (y -. 1.05 *. s) (0.07 *. s) (1.05 *. s), b0 wood x (y -. 0.5 *. s) w (0.08 *. s), b0 dark (x +. w -. 0.1 *. s) (y -. 0.45 *. s) (0.07 *. s) (0.45 *. s)]
+  else if k == 4 then (let f = sine (fr /. 4.0) *. 0.08 *. s in
+    cat [b0 "#7d7068" x (y -. 2.2 *. s) w (2.2 *. s), b0 "#5a4f48" (x -. 0.1 *. s) (y -. 1.5 *. s) (w +. 0.2 *. s) (0.14 *. s), boxR "#1a120c" (x +. 0.25 *. s) (y -. 1.25 *. s) (w -. 0.5 *. s) (1.25 *. s) (0.4 *. s) (0.4 *. s) 0.0 0.0,
+         ell "#f59e0b" m (y -. 0.35 *. s) (0.32 *. s) (0.32 *. s +. f), ell "#fde047" m (y -. 0.25 *. s) (0.16 *. s) (0.2 *. s -. f /. 2.0)])
+  else if k == 5 then cat [box "#2d2d2d" x (y -. 1.1 *. s) w (1.1 *. s) 3.0, b0 "#444" (x -. 0.05 *. s) (y -. 1.15 *. s) (w +. 0.1 *. s) (0.1 *. s), b0 "#c2410c" (x +. 0.2 *. s) (y -. 0.6 *. s) (0.35 *. s) (0.25 *. s), box "#888" (x +. w *. 0.6) (y -. 1.35 *. s) (0.3 *. s) (0.22 *. s) 2.0]
+  else if k == 6 then (let sy = y -. 2.4 *. s in
+    cat [b0 wood x sy w (0.08 *. s), b0 wood x (sy +. 0.7 *. s) w (0.08 *. s),
+         upto 0 (#floor (w /. (0.3 *. s))) (\j: Int. app (box (pick ["#d97706", "#65a30d", "#b91c1c", "#e5e7eb"] (j % 4)) (x +. 0.08 *. s +. fl j *. 0.3 *. s) (sy -. 0.32 *. s) (0.2 *. s) (0.32 *. s) 2.0)
+                                                          (box (pick ["#92400e", "#e5e7eb", "#4d7c0f"] (j % 3)) (x +. 0.1 *. s +. fl j *. 0.3 *. s) (sy +. 0.4 *. s) (0.18 *. s) (0.3 *. s) 2.0))])
+  else if k == 7 then cat [box "#8b5a2b" x (y -. 1.0 *. s) w (1.0 *. s) (0.25 *. s), b0 "#555" x (y -. 0.8 *. s) w (0.06 *. s), b0 "#555" x (y -. 0.25 *. s) w (0.06 *. s)]
+  else if k == 8 then app (b0 "#6b4a2b" (m -. 0.25 *. s) (y -. 0.45 *. s) (0.5 *. s) (0.45 *. s))
+    [deps/host/Draw.Fill "#3a3a3a", deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y -. 0.65 *. s), deps/host/Draw.LineTo (x +. w) (y -. 0.65 *. s), deps/host/Draw.LineTo (x +. w -. 0.2 *. s) (y -. 0.45 *. s), deps/host/Draw.LineTo (x +. 0.2 *. s) (y -. 0.45 *. s), deps/host/Draw.FillPath]
+  else if k == 9 then app [deps/host/Draw.Fill "#7a4a2a", deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y -. 0.3 *. s), deps/host/Draw.LineTo (x +. w) (y -. 0.55 *. s), deps/host/Draw.LineTo (x +. w) (y -. 0.15 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath] (b0 "#3a2a1a" (x +. w -. 0.1 *. s) (y -. 0.5 *. s) (0.2 *. s) (0.4 *. s))
+  else if k == 10 then cat [b0 wood x (y -. 0.9 *. s) w (0.12 *. s), b0 dark (x +. 0.1 *. s) (y -. 0.8 *. s) (0.1 *. s) (0.8 *. s), b0 dark (x +. w -. 0.2 *. s) (y -. 0.8 *. s) (0.1 *. s) (0.8 *. s),
+                            b0 "#777" (x +. 0.3 *. s) (y -. 1.15 *. s) (0.5 *. s) (0.08 *. s), b0 "#a0522d" (x +. 0.3 *. s) (y -. 1.12 *. s) (0.12 *. s) (0.25 *. s),
+                            [deps/host/Draw.Stroke "#555", deps/host/Draw.LineWidth (mx 1.0 (s /. 16.0))],
+                            upto 0 4 (\j: Int. [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. w *. 0.5 +. fl j *. 0.2 *. s) (y -. 2.2 *. s), deps/host/Draw.LineTo (x +. w *. 0.5 +. fl j *. 0.2 *. s) (y -. 1.7 *. s), deps/host/Draw.StrokePath])]
+  else if k == 11 then app (b0 dark x (y -. 2.4 *. s) w (2.4 *. s))
+    (upto 0 4 (\r: Int. upto 0 (#floor (w /. (0.13 *. s)) - 1) (\j: Int.
+       b0 (pick ["#b91c1c", "#1d4ed8", "#15803d", "#a16207", "#7e22ce"] ((r * 3 + j) % 5)) (x +. 0.08 *. s +. fl j *. 0.13 *. s) (y -. 2.3 *. s +. fl r *. 0.58 *. s) (0.1 *. s) (0.45 *. s))))
+  else if k == 12 then cat [b0 wood x (y -. 0.85 *. s) w (0.1 *. s), b0 dark (x +. 0.05 *. s) (y -. 0.75 *. s) (0.4 *. s) (0.75 *. s), b0 dark (x +. w -. 0.12 *. s) (y -. 0.75 *. s) (0.08 *. s) (0.75 *. s),
+                            b0 "#f5f0e1" (x +. w -. 0.4 *. s) (y -. 1.05 *. s) (0.08 *. s) (0.2 *. s), ell "#fde047" (x +. w -. 0.36 *. s) (y -. 1.12 *. s) (0.05 *. s) (0.08 *. s), b0 "#e9e1d0" (x +. 0.5 *. s) (y -. 0.9 *. s) (0.4 *. s) (0.05 *. s)]
+  else if k == 13 then app [deps/host/Draw.Fill "#9a6a3a", deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y -. 0.8 *. s), deps/host/Draw.LineTo (x +. w) (y -. 0.8 *. s), deps/host/Draw.LineTo (x +. w -. 0.15 *. s) y, deps/host/Draw.LineTo (x +. 0.15 *. s) y, deps/host/Draw.FillPath]
+    (app (b0 "#7dd3fc" (x +. 0.05 *. s) (y -. 0.75 *. s) (w -. 0.1 *. s) (0.1 *. s)) (b0 "#555" x (y -. 0.55 *. s) w (0.05 *. s)))
+  else if k == 14 then cat [b0 "#3f6212" (m -. 0.12 *. s) (y -. 1.3 *. s) (0.24 *. s) (1.3 *. s), b0 "#4d7c0f" (m -. 0.2 *. s) (y -. 1.35 *. s) (0.4 *. s) (0.1 *. s),
+                            [deps/host/Draw.Stroke "#3f6212", deps/host/Draw.LineWidth (0.08 *. s), deps/host/Draw.Begin, deps/host/Draw.MoveTo m (y -. 1.25 *. s), deps/host/Draw.LineTo (m +. 0.45 *. s) (y -. 1.55 *. s), deps/host/Draw.StrokePath], b0 "#3f6212" (m +. 0.1 *. s) (y -. 1.0 *. s) (0.25 *. s) (0.08 *. s)]
+  else if k == 15 then cat [b0 wood x (y -. 1.0 *. s) w (0.1 *. s), b0 dark (x +. 0.08 *. s) (y -. 0.9 *. s) (0.08 *. s) (0.9 *. s), b0 dark (x +. w -. 0.16 *. s) (y -. 0.9 *. s) (0.08 *. s) (0.9 *. s),
+                            ell "#e5e7eb" m (y -. 1.08 *. s) (0.25 *. s) (0.08 *. s), box "#94a3b8" (m -. 0.25 *. s) (y -. 1.9 *. s) (0.5 *. s) (0.6 *. s) (0.25 *. s)]
+  else if k == 16 then app (b0 "#5a3a1e" x (y -. 0.4 *. s) w (0.4 *. s))
+    (upto 0 (#floor (w /. (0.25 *. s))) (\j: Int. let mxx = x +. 0.15 *. s +. fl j *. 0.25 *. s in
+       app (b0 "#f5f0e1" (mxx -. 0.03 *. s) (y -. 0.6 *. s) (0.06 *. s) (0.2 *. s)) (ell (if j % 2 == 1 then "#c2410c" else "#e8d9b5") mxx (y -. 0.62 *. s) (0.12 *. s) (0.06 *. s))))
+  else if k == 17 then cat [b0 wood x (y -. 2.0 *. s) (0.1 *. s) (2.0 *. s), b0 wood (x +. w -. 0.1 *. s) (y -. 2.0 *. s) (0.1 *. s) (2.0 *. s), b0 wood x (y -. 2.0 *. s) w (0.1 *. s), b0 wood x (y -. 0.9 *. s) w (0.1 *. s),
+                            [deps/host/Draw.Stroke "#d4a373", deps/host/Draw.LineWidth (mx 1.0 (s /. 30.0))],
+                            upto 1 10 (\j: Int. [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. fl j *. w /. 10.0) (y -. 1.9 *. s), deps/host/Draw.LineTo (x +. fl j *. w /. 10.0) (y -. 0.9 *. s), deps/host/Draw.StrokePath]),
+                            b0 "#b45309" (x +. 0.15 *. s) (y -. 1.5 *. s) (w -. 0.3 *. s) (0.4 *. s)]
+  else if k == 18 then cat [
+    [deps/host/Draw.Stroke wood, deps/host/Draw.LineWidth (0.08 *. s), deps/host/Draw.Begin, deps/host/Draw.Arc (x +. w *. 0.6) (y -. 0.85 *. s) (0.42 *. s) 0.0 7.0, deps/host/Draw.StrokePath, deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. w *. 0.6) (y -. 0.85 *. s), deps/host/Draw.LineTo (x +. w *. 0.6) y,
+     deps/host/Draw.MoveTo x y, deps/host/Draw.LineTo (x +. 0.3 *. s) (y -. 0.6 *. s), deps/host/Draw.StrokePath, deps/host/Draw.Save, deps/host/Draw.Translate (x +. w *. 0.6) (y -. 0.85 *. s), deps/host/Draw.Rotate (fr /. 20.0), deps/host/Draw.LineWidth (mx 1.0 (s /. 24.0)), deps/host/Draw.Begin],
+    upto 0 4 (\j: Int. [deps/host/Draw.MoveTo 0.0 0.0, deps/host/Draw.LineTo (cosine (fl j *. 0.8) *. 0.4 *. s) (sine (fl j *. 0.8) *. 0.4 *. s)]),
+    [deps/host/Draw.StrokePath, deps/host/Draw.Restore], box "#f5f0e1" (x +. 0.15 *. s) (y -. 0.95 *. s) (0.2 *. s) (0.25 *. s) 3.0]
+  else if k == 19 then app (box "#9a6a3a" (m -. 0.22 *. s) (y -. 0.9 *. s) (0.44 *. s) (0.9 *. s) (0.1 *. s)) (b0 dark (m -. 0.03 *. s) (y -. 1.3 *. s) (0.06 *. s) (0.4 *. s))
+  else if k == 20 then (let a = sine (fr /. 30.0) *. 0.35 in let px = m +. sine a *. 0.8 *. s in let py = y -. 1.7 *. s +. cosine a *. 0.8 *. s in
+    cat [box dark x (y -. 2.6 *. s) w (2.6 *. s) (0.15 *. s), ell "#f5f0e1" m (y -. 2.15 *. s) (w *. 0.35) (w *. 0.35),
+         [deps/host/Draw.Stroke "#333", deps/host/Draw.LineWidth (mx 1.0 (s /. 24.0)), deps/host/Draw.Begin, deps/host/Draw.MoveTo m (y -. 2.15 *. s), deps/host/Draw.LineTo m (y -. 2.3 *. s), deps/host/Draw.MoveTo m (y -. 2.15 *. s), deps/host/Draw.LineTo (m +. 0.1 *. s) (y -. 2.15 *. s), deps/host/Draw.StrokePath,
+          deps/host/Draw.Stroke "#c8a032", deps/host/Draw.LineWidth (mx 1.0 (s /. 20.0)), deps/host/Draw.Begin, deps/host/Draw.MoveTo m (y -. 1.7 *. s), deps/host/Draw.LineTo px py, deps/host/Draw.StrokePath],
+         ell "#c8a032" px py (0.1 *. s) (0.1 *. s)])
+  else if k == 21 then (let a = sine (fr /. 40.0) *. 0.06 in let hw = w /. 2.0 in
+    cat [[deps/host/Draw.Save, deps/host/Draw.Translate m y, deps/host/Draw.Rotate a], b0 wood (0.0 -. hw) ((0.0 -. 0.55) *. s) w (0.08 *. s), b0 dark (hw -. 0.12 *. s) ((0.0 -. 1.2) *. s) (0.08 *. s) (0.7 *. s),
+         [deps/host/Draw.Stroke dark, deps/host/Draw.LineWidth (0.07 *. s), deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.0 -. hw) ((0.0 -. 0.05) *. s), deps/host/Draw.QuadTo 0.0 (0.12 *. s) hw ((0.0 -. 0.05) *. s), deps/host/Draw.StrokePath],
+         b0 dark (0.0 -. hw +. 0.1 *. s) ((0.0 -. 0.5) *. s) (0.07 *. s) (0.45 *. s), [deps/host/Draw.Restore]])
+  else if k == 22 then cat [box "#a16207" x (y -. 1.3 *. s) w (1.3 *. s) 3.0, box "#ca8a04" (x +. 0.08 *. s) (y -. 1.2 *. s) (w -. 0.16 *. s) (0.5 *. s) 2.0, box "#bfe3f5" (x +. 0.15 *. s) (y -. 1.15 *. s) (w -. 0.3 *. s) (0.3 *. s) 2.0,
+                            b0 "#888" (x +. w -. 0.2 *. s) (y -. 0.6 *. s) (0.08 *. s) (0.2 *. s)]
+  else if k == 23 then app (b0 "#9f1239" x (y -. 0.06 *. s) w (0.06 *. s)) (b0 "#f59e0b" (x +. 0.2 *. s) (y -. 0.06 *. s) (w -. 0.4 *. s) (0.03 *. s))
+  else if k == 25 then app [deps/host/Draw.Fill "#c9a26b", deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y -. 0.8 *. s), deps/host/Draw.QuadTo m (y +. 0.1 *. s) (x +. w) (y -. 0.8 *. s), deps/host/Draw.LineTo (x +. w -. 0.1 *. s) (y -. 0.35 *. s), deps/host/Draw.LineTo (x +. 0.1 *. s) (y -. 0.35 *. s), deps/host/Draw.FillPath]
+    (box "#bae6fd" (x +. 0.15 *. s) (y -. 0.75 *. s) (w -. 0.3 *. s) (0.2 *. s) 3.0)
+  else if k == 26 then cat [box "#7a4a2a" x (y -. 0.7 *. s) w (0.7 *. s) 3.0, box "#5a3a1e" x (y -. 0.7 *. s) w (0.2 *. s) 3.0, b0 "#c8a032" (m -. 0.06 *. s) (y -. 0.55 *. s) (0.12 *. s) (0.15 *. s)]
+  else if k == 27 then cat [box "#8e8a80" x (y -. 1.0 *. s) w (1.0 *. s) (0.1 *. s), [deps/host/Draw.Fill "rgba(0,0,0,0.2)"],
+                            upto 0 3 (\j: Int. [deps/host/Draw.FillRect x (y -. 0.33 *. s *. fl (j + 1)) w (mx 1.0 (s /. 20.0))]),
+                            b0 dark (x +. 0.1 *. s) (y -. 2.1 *. s) (0.1 *. s) (1.1 *. s), b0 dark (x +. w -. 0.2 *. s) (y -. 2.1 *. s) (0.1 *. s) (1.1 *. s), b0 dark (x +. 0.1 *. s) (y -. 2.1 *. s) (w -. 0.2 *. s) (0.1 *. s),
+                            box "#6b6b6b" (m -. 0.15 *. s) (y -. 1.75 *. s +. sine (fr /. 50.0) *. 0.2 *. s) (0.3 *. s) (0.3 *. s) 2.0]
+  else if k == 28 then app (boxR "#b45309" (m -. 0.25 *. s) (y -. 0.45 *. s) (0.5 *. s) (0.45 *. s) 0.0 0.0 (0.1 *. s) (0.1 *. s))
+    (deps/host/Draw.Stroke "#15803d" :: deps/host/Draw.LineWidth (0.08 *. s) :: upto 0 5 (\j0: Int. let j = fl (j0 - 2) in
+       [deps/host/Draw.Begin, deps/host/Draw.MoveTo m (y -. 0.45 *. s), deps/host/Draw.QuadTo (m +. j *. 0.25 *. s) (y -. 1.2 *. s) (m +. j *. 0.38 *. s) (y -. 0.8 *. s), deps/host/Draw.StrokePath]))
+  else if k == 29 then cat [b0 "#7c2d12" x (y -. 2.6 *. s) w (1.3 *. s), b0 "#f59e0b" (x +. 0.1 *. s) (y -. 2.5 *. s) (w -. 0.2 *. s) (1.1 *. s), ell "#15803d" m (y -. 2.0 *. s) (w *. 0.3) (0.3 *. s), b0 dark (x -. 0.05 *. s) (y -. 2.65 *. s) (w +. 0.1 *. s) (0.08 *. s)]
+  else if k == 30 then cat [b0 wood x (y -. 0.8 *. s) w (0.12 *. s),
+                            app (b0 dark (x +. w *. 0.1 -. 0.05 *. s) (y -. 0.7 *. s) (0.1 *. s) (0.7 *. s)) (app (b0 dark (x +. w *. 0.5 -. 0.05 *. s) (y -. 0.7 *. s) (0.1 *. s) (0.7 *. s)) (b0 dark (x +. w *. 0.88 -. 0.05 *. s) (y -. 0.7 *. s) (0.1 *. s) (0.7 *. s))),
+                            b0 dark (x +. 0.1 *. s) (y -. 0.4 *. s) (w -. 0.2 *. s) (0.08 *. s),
+                            upto 0 (#floor (w /. (0.6 *. s))) (\j: Int. ell "#e9e1d0" (x +. 0.4 *. s +. fl j *. 0.6 *. s) (y -. 0.86 *. s) (0.17 *. s) (0.05 *. s))]
+  else if k == 31 then cat [box "#8e8a80" x (y -. 0.9 *. s) w (0.9 *. s) 2.0, box "#6b6b6b" (x +. 0.1 *. s) (y -. 0.85 *. s) (w -. 0.2 *. s) (0.25 *. s) 2.0, box "#9a6a3a" (x +. w -. 0.45 *. s) (y -. 1.25 *. s) (0.35 *. s) (0.35 *. s) 2.0]
+  else if k == 32 then cat [[deps/host/Draw.Stroke "#7a7a7a", deps/host/Draw.LineWidth (0.18 *. s), deps/host/Draw.Begin, deps/host/Draw.Arc m (y -. 0.75 *. s) (0.35 *. s) 0.0 7.0, deps/host/Draw.StrokePath],
+                            b0 dark x (y -. 0.5 *. s) w (0.08 *. s), b0 dark (x +. 0.05 *. s) (y -. 0.45 *. s) (0.08 *. s) (0.45 *. s), b0 dark (x +. w -. 0.13 *. s) (y -. 0.45 *. s) (0.08 *. s) (0.45 *. s)]
+  else if k == 33 then cat [b0 dark (m -. 0.05 *. s) (y -. 0.7 *. s) (0.1 *. s) (0.7 *. s), ell "#2563eb" m (y -. 0.95 *. s) (0.25 *. s) (0.25 *. s), ell "#16a34a" (m -. 0.05 *. s) (y -. 1.0 *. s) (0.1 *. s) (0.13 *. s)]
+  else if k == 34 then cat [[deps/host/Draw.Stroke "#333", deps/host/Draw.LineWidth (mx 1.0 (s /. 20.0)), deps/host/Draw.Begin, deps/host/Draw.MoveTo m (y -. 1.4 *. s), deps/host/Draw.LineTo m (y -. 0.95 *. s), deps/host/Draw.StrokePath],
+                            ell "#2d2d2d" m (y -. 0.75 *. s) (0.3 *. s) (0.24 *. s), ell "#f59e0b" m (y -. 0.2 *. s) (0.25 *. s) (0.18 *. s)]
+  else if k == 35 then app (b0 dark x (y -. 2.2 *. s) w (0.08 *. s))
+    (upto 0 3 (\j: Int. boxR (pick ["#166534", "#7c2d12", "#1e3a8a"] j) (x +. 0.1 *. s +. fl j *. 0.28 *. s) (y -. 2.15 *. s) (0.24 *. s) (0.9 *. s) 0.0 0.0 (0.1 *. s) (0.1 *. s)))
+  else if k == 36 then cat [b0 dark x (y -. 2.2 *. s) (0.1 *. s) (2.2 *. s), b0 dark (x +. w -. 0.1 *. s) (y -. 2.2 *. s) (0.1 *. s) (2.2 *. s),
+    app (let yy = 0.35 in cat [b0 wood x (y -. yy *. s) w (0.1 *. s), box "#1d4ed8" (x +. 0.2 *. s) (y -. (yy +. 0.22) *. s) (w -. 0.3 *. s) (0.2 *. s) 3.0, ell "#fff" (x +. 0.3 *. s) (y -. (yy +. 0.28) *. s) (0.18 *. s) (0.08 *. s)])
+        (let yy = 1.35 in cat [b0 wood x (y -. yy *. s) w (0.1 *. s), box "#1d4ed8" (x +. 0.2 *. s) (y -. (yy +. 0.22) *. s) (w -. 0.3 *. s) (0.2 *. s) 3.0, ell "#fff" (x +. 0.3 *. s) (y -. (yy +. 0.28) *. s) (0.18 *. s) (0.08 *. s)])]
+  else []

@@ -1,0 +1,4 @@
+text
+-- the slice's page: the world, the keys held and a jump pressed since the last step, the steps owed (app.js acc: a 60th of a second
+-- each), the camera (in tiles; set once), the clock, a smoothed frames-a-second, and the view's size and tile size in pixels
+type alias Model = {w: GW, keys: Keys, acc: Float, cx: Float, cy: Float, camSet: Bool, now: Float, fps: Float, vw: Float, vh: Float, s: Float}

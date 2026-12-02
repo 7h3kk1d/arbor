@@ -1,0 +1,48 @@
+text
+-- the insects drawn (app.js wildLayerJS's bugs, drawBug): each not eaten and in view (from a column left of c0 to two right of c1, two
+-- rows above r0 to two below r1), facing the way it goes: a dragonfly, its slim ringed abdomen, big eyes, four clear wings beating to a
+-- blur; a bumblebee, round, banded black and gold, its wings a blur; a butterfly (monarch, brimstone, white or blue), its wings opening
+-- and closing, slowly when it rests
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (now: Float).
+  let fl = \i: Int. #toFloat i in let n = \v: Float. 0.0 -. v in
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \x: [deps/host/Draw]. case x of { [] -> cat ds | y :: ys -> y :: a ys } in a d) } in
+  let rec nth : [Text] -> Int -> Text = \l: [Text]. \i: Int. case l of { [] -> "#000000" | x :: m -> if i <= 0 then x else nth m (i - 1) } in
+  let bug = \(b: Insect) (col: Int).
+    let x = b.x *. s in let y = b.y *. s in
+    let start = [deps/host/Draw.Save, deps/host/Draw.Translate x y, deps/host/Draw.Scale (if b.face == 0.0 then 1.0 else b.face) 1.0] in
+    if b.kind == 0.0 then
+      (let u = s *. 0.8 in let f = sine (now /. 18.0 +. b.id) in let c = nth ["#2e7bd6", "#c8322a", "#1f9e8a"] col in
+       let wing = \(wx: Float) (a: Float). [deps/host/Draw.Save, deps/host/Draw.Translate (wx *. u) (n 0.02 *. u), deps/host/Draw.Rotate a, deps/host/Draw.Begin,
+                                            deps/host/Draw.Ellipse 0.0 (n 0.2 *. u) (0.06 *. u) (0.22 *. u) 0.0 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Restore] in
+       let ring = \i: Float. (let sx = n 0.05 *. u -. i *. 0.065 *. u in [deps/host/Draw.MoveTo sx (n 0.02 *. u), deps/host/Draw.LineTo sx (0.025 *. u)]) in
+       cat [start, [deps/host/Draw.Fill "rgba(220,235,255,0.45)"], wing 0.02 (n 0.5 +. f *. 0.35), wing (n 0.04) (n 0.6 -. f *. 0.35),
+            [deps/host/Draw.Stroke c, deps/host/Draw.LineWidth (mx 1.0 (0.04 *. u)), deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 0.05 *. u) 0.0,
+             deps/host/Draw.LineTo (n 0.5 *. u) (0.02 *. u), deps/host/Draw.StrokePath,
+             deps/host/Draw.Stroke "rgba(0,0,0,0.5)", deps/host/Draw.LineWidth (mx 1.0 (0.02 *. u)), deps/host/Draw.Begin],
+            ring 1.0, ring 2.0, ring 3.0, ring 4.0, ring 5.0, ring 6.0,
+            [deps/host/Draw.StrokePath, deps/host/Draw.Fill c, deps/host/Draw.Begin, deps/host/Draw.Ellipse (0.02 *. u) 0.0 (0.07 *. u) (0.045 *. u) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+             deps/host/Draw.Fill "#1a2a3a", deps/host/Draw.Begin, deps/host/Draw.Arc (0.1 *. u) (n 0.01 *. u) (0.04 *. u) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Cap "butt", deps/host/Draw.Restore]])
+    else if b.kind == 1.0 then
+      (let u = s *. 0.26 in let f = sine (now /. 15.0 +. b.id) in
+       cat [start,
+            [deps/host/Draw.Fill "rgba(230,240,255,0.6)", deps/host/Draw.Begin, deps/host/Draw.Ellipse (n 0.05 *. u) (n 0.35 *. u) (0.18 *. u) ((0.25 +. 0.1 *. f) *. u) (n 0.3) 0.0 7.0, deps/host/Draw.FillPath,
+             deps/host/Draw.Fill "#f2b81e", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 0.0 (0.42 *. u) (0.3 *. u) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+             deps/host/Draw.Fill "#1a1a1a", deps/host/Draw.FillRect (n 0.18 *. u) (n 0.3 *. u) (0.1 *. u) (0.6 *. u), deps/host/Draw.FillRect (0.08 *. u) (n 0.3 *. u) (0.1 *. u) (0.6 *. u),
+             deps/host/Draw.Begin, deps/host/Draw.Arc (0.4 *. u) (n 0.02 *. u) (0.17 *. u) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Restore]])
+    else
+      (let wc = nth ["#e8781c", "#f3e04a", "#f6f4ec", "#6a8fe0"] col in let k = nth ["#1a1a1a", "#c9b22a", "#3a3a3a", "#2a3a7a"] col in let d = nth ["#ffffff", "#e8d23a", "#d8d6cc", "#ffffff"] col in
+       let u = s *. 0.42 in let op = if b.rest >. 0.0 then 0.55 +. 0.45 *. sine (now /. 500.0 +. b.id) else ab (sine (now /. 70.0 +. b.id)) in
+       let wing = \(sy: Float) (sc: Float).
+         [deps/host/Draw.Save, deps/host/Draw.Scale 1.0 (n sy *. mx 0.08 op), deps/host/Draw.Fill wc, deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 0.0,
+          deps/host/Draw.BezierTo (0.35 *. u) (n 0.6 *. u *. sc) (n 0.1 *. u) (n 0.75 *. u *. sc) (n 0.15 *. u) (n 0.1 *. u), deps/host/Draw.Close, deps/host/Draw.FillPath,
+          deps/host/Draw.Stroke k, deps/host/Draw.LineWidth (mx 1.0 (0.04 *. u)), deps/host/Draw.StrokePath,
+          deps/host/Draw.Fill d, deps/host/Draw.Begin, deps/host/Draw.Arc (0.05 *. u) (n 0.45 *. u *. sc) (0.04 *. u) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Restore] in
+       cat [start, [deps/host/Draw.Fill "#2a2018", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 0.0 (0.2 *. u) (0.04 *. u) 0.0 0.0 7.0, deps/host/Draw.FillPath],
+            wing (n 1.0) 1.0, wing 1.0 0.75,
+            [deps/host/Draw.Stroke "#2a2018", deps/host/Draw.LineWidth (mx 1.0 (0.02 *. u)), deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.18 *. u) (n 0.02 *. u),
+             deps/host/Draw.LineTo (0.3 *. u) (n 0.14 *. u), deps/host/Draw.StrokePath, deps/host/Draw.Restore]]) in
+  let rec each : [{b: Insect, col: Int}] -> [[deps/host/Draw]] = \l: [{b: Insect, col: Int}]. case l of { [] -> [] | q :: m ->
+    (let b = q.b in
+     if b.gone == 0.0 && b.x >. fl c0 -. 1.0 && b.x <. fl c1 +. 2.0 && b.y >. fl r0 -. 2.0 && b.y <. fl r1 +. 2.0 then bug b q.col :: each m else each m) } in
+  drawsFlat (each w.wild.bugs)

@@ -1,0 +1,3 @@
+text
+-- what a villager says (World.hz's Talk): its name and its line
+type alias Talk = {name: Text, line: Text}

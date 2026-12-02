@@ -1,0 +1,3 @@
+text
+-- WaterW.hz's waterKinds of ground: pores, water's flow through it, the share that clings (as the page keeps them: single precision)
+type alias Pores = {pores: Floats, flow: Floats, cling: Floats}

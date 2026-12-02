@@ -1,0 +1,7 @@
+text
+-- cos x as fdlibm computes it (see sine)
+\x: Float.
+  if #floatHi (if x <. 0.0 then 0.0 -. x else x) <= 1072243195 then kernelCos x 0.0 else
+  let r = remPio2 x in let m = md r.n 4 in let k = if m < 0 then m + 4 else m in
+  if k == 0 then kernelCos r.a r.b else if k == 1 then 0.0 -. kernelSin r.a r.b true
+  else if k == 2 then 0.0 -. kernelCos r.a r.b else kernelSin r.a r.b true

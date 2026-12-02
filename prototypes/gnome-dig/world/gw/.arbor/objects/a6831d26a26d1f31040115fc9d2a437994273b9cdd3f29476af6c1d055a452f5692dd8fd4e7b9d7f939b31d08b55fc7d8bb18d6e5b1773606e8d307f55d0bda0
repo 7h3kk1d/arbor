@@ -1,0 +1,8 @@
+text
+-- the walls drawn for world/draw-check.mjs: level 1's world, each view drawn by wallsDraw, as numbers
+let w = worldBuild 7 0 in
+let views = [{s = 46.0, c0 = 120, c1 = 150, r0 = 117, r1 = 140}, {s = 32.0, c0 = 500, c1 = 545, r0 = 120, r1 = 145}, {s = 56.0, c0 = 770, c1 = 795, r0 = 140, r1 = 156},
+             {s = 17.333333333333332, c0 = 100, c1 = 175, r0 = 115, r1 = 158}] in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}].
+  case l of { [] -> [] | v :: more -> drawLog (wallsDraw w v.s v.c0 v.c1 v.r0 v.r1) :: go more } in
+go views

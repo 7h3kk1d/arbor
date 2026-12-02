@@ -1,0 +1,9 @@
+text
+-- a tile's stones (app.js stonesIn), for its look v: one to three, each where in the tile (dx, dy), its radius and its own look
+\v: Int.
+  let r = \i: Int. seededR (v * 5 + 1) i in let n = 1 + v % 3 in
+  let rec go : Int -> [{dx: Float, dy: Float, rad: Float, v: Int}] = \k: Int. if k >= n then [] else
+    (let rad = (if n == 1 then 0.2 else 0.13) +. 0.09 *. r (k * 3 + 2) in
+     {dx = rad +. (1.0 -. 2.0 *. rad) *. (if n == 1 then 0.5 +. 0.3 *. (r (k * 3) -. 0.5) else (#toFloat k +. 0.5) /. #toFloat n),
+      dy = rad +. (1.0 -. 2.0 *. rad) *. r (k * 3 + 1), rad = rad, v = v * 7 + k} :: go (k + 1)) in
+  go 0

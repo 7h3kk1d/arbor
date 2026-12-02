@@ -1,0 +1,3 @@
+text
+-- Gnome world in arbor, the slice (after Matthew Hammer's, hazeljs-examples/world): the world built and stepped as the page does it
+{ init = init, update = update, view = (look : Model -> deps/host/Node Msg), subs = subs }

@@ -1,0 +1,42 @@
+text
+-- the water in the open (app.js waterLayerJS): over everything in it, bluer: each tile in view with water, row by row; a slope's tile its
+-- triangle filled as high as the water beside it; a tile under water full; else the surface, waves higher and quicker the stronger the wind,
+-- running the way it blows, its line lit, white caps in a strong wind. now: the clock (ms); wind: the wind now
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (now: Float) (wind: Float).
+  let fl = \i: Int. #toFloat i in
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let blue = "rgba(40,120,210,0.45)" in
+  let at = \(c: Int) (r: Int). r * 896 + c in
+  let inside = \(c: Int) (r: Int). c >= 0 && c < 896 && r >= 0 && r < 208 in
+  let mat = \i: Int. #intsGet w.mat i in let wat = \i: Int. #floatsGet w.wat i in
+  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+  let tile = \(c: Int) (r: Int).
+    let i = at c r in let sh = #intsGet w.shape i in
+    if sh != 0 then
+      (let nc = if sh == 1 then c - 1 else c + 1 in let nb = if inside nc r then at nc r else 0 - 1 in let up = if r > 0 then at c (r - 1) else 0 - 1 in
+       let full = up >= 0 && mat up == 0 && wat up >. 0.5 in
+       let hgt = if full then 1.0 else if nb >= 0 && mat nb == 0 then mn 1.0 (wat nb) else 0.0 in
+       if hgt >. 0.03 then
+         [deps/host/Draw.Save, deps/host/Draw.Begin, deps/host/Draw.MoveTo (fl c *. s) (fl r *. s), deps/host/Draw.LineTo (fl c *. s +. s) (fl r *. s),
+          (if sh == 1 then deps/host/Draw.LineTo (fl c *. s) (fl r *. s +. s) else deps/host/Draw.LineTo (fl c *. s +. s) (fl r *. s +. s)), deps/host/Draw.Close, deps/host/Draw.Clip,
+          deps/host/Draw.Fill blue, deps/host/Draw.FillRect (fl c *. s) ((fl r +. 1.0 -. hgt) *. s) (s +. 0.5) (hgt *. s +. 0.5), deps/host/Draw.Restore]
+       else [])
+    else if mat i != 0 then [] else
+    (let w0 = wat i in if w0 <. 0.03 then [] else
+     (let above = r > 0 && mat (at c (r - 1)) == 0 && wat (at c (r - 1)) >. 0.5 in
+      let hgt = if above then 1.0 else mn 1.0 w0 in
+      if above then [deps/host/Draw.Fill blue, deps/host/Draw.FillRect (fl c *. s) (fl r *. s) s (s +. 0.5)] else
+      (let amp = s *. (0.02 +. 0.09 *. mn 1.2 (absf wind)) in let top = (fl r +. 1.0 -. hgt) *. s in let ph = now /. 380.0 *. (if wind >=. 0.0 then 0.0 -. 1.0 else 1.0) in
+       let wy = \q: Float. top +. amp *. sine ((fl c +. q) *. 1.9 +. ph) +. amp *. 0.4 *. sine ((fl c +. q) *. 4.3 +. ph *. 1.7) in
+       let rec edge : Int -> [deps/host/Draw] = \q: Int. if q > 4 then [] else
+         deps/host/Draw.LineTo ((fl c +. fl q /. 4.0) *. s +. (if q == 4 then 0.5 else 0.0)) (wy (fl q /. 4.0)) :: edge (q + 1) in
+       let rec line : Int -> [deps/host/Draw] = \q: Int. if q > 4 then [deps/host/Draw.StrokePath] else
+         (let xx = (fl c +. fl q /. 4.0) *. s in (if q > 0 then deps/host/Draw.LineTo xx (wy (fl q /. 4.0)) else deps/host/Draw.MoveTo xx (wy 0.0)) :: line (q + 1)) in
+       app (deps/host/Draw.Fill blue :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo (fl c *. s) ((fl r +. 1.0) *. s +. 0.5) :: edge 0)
+         (deps/host/Draw.LineTo ((fl c +. 1.0) *. s +. 0.5) ((fl r +. 1.0) *. s +. 0.5) :: deps/host/Draw.FillPath ::
+          deps/host/Draw.Stroke (if absf wind >. 0.8 && sine (fl c *. 2.3 +. ph *. 0.5) >. 0.6 then "rgba(255,255,255,0.9)" else "rgba(220,240,255,0.6)") ::
+          deps/host/Draw.LineWidth (if s /. 16.0 >. 1.0 then s /. 16.0 else 1.0) :: deps/host/Draw.Begin :: line 0)))) in
+  let rec go : Int -> Int -> [deps/host/Draw] = \r: Int. \c: Int. if r > r1 then [] else if c > c1 then go (r + 1) c0 else
+    (let t = tile c r in case t of { [] -> go r (c + 1) | x :: xs -> deps/host/Draw.Seq t :: go r (c + 1) }) in
+  go r0 c0

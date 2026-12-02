@@ -1,0 +1,14 @@
+text
+-- lightning, for world/draw-check.mjs lightning: n frames 16 ms apart at how stormy (st), the view 1280 x 720 at s, the dice from d0;
+-- the last frame's bolt and flash drawn (the world's arguments unused)
+\frame0: Int. \cx0: Float. \cy0: Float. \vw0: Float. \vh0: Float.
+let fl = \i: Int. #toFloat i in
+let views = [{s = 46.0, st = 1.0, n = 1, d0 = 0}, {s = 46.0, st = 1.0, n = 698, d0 = 0}, {s = 32.0, st = 1.0, n = 700, d0 = 5},
+             {s = 40.0, st = 0.9, n = 710, d0 = 3}, {s = 24.0, st = 0.85, n = 714, d0 = 9}, {s = 56.0, st = 1.0, n = 910, d0 = 5}, {s = 40.0, st = 0.5, n = 900, d0 = 1}] in
+let rec go : [{s: Float, st: Float, n: Int, d0: Int}] -> [[Float]] = \l: [{s: Float, st: Float, n: Int, d0: Int}].
+  case l of { [] -> [] | v :: more ->
+    (let rec steps : Int -> [Bolt] -> Int -> {bolt: [Bolt], dice: Int} = \j: Int. \b: [Bolt]. \d: Int.
+       (let o = skyBoltStep b v.st (1000.0 +. fl j *. 16.0) v.s 1280.0 720.0 d in if j + 1 >= v.n then o else steps (j + 1) o.bolt o.dice) in
+     let o = steps 0 [] v.d0 in let now = 1000.0 +. fl (v.n - 1) *. 16.0 in
+     drawLog (drawsFlat [skyBoltDraw o.bolt now v.s, skyFlashDraw o.bolt now 1280.0 720.0])) :: go more } in
+go views

@@ -1,4 +1,4 @@
-// gnome-dig/world: arbor's jsMod against JavaScript's % (world/app/modCheck.p37 compiled): the same pairs, the remainders' bits digested
+// gnome-dig/world: arbor's jsMod against JavaScript's % (world/gw/w/modCheck.p37 compiled): the same pairs, the remainders' bits digested
 import fs from 'node:fs';
 const X = (await WebAssembly.instantiate(fs.readFileSync(process.argv[2]))).instance.exports;
 const t = X.main(); let got = ''; for (let k = 0; k < X.text_length(t); k++) got += String.fromCharCode(X.text_byte(t, k));

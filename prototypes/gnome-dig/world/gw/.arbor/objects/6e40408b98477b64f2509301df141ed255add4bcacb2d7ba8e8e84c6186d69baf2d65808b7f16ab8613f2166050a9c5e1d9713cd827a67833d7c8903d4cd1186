@@ -1,0 +1,45 @@
+text
+-- a flight of birds up in the sky (app.js skyBirds), each frame: while the view is up in the sky (its lower part five tiles over the land
+-- under its middle) and none is flying, and its time has come, one is made: geese in a V (five to nine) or gulls (two to four), crossing
+-- with the wind or against it, at five tiles a second or so; it flies on (a gull rising and falling), its birds in view shown (in the
+-- view's pixels, their wings' beat); gone past the view, a minute old or far from it, it is forgotten, and the next comes 6 to 20
+-- seconds on. The dice the slice's own (seededR 1013, from dice on), rolled in the page's order (its Math.random). The flock (none or
+-- one), when the next may come, the birds shown this frame and their kind (shown before a flock is forgotten, as the page draws it
+-- then), the dice as far as rolled
+\(flock: [Flock]) (flockAt: Float) (surf0: Ints) (wind: Float) (now: Float) (dt: Float) (s: Float) (w: Float) (h: Float) (camX: Float) (camY: Float) (dice: Int).
+  let fl = \i: Int. #toFloat i in let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let roll = \k: Int. seededR 1013 (k % 1000000) in
+  let ceilI = \v: Float. 0 - #floor (0.0 -. v) in
+  let vwt = w /. s in let vht = h /. s in
+  let lc = #floor (camX +. vwt /. 2.0) in let land = #intsGet surf0 (if lc < 0 then 0 else if lc > 895 then 895 else lc) in
+  let up = camY +. vht *. 0.6 <. fl land -. 5.0 in
+  let made = case flock of {
+    [] -> (if up && now >. flockAt then
+             (let goose = roll dice <. 0.6 in
+              let n = if goose then 5 + #floor (roll (dice + 1) *. 5.0) else 2 + #floor (roll (dice + 1) *. 3.0) in
+              let dir = if roll (dice + 2) <. 0.5 then 1.0 else 0.0 -. 1.0 in
+              let y = camY +. vht *. (0.15 +. roll (dice + 3) *. 0.45) in
+              let rec birds : Int -> Int -> {l: [{dx: Float, dy: Float, ph: Float}], d: Int} = \i: Int. \d: Int. if i >= n then {l = [], d = d} else
+                (if goose then (let c = fl (ceilI (fl i /. 2.0)) in let b = {dx = 0.0 -. c *. 1.5, dy = c *. 0.85 *. (if i % 2 == 1 then 0.0 -. 1.0 else 1.0), ph = roll d *. 6.0} in
+                                let r = birds (i + 1) (d + 1) in {l = b :: r.l, d = r.d})
+                 else (let b = {dx = 0.0 -. fl i *. (1.8 +. roll d), dy = (roll (d + 1) -. 0.5) *. 2.4, ph = roll (d + 2) *. 6.0} in
+                       let r = birds (i + 1) (d + 3) in {l = b :: r.l, d = r.d})) in
+              let bs = birds 0 (dice + 4) in
+              {f = [{kind = (if goose then 0 else 1), birds = bs.l, x = (if dir >. 0.0 then camX -. 3.0 else camX +. vwt +. 3.0), y = y,
+                     vx = dir *. (if goose then 5.0 else 4.0) *. (1.0 +. 0.15 *. wind *. dir), face = dir, born = now}], d = bs.d})
+           else {f = [], d = dice})
+  | f :: m -> {f = flock, d = dice} } in
+  case made.f of {
+    [] -> {flock = ([] : [Flock]), flockAt = flockAt, show = ([] : [{x: Float, y: Float, face: Float, flap: Float}]), kind = 0, dice = made.d}
+  | f0 :: m ->
+      (let f1 = {f0 with x = f0.x +. f0.vx *. dt} in
+       let f = if f1.kind == 1 then {f1 with y = f1.y +. sine (now /. 900.0) *. dt *. 0.4} else f1 in
+       let rec show : [{dx: Float, dy: Float, ph: Float}] -> [{x: Float, y: Float, face: Float, flap: Float}] = \l: [{dx: Float, dy: Float, ph: Float}]. case l of { [] -> [] | b :: bm ->
+         (let bx = f.x +. b.dx *. f.face in let by = f.y +. b.dy in
+          if bx <. camX -. 4.0 || bx >. camX +. vwt +. 4.0 || by <. camY -. 3.0 || by >. camY +. vht +. 3.0 then show bm else
+          (let flap = if f.kind == 1 then (if sine (now /. 1100.0 +. b.ph) >. 0.6 then now /. 80.0 +. b.ph else 0.3) else now /. 110.0 +. b.ph in
+           {x = (bx -. camX) *. s, y = (by -. camY) *. s, face = f.face, flap = flap} :: show bm)) } in
+       let gone = if f.face >. 0.0 then f.x -. 12.0 >. camX +. vwt else f.x +. 12.0 <. camX in
+       if gone || now -. f.born >. 60000.0 || ab (f.y -. (camY +. vht /. 2.0)) >. vht *. 2.0 then
+         {flock = [], flockAt = now +. (6000.0 +. roll made.d *. 14000.0), show = show f.birds, kind = f.kind, dice = made.d + 1}
+       else {flock = [f], flockAt = flockAt, show = show f.birds, kind = f.kind, dice = made.d}) }

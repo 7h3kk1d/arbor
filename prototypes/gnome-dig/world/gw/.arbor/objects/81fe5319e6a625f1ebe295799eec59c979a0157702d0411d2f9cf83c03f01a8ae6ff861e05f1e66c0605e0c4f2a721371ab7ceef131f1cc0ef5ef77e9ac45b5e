@@ -1,0 +1,3 @@
+text
+-- a bolt of lightning in the sky (app.js SKYC.bolt): its jagged line's points, in the view's pixels, and when it struck
+type alias Bolt = {pts: [{x: Float, y: Float}], at: Float}

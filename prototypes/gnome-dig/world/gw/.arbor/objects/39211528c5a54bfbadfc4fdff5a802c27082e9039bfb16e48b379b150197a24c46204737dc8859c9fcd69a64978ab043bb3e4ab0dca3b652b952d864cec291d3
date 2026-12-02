@@ -1,0 +1,3 @@
+text
+-- a beavers' dam as built (app.js build): its columns, its logs, its river (an index, -1 none), the column logs are laid at
+type alias DamAt = {x: Int, w: Int, logs: Int, river: Int, at: Int}

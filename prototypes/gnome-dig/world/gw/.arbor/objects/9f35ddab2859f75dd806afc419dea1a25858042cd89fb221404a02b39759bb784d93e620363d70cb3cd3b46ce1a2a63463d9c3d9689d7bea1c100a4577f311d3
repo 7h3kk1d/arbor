@@ -1,0 +1,4 @@
+text
+-- a great tree as built (app.js greatTree): kind (30 ladders, 31 the stair tree), column, foot (the surface's row), height, its
+-- limbs (World.limbs), its trunk's half-width beside the middle, its number
+type alias GreatAt = {kind: Int, x: Int, foot: Int, h: Int, limbs: [Limb], half: Int, v: Int}

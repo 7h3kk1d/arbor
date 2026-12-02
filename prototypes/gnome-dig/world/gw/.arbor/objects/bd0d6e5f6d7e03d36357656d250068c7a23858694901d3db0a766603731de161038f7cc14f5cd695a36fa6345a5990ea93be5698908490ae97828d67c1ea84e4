@@ -1,0 +1,9 @@
+text
+-- the camera after a step (app.js camStep): toward the gnome (a tile and a fifth ahead of the way it faces, centred), an eighth of
+-- the way and a little less each step; set at once the first time
+\m: Model.
+  let g = m.w.g in
+  let tx = #toFloat g.x /. 1000.0 +. #toFloat g.face *. 1.2 -. m.vw /. m.s /. 2.0 in
+  let ty = #toFloat g.y /. 1000.0 -. 0.45 -. m.vh /. m.s /. 2.0 in
+  let x0 = if m.camSet then m.cx else tx in let y0 = if m.camSet then m.cy else ty in
+  {m with cx = x0 +. (tx -. x0) *. 0.12, cy = y0 +. (ty -. y0) *. 0.12, camSet = true}

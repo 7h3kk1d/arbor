@@ -1,0 +1,9 @@
+text
+-- a leaf pad drawn (app.js pad): shape j (of 8) at x, y, scaled sx by sy, in a colour, its shade and its lit top over it
+\(j: Int) (x: Float) (y: Float) (sx: Float) (sy: Float) (color: Text).
+  let p = leafPad (((j % 8) + 8) % 8) in
+  let rec pts : [{x: Float, y: Float}] -> Bool -> [deps/host/Draw] -> [deps/host/Draw] = \l: [{x: Float, y: Float}]. \first: Bool. \tail: [deps/host/Draw].
+    case l of { [] -> tail | q :: qs -> (if first then deps/host/Draw.MoveTo q.x q.y else deps/host/Draw.LineTo q.x q.y) :: pts qs false tail } in
+  let poly = \(l: [{x: Float, y: Float}]) (fill: Text) (tail: [deps/host/Draw]). deps/host/Draw.Fill fill :: deps/host/Draw.Begin :: pts l true (deps/host/Draw.Close :: deps/host/Draw.FillPath :: tail) in
+  deps/host/Draw.Save :: deps/host/Draw.Translate x y :: deps/host/Draw.Scale sx sy ::
+  poly p.all color (poly p.shade "rgba(0, 0, 0, 0.2)" (poly p.lit "rgba(255, 255, 255, 0.13)" [deps/host/Draw.Restore]))

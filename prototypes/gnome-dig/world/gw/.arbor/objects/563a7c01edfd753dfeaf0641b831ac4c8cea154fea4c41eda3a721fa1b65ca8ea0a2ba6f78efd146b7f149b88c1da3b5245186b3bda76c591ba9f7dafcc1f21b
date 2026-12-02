@@ -1,0 +1,12 @@
+text
+-- where a river's bed is under a plant at x (app.js bedOf): from the water's level down to three under the bed's own row, the first tile
+-- not air (on a slope, as high as the slope is there); -1 if none, or off the world
+\(w: GW) (rv: River) (x: Float).
+  let c = #floor x in let fx = x -. #toFloat c in
+  if c < 0 || c >= WW then 0.0 -. 1.0 else
+  (let k0 = c - rv.x in let k = if k0 < 0 then 0 else if k0 > rv.w - 1 then rv.w - 1 else k0 in
+   let lim = #intsGet rv.bed k + 3 in
+   let rec go : Int -> Float = \r: Int. if r > lim || r >= WH then 0.0 -. 1.0 else
+     (let i = r * WW + c in if #intsGet w.mat i == 0 then go (r + 1) else
+      (let sh = #intsGet w.shape i in if sh == 1 then #toFloat (r + 1) -. fx else if sh == 2 then #toFloat r +. fx else #toFloat r)) in
+   go (if rv.level > 0 then rv.level else 0))

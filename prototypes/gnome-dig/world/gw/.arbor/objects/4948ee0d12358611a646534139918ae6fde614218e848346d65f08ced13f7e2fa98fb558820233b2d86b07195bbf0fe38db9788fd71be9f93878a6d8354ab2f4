@@ -1,0 +1,33 @@
+text
+-- the land from the plan (app.js build, its first loop): in each column, air down to the surface (the plan's every 8th column,
+-- lerped and rounded), then the layers top down (each its thickness every 16th column, the last to the bottom), and granite in
+-- the last four rows. Written row by row from each column's bounds, not tile by tile in place
+\p: Plan.
+  let ww = 896 in let wh = 208 in
+  let surface = #intsOfList p.surface in
+  let rec cols : Int -> [Int] = \c: Int. if c >= ww then [] else jsRound (lerpAt surface c 8) :: cols (c + 1) in
+  let surf0 = #intsOfList (cols 0) in
+  let layers = p.layers in
+  let rec count : [{kind: Int, thick: [Int]}] -> Int = \l: [{kind: Int, thick: [Int]}]. case l of { [] -> 0 | x :: r -> 1 + count r } in
+  let nl = count layers in
+  let rec kindsOf : [{kind: Int, thick: [Int]}] -> [Int] = \l: [{kind: Int, thick: [Int]}]. case l of { [] -> [] | x :: r -> x.kind :: kindsOf r } in
+  let kinds = #intsOfList (kindsOf layers) in
+  let thicks = \l: {kind: Int, thick: [Int]}. #intsOfList l.thick in
+  let rec thickArrs : [{kind: Int, thick: [Int]}] -> [Ints] = \l: [{kind: Int, thick: [Int]}]. case l of { [] -> [] | x :: r -> thicks x :: thickArrs r } in
+  let tarrs = thickArrs layers in
+  -- each column's bounds: where each layer ends (a row), nl to a column, in an array c * nl + L
+  let rec ends : Int -> Int -> [Ints] -> Int -> [Int] -> [Int] = \c: Int. \r: Int. \ts: [Ints]. \li: Int. \acc: [Int].
+    case ts of { [] -> acc
+               | t :: more -> (let th = if li == nl - 1 then wh else jsRound (lerpAt t c 16) in
+                               let e = if r + th < wh - 4 then r + th else (if r < wh - 4 then wh - 4 else r) in
+                               ends c e more (li + 1) (e :: acc)) } in
+  let rec rev : [Int] -> [Int] -> [Int] = \l: [Int]. \t: [Int]. case l of { [] -> t | x :: xs -> rev xs (x :: t) } in
+  let rec allEnds : Int -> [Int] = \c: Int. if c >= ww then [] else
+    (let rec app : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+     app (rev (ends c (#intsGet surf0 c) tarrs 0 []) []) (allEnds (c + 1))) in
+  let bounds = #intsOfList (allEnds 0) in
+  let kindAt = \(c: Int) (r: Int).
+    if r >= wh - 4 then 7 else if r < #intsGet surf0 c then 0 else
+    (let rec find : Int -> Int = \li: Int. if li >= nl then 0 else if r < #intsGet bounds (c * nl + li) then #intsGet kinds li else find (li + 1) in find 0) in
+  let rec tiles : Int -> [Int] -> [Int] = \i: Int. \acc: [Int]. if i < 0 then acc else tiles (i - 1) (kindAt (i % ww) (i / ww) :: acc) in
+  {mat = #intsOfList (tiles (ww * wh - 1) []), surf0 = surf0}

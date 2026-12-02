@@ -1,0 +1,26 @@
+text
+-- a step of the slice's world up to its creatures (app.js tick, the parts the slice keeps): the roots near the gnome grown; the clock on; fainted, home after 108 frames (the page: 1.8
+-- seconds); else the gnome; the boulders; the water; the beavers (every sixth frame); the saplings growing, the beavers' drawn places easing.
+-- (worldTick goes on from here with the creatures; not yet: the rides)
+\(w: GW) (k: Keys).
+  let gc = w.g.x / 1000 in
+  let wr = ensureRoots w (gc - 60) (gc + 60) in
+  let w0 = {wr with frame = wr.frame + 1} in
+  let w1 = if w0.faintAt > 0 then
+             (if w0.frame - w0.faintAt > 108 then {w0 with faintAt = 0, hp = 5, g = {w0.g with x = 12500, y = #intsGet w0.top 12 * 1000, vx = 0, vy = 0, air = 600}} else w0)
+           else gnomeTick w0 k in
+  let w2 = waterTick (bouldersTick w1) in
+  -- the beavers, every sixth frame (Beavers.step over the world's beavers, its trees' felling, its dams and its rivers' levels)
+  let w3 = if w2.frame % 6 != 0 then w2 else
+    (let rec dams : [DamAt] -> [Dam] = \l: [DamAt]. case l of { [] -> [] | d :: m -> {at = d.at, logs = d.logs, river = d.river} :: dams m } in
+     let rec rivs : [River] -> [Riv] = \l: [River]. case l of { [] -> [] | r :: m -> {natural = r.natural, bank = r.bank, level = r.level, dam = r.dam} :: rivs m } in
+     let rec bs : [{b: Beaver, px: Float}] -> [Beaver] = \l: [{b: Beaver, px: Float}]. case l of { [] -> [] | x :: m -> x.b :: bs m } in
+     let l2 = beaversStep {frame = w2.frame, damAt = w2.damAt, trees = w2.wood, dams = dams w2.dams, rivers = rivs w2.rivers, beavers = bs w2.beavers} in
+     let rec dams2 : [DamAt] -> [Dam] -> [DamAt] = \l: [DamAt]. \n: [Dam]. case l of { [] -> [] | d :: m -> case n of { [] -> l | e :: en -> {d with logs = e.logs} :: dams2 m en } } in
+     let rec rivs2 : [River] -> [Riv] -> [River] = \l: [River]. \n: [Riv]. case l of { [] -> [] | r :: m -> case n of { [] -> l | e :: en -> {r with level = e.level} :: rivs2 m en } } in
+     let rec bs2 : [{b: Beaver, px: Float}] -> [Beaver] -> [{b: Beaver, px: Float}] = \l: [{b: Beaver, px: Float}]. \n: [Beaver]. case l of { [] -> [] | x :: m -> case n of { [] -> l | e :: en -> {b = e, px = x.px} :: bs2 m en } } in
+     {w2 with wood = l2.trees, dams = dams2 w2.dams l2.dams, rivers = rivs2 w2.rivers l2.rivers, beavers = bs2 w2.beavers l2.beavers, damAt = l2.damAt}) in
+  -- a sapling grows to a tree in a minute; each beaver drawn where it is, easing after it
+  let rec grow : [Wood] -> [Wood] = \l: [Wood]. case l of { [] -> [] | t :: m -> (if t.alive && t.grow <. 1.0 then {t with grow = (let g = t.grow +. 1.0 /. 3600.0 in if g <. 1.0 then g else 1.0)} else t) :: grow m } in
+  let rec ease : [{b: Beaver, px: Float}] -> [{b: Beaver, px: Float}] = \l: [{b: Beaver, px: Float}]. case l of { [] -> [] | x :: m -> {b = x.b, px = x.px +. (#toFloat x.b.x /. 100.0 -. x.px) *. 0.18} :: ease m } in
+  {w3 with wood = grow w3.wood, beavers = ease w3.beavers}

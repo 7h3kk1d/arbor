@@ -1,0 +1,3 @@
+text
+-- the remainder after q (as JavaScript's %)
+\(a: Int) (b: Int). a - q a b * b

@@ -1,0 +1,19 @@
+text
+-- the page's taper: a quadratic curve p0, p1, p2 as a shape w0 wide at its start and w1 at its end, its two sides each nine points,
+-- filled (the page's poly: fill, a path through the points, closed)
+\(p0x: Float) (p0y: Float) (p1x: Float) (p1y: Float) (p2x: Float) (p2y: Float) (w0: Float) (w1: Float) (fill: Text).
+  let rec pts : Int -> [{lx: Float, ly: Float, rx: Float, ry: Float}] = \i: Int. if i > 8 then [] else
+    (let u = #toFloat i /. 8.0 in
+     let x = (1.0 -. u) *. (1.0 -. u) *. p0x +. 2.0 *. u *. (1.0 -. u) *. p1x +. u *. u *. p2x in
+     let y = (1.0 -. u) *. (1.0 -. u) *. p0y +. 2.0 *. u *. (1.0 -. u) *. p1y +. u *. u *. p2y in
+     let dx = 2.0 *. (1.0 -. u) *. (p1x -. p0x) +. 2.0 *. u *. (p2x -. p1x) in
+     let dy = 2.0 *. (1.0 -. u) *. (p1y -. p0y) +. 2.0 *. u *. (p2y -. p1y) in
+     let d0 = jsHypot2 dx dy in let d = if d0 == 0.0 then 1.0 else d0 in
+     let w = (w0 +. (w1 -. w0) *. u) /. 2.0 in
+     {lx = x -. dy /. d *. w, ly = y +. dx /. d *. w, rx = x +. dy /. d *. w, ry = y -. dx /. d *. w} :: pts (i + 1)) in
+  let ps = pts 0 in
+  let rec left : [{lx: Float, ly: Float, rx: Float, ry: Float}] -> Bool -> [deps/host/Draw] -> [deps/host/Draw] = \l: [{lx: Float, ly: Float, rx: Float, ry: Float}]. \first: Bool. \tail: [deps/host/Draw].
+    case l of { [] -> tail | p :: more -> (if first then deps/host/Draw.MoveTo p.lx p.ly else deps/host/Draw.LineTo p.lx p.ly) :: left more false tail } in
+  let rec right : [{lx: Float, ly: Float, rx: Float, ry: Float}] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [{lx: Float, ly: Float, rx: Float, ry: Float}]. \acc: [deps/host/Draw].
+    case l of { [] -> acc | p :: more -> right more (deps/host/Draw.LineTo p.rx p.ry :: acc) } in
+  deps/host/Draw.Fill fill :: deps/host/Draw.Begin :: left ps true (right ps [deps/host/Draw.Close, deps/host/Draw.FillPath])

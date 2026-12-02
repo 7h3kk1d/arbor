@@ -1,0 +1,19 @@
+text
+-- the sixteen styles of tree house (World.styles), gnome-made in the craftsman way
+([
+  {name = "Mushroom Lodge", latin = "Domus Fungorum", roof = 3, walls = 15391160, roofc = 12597547, trim = 7029286, clad = 3, win = 1, more = 4},
+  {name = "Oak Bungalow", latin = "Casa Quercina", roof = 0, walls = 9410425, roofc = 5978665, trim = 15852486, clad = 4, win = 2, more = 1},
+  {name = "Acorn Cottage", latin = "Casula Glandis", roof = 4, walls = 13214315, roofc = 7228202, trim = 4074008, clad = 2, win = 3, more = 8},
+  {name = "Owl's Watch", latin = "Specula Noctuae", roof = 5, walls = 8022613, roofc = 4148794, trim = 15253872, clad = 1, win = 1, more = 3},
+  {name = "Moss Gable", latin = "Tectum Muscosum", roof = 1, walls = 10506797, roofc = 5143866, trim = 15722194, clad = 0, win = 0, more = 9},
+  {name = "Pinecone Villa", latin = "Villa Pinea", roof = 2, walls = 7311218, roofc = 8079917, trim = 14272931, clad = 1, win = 2, more = 2},
+  {name = "Thatch Nook", latin = "Tugurium Stramineum", roof = 8, walls = 14205861, roofc = 13150545, trim = 6111287, clad = 3, win = 3, more = 8},
+  {name = "Star Gazer", latin = "Speculum Stellarum", roof = 6, walls = 3098712, roofc = 10135989, trim = 15909198, clad = 1, win = 1, more = 7},
+  {name = "Bell Loft", latin = "Turris Campanae", roof = 1, walls = 11887901, roofc = 3362392, trim = 16050648, clad = 2, win = 3, more = 6},
+  {name = "Honey Hut", latin = "Casa Mellifera", roof = 0, walls = 14922824, roofc = 9198123, trim = 5978654, clad = 0, win = 2, more = 11},
+  {name = "Weathervane Workshop", latin = "Officina Ventorum", roof = 7, walls = 9137991, roofc = 4873507, trim = 14734775, clad = 4, win = 0, more = 10},
+  {name = "Ivy Porch House", latin = "Domus Hederacea", roof = 2, walls = 14143154, roofc = 3890746, trim = 8015405, clad = 5, win = 0, more = 1},
+  {name = "Lantern Library", latin = "Bibliotheca Silvestris", roof = 1, walls = 7162945, roofc = 3033698, trim = 15783308, clad = 3, win = 3, more = 5},
+  {name = "Fern Cabin", latin = "Casula Filicum", roof = 0, walls = 5597999, roofc = 9127187, trim = 16113331, clad = 2, win = 2, more = 4},
+  {name = "Birch Bower", latin = "Umbraculum Betulae", roof = 7, walls = 15921126, roofc = 6187837, trim = 3092271, clad = 6, win = 0, more = 8},
+  {name = "Toadstool Tower", latin = "Turricula Boleti", roof = 3, walls = 16181192, roofc = 13849600, trim = 6111287, clad = 7, win = 1, more = 3}] : [Style])

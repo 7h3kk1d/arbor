@@ -1,0 +1,8 @@
+text
+-- jsMod against JavaScript's %: n pairs by chance (as world/mod-check.mjs makes them), the remainders' bits as one digest
+let rs = randInts 7 400000 in
+let rec go : Int -> Int -> Int = \i: Int. \h: Int. if i >= 200000 then h else
+  (let u = #toFloat (#intsGet rs (2 * i)) /. 2147483647.0 in let v = #toFloat (#intsGet rs (2 * i + 1)) /. 2147483647.0 in
+   let a = (u -. 0.3) *. (if i % 3 == 0 then 1000.0 else if i % 3 == 1 then 123456.789 else 7.0) in let b = 0.5 +. v *. 700.0 in
+   go (i + 1) (mixF h (jsMod a b))) in
+#showInt (go 0 (0 - 2128831035))

@@ -1,0 +1,18 @@
+text
+-- a root or a thread grown a segment at a time (World.grow): from (x, y) heading a, segments len long and w wide (hundredths of a
+-- hundredth of a tile), n more; kind 0 a root, 1 a thread of mycelium, 2 a taproot; stops at the edges, above top, at the rock
+let rec grow : Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> Int -> [Line] -> [Line] =
+  \x: Int. \y: Int. \a: Int. \len: Int. \w: Int. \n: Int. \seed: Int. \kind: Int. \top: Int. \acc: [Line].
+  if n <= 0 || w < 200 || y > (208 - 4) * 100 || y < top || x < 0 || x > 896 * 100 then acc else
+  let s1 = wnext seed in
+  let wander = if kind == 1 then md (q s1 11) 5 - 2 else md (q s1 11) 3 - 1 in
+  let pull = if (kind == 0 && md (q s1 13) 3 == 0) || (kind == 2 && md (q s1 13) 3 != 0) then (if a < 9 then 1 else if a > 9 then 0 - 1 else 0) else 0 in
+  let a1 = (let b = a + wander + pull in if b < 1 then 1 else if b > 17 then 17 else b) in
+  let x1 = x + q (cosd a1 * len) 100000 in let y1 = y + q (cosd (a1 - 9) * len) 100000 in
+  let line = {x0 = x, y0 = y, x1 = x1, y1 = y1, w = q w 100} in
+  let side = if md (q s1 211) 2 == 0 then 1 else 0 - 1 in
+  let acc1 = if n > 2 && md (q s1 101) 100 < 30
+             then grow x1 y1 (a1 + side * (3 + md (q s1 307) 3)) (q (len * 8) 10) (if kind == 1 then w else q (w * 6) 10) (q n 2) (wnext (s1 + 7)) (if kind == 2 then 0 else kind) top (line :: acc)
+             else line :: acc in
+  grow x1 y1 a1 (q (len * (if kind == 1 then 970 else 985)) 1000) (if kind == 1 then w else q (w * 965) 1000) (n - 1) s1 kind top acc1 in
+grow

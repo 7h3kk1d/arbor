@@ -1,0 +1,4 @@
+text
+-- a world's plan: its seed, the surface's row every 8th column, the layers top down (a kind, its thickness every 16th column),
+-- the water table's row every 16th column, the places
+type alias Plan = {seed: Int, surface: [Int], layers: [{kind: Int, thick: [Int]}], table: [Int], places: [Place]}

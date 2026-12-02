@@ -1,0 +1,12 @@
+text
+-- the trees and the great trees (app.js build): the trees from the plan (50), then each great tree (all the 30s, then the 31s)
+\(p: Plan) (w: Built) (rivers: [River]).
+  let rec byKind : [Place] -> Int -> [Place] = \l: [Place]. \k: Int. case l of { [] -> [] | q :: r -> if q.kind == k then q :: byKind r k else byKind r k } in
+  let rec trees : [Place] -> [TreeAt] = \l: [Place]. case l of { [] -> [] | q :: r ->
+    {x = q.x, kind = q.v, h = q.h, alive = true, grow = 1.0, fallAt = 0, regrow = 0, seed = q.x * 13 + q.h, tall = false, keep = false} :: trees r } in
+  let rec app : [Place] -> [Place] -> [Place] = \a: [Place]. \b: [Place]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let rec go : [Place] -> Built -> {greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt]} -> {w: Built, greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt]} =
+    \qs: [Place]. \w2: Built. \acc: {greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt]}.
+    case qs of { [] -> {w = w2, greats = acc.greats, houses = acc.houses, bridges = acc.bridges, trees = acc.trees}
+               | q :: rest -> (let o = buildGreat w2 rivers q acc in go rest o.w {greats = o.greats, houses = o.houses, bridges = o.bridges, trees = o.trees}) } in
+  go (app (byKind p.places 30) (byKind p.places 31)) w {greats = [], houses = [], bridges = [], trees = trees (byKind p.places 50)}

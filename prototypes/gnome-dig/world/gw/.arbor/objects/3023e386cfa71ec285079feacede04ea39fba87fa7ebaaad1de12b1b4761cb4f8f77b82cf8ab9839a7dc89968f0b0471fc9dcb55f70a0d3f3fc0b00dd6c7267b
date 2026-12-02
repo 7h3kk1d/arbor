@@ -1,0 +1,3 @@
+text
+-- the tiles still to take, least estimate first (Path.hz's Heap): a pairing heap of estimate, place, cost so far, and children
+type Heap = HE | HN Int Int Int [Heap]

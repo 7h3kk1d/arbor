@@ -1,0 +1,3 @@
+text
+-- the slice's step's water after the first key script
+let w = runScript (worldBuild 7 17) script1 in [w.wat]

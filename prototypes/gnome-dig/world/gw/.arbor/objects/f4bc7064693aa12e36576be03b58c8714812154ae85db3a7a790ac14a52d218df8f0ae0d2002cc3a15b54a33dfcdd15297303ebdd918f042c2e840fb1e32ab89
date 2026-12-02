@@ -1,0 +1,11 @@
+text
+-- the surface drawn for world/draw-check.mjs: level 1's world with roots under every sloped tile (2) and the gnome partway through
+-- digging tile (22, 121) (3 steps, as world/draw-check.mjs sets the page's too), at a clock of 12345.6 ms and a wind of 0.2, as numbers
+let w0 = worldBuild 7 0 in
+let rec roots : Int -> [{i: Int, x: Int}] -> [{i: Int, x: Int}] = \i: Int. \acc: [{i: Int, x: Int}]. if i >= 896 * 208 then acc else roots (i + 1) (if #intsGet w0.shape i != 0 then {i = i, x = 2} :: acc else acc) in
+let w = {w0 with root = #intsSetMany w0.root (roots 0 []), g = {w0.g with dc = 22, dr = 121, dt = 3}} in
+let views = [{s = 46.0, c0 = 0, c1 = 29, r0 = 105, r1 = 125}, {s = 32.0, c0 = 770, c1 = 812, r0 = 100, r1 = 125}, {s = 56.0, c0 = 855, c1 = 880, r0 = 100, r1 = 118},
+             {s = 17.333333333333332, c0 = 200, c1 = 275, r0 = 105, r1 = 150}] in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}].
+  case l of { [] -> [] | v :: more -> drawLog (surfaceDraw w v.s v.c0 v.c1 v.r0 v.r1 12345.6 0.2) :: go more } in
+go views

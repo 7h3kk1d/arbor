@@ -1,0 +1,4 @@
+text
+-- the wind (app.js S.wind): how strong it blows (v, east positive), what it is turning toward (aim) and the frame it next turns, and a gust
+-- on top, dying away
+type alias Wind = {v: Float, aim: Float, next: Int, gust: Float}

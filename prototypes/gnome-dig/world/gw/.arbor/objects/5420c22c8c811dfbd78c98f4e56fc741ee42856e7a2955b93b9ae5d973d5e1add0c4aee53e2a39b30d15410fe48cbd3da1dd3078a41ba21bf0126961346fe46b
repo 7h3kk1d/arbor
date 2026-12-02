@@ -1,0 +1,12 @@
+text
+-- the pieces a felled tree is cut into, in the order the beavers cut them (app.js fallenOf's pieces): depth first, each limb after its
+-- own limbs, a limb a piece if a tenth of a tile thick or more; the trunk last, top first, in three (-1 cut back to two thirds of it,
+-- -2 to a third, -3 gone). By each limb's place in the fallen tree's segs (fallenOf)
+\(segs: [Seg]) (parents: [Int]).
+  let rec app : [Int] -> [Int] -> [Int] = \a: [Int]. \b: [Int]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let rec kids : [Int] -> Int -> Int -> [Int] = \l: [Int]. \j: Int. \i: Int. case l of { [] -> [] | p :: m -> if p == i then j :: kids m (j + 1) i else kids m (j + 1) i } in
+  let rec w0At : [Seg] -> Int -> Float = \l: [Seg]. \i: Int. case l of { [] -> 0.0 | s :: m -> if i == 0 then s.w0 else w0At m (i - 1) } in
+  let rec visit : Int -> [Int] = \i: Int.
+    let rec each : [Int] -> [Int] = \l: [Int]. case l of { [] -> (if i == 0 then [0 - 1, 0 - 2, 0 - 3] else if w0At segs i >=. 0.1 then [i] else []) | c :: m -> app (visit c) (each m) } in
+    each (kids parents 0 i) in
+  visit 0

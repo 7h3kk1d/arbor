@@ -1,6 +1,6 @@
-// the slice's random state after each stage of each step (world/app/stageSeeds.p37) against the page's, each step begun from the page's own
+// the slice's random state after each stage of each step (world/gw/w/stageSeeds.p37) against the page's, each step begun from the page's own
 // state: the first step and stage where a stage draws other than the page does, and what the page's consumers drew there.
-//   node world/step-stages.mjs NAME N     (run from prototypes/gnome-dig; builds in play/gwapp/gw)
+//   node world/step-stages.mjs NAME N     (run from prototypes/gnome-dig; builds in world/gw)
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const [NAME = 'script1', N = '300'] = process.argv.slice(2), n = +N;
@@ -8,10 +8,9 @@ const st = JSON.parse(fs.readFileSync(`world/ref/script-${NAME}/state.json`, 'ut
 // (the stages, in the page's order, and the page's consumers each covers: a stage's draws are those of its consumers)
 const STAGES = [['the world up to its creatures', ['gnomeStep', 'digOut', 'bouldersStep', 'waterTail', 'beaversStep']], ['the air shafts\' smoke', ['tick']], ['the wind', ['windStep']], ['the house smoke', ['houseSmoke']], ['the squirrels', ['squirrelsJS', 'squirrelsHazel']], ['the villagers', ['villagerMove', 'villagerMoveHazel']], ['the wild', ['frogStep', 'bugsJS', 'bugsHazel', 'songStep', 'hawkJS', 'hawkHazel', 'stepFlight', 'swimStep']], ['the rabbits', ['bunniesStep', 'bunnyStep']]];
 const seeds = [st.seed0, ...st.seeds.map(s => s[1])].slice(0, n);
-for (const d of ['world/gnome', 'world/app']) for (const x of fs.readdirSync(d)) fs.copyFileSync(`${d}/${x}`, `play/gwapp/gw/w/${x}`);
-const P = '../../../_build/default/bin/p37.exe', W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/stages.wasm';
+const P = '../../_build/default/bin/p37.exe', W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/stages.wasm';
 // (the terms taken in with a VM budget of one step: their values do not matter here, only the compiled module's; a second or so)
-const OPT = { cwd: 'play/gwapp/gw', env: { ...process.env, ARBOR_EVENTS: '/dev/null', P37_FUEL: '1' } };
+const OPT = { cwd: 'world/gw', env: { ...process.env, ARBOR_EVENTS: '/dev/null', P37_FUEL: '1' } };
 try { execFileSync(P, ['status'], OPT); } catch (e) { const o = String(e.stdout).split('\n').filter(l => /error|unbound|mismatch|broken|^ +⚠|✗ parse/i.test(l)); if (o.length) console.log(o.slice(0, 20).join('\n')); }
 execFileSync(P, ['wasm', 'w/stageSeeds', W], OPT);
 const X = (await WebAssembly.instantiate(fs.readFileSync(W))).instance.exports;

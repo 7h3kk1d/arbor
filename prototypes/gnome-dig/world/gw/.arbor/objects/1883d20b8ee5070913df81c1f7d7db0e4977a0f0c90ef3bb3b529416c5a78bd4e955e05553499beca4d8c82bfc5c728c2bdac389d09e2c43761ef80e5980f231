@@ -1,0 +1,11 @@
+text
+-- every number of a seed's plan, in order (seed, surface, each layer's kind and thicknesses, the table, each place's six), mixed
+-- into one: to compare with the original Hazel's (world/plan-ref.mjs)
+\seed: Int.
+  let p = worldPlan seed in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in
+  let rec ints : [Int] -> Int -> Int = \l: [Int]. \h: Int. case l of { [] -> h | x :: rest -> ints rest (mix h x) } in
+  let rec layers : [{kind: Int, thick: [Int]}] -> Int -> Int = \l: [{kind: Int, thick: [Int]}]. \h: Int. case l of { [] -> h | x :: rest -> layers rest (ints x.thick (mix h x.kind)) } in
+  let rec places : [Place] -> Int -> Int = \l: [Place]. \h: Int. case l of { [] -> h | x :: rest -> places rest (mix (mix (mix (mix (mix (mix h x.kind) x.x) x.y) x.w) x.h) x.v) } in
+  let rec len : [Place] -> Int = \l: [Place]. case l of { [] -> 0 | x :: rest -> 1 + len rest } in
+  #showInt (places p.places (ints p.table (layers p.layers (ints p.surface (mix (0 - 2128831035) p.seed))))) ++ " (" ++ #showInt (len p.places) ++ " places)"

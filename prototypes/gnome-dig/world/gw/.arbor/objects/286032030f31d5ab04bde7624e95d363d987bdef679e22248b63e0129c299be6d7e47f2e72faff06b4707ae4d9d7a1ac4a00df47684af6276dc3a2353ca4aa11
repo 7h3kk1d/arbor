@@ -1,0 +1,3 @@
+text
+-- a room of a village (World.hz's Room): its kind, where (columns x to x + w, rows y to y + h), and what shaft goes up from it (0 none)
+type alias Room = {kind: Int, x: Int, y: Int, w: Int, h: Int, up: Int}

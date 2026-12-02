@@ -1,0 +1,9 @@
+text
+-- a tile's stones, set in it (app.js stoneTile): a t x t picture for each look v, painted once: one to three stones (stonesIn), each
+-- drawn set (stoneDraw: its rim dark)
+\(v: Int) (t: Float).
+  let ti = #floor t in let tw = #toFloat (if #toFloat ti <. t then ti + 1 else ti) in
+  deps/host/Draw.Layer tw tw (\u0: {}.
+    let rec stones : [{dx: Float, dy: Float, rad: Float, v: Int}] -> [deps/host/Draw] = \l: [{dx: Float, dy: Float, rad: Float, v: Int}]. case l of { [] -> [] | st :: m ->
+      deps/host/Draw.Seq (stoneDraw (st.dx *. t) (st.dy *. t) (st.rad *. t) st.v true false) :: stones m } in
+    stones (stonesIn v))

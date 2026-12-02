@@ -1,0 +1,3 @@
+text
+-- the keys as the page holds them (app.js S.keys), and a jump pressed since the last step (S.jumpQueued)
+type alias Keys = {left: Bool, right: Bool, up: Bool, down: Bool, dig: Bool, dash: Bool, jump: Bool}

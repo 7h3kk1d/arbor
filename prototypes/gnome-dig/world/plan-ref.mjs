@@ -1,5 +1,5 @@
 // gnome-dig/world: Gnome world's plan from the original Hazel (hazeljs, a tool here: never part of arbor's runtime),
-// for comparison with the arbor port (world/gnome/plan).  node world/plan-ref.mjs SEED [SEED…]
+// for comparison with the arbor port (world/gw/w/plan).  node world/plan-ref.mjs SEED [SEED…]
 import Hazel from 'hazeljs';
 import { readFileSync } from 'node:fs';
 const dir = process.env.HOME + '/Projects/hazeljs-examples/world/rules/';

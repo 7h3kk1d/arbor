@@ -1,0 +1,138 @@
+text
+-- the wild things, placed once from the world (app.js makeWild, by the world's seed; the page numbers the insects and birds with the very
+-- counter its numbers are drawn by, so each one's number skips a draw): on each river a frog to each of its first three clumps of lily pads (or,
+-- with none, now and then one on a bank) and a dragonfly or more; a butterfly or bee by some flowers; the perches; a dozen jays at most,
+-- perched; little flocks of sparrows by some bushes, a robin here and there on the open grass; two hawks; ducks on the rivers, two swans on
+-- the river
+\(seed: Int) (w: GW) (plants: [[Plant]]).
+  let rr = seededR (seed * 5 + 77) in
+  let fl = \i: Int. #toFloat i in
+  let ly = \c: Int. landY w c in
+  let face = \u: Float. if u <. 0.5 then 0 - 1 else 1 in
+  let noJump = {x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0, t = 0.0, dur = 1.0, h = 0.0, into = 0} in
+  let noHop = {on = false, x0 = 0.0, x1 = 0.0, t = 0.0} in
+  let noFly = {x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0, t = 0.0, dur = 1.0, next = 0} in
+  let rec lilies : [Plant] -> [Plant] = \l: [Plant]. case l of { [] -> [] | p :: m -> if p.kind == 4 then p :: lilies m else lilies m } in
+  let rec npads : [LilyPad] -> Int = \l: [LilyPad]. case l of { [] -> 0 | p :: m -> 1 + npads m } in
+  let rec nthPad : [LilyPad] -> Int -> LilyPad = \l: [LilyPad]. \i: Int. case l of { [] -> {x = 0.0, rx = 0.0, notch = 0.0, seed = 0.0} | p :: m -> if i <= 0 then p else nthPad m (i - 1) } in
+  -- (a clump's first pad's place among all its river's pads)
+  let rec padsBefore : [Plant] -> Plant -> Int = \l: [Plant]. \q: Plant. case l of { [] -> 0 | p :: m -> if p.kind == 4 && p.k == q.k && p.x == q.x then 0 else (if p.kind == 4 then npads p.pads else 0) + padsBefore m q } in
+  let rec nthPl : [[Plant]] -> Int -> [Plant] = \l: [[Plant]]. \i: Int. case l of { [] -> [] | p :: m -> if i <= 0 then p else nthPl m (i - 1) } in
+  -- frogs and dragonflies, river by river
+  let rec rivers : [River] -> Int -> Int -> {frogs: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}], bugs: [{b: Insect, col: Int}]} -> {j: Int, frogs: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}], bugs: [{b: Insect, col: Int}]} =
+    \l: [River]. \ri: Int. \j: Int. \acc: {frogs: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}], bugs: [{b: Insect, col: Int}]}.
+    case l of { [] -> {j = j, frogs = acc.frogs, bugs = acc.bugs} | rv :: more ->
+      (let ps = nthPl plants ri in let ls = lilies ps in
+       let rec onPads : [Plant] -> Int -> Int -> [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}] -> {j: Int, frogs: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}]} =
+         \pl: [Plant]. \k: Int. \jj: Int. \fr: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}].
+         case pl of { [] -> {j = jj, frogs = fr} | p :: pm ->
+           if k >= 3 then {j = jj, frogs = fr} else
+           (let pi = #floor (rr jj *. fl (npads p.pads)) in let pd = nthPad p.pads pi in
+            onPads pm (k + 1) (jj + 3) ({river = ri, f = {x = pd.x, y = fl rv.level, mode = 0, face = face (rr (jj + 1)), wait = 60 + #floor (rr (jj + 2) *. 300.0), pad = padsBefore ps p + pi, jump = noJump},
+                                         bank = 0.0, banked = false, croak = 0 - 1000000000, tongue = 0 - 1000000000, tx = 0.0, ty = 0.0, id = jj + 3} :: fr)) } in
+       let a = onPads ls 0 j acc.frogs in
+       let b = case ls of { [] -> (if rr a.j <. 0.7 then
+                                    (let side = if rr (a.j + 1) <. 0.5 then 0 - 1 else 1 in let c = if side < 0 then rv.x - 1 else rv.x + rv.w in
+                                     {j = a.j + 2, frogs = {river = ri, f = {x = fl c +. 0.5, y = ly c, mode = 0, face = 0 - side, wait = 100, pad = 0 - 1, jump = noJump},
+                                                            bank = fl c +. 0.5, banked = true, croak = 0 - 1000000000, tongue = 0 - 1000000000, tx = 0.0, ty = 0.0, id = a.j + 2} :: a.frogs})
+                                  else {j = a.j + 1, frogs = a.frogs})
+                         | x :: xs -> a } in
+       let nd = (let v = 1 + rv.w / 6 in if v < 3 then v else 3) in
+       let rec dragons : Int -> Int -> [{b: Insect, col: Int}] -> {j: Int, bugs: [{b: Insect, col: Int}]} = \k: Int. \jj: Int. \bs: [{b: Insect, col: Int}].
+         if k >= nd then {j = jj, bugs = bs} else
+         (let x = fl rv.x +. fl rv.w /. 2.0 in let y = fl rv.level -. 1.0 in
+          dragons (k + 1) (jj + 3) ({b = {x = x, y = y, vx = 0.0, vy = 0.0, tx = x, ty = y, wait = 0.0, rest = 0.0, land = false, face = 0.0, gone = 0.0, kind = 0.0, id = fl (jj + 2),
+                                          hx = fl rv.x +. fl rv.w *. (0.2 +. 0.6 *. rr jj), hy = fl rv.level, hw = (let h = fl rv.w /. 2.0 in if h >. 1.5 then h else 1.5)},
+                                     col = #floor (rr (jj + 1) *. 3.0)} :: bs)) in
+       let d = dragons 0 b.j acc.bugs in
+       rivers more (ri + 1) d.j {frogs = b.frogs, bugs = d.bugs}) } in
+  let rv0 = rivers w.rivers 0 0 {frogs = [], bugs = []} in
+  -- a butterfly or a bee by some flowers
+  let rec flowers : [Place] -> Int -> [{b: Insect, col: Int}] -> {j: Int, bugs: [{b: Insect, col: Int}]} = \l: [Place]. \j: Int. \bs: [{b: Insect, col: Int}].
+    case l of { [] -> {j = j, bugs = bs} | f :: m ->
+      if f.kind != 54 then flowers m j bs else
+      if rr j <. 0.3 then
+        (let fly = rr (j + 1) <. 0.65 in let j2 = j + 2 in let col = if fly then #floor (rr j2 *. 4.0) else 0 - 1 in let j3 = if fly then j2 + 1 else j2 in
+         let x = fl f.x +. 0.5 in let h = ly f.x in
+         flowers m (j3 + 1) ({b = {x = x, y = h -. 1.0, vx = 0.0, vy = 0.0, tx = x, ty = h -. 1.0, wait = 0.0, rest = 0.0, land = false, face = 0.0, gone = 0.0,
+                                   kind = (if fly then 2.0 else 1.0), id = fl j3, hx = x, hy = h, hw = 3.0}, col = col} :: bs))
+      else flowers m (j + 1) bs } in
+  let fb = flowers w.places rv0.j rv0.bugs in
+  -- the perches: out on the limbs of the tree homes (every so many kept, about 600), then three in each small tree's crown
+  -- (built backwards with an accumulator: the homes have thousands of points)
+  let rec revP : [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] = \l: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. \a: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. case l of { [] -> a | x :: m -> revP m (x :: a) } in
+  let rec deg : [Int] -> Int = \x: [Int]. case x of { [] -> 0 | y :: ys -> 1 + deg ys } in
+  let rec homeP : [Home] -> Int -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] = \l: [Home]. \h: Int. \acc: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. case l of { [] -> acc | hm :: m ->
+    (let rec pts : [{x: Float, y: Float}] -> [[Int]] -> Int -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] = \p: [{x: Float, y: Float}]. \nb: [[Int]]. \i: Int. \o: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}].
+       case p of { [] -> o | q :: qs -> (case nb of { [] -> o | n :: ns ->
+         (let dx = q.x -. hm.cx in let adx = if dx <. 0.0 then 0.0 -. dx else dx in
+          if q.y <. hm.oy -. 2.5 && deg n <= 2 && adx >. hm.half +. 0.6 then pts qs ns (i + 1) ({home = h, i = i, tree = 0 - 1, fx = 0.0, fy = 0.0, px = q.x} :: o) else pts qs ns (i + 1) o) }) } in
+     homeP m (h + 1) (pts hm.pts hm.nb 0 acc)) } in
+  let hpr = homeP w.homes 0 [] in
+  let rec plen : [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> Int -> Int = \l: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. \n: Int. case l of { [] -> n | x :: m -> plen m (n + 1) } in
+  let nh = plen hpr 0 in
+  let every = (let k = (nh + 599) / 600 in if k < 1 then 1 else k) in
+  -- (hpr is backwards: the first point is index nh-1)
+  let rec thin : [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> Int -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] = \l: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. \i: Int. \o: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}].
+    case l of { [] -> o | x :: m -> if i % every == 0 then thin m (i - 1) (x :: o) else thin m (i - 1) o } in
+  let rec crowns : [TreeAt] -> Int -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] = \l: [TreeAt]. \ti: Int. case l of { [] -> [] | t :: m ->
+    if t.tall || t.kind == 4 then crowns m (ti + 1) else
+    (let k = if t.kind == 1 then 0.5 else 1.0 in let px = fl t.x +. 0.5 in
+     {home = 0 - 1, i = 0, tree = ti, fx = (0.0 -. 0.28) *. k, fy = 0.5, px = px} :: {home = 0 - 1, i = 0, tree = ti, fx = 0.24 *. k, fy = 0.66, px = px} ::
+     {home = 0 - 1, i = 0, tree = ti, fx = 0.05 *. k, fy = 0.84, px = px} :: crowns m (ti + 1)) } in
+  let rec appP : [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] -> [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}] =
+    \a: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. \b: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}]. case a of { [] -> b | x :: m -> x :: appP m b } in
+  let perches = appP (thin hpr (nh - 1) []) (crowns w.trees 0) in
+  let np = plen perches 0 in
+  -- the jays, perched
+  let nj = (let v = np / 10 in if v < 12 then v else 12) in
+  let rec jays : Int -> Int -> [{kind: Int, b: Bird, id: Int}] -> {j: Int, songs: [{kind: Int, b: Bird, id: Int}]} = \k: Int. \j: Int. \out: [{kind: Int, b: Bird, id: Int}].
+    if np == 0 || k >= nj then {j = j, songs = out} else
+    jays (k + 1) (j + 4) ({kind = 2, id = j + 3, b = {jay = true, x = 0.0, y = 0.0, mode = 1, face = face (rr (j + 1)), wait = 60 + #floor (rr (j + 2) *. 400.0), peck = 0, home = 0.0, hashome = false,
+                                                     perch = #floor (rr j *. fl np), hop = noHop, fly = noFly}} :: out) in
+  let js = jays 0 fb.j [] in
+  -- a bird on the ground, at x (its own column), facing and waiting by chance
+  let ground = \(kind: Int) (x: Float) (j: Int). (let c0 = #floor x in let c = if c0 < 1 then 1 else if c0 > WW - 2 then WW - 2 else c0 in
+    {kind = kind, id = j + 2, b = {jay = false, x = fl c +. 0.5, y = ly c, mode = 0, face = face (rr j), wait = #floor (rr (j + 1) *. 120.0), peck = 0, home = fl c +. 0.5, hashome = true,
+                                   perch = 0 - 1, hop = noHop, fly = noFly}}) in
+  let rec bushes : [Place] -> Int -> [{kind: Int, b: Bird, id: Int}] -> {j: Int, songs: [{kind: Int, b: Bird, id: Int}]} = \l: [Place]. \j: Int. \out: [{kind: Int, b: Bird, id: Int}].
+    case l of { [] -> {j = j, songs = out} | b :: m ->
+      if b.kind != 51 then bushes m j out else
+      if rr j <. 0.35 && riverAt w.rivers (fl b.x) < 0 then
+        (let n = 3 + #floor (rr (j + 1) *. 3.0) in
+         let rec flock : Int -> Int -> [{kind: Int, b: Bird, id: Int}] -> {j: Int, songs: [{kind: Int, b: Bird, id: Int}]} = \i: Int. \jj: Int. \o: [{kind: Int, b: Bird, id: Int}].
+           if i >= n then {j = jj, songs = o} else flock (i + 1) (jj + 4) (ground 0 (fl b.x +. (rr jj -. 0.5) *. 3.0) (jj + 1) :: o) in
+         let f = flock 0 (j + 2) out in bushes m f.j f.songs)
+      else bushes m (j + 1) out } in
+  let bs = bushes w.places js.j js.songs in
+  let rec robins : Int -> Int -> [{kind: Int, b: Bird, id: Int}] -> {j: Int, songs: [{kind: Int, b: Bird, id: Int}]} = \x: Int. \j: Int. \out: [{kind: Int, b: Bird, id: Int}].
+    if x >= WW - 6 then {j = j, songs = out} else
+    if rr j <. 0.35 && riverAt w.rivers (fl x) < 0 && riverAt w.rivers (fl (x + 3)) < 0 then robins (x + 9) (j + 5) (ground 1 (fl x +. rr (j + 1) *. 3.0) (j + 2) :: out)
+    else robins (x + 9) (j + 1) out in
+  let rb = robins 6 bs.j bs.songs in
+  let rec hawks : Int -> Int -> [{h: Hawk, rest: Int, id: Int}] -> {j: Int, hawks: [{h: Hawk, rest: Int, id: Int}]} = \k: Int. \j: Int. \out: [{h: Hawk, rest: Int, id: Int}].
+    if k >= 2 then {j = j, hawks = out} else
+    hawks (k + 1) (j + 4) ({rest = 0 - 1, id = j + 3, h = {x = 12.0, y = 10.0, cx = 12.0 +. fl k *. 30.0, a = rr (j + 1) *. 6.28, r = 6.0 +. rr j *. 4.0, face = 1.0, wait = 1200.0 +. fl (#floor (rr (j + 2) *. 1800.0)), mode = 0.0,
+                                                    x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0, t = 0.0, dur = 30.0, next = 0.0}} :: out) in
+  let hk = hawks 0 rb.j [] in
+  let rec swims : [River] -> Int -> Int -> [{river: Int, s: Swimmer, hen: Bool, id: Int}] -> [{river: Int, s: Swimmer, hen: Bool, id: Int}] = \l: [River]. \ri: Int. \j: Int. \out: [{river: Int, s: Swimmer, hen: Bool, id: Int}].
+    case l of { [] -> out | rv :: more ->
+      (let nn = if rv.w >= 8 then {n = 2 + #floor (rr j *. 3.0), j = j + 1} else (if rr j <. 0.5 then {n = 1, j = j + 1} else {n = 0, j = j + 1}) in
+       let rec ducks : Int -> Int -> [{river: Int, s: Swimmer, hen: Bool, id: Int}] -> {j: Int, out: [{river: Int, s: Swimmer, hen: Bool, id: Int}]} = \i: Int. \jj: Int. \o: [{river: Int, s: Swimmer, hen: Bool, id: Int}].
+         if i >= nn.n then {j = jj, out = o} else
+         ducks (i + 1) (jj + 4) ({river = ri, hen = i % 2 == 1, id = jj + 3, s = {swan = false, x = fl rv.x +. 0.8 +. rr jj *. (fl rv.w -. 1.6), tx = 0.0, face = face (rr (jj + 1)), dab = 0, wait = #floor (rr (jj + 2) *. 200.0)}} :: o) in
+       let d = ducks 0 nn.j out in
+       let sw = if rv.name == "the river" then
+           (let s0 = {river = ri, hen = false, id = d.j + 2, s = {swan = true, x = fl rv.x +. 2.0 +. rr d.j *. 2.0, tx = 0.0, face = 1, dab = 0, wait = #floor (rr (d.j + 1) *. 300.0)}} in
+            let j1 = d.j + 3 in
+            let s1 = {river = ri, hen = false, id = j1 + 2, s = {swan = true, x = fl rv.x +. 2.0 +. 1.6 +. rr j1 *. 2.0, tx = 0.0, face = 1, dab = 0, wait = #floor (rr (j1 + 1) *. 300.0)}} in
+            {j = j1 + 3, out = s1 :: s0 :: d.out})
+         else d in
+       swims more (ri + 1) sw.j sw.out) } in
+  let rec revF : [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}] -> [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}] -> [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}] =
+    \l: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}]. \a: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}]. case l of { [] -> a | x :: m -> revF m (x :: a) } in
+  let rec revB : [{b: Insect, col: Int}] -> [{b: Insect, col: Int}] -> [{b: Insect, col: Int}] = \l: [{b: Insect, col: Int}]. \a: [{b: Insect, col: Int}]. case l of { [] -> a | x :: m -> revB m (x :: a) } in
+  let rec revS : [{kind: Int, b: Bird, id: Int}] -> [{kind: Int, b: Bird, id: Int}] -> [{kind: Int, b: Bird, id: Int}] = \l: [{kind: Int, b: Bird, id: Int}]. \a: [{kind: Int, b: Bird, id: Int}]. case l of { [] -> a | x :: m -> revS m (x :: a) } in
+  let rec revH : [{h: Hawk, rest: Int, id: Int}] -> [{h: Hawk, rest: Int, id: Int}] -> [{h: Hawk, rest: Int, id: Int}] = \l: [{h: Hawk, rest: Int, id: Int}]. \a: [{h: Hawk, rest: Int, id: Int}]. case l of { [] -> a | x :: m -> revH m (x :: a) } in
+  let rec revW : [{river: Int, s: Swimmer, hen: Bool, id: Int}] -> [{river: Int, s: Swimmer, hen: Bool, id: Int}] -> [{river: Int, s: Swimmer, hen: Bool, id: Int}] = \l: [{river: Int, s: Swimmer, hen: Bool, id: Int}]. \a: [{river: Int, s: Swimmer, hen: Bool, id: Int}]. case l of { [] -> a | x :: m -> revW m (x :: a) } in
+  {frogs = revF rv0.frogs [], bugs = revB fb.bugs [], perches = perches, songs = revS rb.songs [], hawks = revH hk.hawks [], swims = revW (swims w.rivers 0 hk.j []) []}

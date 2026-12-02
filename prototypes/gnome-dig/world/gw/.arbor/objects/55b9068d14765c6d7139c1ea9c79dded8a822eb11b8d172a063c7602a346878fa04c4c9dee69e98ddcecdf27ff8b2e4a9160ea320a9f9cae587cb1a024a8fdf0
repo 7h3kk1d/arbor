@@ -1,0 +1,44 @@
+text
+-- Plan's order, trees, nearest and chunk on n cases by chance (as world/rules-ref.mjs PLAN=1 makes them): a digest each
+\(seed: Int) (n: Int).
+  let per = 300 in
+  let rs = randInts seed (n * per) in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in
+  let rec ints : Int -> [Int] -> Int = \h: Int. \l: [Int]. case l of { [] -> mix h (0 - 1) | x :: rest -> ints (mix h x) rest } in
+  let rec text : Int -> Text -> Int -> Int = \h: Int. \t: Text. \k: Int. if k >= #length t then h else text (mix h (#code k t)) t (k + 1) in
+  let rec parts : Int -> [{c: Int, r: Int, what: Text}] -> Int = \h: Int. \l: [{c: Int, r: Int, what: Text}].
+    case l of { [] -> mix h (0 - 1) | p :: rest -> parts (text (mix (mix h p.c) p.r) p.what 0) rest } in
+  let rec go : Int -> {o: Int, t: Int, n: Int, c: Int} -> {o: Int, t: Int, n: Int, c: Int} = \i: Int. \h: {o: Int, t: Int, n: Int, c: Int}.
+    if i >= n then h else
+    let base = i * per in
+    let pick = \(k: Int) (m: Int). (#intsGet rs (base + k) / 7) % m in
+    let u = \k: Int. #toFloat (pick k 1000000) /. 1000000.0 in
+    -- the things: up to 8, three of them perhaps the shoes and the diggers
+    let nt = pick 0 9 in
+    let kinds = ["gem", "shoes", "good", "super", "gem", "lantern", "gem", "gem"] in
+    let rec nthK : [Text] -> Int -> Text = \xs: [Text]. \j: Int. case xs of { [] -> "gem" | z :: zs -> if j <= 0 then z else nthK zs (j - 1) } in
+    let rec things : Int -> [{x: Float, y: Float, kind: Text}] = \j: Int.
+      if j >= nt then [] else {x = #toFloat (pick (1 + 3 * j) 200), y = #toFloat (pick (2 + 3 * j) 60), kind = nthK kinds ((pick (3 + 3 * j) 8 + j) % 8)} :: things (j + 1) in
+    let ord = planOrder (things 0) (#toFloat (pick 30 200)) (#toFloat (pick 31 60)) in
+    -- the great trees
+    let ng = pick 40 4 in
+    let limb = \k: Int. {y = 2 + pick k 20, side = if pick (k + 1) 2 == 0 then 0 - 1 else 1, len = 2 + pick (k + 2) 6, house = pick (k + 3) 200 - 50} in
+    let rec limbsOf : Int -> Int -> [{y: Int, side: Int, len: Int, house: Int}] = \k: Int. \m: Int. if m <= 0 then [] else limb k :: limbsOf (k + 4) (m - 1) in
+    let rec greats : Int -> [Great] = \j: Int.
+      if j >= ng then [] else
+        (let k = 41 + 30 * j in
+         {x = pick k 200, foot = 30 + pick (k + 1) 10, h = 12 + pick (k + 2) 15, kind = if pick (k + 3) 3 == 0 then 31 else 7, half = 1 + pick (k + 4) 2,
+          limbs = limbsOf (k + 5) (pick (k + 25) 5)} :: greats (j + 1)) in
+    let brs = [{row = 30 + pick 170 10 - 2 - pick 171 20, x0 = pick 172 200, x1 = pick 172 200 + 3 + pick 173 8}, {row = 25 + pick 174 10, x0 = pick 175 200, x1 = pick 175 200 + 4}] in
+    let tr = planTrees (greats 0) brs (#toFloat (pick 176 200) +. u 177) in
+    -- the targets
+    let rec targets : Int -> Int -> [{c: Int, r: Int}] = \k: Int. \m: Int. if m <= 0 then [] else {c = pick k 40, r = pick (k + 1) 30} :: targets (k + 2) (m - 1) in
+    let nr = planNearest (targets 180 (pick 179 12)) (pick 178 40) (pick 205 30) in
+    -- the chunks
+    let w = 3 + pick 210 6 in let hgt = 2 + pick 211 5 in
+    let rec lefts : Int -> [Int] = \k: Int. if k >= w * hgt then [] else (if pick (220 + k) 3 == 0 then pick (221 + k) 20 else 0) :: lefts (k + 1) in
+    let ch = planChunk (lefts 0) w (pick 212 w) (pick 213 hgt) (u 214) in
+    go (i + 1) {o = ints h.o ord, t = parts h.t tr, n = ints h.n nr, c = mix h.c ch} in
+  let o = 0 - 2128831035 in
+  let d = go 0 {o = o, t = o, n = o, c = o} in
+  "order " ++ #showInt d.o ++ " trees " ++ #showInt d.t ++ " nearest " ++ #showInt d.n ++ " chunk " ++ #showInt d.c

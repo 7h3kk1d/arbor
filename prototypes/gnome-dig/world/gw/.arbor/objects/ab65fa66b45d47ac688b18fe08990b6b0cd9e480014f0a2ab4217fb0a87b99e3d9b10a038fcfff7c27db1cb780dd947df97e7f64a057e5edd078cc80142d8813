@@ -1,0 +1,17 @@
+text
+-- a duck's or a swan's step (Bird.swim): the gnome near, make for the far side; else, its wait out, a new place to swim to, and a dabble
+\(b: Swimmer) (g: {x: Float, y: Float, wet: Bool}) (w: {x: Float, w: Float, level: Float}) (r: {a: Float, b: Float, c: Float, d: Float, e: Float, f: Float}).
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let near = ab (b.x -. g.x) <. (if g.wet then 3.5 else 2.2) && g.y >. w.level -. 2.5 in
+  let turn = near == false && b.wait - 1 <= 0 in
+  let tx = if near then (if g.x <. w.x +. w.w /. 2.0 then w.x +. w.w -. 0.6 else w.x +. 0.6) else if turn then w.x +. 0.7 +. r.c *. (w.w -. 1.4) else b.tx in
+  let dab = if near then 0 else if turn && b.swan == false && r.d <. 0.35 then 70 + #truncate (r.e *. 60.0) else b.dab in
+  let wait = if near then b.wait else if turn then 120 + #truncate (r.b *. 400.0) else b.wait - 1 in
+  let call = if near then r.a <. 0.02 else turn && r.f <. 0.15 in
+  if dab > 0 then {bird = {b with tx = tx, dab = dab - 1, wait = wait}, call = call}
+  else
+    (let sp = (if near then 0.04 else 0.012) *. (if b.swan then 0.8 else 1.0) in
+     let to = tx -. b.x in
+     if ab to >. 0.05 then
+       {bird = {b with x = b.x +. (if to >. 0.0 then 1.0 else 0.0 -. 1.0) *. (if sp <. ab to then sp else ab to), tx = tx, face = if to >. 0.0 then 1 else 0 - 1, dab = dab, wait = wait}, call = call}
+     else {bird = {b with tx = tx, dab = dab, wait = wait}, call = call})

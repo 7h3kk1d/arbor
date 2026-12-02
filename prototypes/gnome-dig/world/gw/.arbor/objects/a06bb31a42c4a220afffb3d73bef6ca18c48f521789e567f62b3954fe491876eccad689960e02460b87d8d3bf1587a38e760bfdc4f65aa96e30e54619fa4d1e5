@@ -1,0 +1,69 @@
+text
+-- the slice's page as an update (app.js keyDownJS, keyUpJS, frameBody): keys held; up pressed (not held) queues a jump; each display
+-- frame owes a 60th of a second's steps for the time since the last (at most a tenth of a second), and runs them, four at most
+\msg: Msg. \m: Model.
+  let set = \(k: Keys) (name: Text) (v: Bool).
+    if name == "left" then {k with left = v} else if name == "right" then {k with right = v} else if name == "up" then {k with up = v}
+    else if name == "down" then {k with down = v} else if name == "dig" then {k with dig = v} else if name == "dash" then {k with dash = v} else k in
+  case msg of {
+    Key name -> (let n = keyOf name in if n == "" then m else {m with keys = (let k = set m.keys n true in if n == "up" && m.keys.up == false then {k with jump = true} else k)})
+  | KeyUp name -> (let n = keyOf name in if n == "" then m else {m with keys = set m.keys n false})
+  | Frame t ->
+      (let dt = if m.now >. 0.0 then t -. m.now else 0.0 in
+       let acc = m.acc +. (if dt <. 100.0 then dt else 100.0) *. 60.0 /. 1000.0 in
+       -- (the world's step reads the view where the page has it: eased after each step (camStep), kept inside the world only as the
+       -- frame is drawn)
+       let view = \m2: Model. {x = m2.cx, y = m2.cy, w = m2.vw /. m2.s, h = m2.vh /. m2.s} in
+       let rec run : Model -> Float -> Int -> {m: Model, n: Int} = \m2: Model. \a: Float. \n: Int.
+         if a >=. 1.0 && n < 4 then run (camStep {m2 with w = worldTick m2.w m2.keys (view m2), keys = {m2.keys with jump = false},
+                                                  lHave = true, lgx = m2.w.g.x, lgy = m2.w.g.y, lcx = m2.cx, lcy = m2.cy}) (a -. 1.0) (n + 1)
+         else {m = {m2 with acc = if n >= 4 then 0.0 else a}, n = n} in
+       let ran = run m acc 0 in
+       -- (app.js lerpOn: the picture between the last two steps, by how far the clock has gone toward the next (acc), the gnome and the
+       -- view drawn that far from where they were before the last step; not across a jump of more than two tiles, and not before a step)
+       let rm = ran.m in let a = rm.acc in
+       let absI = \v: Int. if v < 0 then 0 - v else v in let absF = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+       let lerp = rm.lHave && a >=. 0.0 && a <. 1.0 && absI (rm.w.g.x - rm.lgx) <= 2000 && absI (rm.w.g.y - rm.lgy) <= 2000
+                  && absF (rm.cx -. rm.lcx) <=. 2.0 && absF (rm.cy -. rm.lcy) <=. 2.0 in
+       -- (app.js draw: a frame with no step and no picture between eases the view once itself; then the view is kept inside the world)
+       let m4 = if ran.n == 0 && lerp == false then camStep rm else rm in
+       let vwT = m4.vw /. m4.s in let vhT = m4.vh /. m4.s in
+       let clampV = \(v: Float) (hi: Float). if v >. hi then hi else if v <. 0.0 then 0.0 else v in
+       let m5 = {m4 with cx = clampV m4.cx (#toFloat WW -. vwT), cy = clampV m4.cy (#toFloat WH -. vhT),
+                         dgx = if lerp then #toFloat m4.lgx +. #toFloat (m4.w.g.x - m4.lgx) *. a else #toFloat m4.w.g.x,
+                         dgy = if lerp then #toFloat m4.lgy +. #toFloat (m4.w.g.y - m4.lgy) *. a else #toFloat m4.w.g.y,
+                         dcx = clampV (if lerp then m4.lcx +. (m4.cx -. m4.lcx) *. a else m4.cx) (#toFloat WW -. vwT),
+                         dcy = clampV (if lerp then m4.lcy +. (m4.cy -. m4.lcy) *. a else m4.cy) (#toFloat WH -. vhT)} in
+       -- (what the page's drawing keeps from frame to frame, for the columns this frame draws, as look works them out: drawnKeep)
+       let camX = #toFloat (jsRound (m5.dcx *. m5.s)) /. m5.s in
+       let dc0 = #floor camX - 1 in let dc1 = 0 - #floor (0.0 -. (camX +. vwT)) + 1 in
+       let m3 = {m5 with w = drawnKeep m5.w (if dc0 < 0 then 0 else dc0) (if dc1 > WW - 1 then WW - 1 else dc1)} in
+       -- the caverns' life (app.js cavesStep, as the page draws: over the time since it last did, a twentieth of a second at most), in the
+       -- tiles look draws
+       let camYc = #toFloat (jsRound (m5.dcy *. m5.s)) /. m5.s in
+       let cr0 = #floor camYc - 1 in let cr1 = 0 - #floor (0.0 -. (camYc +. vhT)) + 1 in
+       let cv = cavesStep m3.w m.caves (if dc0 < 0 then 0 else dc0) (if dc1 > WW - 1 then WW - 1 else dc1) (if cr0 < 0 then 0 else cr0) (if cr1 > WH - 1 then WH - 1 else cr1)
+                  (let v = (t -. (if m.caveAt >. 0.0 then m.caveAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) t m.dice in
+       -- the clouds drift with the wind (app.js draw: SKYC.drift, by the time since the last frame, a twentieth of a second at most)
+       let dts = (let v = (t -. (if m.skyAt >. 0.0 then m.skyAt else t)) /. 1000.0 in if v <. 0.0 then 0.0 else if v >. 0.05 then 0.05 else v) in
+       let wind = m3.w.windNow in
+       -- a flight of birds up in the sky (app.js skyBirds: over the same time as the clouds; the camera at whole pixels, as look draws)
+       -- lightning in a storm's thick (app.js skyLightning, before the birds; how stormy as look works it out)
+       let st = if m3.w.rain > 0 then (let a = if m3.w.rain < 840 - m3.w.rain then m3.w.rain else 840 - m3.w.rain in let v = #toFloat a /. 90.0 in if v >. 1.0 then 1.0 else if v <. 0.0 then 0.0 else v) else 0.0 in
+       let lt = skyBoltStep m.bolt st t m5.s m5.vw m5.vh cv.dice in
+       let fk = skyFlockStep m.flock m.flockAt m3.w.surf0 wind t dts m5.s m5.vw m5.vh camX camYc lt.dice in
+       -- the gnome's stride (app.js draw: only while it is drawn in profile, going along, not sliding, not blinking)
+       let g = m3.w.g in let k = m3.keys in
+       let fabsI = \v: Int. if v < 0 then 0 - v else v in
+       let lateral = (fabsI g.vx > 10 && (g.climb && (k.up || k.down)) == false) || (g.climb == false && g.ground == false) in
+       let sliding = g.ground && k.down && k.dig == false && fabsI g.vx > 60 in
+       let blink = m3.w.frame - m3.w.hurtAt < 90 && (#floor (t /. 100.0)) % 2 == 0 in
+       let swimPose = (g.swim && g.gear == false) || g.under in
+       let striding = m3.w.faintAt == 0 && blink == false && lateral && sliding == false in
+       let fast = if g.ground && g.climb == false && swimPose == false then (let v = #toFloat (fabsI g.vx - 100) /. 176.0 in if v <. 0.0 then 0.0 else if v >. 1.0 then 1.0 else v) else 0.0 in
+       let dtsS = (let v = t -. (if m.strideAt <. 0.0 then t else m.strideAt) in if v <. 0.0 then 0.0 else if v >. 100.0 then 100.0 else v) in
+       {m3 with stride = if striding then (if m.stride <. 0.0 then t else m.stride) +. dtsS *. (1.0 +. 1.4 *. fast) else m.stride,
+                strideAt = if striding then t else m.strideAt, now = t, fps = if m.now >. 0.0 && dt >. 0.0 then m.fps *. 0.95 +. (1000.0 /. dt) *. 0.05 else m.fps,
+                mapW = if t -. m.mapT >. 750.0 then m3.w else m.mapW, mapT = if t -. m.mapT >. 750.0 then t else m.mapT,
+                caves = cv.made, caveNear = cv.near, caveAt = t, dice = fk.dice, flock = fk.flock, flockAt = fk.flockAt, flockShow = fk.show, flockKind = fk.kind, bolt = lt.bolt,
+                drift = m.drift +. dts *. ((if wind <. 0.0 then 0.0 -. 1.0 else 1.0) *. (0.25 +. (if wind <. 0.0 then 0.0 -. wind else wind) *. 1.6)), skyAt = t}) }

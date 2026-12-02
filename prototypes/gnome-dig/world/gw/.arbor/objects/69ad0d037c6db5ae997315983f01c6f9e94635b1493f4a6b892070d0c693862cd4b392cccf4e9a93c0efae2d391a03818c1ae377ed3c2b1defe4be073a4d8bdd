@@ -1,0 +1,3 @@
+text
+-- what is being said (app.js S.talk): whether anything is, by which villager (its place among them), its name and line, until which frame
+type alias TalkAt = {on: Bool, who: Int, name: Text, line: Text, until: Int}

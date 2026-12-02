@@ -1,0 +1,3 @@
+text
+-- the wild things as built, for world/step-wild.mjs
+\frame0: Int. wildRows (worldBuild 7 frame0).wild

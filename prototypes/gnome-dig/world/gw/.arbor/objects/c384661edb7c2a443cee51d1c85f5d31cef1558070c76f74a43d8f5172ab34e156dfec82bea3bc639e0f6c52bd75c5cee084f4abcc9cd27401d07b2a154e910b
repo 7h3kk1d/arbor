@@ -1,0 +1,42 @@
+text
+-- a beaver's step (World.beaver, as world/plain.js has it): trees standing, piles of logs, fallen trees, as columns
+-- (named beaverStep: on a case-insensitive disk beaver.p37 would be the alias Beaver.p37)
+\(b: Beaver) (trees: [Int]) (piles: [Int]) (fallen: [Int]).
+  let rec has : [Int] -> Int -> Bool = \l: [Int]. \v: Int. case l of { [] -> false | x :: more -> x == v || has more v } in
+  let rec near : [Int] -> Int -> Int -> Int = \ts: [Int]. \best: Int. \bd: Int. case ts of { [] -> best | t :: more ->
+    let d = absi (t * 100 - b.x) in if absi (t - b.lodge) <= 36 && d < bd then near more t d else near more best bd } in
+  let nearest = \ts: [Int]. near ts (0 - 1) 1000000 in
+  let go = \(to: Int) (sp: Int). if absi (to - b.x) <= sp then to else if to > b.x then b.x + sp else b.x - sp in
+  let face = \to: Int. if to > b.x then 1 else if to < b.x then 0 - 1 else b.face in
+  let be = \(x: Int) (f: Int) (job: Int) (t: Int) (tree: Int) (felled: Int) (laid: Bool) (cut: Bool).
+    {x = x, face = f, job = job, t = t, tree = tree, lodge = b.lodge, dam = b.dam, felled = felled, laid = laid, cut = cut} in
+  let none = 0 - 1 in
+  let work = \x: Int. has piles x || has fallen x in
+  if b.job == 0 then
+    (if b.t > 0 then be b.x b.face 0 (b.t - 1) none none false false else
+     let p1 = nearest piles in let pl = if p1 >= 0 then p1 else nearest fallen in
+     if pl >= 0 then be b.x (face (pl * 100)) 6 0 pl none false false else
+     let tr = nearest trees in
+     if tr >= 0 then be b.x (face (tr * 100)) 1 0 tr none false false else be b.x b.face 0 60 none none false false)
+  else if b.job == 1 then
+    (if has trees b.tree == false then be b.x b.face 5 0 none none false false else
+     let to = b.tree * 100 + (if b.x < b.tree * 100 then 0 - 60 else 60) in
+     if absi (to - b.x) <= 25 then be to (face (b.tree * 100)) 2 40 b.tree none false false else be (go to 25) (face to) 1 0 b.tree none false false)
+  else if b.job == 2 then
+    (if has trees b.tree == false then be b.x b.face 5 0 none none false false
+     else if b.t > 1 then be b.x b.face 2 (b.t - 1) b.tree none false false else be b.x b.face 7 20 b.tree b.tree false false)
+  else if b.job == 7 then
+    (if has fallen b.tree == false then (if has piles b.tree then be b.x b.face 3 0 b.tree none false false else be b.x b.face 5 0 none none false false)
+     else if b.t > 1 then be b.x b.face 7 (b.t - 1) b.tree none false false else be b.x b.face 7 20 b.tree none false true)
+  else if b.job == 3 then
+    (let to = b.dam * 100 in if absi (to - b.x) <= 15 then be to b.face 4 20 b.tree none false false else be (go to 15) (face to) 3 0 b.tree none false false)
+  else if b.job == 4 then
+    (if b.t > 1 then be b.x b.face 4 (b.t - 1) b.tree none false false
+     else if work b.tree then be b.x b.face 6 0 b.tree none true false else be b.x b.face 5 0 none none true false)
+  else if b.job == 6 then
+    (if work b.tree == false then be b.x b.face 5 0 none none false false else
+     let to = b.tree * 100 + (if b.x < b.tree * 100 then 0 - 50 else 50) in
+     if absi (to - b.x) <= 25 then (if has piles b.tree then be to (face (b.tree * 100)) 3 0 b.tree none false false else be to (face (b.tree * 100)) 7 20 b.tree none false false)
+     else be (go to 25) (face to) 6 0 b.tree none false false)
+  else
+    (let to = b.lodge * 100 in if absi (to - b.x) <= 30 then be to b.face 0 80 none none false false else be (go to 30) (face to) 5 0 none none false false)

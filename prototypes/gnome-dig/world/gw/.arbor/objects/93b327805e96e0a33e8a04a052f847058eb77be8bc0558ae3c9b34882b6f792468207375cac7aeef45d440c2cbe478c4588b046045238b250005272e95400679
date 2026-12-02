@@ -1,0 +1,38 @@
+text
+-- the great trees (app.js draw, its greats): each near the view (as far as its crown reaches), its picture (greatPaint, kept for it and the
+-- size, in strips: it is big) at its foot, swaying a little in the wind; the stair tree's hollow (its trunk cut away: a winding stair round a
+-- post, a door to each limb), shown as far as opened says (the page eases it toward 1 while the gnome is in the trunk), its doors always.
+-- vy0 to vy1 the rows in view, in pixels
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (now: Float) (wind: Float) (vy0: Float) (vy1: Float) (opened: Int -> Float).
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let res = if s <. 56.0 then s else 56.0 in
+  let ceil = \v: Float. 0 - #floor (0.0 -. v) in
+  let sway = \(seed: Int) (k: Float). k *. (wind *. 0.05 +. (0.012 +. 0.03 *. absf wind) *. sine (now /. (900.0 -. 380.0 *. (if absf wind <. 1.0 then absf wind else 1.0)) +. #toFloat seed *. 1.7)) in
+  let rec boxOf : [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] -> Int -> {seed: Int, w: Float, h: Float, ox: Float, oy: Float} =
+    \l: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}]. \sd: Int. case l of { [] -> {seed = sd, w = 0.0, h = 0.0, ox = 0.0, oy = 0.0} | b :: more -> if b.seed == sd then b else boxOf more sd } in
+  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+  let rec highest : [Limb] -> Int -> Int = \l: [Limb]. \m: Int. case l of { [] -> m | lb :: more -> highest more (if lb.y > m then lb.y else m) } in
+  let stair = \(g: GreatAt) (x: Float) (y: Float).
+    let top0 = y -. (#toFloat (highest g.limbs (0 - 1000000)) +. 1.2) *. s in let iw = (#toFloat g.half +. 0.2) *. 2.0 *. s *. 0.75 in
+    let rec steps : Float -> Int -> [deps/host/Draw] = \yy: Float. \j: Int. if yy <=. top0 +. 0.4 *. s then [] else
+      (let a = #toFloat j *. 0.9 in let sx = sine a in
+       deps/host/Draw.Fill (if cosine a >. 0.0 then "#b07a48" else "#7a5230") :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo x yy ::
+       deps/host/Draw.LineTo (x +. sx *. iw *. 0.46) (yy -. 0.12 *. s) :: deps/host/Draw.LineTo (x +. sx *. iw *. 0.46) (yy +. 0.02 *. s) :: deps/host/Draw.LineTo x (yy +. 0.12 *. s) ::
+       deps/host/Draw.FillPath :: steps (yy -. 0.5 *. s) (j + 1)) in
+    let rec doors : [Limb] -> [deps/host/Draw] = \l: [Limb]. case l of { [] -> [] | lb :: more ->
+      (let ly = y -. #toFloat lb.y *. s in
+       deps/host/Draw.Fill "#4a2e1a" :: deps/host/Draw.Begin ::
+       deps/host/Draw.RoundRectR (x +. #toFloat lb.side *. (iw /. 2.0) -. (if lb.side > 0 then 0.0 else 0.35 *. s)) (ly -. 1.0 *. s) (0.35 *. s) (1.0 *. s) (0.15 *. s) (0.15 *. s) 0.0 0.0 ::
+       deps/host/Draw.FillPath :: doors more) } in
+    app [deps/host/Draw.Save, deps/host/Draw.Alpha (opened g.v),
+         deps/host/Draw.Fill "#24160c", deps/host/Draw.Begin, deps/host/Draw.RoundRectR (x -. iw /. 2.0) top0 iw (y -. top0) (iw /. 2.0) (iw /. 2.0) 0.0 0.0, deps/host/Draw.FillPath,
+         deps/host/Draw.Stroke "#5e3d22", deps/host/Draw.LineWidth (if s /. 8.0 >. 2.0 then s /. 8.0 else 2.0), deps/host/Draw.StrokePath,
+         deps/host/Draw.Fill "#5e3d22", deps/host/Draw.FillRect (x -. 0.12 *. s) (top0 +. 0.3 *. s) (0.24 *. s) (y -. top0 -. 0.3 *. s)]
+        (app (steps (y -. 0.5 *. s) 0) (deps/host/Draw.Restore :: doors g.limbs)) in
+  let rec go : [GreatAt] -> [deps/host/Draw] = \l: [GreatAt]. case l of { [] -> [] | g :: more ->
+    (let b = boxOf w.greatBoxes g.v in let gm = b.ox +. 1.0 in
+     if #toFloat g.x +. gm <. #toFloat c0 || #toFloat g.x -. gm >. #toFloat c1 then go more else
+     (let x = (#toFloat g.x +. 0.5) *. s in let y = #toFloat g.foot *. s in
+      deps/host/Draw.Seq (app (swayDraw (ceil (b.w *. res)) (ceil (b.h *. res)) b.ox b.oy res (\u: {}. greatPaint g res) s x y 1.0 (sway g.v 0.18) false 6 vy0 vy1)
+                              (if g.kind == 31 then stair g x y else [])) :: go more)) } in
+  go w.greats

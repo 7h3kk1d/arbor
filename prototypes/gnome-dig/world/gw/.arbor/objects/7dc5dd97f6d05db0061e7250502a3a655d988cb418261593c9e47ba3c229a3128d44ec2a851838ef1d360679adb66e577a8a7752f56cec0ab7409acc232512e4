@@ -1,0 +1,63 @@
+text
+-- the villagers' step (app.js villagersStep, villagerMove's twin Folk.walk): each within a view's width of the view's middle walks (its reach
+-- found the first time: across its room; along its platform; along its stretch of land, a tile up or down at most, no river); one not walking
+-- turns to a gnome near. Every sixth frame, a gnome standing by a villager (the nearest, not one whose room is flooded) and not running is
+-- greeted (World.greet: five seconds, then ten before that one speaks again; a smile for a second and a half if it has nothing to say)
+\(w: GW) (view: View).
+  let gx = #toFloat w.g.x /. 1000.0 in let gy = #toFloat w.g.y /. 1000.0 in
+  let mid = view.x +. view.w /. 2.0 in
+  let fabs = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+  let inside = \(c: Int) (r: Int). c >= 0 && c < WW && r >= 0 && r < WH in
+  let rec nthR : [RoomAt] -> Int -> RoomAt = \l: [RoomAt]. \i: Int. case l of { [] -> {kind = 0, x = 0, y = 0, w = 0, h = 0, up = 0, things = []} | x :: m -> if i <= 0 then x else nthR m (i - 1) } in
+  let reach = \(va: VillagerAt).
+    if va.room >= 0 then (let rm = nthR w.rooms va.room in {a = #toFloat rm.x +. 0.6, b = #toFloat (rm.x + rm.w) -. 0.6})
+    else
+      (let c0 = #floor va.v.x in
+       let ok = if va.where == 2 then
+           (let r = jsRound va.v.y in \c: Int. inside c r && (#intsGet w.fix (r * WW + c) == 2 || #intsGet w.fix (r * WW + c) == 4))
+         else
+           (let h0 = landY w c0 in
+            \c: Int. inside c 1 && riverAt w.rivers (#toFloat c +. 0.5) < 0 && fabs (landY w c -. h0) <=. 1.01 && #intsGet w.mat (#floor (landY w c -. 0.5) * WW + c) == 0) in
+       let rec lo : Int -> Int = \c: Int. if c > c0 - 3 && ok (c - 1) then lo (c - 1) else c in
+       let rec hi : Int -> Int = \c: Int. if c < c0 + 3 && ok (c + 1) then hi (c + 1) else c in
+       {a = #toFloat (lo c0) +. 0.5, b = #toFloat (hi c0) +. 0.5}) in
+  let rec go : [VillagerAt] -> Int -> Float -> [VillagerAt] -> {s: Float, out: [VillagerAt]} = \l: [VillagerAt]. \i: Int. \s: Float. \out: [VillagerAt].
+    case l of { [] -> {s = s, out = out} | va :: m ->
+      (let moved =
+         if fabs (va.v.x -. mid) <. view.w then
+           (let fresh = va.v.fresh in
+            let ab = if fresh then reach va else {a = va.a, b = va.b} in
+            let land = va.where == 1 || va.where == 3 in
+            let walking = land && fresh == false && va.v.mode == 1.0 in
+            let c0 = if walking then #floor (if va.v.x <. va.v.to then va.v.x else va.v.to) else 0 in
+            let c1 = if walking then #floor (if va.v.x >. va.v.to then va.v.x else va.v.to) else 0 - 1 in
+            let rec lands : Int -> [Float] = \c: Int. if c > c1 then [] else landY w c :: lands (c + 1) in
+            let o = folkWalk va.v ab.a ab.b (w.talk.on && w.talk.who == i) land (#toFloat c0) (lands c0) s in
+            {va = {va with a = ab.a, b = ab.b, v = {va.v with x = o.x, y = o.y, face = o.face, mode = o.mode, timer = o.timer, to = o.to, step = o.step, fresh = false}}, s = o.s})
+         else {va = va, s = s} in
+       let v2 = moved.va in
+       let v3 = if v2.v.mode != 1.0 && fabs (v2.v.x -. gx) <. 4.0 && fabs (v2.v.y -. gy) <. 2.0 then {v2 with v = {v2.v with face = if gx >. v2.v.x then 1.0 else 0.0 -. 1.0}} else v2 in
+       go m (i + 1) moved.s (v3 :: out)) } in
+  let rec rev : [VillagerAt] -> [VillagerAt] -> [VillagerAt] = \l: [VillagerAt]. \t: [VillagerAt]. case l of { [] -> t | x :: m -> rev m (x :: t) } in
+  let r = go w.villagers 0 w.rnd [] in
+  let vs = rev r.out [] in
+  let talk0 = if w.talk.on && w.frame > w.talk.until then {w.talk with on = false} else w.talk in
+  let w1 = {w with villagers = vs, talk = talk0, rnd = r.s} in
+  if w.frame % 6 != 0 then w1 else
+  (let away = \va: VillagerAt. (let c = #floor va.v.x in let rr = #floor (va.v.y -. 0.5) in inside c rr && #floatsGet w.wat (rr * WW + c) >=. 0.5) in
+   let rec best : [VillagerAt] -> Int -> {i: Int, d: Float} -> {i: Int, d: Float} = \l: [VillagerAt]. \i: Int. \b: {i: Int, d: Float}.
+     case l of { [] -> b | va :: m ->
+       (let dx = fabs (va.v.x -. gx) in let dy = fabs (va.v.y -. gy) in
+        best m (i + 1) (if away va == false && dx <. 1.7 && dy <. 1.3 && dx <. b.d then {i = i, d = dx} else b)) } in
+   let bi = (best vs 0 {i = 0 - 1, d = 1000000000.0}).i in
+   let rec nthV : [VillagerAt] -> Int -> VillagerAt = \l: [VillagerAt]. \i: Int. case l of { [] -> {id = 0, kind = 0, where = 0, rank = 0, count = 1, room = 0 - 1, n = 0, nextAt = 0, a = 0.0, b = 0.0, v = {x = 0.0, y = 0.0, face = 0.0, mode = 0.0, timer = 0.0, to = 0.0, step = 0.0, busy = false, fresh = false}, look = vLookOf 0 0 0} | x :: m -> if i <= 0 then x else nthV m (i - 1) } in
+   let vx = if w.g.vx < 0 then 0 - w.g.vx else w.g.vx in
+   if bi < 0 || (talk0.on && talk0.who == bi) then w1 else
+   (let bv = nthV vs bi in
+    if w.frame < bv.nextAt || vx > 40 then w1 else
+    (let t = greet bv.id bv.kind bv.where bv.n bv.rank bv.count in
+     let said = t.line != "" in
+     let rec put : [VillagerAt] -> Int -> [VillagerAt] = \l: [VillagerAt]. \i: Int. case l of { [] -> [] | x :: m ->
+       (if i == bi then (if said then {x with n = x.n + 1, nextAt = w.frame + 600} else {x with nextAt = w.frame + 240}) else x) :: put m (i + 1) } in
+     {w1 with villagers = put vs 0,
+              talk = if said then {on = true, who = bi, name = t.name, line = t.line, until = w.frame + 300} else {on = true, who = bi, name = "", line = "🙂", until = w.frame + 90}})))

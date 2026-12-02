@@ -1,0 +1,10 @@
+text
+-- the rivers' plants as rows, for world/step-plants.mjs: each [kind, k, x, n, cat, hgt, seed, lotus, lx, then each pad's x, rx, notch, seed]
+\frame0: Int.
+  let w = worldBuild 7 frame0 in
+  let fl = \i: Int. #toFloat i in let b = \v: Bool. if v then 1.0 else 0.0 in
+  let rec pads : [LilyPad] -> [Float] = \l: [LilyPad]. case l of { [] -> [] | p :: m -> p.x :: p.rx :: p.notch :: p.seed :: pads m } in
+  let rec ps : [Plant] -> [[Float]] = \l: [Plant]. case l of { [] -> [] | p :: m ->
+    (fl p.kind :: fl p.k :: p.x :: fl p.n :: b p.cat :: p.hgt :: p.seed :: fl p.lotus :: p.lx :: pads p.pads) :: ps m } in
+  let rec each : [[Plant]] -> [[[Float]]] = \l: [[Plant]]. case l of { [] -> [] | x :: m -> ps x :: each m } in
+  each (riverPlants w)

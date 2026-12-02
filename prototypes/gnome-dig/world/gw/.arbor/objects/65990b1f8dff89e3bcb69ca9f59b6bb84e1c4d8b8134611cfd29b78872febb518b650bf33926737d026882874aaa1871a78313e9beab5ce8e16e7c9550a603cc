@@ -1,0 +1,49 @@
+text
+-- a list of draws as numbers, for world/draw-check.mjs to replay onto a canvas that writes down every call: each draw its code then
+-- its numbers; a text its length then its bytes; a gradient its numbers, its stops' count, then each stop's place and colour; a
+-- group a save, its draws, a restore; a seq its draws; a layer its size, and its picture's draws (their count of numbers, then them);
+-- a blit as a layer, then its two rectangles
+\ds: [deps/host/Draw].
+  let rec text : Text -> Int -> [Float] -> [Float] = \t: Text. \k: Int. \acc: [Float]. if k < 0 then acc else text t (k - 1) (#toFloat (#code k t) :: acc) in
+  let tx = \(t: Text) (acc: [Float]). #toFloat (#length t) :: text t (#length t - 1) acc in
+  let rec stops : [deps/host/Stop] -> [Float] -> [Float] = \l: [deps/host/Stop]. \acc: [Float]. case l of { [] -> acc | st :: more -> case st of { Stop o c -> o :: tx c (stops more acc) } } in
+  let rec count : [deps/host/Stop] -> Int = \l: [deps/host/Stop]. case l of { [] -> 0 | x :: r -> 1 + count r } in
+  let rec rev : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \l: [deps/host/Draw]. \t: [deps/host/Draw]. case l of { [] -> t | x :: xs -> rev xs (x :: t) } in
+  -- each list walked from its end, every draw's numbers put on the front of what follows it (a step a draw, no deeper than the groups)
+  let rec back : [deps/host/Draw] -> [Float] -> [Float] = \l: [deps/host/Draw]. \acc: [Float]. case l of {
+      [] -> acc
+    | d :: more -> back more (let rest = acc in case d of {
+        Fill t -> 1.0 :: tx t rest | Stroke t -> 2.0 :: tx t rest | LineWidth v -> 3.0 :: v :: rest | Alpha v -> 4.0 :: v :: rest
+      | Font t -> 5.0 :: tx t rest | Cap t -> 6.0 :: tx t rest | Join t -> 7.0 :: tx t rest | Blend t -> 8.0 :: tx t rest
+      | Save -> 9.0 :: rest | Restore -> 10.0 :: rest | Translate x y -> 11.0 :: x :: y :: rest | Rotate a -> 12.0 :: a :: rest | Scale x y -> 13.0 :: x :: y :: rest
+      | Begin -> 14.0 :: rest | MoveTo x y -> 15.0 :: x :: y :: rest | LineTo x y -> 16.0 :: x :: y :: rest
+      | QuadTo a b c e -> 17.0 :: a :: b :: c :: e :: rest | BezierTo a b c e f g -> 18.0 :: a :: b :: c :: e :: f :: g :: rest
+      | Arc a b c e f -> 19.0 :: a :: b :: c :: e :: f :: rest | Ellipse a b c e f g h -> 20.0 :: a :: b :: c :: e :: f :: g :: h :: rest
+      | RectPath a b c e -> 21.0 :: a :: b :: c :: e :: rest | RoundRect a b c e f -> 33.0 :: a :: b :: c :: e :: f :: rest | Close -> 22.0 :: rest | FillPath -> 23.0 :: rest | StrokePath -> 24.0 :: rest | Clip -> 25.0 :: rest
+      | FillRect a b c e -> 26.0 :: a :: b :: c :: e :: rest | StrokeRect a b c e -> 27.0 :: a :: b :: c :: e :: rest
+      | FillText t x y -> 28.0 :: tx t (x :: y :: rest)
+      | LinearFill a b c e ss -> 29.0 :: a :: b :: c :: e :: #toFloat (count ss) :: stops ss rest
+      | RadialFill a b c e f g ss -> 30.0 :: a :: b :: c :: e :: f :: g :: #toFloat (count ss) :: stops ss rest
+      | Group ds -> 9.0 :: back (rev ds []) (10.0 :: rest)
+      | Seq ds -> back (rev ds []) rest
+      | Pixels x y w h sw sh ps -> (let rec ints : [Int] -> [Float] -> [Float] = \l: [Int]. \t: [Float]. case l of { [] -> t | v :: vs -> #toFloat v :: ints vs t } in
+                                   let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | v :: vs -> 1 + len vs } in
+                                   34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps) :: ints ps rest)
+      | RoundRectR a b c e f g h i -> 39.0 :: a :: b :: c :: e :: f :: g :: h :: i :: rest
+      | ArcBack a b c e f -> 40.0 :: a :: b :: c :: e :: f :: rest
+      | Panel ps j sp room mw k x y tx0 pl pw c rad lh ph tdy gap pf fl ->
+          (let rec texts : [Text] -> [Float] -> [Float] = \l: [Text]. \t: [Float]. case l of { [] -> t | q :: qs -> tx q (texts qs t) } in
+           let rec cnt : [Text] -> Int -> Int = \l: [Text]. \n: Int. case l of { [] -> n | q :: qs -> cnt qs (n + 1) } in
+           41.0 :: #toFloat (cnt ps 0) :: texts ps (tx j (tx sp (room :: mw :: k :: x :: y :: tx0 :: pl :: pw :: (if c then 1.0 else 0.0) :: rad :: lh :: ph :: tdy :: gap :: tx pf (tx fl rest)))))
+      | Below ds -> (let inner = back (rev ds []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                     let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in
+                     42.0 :: #toFloat (len inner 0) :: revOn (revOn inner []) rest)
+      | Align t -> 36.0 :: tx t rest | Baseline t -> 37.0 :: tx t rest
+      | TextBoxPath t x y pl ew h r -> 35.0 :: tx t (x :: y :: pl :: ew :: h :: r :: rest)
+      | Blit w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                         let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
+                         38.0 :: w :: h :: #toFloat (len inner 0) :: app inner (sx :: sy :: sw :: sh :: dx :: dy :: dw :: dh :: rest))
+      | Layer w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                         let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
+                         32.0 :: w :: h :: #toFloat (len inner 0) :: app inner rest) }) } in
+  back (rev ds []) []

@@ -1,0 +1,6 @@
+text
+-- the page's KEYS: arrows or WASD (Z up too), X digs, Shift dashes; "" for any other key
+\k: Text.
+  if k == "ArrowLeft" || k == "a" || k == "A" then "left" else if k == "ArrowRight" || k == "d" || k == "D" then "right"
+  else if k == "ArrowUp" || k == "w" || k == "W" || k == "z" || k == "Z" then "up" else if k == "ArrowDown" || k == "s" || k == "S" then "down"
+  else if k == "x" || k == "X" then "dig" else if k == "Shift" then "dash" else ""

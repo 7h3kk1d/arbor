@@ -1,0 +1,17 @@
+text
+-- the wild bunnies and Clover drawn for world/draw-check.mjs rabbits: as script1 leaves them (the world built at frame0, stepped through it
+-- from the view (cx, cy, vw, vh)); in some views the second bunny put in a hop (hopT, how far; none below 0), Clover nibbling (nib), the
+-- gnome by her (near), carrots in hand
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let ws = runScript (worldBuild 7 frame0) script1 {x = cx, y = cy, w = vw, h = vh} in
+let views = [{s = 17.333333333333332, c0 = 0, c1 = 895, hopT = 0.0 -. 1.0, nib = 0, near = false, carrots = 0}, {s = 46.0, c0 = 30, c1 = 90, hopT = 0.3, nib = 30, near = true, carrots = 0},
+             {s = 56.0, c0 = 35, c1 = 55, hopT = 0.75, nib = 0, near = true, carrots = 2}, {s = 32.0, c0 = 30, c1 = 60, hopT = 0.05, nib = 5, near = false, carrots = 0},
+             {s = 64.0, c0 = 70, c1 = 82, hopT = 0.5, nib = 0, near = false, carrots = 0}] in
+let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+let hopOne = \(l: [BunnyAt]) (t: Float). case l of { [] -> l | a :: r -> (case r of { [] -> l | b :: rr ->
+  a :: {b with b = {b.b with hop = {on = true, x0 = 76.5, x1 = 77.6, y0 = 120.0, y1 = 120.5, t = t, dur = 22.0, h = 0.45}}} :: rr }) } in
+let rec go : [{s: Float, c0: Int, c1: Int, hopT: Float, nib: Int, near: Bool, carrots: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, hopT: Float, nib: Int, near: Bool, carrots: Int}].
+  case l of { [] -> [] | v :: more -> (let w2 = {ws with bunnies = if v.hopT >=. 0.0 then hopOne ws.bunnies v.hopT else ws.bunnies, mount = {ws.mount with nib = v.nib}, carrots = v.carrots,
+                                                  g = if v.near then {ws.g with x = ws.mount.x + 500, y = ws.mount.y} else ws.g} in
+    drawLog (app (bunniesDraw w2 v.s v.c0 v.c1) (cloverDraw w2 v.s v.c0 v.c1))) :: go more } in
+go views

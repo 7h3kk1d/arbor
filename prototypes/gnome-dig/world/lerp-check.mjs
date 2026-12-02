@@ -1,6 +1,6 @@
 // gnome-dig/world: the picture between steps (app.js lerpOn, 0.0.174) in the slice against the original: both driven by one frame clock
 // (a screen of 120 frames a second, wobbling by a seeded amount), right held, then left; each frame, where the gnome and the view are
-// drawn (the page's LERP.last; the slice's dgx, dgy, dcx, dcy from world/app/lerpCheck.p37) and the world's frame
+// drawn (the page's LERP.last; the slice's dgx, dgy, dcx, dcy from world/gw/w/lerpCheck.p37) and the world's frame
 //   node world/lerp-check.mjs [FRAMES] [MS]     (run from prototypes/gnome-dig, the original served on 8771, the opam env set)
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -29,9 +29,8 @@ try {
     S.simFrames = false; return { frame0, ts, out, tile, cw: cv.width, ch: cv.height }; })()`);
 } finally { C.close(); }
 console.log(`the page: tiles of ${page.tile}, canvas ${page.cw} x ${page.ch}, built at frame ${page.frame0}, ${page.out.length} frames`);
-const OPT = { cwd: 'play/gwapp/gw', env: { ...process.env, ARBOR_EVENTS: '/dev/null', P37_FUEL: '1' } }, PX = '../../../_build/default/bin/p37.exe';
+const OPT = { cwd: 'world/gw', env: { ...process.env, ARBOR_EVENTS: '/dev/null', P37_FUEL: '1' } }, PX = '../../_build/default/bin/p37.exe';
 const W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/lerp.wasm';
-for (const d of ['world/gnome', 'world/app']) for (const x of fs.readdirSync(d)) fs.copyFileSync(`${d}/${x}`, `play/gwapp/gw/w/${x}`);
 try { execFileSync(PX, ['status'], OPT); } catch (e) {}
 execFileSync(PX, ['wasm', 'w/lerpCheck', W], OPT);
 const X = (await WebAssembly.instantiate(fs.readFileSync(W))).instance.exports;

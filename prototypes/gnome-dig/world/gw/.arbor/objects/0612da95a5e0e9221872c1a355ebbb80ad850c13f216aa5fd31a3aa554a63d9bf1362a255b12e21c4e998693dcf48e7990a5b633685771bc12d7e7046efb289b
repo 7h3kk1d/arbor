@@ -1,0 +1,16 @@
+text
+-- the pebbles drawn for world/draw-check.mjs pebbles: script1's first n steps (the world built at frame0, from the view (cx, cy, vw,
+-- vh)), at s over columns c0 to c1 and rows r0 to r1; those behind the gnome, then those before it (flip: each turned the other way)
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let rec take : [{n: Int, k: Keys}] -> Int -> [{n: Int, k: Keys}] = \l: [{n: Int, k: Keys}]. \n: Int. case l of { [] -> [] | sg :: more ->
+  if n <= 0 then [] else if sg.n >= n then [{sg with n = n}] else sg :: take more (n - sg.n) } in
+let views = [{s = 46.0, c0 = 0, c1 = 40, r0 = 110, r1 = 135, n = 467, flip = false}, {s = 32.0, c0 = 5, c1 = 30, r0 = 115, r1 = 130, n = 475, flip = false},
+             {s = 56.0, c0 = 10, c1 = 25, r0 = 118, r1 = 128, n = 480, flip = true}, {s = 17.333333333333332, c0 = 0, c1 = 895, r0 = 0, r1 = 207, n = 520, flip = false},
+             {s = 46.0, c0 = 0, c1 = 40, r0 = 110, r1 = 135, n = 800, flip = true}, {s = 46.0, c0 = 20, c1 = 60, r0 = 110, r1 = 135, n = 800, flip = false}] in
+let rec turn : [Pebble] -> [Pebble] = \l: [Pebble]. case l of { [] -> [] | p :: m -> {p with front = p.front == false} :: turn m } in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, n: Int, flip: Bool}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, n: Int, flip: Bool}].
+  case l of { [] -> [] | v :: more ->
+    (let w1 = runScript (worldBuild 7 frame0) (take script1 v.n) {x = cx, y = cy, w = vw, h = vh} in
+     let w = if v.flip then {w1 with pebbles = turn w1.pebbles} else w1 in
+     drawLog (drawsFlat [pebblesDraw w v.s false v.c0 v.c1 v.r0 v.r1, pebblesDraw w v.s true v.c0 v.c1 v.r0 v.r1])) :: go more } in
+go views

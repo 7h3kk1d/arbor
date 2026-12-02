@@ -1,0 +1,3 @@
+text
+-- the beavers' world (Beavers.hz step's arguments, as one value): the clock, the trees, the dams, the rivers, the beavers
+type alias Lodges = {frame: Int, damAt: Int, trees: [Wood], dams: [Dam], rivers: [Riv], beavers: [Beaver]}

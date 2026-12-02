@@ -1,0 +1,15 @@
+text
+-- fdlibm's __kernel_cos: cos (x + y) for |x| <= pi/4, y the tail of x
+\(x: Float) (y: Float).
+  let ax = if x <. 0.0 then 0.0 -. x else x in
+  let ix = #floatHi ax in
+  if ix < 1044381696 then 1.0 else
+  let z = x *. x in
+  let r = z *. (0.0416666666666666019037 +. z *. ((0.0 -. 0.00138888888888741095749) +. z *. (0.0000248015872894767294178 +. z *. ((0.0 -. 0.000000275573143513906633035) +. z *. (0.00000000208757232129817482790 +. z *. (0.0 -. 0.0000000000113596475577881948265)))))) in
+  if ix < 1070805811 then 1.0 -. (0.5 *. z -. (z *. r -. x *. y)) else
+  -- qx: |x| / 4 with its low 32 bits of mantissa dropped (fdlibm builds it from the high word)
+  let qx = if ix > 1072234496 then 0.28125 else
+    (let unit = if q ix 1048576 == 1021 then 0.0000002384185791015625 else 0.000000476837158203125 in
+     #toFloat (#floor (ax /. unit)) *. unit *. 0.25) in
+  let hz = 0.5 *. z -. qx in let a = 1.0 -. qx in
+  a -. (hz -. (z *. r -. x *. y))

@@ -1,0 +1,45 @@
+text
+-- an insect's step (Folk.bug): a dragonfly darting over the water near its home and hovering, bobbing; a bee or a butterfly wandering,
+-- now and then to a flower (its column and the land's height there), fleeing the gnome, resting; one eaten back after 900 steps
+\(b: Insect) (gx: Float) (gy: Float) (frame: Float) (flowers: [{x: Float, ly: Float}]) (s0: Float).
+  let whole = \x: Float. #toFloat (#floor x) in
+  let fabs = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+  let fsign = \d: Float. if d >. 0.0 then 1.0 else if d <. 0.0 then 0.0 -. 1.0 else 0.0 in
+  let dist = \(dx: Float) (dy: Float). #sqrt (dx *. dx +. dy *. dy) in
+  let same = {x = b.x, y = b.y, vx = b.vx, vy = b.vy, tx = b.tx, ty = b.ty, wait = b.wait, rest = b.rest, land = b.land, face = b.face, gone = b.gone, s = s0} in
+  if b.gone != 0.0 then (if frame -. b.gone >. 900.0 then {same with x = b.hx, y = b.hy -. 1.5, gone = 0.0} else same)
+  else if b.kind == 0.0 then
+    (let w = b.wait -. 1.0 in
+     let r = if w <=. 0.0 then (let r1 = folkRand s0 in let r2 = folkRand r1.s in let r3 = folkRand r2.s in
+                                {tx = b.hx +. (r1.u -. 0.5) *. 2.0 *. b.hw, ty = b.hy -. 0.35 -. r2.u *. 1.6, wait = 30.0 +. whole (r3.u *. 90.0), s = r3.s})
+             else {tx = b.tx, ty = b.ty, wait = w, s = s0} in
+     let bob = sine (frame /. 7.0 +. b.id) *. 0.004 in
+     let k = if dist (r.tx -. b.x) (r.ty -. b.y) >. 0.05 then 0.12 else 0.0 in
+     let x = b.x +. (r.tx -. b.x) *. k in let y = b.y +. ((r.ty -. b.y) *. k +. bob) in
+     {same with x = x, y = y, tx = r.tx, ty = r.ty, wait = r.wait, face = if fabs (r.tx -. x) >. 0.05 then (if r.tx >. x then 1.0 else 0.0 -. 1.0) else b.face, gone = 0.0, s = r.s})
+  else if b.rest >. 0.0 then {same with rest = b.rest -. 1.0, gone = 0.0}
+  else
+    (let bee = b.kind == 1.0 in let fast = if bee then 0.05 else 0.03 in let flee = dist (b.x -. gx) (b.y -. gy) <. 1.5 in
+     let w = b.wait -. 1.0 in
+     let rec nthf : [{x: Float, ly: Float}] -> Float -> {x: Float, ly: Float} = \xs: [{x: Float, ly: Float}]. \i: Float.
+       case xs of { [] -> {x = 0.0, ly = 0.0} | z :: zs -> if i <=. 0.0 then z else nthf zs (i -. 1.0) } in
+     let rec count : [{x: Float, ly: Float}] -> Float -> Float = \xs: [{x: Float, ly: Float}]. \k: Float. case xs of { [] -> k | z :: zs -> count zs (k +. 1.0) } in
+     let t = if w >. 0.0 then {wait = w, tx = b.tx, ty = b.ty, land = b.land, s = s0}
+       else (let r1 = folkRand s0 in let wait = (if bee then 20.0 else 50.0) +. whole (r1.u *. 80.0) in
+             let pick = if flee == false then (let r2 = folkRand r1.s in {go = r2.u <. (if bee then 0.35 else 0.2), s = r2.s}) else {go = false, s = r1.s} in
+             if pick.go then
+               (let n = count flowers 0.0 in
+                if n >. 0.0 then (let r3 = folkRand pick.s in let f = nthf flowers (whole (r3.u *. n)) in let r4 = folkRand r3.s in
+                                  {wait = wait, tx = f.x +. 0.5 +. (r4.u -. 0.5) *. 0.4, ty = f.ly -. 0.5, land = true, s = r4.s})
+                else {wait = wait, tx = b.tx, ty = b.ty, land = b.land, s = pick.s})
+             else (let r3 = folkRand pick.s in let r4 = folkRand r3.s in
+                   {wait = wait, tx = b.hx +. (r3.u -. 0.5) *. 2.0 *. b.hw, ty = b.hy -. 0.5 -. r4.u *. 2.2, land = false, s = r4.s})) in
+     let ra = folkRand t.s in let vx1 = b.vx +. (fsign (t.tx -. b.x) *. fast *. 0.12 +. (ra.u -. 0.5) *. 0.01) in
+     let rb = folkRand ra.s in let vy1 = b.vy +. (fsign (t.ty -. b.y) *. fast *. 0.1 +. (rb.u -. 0.5) *. 0.012) in
+     let vx2 = vx1 *. 0.9 in let vy2 = vy1 *. 0.9 in
+     let vx3 = if flee then vx2 +. fsign (b.x -. gx) *. 0.01 else vx2 in let vy3 = if flee then vy2 -. 0.006 else vy2 in
+     let x = b.x +. vx3 in let y = b.y +. vy3 in
+     let face = if fabs vx3 >. 0.004 then (if vx3 >. 0.0 then 1.0 else 0.0 -. 1.0) else b.face in
+     if t.land && dist (t.tx -. x) (t.ty -. y) <. 0.12 then
+       (let rc = folkRand rb.s in {x = t.tx, y = t.ty, vx = 0.0, vy = 0.0, tx = t.tx, ty = t.ty, wait = t.wait, rest = 90.0 +. whole (rc.u *. 200.0), land = false, face = face, gone = 0.0, s = rc.s})
+     else {x = x, y = y, vx = vx3, vy = vy3, tx = t.tx, ty = t.ty, wait = t.wait, rest = b.rest, land = t.land, face = face, gone = 0.0, s = rb.s})

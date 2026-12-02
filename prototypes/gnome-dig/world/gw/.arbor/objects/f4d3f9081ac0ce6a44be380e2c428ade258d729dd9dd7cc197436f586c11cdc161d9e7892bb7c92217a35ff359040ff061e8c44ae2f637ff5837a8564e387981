@@ -1,0 +1,16 @@
+text
+-- the squirrels (app.js makeSquirrels): so many in each home, each at a point of its limbs chosen by the world's seed, waiting up to two
+-- seconds, three in ten grey. (The page numbers each as it is made, and draws its wait and kind with the number after)
+\(seed: Int) (homes: [Home]).
+  let rr = seededR (seed * 3 + 11) in
+  let rec len : [{x: Float, y: Float}] -> Int = \l: [{x: Float, y: Float}]. case l of { [] -> 0 | p :: m -> 1 + len m } in
+  let rec each : [Home] -> Int -> Int -> [SquirrelAt] = \l: [Home]. \h: Int. \id: Int. case l of { [] -> [] | hm :: m ->
+    (let n = len hm.pts in
+     let rec some : Int -> Int -> [SquirrelAt] = \k: Int. \id2: Int.
+       if k >= hm.n then each m (h + 1) id2 else
+       (let at = #toFloat (#floor (rr (id2 * 5 + 1) *. #toFloat n)) in
+        {home = h, id = id2, kind = (if rr ((id2 + 1) * 5 + 3) <. 0.3 then 1 else 0),
+         q = {at = at, to = at, prev = 0.0 -. 1.0, f = 0.0, wait = #toFloat (#floor (rr ((id2 + 1) * 5 + 2) *. 120.0)), sat = false, acorn = false},
+         scared = false, scold = 0 - 1} :: some (k + 1) (id2 + 1)) in
+     some 0 id) } in
+  each homes 0 0

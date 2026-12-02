@@ -1,0 +1,3 @@
+text
+-- a leaf pad's shape (app.js PADS): its outline (a scalloped top over a flat bottom), its shade beneath and its lit top, as points
+type alias PadShape = {all: [{x: Float, y: Float}], shade: [{x: Float, y: Float}], lit: [{x: Float, y: Float}]}

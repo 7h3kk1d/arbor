@@ -1,0 +1,22 @@
+text
+-- fpow against fdlibm's pow (world/pow-check.mjs): pairs by chance in six kinds (the leaf pads' kind, wide, huge and tiny, negative to
+-- whole powers, near one to huge powers, the special values), the results' bits as one digest (a NaN as one value: its bits vary)
+let rs = randInts 11 480000 in
+let pw = \e: Int. #floatOfWords ((e + 1023) * 1048576) 0 in
+let nan = 0.0 /. 0.0 in let inf = 1.0 /. 0.0 in
+let sx = \k: Int. if k == 0 then 0.0 else if k == 1 then (0.0 -. 1.0) *. 0.0 else if k == 2 then 1.0 else if k == 3 then 0.0 -. 1.0 else if k == 4 then 2.0
+  else if k == 5 then 0.0 -. 2.0 else if k == 6 then inf else if k == 7 then 0.0 -. inf else if k == 8 then nan else if k == 9 then 0.5 else 0.0 -. 8.0 in
+let sy = \k: Int. if k == 0 then 0.0 else if k == 1 then (0.0 -. 1.0) *. 0.0 else if k == 2 then 1.0 else if k == 3 then 0.0 -. 1.0 else if k == 4 then 2.0
+  else if k == 5 then 0.5 else if k == 6 then 3.0 else if k == 7 then 0.0 -. 3.0 else if k == 8 then inf else if k == 9 then 0.0 -. inf
+  else if k == 10 then nan else if k == 11 then 10000000000.0 else 1.5 in
+let rec go : Int -> Int -> Int = \i: Int. \h: Int. if i >= 240000 then h else
+  (let u = #toFloat (#intsGet rs (2 * i)) /. 2147483647.0 in let v = #toFloat (#intsGet rs (2 * i + 1)) /. 2147483647.0 in
+   let c = i % 6 in
+   let x = if c == 0 then u else if c == 1 then u *. 100.0 else if c == 2 then u *. pw (#floor (v *. 2000.0) - 1000) else if c == 3 then 0.0 -. u *. 10.0
+           else if c == 4 then 1.0 +. (u -. 0.5) *. 0.000001 else sx ((i / 6) % 11) in
+   let y = if c == 0 then 0.3 +. v *. 1.5 else if c == 1 then v *. 6.0 -. 3.0 else if c == 2 then (u -. 0.5) *. 4.0 else if c == 3 then #toFloat (#floor (v *. 20.0) - 10)
+           else if c == 4 then (v -. 0.5) *. 10000000000.0 else sy ((i / 66) % 13) in
+   let r = fpow x y in
+   let hr = #floatHi (if r <. 0.0 then 0.0 -. r else r) in let isNaN = hr > 2146435072 || (hr == 2146435072 && #floatLo r != 0) in
+   go (i + 1) (if isNaN then mixF h 7.0 else mixF h r)) in
+#showInt (go 0 (0 - 2128831035))

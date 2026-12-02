@@ -1,0 +1,4 @@
+text
+-- a house on a limb (app.js greatTree): its style (0 to 15; 100 a bird house, 101 a squirrel's), where (x in tiles, its row), which
+-- side of the trunk, whether small, and its things (World.furnish of the style's room)
+type alias House = {style: Int, x: Float, row: Int, side: Int, small: Bool, things: [Thing]}

@@ -1,0 +1,3 @@
+text
+-- a leaf blown from a tree in a gale (app.js S.leaves): where it is, how fast it falls, its turn, its age in frames, its colour (of four)
+type alias Leaf = {x: Float, y: Float, vy: Float, a: Float, life: Int, col: Int}

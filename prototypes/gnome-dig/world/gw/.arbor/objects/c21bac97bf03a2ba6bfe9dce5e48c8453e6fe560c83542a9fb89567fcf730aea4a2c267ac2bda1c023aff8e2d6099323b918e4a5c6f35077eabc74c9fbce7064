@@ -1,0 +1,29 @@
+text
+-- a villager's step (Folk.walk): standing a while, walking to a place within its reach (a to b), busy in its room or standing there.
+-- talking, the gnome talks with it; land, it walks on the land, whose height at each column from c0 is lands; s0 the page's seed
+\(v: Villager) (a: Float) (b: Float) (talking: Bool) (land: Bool) (c0: Float) (lands: [Float]) (s0: Float).
+  let rec nthf : [Float] -> Float -> Float = \xs: [Float]. \i: Float. case xs of { [] -> 0.0 | z :: zs -> if i <=. 0.0 then z else nthf zs (i -. 1.0) } in
+  let whole = \x: Float. #toFloat (#floor x) in
+  let fabs = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+  let fsign = \d: Float. if d >. 0.0 then 1.0 else if d <. 0.0 then 0.0 -. 1.0 else 0.0 in
+  let r0 = if v.fresh then folkRand s0 else {u = 0.0, s = s0} in
+  let mode = if v.fresh then 0.0 else v.mode in
+  let timer = if v.fresh then 60.0 +. whole (r0.u *. 300.0) else v.timer in
+  let s = r0.s in
+  let same = {x = v.x, y = v.y, face = v.face, mode = mode, timer = timer, to = v.to, step = v.step, s = s} in
+  if talking then {same with mode = 0.0, timer = if timer >. 90.0 then timer else 90.0}
+  else if mode == 1.0 then
+    (let dx = v.to -. v.x in let sp = 0.022 in
+     let arrive = fabs dx <=. sp in
+     let r1 = if arrive then folkRand s else {u = 0.0, s = s} in
+     let x = if arrive then v.to else v.x +. fsign dx *. sp in
+     let face = if arrive then v.face else (if dx >. 0.0 then 1.0 else 0.0 -. 1.0) in
+     {x = x, y = if land then nthf lands (whole x -. c0) else v.y, face = face, mode = if arrive then (if v.busy then 2.0 else 0.0) else 1.0,
+      timer = if arrive then (if v.busy then 300.0 else 120.0) +. whole (r1.u *. 300.0) else timer, to = v.to, step = v.step +. 1.0, s = r1.s})
+  else
+    (let t = timer -. 1.0 in
+     if t >. 0.0 then {same with timer = t}
+     else if b -. a <. 0.6 then {same with timer = 400.0}
+     else (let r1 = folkRand s in let to0 = a +. (b -. a) *. r1.u in
+           let to = if fabs (to0 -. v.x) <. 0.5 then (if v.x <. (a +. b) /. 2.0 then b else a) else to0 in
+           {same with mode = 1.0, timer = t, to = to, s = r1.s}))

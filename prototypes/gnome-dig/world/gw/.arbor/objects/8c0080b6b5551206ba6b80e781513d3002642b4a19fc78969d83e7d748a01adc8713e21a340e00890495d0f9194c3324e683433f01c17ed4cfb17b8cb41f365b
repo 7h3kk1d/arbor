@@ -1,0 +1,2 @@
+commit 0bc2a1cb0654dc81069fce29930a6bd73adc7df06aaec007025503d20825428ce0d957883ec9aaf961754a1cff5f2c16d24970f4b3662b770d08d556859a9034 gw-11 1 0e5819edbb35c6c0b49cd94f37ed3fa05ec93e146d91c358270969292292f0efff56208533b9282bd079dfee2347300aef91eed38b3996629374d1c55dbde7d0
+git 02527f13: gnome-dig: Path (A*) and Plan (Held-Karp, trees, targets, chunks) in arbor, equal to the original Hazel

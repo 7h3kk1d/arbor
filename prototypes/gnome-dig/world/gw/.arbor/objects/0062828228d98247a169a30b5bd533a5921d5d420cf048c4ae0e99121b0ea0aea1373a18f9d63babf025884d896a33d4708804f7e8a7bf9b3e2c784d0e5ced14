@@ -1,0 +1,11 @@
+text
+-- the wind, a step (Wind.hz step)
+\(w: {v: Float, aim: Float, next: Int, gust: Float}) (frame: Int) (r: {a: Float, b: Float, c: Float, d: Float, e: Float}).
+  let clamp = \(x: Float) (m: Float). if x <. 0.0 -. m then 0.0 -. m else if x >. m then m else x in
+  let turn = frame >= w.next in
+  let aim = if turn then clamp ((r.b -. 0.38) *. (if r.a <. 0.22 then 2.4 else 1.1)) 1.0 else w.aim in
+  let next = if turn then frame + #truncate (60.0 *. (6.0 +. r.c *. 10.0)) else w.next in
+  let strength = if w.v <. 0.0 then 0.0 -. w.v else w.v in
+  let gust = (if r.d <. 0.0035 +. 0.006 *. strength then (0.35 +. r.e *. 0.45) *. (if aim >=. 0.0 then 1.0 else 0.0 -. 1.0) else w.gust) *. 0.975 in
+  let v = w.v +. (aim -. w.v) *. 0.004 in
+  {wind = {v = v, aim = aim, next = next, gust = gust}, now = clamp (v +. gust) 1.4}

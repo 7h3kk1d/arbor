@@ -1,0 +1,10 @@
+text
+-- Gnome world as the slice keeps it (app.js's arrays and S, as one value): the tiles and what is with them (mat, bg, fix, wat, gem,
+-- stone, shape, root, cave), the surface as made and the highest solid tile now (surf0, top), the water's waking (wake: each 8 x 8
+-- block's last awake frame), the places and things, the gnome, and the clock, the water's sweep, the rain, the page's random state
+type alias GW = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, gem: Ints, stone: Ints, shape: Ints, root: Ints, cave: Ints,
+                 surf0: Ints, top: Ints, wake: Ints,
+                 rivers: [River], dams: [DamAt], lodges: [Lodge], rooms: [RoomAt], ducts: [Duct], lamps: [Lamp], villages: [Village],
+                 greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt], boulders: [Boulder], caves: [Cave],
+                 items: [Item], hearts: [HeartAt], dry: [Int],
+                 g: Gnome, hp: Int, frame: Int, sweep: Int, wetFrom: Int, rain: Int, rainAt: Int, rnd: Float}

@@ -1,0 +1,3 @@
+text
+-- Held and Karp's rows by set (planOrder): a binary trie on the set's bits, lowest first; a row per set, an entry per thing last
+type Rows = REmpty | RLeaf [{c: Float, from: Int}] | RNode Rows Rows

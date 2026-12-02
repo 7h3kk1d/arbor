@@ -1,0 +1,374 @@
+text
+-- a tree house's picture (app.js paintHouse, houseGeom, roofPath), s pixels a tile, from the middle of its floor: its chimney (behind the roof;
+-- a big one outside the east wall for the house whose one thing more is its chimney); its walls as its style says (shingles course by course,
+-- boards and battens, logs with their cut ends, half-timbering or plaster, birch bark, stone), lit from the east, the shadow under the eaves;
+-- ivy on the house named for it; its door (planks, strap hinges, a ring, a little window, a stone step); its lantern; its windows (framed, lit,
+-- curtained, shuttered with a heart cut in each, a box of flowers); a downspout into a rain barrel; its roof (shingled, scalloped, a mushroom's
+-- cap with its gills and spots, or thatch), barge boards and a finial, moss on the old ones; and its one thing more. hx, hrow, hstyle: the house's
+-- place and style number (its chances)
+\(st: Style) (hx: Float) (hrow: Int) (hstyle: Int) (s: Float).
+  let pi = 3.141592653589793 in
+  let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let ng = \v: Float. 0.0 -. v in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> revD qs (q :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | q :: qs -> app q (cat qs) } in
+  let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
+  let rec each : [Float] -> (Float -> [deps/host/Draw]) -> [deps/host/Draw] = \l: [Float]. \f: Float -> [deps/host/Draw]. case l of { [] -> [] | q :: qs -> app (f q) (each qs f) } in
+  let r = \i: Float. seededRX (hx *. 31.0 +. fl hrow *. 7.0 +. fl hstyle *. 3.0) i in
+  let ri = \i: Int. r (fl i) in
+  let rf = st.roof in let mf = st.more in let clad = st.clad in
+  -- (houseGeom, in tiles)
+  let gw = 3.8 in let ghw = gw /. 2.0 in let gtop = 0.0 -. 2.5 in let gov = 0.45 in
+  let sq = \v: Float. v *. v in
+  let roofAt = \dx: Float. let a = absf dx in
+    if rf == 0 then gtop -. 1.2 *. mx 0.0 (1.0 -. a /. (ghw +. gov))
+    else if rf == 1 then gtop -. 2.0 *. mx 0.0 (1.0 -. a /. (ghw +. gov *. 0.6))
+    else if rf == 2 then gtop -. 1.2 *. mn 1.0 (mx 0.0 ((ghw +. gov -. a) /. (ghw +. gov -. gw *. 0.2)))
+    else if rf == 3 then gtop +. 0.2 -. 2.0 *. mx 0.0 (1.0 -. sq (a /. (ghw +. gov *. 1.4)))
+    else if rf == 4 then gtop +. 0.1 -. 1.3 *. mx 0.0 (1.0 -. sq (a /. (ghw +. gov)))
+    else if rf == 5 then gtop -. 2.6 *. mx 0.0 (1.0 -. a /. (ghw +. gov))
+    else if rf == 6 then gtop -. #sqrt (mx 0.0 (ghw *. ghw -. a *. a))
+    else if rf == 7 then gtop -. 0.2 -. 0.9 *. (dx +. ghw +. gov) /. (gw +. 2.0 *. gov)
+    else gtop +. 0.3 -. 1.35 *. mx 0.0 (1.0 -. sq (a /. (ghw +. gov *. 1.3))) in
+  let chx = if mf == 4 then ghw +. 0.08 else if rf == 7 || mf == 7 then 0.0 -. 0.95 else 0.95 in
+  let chy = roofAt chx -. (if mf == 4 then 0.9 else if rf == 6 || rf == 3 then 0.45 else 0.7) in
+  let gsign = if mf == 2 then 1.0 else 0.0 -. 1.0 in
+  let x = 0.0 in let y = 0.0 in
+  let w = gw *. s in let lf = (0.0 -. w) /. 2.0 in let top0 = gtop *. s in let hh = 0.0 -. top0 in let ov = gov *. s in
+  let lw = \v: Float. mx 1.0 (v *. s) in
+  let walls = hexColor st.walls in let trim = hexColor st.trim in let roofc = hexColor st.roofc in
+  let lum = (fl ((st.trim / 65536) % 256) *. 0.3 +. fl ((st.trim / 256) % 256) *. 0.59 +. fl (st.trim % 256) *. 0.11) /. 255.0 in
+  let timber = if lum <. 0.4 then trim else "#4a2e1a" in
+  let shade = \(c0: Text) (k: Float) (a: Float). mixHexT c0 (if k >. 0.0 then "#ffffff" else "#000000") a in
+  let box = \(col: Text) (bx: Float) (by: Float) (bw: Float) (bh: Float) (rr: Float). [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.RoundRect bx by bw bh rr, deps/host/Draw.FillPath] in
+  let boxR = \(col: Text) (bx: Float) (by: Float) (bw: Float) (bh: Float) (a: Float) (b: Float) (c: Float) (d: Float). [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.RoundRectR bx by bw bh a b c d, deps/host/Draw.FillPath] in
+  let pick = \(l: [Text]) (k: Int). let rec go : [Text] -> Int -> Text = \m: [Text]. \i: Int. case m of { [] -> "#000000" | t :: ts -> if i <= 0 then t else go ts (i - 1) } in go l k in
+  let shutterCols = ["#2f5d3a", "#7f1d1d", "#1e3a5f", "#5b4636", "#3f5f2a", "#6b2f5a"] in
+  let bloomCols = ["#e53935", "#f2c12e", "#e85d75", "#fafafa", "#8e5bd8", "#f08a24"] in
+  let curtain = pick ["#b91c1c", "#1d4ed8", "#15803d", "#a16207", "#7e22ce", "#c2410c", "#0f766e", "#be185d"] (#floor (ri 1 *. 8.0)) in
+  let shutCol = pick shutterCols (#floor (ri 2 *. 6.0)) in
+  let shutters = (clad == 0 || clad == 1 || clad == 4 || clad == 5 || clad == 7) && st.win != 1 && mf != 1 in
+  -- a shingled run of wall or roof, from y0 down to y1: courses from the bottom up, each shingle its own shade; scalloped or square
+  let shingles = \(c0: Text) (y0: Float) (y1: Float) (scal: Bool) (rh: Float) (xa: Float) (xb: Float).
+    let rec courses : Float -> Int -> [deps/host/Draw] = \yy: Float. \row: Int. if yy <=. y0 -. rh then [] else
+      (let rec across : Float -> Int -> [deps/host/Draw] = \xx: Float. \j: Int. if xx >=. xb then [] else
+         (let sw = (0.22 +. 0.1 *. ri (row * 40 + j + 11)) *. s in let q = row * 40 + j in
+          app (deps/host/Draw.Fill (shade c0 (if ri (q + 7) <. 0.5 then 1.0 else 0.0 -. 1.0) (0.03 +. 0.07 *. ri (q + 9))) :: deps/host/Draw.Begin ::
+               (if scal then [deps/host/Draw.MoveTo xx yy, deps/host/Draw.LineTo xx (yy +. rh -. sw /. 2.0), deps/host/Draw.ArcBack (xx +. sw /. 2.0) (yy +. rh -. sw /. 2.0) (sw /. 2.0) pi 0.0, deps/host/Draw.LineTo (xx +. sw) yy]
+                else [deps/host/Draw.RectPath xx yy (sw -. lw 0.025) rh]))
+              (deps/host/Draw.FillPath :: deps/host/Draw.Stroke "rgba(0,0,0,0.2)" :: deps/host/Draw.LineWidth (lw 0.022) :: deps/host/Draw.StrokePath :: across (xx +. sw) (j + 1))) in
+       app (across (xa -. fl (row % 2) *. 0.13 *. s) 0) (courses (yy -. rh *. 0.8) (row + 1))) in
+    courses (y1 -. rh) 0 in
+  let stones = \(y0: Float) (y1: Float).
+    let rh = 0.29 *. s in
+    let rec rows : Float -> Int -> [deps/host/Draw] = \yy: Float. \k: Int. if yy <=. y0 -. rh *. 0.9 then [] else
+      (let rec across : Float -> Int -> {d: [deps/host/Draw], k: Int} = \xx: Float. \k2: Int. if xx >=. lf +. w then {d = [], k = k2} else
+         (let sw = (0.28 +. 0.34 *. ri (k2 + 50)) *. s in
+          let rest = across (xx +. sw) (k2 + 1) in
+          {d = cat [box (mixHexT (pick ["#a8a090", "#9a9284", "#b5ab98", "#8f8a80", "#a39a86"] (#floor (ri (k2 + 60) *. 5.0))) walls 0.22) (xx +. lw 0.03) (yy +. lw 0.03) (sw -. lw 0.06) (rh -. lw 0.06) (0.08 *. s),
+                    [deps/host/Draw.Fill "rgba(255,255,255,0.16)", deps/host/Draw.FillRect (xx +. 0.06 *. s) (yy +. 0.05 *. s) (sw *. 0.45) (0.035 *. s),
+                     deps/host/Draw.Fill "rgba(0,0,0,0.14)", deps/host/Draw.FillRect (xx +. 0.05 *. s) (yy +. rh -. 0.09 *. s) (sw -. 0.1 *. s) (0.035 *. s)], rest.d], k = rest.k}) in
+       let a = across (lf -. ri (k * 3 + 1) *. 0.2 *. s) k in app a.d (rows (yy -. rh) a.k)) in
+    deps/host/Draw.Fill "#5f584e" :: deps/host/Draw.FillRect lf y0 w (y1 -. y0) :: rows (y1 -. rh) 0 in
+  -- the chimney
+  let chimney =
+    let cw = (if mf == 4 then 0.55 else 0.42) *. s in let cxp = chx *. s in let cyp = chy *. s in let base = if mf == 4 then y else top0 +. 0.4 *. s in
+    let rec bricks : Float -> Int -> [deps/host/Draw] = \yy: Float. \k: Int. if yy <=. cyp -. 0.16 *. s then [] else
+      (let rec across : Float -> [deps/host/Draw] = \xx: Float. if xx >=. cxp +. cw /. 2.0 then [] else
+         app (box (pick ["#9a8f80", "#8a8072", "#a59a88", "#93897a"] (#floor (r (fl (k * 13) +. xx) *. 4.0))) (xx +. lw 0.02) (yy +. lw 0.02) (0.2 *. s -. lw 0.04) (0.16 *. s -. lw 0.04) (0.03 *. s)) (across (xx +. 0.2 *. s)) in
+       app (across (cxp -. cw /. 2.0 -. fl (k % 2) *. 0.1 *. s)) (bricks (yy -. 0.16 *. s) (k + 1))) in
+    cat [[deps/host/Draw.Fill "#7d7266", deps/host/Draw.FillRect (cxp -. cw /. 2.0) cyp cw (base -. cyp), deps/host/Draw.Save, deps/host/Draw.Begin, deps/host/Draw.RectPath (cxp -. cw /. 2.0) cyp cw (base -. cyp), deps/host/Draw.Clip],
+         bricks (base -. 0.16 *. s) 0,
+         [deps/host/Draw.Fill "rgba(255,240,210,0.14)", deps/host/Draw.FillRect (cxp +. cw *. 0.2) cyp (cw *. 0.3) (base -. cyp), deps/host/Draw.Fill "rgba(0,0,0,0.3)", deps/host/Draw.FillRect (cxp -. cw /. 2.0) cyp cw (0.12 *. s), deps/host/Draw.Restore],
+         box "#6b6157" (cxp -. cw /. 2.0 -. 0.06 *. s) (cyp -. 0.06 *. s) (cw +. 0.12 *. s) (0.1 *. s) (0.02 *. s),
+         each (if mf == 4 then [0.0 -. 0.12, 0.12] else [0.0]) (\e: Float.
+           app (box "#b5653a" (cxp +. e *. s -. 0.08 *. s) (cyp -. 0.26 *. s) (0.16 *. s) (0.21 *. s) (0.03 *. s)) (box "#8f4a28" (cxp +. e *. s -. 0.1 *. s) (cyp -. 0.29 *. s) (0.2 *. s) (0.05 *. s) (0.02 *. s)))] in
+  -- (the roof's outline, roofPath)
+  let roofPath =
+    let xm = lf +. w /. 2.0 in
+    deps/host/Draw.Begin :: app (if rf == 0 then [deps/host/Draw.MoveTo (lf -. ov) top0, deps/host/Draw.LineTo xm (top0 -. 1.2 *. s), deps/host/Draw.LineTo (lf +. w +. ov) top0]
+     else if rf == 1 then [deps/host/Draw.MoveTo (lf -. ov *. 0.6) top0, deps/host/Draw.LineTo xm (top0 -. 2.0 *. s), deps/host/Draw.LineTo (lf +. w +. ov *. 0.6) top0]
+     else if rf == 2 then [deps/host/Draw.MoveTo (lf -. ov) top0, deps/host/Draw.LineTo (lf +. w *. 0.3) (top0 -. 1.2 *. s), deps/host/Draw.LineTo (lf +. w *. 0.7) (top0 -. 1.2 *. s), deps/host/Draw.LineTo (lf +. w +. ov) top0]
+     else if rf == 3 then [deps/host/Draw.MoveTo (lf -. ov *. 1.4) (top0 +. 0.2 *. s), deps/host/Draw.BezierTo (lf -. ov) (top0 -. 2.4 *. s) (lf +. w +. ov) (top0 -. 2.4 *. s) (lf +. w +. ov *. 1.4) (top0 +. 0.2 *. s)]
+     else if rf == 4 then [deps/host/Draw.MoveTo (lf -. ov) (top0 +. 0.1 *. s), deps/host/Draw.BezierTo (lf -. ov) (top0 -. 1.6 *. s) (lf +. w +. ov) (top0 -. 1.6 *. s) (lf +. w +. ov) (top0 +. 0.1 *. s)]
+     else if rf == 5 then [deps/host/Draw.MoveTo (lf -. ov) top0, deps/host/Draw.LineTo xm (top0 -. 2.6 *. s), deps/host/Draw.LineTo (lf +. w +. ov) top0]
+     else if rf == 6 then [deps/host/Draw.MoveTo lf top0, deps/host/Draw.Arc xm top0 (w /. 2.0) pi 0.0]
+     else if rf == 7 then [deps/host/Draw.MoveTo (lf -. ov) (top0 -. 0.2 *. s), deps/host/Draw.LineTo (lf +. w +. ov) (top0 -. 1.1 *. s), deps/host/Draw.LineTo (lf +. w +. ov) top0, deps/host/Draw.LineTo (lf -. ov) top0]
+     else [deps/host/Draw.MoveTo (lf -. ov *. 1.3) (top0 +. 0.3 *. s), deps/host/Draw.QuadTo xm (top0 -. 2.4 *. s) (lf +. w +. ov *. 1.3) (top0 +. 0.3 *. s)]) [deps/host/Draw.Close] in
+  -- ---- the walls ----
+  let cladding =
+    if clad == 0 then shingles walls top0 y (st.win == 0) (0.27 *. s) lf (lf +. w)
+    else if clad == 1 then
+      (let bw = 0.42 *. s in
+       let rec boards : Float -> Int -> [deps/host/Draw] = \xx: Float. \k: Int. if xx >=. lf +. w then [] else
+         cat [[deps/host/Draw.Fill (shade walls (if ri (k + 3) <. 0.5 then 1.0 else 0.0 -. 1.0) (0.06 *. ri (k + 4))), deps/host/Draw.FillRect xx top0 bw hh, deps/host/Draw.Stroke "rgba(0,0,0,0.08)", deps/host/Draw.LineWidth (lw 0.015)],
+              upto 0 3 (\q: Int. let gx = xx +. (0.2 +. 0.6 *. ri (k * 5 + q)) *. bw in
+                [deps/host/Draw.Begin, deps/host/Draw.MoveTo gx top0, deps/host/Draw.BezierTo (gx +. 0.04 *. s) (top0 +. hh *. 0.3) (gx -. 0.04 *. s) (top0 +. hh *. 0.7) gx y, deps/host/Draw.StrokePath]),
+              boards (xx +. bw) (k + 1)] in
+       let rec battens : Float -> [deps/host/Draw] = \xx: Float. if xx >=. lf +. w then [] else
+         deps/host/Draw.Fill (shade walls (0.0 -. 1.0) 0.22) :: deps/host/Draw.FillRect (xx -. 0.045 *. s) top0 (0.09 *. s) hh :: deps/host/Draw.Fill "rgba(255,255,255,0.16)" :: deps/host/Draw.FillRect (xx +. 0.015 *. s) top0 (0.025 *. s) hh :: battens (xx +. bw) in
+       app (boards lf 0) (battens (lf +. bw)))
+    else if clad == 2 then
+      (let lh = 0.31 *. s in
+       let rec logs : Float -> Int -> [deps/host/Draw] = \yy: Float. \k: Int. if yy <=. top0 -. lh then [] else
+         cat [[deps/host/Draw.LinearFill 0.0 yy 0.0 (yy +. lh) [deps/host/Stop.Stop 0.0 (shade walls 1.0 0.2), deps/host/Stop.Stop 0.45 walls, deps/host/Stop.Stop 1.0 (shade walls (0.0 -. 1.0) 0.38)],
+               deps/host/Draw.Begin, deps/host/Draw.RoundRect (lf -. 0.2 *. s) (yy +. 0.025 *. s) (w +. 0.4 *. s) (lh -. 0.05 *. s) (lh *. 0.45), deps/host/Draw.FillPath, deps/host/Draw.Stroke "rgba(0,0,0,0.13)", deps/host/Draw.LineWidth (lw 0.016)],
+              upto 0 3 (\q: Int. let gx = lf +. ri (k * 9 + q) *. w in
+                [deps/host/Draw.Begin, deps/host/Draw.MoveTo gx (yy +. lh *. (0.35 +. 0.3 *. ri (k * 9 + q + 2))), deps/host/Draw.LineTo (gx +. (0.3 +. 0.5 *. ri (k * 9 + q + 4)) *. s) (yy +. lh *. 0.5), deps/host/Draw.StrokePath]),
+              (if ri (k + 90) <. 0.6 then [deps/host/Draw.Fill (shade walls (0.0 -. 1.0) 0.45), deps/host/Draw.Begin, deps/host/Draw.Ellipse (lf +. (0.3 +. 3.2 *. ri (k + 91)) *. s) (yy +. lh *. 0.5) (0.06 *. s) (0.04 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath] else []),
+              logs (yy -. lh) (k + 1)] in
+       deps/host/Draw.Fill "#d8c8a8" :: deps/host/Draw.FillRect lf top0 w hh :: logs (y -. lh) 0)
+    else if clad == 3 || clad == 7 then
+      cat [upto 0 46 (\k: Int. [deps/host/Draw.Fill (if ri k <. 0.5 then "rgba(0,0,0,0.045)" else "rgba(255,255,255,0.07)"), deps/host/Draw.Begin,
+                                deps/host/Draw.Ellipse (lf +. ri (k + 100) *. w) (top0 +. ri (k + 200) *. hh) ((0.1 +. 0.25 *. ri (k + 300)) *. s) ((0.06 +. 0.12 *. ri (k + 400)) *. s) (ri (k + 500) *. 3.0) 0.0 7.0, deps/host/Draw.FillPath]),
+           (if clad == 7 then
+              cat [[deps/host/Draw.Stroke "rgba(90,70,40,0.25)", deps/host/Draw.LineWidth (lw 0.015)],
+                   upto 0 4 (\k: Int.
+                     let rec cr : Int -> Float -> Float -> [deps/host/Draw] = \q: Int. \px: Float. \py: Float. if q >= 4 then [deps/host/Draw.StrokePath] else
+                       (let nx = px +. (ri (k * 9 + q + 620) -. 0.5) *. 0.25 *. s in let ny = py +. 0.1 *. s in deps/host/Draw.LineTo nx ny :: cr (q + 1) nx ny) in
+                     let px = lf +. (0.3 +. 3.2 *. ri (k + 600)) *. s in let py = top0 +. (0.3 +. 1.6 *. ri (k + 610)) *. s in
+                     deps/host/Draw.Begin :: deps/host/Draw.MoveTo px py :: cr 0 px py),
+                   [deps/host/Draw.Stroke "rgba(120,95,60,0.12)"],
+                   upto 0 22 (\k: Int. let gx = lf +. ri (k + 700) *. w in [deps/host/Draw.Begin, deps/host/Draw.MoveTo gx top0, deps/host/Draw.LineTo (gx +. (ri (k + 710) -. 0.5) *. 0.1 *. s) y, deps/host/Draw.StrokePath])]
+            else
+              (let tb = 0.12 *. s in
+               let beam = \(x0: Float) (y0: Float) (x1: Float) (y1: Float). [deps/host/Draw.Stroke timber, deps/host/Draw.LineWidth tb, deps/host/Draw.Cap "butt", deps/host/Draw.Begin, deps/host/Draw.MoveTo x0 y0, deps/host/Draw.LineTo x1 y1, deps/host/Draw.StrokePath] in
+               let posts = [0.0 -. 1.82, 0.0 -. 0.62, 0.62, 1.82] in
+               cat [each posts (\px: Float. beam (px *. s) top0 (px *. s) y),
+                    each [top0 +. 0.08 *. s, y -. 1.98 *. s, y -. 1.08 *. s] (\py: Float. beam lf py (lf +. w) py),
+                    each [0.0 -. 1.0, 1.0] (\e: Float. cat [beam (e *. 1.82 *. s) (y -. 1.08 *. s) (e *. 1.22 *. s) y, beam (e *. 0.62 *. s) (y -. 1.08 *. s) (e *. 1.22 *. s) y,
+                                                         beam (e *. 1.82 *. s) (y -. 1.98 *. s) (e *. 0.62 *. s) (top0 +. 0.08 *. s), beam (e *. 0.62 *. s) (y -. 1.98 *. s) (e *. 1.82 *. s) (top0 +. 0.08 *. s)]),
+                    [deps/host/Draw.Stroke "rgba(255,255,255,0.12)", deps/host/Draw.LineWidth (lw 0.02)],
+                    each posts (\px: Float. [deps/host/Draw.Begin, deps/host/Draw.MoveTo (px *. s +. tb *. 0.3) top0, deps/host/Draw.LineTo (px *. s +. tb *. 0.3) y, deps/host/Draw.StrokePath])]))]
+    else if clad == 4 then cat [shingles walls top0 (y -. 0.9 *. s) (st.win == 0) (0.27 *. s) lf (lf +. w), stones (y -. 0.9 *. s) y, box trim lf (y -. 0.98 *. s) w (0.1 *. s) 0.0]
+    else if clad == 5 then stones top0 y
+    else if clad == 6 then
+      cat [[deps/host/Draw.Fill "rgba(0,0,0,0.05)"], upto 0 6 (\k: Int. [deps/host/Draw.FillRect (lf +. ri (k + 40) *. w) top0 ((0.2 +. 0.3 *. ri (k + 41)) *. s) hh]),
+           upto 0 70 (\k: Int. let c = if ri (k + 800) <. 0.8 then "rgba(30,30,30,0.75)" else "rgba(120,90,60,0.5)" in
+             deps/host/Draw.Fill c :: box c (lf +. ri (k + 810) *. w) (top0 +. ri (k + 820) *. hh) ((0.08 +. 0.3 *. ri (k + 830)) *. s) ((0.025 +. 0.035 *. ri (k + 840)) *. s) (0.02 *. s)),
+           upto 0 5 (\k: Int. [deps/host/Draw.Fill "rgba(40,35,30,0.55)", deps/host/Draw.Begin, deps/host/Draw.Ellipse (lf +. ri (k + 850) *. w) (top0 +. ri (k + 860) *. hh) ((0.12 +. 0.12 *. ri (k + 870)) *. s) (0.08 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath])]
+    else [] in
+  let wallsD = cat [
+    [deps/host/Draw.Save, deps/host/Draw.Begin, deps/host/Draw.RectPath lf top0 w hh, deps/host/Draw.Clip, deps/host/Draw.Fill walls, deps/host/Draw.FillRect lf top0 w hh], cladding,
+    [deps/host/Draw.LinearFill lf 0.0 (lf +. w) 0.0 [deps/host/Stop.Stop 0.0 "rgba(0,0,0,0.16)", deps/host/Stop.Stop 0.6 "rgba(0,0,0,0)", deps/host/Stop.Stop 1.0 "rgba(255,236,200,0.12)"], deps/host/Draw.FillRect lf top0 w hh,
+     deps/host/Draw.LinearFill 0.0 (y -. 0.5 *. s) 0.0 y [deps/host/Stop.Stop 0.0 "rgba(40,25,10,0)", deps/host/Stop.Stop 1.0 "rgba(40,25,10,0.28)"], deps/host/Draw.FillRect lf (y -. 0.5 *. s) w (0.5 *. s),
+     deps/host/Draw.LinearFill 0.0 top0 0.0 (top0 +. 0.6 *. s) [deps/host/Stop.Stop 0.0 "rgba(0,0,0,0.38)", deps/host/Stop.Stop 1.0 "rgba(0,0,0,0)"], deps/host/Draw.FillRect lf top0 w (0.6 *. s), deps/host/Draw.Restore],
+    (if clad == 2 then
+       (let rec ends : Float -> [deps/host/Draw] = \yy: Float. if yy <=. top0 -. 0.31 *. s then [] else
+          app (each [lf -. 0.1 *. s, lf +. w +. 0.1 *. s] (\ex: Float.
+                 cat [[deps/host/Draw.Fill "#c79a62", deps/host/Draw.Begin, deps/host/Draw.Arc ex (yy +. 0.155 *. s) (0.14 *. s) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Stroke "rgba(90,55,25,0.55)", deps/host/Draw.LineWidth (lw 0.015)],
+                      each [0.04, 0.08, 0.115] (\rr: Float. [deps/host/Draw.Begin, deps/host/Draw.Arc ex (yy +. 0.155 *. s) (rr *. s) 0.0 7.0, deps/host/Draw.StrokePath])]))
+              (ends (yy -. 0.31 *. s)) in ends (y -. 0.31 *. s))
+     else []),
+    (if clad != 2 && clad != 5 then each [lf, lf +. w -. 0.13 *. s] (\e: Float. app (box trim e top0 (0.13 *. s) hh 0.0) [deps/host/Draw.Fill "rgba(255,255,255,0.15)", deps/host/Draw.FillRect (e +. 0.08 *. s) top0 (0.03 *. s) hh]) else []),
+    box trim (lf -. 0.12 *. s) (y -. 0.13 *. s) (w +. 0.24 *. s) (0.13 *. s) 0.0, [deps/host/Draw.Fill "rgba(0,0,0,0.25)", deps/host/Draw.FillRect (lf -. 0.12 *. s) (y -. 0.03 *. s) (w +. 0.24 *. s) (0.03 *. s)]] in
+  -- (ivy up the walls of the house named for it)
+  let ivy = if textHas st.latin "Heder" then each [0.0 -. 1.0, 1.0] (\e: Float.
+      let ei = if e <. 0.0 then 0 - 1 else 1 in
+      let rec pts : Int -> Float -> Float -> [{x: Float, y: Float}] = \k: Int. \px: Float. \py: Float. if k >= 12 then [] else
+        (let nx = px +. (ri (k * 3 + ei * 50) -. 0.5) *. 0.35 *. s -. e *. 0.02 *. s in let ny = py -. 0.2 *. s in {x = nx, y = ny} :: pts (k + 1) nx ny) in
+      let p0 = {x = e *. (ghw -. 0.25) *. s, y = y -. 0.1 *. s} in let ps = p0 :: pts 0 p0.x p0.y in
+      let rec line : [{x: Float, y: Float}] -> Bool -> [deps/host/Draw] = \l: [{x: Float, y: Float}]. \first: Bool. case l of { [] -> [deps/host/Draw.StrokePath] | p :: more -> (if first then deps/host/Draw.MoveTo p.x p.y else deps/host/Draw.LineTo p.x p.y) :: line more false } in
+      let rec leaves : [{x: Float, y: Float}] -> Int -> [deps/host/Draw] = \l: [{x: Float, y: Float}]. \i: Int. case l of { [] -> [] | p :: more ->
+        if i == 0 then leaves more 1 else
+        app (each [0.0 -. 1.0, 1.0] (\d: Float. let di = if d <. 0.0 then 0 - 1 else 1 in let lx = p.x +. d *. 0.12 *. s in let ly = p.y +. 0.02 *. s in
+               [deps/host/Draw.Fill (if (i + di) % 3 != 0 then "#2e6b2a" else "#3f8a35"), deps/host/Draw.Begin, deps/host/Draw.MoveTo lx (ly -. 0.09 *. s), deps/host/Draw.LineTo (lx +. 0.08 *. s) ly, deps/host/Draw.LineTo (lx +. 0.03 *. s) (ly +. 0.02 *. s),
+                deps/host/Draw.LineTo lx (ly +. 0.08 *. s), deps/host/Draw.LineTo (lx -. 0.03 *. s) (ly +. 0.02 *. s), deps/host/Draw.LineTo (lx -. 0.08 *. s) ly, deps/host/Draw.Close, deps/host/Draw.FillPath]))
+            (leaves more (i + 1)) } in
+      cat [[deps/host/Draw.Stroke "#3b2a1a", deps/host/Draw.LineWidth (lw 0.035), deps/host/Draw.Begin], line ps true, leaves ps 0]) else [] in
+  -- ---- the door ----
+  let dw = 0.7 *. s in let dh = 1.3 *. s in let dl = x -. dw /. 2.0 in let dt = y -. dh in
+  let doorCol = if ri 5 <. 0.45 then pick shutterCols (#floor (ri 6 *. 6.0)) else "#5a3820" in
+  let door = cat [
+    boxR trim (dl -. 0.09 *. s) (dt -. 0.09 *. s) (dw +. 0.18 *. s) (dh +. 0.09 *. s) (0.44 *. s) (0.44 *. s) 0.0 0.0,
+    boxR doorCol dl dt dw dh (0.35 *. s) (0.35 *. s) 0.0 0.0,
+    [deps/host/Draw.Save, deps/host/Draw.Begin, deps/host/Draw.RoundRectR dl dt dw dh (0.35 *. s) (0.35 *. s) 0.0 0.0, deps/host/Draw.Clip, deps/host/Draw.Fill "rgba(0,0,0,0.22)"],
+    upto 1 4 (\k: Int. [deps/host/Draw.FillRect (dl +. fl k *. dw /. 4.0 -. lw 0.012) dt (lw 0.025) dh]),
+    [deps/host/Draw.LinearFill dl 0.0 (dl +. dw) 0.0 [deps/host/Stop.Stop 0.0 "rgba(0,0,0,0.25)", deps/host/Stop.Stop 1.0 "rgba(255,255,255,0.06)"], deps/host/Draw.FillRect dl dt dw dh],
+    each [dt +. 0.42 *. s, y -. 0.3 *. s] (\hy: Float. cat [box "#222" (dl -. 0.02 *. s) (hy -. 0.035 *. s) (dw *. 0.62) (0.07 *. s) (0.03 *. s),
+      [deps/host/Draw.Begin, deps/host/Draw.Arc (dl +. dw *. 0.6) hy (0.05 *. s) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill "#555"],
+      upto 0 3 (\k: Int. [deps/host/Draw.Begin, deps/host/Draw.Arc (dl +. (0.08 +. fl k *. 0.14) *. s) hy (0.015 *. s) 0.0 7.0, deps/host/Draw.FillPath])]),
+    (if st.win == 1 || st.win == 3 then [deps/host/Draw.Fill trim, deps/host/Draw.Begin, deps/host/Draw.Arc x (dt +. 0.32 *. s) (0.13 *. s) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill "#ffe29a", deps/host/Draw.Begin, deps/host/Draw.Arc x (dt +. 0.32 *. s) (0.09 *. s) 0.0 7.0, deps/host/Draw.FillPath] else []),
+    [deps/host/Draw.Restore, deps/host/Draw.Stroke "#c8a032", deps/host/Draw.LineWidth (lw 0.03), deps/host/Draw.Begin, deps/host/Draw.Arc (x +. 0.2 *. s) (y -. 0.62 *. s) (0.06 *. s) 0.0 7.0, deps/host/Draw.StrokePath],
+    box "#c8a032" (x +. 0.17 *. s) (y -. 0.7 *. s) (0.06 *. s) (0.05 *. s) (0.02 *. s),
+    box "#8e8a80" (dl -. 0.14 *. s) (y -. 0.08 *. s) (dw +. 0.28 *. s) (0.08 *. s) (0.02 *. s),
+    [deps/host/Draw.Fill "rgba(255,255,255,0.25)", deps/host/Draw.FillRect (dl -. 0.12 *. s) (y -. 0.08 *. s) (dw +. 0.24 *. s) (0.02 *. s)]] in
+  -- (the lantern, on its bracket by the door; its flame is lit each frame)
+  let lantern = (let lx = x -. 0.56 *. s in cat [
+    [deps/host/Draw.Stroke "#222", deps/host/Draw.LineWidth (lw 0.03), deps/host/Draw.Begin, deps/host/Draw.MoveTo (lx -. 0.1 *. s) (y -. 1.2 *. s), deps/host/Draw.LineTo (lx +. 0.1 *. s) (y -. 1.2 *. s), deps/host/Draw.LineTo lx (y -. 1.13 *. s), deps/host/Draw.StrokePath],
+    box "#2a2a2a" (lx -. 0.085 *. s) (y -. 1.12 *. s) (0.17 *. s) (0.04 *. s) 0.0, box "rgba(255,226,154,0.9)" (lx -. 0.065 *. s) (y -. 1.08 *. s) (0.13 *. s) (0.2 *. s) 0.0,
+    box "#2a2a2a" (lx -. 0.085 *. s) (y -. 0.88 *. s) (0.17 *. s) (0.035 *. s) 0.0, [deps/host/Draw.Fill "#2a2a2a", deps/host/Draw.FillRect (lx -. lw 0.01) (y -. 1.08 *. s) (lw 0.02) (0.2 *. s)]]) in
+  -- ---- the windows ----
+  let windows = each [0.0 -. 1.0, 1.0] (\sd: Float.
+    let sdi = if sd <. 0.0 then 0 - 1 else 1 in
+    let wx = x +. sd *. 1.15 *. s in let wy = y -. 1.55 *. s in let bot = wy +. (if st.win == 1 then 0.33 else if st.win == 3 then 0.35 else 0.32) *. s in
+    let shape = \k: Float. deps/host/Draw.Begin :: (if st.win == 1 then [deps/host/Draw.Arc wx wy ((0.33 +. k) *. s) 0.0 7.0]
+      else if st.win == 3 then [deps/host/Draw.RoundRectR (wx -. (0.3 +. k) *. s) (wy -. (0.4 +. k) *. s) ((0.6 +. 2.0 *. k) *. s) ((0.75 +. 2.0 *. k) *. s) ((0.3 +. k) *. s) ((0.3 +. k) *. s) 0.0 0.0]
+      else [deps/host/Draw.RectPath (wx -. (0.32 +. k) *. s) (wy -. (0.32 +. k) *. s) ((0.64 +. 2.0 *. k) *. s) ((0.64 +. 2.0 *. k) *. s)]) in
+    cat [
+      (if shutters then each [0.0 -. 1.0, 1.0] (\e: Float.
+         let sx = wx +. e *. 0.52 *. s in let sh = (if st.win == 3 then 0.78 else 0.7) *. s in let sy = bot -. sh in let hx2 = sx in let hy = sy +. sh *. 0.18 in
+         cat [box shutCol (sx -. 0.12 *. s) sy (0.24 *. s) sh (0.02 *. s),
+              [deps/host/Draw.Fill "rgba(0,0,0,0.2)", deps/host/Draw.FillRect (sx -. lw 0.01) sy (lw 0.02) sh, deps/host/Draw.FillRect (sx -. 0.12 *. s) (sy +. sh *. 0.3) (0.24 *. s) (lw 0.025), deps/host/Draw.FillRect (sx -. 0.12 *. s) (sy +. sh *. 0.7) (0.24 *. s) (lw 0.025),
+               deps/host/Draw.Fill "#1a120c", deps/host/Draw.Begin, deps/host/Draw.MoveTo hx2 (hy +. 0.07 *. s), deps/host/Draw.BezierTo (hx2 -. 0.09 *. s) hy (hx2 -. 0.04 *. s) (hy -. 0.06 *. s) hx2 (hy -. 0.02 *. s),
+               deps/host/Draw.BezierTo (hx2 +. 0.04 *. s) (hy -. 0.06 *. s) (hx2 +. 0.09 *. s) hy hx2 (hy +. 0.07 *. s), deps/host/Draw.FillPath]]) else []),
+      [deps/host/Draw.Fill trim], shape 0.08, [deps/host/Draw.FillPath, deps/host/Draw.LinearFill 0.0 (wy -. 0.4 *. s) 0.0 (wy +. 0.4 *. s) [deps/host/Stop.Stop 0.0 "#fff3c4", deps/host/Stop.Stop 1.0 "#eab25a"]], shape 0.0, [deps/host/Draw.FillPath, deps/host/Draw.Save], shape 0.0,
+      [deps/host/Draw.Clip, deps/host/Draw.Fill "rgba(120,70,20,0.25)", deps/host/Draw.FillRect (wx -. 0.4 *. s) (bot -. 0.12 *. s) (0.8 *. s) (0.12 *. s)],
+      each [0.0 -. 1.0, 1.0] (\e: Float. cat [
+        [deps/host/Draw.Fill curtain, deps/host/Draw.Begin, deps/host/Draw.MoveTo (wx +. e *. 0.42 *. s) (wy -. 0.45 *. s), deps/host/Draw.LineTo (wx +. e *. 0.06 *. s) (wy -. 0.45 *. s), deps/host/Draw.QuadTo (wx +. e *. 0.2 *. s) (wy -. 0.05 *. s) (wx +. e *. 0.36 *. s) (wy +. 0.05 *. s),
+         deps/host/Draw.LineTo (wx +. e *. 0.42 *. s) bot, deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Fill "rgba(255,255,255,0.18)", deps/host/Draw.FillRect (wx +. e *. 0.3 *. s -. lw 0.01) (wy -. 0.45 *. s) (lw 0.02) (0.4 *. s)],
+        box "#c8a032" (wx +. e *. 0.33 *. s -. 0.03 *. s) (wy -. 0.02 *. s) (0.06 *. s) (0.04 *. s) 0.0]),
+      [deps/host/Draw.Fill "rgba(255,255,255,0.35)", deps/host/Draw.Begin, deps/host/Draw.MoveTo (wx -. 0.05 *. s) (wy -. 0.45 *. s), deps/host/Draw.LineTo (wx +. 0.08 *. s) (wy -. 0.45 *. s), deps/host/Draw.LineTo (wx -. 0.12 *. s) (wy +. 0.4 *. s), deps/host/Draw.LineTo (wx -. 0.25 *. s) (wy +. 0.4 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath,
+       deps/host/Draw.Restore, deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (lw 0.065), deps/host/Draw.Begin],
+      (if st.win == 2 then [deps/host/Draw.MoveTo (wx -. 0.32 *. s) wy, deps/host/Draw.LineTo wx (wy -. 0.32 *. s), deps/host/Draw.LineTo (wx +. 0.32 *. s) wy, deps/host/Draw.LineTo wx (wy +. 0.32 *. s), deps/host/Draw.Close,
+                            deps/host/Draw.MoveTo (wx -. 0.16 *. s) (wy -. 0.16 *. s), deps/host/Draw.LineTo (wx +. 0.16 *. s) (wy +. 0.16 *. s), deps/host/Draw.MoveTo (wx +. 0.16 *. s) (wy -. 0.16 *. s), deps/host/Draw.LineTo (wx -. 0.16 *. s) (wy +. 0.16 *. s)]
+       else [deps/host/Draw.MoveTo (wx -. 0.33 *. s) wy, deps/host/Draw.LineTo (wx +. 0.33 *. s) wy, deps/host/Draw.MoveTo wx (wy -. 0.42 *. s), deps/host/Draw.LineTo wx (wy +. 0.36 *. s)]),
+      [deps/host/Draw.StrokePath],
+      (if st.win == 3 then box trim (wx -. 0.07 *. s) (wy -. 0.52 *. s) (0.14 *. s) (0.14 *. s) (0.02 *. s) else []),
+      (if st.win == 0 || st.win == 2 then box trim (wx -. 0.46 *. s) (wy -. 0.46 *. s) (0.92 *. s) (0.09 *. s) (0.02 *. s) else []),
+      box trim (wx -. 0.44 *. s) (bot +. 0.04 *. s) (0.88 *. s) (0.09 *. s) (0.02 *. s), [deps/host/Draw.Fill "rgba(0,0,0,0.22)", deps/host/Draw.FillRect (wx -. 0.4 *. s) (bot +. 0.13 *. s) (0.8 *. s) (0.05 *. s)],
+      (if mf == 8 || (ri 70 <. 0.75 && sd == (if ri 71 <. 0.5 then 0.0 -. 1.0 else 1.0)) then
+        (let by = bot +. 0.13 *. s in cat [
+          box "#7a4a2a" (wx -. 0.38 *. s) by (0.76 *. s) (0.18 *. s) (0.02 *. s), [deps/host/Draw.Fill "rgba(0,0,0,0.25)", deps/host/Draw.FillRect (wx -. 0.38 *. s) (by +. 0.08 *. s) (0.76 *. s) (lw 0.02), deps/host/Draw.Stroke "#3f7a2a", deps/host/Draw.LineWidth (lw 0.03)],
+          upto 0 4 (\k: Int. let vx = wx +. (0.0 -. 0.3 +. 0.2 *. fl k) *. s in
+            [deps/host/Draw.Begin, deps/host/Draw.MoveTo vx (by +. 0.17 *. s), deps/host/Draw.QuadTo (vx +. 0.06 *. s) (by +. 0.3 *. s) (vx +. (ri (k + sdi * 20) -. 0.5) *. 0.1 *. s) (by +. (0.3 +. 0.15 *. ri (k + 30 + sdi)) *. s), deps/host/Draw.StrokePath]),
+          upto 0 (if mf == 8 then 9 else 6) (\k: Int. let fx = wx +. (0.0 -. 0.32 +. 0.64 *. ri (k * 3 + sdi * 40 + 1)) *. s in let fy = by -. (0.02 +. 0.13 *. ri (k * 3 + sdi * 40 + 2)) *. s in
+            [deps/host/Draw.Fill (if k % 2 == 1 then "#3f7a2a" else "#4f9a38"), deps/host/Draw.Begin, deps/host/Draw.Ellipse fx (fy +. 0.04 *. s) (0.07 *. s) (0.045 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath]),
+          upto 0 (if mf == 8 then 8 else 5) (\k: Int. let fx = wx +. (0.0 -. 0.3 +. 0.6 *. ri (k * 5 + sdi * 60 + 1)) *. s in let fy = by -. (0.06 +. 0.16 *. ri (k * 5 + sdi * 60 + 2)) *. s in
+            cat [[deps/host/Draw.Fill (pick bloomCols (#floor (ri (k * 5 + sdi * 60 + 3) *. 6.0)))],
+                 upto 0 5 (\p: Int. [deps/host/Draw.Begin, deps/host/Draw.Arc (fx +. cosine (fl p *. 1.26) *. 0.035 *. s) (fy +. sine (fl p *. 1.26) *. 0.035 *. s) (0.03 *. s) 0.0 7.0, deps/host/Draw.FillPath]),
+                 [deps/host/Draw.Fill "#f2c12e", deps/host/Draw.Begin, deps/host/Draw.Arc fx fy (0.018 *. s) 0.0 7.0, deps/host/Draw.FillPath]])])
+       else [])]) in
+  -- ---- the gutter's downspout, into a rain barrel ----
+  let ds = 0.0 -. gsign in let cornerX = ds *. (ghw +. 0.06) *. s in
+  let eaveY = if rf == 7 then (if ds <. 0.0 then top0 -. 0.15 *. s else top0 -. 1.0 *. s) else if rf == 6 then top0 else top0 +. 0.08 *. s in
+  let barrel = mf == 9 || ri 88 <. 0.45 in
+  let spout = if rf != 3 && rf != 8 && mf != 4 then
+    (let pipe = "#b87333" in let pw = 0.09 *. s in let eaveX = ds *. (ghw *. s +. (if rf == 6 then 0.0 else ov *. 0.75)) in cat [
+      [deps/host/Draw.Stroke pipe, deps/host/Draw.LineWidth pw, deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo eaveX (eaveY +. 0.06 *. s), deps/host/Draw.LineTo eaveX (eaveY +. 0.2 *. s), deps/host/Draw.LineTo cornerX (eaveY +. 0.42 *. s),
+       deps/host/Draw.LineTo cornerX (y -. (if barrel then 0.68 else 0.22) *. s)],
+      (if barrel then [] else [deps/host/Draw.LineTo (cornerX +. ds *. 0.18 *. s) (y -. 0.08 *. s)]),
+      [deps/host/Draw.StrokePath, deps/host/Draw.Stroke "rgba(255,230,190,0.45)", deps/host/Draw.LineWidth (lw 0.02), deps/host/Draw.Begin, deps/host/Draw.MoveTo (cornerX +. pw *. 0.25) (eaveY +. 0.45 *. s), deps/host/Draw.LineTo (cornerX +. pw *. 0.25) (y -. (if barrel then 0.7 else 0.3) *. s), deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"],
+      box pipe (eaveX -. 0.1 *. s) (eaveY -. 0.02 *. s) (0.2 *. s) (0.1 *. s) (0.05 *. s),
+      each [0.35, 0.7] (\k: Float. box "#444" (cornerX -. 0.07 *. s) (eaveY +. 0.45 *. s +. (y -. eaveY -. 0.9 *. s) *. k) (0.14 *. s) (0.035 *. s) 0.0)]) else [] in
+  let barrelD = if barrel || mf == 9 then (let bx = cornerX +. ds *. 0.3 *. s in cat [
+      box "#8b5a2b" (bx -. 0.27 *. s) (y -. 0.74 *. s) (0.54 *. s) (0.74 *. s) (0.1 *. s), [deps/host/Draw.Fill "rgba(0,0,0,0.22)"],
+      upto 1 5 (\k: Int. [deps/host/Draw.FillRect (bx -. 0.27 *. s +. fl k *. 0.108 *. s) (y -. 0.72 *. s) (lw 0.02) (0.7 *. s)]),
+      [deps/host/Draw.LinearFill (bx -. 0.27 *. s) 0.0 (bx +. 0.27 *. s) 0.0 [deps/host/Stop.Stop 0.0 "rgba(0,0,0,0.3)", deps/host/Stop.Stop 0.7 "rgba(255,240,210,0.12)", deps/host/Stop.Stop 1.0 "rgba(0,0,0,0.15)"], deps/host/Draw.FillRect (bx -. 0.27 *. s) (y -. 0.74 *. s) (0.54 *. s) (0.74 *. s)],
+      each [0.62, 0.18] (\hy: Float. box "#3a3a3a" (bx -. 0.28 *. s) (y -. hy *. s) (0.56 *. s) (0.05 *. s) 0.0),
+      [deps/host/Draw.Fill "#3d6b85", deps/host/Draw.Begin, deps/host/Draw.Ellipse bx (y -. 0.72 *. s) (0.24 *. s) (0.05 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath],
+      box "#c8a032" (bx -. ds *. 0.3 *. s) (y -. 0.3 *. s) (0.08 *. s) (0.05 *. s) 0.0]) else [] in
+  -- ---- the roof ----
+  let roofD = cat [
+    (if rf == 3 then cat [[deps/host/Draw.Fill "#efe3cf", deps/host/Draw.Begin, deps/host/Draw.Ellipse x (top0 +. 0.2 *. s) (ghw *. s +. ov *. 1.4) (0.28 *. s) 0.0 0.0 pi, deps/host/Draw.FillPath, deps/host/Draw.Stroke "rgba(120,90,60,0.4)", deps/host/Draw.LineWidth (lw 0.015)],
+                         upto 0 29 (\k0: Int. let k = fl (k0 - 14) in
+                           [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. k *. 0.07 *. s) (top0 +. 0.2 *. s), deps/host/Draw.LineTo (x +. k *. 0.17 *. s) (top0 +. 0.2 *. s +. 0.26 *. s *. #sqrt (mx 0.0 (1.0 -. sq (k /. 15.0)))), deps/host/Draw.StrokePath])]
+     else []),
+    [deps/host/Draw.Fill roofc], roofPath, [deps/host/Draw.FillPath, deps/host/Draw.Save], roofPath, [deps/host/Draw.Clip],
+    (if rf == 0 || rf == 1 || rf == 2 || rf == 5 || rf == 7 then shingles roofc (top0 -. 3.0 *. s) (top0 +. 0.05 *. s) false (0.2 *. s) (lf -. 2.0 *. ov) (lf +. w +. 2.0 *. ov)
+     else if rf == 4 || rf == 6 then shingles roofc (top0 -. 3.0 *. s) (top0 +. 0.15 *. s) true (0.17 *. s) (lf -. 2.0 *. ov) (lf +. w +. 2.0 *. ov)
+     else if rf == 3 then [deps/host/Draw.RadialFill (0.7 *. s) (top0 -. 1.5 *. s) (0.1 *. s) 0.0 (top0 -. 0.5 *. s) (3.0 *. s) [deps/host/Stop.Stop 0.0 (shade roofc 1.0 0.3), deps/host/Stop.Stop 1.0 (shade roofc (0.0 -. 1.0) 0.3)],
+                          deps/host/Draw.FillRect (lf -. 2.0 *. ov) (top0 -. 3.0 *. s) (w +. 4.0 *. ov) (3.4 *. s)]
+     else if rf == 8 then
+       (let rec straw : Float -> Int -> [deps/host/Draw] = \yy: Float. \k: Int. if yy <=. top0 -. 1.4 *. s then [] else
+          cat [[deps/host/Draw.Fill "rgba(60,40,10,0.3)", deps/host/Draw.FillRect (lf -. 2.0 *. ov) (yy -. 0.05 *. s) (w +. 4.0 *. ov) (0.05 *. s)],
+               upto 0 70 (\j: Int. let sx = lf -. 1.5 *. ov +. ri (k * 100 + j) *. (w +. 3.0 *. ov) in
+                 [deps/host/Draw.Stroke (if ri (k * 100 + j + 50) <. 0.5 then shade roofc 1.0 0.25 else shade roofc (0.0 -. 1.0) 0.2), deps/host/Draw.LineWidth (lw 0.02), deps/host/Draw.Begin, deps/host/Draw.MoveTo sx (yy -. 0.22 *. s),
+                  deps/host/Draw.LineTo (sx +. (if sx >. 0.0 then 1.0 else 0.0 -. 1.0) *. 0.04 *. s) yy, deps/host/Draw.StrokePath]),
+               straw (yy -. 0.24 *. s) (k + 1)] in straw (top0 +. 0.3 *. s) 0)
+     else []),
+    [deps/host/Draw.LinearFill (0.0 -. 3.0 *. s) 0.0 (3.0 *. s) 0.0 [deps/host/Stop.Stop 0.0 "rgba(0,0,0,0.2)", deps/host/Stop.Stop 0.55 "rgba(0,0,0,0)", deps/host/Stop.Stop 1.0 "rgba(255,240,200,0.12)"], deps/host/Draw.FillRect (0.0 -. 4.0 *. s) (top0 -. 3.0 *. s) (8.0 *. s) (3.5 *. s)],
+    (if textHas st.latin "Musc" || textHas st.latin "Filic" || textHas st.latin "Querc" || textHas st.latin "Pinea" || ri 97 <. 0.25 then
+       upto 0 9 (\k: Int. let mxx = (if ri (k + 900) <. 0.5 then 0.0 -. 1.0 else 1.0) *. (0.6 +. 1.6 *. ri (k + 901)) *. s in let my = roofAt (mxx /. s) *. s +. (0.12 +. 0.25 *. ri (k + 902)) *. s in
+         [deps/host/Draw.Fill (pick ["#4d7c0f", "#5a8f2a", "#3f6212"] (k % 3)), deps/host/Draw.Begin, deps/host/Draw.Ellipse mxx my ((0.1 +. 0.14 *. ri (k + 903)) *. s) ((0.05 +. 0.05 *. ri (k + 904)) *. s) ((ri (k + 905) -. 0.5) *. 0.6) 0.0 7.0, deps/host/Draw.FillPath])
+     else []),
+    [deps/host/Draw.Restore],
+    (if rf == 3 then deps/host/Draw.Fill "rgba(255,255,255,0.9)" :: each [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0] (\i: Float.
+       let spot = \(dx: Float) (dy: Float) (rr: Float).
+         [deps/host/Draw.Begin, deps/host/Draw.Ellipse (x +. dx *. s) (top0 +. dy *. s) (rr *. s) (rr *. 0.8 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill "rgba(0,0,0,0.08)", deps/host/Draw.Begin,
+          deps/host/Draw.Ellipse (x +. dx *. s) (top0 +. (dy +. rr *. 0.3) *. s) (rr *. 0.9 *. s) (rr *. 0.4 *. s) 0.0 0.0 pi, deps/host/Draw.FillPath, deps/host/Draw.Fill "rgba(255,255,255,0.9)"] in
+       if i == 0.0 then spot (0.0 -. 0.9) (0.0 -. 0.9) 0.22 else if i == 1.0 then spot 0.5 (0.0 -. 1.2) 0.17 else if i == 2.0 then spot 1.2 (0.0 -. 0.6) 0.14
+       else if i == 3.0 then spot (0.0 -. 0.1) (0.0 -. 1.5) 0.12 else if i == 4.0 then spot (0.0 -. 1.6) (0.0 -. 0.35) 0.12 else if i == 5.0 then spot 1.85 (0.0 -. 0.2) 0.09 else spot 0.15 (0.0 -. 0.75) 0.09)
+     else []),
+    [deps/host/Draw.Stroke "rgba(0,0,0,0.35)", deps/host/Draw.LineWidth (lw 0.05)], roofPath, [deps/host/Draw.StrokePath],
+    (if rf == 0 || rf == 1 || rf == 5 then
+       (let pk = if rf == 0 then 1.2 else if rf == 1 then 2.0 else 2.6 in let ex = if rf == 1 then ov *. 0.6 else ov in cat [
+         [deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (0.12 *. s), deps/host/Draw.Join "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (lf -. ex) (top0 +. 0.02 *. s), deps/host/Draw.LineTo x (top0 -. pk *. s +. 0.05 *. s), deps/host/Draw.LineTo (lf +. w +. ex) (top0 +. 0.02 *. s), deps/host/Draw.StrokePath, deps/host/Draw.Join "miter",
+          deps/host/Draw.Fill trim, deps/host/Draw.Begin, deps/host/Draw.MoveTo x (top0 -. (pk +. 0.45) *. s), deps/host/Draw.LineTo (x +. 0.07 *. s) (top0 -. (pk +. 0.05) *. s), deps/host/Draw.LineTo (x -. 0.07 *. s) (top0 -. (pk +. 0.05) *. s), deps/host/Draw.FillPath,
+          deps/host/Draw.Begin, deps/host/Draw.Arc x (top0 -. (pk +. 0.2) *. s) (0.07 *. s) 0.0 7.0, deps/host/Draw.FillPath],
+         (if rf != 5 then [deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (lw 0.04), deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 0.4 *. s) (top0 -. (pk -. 0.25) *. s), deps/host/Draw.LineTo x (top0 -. (pk -. 0.55) *. s), deps/host/Draw.LineTo (x +. 0.4 *. s) (top0 -. (pk -. 0.25) *. s),
+                          deps/host/Draw.MoveTo x (top0 -. (pk -. 0.55) *. s), deps/host/Draw.LineTo x (top0 -. pk *. s), deps/host/Draw.StrokePath] else [])])
+     else []),
+    (if rf == 2 then [deps/host/Draw.Stroke (shade roofc (0.0 -. 1.0) 0.3), deps/host/Draw.LineWidth (0.08 *. s), deps/host/Draw.Begin, deps/host/Draw.MoveTo (lf +. w *. 0.3) (top0 -. 1.2 *. s), deps/host/Draw.LineTo (lf +. w *. 0.7) (top0 -. 1.2 *. s), deps/host/Draw.StrokePath] else []),
+    (if rf == 4 then app (box "#5a3a1e" (x -. 0.06 *. s) (top0 -. 1.55 *. s) (0.12 *. s) (0.4 *. s) (0.04 *. s))
+                        [deps/host/Draw.Stroke "#5a3a1e", deps/host/Draw.LineWidth (lw 0.04), deps/host/Draw.Begin, deps/host/Draw.MoveTo x (top0 -. 1.45 *. s), deps/host/Draw.QuadTo (x +. 0.25 *. s) (top0 -. 1.7 *. s) (x +. 0.35 *. s) (top0 -. 1.5 *. s), deps/host/Draw.StrokePath] else []),
+    (if rf == 8 then deps/host/Draw.Stroke (shade roofc (0.0 -. 1.0) 0.35) :: deps/host/Draw.LineWidth (lw 0.025) :: upto 0 26 (\j: Int. let xx = lf -. ov *. 1.3 +. fl j *. (w +. 2.6 *. ov) /. 25.0 in
+       [deps/host/Draw.Begin, deps/host/Draw.MoveTo xx (top0 +. 0.22 *. s), deps/host/Draw.LineTo (xx +. (ri (j + 990) -. 0.5) *. 0.06 *. s) (top0 +. (0.33 +. 0.08 *. ri (j + 991)) *. s), deps/host/Draw.StrokePath]) else []),
+    (if rf <= 1 then cat [[deps/host/Draw.Fill trim], upto 0 4 (\j: Int. [deps/host/Draw.FillRect (lf -. ov +. fl j *. 0.18 *. s) (top0 -. 0.05 *. s) (0.07 *. s) (0.25 *. s), deps/host/Draw.FillRect (lf +. w +. ov -. fl j *. 0.18 *. s -. 0.07 *. s) (top0 -. 0.05 *. s) (0.07 *. s) (0.25 *. s)]),
+                         [deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (lw 0.08)],
+                         each [0.0 -. 1.0, 1.0] (\sd: Float. [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. sd *. w *. 0.46) top0, deps/host/Draw.LineTo (x +. sd *. w *. 0.46) (top0 +. 0.35 *. s), deps/host/Draw.LineTo (x +. sd *. w *. 0.3) top0, deps/host/Draw.StrokePath])]
+     else [])] in
+  -- ---- its one thing more ----
+  let more =
+    if mf == 1 then cat [
+      each [0.0 -. 1.0, 1.0] (\sd: Float. let px = x +. sd *. 0.75 *. s in cat [
+        [deps/host/Draw.Fill trim, deps/host/Draw.Begin, deps/host/Draw.MoveTo (px -. 0.07 *. s) (y -. 1.65 *. s), deps/host/Draw.LineTo (px +. 0.07 *. s) (y -. 1.65 *. s), deps/host/Draw.LineTo (px +. 0.13 *. s) (y -. 0.3 *. s), deps/host/Draw.LineTo (px -. 0.13 *. s) (y -. 0.3 *. s), deps/host/Draw.FillPath,
+         deps/host/Draw.Fill "rgba(0,0,0,0.15)", deps/host/Draw.FillRect (px -. 0.1 *. s) (y -. 1.6 *. s) (0.05 *. s) (1.3 *. s)],
+        box "#8e8a80" (px -. 0.18 *. s) (y -. 0.32 *. s) (0.36 *. s) (0.32 *. s) (0.03 *. s), [deps/host/Draw.Fill "rgba(0,0,0,0.2)", deps/host/Draw.FillRect (px -. 0.18 *. s) (y -. 0.17 *. s) (0.36 *. s) (lw 0.02)]]),
+      [deps/host/Draw.Fill roofc, deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 1.02 *. s) (y -. 1.62 *. s), deps/host/Draw.LineTo x (y -. 2.22 *. s), deps/host/Draw.LineTo (x +. 1.02 *. s) (y -. 1.62 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Save, deps/host/Draw.Clip],
+      shingles roofc (y -. 2.3 *. s) (y -. 1.6 *. s) false (0.16 *. s) (x -. 1.1 *. s) (x +. 1.1 *. s),
+      [deps/host/Draw.Restore, deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (0.09 *. s), deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 1.02 *. s) (y -. 1.6 *. s), deps/host/Draw.LineTo x (y -. 2.22 *. s), deps/host/Draw.LineTo (x +. 1.02 *. s) (y -. 1.6 *. s), deps/host/Draw.StrokePath],
+      box trim (x -. 0.9 *. s) (y -. 1.68 *. s) (1.8 *. s) (0.08 *. s) 0.0]
+    else if mf == 2 then (let bxl = lf -. 0.55 *. s in let fy = top0 +. 0.7 *. s in cat [
+      box trim bxl fy (0.6 *. s) (0.1 *. s) 0.0,
+      each [0.0, 1.0] (\k: Float. [deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (lw 0.05), deps/host/Draw.Begin, deps/host/Draw.MoveTo (lf -. (0.05 +. k *. 0.35) *. s) (fy +. 0.1 *. s), deps/host/Draw.LineTo (lf -. 0.02 *. s) (fy +. 0.5 *. s), deps/host/Draw.StrokePath]),
+      upto 0 5 (\j: Int. box trim (bxl +. 0.02 *. s +. fl j *. 0.12 *. s) (fy -. 0.38 *. s) (0.05 *. s) (0.38 *. s) (0.02 *. s)), box trim bxl (fy -. 0.42 *. s) (0.6 *. s) (0.06 *. s) 0.0,
+      boxR "#b45309" (bxl +. 0.05 *. s) (fy -. 0.22 *. s) (0.16 *. s) (0.2 *. s) 0.0 0.0 (0.04 *. s) (0.04 *. s),
+      [deps/host/Draw.Fill "#3f7a2a", deps/host/Draw.Begin, deps/host/Draw.Arc (bxl +. 0.13 *. s) (fy -. 0.3 *. s) (0.11 *. s) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill (pick bloomCols 0), deps/host/Draw.Begin, deps/host/Draw.Arc (bxl +. 0.1 *. s) (fy -. 0.36 *. s) (0.04 *. s) 0.0 7.0, deps/host/Draw.FillPath]])
+    else if mf == 3 then (let tx = lf +. w -. 0.1 *. s in let tw = 0.8 *. s in let ty0 = top0 -. 1.6 *. s in cat [
+      [deps/host/Draw.Fill walls, deps/host/Draw.FillRect (tx -. 0.4 *. s) ty0 tw (1.6 *. s +. 0.2 *. s), deps/host/Draw.Save, deps/host/Draw.Begin, deps/host/Draw.RectPath (tx -. 0.4 *. s) ty0 tw (1.8 *. s), deps/host/Draw.Clip],
+      (if clad == 0 || clad == 4 then shingles walls ty0 (top0 +. 0.2 *. s) false (0.2 *. s) (tx -. 0.5 *. s) (tx +. 0.5 *. s) else []),
+      [deps/host/Draw.LinearFill (tx -. 0.4 *. s) 0.0 (tx +. 0.4 *. s) 0.0 [deps/host/Stop.Stop 0.0 "rgba(0,0,0,0.25)", deps/host/Stop.Stop 1.0 "rgba(255,240,200,0.1)"], deps/host/Draw.FillRect (tx -. 0.4 *. s) ty0 tw (1.8 *. s), deps/host/Draw.Restore],
+      boxR trim (tx -. 0.17 *. s) (top0 -. 1.25 *. s) (0.34 *. s) (0.5 *. s) (0.17 *. s) (0.17 *. s) 0.0 0.0, boxR "#ffe29a" (tx -. 0.12 *. s) (top0 -. 1.2 *. s) (0.24 *. s) (0.42 *. s) (0.12 *. s) (0.12 *. s) 0.0 0.0,
+      [deps/host/Draw.Fill trim, deps/host/Draw.FillRect (tx -. lw 0.015) (top0 -. 1.2 *. s) (lw 0.03) (0.42 *. s),
+       deps/host/Draw.Fill roofc, deps/host/Draw.Begin, deps/host/Draw.MoveTo (tx -. 0.58 *. s) (ty0 +. 0.05 *. s), deps/host/Draw.LineTo tx (ty0 -. 1.15 *. s), deps/host/Draw.LineTo (tx +. 0.58 *. s) (ty0 +. 0.05 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Save, deps/host/Draw.Clip],
+      shingles roofc (ty0 -. 1.3 *. s) (ty0 +. 0.05 *. s) true (0.15 *. s) (tx -. 0.7 *. s) (tx +. 0.7 *. s),
+      [deps/host/Draw.Restore, deps/host/Draw.Fill trim, deps/host/Draw.Begin, deps/host/Draw.Arc tx (ty0 -. 1.2 *. s) (0.07 *. s) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.FillRect (tx -. lw 0.015) (ty0 -. 1.45 *. s) (lw 0.03) (0.25 *. s)]])
+    else if mf == 5 then (let dy0 = top0 -. 0.95 *. s in cat [
+      [deps/host/Draw.Fill walls, deps/host/Draw.FillRect (x -. 0.42 *. s) dy0 (0.84 *. s) (0.75 *. s), deps/host/Draw.Save, deps/host/Draw.Begin, deps/host/Draw.RectPath (x -. 0.42 *. s) dy0 (0.84 *. s) (0.75 *. s), deps/host/Draw.Clip],
+      shingles walls dy0 (dy0 +. 0.75 *. s) true (0.16 *. s) (x -. 0.5 *. s) (x +. 0.5 *. s), [deps/host/Draw.Restore],
+      box trim (x -. 0.27 *. s) (dy0 +. 0.12 *. s) (0.54 *. s) (0.48 *. s) 0.0, box "#ffe29a" (x -. 0.22 *. s) (dy0 +. 0.16 *. s) (0.44 *. s) (0.4 *. s) 0.0,
+      [deps/host/Draw.Fill trim, deps/host/Draw.FillRect (x -. lw 0.015) (dy0 +. 0.16 *. s) (lw 0.03) (0.4 *. s), deps/host/Draw.FillRect (x -. 0.22 *. s) (dy0 +. 0.35 *. s) (0.44 *. s) (lw 0.03),
+       deps/host/Draw.Fill roofc, deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 0.58 *. s) (dy0 +. 0.02 *. s), deps/host/Draw.LineTo x (dy0 -. 0.48 *. s), deps/host/Draw.LineTo (x +. 0.58 *. s) (dy0 +. 0.02 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath,
+       deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (0.07 *. s), deps/host/Draw.StrokePath]])
+    else if mf == 6 then (let pk = top0 -. 2.0 *. s in cat [
+      each [0.0 -. 1.0, 1.0] (\e: Float. box trim (x +. e *. 0.28 *. s -. 0.05 *. s) (pk -. 0.85 *. s) (0.1 *. s) (0.95 *. s) 0.0),
+      [deps/host/Draw.Fill roofc, deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 0.48 *. s) (pk -. 0.8 *. s), deps/host/Draw.LineTo x (pk -. 1.2 *. s), deps/host/Draw.LineTo (x +. 0.48 *. s) (pk -. 0.8 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Stroke trim, deps/host/Draw.LineWidth (0.06 *. s), deps/host/Draw.StrokePath,
+       deps/host/Draw.Fill "#c8a032", deps/host/Draw.Begin, deps/host/Draw.MoveTo (x -. 0.2 *. s) (pk -. 0.12 *. s), deps/host/Draw.QuadTo (x -. 0.15 *. s) (pk -. 0.7 *. s) x (pk -. 0.72 *. s), deps/host/Draw.QuadTo (x +. 0.15 *. s) (pk -. 0.7 *. s) (x +. 0.2 *. s) (pk -. 0.12 *. s), deps/host/Draw.Close, deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "rgba(255,255,255,0.35)", deps/host/Draw.FillRect (x +. 0.05 *. s) (pk -. 0.6 *. s) (0.04 *. s) (0.4 *. s), deps/host/Draw.Fill "#8a6a1a", deps/host/Draw.Begin, deps/host/Draw.Arc x (pk -. 0.08 *. s) (0.05 *. s) 0.0 7.0, deps/host/Draw.FillPath]])
+    else if mf == 7 then (let tx = x +. 0.25 *. s in let ty = top0 -. 1.75 *. s in cat [
+      [deps/host/Draw.Stroke "#3a3a3a", deps/host/Draw.LineWidth (lw 0.04), deps/host/Draw.Begin, deps/host/Draw.MoveTo tx ty, deps/host/Draw.LineTo (tx -. 0.25 *. s) (top0 -. 1.3 *. s), deps/host/Draw.MoveTo tx ty, deps/host/Draw.LineTo (tx +. 0.25 *. s) (top0 -. 1.2 *. s), deps/host/Draw.StrokePath,
+       deps/host/Draw.Save, deps/host/Draw.Translate tx ty, deps/host/Draw.Rotate (0.0 -. 0.62)],
+      box "#b8860b" (ng 0.15 *. s) (ng 0.09 *. s) (1.0 *. s) (0.18 *. s) (0.04 *. s), box "#8a6a1a" (0.82 *. s) (ng 0.11 *. s) (0.12 *. s) (0.22 *. s) (0.03 *. s), box "#8a6a1a" (ng 0.22 *. s) (ng 0.06 *. s) (0.1 *. s) (0.12 *. s) (0.02 *. s),
+      each [0.15, 0.45] (\k: Float. box "#6b4f12" (k *. s) (ng 0.1 *. s) (0.05 *. s) (0.2 *. s) 0.0),
+      [deps/host/Draw.Fill "rgba(255,255,255,0.35)", deps/host/Draw.FillRect (ng 0.1 *. s) (ng 0.07 *. s) (0.9 *. s) (0.03 *. s), deps/host/Draw.Restore]])
+    else if mf == 10 then (let tp = top0 -. (if rf == 1 then 2.0 else if rf == 7 then 0.65 else 1.2) *. s in cat [
+      [deps/host/Draw.Stroke "#333", deps/host/Draw.LineWidth (lw 0.04), deps/host/Draw.Begin, deps/host/Draw.MoveTo x tp, deps/host/Draw.LineTo x (tp -. 0.75 *. s), deps/host/Draw.MoveTo (x -. 0.3 *. s) (tp -. 0.4 *. s), deps/host/Draw.LineTo (x +. 0.3 *. s) (tp -. 0.4 *. s), deps/host/Draw.StrokePath,
+       deps/host/Draw.Fill "#333", deps/host/Draw.Begin, deps/host/Draw.Arc x (tp -. 0.4 *. s) (0.05 *. s) 0.0 7.0, deps/host/Draw.FillPath],
+      each [0.0 -. 1.0, 1.0] (\e: Float. [deps/host/Draw.Begin, deps/host/Draw.MoveTo (x +. e *. 0.3 *. s) (tp -. 0.4 *. s), deps/host/Draw.LineTo (x +. e *. 0.24 *. s) (tp -. 0.45 *. s), deps/host/Draw.LineTo (x +. e *. 0.24 *. s) (tp -. 0.35 *. s), deps/host/Draw.FillPath])])
+    else if mf == 11 then upto 0 2 (\k: Int. let bx = lf -. (0.45 +. fl k *. 0.62) *. s in cat [
+      box "#6b4a2b" (bx -. 0.3 *. s) (y -. 0.1 *. s) (0.6 *. s) (0.1 *. s) 0.0,
+      upto 0 5 (\j: Int. [deps/host/Draw.Fill (if j % 2 == 1 then "#d4a640" else "#e3b448"), deps/host/Draw.Begin, deps/host/Draw.Ellipse bx (y -. 0.2 *. s -. fl j *. 0.12 *. s) ((0.3 -. fl j *. 0.05) *. s) (0.08 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath,
+                          deps/host/Draw.Stroke "rgba(120,80,20,0.5)", deps/host/Draw.LineWidth (lw 0.015), deps/host/Draw.StrokePath]),
+      [deps/host/Draw.Fill "#3a2510", deps/host/Draw.Begin, deps/host/Draw.Arc bx (y -. 0.2 *. s) (0.05 *. s) pi 0.0, deps/host/Draw.FillPath]])
+    else [] in
+  -- (a robin on the ridge of some)
+  let robin = if (rf == 0 || rf == 1 || rf == 2 || rf == 7) && ri 99 <. 0.3 && mf != 6 && mf != 10 then
+    (let bx = (ri 98 -. 0.5) *. 1.6 *. s in let by = roofAt (bx /. s) *. s in
+     [deps/host/Draw.Fill "#6b4a2b", deps/host/Draw.Begin, deps/host/Draw.Ellipse bx (by -. 0.1 *. s) (0.13 *. s) (0.09 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Begin, deps/host/Draw.Arc (bx +. 0.11 *. s) (by -. 0.18 *. s) (0.06 *. s) 0.0 7.0, deps/host/Draw.FillPath,
+      deps/host/Draw.Fill "#e0662a", deps/host/Draw.Begin, deps/host/Draw.Ellipse (bx +. 0.06 *. s) (by -. 0.1 *. s) (0.06 *. s) (0.06 *. s) 0.0 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill "#222", deps/host/Draw.FillRect (bx +. 0.15 *. s) (by -. 0.19 *. s) (0.05 *. s) (0.02 *. s),
+      deps/host/Draw.FillRect (bx -. 0.22 *. s) (by -. 0.12 *. s) (0.1 *. s) (0.03 *. s)]) else [] in
+  cat [(if mf != 4 then chimney else []), wallsD, ivy, door, lantern, windows, spout, barrelD, roofD, (if mf == 4 then chimney else []), [deps/host/Draw.LineWidth (lw 0.07)], more, robin]

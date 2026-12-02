@@ -1,0 +1,12 @@
+text
+-- the rain and the leaves drawn for world/draw-check.mjs: the leaves as script1 leaves them (the world built at frame0, stepped through it from
+-- the view (cx, cy, vw, vh)), the rain at each view's frame and wind over the land's top as built
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let wb = worldBuild 7 frame0 in
+let ws = runScript wb script1 {x = cx, y = cy, w = vw, h = vh} in
+let views = [{s = 46.0, c0 = 0, c1 = 29, r0 = 100, r1 = 117, f = 0, wind = 0.2}, {s = 32.0, c0 = 120, c1 = 162, r0 = 105, r1 = 130, f = 777, wind = 0.0 -. 0.9},
+             {s = 56.0, c0 = 500, c1 = 525, r0 = 110, r1 = 126, f = 12345, wind = 1.3}, {s = 17.333333333333332, c0 = 0, c1 = 895, r0 = 60, r1 = 140, f = 4321, wind = 0.6}] in
+let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
+let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, f: Int, wind: Float}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, f: Int, wind: Float}].
+  case l of { [] -> [] | v :: more -> (let d = weatherDraw {wb with frame = v.f, windNow = v.wind, rain = 1, leaves = ws.leaves} v.s v.c0 v.c1 v.r0 v.r1 in drawLog (app d.rain d.leaves)) :: go more } in
+go views

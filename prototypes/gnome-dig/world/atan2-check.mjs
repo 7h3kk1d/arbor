@@ -1,4 +1,4 @@
-// gnome-dig/world: arbor's arctan2 against fdlibm's atan2 (world/fdlibm.mjs; world/app/atan2Check.p37 compiled): the same pairs, bits digested
+// gnome-dig/world: arbor's arctan2 against fdlibm's atan2 (world/fdlibm.mjs; world/gw/w/atan2Check.p37 compiled): the same pairs, bits digested
 import fs from 'node:fs';
 import { atan2 } from './fdlibm.mjs';
 const X = (await WebAssembly.instantiate(fs.readFileSync(process.argv[2]))).instance.exports;

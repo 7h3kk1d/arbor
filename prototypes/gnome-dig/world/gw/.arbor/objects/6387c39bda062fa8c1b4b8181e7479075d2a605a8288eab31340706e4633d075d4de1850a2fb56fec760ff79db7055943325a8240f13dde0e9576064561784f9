@@ -1,0 +1,3 @@
+text
+-- the best cost found to each tile and the tile it came from (Path.hz's Best): an AVL tree by place; BNode left key cost from right height
+type Best = BLeaf | BNode Best Int Int Int Best Int

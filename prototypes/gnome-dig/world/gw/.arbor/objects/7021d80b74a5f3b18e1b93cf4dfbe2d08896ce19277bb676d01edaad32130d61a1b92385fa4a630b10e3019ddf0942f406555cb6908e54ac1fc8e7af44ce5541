@@ -1,0 +1,44 @@
+text
+-- a lotus (app.js lotus), at x, y, z its size, leaning: a bud, closed, pink to its tip; or in bloom, its sepals, its back petals splayed,
+-- its outer ones opened level, its inner ones upright, each a gradient pink, veined; its seed pod flat-topped and pitted, the stamens
+-- round it, and the front petals over it all, each with its sheen
+\(x: Float) (y: Float) (z: Float) (lean: Float) (bud: Bool) (seed: Float) (now: Float).
+  let n = \v: Float. 0.0 -. v in let pi = 3.141592653589793 in let mx = \(a: Float) (b: Float). if a >. b then a else b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \x: [deps/host/Draw]. case x of { [] -> cat ds | y :: ys -> y :: a ys } in a d) } in
+  let petal = \(a: Float) (len: Float) (wid: Float) (deep: Bool) (front: Bool).
+    cat [[deps/host/Draw.Save, deps/host/Draw.Rotate a,
+          deps/host/Draw.LinearFill 0.0 0.0 0.0 (n len) [deps/host/Stop.Stop 0.0 "#fff7fa", deps/host/Stop.Stop 0.55 (if deep then "#f6b9cf" else "#fbd3e1"), deps/host/Stop.Stop 1.0 (if deep then "#d9467f" else "#e8709c")],
+          deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 0.0, deps/host/Draw.BezierTo (n wid) (n len *. 0.25) (n wid *. 0.9) (n len *. 0.8) 0.0 (n len),
+          deps/host/Draw.BezierTo (wid *. 0.9) (n len *. 0.8) wid (n len *. 0.25) 0.0 0.0, deps/host/Draw.FillPath,
+          deps/host/Draw.Stroke (if deep then "rgba(170,40,90,0.35)" else "rgba(190,60,110,0.28)"), deps/host/Draw.LineWidth (mx 0.6 (z *. 0.025)), deps/host/Draw.Begin],
+         cat [[deps/host/Draw.MoveTo 0.0 (n len *. 0.06), deps/host/Draw.QuadTo (n 0.45 *. wid *. 0.8) (n len *. 0.5) (n 0.45 *. wid *. 0.3) (n len *. 0.93)],
+              [deps/host/Draw.MoveTo 0.0 (n len *. 0.06), deps/host/Draw.QuadTo (0.0 *. wid *. 0.8) (n len *. 0.5) (0.0 *. wid *. 0.3) (n len *. 0.93)],
+              [deps/host/Draw.MoveTo 0.0 (n len *. 0.06), deps/host/Draw.QuadTo (0.45 *. wid *. 0.8) (n len *. 0.5) (0.45 *. wid *. 0.3) (n len *. 0.93)]],
+         [deps/host/Draw.StrokePath],
+         (if front then [deps/host/Draw.Stroke "rgba(255,255,255,0.5)", deps/host/Draw.LineWidth (mx 0.6 (z *. 0.03)), deps/host/Draw.Begin, deps/host/Draw.MoveTo (n wid *. 0.3) (n len *. 0.2),
+                         deps/host/Draw.QuadTo (n wid *. 0.55) (n len *. 0.55) (n wid *. 0.15) (n len *. 0.85), deps/host/Draw.StrokePath] else []),
+         [deps/host/Draw.Restore]] in
+  let sepal = \a: Float. [deps/host/Draw.Save, deps/host/Draw.Rotate a, deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 (n z *. 0.15) (z *. 0.12) (z *. 0.3) 0.0 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Restore] in
+  let rec stamens : Int -> [deps/host/Draw] = \i: Int. if i >= 11 then [] else
+    (let a = n pi /. 2.0 +. #toFloat (i - 5) *. 0.2 in deps/host/Draw.MoveTo 0.0 (n z *. 0.32) :: deps/host/Draw.LineTo (cosine a *. z *. 0.36) (n z *. 0.32 +. sine a *. z *. 0.28) :: stamens (i + 1)) in
+  cat [[deps/host/Draw.Save, deps/host/Draw.Translate x y, deps/host/Draw.Rotate (lean *. 0.6 +. sine (now /. 1500.0 +. seed) *. 0.03), deps/host/Draw.Fill "#5f8a34"],
+       sepal (n 0.9), sepal 0.9,
+       (if bud then
+          [deps/host/Draw.LinearFill 0.0 0.0 0.0 (n z *. 1.3) [deps/host/Stop.Stop 0.0 "#f7d6e2", deps/host/Stop.Stop 1.0 "#d9467f"], deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 0.0,
+           deps/host/Draw.BezierTo (n z *. 0.5) (n z *. 0.35) (n z *. 0.35) (n z *. 1.0) 0.0 (n z *. 1.3), deps/host/Draw.BezierTo (z *. 0.35) (n z *. 1.0) (z *. 0.5) (n z *. 0.35) 0.0 0.0, deps/host/Draw.FillPath,
+           deps/host/Draw.Stroke "rgba(170,40,90,0.4)", deps/host/Draw.LineWidth (mx 0.6 (z *. 0.03)), deps/host/Draw.Begin, deps/host/Draw.MoveTo 0.0 (n z *. 0.1),
+           deps/host/Draw.QuadTo (z *. 0.12) (n z *. 0.7) 0.0 (n z *. 1.25), deps/host/Draw.MoveTo (n z *. 0.2) (n z *. 0.15), deps/host/Draw.QuadTo (n z *. 0.25) (n z *. 0.7) (n z *. 0.04) (n z *. 1.2),
+           deps/host/Draw.StrokePath, deps/host/Draw.Restore]
+        else
+          cat [petal (n 1.05) (z *. 1.05) (z *. 0.36) true false, petal (n 0.55) (z *. 1.05) (z *. 0.36) true false, petal 0.55 (z *. 1.05) (z *. 0.36) true false, petal 1.05 (z *. 1.05) (z *. 0.36) true false,
+               petal (n 1.45) (z *. 0.95) (z *. 0.34) true false, petal 1.45 (z *. 0.95) (z *. 0.34) true false,
+               petal (n 0.28) (z *. 0.95) (z *. 0.3) false false, petal 0.28 (z *. 0.95) (z *. 0.3) false false,
+               [deps/host/Draw.Stroke "#f2c230", deps/host/Draw.LineWidth (mx 0.6 (z *. 0.035)), deps/host/Draw.Begin], stamens 0, [deps/host/Draw.StrokePath],
+               [deps/host/Draw.Fill "#c9c94a", deps/host/Draw.Begin, deps/host/Draw.MoveTo (n z *. 0.2) (n z *. 0.5), deps/host/Draw.LineTo (z *. 0.2) (n z *. 0.5), deps/host/Draw.LineTo (z *. 0.12) (n z *. 0.3),
+                deps/host/Draw.LineTo (n z *. 0.12) (n z *. 0.3), deps/host/Draw.Close, deps/host/Draw.FillPath,
+                deps/host/Draw.Fill "#e5e07a", deps/host/Draw.Begin, deps/host/Draw.Ellipse 0.0 (n z *. 0.5) (z *. 0.2) (z *. 0.05) 0.0 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Fill "#8a8a2a",
+                deps/host/Draw.Begin, deps/host/Draw.Arc (n 0.1 *. z) (n z *. 0.5) (z *. 0.018) 0.0 7.0, deps/host/Draw.FillPath,
+                deps/host/Draw.Begin, deps/host/Draw.Arc (0.0 *. z) (n z *. 0.5) (z *. 0.018) 0.0 7.0, deps/host/Draw.FillPath,
+                deps/host/Draw.Begin, deps/host/Draw.Arc (0.1 *. z) (n z *. 0.5) (z *. 0.018) 0.0 7.0, deps/host/Draw.FillPath],
+               petal (n 0.62) (z *. 0.82) (z *. 0.32) false true, petal 0.62 (z *. 0.82) (z *. 0.32) false true, petal 0.0 (z *. 0.7) (z *. 0.28) false true,
+               [deps/host/Draw.Restore]])]

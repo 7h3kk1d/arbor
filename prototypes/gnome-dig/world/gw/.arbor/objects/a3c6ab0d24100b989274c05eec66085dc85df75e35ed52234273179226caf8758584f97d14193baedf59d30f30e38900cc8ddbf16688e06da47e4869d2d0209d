@@ -1,0 +1,8 @@
+text
+-- the village's works with the smoke as script1 leaves it, for world/draw-check.mjs smoke
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let ws = runScript (worldBuild 7 frame0) script1 {x = cx, y = cy, w = vw, h = vh} in
+let views = [{s = 46.0, c0 = 120, c1 = 150}, {s = 32.0, c0 = 500, c1 = 540}] in
+let rec go : [{s: Float, c0: Int, c1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int}].
+  case l of { [] -> [] | v :: more -> drawLog (worksDraw ws v.s v.c0 v.c1) :: go more } in
+go views

@@ -1,0 +1,5 @@
+text
+-- a world being built (app.js build's arrays, as values): the tiles (mat), what is behind an open one (bg), what is built on one
+-- (fix: 1 ladder, 2 platform, 3 stair, 4 bridge, 5 hatch, 6 door), its water (wat, single precision as the page's Float32Array),
+-- the surface's row in each column (surf0), and the page's random state (rnd)
+type alias Built = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, surf0: Ints, rnd: Float}

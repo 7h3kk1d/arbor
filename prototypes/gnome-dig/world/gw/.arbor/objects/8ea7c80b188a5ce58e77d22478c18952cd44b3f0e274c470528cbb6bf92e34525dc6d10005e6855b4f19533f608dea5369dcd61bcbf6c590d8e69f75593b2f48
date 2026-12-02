@@ -1,0 +1,2 @@
+text
+\(n: Near) (c: Int) (r: Int). tile n (c - n.cx) (r - n.cy)
