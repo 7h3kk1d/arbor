@@ -1,0 +1,5 @@
+-- a gnome's look (app.js HEROES): its size, cap, coat, cuffs, far leg, hair (three shades), brows, nose; a beard or a dress (and its
+-- apron), braids, pigtails, a ponytail, a fringe, lashes, freckles; a stripe round the cap ("" none)
+type alias GnomeLook = {size: Float, cap: Text, capDk: Text, brim: Text, coat: Text, coatDk: Text, cuff: Text, legFar: Text, hair: Text, hair2: Text, hairDk: Text,
+                   brow: Text, nose: Float, beard: Bool, dress: Bool, apron: Text, braids: Bool, pigtails: Bool, ponytail: Bool, fringe: Bool, lashes: Bool,
+                   freckles: Bool, stripe: Text}

@@ -21,8 +21,8 @@
          let tri = if sk == 1 then [deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y +. e), deps/host/Draw.LineTo (x +. e) y, deps/host/Draw.LineTo (x +. e) (y +. e), deps/host/Draw.Close]
                    else [deps/host/Draw.Begin, deps/host/Draw.MoveTo x y, deps/host/Draw.LineTo (x +. e) (y +. e), deps/host/Draw.LineTo x (y +. e), deps/host/Draw.Close] in
          let diag = if sk == 1 then [deps/host/Draw.MoveTo x (y +. s), deps/host/Draw.LineTo (x +. s) y] else [deps/host/Draw.MoveTo x y, deps/host/Draw.LineTo (x +. s) (y +. s)] in
-         go r (c + 1) (deps/host/Draw.Group (col :: deps/host/Draw.Group tri :: deps/host/Draw.FillPath :: deps/host/Draw.Stroke "rgba(0,0,0,0.12)" :: deps/host/Draw.LineWidth lw
-                                            :: deps/host/Draw.Begin :: deps/host/Draw.Group diag :: [deps/host/Draw.StrokePath]) :: out) dk lt lnp)
+         go r (c + 1) (deps/host/Draw.Seq (col :: deps/host/Draw.Seq tri :: deps/host/Draw.FillPath :: deps/host/Draw.Stroke "rgba(0,0,0,0.12)" :: deps/host/Draw.LineWidth lw
+                                            :: deps/host/Draw.Begin :: deps/host/Draw.Seq diag :: [deps/host/Draw.StrokePath]) :: out) dk lt lnp)
       else
         (let hf = #toFloat h in
          let dk2 = rect (x +. s *. 0.65) (y +. s *. (0.6 +. #toFloat (h % 3) *. 0.08)) sp sp :: rect (x +. s *. (0.15 +. #toFloat (h % 5) *. 0.03)) (y +. s *. 0.3) sp sp :: dk in
@@ -36,7 +36,7 @@
          else go r (c + 1) out2 dk2 lt lnp))) in
   let o = go r0 c0 [] [] [] [] in
   let rec rev : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \t: [deps/host/Draw]. case a of { [] -> t | x :: xs -> rev xs (x :: t) } in
-  [deps/host/Draw.Group (rev o.out []),
-   deps/host/Draw.Fill "rgba(0,0,0,0.12)", deps/host/Draw.Begin, deps/host/Draw.Group (rev o.dk []), deps/host/Draw.FillPath,
-   deps/host/Draw.Fill "rgba(255,232,200,0.1)", deps/host/Draw.Begin, deps/host/Draw.Group (rev o.lt []), deps/host/Draw.FillPath,
-   deps/host/Draw.Fill "rgba(0,0,0,0.14)", deps/host/Draw.Begin, deps/host/Draw.Group (rev o.ln []), deps/host/Draw.FillPath]
+  [deps/host/Draw.Seq (rev o.out []),
+   deps/host/Draw.Fill "rgba(0,0,0,0.12)", deps/host/Draw.Begin, deps/host/Draw.Seq (rev o.dk []), deps/host/Draw.FillPath,
+   deps/host/Draw.Fill "rgba(255,232,200,0.1)", deps/host/Draw.Begin, deps/host/Draw.Seq (rev o.lt []), deps/host/Draw.FillPath,
+   deps/host/Draw.Fill "rgba(0,0,0,0.14)", deps/host/Draw.Begin, deps/host/Draw.Seq (rev o.ln []), deps/host/Draw.FillPath]

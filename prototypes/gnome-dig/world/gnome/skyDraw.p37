@@ -27,7 +27,7 @@
     let rec pts : Float -> [deps/host/Draw] = \px: Float. if px >. w +. 8.0 then [deps/host/Draw.LineTo w h, deps/host/Draw.FillPath] else
       (let wx = px /. s +. camX *. par in
        deps/host/Draw.LineTo px ((base -. amp *. (sine (wx /. 9.0) *. 0.6 +. sine (wx /. 23.0 +. 1.0) *. 0.8) -. camY *. (1.0 -. par) -. camY *. par) *. s) :: pts (px +. 8.0)) in
-    deps/host/Draw.Group (deps/host/Draw.Fill (mix col {r = 79, g = 94, b = 85}) :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo 0.0 h :: pts 0.0) in
+    deps/host/Draw.Seq (deps/host/Draw.Fill (mix col {r = 79, g = 94, b = 85}) :: deps/host/Draw.Begin :: deps/host/Draw.MoveTo 0.0 h :: pts 0.0) in
   let sun = if st <. 1.0 then [deps/host/Draw.Alpha (1.0 -. st), deps/host/Draw.Fill "#fff6c2", deps/host/Draw.Begin,
                                deps/host/Draw.Arc (w *. 0.82) ((86.0 -. camY) *. s *. 0.4 +. s *. 2.0) (s *. 1.4) 0.0 7.0, deps/host/Draw.FillPath, deps/host/Draw.Alpha 1.0] else [] in
   let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> x :: app xs b } in

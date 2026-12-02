@@ -26,7 +26,8 @@ let decls = [
   /* gnome-dig: a painting is a list of canvas-2D commands, run in order on a
      W x H canvas, in its coordinates (floats). As the canvas does: styles and
      transforms persist until changed or restored; a path is begun, built,
-     then filled or stroked. Group runs its commands between Save and Restore.
+     then filled or stroked. Group runs its commands between Save and Restore;
+     Seq runs them as they are (a list nested, nothing saved).
      Layer KEY W H F draws a W x H picture at the origin (under the current
      transform, alpha, clip and blend), F {} being its commands: the host
      paints it once per KEY and reuses it, calling F only when KEY is new.
@@ -37,10 +38,10 @@ let decls = [
     ++ " | Save | Restore | Translate Float Float | Rotate Float | Scale Float Float"
     ++ " | Begin | MoveTo Float Float | LineTo Float Float | QuadTo Float Float Float Float"
     ++ " | BezierTo Float Float Float Float Float Float | Arc Float Float Float Float Float"
-    ++ " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | Close"
+    ++ " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | RoundRect Float Float Float Float Float | Close"
     ++ " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
     ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
-    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Layer Text Float Float ({} -> [Draw])",
+    ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -176,6 +177,7 @@ type draw =
   | DArc(float, float, float, float, float)
   | DEllipse(float, float, float, float, float, float, float)
   | DRectPath(float, float, float, float)
+  | DRoundRect(float, float, float, float, float)
   | DClose
   | DFillPath
   | DStrokePath
@@ -186,6 +188,7 @@ type draw =
   | DLinear(float, float, float, float, list((float, string)))
   | DRadial(float, float, float, float, float, float, list((float, string)))
   | DGroup(list(draw))
+  | DSeq(list(draw))
   | DLayer(string, float, float, Value.t); /* the function, called on a miss */
 
 type node =
@@ -260,6 +263,7 @@ let rec draw = (v: Value.t): option(draw) =>
     | ("Arc", [x, y, r, a0, a1]) => Some(DArc(f(x), f(y), f(r), f(a0), f(a1)))
     | ("Ellipse", [x, y, rx, ry, rot, a0, a1]) => Some(DEllipse(f(x), f(y), f(rx), f(ry), f(rot), f(a0), f(a1)))
     | ("RectPath", [x, y, w, h]) => Some(DRectPath(f(x), f(y), f(w), f(h)))
+    | ("RoundRect", [x, y, w, h, r]) => Some(DRoundRect(f(x), f(y), f(w), f(h), f(r)))
     | ("Close", []) => Some(DClose)
     | ("FillPath", []) => Some(DFillPath)
     | ("StrokePath", []) => Some(DStrokePath)
@@ -271,6 +275,7 @@ let rec draw = (v: Value.t): option(draw) =>
     | ("RadialFill", [a, b, c, d, e, g, ss]) =>
       Some(DRadial(f(a), f(b), f(c), f(d), f(e), f(g), List.filter_map(stop, list(ss))))
     | ("Group", [ds]) => Some(DGroup(List.filter_map(draw, list(ds))))
+    | ("Seq", [ds]) => Some(DSeq(List.filter_map(draw, list(ds))))
     | ("Layer", [k, w, h, fn]) => Some(DLayer(text(k), f(w), f(h), fn))
     | _ => None
     };
@@ -283,12 +288,13 @@ let rec painted_texts = (ds: list(draw)): list((string, float, float)) =>
     fun
     | DFillText(t, x, y) => [(t, x, y)]
     | DGroup(ds) => painted_texts(ds)
+    | DSeq(ds) => painted_texts(ds)
     | _ => [],
     ds,
   );
 
 let rec count_draws = (ds: list(draw)): int =>
-  List.fold_left((n, d) => n + (switch (d) { | DGroup(ds) => 1 + count_draws(ds) | _ => 1 }), 0, ds);
+  List.fold_left((n, d) => n + (switch (d) { | DGroup(ds) => 1 + count_draws(ds) | DSeq(ds) => count_draws(ds) | _ => 1 }), 0, ds);
 
 let attr = (v: Value.t): option(attr) =>
   switch (v) {

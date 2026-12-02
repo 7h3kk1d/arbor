@@ -9,6 +9,8 @@ const F = binaryen.Features;
 m.setFeatures(F.GC | F.ReferenceTypes | F.TailCall | F.Multivalue | F.BulkMemory | F.SignExt | F.MutableGlobals | F.NontrappingFPToInt);
 if (!m.validate()) { console.log('the module does not validate'); process.exit(1); }
 binaryen.setOptimizeLevel(+level); binaryen.setShrinkLevel(+shrink);
+// the functions' names kept (the name section), so a profile names arbor's terms, not wasm-function[n]
+binaryen.setDebugInfo(true);
 // INLINE=1: inline much more (the per-tile code is chains of tiny functions)
 if (process.env.INLINE) { binaryen.setAlwaysInlineMaxSize(+(process.env.INLINE_ALWAYS || 40)); binaryen.setFlexibleInlineMaxSize(+(process.env.INLINE_FLEX || 400)); binaryen.setOneCallerInlineMaxSize(+(process.env.INLINE_ONE || 2000)); }
 const t0 = performance.now();

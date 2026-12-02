@@ -16,10 +16,10 @@
   let st = if m.w.rain > 0 then (let a = if m.w.rain < 840 - m.w.rain then m.w.rain else 840 - m.w.rain in let v = #toFloat a /. 90.0 in if v >. 1.0 then 1.0 else if v <. 0.0 then 0.0 else v) else 0.0 in
   let gx = #toFloat g.x /. 1000.0 *. s in let gy = #toFloat g.y /. 1000.0 *. s in
   (deps/host/Node.Paint 1280 720
-    [deps/host/Draw.Group (skyDraw m.clouds s m.vw m.vh camX camY m.drift st),
+    [deps/host/Draw.Seq (skyDraw m.clouds s m.vw m.vh camX camY m.drift st),
      deps/host/Draw.Save, deps/host/Draw.Translate (0.0 -. camX *. s) (0.0 -. camY *. s),
-     deps/host/Draw.Group (groundDraw m.w s c0 c1 r0 r1), deps/host/Draw.Group (wallsDraw m.w s c0 c1 r0 r1), deps/host/Draw.Group (tunnelsDraw m.w s c0 c1 r0 r1),
-     deps/host/Draw.Group (surfaceDraw m.w s c0 c1 r0 r1 m.now 0.2),
+     deps/host/Draw.Seq (groundDraw m.w s c0 c1 r0 r1), deps/host/Draw.Seq (wallsDraw m.w s c0 c1 r0 r1), deps/host/Draw.Seq (tunnelsDraw m.w s c0 c1 r0 r1),
+     deps/host/Draw.Seq (surfaceDraw m.w s c0 c1 r0 r1 m.now 0.2),
      deps/host/Draw.Fill "#dc2626", deps/host/Draw.FillRect (gx -. s *. 0.3) (gy -. s *. 0.9) (s *. 0.6) (s *. 0.9),
      deps/host/Draw.Restore,
      deps/host/Draw.Fill "#0f172a", deps/host/Draw.Font "16px sans-serif",

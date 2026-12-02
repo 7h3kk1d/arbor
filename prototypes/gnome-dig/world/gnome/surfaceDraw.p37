@@ -23,7 +23,7 @@
                   else (let rec ws : Int -> [deps/host/Draw] = \j: Int. if j < 0 then [] else
                           deps/host/Draw.LineTo (x0 +. #toFloat j *. s /. 4.0) (y0 +. th *. (0.8 +. 0.4 *. (#toFloat ((c * 5 + j * 3) % 4) /. 3.0))) :: ws (j - 1) in
                         deps/host/Draw.MoveTo x0 y0 :: deps/host/Draw.LineTo (x0 +. s +. 0.5) y0 :: ws 4) in
-       let a1 = [deps/host/Draw.Fill (topsoilCol m (r - #intsGet w.surf0 c)), deps/host/Draw.Alpha 0.55, deps/host/Draw.Begin, deps/host/Draw.Group soil, deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Alpha 1.0] in
+       let a1 = [deps/host/Draw.Fill (topsoilCol m (r - #intsGet w.surf0 c)), deps/host/Draw.Alpha 0.55, deps/host/Draw.Begin, deps/host/Draw.Seq soil, deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Alpha 1.0] in
        let below = if r + 1 < 208 then #intsGet w.root (i + 896) else 0 in
        let rd = (let a = #intsGet w.root i in if a > below then a else below) in
        let rec roots : Int -> [deps/host/Draw] = \j: Int. if sk == 0 || j >= rd then [] else
@@ -34,7 +34,7 @@
           let p1x = x0 +. t1 *. s in let p1y = if sk == 1 then y0 +. (1.0 -. t1) *. s else y0 +. t1 *. s in
           let nx = if sk == 1 then 0.0 -. 0.707 else 0.707 in let ny = 0.0 -. 0.707 in
           let cx = (p0x +. p1x) /. 2.0 +. nx *. lift in let cy = (p0y +. p1y) /. 2.0 +. ny *. lift in
-          deps/host/Draw.Group (taperDraw p0x p0y cx cy p1x p1y ((0.07 +. 0.03 *. #toFloat rd) *. s) (0.04 *. s) "#5b3a22") ::
+          deps/host/Draw.Seq (taperDraw p0x p0y cx cy p1x p1y ((0.07 +. 0.03 *. #toFloat rd) *. s) (0.04 *. s) "#5b3a22") ::
           deps/host/Draw.Stroke "rgba(255,230,190,0.3)" :: deps/host/Draw.LineWidth (fmax1 (s *. 0.015)) :: deps/host/Draw.Begin ::
           deps/host/Draw.MoveTo p0x (p0y -. 0.02 *. s) :: deps/host/Draw.QuadTo cx (cy -. 0.02 *. s) p1x (p1y -. 0.02 *. s) :: deps/host/Draw.StrokePath :: roots (j + 1)) in
        let turf = if sk != 0 then [deps/host/Draw.Fill "#4d7c0f", deps/host/Draw.Stroke "#4d7c0f", deps/host/Draw.LineWidth (s *. 0.14), deps/host/Draw.Begin,
@@ -46,8 +46,8 @@
           let bh = s *. (0.1 +. #toFloat ((c * 7 + j * 13) % 5) *. 0.035) in
           let bend = wind *. 0.7 +. (0.15 +. 0.4 *. fabs wind) *. sine (gt +. #toFloat c *. 0.9 +. #toFloat j *. 1.3) in
           deps/host/Draw.MoveTo bx by :: deps/host/Draw.QuadTo (bx +. bend *. bh *. 0.2) (by -. bh *. 0.6) (bx +. s *. 0.03 *. #toFloat ((c + j) % 3 - 1) +. bend *. bh *. 0.7) (by -. bh *. (1.0 -. 0.25 *. fabs bend)) :: blades (j + 1)) in
-       deps/host/Draw.Group a1 :: deps/host/Draw.Group (roots 0) :: deps/host/Draw.Group turf
-         :: [deps/host/Draw.Stroke "#65a30d", deps/host/Draw.LineWidth (fmax1 (s *. 0.035)), deps/host/Draw.Begin, deps/host/Draw.Group (blades 0)])
+       deps/host/Draw.Seq a1 :: deps/host/Draw.Seq (roots 0) :: deps/host/Draw.Seq turf
+         :: [deps/host/Draw.Stroke "#65a30d", deps/host/Draw.LineWidth (fmax1 (s *. 0.035)), deps/host/Draw.Begin, deps/host/Draw.Seq (blades 0)])
       else [] in
     -- the water in the ground
     let w0 = #floatsGet w.wat i in
@@ -59,7 +59,7 @@
                   else [deps/host/Draw.FillRect x0 y0 e e] in
        let spark = if w0 >. 0.95 && (c * 7 + r * 3 + w.frame / 16) % 11 == 0
                    then [deps/host/Draw.Fill "rgba(200,230,255,0.45)", deps/host/Draw.FillRect (x0 +. s *. 0.4) (y0 +. s *. 0.4) (s *. 0.1) (s *. 0.1)] else [] in
-       fillw :: deps/host/Draw.Group body :: spark)
+       fillw :: deps/host/Draw.Seq body :: spark)
       else [] in
     -- a gem
     let gk = #intsGet w.gem i in
@@ -80,9 +80,9 @@
           deps/host/Draw.MoveTo (x0 +. s /. 2.0) (y0 +. s /. 2.0) :: deps/host/Draw.LineTo (x0 +. s /. 2.0 +. cosine a *. s *. 0.45 *. f) (y0 +. s /. 2.0 +. sine a *. s *. 0.45 *. f) :: lines (j + 1)) in
        deps/host/Draw.Stroke "rgba(0,0,0,0.6)" :: deps/host/Draw.LineWidth (fmax1 (s /. 14.0)) :: deps/host/Draw.Begin :: lines 0)
       else [] in
-    deps/host/Draw.Group top :: deps/host/Draw.Group water :: deps/host/Draw.Group gem :: deps/host/Draw.Group stones :: [deps/host/Draw.Group crack] in
+    deps/host/Draw.Seq top :: deps/host/Draw.Seq water :: deps/host/Draw.Seq gem :: deps/host/Draw.Seq stones :: [deps/host/Draw.Seq crack] in
   let rec go : Int -> Int -> [deps/host/Draw] -> [deps/host/Draw] = \r: Int. \c: Int. \acc: [deps/host/Draw].
     if r < r0 then acc else if c < c0 then go (r - 1) c1 acc else
     (let i = r * 896 + c in let m = #intsGet w.mat i in
-     if m == 0 then go r (c - 1) acc else go r (c - 1) (deps/host/Draw.Group (tile c r i m) :: acc)) in
+     if m == 0 then go r (c - 1) acc else go r (c - 1) (deps/host/Draw.Seq (tile c r i m) :: acc)) in
   go r1 c1 []

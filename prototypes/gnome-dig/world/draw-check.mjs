@@ -66,6 +66,7 @@ function replay(g, xs) {
       case 28: { const t = txt(); g.fillText(t, num(), num()); break; }
       case 29: case 30: { const args = []; for (let i = 0; i < (op === 29 ? 4 : 6); i++) args.push(num()); const gr = op === 29 ? g.createLinearGradient(...args) : g.createRadialGradient(...args);
         const n = num(); for (let i = 0; i < n; i++) { const o = num(); gr.addColorStop(o, txt()); } g.fillStyle = gr; break; }
+      case 33: g.roundRect(num(), num(), num(), num(), num()); break;
       case 32: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
         const sub = newCanvas(w, h); replay(sub.getContext('2d'), inner); g.drawImage(sub, 0, 0); break; }
       default: throw new Error('drawLog code ' + op + ' at ' + (k - 1)); } }

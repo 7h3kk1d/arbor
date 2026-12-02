@@ -348,6 +348,56 @@ let view_of ses =
   | Some c -> ignore (Js.Unsafe.meth_call c.x "app_view" [||]); wasm_decode c c.view_ty
   | None -> H.view_value st ses.app ses.model
 
+(* gnome-dig: a compiled app whose view is a painting is painted straight from its bytes (Paint.paint_bytes): the place of Paint
+   among Node's constructors, what each of Draw's places stands for, and the type of a layer's draws (for its app_apply_unit_
+   export), worked out once from the declarations *)
+let bytes_plan : (int * P37_paint.Paint.kind array * string) option option ref = ref None
+let plan_of (c : compiled) =
+  match !bytes_plan with
+  | Some p -> p
+  | None ->
+    let p =
+      match S.Towasm.norm c.wcx c.view_ty with
+      | S.Ty.Data (S.Ty.HRef node_h, _) ->
+        (match S.Towasm.decl c.wcx node_h with
+         | Some (_, cs) ->
+           let rec find k = function [] -> None | (n, fts) :: rest -> if n = "Paint" then Some (k, fts) else find (k + 1) rest in
+           (match find 0 cs with
+            | Some (k, [ _; _; lt ]) ->
+              (match S.Towasm.norm c.wcx lt with
+               | S.Ty.List (S.Ty.Data (S.Ty.HRef draw_h, _)) as lt ->
+                 (match S.Towasm.decl c.wcx draw_h with
+                  | Some (_, dcs) -> Some (k, Array.of_list (List.map (fun (n, _) -> P37_paint.Paint.kind_of_name n) dcs), "app_apply_unit_" ^ S.Towasm.type_key c.wcx lt)
+                  | None -> None)
+               | _ -> None)
+            | _ -> None)
+         | None -> None)
+      | _ -> None in
+    bytes_plan := Some p; p
+
+(* paint the compiled view from its bytes if it is a painting: true if it was *)
+let paint_compiled_bytes (c : compiled) (stage : Dom_html.element Js.t) : bool =
+  match plan_of c with
+  | None -> false
+  | Some (paint_tag, kinds, apply_name) ->
+    let len = timed "view" (fun () -> (Js.Unsafe.meth_call c.x "app_view" [||] : int)) in
+    let mem () = Js.Unsafe.get (Js.Unsafe.get c.x "memory") "buffer" in
+    let b = timed "node" (fun () -> P37_paint.Paint.copy_out (mem ()) len) in
+    if int_of_float (P37_paint.Paint.num b 0) <> paint_tag then false
+    else begin
+      let w = int_of_float (P37_paint.Paint.num b 8) and h = int_of_float (P37_paint.Paint.num b 16) in
+      let canvas =
+        match Js.Opt.to_option stage##.firstChild with
+        | Some n when Js.to_string (Js.Unsafe.get n "className") = "painting" && Js.to_string (Js.Unsafe.get n "tagName") = "CANVAS" -> (Js.Unsafe.coerce n : Dom_html.element Js.t)
+        | _ -> clear stage; let cv = Dom_html.createCanvas Dom_html.document in cv##.className := str "painting"; Dom.appendChild stage cv; (cv :> Dom_html.element Js.t) in
+      let layer hk =
+        let f = Js.Unsafe.meth_call c.x "handle" [| Js.Unsafe.inject hk |] in
+        let n = (Js.Unsafe.meth_call c.x apply_name [| Js.Unsafe.inject f |] : int) in
+        Some (P37_paint.Paint.copy_out (mem ()) n) in
+      timed "paint" (fun () -> P37_paint.Paint.paint_bytes ~kinds ~layer canvas w h b 24);
+      true
+    end
+
 let rec draw () =
   match !current with
   | None -> ()
@@ -355,9 +405,12 @@ let rec draw () =
     let t0 = now () in
     let stage = by_id "stage" in
     (try
-       let v = timed "view" (fun () -> view_of ses) in
-       let n = timed "node" (fun () -> H.node v) in
-       timed "dom" (fun () -> patch_kids dispatch (stage :> Dom.node Js.t) [ n ])
+       let painted = match !compiled with Some c -> paint_compiled_bytes c stage | None -> false in
+       if not painted then begin
+         let v = timed "view" (fun () -> view_of ses) in
+         let n = timed "node" (fun () -> H.node v) in
+         timed "dom" (fun () -> patch_kids dispatch (stage :> Dom.node Js.t) [ n ])
+       end
      with e -> clear stage; Dom.appendChild stage (text ("the view failed: " ^ Printexc.to_string e)));
     timed "info" (fun () ->
       (* only while the person has the model open: showing a large model

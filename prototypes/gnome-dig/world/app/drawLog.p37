@@ -1,6 +1,6 @@
 -- a list of draws as numbers, for world/draw-check.mjs to replay onto a canvas that writes down every call: each draw its code then
 -- its numbers; a text its length then its bytes; a gradient its numbers, its stops' count, then each stop's place and colour; a
--- group a save, its draws, a restore; a layer its key, its size, and its picture's draws (their count of numbers, then them)
+-- group a save, its draws, a restore; a seq its draws; a layer its key, its size, and its picture's draws (their count of numbers, then them)
 \ds: [deps/host/Draw].
   let rec text : Text -> Int -> [Float] -> [Float] = \t: Text. \k: Int. \acc: [Float]. if k < 0 then acc else text t (k - 1) (#toFloat (#code k t) :: acc) in
   let tx = \(t: Text) (acc: [Float]). #toFloat (#length t) :: text t (#length t - 1) acc in
@@ -17,12 +17,13 @@
       | Begin -> 14.0 :: rest | MoveTo x y -> 15.0 :: x :: y :: rest | LineTo x y -> 16.0 :: x :: y :: rest
       | QuadTo a b c e -> 17.0 :: a :: b :: c :: e :: rest | BezierTo a b c e f g -> 18.0 :: a :: b :: c :: e :: f :: g :: rest
       | Arc a b c e f -> 19.0 :: a :: b :: c :: e :: f :: rest | Ellipse a b c e f g h -> 20.0 :: a :: b :: c :: e :: f :: g :: h :: rest
-      | RectPath a b c e -> 21.0 :: a :: b :: c :: e :: rest | Close -> 22.0 :: rest | FillPath -> 23.0 :: rest | StrokePath -> 24.0 :: rest | Clip -> 25.0 :: rest
+      | RectPath a b c e -> 21.0 :: a :: b :: c :: e :: rest | RoundRect a b c e f -> 33.0 :: a :: b :: c :: e :: f :: rest | Close -> 22.0 :: rest | FillPath -> 23.0 :: rest | StrokePath -> 24.0 :: rest | Clip -> 25.0 :: rest
       | FillRect a b c e -> 26.0 :: a :: b :: c :: e :: rest | StrokeRect a b c e -> 27.0 :: a :: b :: c :: e :: rest
       | FillText t x y -> 28.0 :: tx t (x :: y :: rest)
       | LinearFill a b c e ss -> 29.0 :: a :: b :: c :: e :: #toFloat (count ss) :: stops ss rest
       | RadialFill a b c e f g ss -> 30.0 :: a :: b :: c :: e :: f :: g :: #toFloat (count ss) :: stops ss rest
       | Group ds -> 9.0 :: back (rev ds []) (10.0 :: rest)
+      | Seq ds -> back (rev ds []) rest
       | Layer k w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int = \l: [Float]. case l of { [] -> 0 | x :: r -> 1 + len r } in
                          let rec app : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> x :: app xs b } in
                          32.0 :: tx k (w :: h :: #toFloat (len inner) :: app inner rest)) }) } in

@@ -517,4 +517,24 @@ canvas is 1280 × 813, the slice's 1280 × 720.)
 |---|---|---|---|---|---|---|
 | 2026-12-02 | sky, ground, walls, tunnels, surface | 0.4 ms (p90 1.2) | 0.7 ms (p90 1.8) | 1.2–1.3 ms | 2.4–2.6 ms (1.0 + 0.3 + 1.1) | ≈ 0.3 ms (sky 0.12, ground 0.06, walls 0.01, tunnels 0.01, surface 0.09) |
 
-So far: the world step about 1.75× the original's; the same five layers drawn about 8× its cost.
+| 2026-12-02, later | the same, painted better (below) | 0.4 ms (p90 1.1–1.2) | 0.9–1.2 ms (p90 1.5–2.0) | 1.2–1.3 ms | 0.6–0.8 ms (0.2 + 0 + 0.4–0.6) | ≈ 0.3 ms |
+
+After the first entry: the world step about 1.75× the original's; the same five layers drawn about
+8× its cost. Where the drawing's time went (a profile with Binaryen keeping the module's names):
+not in building the picture (all five layers' lists, in Node: 0.17 ms a frame; `app_view`,
+building and writing them out, 0.2 ms) but in the host: canvas `save` and `restore` for every
+`Group` (six a tile on the surface: `Group` both nests a list and saves the canvas's state; the
+page saves nothing), every canvas call made by name (a helper hid the literal method names
+js_of_ocaml turns into direct calls), and the picture copied twice on its way (the module's
+bytes decoded into values, the values into draws, then painted). Three changes, none to what is
+drawn (every drawing check still equal):
+- **`Seq [Draw]`** in the host's vocabulary: a list nested, nothing saved; `Group` kept for
+  what changes the canvas's state (a translate, an opacity). A finding about the vocabulary:
+  nesting and saving are two things.
+- **The painter's calls direct** (`ctx.fillRect(…)`, not a lookup by name).
+- **Painting from the bytes** (`Paint.paint_bytes`): a compiled app's painting is painted as
+  its bytes are read, each constructor's place mapped once to a canvas call; a layer's own
+  draws asked of the module when its picture is first needed. Nothing is decoded.
+
+The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
+The step's median moves between runs (0.6 to 1.2 ms); to watch.

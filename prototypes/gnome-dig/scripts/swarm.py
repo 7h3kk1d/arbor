@@ -38,10 +38,10 @@ HOST = {
              " | Save | Restore | Translate Float Float | Rotate Float | Scale Float Float"
              " | Begin | MoveTo Float Float | LineTo Float Float | QuadTo Float Float Float Float"
              " | BezierTo Float Float Float Float Float Float | Arc Float Float Float Float Float"
-             " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | Close"
+             " | Ellipse Float Float Float Float Float Float Float | RectPath Float Float Float Float | RoundRect Float Float Float Float Float | Close"
              " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
              " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
-             " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Layer Text Float Float ({} -> [Draw])"),
+             " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])"),
     "Stop": "type Stop = Stop Float Text",
     # after phase 3: one app shows another's view inside its own by mapping
     # its messages (the launcher rebuilt prisms' game for want of this)

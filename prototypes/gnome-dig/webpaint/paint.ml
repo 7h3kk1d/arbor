@@ -9,6 +9,8 @@ module H = P37_substrate.Host
 let str = Js.string
 let f x = Js.Unsafe.inject (Js.number_of_float x)
 let s x = Js.Unsafe.inject (str x)
+(* (each call below is written out, its method's name and its arguments literal, so js_of_ocaml makes it a direct call: through a
+   helper it was a generic call by name, a lookup each time) *)
 let call ctx m args = ignore (Js.Unsafe.meth_call ctx m args)
 let setp ctx k v = Js.Unsafe.set ctx k v
 
@@ -37,44 +39,46 @@ let ratio () =
 let rec run ~resolve ctx (d : H.draw) =
   let run = run ~resolve in
   match d with
-  | H.DFill c -> setp ctx "fillStyle" (str c)
-  | H.DStroke c -> setp ctx "strokeStyle" (str c)
-  | H.DLineWidth w -> setp ctx "lineWidth" (Js.number_of_float w)
-  | H.DAlpha a -> setp ctx "globalAlpha" (Js.number_of_float a)
-  | H.DFont t -> setp ctx "font" (str t)
-  | H.DCap t -> setp ctx "lineCap" (str t)
-  | H.DJoin t -> setp ctx "lineJoin" (str t)
-  | H.DBlend t -> setp ctx "globalCompositeOperation" (str t)
-  | H.DSave -> call ctx "save" [||]
-  | H.DRestore -> call ctx "restore" [||]
-  | H.DTranslate (x, y) -> call ctx "translate" [| f x; f y |]
-  | H.DRotate a -> call ctx "rotate" [| f a |]
-  | H.DScale (x, y) -> call ctx "scale" [| f x; f y |]
-  | H.DBegin -> call ctx "beginPath" [||]
-  | H.DMoveTo (x, y) -> call ctx "moveTo" [| f x; f y |]
-  | H.DLineTo (x, y) -> call ctx "lineTo" [| f x; f y |]
-  | H.DQuadTo (a, b, c, d) -> call ctx "quadraticCurveTo" [| f a; f b; f c; f d |]
-  | H.DBezierTo (a, b, c, d, e, g) -> call ctx "bezierCurveTo" [| f a; f b; f c; f d; f e; f g |]
-  | H.DArc (x, y, r, a0, a1) -> call ctx "arc" [| f x; f y; f (Float.abs r); f a0; f a1 |]
+  | H.DFill c -> Js.Unsafe.set ctx "fillStyle" (str c)
+  | H.DStroke c -> Js.Unsafe.set ctx "strokeStyle" (str c)
+  | H.DLineWidth w -> Js.Unsafe.set ctx "lineWidth" (Js.number_of_float w)
+  | H.DAlpha a -> Js.Unsafe.set ctx "globalAlpha" (Js.number_of_float a)
+  | H.DFont t -> Js.Unsafe.set ctx "font" (str t)
+  | H.DCap t -> Js.Unsafe.set ctx "lineCap" (str t)
+  | H.DJoin t -> Js.Unsafe.set ctx "lineJoin" (str t)
+  | H.DBlend t -> Js.Unsafe.set ctx "globalCompositeOperation" (str t)
+  | H.DSave -> ignore (Js.Unsafe.meth_call ctx "save" [||])
+  | H.DRestore -> ignore (Js.Unsafe.meth_call ctx "restore" [||])
+  | H.DTranslate (x, y) -> ignore (Js.Unsafe.meth_call ctx "translate" [| f x; f y |])
+  | H.DRotate a -> ignore (Js.Unsafe.meth_call ctx "rotate" [| f a |])
+  | H.DScale (x, y) -> ignore (Js.Unsafe.meth_call ctx "scale" [| f x; f y |])
+  | H.DBegin -> ignore (Js.Unsafe.meth_call ctx "beginPath" [||])
+  | H.DMoveTo (x, y) -> ignore (Js.Unsafe.meth_call ctx "moveTo" [| f x; f y |])
+  | H.DLineTo (x, y) -> ignore (Js.Unsafe.meth_call ctx "lineTo" [| f x; f y |])
+  | H.DQuadTo (a, b, c, d) -> ignore (Js.Unsafe.meth_call ctx "quadraticCurveTo" [| f a; f b; f c; f d |])
+  | H.DBezierTo (a, b, c, d, e, g) -> ignore (Js.Unsafe.meth_call ctx "bezierCurveTo" [| f a; f b; f c; f d; f e; f g |])
+  | H.DArc (x, y, r, a0, a1) -> ignore (Js.Unsafe.meth_call ctx "arc" [| f x; f y; f (Float.abs r); f a0; f a1 |])
   | H.DEllipse (x, y, rx, ry, rot, a0, a1) ->
-    call ctx "ellipse" [| f x; f y; f (Float.abs rx); f (Float.abs ry); f rot; f a0; f a1 |]
-  | H.DRectPath (x, y, w, h) -> call ctx "rect" [| f x; f y; f w; f h |]
-  | H.DClose -> call ctx "closePath" [||]
-  | H.DFillPath -> call ctx "fill" [||]
-  | H.DStrokePath -> call ctx "stroke" [||]
-  | H.DClip -> call ctx "clip" [||]
-  | H.DFillRect (x, y, w, h) -> call ctx "fillRect" [| f x; f y; f w; f h |]
-  | H.DStrokeRect (x, y, w, h) -> call ctx "strokeRect" [| f x; f y; f w; f h |]
-  | H.DFillText (t, x, y) -> call ctx "fillText" [| s t; f x; f y |]
+    ignore (Js.Unsafe.meth_call ctx "ellipse" [| f x; f y; f (Float.abs rx); f (Float.abs ry); f rot; f a0; f a1 |])
+  | H.DRectPath (x, y, w, h) -> ignore (Js.Unsafe.meth_call ctx "rect" [| f x; f y; f w; f h |])
+  | H.DRoundRect (x, y, w, h, r) -> ignore (Js.Unsafe.meth_call ctx "roundRect" [| f x; f y; f w; f h; f r |])
+  | H.DClose -> ignore (Js.Unsafe.meth_call ctx "closePath" [||])
+  | H.DFillPath -> ignore (Js.Unsafe.meth_call ctx "fill" [||])
+  | H.DStrokePath -> ignore (Js.Unsafe.meth_call ctx "stroke" [||])
+  | H.DClip -> ignore (Js.Unsafe.meth_call ctx "clip" [||])
+  | H.DFillRect (x, y, w, h) -> ignore (Js.Unsafe.meth_call ctx "fillRect" [| f x; f y; f w; f h |])
+  | H.DStrokeRect (x, y, w, h) -> ignore (Js.Unsafe.meth_call ctx "strokeRect" [| f x; f y; f w; f h |])
+  | H.DFillText (t, x, y) -> ignore (Js.Unsafe.meth_call ctx "fillText" [| s t; f x; f y |])
   | H.DLinear (x0, y0, x1, y1, stops) ->
-    setp ctx "fillStyle" (gradient ctx "createLinearGradient" [| f x0; f y0; f x1; f y1 |] stops)
+    Js.Unsafe.set ctx "fillStyle" (gradient ctx "createLinearGradient" [| f x0; f y0; f x1; f y1 |] stops)
   | H.DRadial (x0, y0, r0, x1, y1, r1, stops) ->
     setp ctx "fillStyle"
       (gradient ctx "createRadialGradient" [| f x0; f y0; f (Float.abs r0); f x1; f y1; f (Float.abs r1) |] stops)
   | H.DGroup ds ->
-    call ctx "save" [||];
+    ignore (Js.Unsafe.meth_call ctx "save" [||]);
     List.iter (run ctx) ds;
-    call ctx "restore" [||]
+    ignore (Js.Unsafe.meth_call ctx "restore" [||])
+  | H.DSeq ds -> List.iter (run ctx) ds
   | H.DLayer (key, w, h, fn) ->
     incr clock;
     let img =
@@ -97,10 +101,10 @@ let rec run ~resolve ctx (d : H.draw) =
         Hashtbl.replace layers key (c, ref !clock);
         Some c)
     in
-    Option.iter (fun img -> call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |]) img
+    Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img
 
-(* paint [ds] on [canvas] (an HTMLCanvasElement), a [w] x [h] picture *)
-let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
+(* a canvas made ready for a frame: sized to its painting (times the device's pixel ratio), cleared, its state reset; its context *)
+let prepare (canvas : Dom_html.element Js.t) w h =
   let r = ratio () in
   let pw = int_of_float (Float.round (float_of_int w *. r)) and ph = int_of_float (Float.round (float_of_int h *. r)) in
   if Js.Unsafe.get canvas "width" <> pw then Js.Unsafe.set canvas "width" pw;
@@ -119,6 +123,135 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
   setp ctx "strokeStyle" (str "#000");
   setp ctx "lineWidth" (Js.number_of_float 1.);
   setp ctx "font" (str "12px system-ui, sans-serif");
+  ctx
+
+(* paint [ds] on [canvas] (an HTMLCanvasElement), a [w] x [h] picture *)
+let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
+  let ctx = prepare canvas w h in
   call ctx "save" [||];
   List.iter (run ~resolve ctx) ds;
+  call ctx "restore" [||]
+
+(* ---- painting straight from a compiled app's bytes ----
+   A compiled app's view comes out of its module as bytes (Towasm's bridge: a number a slot of 8 bytes; text its length, then its
+   bytes, padded to 8; a list its count, then its elements; a declared type's value its constructor's place among the declaration's
+   constructors, sorted by name, then its fields; a function, a handle). Decoding them into values, then into draws, then painting
+   those, cost three times what painting them costs: so a painting is painted as its bytes are read, nothing made on the way.
+   [kinds] says which draw each place stands for (made once from the declaration). *)
+type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
+          | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KOther
+let kind_of_name = function
+  | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
+  | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
+  | "Begin" -> KBegin | "MoveTo" -> KMoveTo | "LineTo" -> KLineTo | "QuadTo" -> KQuadTo | "BezierTo" -> KBezierTo | "Arc" -> KArc
+  | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
+  | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
+  | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | _ -> KOther
+
+(* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
+type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
+let copy_out (memory_buffer : Js.Unsafe.any) (len : int) : bytes_view =
+  let src = Js.Unsafe.new_obj Js.Unsafe.global##._Uint8Array [| Js.Unsafe.inject memory_buffer; Js.Unsafe.inject 0; Js.Unsafe.inject len |] in
+  let buf = Js.Unsafe.get (Js.Unsafe.meth_call src "slice" [||]) "buffer" in
+  { f64 = Js.Unsafe.new_obj Js.Unsafe.global##._Float64Array [| Js.Unsafe.inject buf; Js.Unsafe.inject 0; Js.Unsafe.inject (len / 8) |];
+    u8 = Js.Unsafe.new_obj Js.Unsafe.global##._Uint8Array [| Js.Unsafe.inject buf |] }
+let num (b : bytes_view) off : float = Js.float_of_number (Js.Unsafe.get b.f64 (off lsr 3))
+(* a text: plain ASCII read byte by byte; any other, as UTF-8 *)
+let decoder = lazy (Js.Unsafe.new_obj Js.Unsafe.global##._TextDecoder [||])
+let text (b : bytes_view) off : Js.js_string Js.t * int =
+  let n = int_of_float (num b off) and at = off + 8 in
+  let rec ascii k = k >= n || ((Js.Unsafe.get b.u8 (at + k) : int) < 128 && ascii (k + 1)) in
+  let t =
+    if ascii 0 then (Js.Unsafe.meth_call (Js.Unsafe.pure_js_expr "String") "fromCharCode"
+                       (Array.init n (fun k -> Js.Unsafe.inject (Js.Unsafe.get b.u8 (at + k) : int))) : Js.js_string Js.t)
+    else Js.Unsafe.meth_call (Lazy.force decoder) "decode" [| Js.Unsafe.inject (Js.Unsafe.meth_call b.u8 "subarray" [| Js.Unsafe.inject at; Js.Unsafe.inject (at + n) |]) |] in
+  (t, at + ((n + 7) land (lnot 7)))
+
+(* paint the list of draws at [off] of [b]; the place after it. [layer h] gives a layer's own bytes (its draws, a list, at 0) *)
+let rec run_bytes ~(kinds : kind array) ~(layer : int -> bytes_view option) ctx (b : bytes_view) off : int =
+  let n = int_of_float (num b off) in
+  let rec each k off = if k >= n then off else each (k + 1) (draw_bytes ~kinds ~layer ctx b off) in
+  each 0 (off + 8)
+and draw_bytes ~kinds ~layer ctx b off : int =
+  let tag = int_of_float (num b off) and o = off + 8 in
+  let n1 = num b o and n2 = num b (o + 8) and n3 = num b (o + 16) and n4 = num b (o + 24) in
+  let fl x = Js.Unsafe.inject (Js.number_of_float x) in
+  match (if tag >= 0 && tag < Array.length kinds then kinds.(tag) else KOther) with
+  | KFill -> let t, o = text b o in Js.Unsafe.set ctx "fillStyle" t; o
+  | KStroke -> let t, o = text b o in Js.Unsafe.set ctx "strokeStyle" t; o
+  | KLineWidth -> Js.Unsafe.set ctx "lineWidth" (Js.number_of_float n1); o + 8
+  | KAlpha -> Js.Unsafe.set ctx "globalAlpha" (Js.number_of_float n1); o + 8
+  | KFont -> let t, o = text b o in Js.Unsafe.set ctx "font" t; o
+  | KCap -> let t, o = text b o in Js.Unsafe.set ctx "lineCap" t; o
+  | KJoin -> let t, o = text b o in Js.Unsafe.set ctx "lineJoin" t; o
+  | KBlend -> let t, o = text b o in Js.Unsafe.set ctx "globalCompositeOperation" t; o
+  | KSave -> ignore (Js.Unsafe.meth_call ctx "save" [||]); o
+  | KRestore -> ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
+  | KTranslate -> ignore (Js.Unsafe.meth_call ctx "translate" [| fl n1; fl n2 |]); o + 16
+  | KRotate -> ignore (Js.Unsafe.meth_call ctx "rotate" [| fl n1 |]); o + 8
+  | KScale -> ignore (Js.Unsafe.meth_call ctx "scale" [| fl n1; fl n2 |]); o + 16
+  | KBegin -> ignore (Js.Unsafe.meth_call ctx "beginPath" [||]); o
+  | KMoveTo -> ignore (Js.Unsafe.meth_call ctx "moveTo" [| fl n1; fl n2 |]); o + 16
+  | KLineTo -> ignore (Js.Unsafe.meth_call ctx "lineTo" [| fl n1; fl n2 |]); o + 16
+  | KQuadTo -> ignore (Js.Unsafe.meth_call ctx "quadraticCurveTo" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
+  | KBezierTo -> ignore (Js.Unsafe.meth_call ctx "bezierCurveTo" [| fl n1; fl n2; fl n3; fl n4; fl (num b (o + 32)); fl (num b (o + 40)) |]); o + 48
+  | KArc -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)) |]); o + 40
+  | KEllipse -> ignore (Js.Unsafe.meth_call ctx "ellipse" [| fl n1; fl n2; fl (Float.abs n3); fl (Float.abs n4); fl (num b (o + 32)); fl (num b (o + 40)); fl (num b (o + 48)) |]); o + 56
+  | KRectPath -> ignore (Js.Unsafe.meth_call ctx "rect" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
+  | KRoundRect -> ignore (Js.Unsafe.meth_call ctx "roundRect" [| fl n1; fl n2; fl n3; fl n4; fl (num b (o + 32)) |]); o + 40
+  | KClose -> ignore (Js.Unsafe.meth_call ctx "closePath" [||]); o
+  | KFillPath -> ignore (Js.Unsafe.meth_call ctx "fill" [||]); o
+  | KStrokePath -> ignore (Js.Unsafe.meth_call ctx "stroke" [||]); o
+  | KClip -> ignore (Js.Unsafe.meth_call ctx "clip" [||]); o
+  | KFillRect -> ignore (Js.Unsafe.meth_call ctx "fillRect" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
+  | KStrokeRect -> ignore (Js.Unsafe.meth_call ctx "strokeRect" [| fl n1; fl n2; fl n3; fl n4 |]); o + 32
+  | KFillText -> let t, o = text b o in ignore (Js.Unsafe.meth_call ctx "fillText" [| Js.Unsafe.inject t; fl (num b o); fl (num b (o + 8)) |]); o + 16
+  | KLinear | KRadial ->
+    let radial = (match kinds.(tag) with KRadial -> true | _ -> false) in
+    let g = if radial then Js.Unsafe.meth_call ctx "createRadialGradient" [| fl n1; fl n2; fl (Float.abs n3); fl n4; fl (num b (o + 32)); fl (Float.abs (num b (o + 40))) |]
+            else Js.Unsafe.meth_call ctx "createLinearGradient" [| fl n1; fl n2; fl n3; fl n4 |] in
+    let o = o + (if radial then 48 else 32) in
+    (* the stops: a list of Stop Float Text, each its constructor's place (0) then its two fields *)
+    let ns = int_of_float (num b o) in
+    let rec stops k o = if k >= ns then o else
+      (let at = num b (o + 8) in let c, o2 = text b (o + 16) in
+       ignore (Js.Unsafe.meth_call g "addColorStop" [| fl (Float.min 1. (Float.max 0. at)); Js.Unsafe.inject c |]); stops (k + 1) o2) in
+    let o = stops 0 (o + 8) in
+    Js.Unsafe.set ctx "fillStyle" g; o
+  | KGroup -> ignore (Js.Unsafe.meth_call ctx "save" [||]); let o = run_bytes ~kinds ~layer ctx b o in ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
+  | KSeq -> run_bytes ~kinds ~layer ctx b o
+  | KLayer ->
+    let key, o = text b o in
+    let w = num b o and h = num b (o + 8) and hk = int_of_float (num b (o + 16)) in
+    let key = Js.to_string key in
+    incr clock;
+    let img =
+      match Hashtbl.find_opt layers key with
+      | Some (c, used) -> used := !clock; Some c
+      | None ->
+        incr layer_misses;
+        (match layer hk with
+         | None -> None
+         | Some lb ->
+           if Hashtbl.length layers >= 64 then evict_one ();
+           let r = ratio () in
+           let c = Dom_html.createCanvas Dom_html.document in
+           c##.width := int_of_float (Float.ceil (w *. r));
+           c##.height := int_of_float (Float.ceil (h *. r));
+           let lc = Js.Unsafe.meth_call c "getContext" [| s "2d" |] in
+           call lc "setTransform" [| f r; f 0.; f 0.; f r; f 0.; f 0. |];
+           ignore (run_bytes ~kinds ~layer lc lb 0);
+           let c = (c :> Dom_html.element Js.t) in
+           Hashtbl.replace layers key (c, ref !clock);
+           Some c) in
+    Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img;
+    o + 24
+  | KOther -> failwith ("a draw the painter does not know, at place " ^ string_of_int tag)
+
+(* paint a painting [w] x [h] whose draws are the list at [off] of [b] *)
+let paint_bytes ~kinds ~layer (canvas : Dom_html.element Js.t) w h (b : bytes_view) off =
+  let ctx = prepare canvas w h in
+  call ctx "save" [||];
+  ignore (run_bytes ~kinds ~layer ctx b off);
   call ctx "restore" [||]
