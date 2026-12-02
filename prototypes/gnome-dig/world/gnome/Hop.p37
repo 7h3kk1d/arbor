@@ -1,0 +1,2 @@
+-- a hop or a jump along an arc (Bunny.hz, Frog.hz): from (x0, y0) to (x1, y1), t of the way, in dur steps, h high
+type alias Hop = {on: Bool, x0: Float, x1: Float, y0: Float, y1: Float, t: Float, dur: Float, h: Float}

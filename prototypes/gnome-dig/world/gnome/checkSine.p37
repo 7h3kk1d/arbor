@@ -1,0 +1,12 @@
+-- sine and cosine on n numbers by chance (as fdl.mjs, an fdlibm in JavaScript, gives them): a digest of their bits
+\(seed: Int) (n: Int).
+  let rs = randInts seed n in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in
+  let rec go : Int -> Int -> Int = \i: Int. \h: Int.
+    if i >= n then h else
+    let u = #toFloat (#intsGet rs i) /. 2147483647.0 in
+    let r = md i 3 in
+    let x = (u -. 0.5) *. (if r == 0 then 7.0 else if r == 1 then 200.0 else 400000.0) in
+    let s = sine x in let c = cosine x in
+    go (i + 1) (mix (mix (mix (mix h (#floatHi s)) (#floatLo s)) (#floatHi c)) (#floatLo c)) in
+  #showInt (go 0 (0 - 2128831035))

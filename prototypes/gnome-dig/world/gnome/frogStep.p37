@@ -1,0 +1,70 @@
+-- a frog's mind, a step (Frog.hz step): jump on along the arc; swim for the pad farthest from the gnome and jump up; sitting, flee
+-- into the river, croak, eat a bug, or jump to a pad near. Answers the frog, a croak, the bug eaten (or -1), a plop near the gnome
+\(f: Frog) (g: {x: Float, y: Float, wet: Bool})
+  (w: {level: Float, rx: Float, rw: Float, land: Float, bank: Float, banky: Float, pads: [{x: Float, y: Float}], bugs: [{x: Float, y: Float}], lick: Bool})
+  (r: {a: Float, b: Float, c: Float, d: Float, e: Float}).
+  let ab = \v: Float. if v <. 0.0 then 0.0 -. v else v in
+  let rec padAt : [{x: Float, y: Float}] -> Int -> {x: Float, y: Float} = \l: [{x: Float, y: Float}]. \k: Int.
+    case l of { [] -> {x = 0.0, y = 0.0} | p :: rest -> if k == 0 then p else padAt rest (k - 1) } in
+  let rec count : [{x: Float, y: Float}] -> Int = \l: [{x: Float, y: Float}]. case l of { [] -> 0 | p :: rest -> 1 + count rest } in
+  let rec far : [{x: Float, y: Float}] -> Int -> Int -> Float -> Int = \l: [{x: Float, y: Float}]. \k: Int. \best: Int. \d: Float.
+    case l of { [] -> best | p :: rest -> if ab (p.x -. g.x) >. d then far rest (k + 1) k (ab (p.x -. g.x)) else far rest (k + 1) best d } in
+  let rec near : [{x: Float, y: Float}] -> Int -> Float -> [Int] = \l: [{x: Float, y: Float}]. \k: Int. \x: Float.
+    case l of { [] -> [] | p :: rest -> if k != f.pad && ab (p.x -. x) <. 2.6 then k :: near rest (k + 1) x else near rest (k + 1) x } in
+  let rec nth : [Int] -> Int -> Int = \l: [Int]. \k: Int. case l of { [] -> 0 - 1 | i :: rest -> if k == 0 then i else nth rest (k - 1) } in
+  let rec size : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | i :: rest -> 1 + size rest } in
+  let rec bug : [{x: Float, y: Float}] -> Int -> Float -> Float -> Int -> Int = \l: [{x: Float, y: Float}]. \k: Int. \x: Float. \y: Float. \face: Int.
+    case l of { [] -> 0 - 1 | b :: rest ->
+      if ab (b.x -. (x +. #toFloat face *. 0.5)) <. 0.7 && y -. b.y >. 0.0 -. 0.2 && y -. b.y <. 1.2 then k else bug rest (k + 1) x y face } in
+  let frog = \(x: Float) (y: Float) (mode: Int) (face: Int) (wait: Int) (pad: Int) (jump: Jump).
+    {x = x, y = y, mode = mode, face = face, wait = wait, pad = pad, jump = jump} in
+  let dx = f.x -. g.x in let dy = f.y -. g.y in
+  let d2 = dx *. dx +. dy *. dy in
+  let j = f.jump in
+  if f.mode == 1 then
+    (let t = j.t +. 1.0 /. j.dur in
+     if t >=. 1.0 then
+       {frog = frog j.x1 j.y1 j.into f.face (40 + #truncate (r.a *. 200.0)) f.pad {j with t = t}, croak = false, ate = 0 - 1, plop = j.into == 2 && d2 <. 100.0}
+     else
+       {frog = frog (j.x0 +. (j.x1 -. j.x0) *. t) (j.y0 +. (j.y1 -. j.y0) *. t -. sine (3.141592653589793 *. t) *. j.h) 1 f.face f.wait f.pad {j with t = t},
+        croak = false, ate = 0 - 1, plop = false})
+  else if f.mode == 2 then
+    (let n = count w.pads in
+     let aim = if n > 0 then far w.pads 0 0 (ab ((padAt w.pads 0).x -. g.x)) else 0 - 1 in
+     let tx = if aim >= 0 then (padAt w.pads aim).x else w.bank in
+     let ty = w.level +. 0.55 in
+     let to = tx -. f.x in
+     let x = f.x +. (if to >. 0.0 then 1.0 else if to <. 0.0 then 0.0 -. 1.0 else 0.0) *. (if 0.035 <. ab to then 0.035 else ab to) in
+     let y = f.y +. (ty -. f.y) *. 0.08 in
+     let face = if tx >=. f.x then 1 else 0 - 1 in
+     if ab (tx -. x) <. 0.05 && d2 >. 16.0 && f.wait - 1 <= 0 then
+       {frog = frog x y 1 face (f.wait - 1) aim {x0 = x, y0 = y, x1 = tx, y1 = if aim >= 0 then (padAt w.pads aim).y else w.banky, t = 0.0, dur = 24.0, h = 0.6, into = 0},
+        croak = false, ate = 0 - 1, plop = false}
+     else
+       {frog = frog x y 2 face (if ab (tx -. x) <. 0.05 && d2 >. 16.0 then f.wait - 1 else f.wait) f.pad j, croak = false, ate = 0 - 1, plop = false})
+  else
+    (let on = f.pad >= 0 in
+     let p = padAt w.pads f.pad in
+     let x = if on then p.x else f.x in
+     let y = if on then p.y else w.land in
+     if d2 <. (if g.wet then 12.25 else 6.25) then
+       (let away = if x >=. g.x then 1 else 0 - 1 in
+        let want = x +. #toFloat away *. (0.8 +. r.b *. 0.8) in
+        let lo = w.rx +. 0.4 in let hi = w.rx +. w.rw -. 0.4 in
+        let m = if hi <. want then hi else want in
+        let tx = if lo >. m then lo else m in
+        {frog = frog x y 1 away 90 (0 - 1) {x0 = x, y0 = y, x1 = tx, y1 = w.level +. 0.4, t = 0.0, dur = 26.0, h = 0.7, into = 2}, croak = false, ate = 0 - 1, plop = false})
+     else
+       (let croak = r.c <. 0.0035 in
+        let ate = if w.lick then bug w.bugs 0 x y f.face else 0 - 1 in
+        let wait = f.wait - 1 in
+        if wait <= 0 && on then
+          (let others = near w.pads 0 x in
+           let m = size others in
+           if m > 0 then
+             (let k = nth others (#truncate (r.e *. #toFloat m)) in
+              let qp = padAt w.pads k in
+              {frog = frog x y 1 (if qp.x >=. x then 1 else 0 - 1) (300 + #truncate (r.d *. 600.0)) k {x0 = x, y0 = y, x1 = qp.x, y1 = qp.y, t = 0.0, dur = 28.0, h = 0.75, into = 0},
+               croak = croak, ate = ate, plop = false})
+           else {frog = frog x y 0 f.face (300 + #truncate (r.d *. 600.0)) f.pad j, croak = croak, ate = ate, plop = false})
+        else {frog = frog x y 0 f.face wait f.pad j, croak = croak, ate = ate, plop = false}))

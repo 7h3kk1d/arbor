@@ -3,12 +3,49 @@
 //   node world/rules-ref.mjs SEED N
 import Hazel from 'hazeljs';
 import { readFileSync } from 'node:fs';
+import * as fdl from './fdlibm.mjs';
 const dir = process.env.HOME + '/Projects/hazeljs-examples/world/rules/';
 const read = f => readFileSync(dir + f, 'utf8').replace(/\s+$/, '');
-const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly'].map(name => ({ name, text: read(name + '.hz') })),
-  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step)' });
+// Hazel's sin is the host's Math.sin, which JavaScript leaves unspecified (V8 uses glibc's); arbor's sine is fdlibm's, the same
+// everywhere, so the comparison runs Hazel with fdlibm's sin and cos too
+Math.sin = fdl.sin; Math.cos = fdl.cos;
+const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog'].map(name => ({ name, text: read(name + '.hz') })),
+  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step)' });
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
+if (process.env.CRITTERS) {
+  // the bunny and the frog, as world/gnome/checkCritters
+  const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 80;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
+  const mixF = (h, x) => { dv.setFloat64(0, x, true); return mix(mix(h, dv.getInt32(4, true)), dv.getInt32(0, true)); };
+  const mixH = (h, p) => [p.x0, p.x1, p.y0, p.y1, p.t, p.dur, p.h].reduce(mixF, mix(h, b(p.on)));
+  const mixJ = (h, p) => mix([p.x0, p.y0, p.x1, p.y1, p.t, p.dur, p.h].reduce(mixF, h), p.into);
+  let hb = -2128831035, hf = hb;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m, u = k => pick(k, 1000000) / 1000000;
+    const x = 3 + u(0) * 40;
+    const bn = { x, home: x + (u(1) - 0.5) * 14, face: pick(2, 2) === 0 ? -1 : 1, wait: pick(3, 60) - 5, nib: pick(4, 80) - 10, ear: u(5) * 0.5, flee: pick(6, 2) === 0,
+      hop: { on: pick(7, 3) === 0, x0: x - 1 + u(8), x1: x + 2 * u(9) - 1, y0: u(10) * 10, y1: u(11) * 10, t: u(12), dur: pick(13, 2) === 0 ? 16 : 22, h: pick(13, 2) === 0 ? 0.9 : 0.45 } };
+    const gb = { x: x + (u(14) - 0.5) * 12, y: 4 + u(15) * 4, riding: pick(16, 4) === 0 };
+    const c0 = Math.trunc(x) - 3;
+    const land = [17, 18, 19, 20, 21, 22, 23].map(k => 6 + (u(k) - 0.5) * 3);
+    const rv = k => { const a = c0 + u(k) * 7; return { x0: a, x1: a + u(k + 1) * 2 }; };
+    const nr = pick(24, 3), rivers = nr === 0 ? [] : nr === 1 ? [rv(25)] : [rv(25), rv(27)];
+    const bo = H.bunny(bn, gb, { c0, ww: 46, land, rivers }, { a: u(30), b: u(31) * 0.02, c: u(32), d: u(33), e: u(34), f: u(35) });
+    hb = mixH(mix(mix(mixF(mix(mix(mix(mixF(mixF(hb, bo.x), bo.home), bo.face), bo.wait), bo.nib), bo.ear), b(bo.flee)), 0), bo.hop);
+    const fx = 5 + u(40) * 10;
+    const pads = pick(41, 3) === 0 ? [] : [[42, 43], [44, 45], [46, 47]].map(([a, c]) => ({ x: fx + (u(a) - 0.5) * 5, y: 3 + u(c) }));
+    const bugs = [[48, 49], [50, 51]].map(([a, c]) => ({ x: fx + (u(a) - 0.5) * 2, y: 2.5 + u(c) * 1.5 }));
+    const fr = { x: fx, y: 3 + u(52), mode: pick(53, 3), face: pick(54, 2) === 0 ? -1 : 1, wait: pick(55, 60) - 5, pad: pick(56, 3) === 0 ? -1 : pick(57, 3),
+      jump: { x0: fx - 1, y0: 3 + u(58), x1: fx + u(59) * 2 - 1, y1: 3 + u(60), t: u(61), dur: 24 + pick(62, 5), h: 0.6 + u(63) * 0.2, into: pick(64, 2) === 0 ? 0 : 2 } };
+    const gf = { x: fx + (u(65) - 0.5) * 12, y: 2 + u(66) * 3, wet: pick(67, 3) === 0 };
+    const wf = { level: 3.2 + u(68) * 0.3, rx: fx - 4, rw: 6 + u(69) * 4, land: 2.5 + u(70), bank: fx - 4 + u(71), banky: 2.4 + u(72), pads, bugs, lick: pick(73, 2) === 0 };
+    const fo = H.frog(fr, gf, wf, { a: u(74), b: u(75), c: u(76) * 0.01, d: u(77), e: u(78) }), o = fo.frog;
+    hf = mix(mix(mix(mixJ(mix(mix(mix(mix(mixF(mixF(hf, o.x), o.y), o.mode), o.face), o.wait), o.pad), o.jump), b(fo.croak)), fo.ate), b(fo.plop));
+  }
+  console.log(`"bunny ${hb} frog ${hf}"`); process.exit(0);
+}
 if (process.env.RIDE) {
   // Clover's ride and the jellyfish, as world/gnome/checkRide
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;

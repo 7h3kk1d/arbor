@@ -317,3 +317,21 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
   back as garbage and the compiler crashed (a stack overflow). The cache is now keyed by a
   digest of the compiler executable as well as the term's hash: a rebuilt compiler never reads
   an older one's fragments.
+- **Fly, Tail, Ride, Jelly** (`flyStep`, `tailStep`, `ridePre` / `ridePost` with the alias
+  `Clover`, `jellyStep`; `checkFly`, `checkRide`): equal to the original for seed 42, 3,000
+  states, VM and compiled.
+- **Bunny, Frog** (`bunnyStep`, `frogStep`, aliases `Bunny`, `Hop`, `Frog`, `Jump`;
+  `checkCritters`): equal, the same way, but only after a finding about `sin`.
+- **`sin` is not portable, in the original.** Hazel's `sin` is the host's `Math.sin`, which
+  ECMAScript leaves implementation-defined. Node 25's V8 differs from macOS's libm in 8% of
+  inputs, and from fdlibm in about 0.5% (even below π/4, so V8 is not running fdlibm here: it
+  uses glibc's). The frog's jump arc is `sin (π t)`, so the same Gnome world draws a frog
+  1 ulp apart in different browsers. Arbor's `sine` / `cosine` (`world/gnome/`, with
+  `kernelSin`, `kernelCos`, `remPio2`) are fdlibm written in the language, on `#floatHi` and
+  exact float arithmetic: the same bits on the VM, compiled, and on every platform (checked
+  against a JavaScript fdlibm, `world/fdlibm.mjs`, on 200,000 inputs). Range: |x| below
+  2^19·π/2 (no Payne–Hanek). The comparison runs Hazel with `Math.sin` set to that fdlibm;
+  with V8's own, the bunny still agrees and the frog's digest differs (only the drawn height
+  mid-jump depends on it; nothing later does). A float built-in whose result the platform
+  chooses would break content addressing's "same term, same value": transcendental functions
+  belong in the language, or in a built-in with one specified algorithm.

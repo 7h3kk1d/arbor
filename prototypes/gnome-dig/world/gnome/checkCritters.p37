@@ -1,0 +1,43 @@
+-- the bunny's and the frog's steps on n states by chance (as world/rules-ref.mjs CRITTERS=1 makes them): a digest each
+\(seed: Int) (n: Int).
+  let per = 80 in
+  let rs = randInts seed (n * per) in
+  let mix = \(h: Int) (v: Int). h * 16777619 + v in let b = \v: Bool. if v then 1 else 0 in
+  let mixH = \(h: Int) (p: Hop). mixF (mixF (mixF (mixF (mixF (mixF (mixF (mix h (b p.on)) p.x0) p.x1) p.y0) p.y1) p.t) p.dur) p.h in
+  let mixJ = \(h: Int) (p: Jump). mix (mixF (mixF (mixF (mixF (mixF (mixF (mixF h p.x0) p.y0) p.x1) p.y1) p.t) p.dur) p.h) p.into in
+  let rec go : Int -> Int -> Int -> {b: Int, f: Int} = \i: Int. \hb: Int. \hf: Int.
+    if i >= n then {b = hb, f = hf} else
+    let base = i * per in
+    let pick = \(k: Int) (m: Int). (#intsGet rs (base + k) / 7) % m in
+    let u = \k: Int. #toFloat (pick k 1000000) /. 1000000.0 in
+    let x = 3.0 +. u 0 *. 40.0 in
+    let bn = {x = x, home = x +. (u 1 -. 0.5) *. 14.0, face = if pick 2 2 == 0 then 0 - 1 else 1, wait = pick 3 60 - 5, nib = pick 4 80 - 10,
+              ear = u 5 *. 0.5, flee = pick 6 2 == 0,
+              hop = {on = pick 7 3 == 0, x0 = x -. 1.0 +. u 8, x1 = x +. 2.0 *. u 9 -. 1.0, y0 = u 10 *. 10.0, y1 = u 11 *. 10.0, t = u 12,
+                     dur = if pick 13 2 == 0 then 16.0 else 22.0, h = if pick 13 2 == 0 then 0.9 else 0.45}} in
+    let gb = {x = x +. (u 14 -. 0.5) *. 12.0, y = 4.0 +. u 15 *. 4.0, riding = pick 16 4 == 0} in
+    let c0 = #truncate x - 3 in
+    let land = [6.0 +. (u 17 -. 0.5) *. 3.0, 6.0 +. (u 18 -. 0.5) *. 3.0, 6.0 +. (u 19 -. 0.5) *. 3.0, 6.0 +. (u 20 -. 0.5) *. 3.0,
+                6.0 +. (u 21 -. 0.5) *. 3.0, 6.0 +. (u 22 -. 0.5) *. 3.0, 6.0 +. (u 23 -. 0.5) *. 3.0] in
+    let rv = \k: Int. let a = #toFloat c0 +. u k *. 7.0 in {x0 = a, x1 = a +. u (k + 1) *. 2.0} in
+    let nr = pick 24 3 in
+    let rivers = if nr == 0 then [] else if nr == 1 then [rv 25] else [rv 25, rv 27] in
+    let bo = bunnyStep bn gb {c0 = c0, ww = 46, land = land, rivers = rivers} {a = u 30, b = u 31 *. 0.02, c = u 32, d = u 33, e = u 34, f = u 35} in
+    let hb2 = mixH (mix (mix (mixF (mix (mix (mix (mixF (mixF hb bo.x) bo.home) bo.face) bo.wait) bo.nib) bo.ear) (b bo.flee)) 0) bo.hop in
+    let fx = 5.0 +. u 40 *. 10.0 in
+    let pads = if pick 41 3 == 0 then [] else [{x = fx +. (u 42 -. 0.5) *. 5.0, y = 3.0 +. u 43}, {x = fx +. (u 44 -. 0.5) *. 5.0, y = 3.0 +. u 45},
+                                              {x = fx +. (u 46 -. 0.5) *. 5.0, y = 3.0 +. u 47}] in
+    let bugs = [{x = fx +. (u 48 -. 0.5) *. 2.0, y = 2.5 +. u 49 *. 1.5}, {x = fx +. (u 50 -. 0.5) *. 2.0, y = 2.5 +. u 51 *. 1.5}] in
+    let fr = {x = fx, y = 3.0 +. u 52, mode = pick 53 3, face = if pick 54 2 == 0 then 0 - 1 else 1, wait = pick 55 60 - 5,
+              pad = if pick 56 3 == 0 then 0 - 1 else pick 57 3,
+              jump = {x0 = fx -. 1.0, y0 = 3.0 +. u 58, x1 = fx +. u 59 *. 2.0 -. 1.0, y1 = 3.0 +. u 60, t = u 61, dur = 24.0 +. #toFloat (pick 62 5), h = 0.6 +. u 63 *. 0.2,
+                      into = if pick 64 2 == 0 then 0 else 2}} in
+    let gf = {x = fx +. (u 65 -. 0.5) *. 12.0, y = 2.0 +. u 66 *. 3.0, wet = pick 67 3 == 0} in
+    let wf = {level = 3.2 +. u 68 *. 0.3, rx = fx -. 4.0, rw = 6.0 +. u 69 *. 4.0, land = 2.5 +. u 70, bank = fx -. 4.0 +. u 71, banky = 2.4 +. u 72,
+              pads = pads, bugs = bugs, lick = pick 73 2 == 0} in
+    let fo = frogStep fr gf wf {a = u 74, b = u 75, c = u 76 *. 0.01, d = u 77, e = u 78} in
+    let o = fo.frog in
+    let hf2 = mix (mix (mix (mixJ (mix (mix (mix (mix (mixF (mixF hf o.x) o.y) o.mode) o.face) o.wait) o.pad) o.jump) (b fo.croak)) fo.ate) (b fo.plop) in
+    go (i + 1) hb2 hf2 in
+  let d = go 0 (0 - 2128831035) (0 - 2128831035) in
+  "bunny " ++ #showInt d.b ++ " frog " ++ #showInt d.f
