@@ -503,3 +503,18 @@ each part of a built world, and `levels.json` records those hashes for each leve
   quotient put right; equal to `%` on 200,000 pairs). The clouds are made once (1,320, in the
   model) and their drift moves in `update` each display frame, where the page moves it in its
   draw. In the app: still 60 fps; the view 1.1 ms, the painting 1.2 ms (the big cloud pictures).
+
+### The ledger: the slice against the original, as layers land
+
+`world/perf-compare.mjs SECONDS`: both pages in one headless Chrome, a 1280 × 900 window, the
+same keys (right, then left, up each second): the original's own `PERF` (the world's steps a
+frame, the drawing a frame, and its running average for each part of the drawing) beside the
+play page's `p37.perf()`. The gap, not the frames a second, says how arbor is doing. (Both
+time the JavaScript side of the canvas: its calls queued, not the GPU's work. The original's
+canvas is 1280 × 813, the slice's 1280 × 720.)
+
+| date | slice has | original world | slice step | original drawing (all of it) | slice drawing (view + read + paint) | the original's same layers |
+|---|---|---|---|---|---|---|
+| 2026-12-02 | sky, ground, walls, tunnels, surface | 0.4 ms (p90 1.2) | 0.7 ms (p90 1.8) | 1.2–1.3 ms | 2.4–2.6 ms (1.0 + 0.3 + 1.1) | ≈ 0.3 ms (sky 0.12, ground 0.06, walls 0.01, tunnels 0.01, surface 0.09) |
+
+So far: the world step about 1.75× the original's; the same five layers drawn about 8× its cost.
