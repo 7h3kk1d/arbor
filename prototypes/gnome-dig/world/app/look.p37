@@ -40,6 +40,7 @@
      deps/host/Draw.Seq (plantsDraw m.w s c0 c1 m.now),
      deps/host/Draw.Seq (frogsDraw m.w s c0 c1 r0 r1 m.now true),
      deps/host/Draw.Seq (beaversDraw m.w s c0 c1),
+     deps/host/Draw.Seq (bouldersDraw m.w s c0 c1 r0 r1 m.now),
      deps/host/Draw.Seq (itemsDraw m.w.items s m.now),
      deps/host/Draw.Seq (cloverDraw m.w s c0 c1),
      deps/host/Draw.Seq (gnomeAt m s),

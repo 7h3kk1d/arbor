@@ -554,6 +554,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the frogs, insects and birds (**the slice's drawing 1.8× the original's**: see below) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1–1.2 ms (p90 1.5) | **2.0–2.1 ms** (0.6 + 0 + 1.4–1.5) | the original's wildlife 0.11–0.14 |
 | 2026-12-02, later | and drawn: the rivers' plants and lilies (none in the start's view; this run's drawing came in lower, unexplained, so take it as noise until it repeats) | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.2 ms (p90 1.6) | 1.6 ms (0.5 + 0 + 1.1) | the original's plants 0 |
 | 2026-12-02, later | and drawn: the felled trees and the piles of logs (none at the start) | 0.4 ms (p90 0.5–0.7) | 0.6 ms (p90 1.6) | 1.3–1.7 ms (p90 1.9–2.5; the machine busier, the original's own parts slower) | 1.6 ms (0.5 + 0 + 1.1) | the original's fallen and piles 0 |
+| 2026-12-02, later | and drawn: the boulders and the hearts (none in the start's view: both pages' calls a frame unchanged, 8,562 and 8,885) | 0.4 ms (p90 0.5–0.7) | 0.6–1.0 ms (p90 1.0–1.7) | 1.2–1.4 ms (p90 2.0–2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; two modes, the machine's load average 6–7) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -926,6 +927,14 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     making its lists). Seven views: every kind (0 to 4, the pine 1 and willow 4 among them, a tall one),
     cut from none of their pieces to the last third of the trunk; 20 pictures and their piles
     equal on the first run.
+  - the boulders and the hearts (`bouldersDraw`; part `boulders`): the half of the page's bits
+    region that reads only the world (`bouldersLayerJS`), after the beavers as the page draws
+    it: each boulder, shaking while it wobbles; each heart not taken, bobbing and beating on its
+    pink glow (its `x ** 6` is V8's `Math.pow`, so the slice uses `fpow` and the check gives the
+    page fdlibm's). Five views over script1's boulders and the level's hearts, some views
+    wobbling, slipping or taking them by their place; equal on the first run. The other half,
+    the bits flying (`bitsLayerJS`, the sparks and dust), waits on the step: the slice's world
+    doesn't hold them, and the page makes most of them with `Math.random`.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -953,6 +962,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 30 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 31 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.

@@ -261,6 +261,22 @@ const PARTS = {
           else if (md === 1) Object.assign(d, { logs: 3, logsMax: 4, pileSeed: i }); }
         return d; });
       P.fellView(); P.fallenJS(v[0], v[1], v[2]); } },
+  // (the boulders and the hearts: the page's own bouldersLayerJS (from its bits region; its x ** 6 as Math.pow, which ** is in V8, given
+  // fdlibm's); script1's boulders, the level's hearts; in some views each boulder wobbling or slipping, some hearts taken, by their place
+  // and k, as arbor's check term does)
+  boulders: {
+    helpers: [],
+    pre: 'const LINE = false; const S = { boulders: [], heartItems: [] };',
+    noregion: true,
+    code: () => region('bits').match(/  function bouldersLayerJS\([\s\S]*?\n  \}\n/)[0].replace('Math.max(0, Math.sin(now / 160 + hh.x)) ** 6', 'Math.pow(Math.max(0, Math.sin(now / 160 + hh.x)), 6)'),
+    names: [], args: () => [],
+    give: 'bouldersLayerJS, S',
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, 0, 207, 1234.5, -1], [46, 0, 895, 0, 207, 99999, 0], [32, 120, 200, 110, 160, 4321, 1], [56, 40, 90, 50, 100, 777, 2], [24, 500, 895, 100, 207, 52000, 3]],
+    draw: (P, v) => { const st = ST('script1'), SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')), k = v[6];
+      P.S.boulders = st.boulders.map((b, i) => k < 0 ? { ...b } : { ...b, wob: (i + k) % 3 === 0 ? 5 : b.wob, oy: ((i + k) % 4) * 0.1 });
+      P.S.heartItems = SJ.heartItems.map((h, i) => k < 0 ? { ...h } : { ...h, taken: (i + k) % 4 === 0 });
+      P.bouldersLayerJS(v[0], v[1], v[2], v[3], v[4], v[5]); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',
