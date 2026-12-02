@@ -4,7 +4,7 @@
 // painting). The gap between the two is the measure of how arbor is doing as each layer lands, not the frames a second.
 //   node world/perf-compare.mjs [SECONDS] [original url] [slice url]
 import { chrome } from '../../../../hazeljs-examples/node/cdp.mjs';
-const SECS = +(process.argv[2] || 8);
+const SECS = +(process.argv[2] || 8), WARM = +(process.env.WARM || 7000);   // (WARM ms after loading before measuring: the first 300 frames every water block is awake, in both)
 const ORIG = process.argv[3] || 'http://127.0.0.1:8771/world/?test=1', MINE = process.argv[4] || 'http://127.0.0.1:8772/play/play.html?app=w/play';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : NaN; }, p90 = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length * 0.9)] : NaN; };
@@ -23,7 +23,7 @@ const out = {};
 try {
   { const P = await C.open(ORIG, 'original');
     await P.until('!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok)', 'the original built');
-    await sleep(2000);
+    await sleep(WARM);
     const ticks = [], draws = []; let stop = false;
     const poll = (async () => { while (!stop) { const v = await P.eval('({ t: WorldTest.PERF.ticks.slice(), d: WorldTest.PERF.draws.slice() })'); ticks.push(...v.t); draws.push(...v.d); await sleep(1000); } })();
     await drive(P); stop = true; await poll;
@@ -32,7 +32,7 @@ try {
     out.original = { world: { median: med(ticks), p90: p90(ticks) }, drawing: { median: med(draws), p90: p90(draws) }, parts, canvas: view }; }
   { const P = await C.open(MINE, 'slice');
     await P.until('!!(window.p37 && window.p37.perf && document.querySelector("canvas"))', 'the slice running');
-    await sleep(2000); 
+    await sleep(WARM);
     await drive(P);
     const pf = JSON.parse(await P.eval('window.p37.perf()'));
     const pick = k => pf[k] ? { median: pf[k].median, p90: pf[k].p90 } : null;

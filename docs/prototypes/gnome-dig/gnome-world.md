@@ -538,6 +538,7 @@ drawn (every drawing check still equal):
 
 | 2026-12-02, later | and the gnome | 0.4 ms (p90 1.4) | 0.9 ms (p90 2.1) | 1.2 ms | 0.9 ms (0.3 + 0 + 0.6) | ≈ 0.3 ms and the gnome |
 | 2026-12-02, later | and the dark | 0.4 ms (p90 0.9) | 0.9 ms (p90 1.5) | 1.1 ms | 0.7 ms (0.2 + 0 + 0.5) | ≈ 0.3 ms, the gnome, dark 0.01 |
+| 2026-12-02, later | the same, measured 7 s after loading (`WARM`) | 0.4 ms (p90 0.5) | 0.6–0.7 ms (p90 0.9–1.2) | 1.2–1.3 ms | 1.0 ms (0.3 + 0 + 0.7) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -562,3 +563,10 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   the dark is a picture one pixel a tile, its fading made by the browser's smoothing. Per-tile
   rectangles would have been blocky, not the page's picture. (Not yet: the caverns' glowing
   mushrooms among its lights.)
+- **The step, in parts** (Node, 300 steps after the 800 of `script1`, compiled and optimized):
+  the water 0.37 ms, the boulders 0.13 ms, the roots grown as the gnome goes 0.07 ms, the
+  gnome 0.002 ms; a whole step 0.32 ms. The boulders' cost was the port's: each boulder done was
+  appended to the end of the list (a copy each time, quadratic in the 65 boulders); now kept
+  back to front and turned round once (the 800 scripted steps still equal). And the first five
+  seconds after a world is built cost more in both pages (every water block awake for 300
+  frames), so `world/perf-compare.mjs` now waits 7 seconds (`WARM`) before measuring.
