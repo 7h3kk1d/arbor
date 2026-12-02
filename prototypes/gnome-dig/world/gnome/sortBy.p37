@@ -1,0 +1,13 @@
+-- a list sorted by key, ties in the order they came (Plan.sortby): a merge sort, as the page's stable Array sort
+\xs: [Keyed].
+  let rec back : [Keyed] -> [Keyed] -> [Keyed] = \r: [Keyed]. \t: [Keyed]. case r of { [] -> t | y :: ys -> back ys (y :: t) } in
+  let rec merge : [Keyed] -> [Keyed] -> [Keyed] -> [Keyed] = \a: [Keyed]. \b: [Keyed]. \acc: [Keyed].
+    case a of { [] -> back acc b | x :: xs2 ->
+      case b of { [] -> back acc a | y :: ys2 -> if y.k <. x.k then merge a ys2 (y :: acc) else merge xs2 b (x :: acc) } } in
+  let rec split : [Keyed] -> [Keyed] -> [Keyed] -> Int -> {l: [Keyed], r: [Keyed]} = \xs2: [Keyed]. \l: [Keyed]. \r: [Keyed]. \n: Int.
+    case xs2 of { [] -> {l = l, r = r} | x :: rest -> if n > 0 then split rest (x :: l) r (n - 1) else split rest l (x :: r) 0 } in
+  let rec sort : [Keyed] -> Int -> [Keyed] = \ys: [Keyed]. \n: Int.
+    if n <= 1 then ys
+    else (let h = n / 2 in let p = split ys [] [] h in merge (sort (back p.l []) h) (sort (back p.r []) (n - h)) []) in
+  let rec count : [Keyed] -> Int -> Int = \ys: [Keyed]. \n: Int. case ys of { [] -> n | y :: rest -> count rest (n + 1) } in
+  sort xs (count xs 0)

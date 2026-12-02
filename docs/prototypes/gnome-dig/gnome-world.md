@@ -352,3 +352,14 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
 - **A compiler gap, fixed**: a constructor field whose type is the declared type itself (a
   binary tree's `Best` inside `Best`, not under a list) had no storage type (`HRec` reached the
   value-type map as an unwired name). Such a field is stored as a variant like any other.
+- **Path** (`pathWay`, A* with an AVL tree of best costs, `Best`, and a pairing heap, `Heap`;
+  `checkPath`): equal for seed 42, 40 windows of up to 40 × 25 tiles (22 with a way, 462 tiles
+  in all), VM and compiled. Hazel's whole-number Floats are `Int`s here and its tile list an
+  `Ints` array. Compiled, the 40 searches take about 35 ms; hazeljs's interpreter (a reference
+  tool, not what the page runs) took 12 minutes, reading tiles from a list.
+- **Plan** (`planOrder`, `planTrees`, `planNearest`, `planChunk`, with `sortBy`, a stable
+  merge sort, and aliases `Keyed`, `Great`; `checkPlan`): equal for seed 42, 300 cases each
+  (up to 8 things, so 255 sets, for Held and Karp). `order` keeps its rows, which Hazel holds
+  in arrays of doubles, in a trie on the sets' bits (`Rows`): arbor has no double-precision
+  array (`Floats` stores single precision, as the page's water does), so a lookup is O(things)
+  rather than one step. A `Doubles` array beside `Floats` and `Ints` is the missing piece.

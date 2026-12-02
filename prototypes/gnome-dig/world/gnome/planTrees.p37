@@ -1,0 +1,41 @@
+-- the parts of every great tree to climb to (Plan.trees), the nearest tree across first: its foot; each limb from the lowest, where it
+-- leaves the trunk and its end (a house, a bird house, or its end), over a rope bridge from it to the tall tree's house and back; its crown
+\(greats: [Great]) (bridges: [{row: Int, x0: Int, x1: Int}]) (gc: Float).
+  let fabs = \x: Float. if x <. 0.0 then 0.0 -. x else x in
+  let rec nthg : [Great] -> Int -> Great = \xs: [Great]. \i: Int.
+    case xs of { [] -> {x = 0, foot = 0, h = 0, kind = 0, half = 0, limbs = []} | z :: zs -> if i <= 0 then z else nthg zs (i - 1) } in
+  let rec nthl : [{y: Int, side: Int, len: Int, house: Int}] -> Int -> {y: Int, side: Int, len: Int, house: Int} = \xs: [{y: Int, side: Int, len: Int, house: Int}]. \i: Int.
+    case xs of { [] -> {y = 0, side = 0, len = 0, house = 0} | z :: zs -> if i <= 0 then z else nthl zs (i - 1) } in
+  let rec keyed : [Great] -> Int -> [Keyed] -> [Keyed] = \xs: [Great]. \i: Int. \acc: [Keyed].
+    case xs of { [] -> acc | g :: gs -> keyed gs (i + 1) ({k = fabs (#toFloat g.x -. gc), i = i} :: acc) } in
+  let rec rev : [Keyed] -> [Keyed] -> [Keyed] = \r: [Keyed]. \t: [Keyed]. case r of { [] -> t | y :: ys -> rev ys (y :: t) } in
+  let rec bridge : [{row: Int, x0: Int, x1: Int}] -> Int -> Int -> Int -> {found: Bool, row: Int, x0: Int, x1: Int} =
+    \bs: [{row: Int, x0: Int, x1: Int}]. \row: Int. \side: Int. \gx: Int.
+    case bs of { [] -> {found = false, row = 0, x0 = 0, x1 = 0}
+               | b :: rest -> if b.row == row && (if side > 0 then b.x0 >= gx else b.x1 <= gx) then {found = true, row = b.row, x0 = b.x0, x1 = b.x1} else bridge rest row side gx } in
+  let rec limbs : Great -> Text -> [Keyed] -> [{c: Int, r: Int, what: Text}] -> [{c: Int, r: Int, what: Text}] =
+    \g: Great. \name: Text. \ls: [Keyed]. \acc: [{c: Int, r: Int, what: Text}].
+    case ls of {
+      [] -> acc
+    | o :: rest ->
+      (let l = nthl g.limbs o.i in let row = g.foot - l.y - 1 in let fin = g.x + l.side * (g.half + l.len - 1) in
+       let up = #showInt l.y ++ " m up" in
+       let a1 = {c = fin, r = row, what = name ++ ": the " ++ (if l.house >= 0 && l.house < 100 then "house" else if l.house >= 100 then "bird house" else "end") ++ " on limb " ++ up} ::
+                {c = g.x + l.side * (g.half + 1), r = row, what = name ++ ": limb " ++ up} :: acc in
+       let br = bridge bridges (g.foot - l.y) l.side g.x in
+       let a2 = if br.found then {c = fin, r = row, what = name ++ ": back over the bridge"} ::
+                                 {c = if l.side > 0 then br.x1 + 2 else br.x0 - 3, r = row, what = name ++ ": across the rope bridge, the tall tree's house"} :: a1 else a1 in
+       limbs g name rest a2) } in
+  let rec ky : [{y: Int, side: Int, len: Int, house: Int}] -> Int -> [Keyed] -> [Keyed] = \xs: [{y: Int, side: Int, len: Int, house: Int}]. \i: Int. \a: [Keyed].
+    case xs of { [] -> a | l :: ls -> ky ls (i + 1) ({k = #toFloat l.y, i = i} :: a) } in
+  let rec each : [Keyed] -> [{c: Int, r: Int, what: Text}] -> [{c: Int, r: Int, what: Text}] = \gs: [Keyed]. \acc: [{c: Int, r: Int, what: Text}].
+    case gs of {
+      [] -> acc
+    | o :: rest ->
+      (let g = nthg greats o.i in let name = if g.kind == 31 then "the stair tree" else "a great tree" in
+       let a1 = {c = g.x, r = g.foot - 1, what = name ++ ": its foot"} :: acc in
+       let a2 = limbs g name (sortBy (rev (ky g.limbs 0 []) [])) a1 in
+       each rest ({c = g.x, r = g.foot - g.h + 2, what = name ++ ": up into its crown"} :: a2)) } in
+  let rec back : [{c: Int, r: Int, what: Text}] -> [{c: Int, r: Int, what: Text}] -> [{c: Int, r: Int, what: Text}] =
+    \r: [{c: Int, r: Int, what: Text}]. \t: [{c: Int, r: Int, what: Text}]. case r of { [] -> t | y :: ys -> back ys (y :: t) } in
+  back (each (sortBy (rev (keyed greats 0 []) [])) []) []

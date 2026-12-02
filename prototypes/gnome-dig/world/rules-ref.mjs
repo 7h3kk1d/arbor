@@ -8,11 +8,100 @@ const dir = process.env.HOME + '/Projects/hazeljs-examples/world/rules/';
 const read = f => readFileSync(dir + f, 'utf8').replace(/\s+$/, '');
 // Hazel's sin is the host's Math.sin, which JavaScript leaves unspecified (V8 uses glibc's); arbor's sine is fdlibm's, the same
 // everywhere, so the comparison runs Hazel with fdlibm's sin and cos too
-Math.sin = fdl.sin; Math.cos = fdl.cos;
-const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird', 'Rivers'].map(name => ({ name, text: read(name + '.hz') })),
-  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry)' });
+Math.sin = fdl.sin; Math.cos = fdl.cos; Math.atan = fdl.atan;
+const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail', 'Ride', 'Jelly', 'Bunny', 'Frog', 'Bird', 'Rivers', 'Path', 'Folk', 'Plan'].map(name => ({ name, text: read(name + '.hz') })),
+  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, jelly = Jelly.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, way = Path.way, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk)' });
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
+if (process.env.PLAN) {
+  // Plan's four, as world/gnome/checkPlan
+  const [seed = '42', N = '300'] = process.argv.slice(2), n = +N, per = 300;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
+  const ints = (h, l) => mix(l.reduce(mix, h), -1);
+  const parts = (h, l) => mix(l.reduce((a, p) => { a = mix(mix(a, p.c), p.r); for (const ch of Buffer.from(p.what, 'utf8')) a = mix(a, ch); return a; }, h), -1);
+  const o = -2128831035; let ho = o, ht = o, hn = o, hc = o;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m, u = k => pick(k, 1000000) / 1000000;
+    const nt = pick(0, 9), kinds = ['gem', 'shoes', 'good', 'super', 'gem', 'lantern', 'gem', 'gem'];
+    const things = Array.from({ length: nt }, (_, j) => ({ x: pick(1 + 3 * j, 200), y: pick(2 + 3 * j, 60), kind: kinds[(pick(3 + 3 * j, 8) + j) % 8] }));
+    const ord = H.plan_order(things, pick(30, 200), pick(31, 60));
+    const ng = pick(40, 4);
+    const limb = k => ({ y: 2 + pick(k, 20), side: pick(k + 1, 2) === 0 ? -1 : 1, len: 2 + pick(k + 2, 6), house: pick(k + 3, 200) - 50 });
+    const greats = Array.from({ length: ng }, (_, j) => { const k = 41 + 30 * j;
+      return { x: pick(k, 200), foot: 30 + pick(k + 1, 10), h: 12 + pick(k + 2, 15), kind: pick(k + 3, 3) === 0 ? 31 : 7, half: 1 + pick(k + 4, 2),
+        limbs: Array.from({ length: pick(k + 25, 5) }, (_, m) => limb(k + 5 + 4 * m)) }; });
+    const brs = [{ row: 30 + pick(170, 10) - 2 - pick(171, 20), x0: pick(172, 200), x1: pick(172, 200) + 3 + pick(173, 8) }, { row: 25 + pick(174, 10), x0: pick(175, 200), x1: pick(175, 200) + 4 }];
+    const tr = H.plan_trees(greats, brs, pick(176, 200) + u(177));
+    const targets = Array.from({ length: pick(179, 12) }, (_, m) => ({ c: pick(180 + 2 * m, 40), r: pick(181 + 2 * m, 30) }));
+    const nr = H.plan_nearest(targets, pick(178, 40), pick(205, 30));
+    const w = 3 + pick(210, 6), hg = 2 + pick(211, 5);
+    const lefts = Array.from({ length: w * hg }, (_, k) => pick(220 + k, 3) === 0 ? pick(221 + k, 20) : 0);
+    const ch = H.plan_chunk(lefts, w, pick(212, w), pick(213, hg), u(214));
+    ho = ints(ho, ord); ht = parts(ht, tr); hn = ints(hn, nr); hc = mix(hc, ch);
+  }
+  console.log(`"order ${ho} trees ${ht} nearest ${hn} chunk ${hc}"`); process.exit(0);
+}
+if (process.env.FOLK) {
+  // Folk's four, as world/gnome/checkFolk
+  const [seed = '42', N = '500'] = process.argv.slice(2), n = +N, per = 700;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), dv = new DataView(new ArrayBuffer(8));
+  const mixF = (h, x) => { dv.setFloat64(0, x, true); return mix(mix(h, dv.getInt32(4, true)), dv.getInt32(0, true)); };
+  const fs = (h, l) => l.reduce(mixF, h);
+  const o = -2128831035; let hw = o, hi = o, hk = o, hq = o;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m, u = k => pick(k, 1000000) / 1000000, fl = pick;
+    const seed0 = fl(0, 2000000000), gx = 10 + u(1) * 30, gy = 5 + u(2) * 10;
+    const vx = gx + (u(3) - 0.5) * 10;
+    const v = { x: vx, y: 6 + u(4), face: pick(5, 2) === 0 ? -1 : 1, mode: fl(6, 3), timer: fl(7, 4) - 1, to: vx + (u(8) - 0.5) * 6, step: fl(9, 50), busy: pick(10, 2) === 0, fresh: pick(11, 5) === 0 };
+    const c0 = Math.floor(vx) - 3;
+    const wo = H.folk_walk(v, vx - u(12) * 4, vx + u(13) * 4, pick(14, 6) === 0, pick(15, 2) === 0, c0, [16, 17, 18, 19, 20, 21, 22].map(k => 6 + u(k)), seed0);
+    hw = fs(hw, [wo.x, wo.y, wo.face, wo.mode, wo.timer, wo.to, wo.step, wo.s]);
+    const ix = gx + (u(30) - 0.5) * 6;
+    const bug = { x: ix, y: gy + (u(31) - 0.5) * 4, vx: (u(32) - 0.5) * 0.1, vy: (u(33) - 0.5) * 0.1, tx: ix + (u(34) - 0.5) * 3, ty: gy + (u(35) - 0.5) * 3,
+      wait: fl(36, 4) - 1, rest: pick(37, 4) === 0 ? fl(38, 5) : 0, land: pick(39, 2) === 0, face: pick(40, 2) === 0 ? -1 : 1,
+      gone: pick(41, 6) === 0 ? fl(42, 2000) : 0, kind: fl(43, 3), id: fl(44, 100), hx: ix + (u(45) - 0.5) * 4, hy: gy + u(46), hw: 1 + u(47) * 2 };
+    const flowers = pick(48, 3) === 0 ? [] : [{ x: fl(49, 50), ly: 6 + u(50) }, { x: fl(51, 50), ly: 6 + u(52) }];
+    const bo = H.folk_bug(bug, gx, gy, fl(53, 3000), flowers, seed0);
+    hi = fs(mix(fs(hi, [bo.x, bo.y, bo.vx, bo.vy, bo.tx, bo.ty, bo.wait, bo.rest]), b(bo.land)), [bo.face, bo.gone, bo.s]);
+    const hx = gx + (u(60) - 0.5) * 30;
+    const hk0 = { x: hx, y: 2 + u(61) * 4, cx: hx + (u(62) - 0.5) * 10, a: u(63) * 6.3, r: 4 + u(64) * 4, face: 1, wait: fl(65, 4) - 1, mode: fl(66, 3),
+      x0: hx - u(67) * 5, y0: 2 + u(68) * 3, x1: hx + u(69) * 5, y1: 2 + u(70) * 3, t: u(71), dur: 30 + u(72) * 50, next: fl(73, 3) };
+    const hc0 = Math.floor(hk0.cx) - 4, gs = [74, 75, 76, 77, 78, 79, 80, 81, 82].map(k => 7 + u(k));
+    const greats = pick(83, 3) === 0 ? [] : [{ x: hx + (u(84) - 0.5) * 70, foot: 7 + u(85), h: 8 + u(86) * 6 }, { x: hx + (u(87) - 0.5) * 70, foot: 7, h: 10 }];
+    const ho = H.folk_hawk(hk0, gx, gy, hc0, gs, 4 + u(88), greats, seed0);
+    hk = mixF(mix(mix(fs(hk, [ho.x, ho.y, ho.cx, ho.a, ho.face, ho.wait, ho.mode, ho.x0, ho.y0, ho.x1, ho.y1, ho.t, ho.dur, ho.next, ho.rest]), b(ho.call)), 0), ho.s);
+    const np = 2 + pick(100, 79);
+    const point = m => ({ x: gx + (u(200 + 2 * m) - 0.5) * 14, y: gy + (u(201 + 2 * m) - 0.5) * 9 });
+    const nbs = m => { const l = []; if (pick(400 + m, 3) === 0) l.push(pick(500 + m, np)); if (m > 0) l.push(m - 1); if (m + 1 < np) l.push(m + 1); return l; };
+    const ptc = [], nbc = [];
+    for (let c = 0; c < np; c += 32) { ptc.push([]); nbc.push([]); for (let j = 0; j < 32 && c + j < np; j++) { ptc[ptc.length - 1].push(point(c + j)); nbc[nbc.length - 1].push(nbs(c + j)); } }
+    const at = fl(101, np);
+    const sq = { at, to: pick(102, 3) === 0 ? at : fl(103, np), prev: fl(104, np), f: u(105), wait: fl(106, 3), sat: pick(107, 3) === 0, acorn: pick(108, 2) === 0 };
+    const so = H.folk_squirrel(sq, ptc, nbc, gx + (u(109) - 0.5) * 8, gy + (u(110) - 0.5) * 6, seed0);
+    hq = mixF(mix(mix(mix(mix(fs(hq, [so.at, so.to, so.prev, so.f, so.wait]), b(so.sat)), b(so.acorn)), b(so.scared)), b(so.scold)), so.s);
+  }
+  console.log(`"walk ${hw} bug ${hi} hawk ${hk} squirrel ${hq}"`); process.exit(0);
+}
+if (process.env.PATH_) {
+  // the speed run's A*, as world/gnome/checkPath
+  const [seed = '42', N = '200'] = process.argv.slice(2), n = +N;
+  const rs = new Array(n * 4000); let s = +seed; for (let k = 0; k < n * 4000; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0;
+  let h = -2128831035, found = 0, len = 0;
+  for (let i = 0; i < n; i++) {
+    const base = i * 4000, pick = (k, m) => Math.floor(rs[base + k] / 7) % m;
+    const w = 16 + pick(0, 24), ht = 12 + pick(1, 14);
+    const tile = k => { const kind = pick(100 + 3 * k, 20), flags = pick(101 + 3 * k, 8);
+      return kind < 3 ? 0 : kind < 11 ? 8000 + flags % 4 : kind < 13 ? 12800 + flags % 4 : kind < 14 ? 320000 + flags % 4 : 8 * (1000 + 1000 * (1 + pick(102 + 3 * k, 4))) + 4 + flags % 4; };
+    const codes = Array.from({ length: w * ht }, (_, k) => tile(k));
+    const way = H.way(codes, w, ht, pick(2, w * ht), pick(3, w * ht), [pick(4, w * ht), pick(5, w * ht)], pick(6, 4) === 0 ? 40 : 5000);
+    for (const x of way) h = mix(h, x); h = mix(h, 0) - 1 | 0; if (way.length) { found++; len += way.length; }
+  }
+  if (process.env.SHOW) console.error(`${found} of ${n} found a way, ${len} tiles`);
+  console.log(`"${h}"`); process.exit(0);
+}
 if (process.env.RIVERS) {
   // Rivers' six functions, as world/gnome/checkRivers
   const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;
