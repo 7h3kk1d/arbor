@@ -1,0 +1,6 @@
+-- the page's random numbers in Floats (Folk.rand): the seed times 1103515245, plus 12345, as doubles, then its remainder by 2^31
+-- (exact: the quotient's floor is exact and so is the difference, a whole number under 2^31 on the sum's own grid)
+\s: Float.
+  let a = s *. 1103515245.0 +. 12345.0 in
+  let n = a -. #toFloat (#floor (a /. 2147483648.0)) *. 2147483648.0 in
+  {u = n /. 2147483647.0, s = n}

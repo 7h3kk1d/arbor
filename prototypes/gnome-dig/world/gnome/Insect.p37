@@ -1,0 +1,4 @@
+-- an insect (Folk.bug): where, its speed, where it goes, its wait and rest, landing, facing, when eaten (0 not), kind (0 dragonfly, 1 bee,
+-- 2 butterfly), id, its home and the home's half-width
+type alias Insect = {x: Float, y: Float, vx: Float, vy: Float, tx: Float, ty: Float, wait: Float, rest: Float, land: Bool, face: Float, gone: Float,
+                     kind: Float, id: Float, hx: Float, hy: Float, hw: Float}

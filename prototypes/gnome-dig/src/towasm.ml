@@ -100,7 +100,8 @@ let rec vt_of cx (t : Ty.t) : vt =
   | t -> unsupported ("a value of type " ^ Ty.show t)
 
 (* how a declaration's field is stored: a type variable as anyref (boxed), else as its type *)
-let storage_vt cx (t : Ty.t) = match t with Ty.Var _ -> Any | _ -> vt_of cx t
+(* a constructor field as stored: a parameter is any; the declared type itself (a recursive field, HRec) is a variant like any other *)
+let storage_vt cx (t : Ty.t) = match t with Ty.Var _ -> Any | Ty.Data ((Ty.HRec | Ty.HSelf), _) -> r_var | _ -> vt_of cx t
 
 let box v e = match v with
   | I32 -> struct_new t_boxi [ e ] | F64 -> struct_new t_boxf [ e ] | _ -> e

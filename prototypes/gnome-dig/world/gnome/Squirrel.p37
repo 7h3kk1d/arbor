@@ -1,0 +1,2 @@
+-- a squirrel (Folk.squirrel): the limb point it is at and runs to, the one it came from, how far along, its wait, sitting, holding an acorn
+type alias Squirrel = {at: Float, to: Float, prev: Float, f: Float, wait: Float, sat: Bool, acorn: Bool}

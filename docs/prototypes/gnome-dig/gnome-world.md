@@ -343,3 +343,12 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
   than replaced by `#f32`; `checkRivers`): equal. `Rivers.rain`'s drop has a field `open`, a
   reserved word in arbor, so arbor's `Drop` calls it `isOpen`: a page handing the same record
   to both would need a rename at the boundary.
+- **Folk** (`folkWalk`, `folkBug`, `folkHawk`, `folkSquirrel`, with `folkRand`, the page's
+  generator in doubles, and `folkAngle`; aliases `Villager`, `Insect`, `Hawk`, `Squirrel`;
+  `checkFolk`): equal for seed 42, 500 states of each, VM and compiled, on the first run. The
+  hawk's angle needed `atan`: `arctan` is fdlibm's, written in arbor like `sine`; V8's
+  `Math.atan` differs from it in the last bit for 0.3% of inputs, so the comparison runs Hazel
+  with fdlibm's `atan` as well. `float_mod` by 2^31 is exact as `a - floor(a / 2^31) 2^31`.
+- **A compiler gap, fixed**: a constructor field whose type is the declared type itself (a
+  binary tree's `Best` inside `Best`, not under a list) had no storage type (`HRec` reached the
+  value-type map as an unwired name). Such a field is stored as a variant like any other.

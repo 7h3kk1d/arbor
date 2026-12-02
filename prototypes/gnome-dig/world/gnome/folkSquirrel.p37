@@ -1,0 +1,70 @@
+-- a squirrel's step (Folk.squirrel): along the limbs of its tree (points ptc and their neighbours nbc, 32 to a chunk), sitting a while,
+-- running on to a neighbour (not back, if it can help it); the gnome near, fleeing to the point furthest from it within thirty points,
+-- not passing close by it; nowhere to go, it scolds
+\(q: Squirrel) (ptc: [[{x: Float, y: Float}]]) (nbc: [[[Float]]]) (gx: Float) (gy: Float) (s0: Float).
+  let whole = \x: Float. #toFloat (#floor x) in
+  let dist = \(dx: Float) (dy: Float). #sqrt (dx *. dx +. dy *. dy) in
+  let rec nthp : [{x: Float, y: Float}] -> Float -> {x: Float, y: Float} = \xs: [{x: Float, y: Float}]. \i: Float.
+    case xs of { [] -> {x = 0.0, y = 0.0} | z :: zs -> if i <=. 0.0 then z else nthp zs (i -. 1.0) } in
+  let rec nthn : [[Float]] -> Float -> [Float] = \xs: [[Float]]. \i: Float. case xs of { [] -> [] | z :: zs -> if i <=. 0.0 then z else nthn zs (i -. 1.0) } in
+  let rec chp : [[{x: Float, y: Float}]] -> Float -> [{x: Float, y: Float}] = \xs: [[{x: Float, y: Float}]]. \i: Float.
+    case xs of { [] -> [] | z :: zs -> if i <=. 0.0 then z else chp zs (i -. 1.0) } in
+  let rec chn : [[[Float]]] -> Float -> [[Float]] = \xs: [[[Float]]]. \i: Float. case xs of { [] -> [] | z :: zs -> if i <=. 0.0 then z else chn zs (i -. 1.0) } in
+  let pt = \i: Float. let c = whole (i /. 32.0) in nthp (chp ptc c) (i -. c *. 32.0) in
+  let ns = \i: Float. let c = whole (i /. 32.0) in nthn (chn nbc c) (i -. c *. 32.0) in
+  let rec nthi : [Float] -> Float -> Float = \xs: [Float]. \i: Float. case xs of { [] -> 0.0 -. 1.0 | z :: zs -> if i <=. 0.0 then z else nthi zs (i -. 1.0) } in
+  let rec count : [Float] -> Float -> Float = \xs: [Float]. \k: Float. case xs of { [] -> k | z :: zs -> count zs (k +. 1.0) } in
+  let rec rv : [Float] -> [Float] -> [Float] = \r: [Float]. \t: [Float]. case r of { [] -> t | w :: ws -> rv ws (w :: t) } in
+  let pa = pt q.at in let pb = pt q.to in
+  let x = pa.x +. (pb.x -. pa.x) *. q.f in let y = pa.y +. (pb.y -. pa.y) *. q.f in
+  let scared = dist (x -. gx) (y -. gy) <. 4.5 in
+  let wait0 = if scared && q.sat then 0.0 else q.wait in let sat0 = if scared && q.sat then false else q.sat in
+  let out = \(at: Float) (to: Float) (prev: Float) (f: Float) (wait: Float) (sat: Bool) (acorn: Bool) (sc: Bool) (scold: Bool) (s: Float).
+    {at = at, to = to, prev = prev, f = f, wait = wait, sat = sat, acorn = acorn, scared = sc, scold = scold, s = s} in
+  if wait0 >. 0.0 then out q.at q.to q.prev q.f (wait0 -. 1.0) sat0 q.acorn scared false s0
+  else
+    (let moved = if q.to != q.at then
+                   (let l0 = dist (pb.x -. pa.x) (pb.y -. pa.y) in let l = if l0 == 0.0 then 0.01 else l0 in
+                    let f = q.f +. (if scared then 0.16 else 0.065) /. l in
+                    if f <. 1.0 then {go = false, at = q.at, prev = q.prev, f = f} else {go = true, at = q.to, prev = q.at, f = 0.0})
+                 else {go = true, at = q.at, prev = q.prev, f = q.f} in
+     if moved.go == false then out q.at q.to q.prev moved.f wait0 sat0 q.acorn scared false s0
+     else
+       (let at = moved.at in let here = pt at in let opts = ns at in
+        if scared then
+          (let rec seen : [{n: Float, par: Float, dep: Float}] -> Float -> {found: Bool, par: Float, dep: Float} = \xs: [{n: Float, par: Float, dep: Float}]. \n: Float.
+             case xs of { [] -> {found = false, par = 0.0 -. 1.0, dep = 0.0} | z :: zs -> if z.n == n then {found = true, par = z.par, dep = z.dep} else seen zs n } in
+           let rec step : [Float] -> [Float] -> [{n: Float, par: Float, dep: Float}] -> Float -> Float -> Float -> Float -> {later: [Float], got: [{n: Float, par: Float, dep: Float}], best: Float, bd: Float} =
+             \ms: [Float]. \lt: [Float]. \gt: [{n: Float, par: Float, dep: Float}]. \b2: Float. \d2: Float. \u: Float. \du: Float.
+             case ms of {
+               [] -> {later = lt, got = gt, best = b2, bd = d2}
+             | m :: more ->
+               if (seen gt m).found then step more lt gt b2 d2 u du
+               else (let pm = pt m in let dn = dist (pm.x -. gx) (pm.y -. gy) in
+                     if dn <. 1.4 then step more lt gt b2 d2 u du
+                     else step more (m :: lt) ({n = m, par = u, dep = du +. 1.0} :: gt) (if dn >. d2 then m else b2) (if dn >. d2 then dn else d2) u du) } in
+           let rec bfs : [Float] -> [Float] -> [{n: Float, par: Float, dep: Float}] -> Float -> Float -> {got: [{n: Float, par: Float, dep: Float}], best: Float} =
+             \queue: [Float]. \later: [Float]. \got: [{n: Float, par: Float, dep: Float}]. \best: Float. \bd: Float.
+             case queue of {
+               [] -> (case later of { [] -> {got = got, best = best} | z :: zs -> bfs (rv later []) [] got best bd })
+             | u :: rest ->
+               (let du = (seen got u).dep in
+                if du >=. 30.0 then bfs rest later got best bd
+                else (let r = step (ns u) later got best bd u du in bfs rest r.later r.got r.best r.bd)) } in
+           let found = bfs [at] [] [{n = at, par = 0.0 -. 1.0, dep = 0.0}] at (dist (here.x -. gx) (here.y -. gy) +. 0.3) in
+           let rec back : Float -> Float = \st: Float. if st == at || (seen found.got st).par == at then st else back (seen found.got st).par in
+           let to = back found.best in
+           out at to moved.prev moved.f (if to == at then 10.0 else wait0) sat0 q.acorn true (to == at) s0)
+        else
+          (let r1 = folkRand s0 in
+           if r1.u <. 0.03 then
+             (let r2 = folkRand r1.s in let r3 = folkRand r2.s in
+              out at at moved.prev moved.f (50.0 +. whole (r2.u *. 170.0)) true (r3.u <. 0.45) false false r3.s)
+           else
+             (let rec fwd : [Float] -> [Float] -> [Float] = \xs: [Float]. \acc: [Float].
+                case xs of { [] -> acc | z :: zs -> fwd zs (if z != moved.prev then z :: acc else acc) } in
+              let fw = rv (fwd opts []) [] in
+              let from = case fw of { [] -> opts | z :: zs -> fw } in
+              let n = count from 0.0 in
+              if n == 0.0 then out at at moved.prev moved.f wait0 false q.acorn false false r1.s
+              else (let r2 = folkRand r1.s in out at (nthi from (whole (r2.u *. n))) moved.prev moved.f wait0 false q.acorn false false r2.s)))))

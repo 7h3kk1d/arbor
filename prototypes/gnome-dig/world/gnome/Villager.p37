@@ -1,0 +1,2 @@
+-- a villager walking (Folk.walk): where, facing, mode (0 standing, 1 walking, 2 busy), its timer, where it walks to, its steps, busy, its first step
+type alias Villager = {x: Float, y: Float, face: Float, mode: Float, timer: Float, to: Float, step: Float, busy: Bool, fresh: Bool}
