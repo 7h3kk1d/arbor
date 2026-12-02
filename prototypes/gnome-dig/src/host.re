@@ -29,7 +29,12 @@ let decls = [
      then filled or stroked. Group runs its commands between Save and Restore;
      Seq runs them as they are (a list nested, nothing saved). Pixels X Y W H SW SH PS
      draws an SW x SH image (each of PS a pixel, row by row, 0xRRGGBBAA) into the rectangle X Y W H,
-     smoothed: the page's putImageData and drawImage, as a value.
+     smoothed: the page's putImageData and drawImage, as a value. Align and Baseline set where
+     text is put (textAlign, textBaseline). TextBoxPath T X Y PL EW H R begins a path: a box
+     with corners of radius R round text T as the current font measures it (the host measures:
+     the fonts are its), roundRect(X - tw/2 - PL, Y, tw + EW, H, R), tw the text's width. Blit KEY W H F
+     SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the layer KEY (W x H, its commands F)
+     into DX DY DW DH: the page's drawImage of a part of a kept picture.
      Layer KEY W H F draws a W x H picture at the origin (under the current
      transform, alpha, clip and blend), F {} being its commands: the host
      paints it once per KEY and reuses it, calling F only when KEY is new.
@@ -44,7 +49,8 @@ let decls = [
     ++ " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
     ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
     ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])"
-    ++ " | Pixels Float Float Float Float Int Int [Int]",
+    ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float"
+    ++ " | Blit Text Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -193,6 +199,10 @@ type draw =
   | DGroup(list(draw))
   | DSeq(list(draw))
   | DPixels(float, float, float, float, int, int, list(int))
+  | DAlign(string)
+  | DBaseline(string)
+  | DTextBoxPath(string, float, float, float, float, float, float)
+  | DBlit(string, float, float, Value.t, float, float, float, float, float, float, float, float)
   | DLayer(string, float, float, Value.t); /* the function, called on a miss */
 
 type node =
@@ -283,6 +293,10 @@ let rec draw = (v: Value.t): option(draw) =>
     | ("Pixels", [x, y, w, h, Value.Nat(sw), Value.Nat(sh), ps]) =>
       Some(DPixels(f(x), f(y), f(w), f(h), sw, sh, List.filter_map(fun | Value.Nat(n) => Some(n) | _ => None, list(ps))))
     | ("Layer", [k, w, h, fn]) => Some(DLayer(text(k), f(w), f(h), fn))
+    | ("Align", [t]) => Some(DAlign(text(t)))
+    | ("Baseline", [t]) => Some(DBaseline(text(t)))
+    | ("TextBoxPath", [t, x, y, pl, ew, h, r]) => Some(DTextBoxPath(text(t), f(x), f(y), f(pl), f(ew), f(h), f(r)))
+    | ("Blit", [k, w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh]) => Some(DBlit(text(k), f(w), f(h), fn, f(sx), f(sy), f(sw), f(sh), f(dx), f(dy), f(dw), f(dh)))
     | _ => None
     };
   | _ => None

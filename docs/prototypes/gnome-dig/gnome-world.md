@@ -539,6 +539,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the gnome | 0.4 ms (p90 1.4) | 0.9 ms (p90 2.1) | 1.2 ms | 0.9 ms (0.3 + 0 + 0.6) | ≈ 0.3 ms and the gnome |
 | 2026-12-02, later | and the dark | 0.4 ms (p90 0.9) | 0.9 ms (p90 1.5) | 1.1 ms | 0.7 ms (0.2 + 0 + 0.5) | ≈ 0.3 ms, the gnome, dark 0.01 |
 | 2026-12-02, later | the same, measured 7 s after loading (`WARM`) | 0.4 ms (p90 0.5) | 0.6–0.7 ms (p90 0.9–1.2) | 1.2–1.3 ms | 1.0 ms (0.3 + 0 + 0.7) | |
+| 2026-12-02, later | and the fixtures, and the things to find (all twelve, every frame, as the page draws them) | 0.3 ms (p90 0.4) | 0.6 ms (p90 0.7) | 1.1 ms (p90 1.4) | 1.1 ms (0.3 + 0 + 0.8) | ≈ 0.4 ms and the gnome (ladders 0.08; the items are in the page's creatures, 0.18) |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -570,3 +571,20 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   back to front and turned round once (the 800 scripted steps still equal). And the first five
   seconds after a world is built cost more in both pages (every water block awake for 300
   frames), so `world/perf-compare.mjs` now waits 7 seconds (`WARM`) before measuring.
+- **The things to find: equal** (`itemsDraw`; the frame's own loop over `S.items` in `app.js`,
+  cut out and run as a function of the items, the size and the time): level 1's twelve, at four
+  sizes and moments, 224 calls a view: the halo, the five sparkles, each one's sign (the
+  climbing pack, the good and super diggers, a carrot, the running shoes, the cat tail, the gem
+  finder, the flippers, the climbing gear, the magic carpet, the diving gear) and its label.
+  The host gained four commands. **`Align`** and **`Baseline`** set where text is put.
+  **`TextBoxPath T X Y PL EW H R`** begins the label's box, as wide as the host measures the
+  text (the fonts are the host's: a term cannot measure text, so the box is described by its
+  arithmetic on the width, `roundRect(X - tw/2 - PL, Y, tw + EW, H, R)`, and the host does it; PL
+  and EW are separate because `s*0.36` and `2*(s*0.18)` are not always the same double).
+  **`Blit KEY W H F SX SY SW SH DX DY DW DH`** draws part of a kept picture, scaled (the page's
+  `drawImage` with a source rectangle): here the carpet's top, a picture of its shingles
+  painted once for each size (`carpetTop`, its 65 shingles in the page's stable sort order), and
+  the trees' sprite strips will need it too. The check's canvas measures text the same way for
+  both sides (a fixed share of the font's size a character) and writes down a picture's source
+  rectangle and its scale. Every part checked before is still equal with the new canvas. Not
+  drawn: the cat head gem and the jellyfish (not in level 1).

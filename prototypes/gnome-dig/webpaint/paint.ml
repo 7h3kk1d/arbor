@@ -60,6 +60,38 @@ let draw_pixels ctx x y w h sw sh (px : int -> int) =
     ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject cv; f 0.; f 0.; Js.Unsafe.inject sw; Js.Unsafe.inject sh; f x; f y; f w; f h |])
   end
 
+(* the kept picture of layer [key] ([w] x [h]), painted by [fill] on a miss; None when [fill] could not *)
+let layer_image key w h (fill : Js.Unsafe.any -> bool) =
+  incr clock;
+  match Hashtbl.find_opt layers key with
+  | Some (c, used) -> used := !clock; Some c
+  | None ->
+    incr layer_misses;
+    let r = ratio () in
+    let c = Dom_html.createCanvas Dom_html.document in
+    c##.width := int_of_float (Float.ceil (w *. r));
+    c##.height := int_of_float (Float.ceil (h *. r));
+    let lc = Js.Unsafe.meth_call c "getContext" [| s "2d" |] in
+    call lc "setTransform" [| f r; f 0.; f 0.; f r; f 0.; f 0. |];
+    if not (fill lc) then None
+    else begin
+      if Hashtbl.length layers >= 64 then evict_one ();
+      let c = (c :> Dom_html.element Js.t) in
+      Hashtbl.replace layers key (c, ref !clock);
+      Some c
+    end
+
+(* the part sx sy sw sh of a layer's picture (in its own units) into dx dy dw dh *)
+let blit ctx img sx sy sw sh dx dy dw dh =
+  let r = ratio () in
+  ignore (Js.Unsafe.meth_call ctx "drawImage"
+            [| Js.Unsafe.inject img; f (sx *. r); f (sy *. r); f (sw *. r); f (sh *. r); f dx; f dy; f dw; f dh |])
+
+(* a box round text as the current font measures it: roundRect(x - tw/2 - pl, y, tw + ew, h, r) *)
+let text_box ctx t x y pl ew h r =
+  let tw = Js.float_of_number (Js.Unsafe.get (Js.Unsafe.meth_call ctx "measureText" [| Js.Unsafe.inject t |]) "width") in
+  ignore (Js.Unsafe.meth_call ctx "roundRect" [| f (x -. tw /. 2. -. pl); f y; f (tw +. ew); f h; f r |])
+
 (* [resolve f] computes a layer's commands from its function (on the VM);
    None when it could not, and then nothing is kept *)
 let rec run ~resolve ctx (d : H.draw) =
@@ -106,29 +138,15 @@ let rec run ~resolve ctx (d : H.draw) =
     ignore (Js.Unsafe.meth_call ctx "restore" [||])
   | H.DSeq ds -> List.iter (run ctx) ds
   | H.DPixels (x, y, w, h, sw, sh, ps) -> let a = Array.of_list ps in draw_pixels ctx x y w h sw sh (fun k -> if k < Array.length a then a.(k) else 0)
+  | H.DAlign t -> Js.Unsafe.set ctx "textAlign" (str t)
+  | H.DBaseline t -> Js.Unsafe.set ctx "textBaseline" (str t)
+  | H.DTextBoxPath (t, x, y, pl, ew, h, r) -> text_box ctx (s t) x y pl ew h r
   | H.DLayer (key, w, h, fn) ->
-    incr clock;
-    let img =
-      match Hashtbl.find_opt layers key with
-      | Some (c, used) -> used := !clock; Some c
-      | None ->
-        incr layer_misses;
-        (match resolve fn with
-         | None -> None
-         | Some ds ->
-        if Hashtbl.length layers >= 64 then evict_one ();
-        let r = ratio () in
-        let c = Dom_html.createCanvas Dom_html.document in
-        c##.width := int_of_float (Float.ceil (w *. r));
-        c##.height := int_of_float (Float.ceil (h *. r));
-        let lc = Js.Unsafe.meth_call c "getContext" [| s "2d" |] in
-        call lc "setTransform" [| f r; f 0.; f 0.; f r; f 0.; f 0. |];
-        List.iter (run lc) ds;
-        let c = (c :> Dom_html.element Js.t) in
-        Hashtbl.replace layers key (c, ref !clock);
-        Some c)
-    in
+    let img = layer_image key w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
     Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img
+  | H.DBlit (key, w, h, fn, sx, sy, sw, sh, dx, dy, dw, dh) ->
+    let img = layer_image key w h (fun lc -> match resolve fn with None -> false | Some ds -> List.iter (run lc) ds; true) in
+    Option.iter (fun img -> blit ctx img sx sy sw sh dx dy dw dh) img
 
 (* a canvas made ready for a frame: sized to its painting (times the device's pixel ratio), cleared, its state reset; its context *)
 let prepare (canvas : Dom_html.element Js.t) w h =
@@ -150,6 +168,8 @@ let prepare (canvas : Dom_html.element Js.t) w h =
   setp ctx "strokeStyle" (str "#000");
   setp ctx "lineWidth" (Js.number_of_float 1.);
   setp ctx "font" (str "12px system-ui, sans-serif");
+  setp ctx "textAlign" (str "start");
+  setp ctx "textBaseline" (str "alphabetic");
   ctx
 
 (* paint [ds] on [canvas] (an HTMLCanvasElement), a [w] x [h] picture *)
@@ -167,14 +187,15 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
    [kinds] says which draw each place stands for (made once from the declaration). *)
 type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
           | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
-          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KOther
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KOther
 let kind_of_name = function
   | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
   | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
   | "Begin" -> KBegin | "MoveTo" -> KMoveTo | "LineTo" -> KLineTo | "QuadTo" -> KQuadTo | "BezierTo" -> KBezierTo | "Arc" -> KArc
   | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
   | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
-  | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels | _ -> KOther
+  | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels
+  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | _ -> KOther
 
 (* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
 type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
@@ -248,32 +269,24 @@ and draw_bytes ~kinds ~layer ctx b off : int =
     Js.Unsafe.set ctx "fillStyle" g; o
   | KGroup -> ignore (Js.Unsafe.meth_call ctx "save" [||]); let o = run_bytes ~kinds ~layer ctx b o in ignore (Js.Unsafe.meth_call ctx "restore" [||]); o
   | KSeq -> run_bytes ~kinds ~layer ctx b o
-  | KLayer ->
+  | KLayer | KBlit ->
     let key, o = text b o in
     let w = num b o and h = num b (o + 8) and hk = int_of_float (num b (o + 16)) in
-    let key = Js.to_string key in
-    incr clock;
-    let img =
-      match Hashtbl.find_opt layers key with
-      | Some (c, used) -> used := !clock; Some c
-      | None ->
-        incr layer_misses;
-        (match layer hk with
-         | None -> None
-         | Some lb ->
-           if Hashtbl.length layers >= 64 then evict_one ();
-           let r = ratio () in
-           let c = Dom_html.createCanvas Dom_html.document in
-           c##.width := int_of_float (Float.ceil (w *. r));
-           c##.height := int_of_float (Float.ceil (h *. r));
-           let lc = Js.Unsafe.meth_call c "getContext" [| s "2d" |] in
-           call lc "setTransform" [| f r; f 0.; f 0.; f r; f 0.; f 0. |];
-           ignore (run_bytes ~kinds ~layer lc lb 0);
-           let c = (c :> Dom_html.element Js.t) in
-           Hashtbl.replace layers key (c, ref !clock);
-           Some c) in
-    Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img;
-    o + 24
+    let img = layer_image (Js.to_string key) w h
+        (fun lc -> match layer hk with None -> false | Some lb -> ignore (run_bytes ~kinds ~layer lc lb 0); true) in
+    (match kinds.(tag) with
+     | KBlit ->
+       let g k = num b (o + 24 + 8 * k) in
+       Option.iter (fun img -> blit ctx img (g 0) (g 1) (g 2) (g 3) (g 4) (g 5) (g 6) (g 7)) img;
+       o + 24 + 64
+     | _ ->
+       Option.iter (fun img -> ignore (Js.Unsafe.meth_call ctx "drawImage" [| Js.Unsafe.inject img; f 0.; f 0.; f w; f h |])) img;
+       o + 24)
+  | KAlign -> let t, o = text b o in Js.Unsafe.set ctx "textAlign" t; o
+  | KBaseline -> let t, o = text b o in Js.Unsafe.set ctx "textBaseline" t; o
+  | KTextBox ->
+    let t, o = text b o in
+    text_box ctx t (num b o) (num b (o + 8)) (num b (o + 16)) (num b (o + 24)) (num b (o + 32)) (num b (o + 40)); o + 48
   | KPixels ->
     let sw = int_of_float (num b (o + 32)) and sh = int_of_float (num b (o + 40)) and n = int_of_float (num b (o + 48)) in
     let at = o + 56 in

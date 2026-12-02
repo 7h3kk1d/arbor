@@ -17,17 +17,20 @@ const REF = new URL('ref/level-1/', import.meta.url), WW = 896, WH = 208;
 const bin = (k, T = Uint8Array) => { const b = fs.readFileSync(new URL(k + '.bin', REF)); return new T(new Uint8Array(b).buffer); };
 const W = { root: bin('root'), top: bin('top'), mat: bin('mat'), shape: bin('shape'), bg: bin('bg'), fix: bin('fix'), gem: bin('gem'), stone: bin('stone'), wat: bin('wat', Float32Array), surf0: bin('surf0', Int16Array) };
 // ---- a canvas that writes down what is drawn
-class Path2DRec { constructor() { this.ops = []; } rect(...a) { this.ops.push(['R', ...a]); } moveTo(x, y) { this.ops.push(['M', x, y]); } lineTo(x, y) { this.ops.push(['L', x, y]); } closePath() { this.ops.push(['Z']); } }
+class Path2DRec { constructor() { this.ops = []; } rect(...a) { this.ops.push(['R', ...a]); } quadraticCurveTo(...a) { this.ops.push(['Q', ...a]); } moveTo(x, y) { this.ops.push(['M', x, y]); } lineTo(x, y) { this.ops.push(['L', x, y]); } closePath() { this.ops.push(['Z']); } }
 globalThis.Path2D = Path2DRec;
 function recorder() {
   const log = []; let path = [], stack = [];
-  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', tf: [1, 0, 0, 1, 0, 0] };
+  const st = { fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, globalAlpha: 1, font: '10px sans-serif', lineCap: 'butt', lineJoin: 'miter', textAlign: 'start', textBaseline: 'alphabetic', tf: [1, 0, 0, 1, 0, 0] };
   const fmt = v => (v && typeof v === 'object' && v.stops ? { gradient: v.args, stops: v.stops } : v);
   const g = {
     get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; }, get strokeStyle() { return st.strokeStyle; }, set strokeStyle(v) { st.strokeStyle = v; },
     get lineWidth() { return st.lineWidth; }, set lineWidth(v) { st.lineWidth = v; }, get globalAlpha() { return st.globalAlpha; }, set globalAlpha(v) { st.globalAlpha = v; },
     get font() { return st.font; }, set font(v) { st.font = v; }, get lineCap() { return st.lineCap; }, set lineCap(v) { st.lineCap = v; },
-    get lineJoin() { return st.lineJoin; }, set lineJoin(v) { st.lineJoin = v; }, globalCompositeOperation: 'source-over',
+    get lineJoin() { return st.lineJoin; }, set lineJoin(v) { st.lineJoin = v; },
+    get textAlign() { return st.textAlign; }, set textAlign(v) { st.textAlign = v; }, get textBaseline() { return st.textBaseline; }, set textBaseline(v) { st.textBaseline = v; },
+    // (text measured as no font is: each character a fixed share of the font's size, the same for the page and for arbor's host)
+    measureText(t) { const px = +((st.font.match(/(\d+(?:\.\d+)?)px/) || [0, 10])[1]); let w = 0; for (const ch of t) w += (ch.codePointAt(0) < 128 ? 0.55 : 1.1) * px; return { width: w }; }, globalCompositeOperation: 'source-over',
     save() { stack.push({ ...st, tf: st.tf.slice() }); }, restore() { const s = stack.pop(); if (s) Object.assign(st, s); },
     translate(x, y) { st.tf[4] += st.tf[0] * x + st.tf[2] * y; st.tf[5] += st.tf[1] * x + st.tf[3] * y; },
     scale(x, y) { st.tf[0] *= x; st.tf[1] *= x; st.tf[2] *= y; st.tf[3] *= y; },
@@ -42,11 +45,13 @@ function recorder() {
     stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, cap: st.lineCap, join: st.lineJoin, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     fillRect(...a) { log.push({ op: 'fillRect', args: a, fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     strokeRect(...a) { log.push({ op: 'strokeRect', args: a, line: fmt(st.strokeStyle), width: st.lineWidth, alpha: st.globalAlpha, tf: st.tf.slice() }); },
-    fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, alpha: st.globalAlpha, tf: st.tf.slice() }); },
+    fillText(t, x, y) { log.push({ op: 'fillText', text: t, x, y, fill: fmt(st.fillStyle), font: st.font, align: st.textAlign, baseline: st.textBaseline, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     // (a picture drawn: known by its size and what was painted on it; placed where its corner lands)
     // (an image of pixels drawn from a part of a canvas, scaled: what was put there, its part and where it goes)
     drawPixels(px, sw, sh, dst) { log.push({ op: 'pixels', w: sw, h: sh, px: hash(px.join(',')), dst, alpha: st.globalAlpha, tf: st.tf.slice() }); },
-    drawImage(img, x = 0, y = 0, ...more) { if (img && img.pixels) { const [sw, sh] = [more[0], more[1]]; const d = img.pixels(sw, sh); return this.drawPixels(d, sw, sh, [more[2], more[3], more[4], more[5]]); } const t = st.tf; log.push({ op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha }); },
+    drawImage(img, x = 0, y = 0, ...more) { if (img && img.pixels) { const [sw, sh] = [more[0], more[1]]; const d = img.pixels(sw, sh); return this.drawPixels(d, sw, sh, [more[2], more[3], more[4], more[5]]); } let src = null, dw = null, dh = null; if (more.length >= 6) { src = [x, y, more[0], more[1]]; [x, y, dw, dh] = more.slice(2, 6); } else if (more.length >= 2) [dw, dh] = more;
+      const t = st.tf, e = { op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha };
+      if (src || dw !== null) { e.src = src || [0, 0, img.width, img.height]; e.dst = [dw, dh]; } log.push(e); },
   };
   return { g, log };
 }
@@ -70,6 +75,10 @@ function replay(g, xs) {
       case 29: case 30: { const args = []; for (let i = 0; i < (op === 29 ? 4 : 6); i++) args.push(num()); const gr = op === 29 ? g.createLinearGradient(...args) : g.createRadialGradient(...args);
         const n = num(); for (let i = 0; i < n; i++) { const o = num(); gr.addColorStop(o, txt()); } g.fillStyle = gr; break; }
       case 33: g.roundRect(num(), num(), num(), num(), num()); break;
+      case 35: { const t = txt(), x = num(), y = num(), pl = num(), ew = num(), h = num(), r = num(), tw = g.measureText(t).width; g.roundRect(x - tw / 2 - pl, y, tw + ew, h, r); break; }
+      case 36: g.textAlign = txt(); break; case 37: g.textBaseline = txt(); break;
+      case 38: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
+        const sub = newCanvas(w, h); replay(sub.getContext('2d'), inner); const a = []; for (let i = 0; i < 8; i++) a.push(num()); g.drawImage(sub, ...a); break; }
       case 34: { const x = num(), y = num(), w = num(), h = num(), sw = num(), sh = num(), n = num(), px = [];
         for (let i = 0; i < n; i++) { const v = num() >>> 0; px.push(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); } g.drawPixels(px, sw, sh, [x, y, w, h]); break; }
       case 32: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
@@ -78,6 +87,20 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the things to find: the frame's own loop over S.items, cut from app.js, run as a function of the items, the size and the time)
+  items: {
+    helpers: [/const TAIL_BANDS = [^\n]*\n/, /const CARPET_FILL = [^\n]*\n/, /const ITEM = \{[\s\S]*?\n  \};\n/,
+              /function pick\(c, s, sup, now\) \{[\s\S]*?\n  \}\n/, /function gemCompass\(c, u, ang, now\) \{[\s\S]*?\n  \}\n/,
+              /function catTail\(c, x0, y0, dir, wag\) \{[\s\S]*?\n  \}\n/, /function carpetTop\(s\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let LINE = false, carpetArt = null; const dropCanvas = () => {};',
+    noregion: true,
+    code: () => { const a = app.indexOf('    for (const it of S.items) { if (it.taken) continue;'), b = app.indexOf('    drawClover(c0, c1, now);', a);
+      return 'function itemsJS(items, s, now) { const S = { items };\n' + app.slice(a, b) + '}'; },
+    names: ['newCanvas'], args: () => [newCanvas],
+    give: 'itemsJS',
+    setup: P => { P.items = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).items; },
+    views: [[46, 0], [32, 12345.6], [17.333333333333332, 777.7], [56, 98765.4]],
+    draw: (P, v) => P.itemsJS(P.items, v[0], v[1]) },
   ground: {
     helpers: [/const AIR = 0, SOIL = 1[^\n]*\n/, /const hexRGB = h => [^\n]*\n/, /const BANDS = [^\n]*\n/, /const bandAt = d => [^\n]*\n/, /const HUE = [^\n]*\n/,
               /const colCache = new Map\(\)[^\n]*\n/, /function groundCol\(m, d\) [^\n]*\n[^\n]*\n/, /function slopeTri\(c2, x, y, s, k\) [^\n]*\n/],
@@ -170,7 +193,7 @@ const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + 
 const HELP = part.helpers.map(grab).join('');
 // (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then)
 Math.sin = fdl.sin; Math.cos = fdl.cos;
-const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
+const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
 if (part.setup) part.setup(P);
 // ---- arbor's
 const X = (await WebAssembly.instantiate(await WebAssembly.compile(fs.readFileSync(WASM)))).exports;
