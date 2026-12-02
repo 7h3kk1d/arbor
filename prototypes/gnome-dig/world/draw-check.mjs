@@ -91,6 +91,16 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the mushrooms: the page's shroomsLayerJS and drawShroom)
+  shrooms: {
+    helpers: [/function drawShroom\(m, x, y\) \{[\s\S]*?\n  \}\n/, /const landY = c => [^\n]*\n/, /function shroomsLayerJS\(s, c0, c1\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0; const S = { shrooms: [] }; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    noregion: true,
+    names: ['WW', 'shape', 'surf0', 'at'], args: () => [WW, W.shape, W.surf0, (c, r) => r * WW + c],
+    give: 'shroomsLayerJS, S, setT: v => { T = v; }',
+    setup: P => { P.S.shrooms = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).shrooms; },
+    views: [[46, 0, 60], [32, 200, 300], [17.333333333333332, 400, 560], [24, 0, 895]],
+    draw: (P, v) => { P.setT(v[0]); P.shroomsLayerJS(v[0], v[1], v[2]); } },
   // (the trees: the page's drawTree and treeSprite over the kinds arbor draws so far (KINDS), standing, not tall; its sprite cache as for
   // the bushes; the gnome nowhere, so no tree is opened)
   trees: {

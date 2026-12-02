@@ -663,3 +663,5 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     each tree's a picture of its own, kept for its size and foot.
   - Not yet: a tree the gnome is under, opened so its limbs show through (the page eases each
     tree's `open` in its draw: state, which in arbor belongs in the step); a felled tree.
+- **The mushrooms: equal** (`shroomsDraw`; `app.js` `shroomsLayerJS`, `drawShroom`): fly agarics
+  and boletes, four views, 336 calls.
