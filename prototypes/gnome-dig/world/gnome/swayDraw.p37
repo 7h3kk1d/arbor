@@ -1,13 +1,13 @@
--- a picture standing in the wind (app.js drawSwaying, for a picture kept whole and not a willow's tassels): kept as the layer key, wp x
+-- a picture standing in the wind (app.js drawSwaying, for a picture kept whole): kept as the layer key, wp x
 -- hp pixels at res pixels a tile, its foot at ox, oy tiles in it, painted by paint; drawn at x, y with tiles of t, k times its size,
 -- in m bands (n at least, more the more it leans, 80 at most), each band moved across by whole pixels, the more the higher (lean: how far
--- its top leans, in tiles a tile of its height); bands out of view (rows vy0 to vy1, in pixels) left out. Not leaning, drawn whole
+-- its top leans, in tiles a tile of its height), or for a willow's tassels the more the nearer their tips; bands out of view (rows vy0 to vy1, in pixels) left out. Not leaning, drawn whole
 \(key: Text) (wp: Int) (hp: Int) (ox: Float) (oy: Float) (res: Float) (paint: {} -> [deps/host/Draw])
- (t: Float) (x: Float) (y: Float) (k: Float) (lean: Float) (n: Int) (vy0: Float) (vy1: Float).
+ (t: Float) (x: Float) (y: Float) (k: Float) (lean: Float) (tassels: Bool) (n: Int) (vy0: Float) (vy1: Float).
   let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
   let w = #toFloat wp in let h = #toFloat hp in
   let f = t /. res *. k in let hT = h /. res *. k in let one = absf (f -. 1.0) <. 0.001 in
-  let push = \v: Float. (1.0 -. v) *. (1.0 -. v) *. lean *. hT *. t in
+  let push = \v: Float. (if tassels then fpow (let a = (v -. 0.12) /. 0.88 in if a >. 0.0 then a else 0.0) 1.3 *. 1.6 +. (1.0 -. v) *. 0.3 else (1.0 -. v) *. (1.0 -. v)) *. lean *. hT *. t in
   let x0 = x -. ox *. t *. k in let y0 = y -. oy *. t *. k in
   let rx = #toFloat (jsRound x0) in let ry = #toFloat (jsRound y0) in
   let blit = \(sx: Float) (sy: Float) (sw: Float) (sh: Float) (dx: Float) (dy: Float) (dw: Float) (dh: Float).
