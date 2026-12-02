@@ -1,0 +1,3 @@
+-- a pebble (app.js S.pebbles): a stone dropped from a dug tile, falling or lying; where (tiles), how fast down and aside, its size, its
+-- look, whether in front of the gnome, whether lying still, the row of the floor it lies over (-1, none yet)
+type alias Pebble = {x: Float, y: Float, vy: Float, vx: Float, rad: Float, v: Int, front: Bool, rest: Bool, floor: Int}

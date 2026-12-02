@@ -335,6 +335,19 @@ const PARTS = {
       P.S.windNow = wind; P.SKYC.flock = null; P.SKYC.flockAt = 0; P.DICE.k = d0;
       for (let j = 0; j < n; j++) { const now = 1000 + j * 16; P.SKYC.at = j === 0 ? now : now - 1000 / 60; P.setCtx(j + 1 < n ? recorder().g : real); P.skyBirds(now, s, 1280, 720, camX, camY); }
       if (process.env.OPS) console.log('  flock', P.SKYC.flock ? P.SKYC.flock.kind + ' x ' + P.SKYC.flock.x.toFixed(2) : 'none, next at ' + P.SKYC.flockAt.toFixed(0)); } },
+  // (the pebbles as script1 leaves them after n steps (the page's own, from its dump), drawn behind the gnome then before it; flip: each turned)
+  pebbles: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /  const STONE_COLS = [^\n]*\n/, /  const stoneShape = [^\n]*\n/, /  function stonePath\([^\n]*\n/,
+              /  function drawStone\(c, x, y, rad, v, set, dim\) \{[\s\S]*?\n  \}\n/, /  function drawPebbles\(front, c0, c1, r0, r1\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0; const S = { pebbles: [] };',
+    noregion: true,
+    names: [], args: () => [],
+    give: 'drawPebbles, S, setT: v => { T = v; }',
+    mainArgs: () => stepArgs('script1'),
+    views: [[46, 0, 40, 110, 135, 467, 0], [32, 5, 30, 115, 130, 475, 0], [56, 10, 25, 118, 128, 480, 1], [17.333333333333332, 0, 895, 0, 207, 520, 0], [46, 0, 40, 110, 135, 800, 1], [46, 20, 60, 110, 135, 800, 0]],
+    draw: (P, v) => { const [s, c0, c1, r0, r1, n, flip] = v; P.setT(s);
+      P.S.pebbles = ST('script1').pebbleSteps[n - 1].map(([x, y, vy, vx, rad, pv, front, rest, floor]) => ({ x, y, vy, vx, rad, v: pv, front: flip ? !front : !!front, rest: !!rest, floor }));
+      P.drawPebbles(false, c0, c1, r0, r1); P.drawPebbles(true, c0, c1, r0, r1); } },
   // (lightning in the sky, the page's skyLightning and skyFlash with the slice's dice: n frames 16 ms apart, the last drawn)
   lightning: {
     helpers: [/const seededR = seed => [^\n]*\n/],

@@ -18,7 +18,7 @@ const X = (await WebAssembly.instantiate(fs.readFileSync(W))).instance.exports;
 let sl = X.list_nil(); for (let i = seeds.length - 1; i >= 0; i--) sl = X.list_cons_float(seeds[i], sl);
 const read2 = l0 => { const rows = []; for (let l = l0; !X.list_is_null(l); l = X.list_tail(l)) { const r = []; for (let m = X.list_head(l); !X.list_is_null(m); m = X.list_tail(m)) r.push(X.box_float(X.list_head(m))); rows.push(r); } return rows; };
 const parts = []; for (let l = X.main(st.frame0, +NAME.replace(/\D/g, '') || 1, n, sl, ...st.cam0, ...st.vwh); !X.list_is_null(l); l = X.list_tail(l)) parts.push(read2(X.list_head(l)));
-const [rows, squirrels, villagers, ...rest] = parts, wild = rest.slice(0, 6), [bunnies, mount] = rest.slice(6);
+const [rows, squirrels, villagers, ...rest] = parts, wild = rest.slice(0, 6), [bunnies, mount, pebs] = rest.slice(6);
 const next = s => (s * 1103515245 + 12345) & 0x7fffffff;
 const adv = (s, k) => { for (let i = 0; i < k; i++) s = next(s); return s; };
 const count = (a, b) => { let k = 0; while (a !== b && k < 100000) { a = next(a); k++; } return a === b ? k : -1; };
@@ -35,4 +35,8 @@ if (!bad && n >= st.steps) {
   const bb = cmp('bunny', st.bunnies, bunnies), mb = cmp('Clover', st.mount, mount);
   wb.push(`${st.bunnies.length} bunnies ${bb ? bb + ' differ' : 'the same'}`, `Clover ${mb ? 'differs' : 'the same'}`);
   console.log(`after ${n} steps: ${st.squirrels.length} squirrels ${sb ? sb + ' differ' : 'the same'}; ${st.villagers.length} villagers ${vb ? vb + ' differ' : 'the same'}; ${wb.join(', ')}`); }
+// (the pebbles after each step, beside the page's: each step's world the slice's own, only its random state the page's)
+if (st.pebbleSteps) { let pb = 0; pebs.forEach((r, i) => { const want = (st.pebbleSteps[i] || []).flat(); if (pb) return;
+    if (want.length !== r.length || want.some((v, j) => !Object.is(v, r[j]))) { pb = i + 1; console.log(`pebbles after step ${i + 1}: the page ${JSON.stringify(st.pebbleSteps[i])}, arbor ${JSON.stringify(r)}`); } });
+  if (!pb) console.log(`${pebs.length} steps: the pebbles as the page's every step (${st.pebbleSteps.filter(ps => ps.some(p => !p[7])).length} with one falling)`); }
 if (!bad) console.log(`${rows.length} steps: every stage (${STAGES.map(s => s[0]).join(', ')}) draws as the page's`);

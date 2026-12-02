@@ -558,6 +558,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the caverns, their bats and fish stepped each frame (none in the start's view) | 0.3 ms (p90 0.7) | 0.6 ms (p90 1.5–1.6) | 1.1 ms (p90 2.6) | 1.6 ms (0.5 + 0 + 1.1) | |
 | 2026-12-02, later | and drawn: the flights of birds in the sky, stepped each frame (none in the start's view: calls a frame 8,554 and 8,885) | 0.3 ms (p90 0.7) | 0.6–0.9 ms (p90 1.0–1.7) | 1.1–1.4 ms (p90 2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; load average ~5) | |
 | 2026-12-02, later | and drawn: lightning and its flash (no storm in the start's view: calls a frame 8,551 and 8,890) | 0.3–0.4 ms (p90 0.4–0.7) | 0.6–0.9 ms (p90 1.1–1.7) | 0.9–1.8 ms (p90 1.1–2.5) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6) | |
+| 2026-12-02, later | and stepped and drawn: the pebbles (none in the start's view) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.8–0.9) | 1.1–1.2 ms (p90 1.3–1.6) | 1.7–1.9 ms (0.5–0.6 + 0 + 1.2–1.3; load average 9–11) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -981,6 +982,22 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     frame; a bolt 48 and 112 ms old; the flash alone at 240 and 400 ms; a second strike),
     every call the same. The painter's `Identity` path runs only in a storm, which the ledger's
     run never meets; it reads no numbers, like `Save`.
+  - the pebbles (`Pebble`, `stonesIn`, `pebblesStep`, `stoneDraw`, `pebblesDraw`; part
+    `pebbles`). These were not in the slice's world yet: `digOut` cleared a dug tile's stones
+    and kept nothing. The world (`GW`) now keeps `pebbles`. `digOut` drops a tile's stones as
+    the page does, and `pebblesStep` runs in the tick after the squirrels (the page's order;
+    it draws no random numbers). Each stone falls (slowly in water), lands on the floor or on
+    the heap, rolling a little aside, bounces once if fast, then lies still until its floor is
+    dug away. It is the page's loop: each pebble in turn, seeing those before it as already
+    stepped. `world/step-dump.mjs` now records the page's pebbles after every step
+    (`pebbleSteps`; spliced into the kept dumps, whose other fields were left as they were),
+    and `world/step-stages.mjs` compares them step by step: script1's 800 steps all equal on
+    the first run. That covers three stones dropped at step 467, landing on the floor and on
+    each other, and falling again when the floor under them is dug at step 504. The drawing
+    (behind the gnome after the tunnels, darkened and smaller; in front of it after the
+    gnome) has six views over those steps (one with every pebble turned to the front, one
+    out of view), every call the same. `stoneLayer` now draws its stones with `stoneDraw` and
+    `stonesIn`, and the surface part is still equal.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -1008,6 +1025,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 34 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 35 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.
