@@ -208,6 +208,7 @@ let rec run ~resolve ctx (d : H.draw) =
     panel ctx (List.map Js.string ps) (Js.string j) (Js.string sp) room mw k x y tx pl pw c rad lh ph tdy gap (Js.string pf) (Js.string fl)
   | H.DSmooth b -> Js.Unsafe.set ctx "imageSmoothingEnabled" (Js.bool b)
   | H.DDash (a, b) -> set_dash ctx a b
+  | H.DIdentity -> call ctx "setTransform" [| f 1.; f 0.; f 0.; f 1.; f 0.; f 0. |]
   | H.DBelow ds ->
     call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; List.iter (run ctx) ds; call ctx "restore" [||]
   | H.DArcBack (x, y, r, a0, a1) -> ignore (Js.Unsafe.meth_call ctx "arc" [| f x; f y; f (Float.abs r); f a0; f a1; Js.Unsafe.inject Js._true |])
@@ -261,7 +262,7 @@ let paint ~resolve (canvas : Dom_html.element Js.t) w h (ds : H.draw list) =
    [kinds] says which draw each place stands for (made once from the declaration). *)
 type kind = KFill | KStroke | KLineWidth | KAlpha | KFont | KCap | KJoin | KBlend | KSave | KRestore | KTranslate | KRotate | KScale
           | KBegin | KMoveTo | KLineTo | KQuadTo | KBezierTo | KArc | KEllipse | KRectPath | KRoundRect | KClose | KFillPath | KStrokePath
-          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KSmooth | KDash | KOther
+          | KClip | KFillRect | KStrokeRect | KFillText | KLinear | KRadial | KGroup | KSeq | KLayer | KPixels | KAlign | KBaseline | KTextBox | KBlit | KRoundRectR | KArcBack | KPanel | KBelow | KSmooth | KDash | KIdentity | KOther
 let kind_of_name = function
   | "Fill" -> KFill | "Stroke" -> KStroke | "LineWidth" -> KLineWidth | "Alpha" -> KAlpha | "Font" -> KFont | "Cap" -> KCap | "Join" -> KJoin
   | "Blend" -> KBlend | "Save" -> KSave | "Restore" -> KRestore | "Translate" -> KTranslate | "Rotate" -> KRotate | "Scale" -> KScale
@@ -269,7 +270,7 @@ let kind_of_name = function
   | "Ellipse" -> KEllipse | "RectPath" -> KRectPath | "RoundRect" -> KRoundRect | "Close" -> KClose | "FillPath" -> KFillPath
   | "StrokePath" -> KStrokePath | "Clip" -> KClip | "FillRect" -> KFillRect | "StrokeRect" -> KStrokeRect | "FillText" -> KFillText
   | "LinearFill" -> KLinear | "RadialFill" -> KRadial | "Group" -> KGroup | "Seq" -> KSeq | "Layer" -> KLayer | "Pixels" -> KPixels
-  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | "Smooth" -> KSmooth | "Dash" -> KDash | _ -> KOther
+  | "Align" -> KAlign | "Baseline" -> KBaseline | "TextBoxPath" -> KTextBox | "Blit" -> KBlit | "RoundRectR" -> KRoundRectR | "ArcBack" -> KArcBack | "Panel" -> KPanel | "Below" -> KBelow | "Smooth" -> KSmooth | "Dash" -> KDash | "Identity" -> KIdentity | _ -> KOther
 
 (* the bytes of one write, copied out of the module's memory (a layer's own painting, asked for while these are read, writes over it) *)
 type bytes_view = { f64 : Js.Unsafe.any; u8 : Js.Unsafe.any }
@@ -371,6 +372,7 @@ and draw_bytes ~kinds ~layer ~key ctx b off : int =
     panel ctx ps j sp room mw k x y tx pl pw c rad lh ph tdy gap pf fl; o
   | KSmooth -> Js.Unsafe.set ctx "imageSmoothingEnabled" (Js.bool (n1 <> 0.)); o + 8
   | KDash -> set_dash ctx n1 (n2 ()); o + 16
+  | KIdentity -> call ctx "setTransform" [| f 1.; f 0.; f 0.; f 1.; f 0.; f 0. |]; o
   | KBelow ->
     call ctx "save" [||]; call ctx "translate" [| f 0.; f !cursor |]; let o = run_bytes ~kinds ~layer ~key ctx b o in call ctx "restore" [||]; o
   | KArcBack -> ignore (Js.Unsafe.meth_call ctx "arc" [| fl n1; fl (n2 ()); fl (Float.abs (n3 ())); fl (n4 ()); fl (num b (o + 32)); Js.Unsafe.inject Js._true |]); o + 40

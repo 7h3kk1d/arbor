@@ -557,6 +557,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the boulders and the hearts (none in the start's view: both pages' calls a frame unchanged, 8,562 and 8,885) | 0.4 ms (p90 0.5–0.7) | 0.6–1.0 ms (p90 1.0–1.7) | 1.2–1.4 ms (p90 2.0–2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; two modes, the machine's load average 6–7) | |
 | 2026-12-02, later | and drawn: the caverns, their bats and fish stepped each frame (none in the start's view) | 0.3 ms (p90 0.7) | 0.6 ms (p90 1.5–1.6) | 1.1 ms (p90 2.6) | 1.6 ms (0.5 + 0 + 1.1) | |
 | 2026-12-02, later | and drawn: the flights of birds in the sky, stepped each frame (none in the start's view: calls a frame 8,554 and 8,885) | 0.3 ms (p90 0.7) | 0.6–0.9 ms (p90 1.0–1.7) | 1.1–1.4 ms (p90 2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; load average ~5) | |
+| 2026-12-02, later | and drawn: lightning and its flash (no storm in the start's view: calls a frame 8,551 and 8,890) | 0.3–0.4 ms (p90 0.4–0.7) | 0.6–0.9 ms (p90 1.1–1.7) | 0.9–1.8 ms (p90 1.1–2.5) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -967,6 +968,19 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     leaves each bird's place, facing and flap for `look`. Part `flocks` gives the page's roll
     the same dice and steps 1 to 2,000 frames (long enough for a flock to leave and a second
     to come), comparing the drawing: six views equal.
+  - lightning (`Bolt`, `skyBoltStep`, `skyBoltDraw`, `skyFlashDraw`; part `lightning`): in a
+    storm's thick (stormier than 0.8), a bolt one frame in 360, jagging down from the clouds,
+    drawn for 160 ms after the sky and before the birds; and the whole view lit pale for 90 ms,
+    fading over the next 330, drawn after the rain. Its state (none or one bolt) is in the
+    `Model`, as with the flocks, stepped in `update` before them, with the same dice. The flash
+    covers the view whatever the camera, and the page does that with `setTransform(1, 0, 0, 1,
+    0, 0)` inside the camera's translate; the host's vocabulary gained `Identity` for it (the
+    host's types changed, so `play/gwapp` was rebuilt from a fresh registry). The page leaves the
+    bolt's round line join set afterwards, and so does the slice. Part `lightning` gives the
+    page the slice's dice and steps up to 910 frames: seven views (no storm; a strike's first
+    frame; a bolt 48 and 112 ms old; the flash alone at 240 and 400 ms; a second strike),
+    every call the same. The painter's `Identity` path runs only in a storm, which the ledger's
+    run never meets; it reads no numbers, like `Save`.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -994,6 +1008,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 33 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 34 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.

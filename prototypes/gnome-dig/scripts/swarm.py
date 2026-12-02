@@ -44,7 +44,7 @@ HOST = {
              " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Float Float ({} -> [Draw])"
              " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
              " | Panel [Text] Text Text Float Float Float Float Float Float Float Float Bool Float Float Float Float Float Text Text | Below [Draw] | Smooth Bool"
-             " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float"),
+             " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float | Identity"),
     "Stop": "type Stop = Stop Float Text",
     # after phase 3: one app shows another's view inside its own by mapping
     # its messages (the launcher rebuilt prisms' game for want of this)

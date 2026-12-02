@@ -1,0 +1,22 @@
+-- lightning in a storm's thick (app.js skyLightning, its rules): stormier than 0.8 and no bolt in the sky, one strikes a frame in 360,
+-- from a tenth of the way down the view at a random place across its middle, jagging down a random way and length to between 0.55 and
+-- 0.8 of the way down; 420 ms on, it is gone. The dice the slice's own (seededR 1013, from dice on), rolled in the page's order (its
+-- Math.random: the chance, where across, then each step's test of how far down, how far aside, how far down). The bolt (none or one)
+-- and the dice as far as rolled
+\(bolt: [Bolt]) (st: Float) (now: Float) (s: Float) (w: Float) (h: Float) (dice: Int).
+  let roll = \k: Int. seededR 1013 (k % 1000000) in
+  let made = case bolt of {
+    [] -> (if st >. 0.8 && roll dice <. 1.0 /. 360.0 then
+             (let x0 = w *. (0.15 +. roll (dice + 1) *. 0.7) in
+              let rec go : Float -> Float -> Int -> {p: [{x: Float, y: Float}], d: Int} = \x: Float. \y: Float. \d: Int.
+                if y <. h *. (0.55 +. roll d *. 0.25) then
+                  (let x1 = x +. (roll (d + 1) -. 0.5) *. s *. 1.6 in let y1 = y +. s *. (0.5 +. roll (d + 2) *. 0.7) in
+                   let r = go x1 y1 (d + 3) in {p = {x = x1, y = y1} :: r.p, d = r.d})
+                else {p = ([] : [{x: Float, y: Float}]), d = d + 1} in
+              let r = go x0 (h *. 0.08) (dice + 2) in
+              {b = [{pts = {x = x0, y = h *. 0.08} :: r.p, at = now}], d = r.d})
+           else {b = ([] : [Bolt]), d = if st >. 0.8 then dice + 1 else dice})
+  | b :: m -> {b = bolt, d = dice} } in
+  case made.b of {
+    [] -> {bolt = made.b, dice = made.d}
+  | b :: m -> (if now -. b.at >. 420.0 then {bolt = ([] : [Bolt]), dice = made.d} else {bolt = made.b, dice = made.d}) }

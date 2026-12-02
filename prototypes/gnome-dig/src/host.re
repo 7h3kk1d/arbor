@@ -44,6 +44,7 @@ let decls = [
      (times K) down; then the cursor is (PADH + GAP + LINEH n) K below the top. Below DS draws DS
      moved down to the cursor (what follows a panel whose height only the host knows); the cursor unmoved.
      Dash A B: strokes dashed A on, B off (the page's setLineDash([A, B])); Dash 0 0, solid again.
+     Identity: the transform set back to none (the page's setTransform(1, 0, 0, 1, 0, 0)), until the next Restore.
      Smooth B: whether pictures and Pixels are smoothed as they are scaled (imageSmoothingEnabled; on each frame). Blit W H F
      SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the picture F (W x H) into DX DY DW DH:
      the page's drawImage of a part of a kept picture.
@@ -67,7 +68,7 @@ let decls = [
     ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Float Float ({} -> [Draw])"
     ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
     ++ " | Panel [Text] Text Text Float Float Float Float Float Float Float Float Bool Float Float Float Float Float Text Text | Below [Draw] | Smooth Bool"
-    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float",
+    ++ " | Blit Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float | Dash Float Float | Identity",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
   ("Stop", "type Stop = Stop Float Text"),
@@ -225,6 +226,7 @@ type draw =
   | DBelow(list(draw))
   | DSmooth(bool)
   | DDash(float, float) /* setLineDash([a, b]); Dash 0 0, setLineDash([]) */
+  | DIdentity /* setTransform(1, 0, 0, 1, 0, 0) */
   | DBlit(float, float, Value.t, float, float, float, float, float, float, float, float)
   | DLayer(float, float, Value.t); /* the function, called on a miss; kept by its key */
 
@@ -321,6 +323,7 @@ let rec draw = (v: Value.t): option(draw) =>
       Some(DPanel(switch (ps) { | Value.List(l) => List.map(text, l) | _ => [] }, text(j), text(sp), f(room), f(mw), f(k), f(x), f(y), f(tx), f(pl), f(pw),
                   switch (c) { | Value.Bool(b) => b | _ => false }, f(rad), f(lh), f(ph), f(tdy), f(gap), text(pf), text(fl)))
     | ("Dash", [a, b]) => Some(DDash(f(a), f(b)))
+    | ("Identity", []) => Some(DIdentity)
     | ("Smooth", [b]) => Some(DSmooth(switch (b) { | Value.Bool(x) => x | _ => true }))
     | ("Below", [ds]) => Some(DBelow(List.filter_map(draw, list(ds))))
     | ("ArcBack", [x, y, r, a0, a1]) => Some(DArcBack(f(x), f(y), f(r), f(a0), f(a1)))

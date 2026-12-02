@@ -94,6 +94,7 @@ function replay(g, xs) {
         g.fillStyle = pf; g.beginPath(); g.roundRect(c ? x - tw / 2 - pl : x, top, tw + pw, (ph + lh * lines.length) * kk, rad); g.fill();
         g.fillStyle = fl; lines.forEach((l, i) => g.fillText(l, c ? x : tx, top + (tdy + lh * i) * kk)); CURSOR.y = top + (ph + gap + lh * lines.length) * kk; break; }
       case 43: g.imageSmoothingEnabled = num() !== 0; break;
+      case 45: g.setTransform(1, 0, 0, 1, 0, 0); break;
       case 44: { const a = num(), b = num(); g.setLineDash(a === 0 && b === 0 ? [] : [a, b]); break; }
       case 42: { const n = num(), inner = xs.slice(k, k + n); k += n;
         // (Below: the draws moved down to the host's cursor: each y the draws give, and so each point drawn, that far lower)
@@ -334,6 +335,19 @@ const PARTS = {
       P.S.windNow = wind; P.SKYC.flock = null; P.SKYC.flockAt = 0; P.DICE.k = d0;
       for (let j = 0; j < n; j++) { const now = 1000 + j * 16; P.SKYC.at = j === 0 ? now : now - 1000 / 60; P.setCtx(j + 1 < n ? recorder().g : real); P.skyBirds(now, s, 1280, 720, camX, camY); }
       if (process.env.OPS) console.log('  flock', P.SKYC.flock ? P.SKYC.flock.kind + ' x ' + P.SKYC.flock.x.toFixed(2) : 'none, next at ' + P.SKYC.flockAt.toFixed(0)); } },
+  // (lightning in the sky, the page's skyLightning and skyFlash with the slice's dice: n frames 16 ms apart, the last drawn)
+  lightning: {
+    helpers: [/const seededR = seed => [^\n]*\n/],
+    pre: 'const SKYC = { bolt: null }; const DICE = { k: 0 };',
+    noregion: true,
+    code: () => (grab(/  function skyLightning\(now, s, W, Hh, st\) \{[\s\S]*?\n  \}\n/) + grab(/  const skyFlash = [^\n]*\n[^\n]*\n/)).replace(/Math\.random\(\)/g, 'seededR(1013)(DICE.k++ % 1000000)'),
+    names: [], args: () => [],
+    give: 'skyLightning, skyFlash, SKYC, DICE',
+    mainArgs: () => stepArgs('script1'),
+    views: [[46, 1, 1, 0], [46, 1, 698, 0], [32, 1, 700, 5], [40, 0.9, 710, 3], [24, 0.85, 714, 9], [56, 1, 910, 5], [40, 0.5, 900, 1]],
+    draw: (P, v) => { const [s, st, n, d0] = v, real = P.ctx(); P.SKYC.bolt = null; P.DICE.k = d0;
+      for (let j = 0; j < n; j++) { const now = 1000 + j * 16; P.setCtx(j + 1 < n ? recorder().g : real); P.skyLightning(now, s, 1280, 720, st); if (j + 1 >= n) P.skyFlash(now, 1280, 720); }
+      if (process.env.OPS) console.log('  bolt', P.SKYC.bolt ? 'age ' + (1000 + (n - 1) * 16 - P.SKYC.bolt.at) + ', ' + P.SKYC.bolt.pts.length + ' points' : 'none', 'dice', P.DICE.k); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',

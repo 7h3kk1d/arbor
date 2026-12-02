@@ -19,6 +19,7 @@
   let caves = cavesDraw m.w s c0 c1 r0 r1 m.now m.caveNear in let gy = #toFloat g.y /. 1000.0 *. s in
   (deps/host/Node.Paint 1280 720
     [deps/host/Draw.Seq (skyDraw m.clouds s m.vw m.vh camX camY m.drift st),
+     deps/host/Draw.Seq (skyBoltDraw m.bolt m.now s),
      deps/host/Draw.Seq (skyFlockDraw m.flockShow m.flockKind s),
      deps/host/Draw.Save, deps/host/Draw.Translate (0.0 -. camX *. s) (0.0 -. camY *. s),
      deps/host/Draw.Seq (treesDraw m.w s c0 c1 m.now m.w.windNow (camY *. s) ((camY +. vhT) *. s)),
@@ -50,7 +51,7 @@
      deps/host/Draw.Seq (waterDraw m.w s c0 c1 r0 r1 m.now m.w.windNow),
      deps/host/Draw.Seq (liliesDraw m.w s c0 c1 m.now),
      deps/host/Draw.Seq (wildDraw m.w s c0 c1 r0 r1 m.now),
-     (let wd = weatherDraw m.w s c0 c1 r0 r1 in deps/host/Draw.Seq [deps/host/Draw.Seq wd.rain, deps/host/Draw.Seq wd.leaves]),
+     (let wd = weatherDraw m.w s c0 c1 r0 r1 in deps/host/Draw.Seq [deps/host/Draw.Seq wd.rain, deps/host/Draw.Seq (skyFlashDraw m.bolt m.now m.vw m.vh), deps/host/Draw.Seq wd.leaves]),
      deps/host/Draw.Seq (darkDraw m.w s c0 c1 r0 r1 (#toFloat g.x /. 1000.0) (#toFloat g.y /. 1000.0 -. 0.45) caves.lights),
      deps/host/Draw.Restore,
      deps/host/Draw.Seq (hudDraw m.w 1280.0 720.0 m.w.windNow true m.mapW camX0 camY0 vwT vhT)]
