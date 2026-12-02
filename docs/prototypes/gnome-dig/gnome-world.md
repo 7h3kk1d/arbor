@@ -368,3 +368,6 @@ writes plans (`world/ref/plans.jsonl`), `world/plan-digest.mjs` digests them.
   `Limb`, `Talk`; `checkWorldBits`): equal (every ground kind, every room kind at widths 4 to
   12, the styles, and 400 villages, limb sets and greetings by chance). The tables and
   Matthew's lines were translated by a script from the Hazel source, not retyped.
+- **Roots and mycelium** (`rootGrow`, `treeRoots`, `shroomThreads`, `cosd`, alias `Line`;
+  `checkRoots`): equal for 200 trees and mushrooms by chance (166,387 segments), VM and
+  compiled. Hazel's truncating `/` on negative products (a cosine times a length) is `q`.

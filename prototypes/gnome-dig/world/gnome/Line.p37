@@ -1,0 +1,2 @@
+-- a segment of a root or a thread (World.hz's Line): from (x0, y0) to (x1, y1), in hundredths of a tile, w wide
+type alias Line = {x0: Int, y0: Int, x1: Int, y1: Int, w: Int}
