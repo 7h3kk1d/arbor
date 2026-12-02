@@ -146,6 +146,22 @@ const PARTS = {
       P.S.squirrels = st.squirrels.map(q => ({ ...q, H: homes[q.home], scold: q.scold >= 0 ? q.scold : undefined }));
       P.S.beavers = st.beavers.map(e => ({ b: { ...e }, px: e.px, py: e.py || undefined }));
       P.squirrelsLayerJS(P.squirrelPlaces(v[1], v[2])); P.beaversLayerJS(P.beaversPlaced(v[1], v[2], v[0])); } },
+  // (the wild bunnies and Clover as script1 left them: the page's own placing and drawing (drawBunnies, drawClover, drawRabbit); in some views
+  // the second bunny put in a hop (hopT, how far), Clover nibbling, the gnome by her (her word over her), carrots in hand)
+  rabbits: {
+    helpers: [/const RABBIT_FUR = [^\n]*\n/, /const landY = c => [^\n]*\n/, /  const nearClover = [^\n]*\n/, /  function drawRabbit\(c, x, y, s, o\) \{[\s\S]*?\n  \}\n/,
+              /  function drawBunnies\(c0, c1, now\) \{[\s\S]*?\n  \}\n/, /  function drawClover\(c0, c1, now\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0; const LINE = false; const S = { bunnies: [], mount: null, ride: { on: false }, g: null, carrots: 0 }; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    names: ['Q', 'text', 'TNOW', 'WW', 'shape', 'surf0', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.shape, W.surf0, (c, r) => r * WW + c],
+    give: 'drawBunnies, drawClover, RABBIT_FUR, S, setT: v => { T = v; }',
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, -1, 0, 0, 0], [46, 30, 90, 0.3, 30, 1, 0], [56, 35, 55, 0.75, 0, 1, 2], [32, 30, 60, 0.05, 5, 0, 0], [64, 70, 82, 0.5, 0, 0, 0]],
+    draw: (P, v) => { const st = ST('script1'); P.setT(v[0]);
+      P.S.bunnies = st.bunnies.map(r => ({ x: r[0], home: r[1], face: r[2], wait: r[3], nib: r[4], ear: r[5], flee: !!r[6], hop: r[7] ? { x0: r[8], x1: r[9], y0: r[10], y1: r[11], t: r[12], dur: r[13], h: r[14] } : null, id: r[15], fur: P.RABBIT_FUR[r[16]] }));
+      if (v[3] >= 0) P.S.bunnies[1].hop = { x0: 76.5, x1: 77.6, y0: 120, y1: 120.5, t: v[3], dur: 22, h: 0.45 };
+      const m = st.mount[0]; P.S.mount = { x: m[0], y: m[1], face: m[2], tame: !!m[3], nib: v[4], ear: m[5], wait: m[6] };
+      P.S.g = v[5] ? { x: m[0] + 500, y: m[1] } : st.g; P.S.carrots = v[6];
+      P.drawBunnies(v[1], v[2], 0); P.drawClover(v[1], v[2], 0); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',
