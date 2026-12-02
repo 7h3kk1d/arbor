@@ -1,6 +1,7 @@
 // gnome-dig/world: the original Gnome world page (world/serve-original.mjs, headless Chrome), its world built fresh, then a key
 // script stepped (WorldTest's tick, the page's own loop held by S.asking), and the world written to world/ref/script-NAME/: the
-// tiles (mat, bg, wat, gem, stone, shape), top, the gnome, its gems, hearts and the boulders; and the frame the build began at.
+// tiles (mat, bg, wat, gem, stone, shape), top, the gnome, its gems, hearts and the boulders; the beavers, the trees' felling and
+// regrowing, the dams' logs and the rivers' levels; and the frame the build began at.
 //   node world/step-dump.mjs SCRIPT.json [base url]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +20,11 @@ try {
       S.keys = { left: !!sg.left, right: !!sg.right, up: !!sg.up, down: !!sg.down, dig: !!sg.dig, dash: !!sg.dash };
       if (k === 0 && sg.jump) S.jumpQueued = true;
       T.tick(1); steps++; trace.push([S.g.x, S.g.y, S.g.vx, S.g.vy, S.g.ev, S.g.dc, S.g.dr, S.g.dt]); }
-    return { frame0, steps, frame: S.frame, g: S.g, gems: S.gems, hearts: S.hearts, boulders: S.boulders, rand: undefined, rain: S.rain, rainAt: S.rainAt, trace }; })()`);
+    const beavers = S.beavers.map(B => ({ ...B.b, px: B.px }));
+    const trees = S.trees.map(t => ({ x: t.x, alive: t.alive, grow: t.grow, fallAt: t.fallAt, fallDir: t.fallDir || 0, regrow: t.regrow, logs: t.logs || 0, logsMax: t.logsMax || 0, pileSeed: t.pileSeed || 0, cut: t.cut || 0, pieces: t.pieces || 0 }));
+    const dams = S.dams.map(d => ({ at: d.at, logs: d.logs })), levels = S.rivers.map(R => R.level);
+    return { frame0, steps, frame: S.frame, g: S.g, gems: S.gems, hearts: S.hearts, boulders: S.boulders, rand: undefined, rain: S.rain, rainAt: S.rainAt, trace,
+             beavers, trees, dams, levels, damAt: S.damAt }; })()`);
   fs.writeFileSync(new URL('state.json', OUT), JSON.stringify(info, null, 1));
   for (const k of ['mat', 'wat', 'bg', 'gem', 'stone', 'shape']) {
     const b64 = await P.eval(`(() => { const a = WorldTest.${k}; const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); })()`);

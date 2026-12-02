@@ -42,6 +42,11 @@
    rivers = d.rivers, dams = d.dams, lodges = d.lodges, rooms = v.town.rooms, ducts = v.town.ducts, lamps = v.town.lamps, villages = v.town.villages,
    greats = g.greats, houses = g.houses, bridges = g.bridges, trees = g.trees, boulders = b.boulders, caves = c.caves,
    items = it.items, hearts = it.hearts, dry = dry 0, rootPlan = appP (gp g.greats) (appP (tp g.trees) (sp p.places)), places = p.places,
+   wood = (let rec wd : [TreeAt] -> [Wood] = \l: [TreeAt]. case l of { [] -> [] | t :: m ->
+     {x = t.x, alive = t.alive, grow = t.grow, keep = t.keep, fallAt = t.fallAt, fallDir = 0, regrow = t.regrow, logs = 0, logsMax = 0, pileSeed = 0, cut = 0, pieces = treePieces t} :: wd m } in wd g.trees),
+   beavers = (let rec bv : [Place] -> [{b: Beaver, px: Float}] = \l: [Place]. case l of { [] -> [] | q :: m -> if q.kind == 15 then
+     {b = {x = q.x * 100, face = 1, job = 0, t = 40 + q.v * 35, tree = 0 - 1, lodge = q.x, dam = q.w, felled = 0 - 1, laid = false, cut = false}, px = #toFloat q.x} :: bv m else bv m } in bv p.places),
+   damAt = 0,
    gemTotal = (let rec cnt : Int -> Int -> Int = \i: Int. \n: Int. if i >= 896 * 208 then n else cnt (i + 1) (if #intsGet b.gem i != 0 then n + 1 else n) in cnt 0 0),
    greatBoxes = (let rec gb : [GreatAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [GreatAt]. case l of { [] -> [] | g :: m -> (let b = crownBox (greatCrown g 1.0).segs 3.5 in {seed = g.v, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: gb m) } in gb g.greats),
    boxes = (let rec bx : [TreeAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [TreeAt]. case l of { [] -> [] | t :: m -> if t.tall then (let b = tallBox t in {seed = t.seed, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: bx m) else bx m } in bx g.trees),

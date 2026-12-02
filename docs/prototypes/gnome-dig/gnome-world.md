@@ -770,3 +770,24 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   redrawn a quarter of a second after a tile is dug.
 - The play page is no longer capped at 1100 pixels wide, so Gnome world's 1280-pixel picture
   shows whole.
+- **The beavers, stepped: equal over 20,000 steps.** `worldTick` now steps the beavers every
+  sixth frame (`beaversStep`, ported earlier and checked against Hazel, now wired in). The world
+  carries the beavers, each tree's felling and regrowing (`GW.wood`, with the pieces each tree
+  falls into: `treePieces`, from the page's `fallenOf`), the dams' logs, the rivers' levels and
+  when a log last washed away. It also grows the saplings and eases each beaver's drawn
+  position after it. `world/step-dump.mjs` now records the original's beavers, trees, dams and
+  levels, and `world/step-creatures.mjs` compares them row by row. Both are equal after the
+  800-step key script and after a 20,000-step one (`script2`: five trees felled, 42 pieces cut,
+  logs laid on both dams, two rivers raised, a log washed away).
+- **Where the step stops: the shared random numbers.** After 20,000 steps the water differs
+  (5,395 tiles), though the ground, walls and gems are equal (`world/step-tiles.mjs`). The rain
+  is the cause. Each shower's timing is drawn from the page's one seeded random stream (`rand`),
+  which every part of its `tick` after the beavers also draws from: the chimney smoke (every
+  ninth frame), the wind (five numbers a step and more in a gale), the house smoke, the
+  squirrels, the villagers, the birds, frogs and bugs, the rabbits. The first shower is drawn
+  3,600 frames in, so the water matches only once all of these are stepped, each drawing as the
+  page draws, in the page's order. The page's `draw` also draws from the stream (the dust a
+  sliding gnome kicks up, every other frame), so in the original, when it rains depends on how
+  many frames were drawn. The step-dump steps without drawing, which is what the comparison
+  matches. arbor's drawing is pure and cannot draw from the step's stream: the slice is
+  deterministic where the original is not.

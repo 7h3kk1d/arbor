@@ -1,0 +1,2 @@
+-- the second key script (world/script2.json): twenty thousand steps standing, no key held (for the beavers, the trees and the dams)
+[{n = 20000, k = {left = false, right = false, up = false, down = false, dig = false, dash = false, jump = false}}]
