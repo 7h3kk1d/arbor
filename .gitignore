@@ -18,3 +18,4 @@ prototypes/*/public/driver.css
 # Claude Code local state (plans, auto-memory, caches — not for version control)
 .claude/
 .p37-shots/
+prototypes/gnome-dig/world/ref/
