@@ -1,0 +1,46 @@
+-- a great tree's picture (app.js greatSprite's painting), u a tile, in pixels from its foot: leaf pads at its limbs' ends (darker, behind);
+-- its trunk, buttresses flaring over the ground and tapering up into the crown, lit to the east, shaded to the west, furrowed; its wood
+-- (limbsDraw); more pads over the wood, lighter
+\(g: GreatAt) (u: Float).
+  let h = #toFloat g.h *. u in let bw = (#toFloat g.half +. 0.75) *. u in let r = seededR (g.v + 5) in let topY = (0.0 -. h) *. 0.74 in let topW = u *. 1.5 in
+  let bark = "#6b4a2b" in let dk = "#45301c" in
+  let ng = \v: Float. 0.0 -. v in
+  let fl = \i: Int. #toFloat i in
+  let green = \k: Int. if k == 0 then "#1f4f24" else if k == 1 then "#285e2a" else if k == 2 then "#2f7d32" else if k == 3 then "#3a8a3c" else if k == 4 then "#47a047" else "#58b050" in
+  let fr = greatCrown g u in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let padAt = \(x: Float) (y: Float) (sc: Float) (col: Text) (j: Int).
+    let k = u *. sc /. 200.0 in
+    deps/host/Draw.Save :: deps/host/Draw.Translate x y :: deps/host/Draw.Scale (k *. (if r j <. 0.5 then 0.0 -. 1.0 else 1.0)) k ::
+    app (padDraw (#floor (r (j + 1) *. 8.0)) 0.0 0.0 1.0 1.0 col) [deps/host/Draw.Restore] in
+  let rec eachM : [{x: Float, y: Float}] -> Int -> ({x: Float, y: Float} -> Int -> [deps/host/Draw]) -> [deps/host/Draw] = \l: [{x: Float, y: Float}]. \i: Int. \f: {x: Float, y: Float} -> Int -> [deps/host/Draw].
+    case l of { [] -> [] | p :: ps -> app (f p i) (eachM ps (i + 1) f) } in
+  let rec eachT : [{x: Float, y: Float, a: Float}] -> Int -> ({x: Float, y: Float, a: Float} -> Int -> [deps/host/Draw]) -> [deps/host/Draw] = \l: [{x: Float, y: Float, a: Float}]. \i: Int. \f: {x: Float, y: Float, a: Float} -> Int -> [deps/host/Draw].
+    case l of { [] -> [] | p :: ps -> app (f p i) (eachT ps (i + 1) f) } in
+  let behind = app (eachM fr.mids 0 (\p: {x: Float, y: Float}. \i: Int. padAt (p.x +. (r (i + 260) -. 0.5) *. u) (p.y +. u *. 0.2) (3.2 +. 0.8 *. r (i + 270)) (green (#floor (r (i + 280) *. 2.0))) (i * 5 + 1300)))
+                   (eachT fr.tips 0 (\p: {x: Float, y: Float, a: Float}. \i: Int. padAt (p.x +. (r (i + 300) -. 0.5) *. u *. 0.8) (p.y -. u *. 0.2) (2.4 +. 0.9 *. r (i + 310)) (green (#floor (r (i + 320) *. 2.0))) (i * 5 + 400))) in
+  let trunk =
+    [deps/host/Draw.Fill bark, deps/host/Draw.Begin, deps/host/Draw.MoveTo (ng bw -. 2.2 *. u) (u *. 0.1),
+     deps/host/Draw.BezierTo (ng bw -. 0.6 *. u) (ng u *. 0.1) (ng bw -. 0.1 *. u) (ng u *. 0.6) (ng bw *. 0.95) (ng u *. 1.6),
+     deps/host/Draw.BezierTo (ng bw *. 0.8) (ng h *. 0.35) (ng topW *. 0.9) (ng h *. 0.6) (ng topW *. 0.55) topY, deps/host/Draw.QuadTo 0.0 (topY -. 0.5 *. u) (topW *. 0.55) topY,
+     deps/host/Draw.BezierTo (topW *. 0.9) (ng h *. 0.6) (bw *. 0.8) (ng h *. 0.35) (bw *. 0.95) (ng u *. 1.6),
+     deps/host/Draw.BezierTo (bw +. 0.1 *. u) (ng u *. 0.6) (bw +. 0.6 *. u) (ng u *. 0.1) (bw +. 2.2 *. u) (u *. 0.1), deps/host/Draw.Close, deps/host/Draw.FillPath,
+     deps/host/Draw.Fill "rgba(255,240,220,0.08)", deps/host/Draw.Begin, deps/host/Draw.MoveTo (bw *. 0.2) (ng u),
+     deps/host/Draw.BezierTo (bw *. 0.5) (ng h *. 0.35) (topW *. 0.5) (ng h *. 0.6) (topW *. 0.1) topY, deps/host/Draw.LineTo (topW *. 0.5) topY,
+     deps/host/Draw.BezierTo (topW *. 0.85) (ng h *. 0.6) (bw *. 0.78) (ng h *. 0.35) (bw *. 0.9) (ng u), deps/host/Draw.FillPath,
+     deps/host/Draw.Fill "rgba(30,18,8,0.16)", deps/host/Draw.Begin, deps/host/Draw.MoveTo (ng bw *. 0.95) (ng u *. 1.6),
+     deps/host/Draw.BezierTo (ng bw *. 0.8) (ng h *. 0.35) (ng topW *. 0.9) (ng h *. 0.6) (ng topW *. 0.55) topY, deps/host/Draw.LineTo (ng topW *. 0.2) topY,
+     deps/host/Draw.BezierTo (ng topW *. 0.5) (ng h *. 0.6) (ng bw *. 0.45) (ng h *. 0.35) (ng bw *. 0.55) (ng u *. 1.6), deps/host/Draw.FillPath,
+     deps/host/Draw.Stroke dk, deps/host/Draw.Alpha 0.5, deps/host/Draw.LineWidth (if u /. 14.0 >. 1.0 then u /. 14.0 else 1.0)] in
+  let rec furrows : Int -> [deps/host/Draw] = \j: Int. if j >= 13 then [deps/host/Draw.Alpha 1.0] else
+    (let f = fl j /. 12.0 *. 2.0 -. 1.0 in
+     let rec up : Int -> [deps/host/Draw] = \k: Int. if k > 14 then [deps/host/Draw.StrokePath] else
+       (let y = topY *. fl k /. 14.0 in let wv = bw +. (topW *. 0.55 -. bw) *. fl k /. 14.0 in
+        deps/host/Draw.LineTo (f *. wv +. (r (j * 20 + k) -. 0.5) *. u *. 0.1) y :: up (k + 1)) in
+     deps/host/Draw.Begin :: deps/host/Draw.MoveTo (f *. (bw +. 1.1 *. u)) (u *. 0.05) :: app (up 1) (furrows (j + 1))) in
+  let over = app (eachM fr.mids 0 (\p: {x: Float, y: Float}. \i: Int. if r (i + 1400) <. 0.55 then padAt (p.x +. (r (i + 1410) -. 0.5) *. u *. 1.4) (p.y +. u *. 0.3) (2.2 +. 0.7 *. r (i + 1420)) (green (2 + #floor (r (i + 1430) *. 2.0))) (i * 5 + 1500) else []))
+                 (eachT fr.tips 0 (\p: {x: Float, y: Float, a: Float}. \i: Int.
+                    app (padAt (p.x +. (r (i + 500) -. 0.5) *. u *. 1.2) (p.y +. u *. 0.5) (1.9 +. 0.8 *. r (i + 510)) (green (2 + #floor (r (i + 520) *. 3.0))) (i * 5 + 600))
+                        (if r (i + 530) <. 0.45 then padAt (p.x +. (r (i + 540) -. 0.5) *. u *. 1.6) (p.y -. u *. 0.7) (1.6 +. 0.6 *. r (i + 550)) (green (3 + #floor (r (i + 560) *. 3.0))) (i * 5 + 700) else []))) in
+  app behind (app trunk (app (furrows 0) (app (limbsDraw fr.segs fr.joints fr.tips bark u 1.0) over)))

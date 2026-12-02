@@ -7,6 +7,6 @@ type alias GW = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, gem: Ints, stone: 
                  rivers: [River], dams: [DamAt], lodges: [Lodge], rooms: [RoomAt], ducts: [Duct], lamps: [Lamp], villages: [Village],
                  greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt], boulders: [Boulder], caves: [Cave],
                  items: [Item], hearts: [HeartAt], dry: [Int], rootPlan: [RootPlan], places: [Place],
-                 boxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}],
+                 boxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}], greatBoxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}],
                  g: Gnome, pack: Bool, hp: Int, gems: Int, carrots: Int, hurtAt: Int, faintAt: Int,
                  frame: Int, sweep: Int, wetFrom: Int, rain: Int, rainAt: Int, rnd: Float}

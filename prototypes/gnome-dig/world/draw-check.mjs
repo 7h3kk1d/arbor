@@ -79,6 +79,7 @@ function replay(g, xs) {
         const n = num(); for (let i = 0; i < n; i++) { const o = num(); gr.addColorStop(o, txt()); } g.fillStyle = gr; break; }
       case 33: g.roundRect(num(), num(), num(), num(), num()); break;
       case 35: { const t = txt(), x = num(), y = num(), pl = num(), ew = num(), h = num(), r = num(), tw = g.measureText(t).width; g.roundRect(x - tw / 2 - pl, y, tw + ew, h, r); break; }
+      case 39: { const x = num(), y = num(), w = num(), h = num(); g.roundRect(x, y, w, h, [num(), num(), num(), num()]); break; }
       case 36: g.textAlign = txt(); break; case 37: g.textBaseline = txt(); break;
       case 38: { const key = txt(), w = num(), h = num(), n = num(); let sub = SUBS.get(key);
         if (!sub) { sub = newCanvas(w, h); replay(sub.getContext('2d'), xs.slice(k, k + n)); SUBS.set(key, sub); } k += n;
@@ -91,6 +92,27 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the great trees: the frame's own loop over S.greats, cut from app.js, with greatSprite, greatCrown, greatBox and their helpers; the
+  // gnome far away, so the stair tree's hollow is shut)
+  greats: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const poly = \(c, pts, fill\) => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/,
+              /const cubicAt = [^\n]*\n/, /const cubicTan = [^\n]*\n/, /function growLimbs\([\s\S]*?\n  \}\n/, /function drawLimbs\([\s\S]*?\n  \}\n/,
+              /const PADS = \[\.\.\.Array\(8\)\][\s\S]*?\n  \}\);\n/, /function pad\(c, j, x, y, sx, sy, color\) \{[\s\S]*?\n  \}\n/,
+              /function greatCrown\([\s\S]*?\n  \}\n/, /function crownBox\(L, m\) \{[^\n]*\n[^\n]*\n/, /const greatBox = [^\n]*\n/, /function greatSprite\([\s\S]*?\n  \}\n/,
+              /function drawSwaying\([\s\S]*?\n  \}\n/, /function blitRows\(sp, sy, sh, dx, dy, f\) \{[\s\S]*?\n  \}\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/],
+    pre: 'let T = 0, NOW = 0, LINE = false; const performance = { now: () => NOW }; const S = { windNow: 0.2, greats: [] }; const VIEW = { y0: 0, y1: 0 }; const g = { x: -1e9, y: 0 };'
+       + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res);'
+       + ' if (W * Hp > 6e6) return { strips: [], sh: 8 * res, w: W, h: Hp, ox, oy, res, T, key, paint }; const c = newCanvas(W, Hp), g0 = c.getContext("2d");'
+       + ' g0.translate(ox * res, oy * res); paint(g0, res); return { cv: c, ox, oy, res, T, w: W, h: Hp }; };'
+       + ' const stripOf = (sp, i) => { if (sp.strips[i]) return sp.strips[i]; const h = Math.min(sp.sh, sp.h - i * sp.sh), cv = newCanvas(sp.w, h), g0 = cv.getContext("2d");'
+       + ' g0.translate(sp.ox * sp.res, sp.oy * sp.res - i * sp.sh); sp.paint(g0, sp.res); return (sp.strips[i] = cv); };',
+    noregion: true,
+    code: () => 'function greatsJS(s, c0, c1) {\n' + '    for (const G of S.greats) { const gm = greatBox(G).ox + 1; if (G.x + gm < c0 || G.x - gm > c1) continue; const x = (G.x + 0.5) * s, y = G.foot * s;\n      drawSwaying(greatSprite(G), x, y, 1, sway(G.v, 0.18));\n      if (G.kind === 31) {   // (the stair inside: the trunk cut away, a winding stair round a post, a door to each limb)\n        const top0 = y - (Math.max(...G.limbs.map(l => l.y)) + 1.2) * s, iw = (G.half + 0.2) * 2 * s * 0.75;\n        // (Matthew: "let\'s hide the internal of the tree that\'s hollow until we are there, as with the tree houses") the hollow\n        // and its stair shown only while the gnome is in the trunk, opening and closing as a house\'s front does; outside, the bark\n        const inTrunk = Math.abs(g.x / 1000 - (G.x + 0.5)) <= G.half + 0.3 && g.y / 1000 <= G.foot + 0.2 && g.y / 1000 >= G.foot - Math.max(...G.limbs.map(l => l.y)) - 2;\n        G.open = (G.open || 0) + ((inTrunk ? 1 : 0) - (G.open || 0)) * 0.15; ctx.save(); ctx.globalAlpha = G.open;\n        ctx.fillStyle = "#24160c"; ctx.beginPath(); ctx.roundRect(x - iw / 2, top0, iw, y - top0, [iw / 2, iw / 2, 0, 0]); ctx.fill();\n        ctx.strokeStyle = "#5e3d22"; ctx.lineWidth = Math.max(2, s / 8); ctx.stroke();\n        ctx.fillStyle = "#5e3d22"; ctx.fillRect(x - 0.12 * s, top0 + 0.3 * s, 0.24 * s, y - top0 - 0.3 * s);\n        for (let yy = y - 0.5 * s, j = 0; yy > top0 + 0.4 * s; yy -= 0.5 * s, j++) { const a = j * 0.9, sx = Math.sin(a); ctx.fillStyle = Math.cos(a) > 0 ? "#b07a48" : "#7a5230";\n          ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + sx * iw * 0.46, yy - 0.12 * s); ctx.lineTo(x + sx * iw * 0.46, yy + 0.02 * s); ctx.lineTo(x, yy + 0.12 * s); ctx.fill(); }\n        ctx.restore();\n        for (const L of G.limbs) { const ly = y - L.y * s; ctx.fillStyle = "#4a2e1a"; ctx.beginPath(); ctx.roundRect(x + L.side * (iw / 2) - (L.side > 0 ? 0 : 0.35 * s), ly - 1 * s, 0.35 * s, 1 * s, [0.15 * s, 0.15 * s, 0, 0]); ctx.fill(); } }\n    }\n' + '}',
+    names: ['newCanvas'], args: () => [newCanvas],
+    give: 'greatsJS, S, VIEW, set: (t, now) => { T = t; NOW = now; }',
+    setup: P => { P.S.greats = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).greats.map(G => ({ ...G, box: undefined, open: 0 })); },
+    views: [[46, 50, 80, 0, 0.2, 3000, 5600], [32, 300, 360, 12345.6, -0.6, 800, 3900], [17.333333333333332, 680, 780, 777.7, 1.0, 500, 2100], [64, 320, 345, 2222.2, 0.7, 5760, 8000]],
+    draw: (P, v) => { P.set(v[0], v[3]); P.S.windNow = v[4]; P.VIEW.y0 = v[5]; P.VIEW.y1 = v[6]; P.greatsJS(v[0], v[1], v[2]); } },
   // (the mushrooms: the page's shroomsLayerJS and drawShroom)
   shrooms: {
     helpers: [/function drawShroom\(m, x, y\) \{[\s\S]*?\n  \}\n/, /const landY = c => [^\n]*\n/, /function shroomsLayerJS\(s, c0, c1\) \{[\s\S]*?\n  \}\n/],

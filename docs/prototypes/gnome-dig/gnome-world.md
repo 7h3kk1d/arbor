@@ -665,3 +665,12 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     tree's `open` in its draw: state, which in arbor belongs in the step); a felled tree.
 - **The mushrooms: equal** (`shroomsDraw`; `app.js` `shroomsLayerJS`, `drawShroom`): fly agarics
   and boletes, four views, 336 calls.
+- **The great trees: equal** (`greatsDraw`, `greatPaint`, `greatCrown`, `crownBox`; `app.js` the
+  frame's loop over `S.greats`, `greatSprite`, `greatCrown`, `greatBox`): four views, 463 calls,
+  every picture (in strips: a great tree is 16 million pixels at 56 a tile). The trunk's
+  buttresses, light, shade and furrows; the crown grown from five limbs and one under each
+  platform, whose shade and furrows start a fifth of the way along (`Seg.base`); pads behind and
+  over the wood. The stair tree's hollow and its doors needed a rounded rectangle with a radius
+  for each corner (`RoundRectR`: the page's `roundRect` with four radii). Its opening is passed
+  in for now (shut); the page eases it in its draw while the gnome is in the trunk, which in
+  arbor belongs in the step.

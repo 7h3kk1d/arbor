@@ -50,7 +50,7 @@
     eachC cs (\sc: {s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}. band sc.c (0.0 -. 1.0) 1.0 bark),
     eachJ joints (\j: {x: Float, y: Float, r: Float}. [deps/host/Draw.Fill bark, deps/host/Draw.Begin, deps/host/Draw.Ellipse j.x j.y j.r j.r 0.0 0.0 7.0, deps/host/Draw.FillPath]),
     eachC cs (\sc: {s: Seg, c: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]}. if sc.s.w0 *. px <. 2.5 then [] else
-      (let cb = drop sc.c 1 in cat [band cb 0.2 1.0 "rgba(30,18,8,0.2)", band cb 0.6 1.0 "rgba(30,18,8,0.2)", [deps/host/Draw.Alpha 0.4], band cb (0.0 -. 0.9) (0.0 -. 0.42) lt, [deps/host/Draw.Alpha 1.0]])),
+      (let cb = drop sc.c (if sc.s.base <. 0.0 then 1 else jsRound (16.0 *. sc.s.base)) in cat [band cb 0.2 1.0 "rgba(30,18,8,0.2)", band cb 0.6 1.0 "rgba(30,18,8,0.2)", [deps/host/Draw.Alpha 0.4], band cb (0.0 -. 0.9) (0.0 -. 0.42) lt, [deps/host/Draw.Alpha 1.0]])),
     eachJ joints (\j: {x: Float, y: Float, r: Float}. if j.r *. px <. 2.0 then [] else
       [deps/host/Draw.RadialFill (j.x +. 0.45 *. j.r *. 0.4) (j.y +. (0.0 -. 0.89) *. j.r *. 0.4) (j.r *. 0.1) j.x j.y (j.r *. 1.05)
          [deps/host/Stop.Stop 0.0 "rgba(255,240,214,0.16)", deps/host/Stop.Stop 0.55 "rgba(0,0,0,0)", deps/host/Stop.Stop 1.0 "rgba(30,18,8,0.3)"],
@@ -64,7 +64,7 @@
               let rec furrow : [{x: Float, y: Float, nx: Float, ny: Float, w: Float}] -> Int -> Bool -> [deps/host/Draw] = \l: [{x: Float, y: Float, nx: Float, ny: Float, w: Float}]. \i: Int. \on: Bool.
                 case l of { [] -> [deps/host/Draw.StrokePath] | p :: ps ->
                   (let t = fl i /. 16.0 in
-                   if t <. 0.15 || t >. t1 || p.w *. 2.0 <. 0.07 *. tile then furrow ps (i + 1) on else
+                   if t <. (if s.base <. 0.0 then 0.15 else s.base) || t >. t1 || p.w *. 2.0 <. 0.07 *. tile then furrow ps (i + 1) on else
                    (let q = f *. p.w +. sine (t *. 9.0 +. fl j *. 1.7 +. fl s.k) *. p.w *. 0.07 in
                     (if on then deps/host/Draw.LineTo (p.x +. p.nx *. q) (p.y +. p.ny *. q) else deps/host/Draw.MoveTo (p.x +. p.nx *. q) (p.y +. p.ny *. q)) :: furrow ps (i + 1) true)) } in
               deps/host/Draw.Begin :: furrow sc.c 0 false),

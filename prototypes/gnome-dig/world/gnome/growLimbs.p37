@@ -28,7 +28,7 @@
     let w1 = w *. (if lvl == 0 then 0.42 else 0.72) in
     let seg = {ax = x, ay = y, bx = x +. cosine a *. len *. 0.36 +. px *. v1, by = y +. sine a *. len *. 0.36 +. py *. v1,
                cx = ex -. cosine aE *. len *. 0.34 +. px *. v2, cy = ey -. sine aE *. len *. 0.34 +. py *. v2, dx = ex, dy = ey,
-               w0 = w *. flare, w1 = w1, lvl = lvl, k = k} in
+               w0 = w *. flare, w1 = w1, lvl = lvl, k = k, base = 0.0 -. 1.0} in
     let st1 = {segs = seg :: st.segs, tips = st.tips, mids = st.mids, joints = st.joints, id = id} in
     if lvl == 0 then {segs = st1.segs, tips = {x = ex, y = ey, a = aE} :: st1.tips, mids = st1.mids, joints = st1.joints, id = id} else
     (let st2 = {segs = st1.segs, tips = st1.tips, mids = (if lvl == 1 then {x = ex, y = ey} :: st1.mids else st1.mids), joints = {x = ex, y = ey, r = w1 *. 0.58} :: st1.joints, id = id} in

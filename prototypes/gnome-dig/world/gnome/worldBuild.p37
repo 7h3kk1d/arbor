@@ -42,6 +42,7 @@
    rivers = d.rivers, dams = d.dams, lodges = d.lodges, rooms = v.town.rooms, ducts = v.town.ducts, lamps = v.town.lamps, villages = v.town.villages,
    greats = g.greats, houses = g.houses, bridges = g.bridges, trees = g.trees, boulders = b.boulders, caves = c.caves,
    items = it.items, hearts = it.hearts, dry = dry 0, rootPlan = appP (gp g.greats) (appP (tp g.trees) (sp p.places)), places = p.places,
+   greatBoxes = (let rec gb : [GreatAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [GreatAt]. case l of { [] -> [] | g :: m -> (let b = crownBox (greatCrown g 1.0).segs 3.5 in {seed = g.v, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: gb m) } in gb g.greats),
    boxes = (let rec bx : [TreeAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [TreeAt]. case l of { [] -> [] | t :: m -> if t.tall then (let b = tallBox t in {seed = t.seed, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: bx m) else bx m } in bx g.trees),
    g = {x = 12500, y = #intsGet top 12 * 1000, vx = 0, vy = 0, face = 1, ground = true, climb = false, swim = false, under = false, air = 600,
         gear = false, tool = 0, kit = 0, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},

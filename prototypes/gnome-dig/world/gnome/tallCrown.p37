@@ -13,6 +13,6 @@
                         {x = sd *. 0.1 *. u, y = topY +. 3.6 *. u, a = up +. sd *. (1.1 +. 0.2 *. r 5), len = h *. 0.06, w = tw1 *. 0.5, lvl = 2, flare = 1.4}]
                        0.22 0.6 0.66 0.15 in
   let trunk = {ax = 0.0, ay = u *. 0.05, bx = u *. 0.2, by = topY *. 0.33, cx = (0.0 -. u) *. 0.14, cy = topY *. 0.68, dx = 0.0, dy = topY +. 0.2 *. u,
-               w0 = tw, w1 = tw1, lvl = 4, k = seed + 7} in
+               w0 = tw, w1 = tw1, lvl = 4, k = seed + 7, base = 0.0 -. 1.0} in
   let rec appS : [Seg] -> [Seg] -> [Seg] = \a: [Seg]. \b: [Seg]. case a of { [] -> b | x :: xs -> x :: appS xs b } in
   {frame = {segs = appS fr.segs [trunk], tips = fr.tips, mids = fr.mids, joints = fr.joints}, tw = tw}
