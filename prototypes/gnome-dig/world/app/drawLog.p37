@@ -30,10 +30,10 @@
                                    34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps) :: ints ps rest)
       | Align t -> 36.0 :: tx t rest | Baseline t -> 37.0 :: tx t rest
       | TextBoxPath t x y pl ew h r -> 35.0 :: tx t (x :: y :: pl :: ew :: h :: r :: rest)
-      | Blit k w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int = \l: [Float]. case l of { [] -> 0 | x :: r -> 1 + len r } in
-                         let rec app : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> x :: app xs b } in
-                         38.0 :: tx k (w :: h :: #toFloat (len inner) :: app inner (sx :: sy :: sw :: sh :: dx :: dy :: dw :: dh :: rest)))
-      | Layer k w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int = \l: [Float]. case l of { [] -> 0 | x :: r -> 1 + len r } in
-                         let rec app : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> x :: app xs b } in
-                         32.0 :: tx k (w :: h :: #toFloat (len inner) :: app inner rest)) }) } in
+      | Blit k w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                         let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
+                         38.0 :: tx k (w :: h :: #toFloat (len inner 0) :: app inner (sx :: sy :: sw :: sh :: dx :: dy :: dw :: dh :: rest)))
+      | Layer k w h f -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in
+                         let rec revOn : [Float] -> [Float] -> [Float] = \a: [Float]. \b: [Float]. case a of { [] -> b | x :: xs -> revOn xs (x :: b) } in let app = \(a: [Float]) (b: [Float]). revOn (revOn a []) b in
+                         32.0 :: tx k (w :: h :: #toFloat (len inner 0) :: app inner rest)) }) } in
   back (rev ds []) []

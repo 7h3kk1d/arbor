@@ -43,6 +43,8 @@ let table: list((string, (Ty.t, int))) = [
   /* gnome-dig: a float's 64 bits as two Ints (high and low halves), to compare floats exactly */
   ("floatHi", (Ty.Arrow(Ty.Float, Ty.Nat), 1)),
   ("floatLo", (Ty.Arrow(Ty.Float, Ty.Nat), 1)),
+  /* and back: the float whose high and low 32 bits are these (fdlibm's INSERT_WORDS) */
+  ("floatOfWords", (Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Nat, Ty.Float)), 2)),
   ("floatsMake", (Ty.Arrow(Ty.Nat, Ty.Arrow(Ty.Float, Ty.Floats)), 2)),
   ("floatsOfList", (Ty.Arrow(Ty.List(Ty.Float), Ty.Floats), 1)),
   ("floatsLength", (Ty.Arrow(Ty.Floats, Ty.Nat), 1)),
@@ -78,6 +80,8 @@ let eval = (b: string, args: list(Value.t)): Value.t =>
     | ("f32", [Value.Float(x)]) => Value.Float(Parr.f32(x))
     | ("floatHi", [Value.Float(x)]) => Value.Nat(Int32.to_int(Int64.to_int32(Int64.shift_right_logical(Int64.bits_of_float(x), 32))))
     | ("floatLo", [Value.Float(x)]) => Value.Nat(Int32.to_int(Int64.to_int32(Int64.bits_of_float(x))))
+    | ("floatOfWords", [Value.Nat(hi), Value.Nat(lo)]) =>
+      Value.Float(Int64.float_of_bits(Int64.logor(Int64.shift_left(Int64.of_int(hi), 32), Int64.logand(Int64.of_int(lo), 0xFFFFFFFFL))))
     | ("floatsMake", [Value.Nat(n), Value.Float(x)]) => Value.Floats(Parr.make(n, Parr.f32(x)))
     | ("floatsOfList", [Value.List(xs)]) =>
       Value.Floats(Parr.of_list(List.map(fun | Value.Float(x) => Parr.f32(x) | _ => 0., xs)))

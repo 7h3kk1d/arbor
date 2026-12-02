@@ -305,7 +305,8 @@ let builtins : (string * (string * Ty.t)) list =
     ("f32", ("rt_f32", Ty.Float)); ("toFloat", ("rt_toFloat", Ty.Float));
     ("floor", ("rt_floor", Ty.Nat)); ("truncate", ("rt_truncate", Ty.Nat)); ("round", ("rt_round", Ty.Nat));
     ("sqrt", ("rt_sqrt", Ty.Float)); ("code", ("rt_code", Ty.Nat)); ("fromCode", ("rt_fromCode", Ty.Text));
-    ("slice", ("rt_slice", Ty.Text)); ("floatHi", ("rt_floatHi", Ty.Nat)); ("floatLo", ("rt_floatLo", Ty.Nat)) ]
+    ("slice", ("rt_slice", Ty.Text)); ("floatHi", ("rt_floatHi", Ty.Nat)); ("floatLo", ("rt_floatLo", Ty.Nat));
+    ("floatOfWords", ("rt_floatOfWords", Ty.Float)) ]
 
 (* k when e is the constant 2^k (k >= 0); -1 otherwise *)
 let pow2 (e : ex) = match e with
@@ -1017,6 +1018,9 @@ let rt : func list =
     (* i32.wrap_i64 of the bits, and of the bits shifted right 32 (unsigned) *)
     fn "rt_floatLo" [ ("x", F64) ] [ I32 ] (Op (0xa7, [ i64_of_f64_bits (g "x") ]));
     fn "rt_floatHi" [ ("x", F64) ] [ I32 ] (Op (0xa7, [ Op (0x88, [ i64_of_f64_bits (g "x"); I64c 32 ]) ]));
+    (* f64.reinterpret_i64 of (hi, as unsigned, shifted left 32) or lo, as unsigned *)
+    fn "rt_floatOfWords" [ ("hi", I32); ("lo", I32) ] [ F64 ]
+      (Op (0xbf, [ Op (0x84, [ Op (0x86, [ Op (0xad, [ g "hi" ]); I64c 32 ]); Op (0xad, [ g "lo" ]) ]) ]));
     fn "rt_tlen" [ ("t", r_text) ] [ I32 ] (array_len (g "t"));
     (* #code i t: the byte (traps out of range, where the VM is indeterminate); #fromCode n; #slice start len t, clamped *)
     fn "rt_code" [ ("i", I32); ("t", r_text) ] [ I32 ] (array_get_u t_text (g "t") (g "i"));

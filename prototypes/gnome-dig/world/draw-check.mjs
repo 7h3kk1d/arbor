@@ -51,7 +51,7 @@ function recorder() {
     drawPixels(px, sw, sh, dst) { log.push({ op: 'pixels', w: sw, h: sh, px: hash(px.join(',')), dst, alpha: st.globalAlpha, tf: st.tf.slice() }); },
     drawImage(img, x = 0, y = 0, ...more) { if (img && img.pixels) { const [sw, sh] = [more[0], more[1]]; const d = img.pixels(sw, sh); return this.drawPixels(d, sw, sh, [more[2], more[3], more[4], more[5]]); } let src = null, dw = null, dh = null; if (more.length >= 6) { src = [x, y, more[0], more[1]]; [x, y, dw, dh] = more.slice(2, 6); } else if (more.length >= 2) [dw, dh] = more;
       const t = st.tf, e = { op: 'drawImage', img: img && (img.key || img.id), at: [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]], scale: t.slice(0, 4), alpha: st.globalAlpha };
-      if (src || dw !== null) { e.src = src || [0, 0, img.width, img.height]; e.dst = [dw, dh]; } log.push(e); },
+      e.src = src || [0, 0, img.width, img.height]; e.dst = dw === null ? [img.width, img.height] : [dw, dh]; log.push(e); },
   };
   return { g, log };
 }
@@ -87,6 +87,24 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the bushes: the page's own drawing of them, its bushSprite, pad and PADS, drawSwaying and blitRows; its sprite cache as the page
+  // keeps a picture that is not too big (painted when asked for, at the tile's size up to 56); the clock and the view set for each view)
+  bushes: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const poly = \(c, pts, fill\) => [^\n]*\n/, /const PADS = \[\.\.\.Array\(8\)\][\s\S]*?\n  \}\);\n/,
+              /function pad\(c, j, x, y, sx, sy, color\) \{[\s\S]*?\n  \}\n/, /const BUSH_GREENS = [^\n]*\n/,
+              /const bushSprite = b => sprite\([\s\S]*?\} \}\);\n/, /function drawSwaying\([\s\S]*?\n  \}\n/,
+              /function blitRows\(sp, sy, sh, dx, dy, f\) \{[\s\S]*?\n  \}\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/, /const landY = c => [^\n]*\n/],
+    pre: 'let T = 0, NOW = 0, LINE = false; const performance = { now: () => NOW }; const S = { windNow: 0.2, bushes: [] }; const VIEW = { y0: 0, y1: 0 };'
+       + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;'
+       + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res), c = newCanvas(W, Hp), g0 = c.getContext("2d");'
+       + ' g0.translate(ox * res, oy * res); paint(g0, res); return { cv: c, ox, oy, res, T, w: W, h: Hp }; };',
+    noregion: true,
+    code: () => 'function bushesJS(s, c0, c1) { for (const b of S.bushes) if (b.x >= c0 - 6 && b.x <= c1 + 6) drawSwaying(bushSprite(b), (b.x + 0.5) * s, landY(b.x) * s, 1, sway(b.x * 3, 0.9)); }',
+    names: ['WW', 'shape', 'surf0', 'at', 'newCanvas'], args: () => [WW, W.shape, W.surf0, (c, r) => r * WW + c, newCanvas],
+    give: 'bushesJS, S, VIEW, set: (t, now) => { T = t; NOW = now; }',
+    setup: P => { P.S.bushes = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).bushes; },
+    views: [[46, 0, 60, 0, 0.2, 4600, 5300], [32, 200, 300, 12345.6, -0.6, 3000, 3800], [17.333333333333332, 400, 560, 777.7, 1.0, 1700, 2400], [64, 25, 55, 98765.4, -1.3, 7300, 7800], [24, 0, 895, 4321, 0, 0, 9000]],
+    draw: (P, v) => { P.set(v[0], v[3]); P.S.windNow = v[4]; P.VIEW.y0 = v[5]; P.VIEW.y1 = v[6]; P.bushesJS(v[0], v[1], v[2]); } },
   // (the flowers: the page's flowersLayerJS and its drawFlowers, the wind set for each view as S.windNow)
   flowers: {
     helpers: [/const PETAL = [^\n]*\n/, /function drawFlowers\(f, x0, y0, now\) \{[\s\S]*?\n  \}\n/, /const landY = c => [^\n]*\n/,
@@ -202,8 +220,9 @@ const PARTS = {
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');
-// (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then)
-Math.sin = fdl.sin; Math.cos = fdl.cos;
+// (the page's Math.sin and cos as fdlibm works them, as arbor's sine and cosine: V8's own differ from fdlibm in the last bit now and then;
+// and Math.pow as fdlibm's, as arbor's fpow: V8's is the platform's own, on macOS a last bit apart from fdlibm's one time in eleven)
+Math.sin = fdl.sin; Math.cos = fdl.cos; Math.pow = fdl.pow;
 const P = new Function(...part.names, `let ctx = null; const kept = (k, d) => d; ${part.pre || ''}\n${HELP}\n${part.extra ? grab(part.extra) : ''}\n${part.noregion ? '' : region(PART)}\n${part.code ? part.code() : ''}\nreturn { ${part.give}, setCtx: g => { ctx = g; }, ctx: () => ctx };`)(...part.args());
 if (part.setup) part.setup(P);
 // ---- arbor's

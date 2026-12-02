@@ -541,6 +541,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | the same, measured 7 s after loading (`WARM`) | 0.4 ms (p90 0.5) | 0.6–0.7 ms (p90 0.9–1.2) | 1.2–1.3 ms | 1.0 ms (0.3 + 0 + 0.7) | |
 | 2026-12-02, later | and the fixtures, and the things to find (all twelve, every frame, as the page draws them) | 0.3 ms (p90 0.4) | 0.6 ms (p90 0.7) | 1.1 ms (p90 1.4) | 1.1 ms (0.3 + 0 + 0.8) | ≈ 0.4 ms and the gnome (ladders 0.08; the items are in the page's creatures, 0.18) |
 | 2026-12-02, later | and the flowers | 0.3 ms (p90 0.4) | 0.5 ms (p90 0.7) | 1.2 ms (p90 1.4) | 1.2 ms (0.3 + 0 + 0.9) | ≈ 0.5 ms and the gnome (flowers 0.09) |
+| 2026-12-02, later | and the bushes | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.2 ms (p90 1.5) | **1.5 ms** (0.4 + 0 + 1.1) | ≈ 0.5 ms and the gnome (bushes 0.01) |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -595,3 +596,31 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   (`GW.places`), which the bushes and mushrooms are drawn from too. Not here: the petals a
   strong wind blows off (the page rolls `Math.random` for them inside its draw and pushes them
   into its leaves: a draw with an effect, which in arbor belongs in the step, with the leaves).
+- **The slice's drawing now costs more than the original's whole drawing** (1.5 ms against
+  1.2 ms), and the slice still lacks the trees, the creatures and the HUD. The same layers cost
+  the original about 0.5 ms. Painting is most of the slice's cost (1.1 ms); the view is 0.4 ms.
+  This is the point to look at painting before more layers land.
+- **`pow` is the platform's.** V8's `Math.pow` (and `**`) is the C library's `pow`. On macOS it
+  agrees with libm on 400,000 cases out of 400,000, is not correctly rounded (44 of 30,000
+  misrounded), and is a last bit apart from fdlibm's about one time in eleven. So the original's
+  leaf pads differ in their last bits between a Mac and Linux. arbor's `fpow` is fdlibm's
+  `e_pow.c`, written in arbor. It equals Java's `StrictMath.pow` (fdlibm by specification) through
+  a JavaScript twin on 1.2 million cases, and equals that twin compiled on 240,000 (the leaf
+  pads' kind, huge and tiny, negative to whole powers, near one to huge powers, every special
+  value). It needed one builtin, `#floatOfWords hi lo` (fdlibm's `INSERT_WORDS`; wasm's
+  `f64.reinterpret_i64`), beside `#floatHi` and `#floatLo`. The bit work is done with `/` and
+  `%` by powers of two, which is exact because arbor's round down. The drawing check gives the
+  page fdlibm's `pow`, as it gives it fdlibm's `sin` and `cos`.
+- **A trap in porting numbers: arbor's float comparisons are not IEEE's.** `==` on floats compares
+  bits, so NaN equals NaN and 0.0 differs from −0.0. `>=.` and `<=.` are `not <.`, so they are
+  true for NaN. JavaScript does neither. A port that tests for NaN or for zero must do it from
+  the bits (`#floatHi`, `#floatLo`).
+- **The bushes: equal** (`bushesDraw`, `bushPaint`, `swayDraw`, `leafPad`, `padDraw`; `app.js`
+  `bushSprite`, `drawSwaying`, `blitRows`, `pad`, `PADS`): five views, winds still to −1.3, tiles
+  of 17⅓ to 64 (over 56 the picture is scaled), 297 calls. Each bush's picture (its seven stems,
+  22 leaf pads, 46 leaves, berries or blossoms) is a `Blit` layer keyed by place, kind and size,
+  drawn in bands moved by the sway, as the page draws it. Every kept picture is compared by
+  everything painted on it, so the pictures are equal too. The check's canvas now writes down
+  every `drawImage` with its source and destination sizes; every earlier part is still equal.
+  Not the page's: its paint budget (a picture not painted in a busy frame waits for the next),
+  which the host's layer cache does not have.
