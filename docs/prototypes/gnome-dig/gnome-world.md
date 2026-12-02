@@ -705,3 +705,18 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   it, slopes' triangles, the surface's waves running with the wind and white caps in a strong
   one; four views, 269 calls. It draws the world's water as the step leaves it, so the rivers
   and the flooded tunnels move as the water does.
+- **Where the drawing stops: the HUD needs to measure text and decide by it.** The page's `hud`
+  wraps its status line into as many lines as keep clear of the map, by `measureText`: each
+  piece whole, a piece too long broken at its dots. It sizes its pill to the widest line, and
+  places what follows from that. A term cannot measure text (the fonts are the host's).
+  `TextBoxPath` covered the items' labels because there the measured width only shapes a path.
+  Here the width chooses the layout. Three ways, each with a cost:
+  (a) the host measures and answers: a measurement as a message back to `update`, a frame late,
+  the layout kept in the model;
+  (b) a host command that does the wrapping itself: the HUD's layout logic in the host;
+  (c) a table of the font's widths in arbor: deterministic, but not the browser's measure, so
+  not the page's lines.
+  Not chosen yet. The rest of what is not drawn needs state stepped, not drawing: the creatures
+  (beavers, villagers, squirrels, rabbits, birds, frogs, critters), Clover and the other rides,
+  the smoke, the opened trees and houses (the page eases them in its draw), the leaves, the
+  rain. Their rules are ported and checked; they are not yet in `worldTick`.
