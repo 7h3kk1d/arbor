@@ -547,6 +547,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the rooms, the works, the lodges and dams, the open water | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.3 ms (p90 1.6) | 1.4 ms (0.4 + 0 + 1.0) | ≈ 0.7 ms and the gnome |
 | 2026-12-02, later | and the HUD's words; **canvases matched from here on** (both 1280 × 720; the original's had been 1280 × 813, 13% more to paint, so the rows above flatter the slice) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | **1.1 ms** (p90 1.4) | **1.5 ms** (0.4 + 0 + 1.1) | |
 | 2026-12-02, later | and the HUD's map (186,368 pixels and every tree, great tree and house, remade every 0.75 s) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.0 ms (p90 1.6) | 1.6 ms (0.4 + 0 + 1.2) | |
+| 2026-12-02, later | and stepped: the smoke, the wind and its leaves, the squirrels (the original's world steps all its creatures) | 0.4 ms (p90 0.5) | 0.7 ms (p90 0.8) | 1.2 ms (p90 1.6) | 1.7 ms (0.4 + 0 + 1.3) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
