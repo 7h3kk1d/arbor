@@ -1,0 +1,5 @@
+-- whether text t has p in it (the page's regular expression tests on a house style's Latin name)
+\(t: Text) (p: Text).
+  let n = #length t in let m = #length p in
+  let rec at : Int -> Bool = \i: Int. if i + m > n then false else if #slice i m t == p then true else at (i + 1) in
+  at 0

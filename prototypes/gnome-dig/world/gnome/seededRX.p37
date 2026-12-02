@@ -1,0 +1,3 @@
+-- the page's seededR with a seed that is not whole (a house's: its x is a tile and a part): the fraction of sin (71.3 seed + 13.7 i) times
+-- 43758.5453
+\(seed: Float) (i: Float). let v = sine (seed *. 71.3 +. i *. 13.7) *. 43758.5453 in v -. #toFloat (#floor v)

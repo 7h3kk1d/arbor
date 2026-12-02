@@ -677,3 +677,12 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
 - **The great trees' ladders: equal** (`treeLaddersDraw`; `app.js` `drawTreeLadders`, `treePush`):
   sections from platform to platform, each askew and pushed with the tree's sway at its height,
   rungs, rails and lashings; four views, 1,695 calls.
+- **The tree houses: equal** (`housesDraw`, `housePaint`, `smallHousePaint`; `app.js`
+  `drawHouse`, `drawHouseFront`, `paintHouse`, `houseGeom`, `roofPath`, `paintSmallHouse`):
+  four views, 529 calls, every house's picture (level 1's 24 houses in 14 styles, and its bird
+  houses and dreys). `paintHouse` is the page's longest drawing, about 200 lines: nine roofs,
+  eight claddings, four kinds of window, eleven extras. It went over in one piece, equal on the
+  first run. Over each picture, each frame: the lantern's flame, the sign swinging in the wind,
+  the weathercock, the bees. It needed an anticlockwise arc (`ArcBack`: a shingle's scalloped
+  edge) and a test for a word in a style's Latin name (`textHas`). Not yet: a house opened
+  while the gnome is in it.

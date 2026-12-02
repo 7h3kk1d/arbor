@@ -29,6 +29,7 @@
                                    let rec len : [Int] -> Int = \l: [Int]. case l of { [] -> 0 | v :: vs -> 1 + len vs } in
                                    34.0 :: x :: y :: w :: h :: #toFloat sw :: #toFloat sh :: #toFloat (len ps) :: ints ps rest)
       | RoundRectR a b c e f g h i -> 39.0 :: a :: b :: c :: e :: f :: g :: h :: i :: rest
+      | ArcBack a b c e f -> 40.0 :: a :: b :: c :: e :: f :: rest
       | Align t -> 36.0 :: tx t rest | Baseline t -> 37.0 :: tx t rest
       | TextBoxPath t x y pl ew h r -> 35.0 :: tx t (x :: y :: pl :: ew :: h :: r :: rest)
       | Blit k w h f sx sy sw sh dx dy dw dh -> (let inner = back (rev (f {}) []) [] in let rec len : [Float] -> Int -> Int = \l: [Float]. \n: Int. case l of { [] -> n | x :: r -> len r (n + 1) } in

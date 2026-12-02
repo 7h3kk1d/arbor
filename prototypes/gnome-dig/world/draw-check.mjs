@@ -79,6 +79,7 @@ function replay(g, xs) {
         const n = num(); for (let i = 0; i < n; i++) { const o = num(); gr.addColorStop(o, txt()); } g.fillStyle = gr; break; }
       case 33: g.roundRect(num(), num(), num(), num(), num()); break;
       case 35: { const t = txt(), x = num(), y = num(), pl = num(), ew = num(), h = num(), r = num(), tw = g.measureText(t).width; g.roundRect(x - tw / 2 - pl, y, tw + ew, h, r); break; }
+      case 40: g.arc(num(), num(), num(), num(), num(), true); break;
       case 39: { const x = num(), y = num(), w = num(), h = num(); g.roundRect(x, y, w, h, [num(), num(), num(), num()]); break; }
       case 36: g.textAlign = txt(); break; case 37: g.textBaseline = txt(); break;
       case 38: { const key = txt(), w = num(), h = num(), n = num(); let sub = SUBS.get(key);
@@ -92,6 +93,23 @@ function replay(g, xs) {
 }
 // ---- the parts: each its region, the page's helpers it needs, the names it reads, and its views drawn as arbor's check term draws them
 const PARTS = {
+  // (the tree houses: the frame's loop over S.houses, drawHouse, drawHouseFront, paintHouse, paintSmallHouse and their helpers; the gnome far
+  // away, so no house is opened; the frame and the wind set for each view)
+  houses: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /const hexOf = n => [^\n]*\n/, /const CURTAIN = [^\n]*\n/, /const SHUTTER = [^\n]*\n/, /const BLOOM = [^\n]*\n/,
+              /function houseGeom\(st\) \{[\s\S]*?\n  \}\n/, /function roofPath\([\s\S]*?\n  \}\n/, /function paintHouse\(g, s, st, H0\) \{[\s\S]*?\n  \}\n/,
+              /function paintSmallHouse\(g, s, H0\) \{[\s\S]*?\n  \}\n/, /function drawHouseFront\(H0, x, y\) \{[\s\S]*?\n  \}\n/, /function drawHouse\(H0, x, y\) \{[\s\S]*?\n  \}\n/,
+              /function blitRows\(sp, sy, sh, dx, dy, f\) \{[\s\S]*?\n  \}\n/, /const drawSprite = [^\n]*\n/],
+    pre: 'let T = 0, LINE = false; const S = { windNow: 0.2, houses: [], styles: [], frame: 0 }; const insideHouse = () => false; const drawRoom = () => {};'
+       + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res), c = newCanvas(W, Hp), g0 = c.getContext("2d");'
+       + ' g0.translate(ox * res, oy * res); paint(g0, res); return { cv: c, ox, oy, res, T, w: W, h: Hp }; };',
+    noregion: true,
+    code: () => 'function housesJS(s, c0, c1) { T = s; for (const hs of S.houses) if (hs.x > c0 - 4 && hs.x < c1 + 4) drawHouse(hs, (hs.x + 0.5) * s, hs.row * s); }',
+    names: ['newCanvas'], args: () => [newCanvas],
+    give: 'housesJS, S',
+    setup: P => { const SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.houses = SJ.houses.map(h => ({ ...h, open: 0 })); P.S.styles = SJ.styles; },
+    views: [[46, 50, 80, 0, 0.2], [32, 300, 360, 1234, -0.6], [17.333333333333332, 0, 895, 777, 1.0], [64, 320, 345, 98765, -1.3]],
+    draw: (P, v) => { P.S.frame = v[3]; P.S.windNow = v[4]; P.housesJS(v[0], v[1], v[2]); } },
   // (the great trees' ladders: the page's drawTreeLadders and treePush, with greatCrown and greatBox for the trees' boxes)
   treeLadders: {
     helpers: [/const seededR = seed => [^\n]*\n/, /const cubicAt = [^\n]*\n/, /const cubicTan = [^\n]*\n/, /function growLimbs\([\s\S]*?\n  \}\n/,

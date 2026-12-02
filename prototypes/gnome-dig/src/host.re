@@ -33,7 +33,8 @@ let decls = [
      text is put (textAlign, textBaseline). TextBoxPath T X Y PL EW H R begins a path: a box
      with corners of radius R round text T as the current font measures it (the host measures:
      the fonts are its), roundRect(X - tw/2 - PL, Y, tw + EW, H, R), tw the text's width. RoundRectR X Y W H TL TR BR BL
-     a rounded rectangle's path with its own radius at each corner. Blit KEY W H F
+     a rounded rectangle's path with its own radius at each corner. ArcBack X Y R A0 A1 an arc
+     anticlockwise (Arc's goes clockwise). Blit KEY W H F
      SX SY SW SH DX DY DW DH draws the part SX SY SW SH of the layer KEY (W x H, its commands F)
      into DX DY DW DH: the page's drawImage of a part of a kept picture.
      Layer KEY W H F draws a W x H picture at the origin (under the current
@@ -50,7 +51,7 @@ let decls = [
     ++ " | FillPath | StrokePath | Clip | FillRect Float Float Float Float | StrokeRect Float Float Float Float"
     ++ " | FillText Text Float Float | LinearFill Float Float Float Float [Stop]"
     ++ " | RadialFill Float Float Float Float Float Float [Stop] | Group [Draw] | Seq [Draw] | Layer Text Float Float ({} -> [Draw])"
-    ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float"
+    ++ " | Pixels Float Float Float Float Int Int [Int] | Align Text | Baseline Text | TextBoxPath Text Float Float Float Float Float Float | RoundRectR Float Float Float Float Float Float Float Float | ArcBack Float Float Float Float Float"
     ++ " | Blit Text Float Float ({} -> [Draw]) Float Float Float Float Float Float Float Float",
   ),
   /* a gradient's colour stop: where (0 to 1), what colour */
@@ -204,6 +205,7 @@ type draw =
   | DBaseline(string)
   | DTextBoxPath(string, float, float, float, float, float, float)
   | DRoundRectR(float, float, float, float, float, float, float, float)
+  | DArcBack(float, float, float, float, float)
   | DBlit(string, float, float, Value.t, float, float, float, float, float, float, float, float)
   | DLayer(string, float, float, Value.t); /* the function, called on a miss */
 
@@ -296,6 +298,7 @@ let rec draw = (v: Value.t): option(draw) =>
       Some(DPixels(f(x), f(y), f(w), f(h), sw, sh, List.filter_map(fun | Value.Nat(n) => Some(n) | _ => None, list(ps))))
     | ("Layer", [k, w, h, fn]) => Some(DLayer(text(k), f(w), f(h), fn))
     | ("Align", [t]) => Some(DAlign(text(t)))
+    | ("ArcBack", [x, y, r, a0, a1]) => Some(DArcBack(f(x), f(y), f(r), f(a0), f(a1)))
     | ("RoundRectR", [x, y, w, h, a, b, c, d]) => Some(DRoundRectR(f(x), f(y), f(w), f(h), f(a), f(b), f(c), f(d)))
     | ("Baseline", [t]) => Some(DBaseline(text(t)))
     | ("TextBoxPath", [t, x, y, pl, ew, h, r]) => Some(DTextBoxPath(text(t), f(x), f(y), f(pl), f(ew), f(h), f(r)))
