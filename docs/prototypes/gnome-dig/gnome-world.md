@@ -553,6 +553,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the rabbits and Clover, the villagers | 0.3 ms (p90 0.5) | 0.7 ms (p90 0.9) | 1.1 ms (p90 1.5) | 1.4 ms (0.4 + 0 + 1.0) | the original's creatures 0.19 |
 | 2026-12-02, later | and drawn: the frogs, insects and birds (**the slice's drawing 1.8× the original's**: see below) | 0.3–0.4 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1–1.2 ms (p90 1.5) | **2.0–2.1 ms** (0.6 + 0 + 1.4–1.5) | the original's wildlife 0.11–0.14 |
 | 2026-12-02, later | and drawn: the rivers' plants and lilies (none in the start's view; this run's drawing came in lower, unexplained, so take it as noise until it repeats) | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.2 ms (p90 1.6) | 1.6 ms (0.5 + 0 + 1.1) | the original's plants 0 |
+| 2026-12-02, later | and drawn: the felled trees and the piles of logs (none at the start) | 0.4 ms (p90 0.5–0.7) | 0.6 ms (p90 1.6) | 1.3–1.7 ms (p90 1.9–2.5; the machine busier, the original's own parts slower) | 1.6 ms (0.5 + 0 + 1.1) | the original's fallen and piles 0 |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -912,6 +913,19 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     the lotus went (`P.at`) from the under pass for the over pass; the slice works it out again
     in both, from the same numbers. Six views, every plant kind and both lotus forms, equal on
     the first run. Not yet seen on the play page: the start's view has no river.
+  - the felled trees and the piles of logs (`limbParents`, `fallenOf`, `fallenPieces`, `fallenDraw`,
+    `pilesDraw`; part `fallen`): each felled tree lying where it fell, in the order trees fell,
+    as a kept picture (`Layer`, the page's own canvas size and offsets), its wood as cut so far
+    (the limbs taken depth first, then the trunk in thirds), resting up on the highest ground
+    under it, the leaves wilting on the limbs still on it; each pile its rows of cut ends. The
+    page's `fallenOf` records each limb's parent as `growLimbs` grows it; the slice's
+    `growLimbs` doesn't, and `limbParents` recovers them by growing the same forks from the same
+    chances without working out where any limb goes, which leaves `growLimbs` and its users
+    untouched. script1 fells nothing, so each view fells a quarter of the trees and gives
+    another quarter a pile, by their place, the same on both sides (the page's own `fellView`
+    making its lists). Seven views: every kind (0 to 4, the pine 1 and willow 4 among them, a tall one),
+    cut from none of their pieces to the last third of the trunk; 20 pictures and their piles
+    equal on the first run.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -939,6 +953,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 29 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 30 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.

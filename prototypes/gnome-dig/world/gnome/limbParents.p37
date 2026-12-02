@@ -1,0 +1,16 @@
+-- each limb's parent as the page's growLimbs records it (its parent argument: the limb it forks from, by its place in the order grown;
+-- -2 for a start), in the order grown. Grown as growLimbs grows them, the same chances deciding each fork (a leader, one or two side
+-- limbs, a shoot partway along a big one), without working out where any limb goes
+\(r: Int -> Float) (starts: [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}]).
+  let rec grow : {ps: [Int], id: Int} -> Int -> Int -> {ps: [Int], id: Int} = \st: {ps: [Int], id: Int}. \lvl: Int. \parent: Int.
+    let me = st.id in let id = st.id + 1 in let k = id * 23 in
+    let st1 = {ps = parent :: st.ps, id = id} in
+    if lvl == 0 then st1 else
+    (let st3 = grow st1 (lvl - 1) me in
+     let st4 = if r (k + 5) <. 0.55 then grow (grow st3 (lvl - 1) me) (lvl - 1) me else grow st3 (lvl - 1) me in
+     if lvl >= 2 && r (k + 12) <. 0.7 then grow st4 (lvl - 2) me else st4) in
+  let rec all : [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}] -> {ps: [Int], id: Int} -> {ps: [Int], id: Int} =
+    \l: [{x: Float, y: Float, a: Float, len: Float, w: Float, lvl: Int, flare: Float}]. \st: {ps: [Int], id: Int}.
+    case l of { [] -> st | s0 :: more -> all more (grow st s0.lvl (0 - 2)) } in
+  let rec rev : [Int] -> [Int] -> [Int] = \l: [Int]. \t: [Int]. case l of { [] -> t | x :: xs -> rev xs (x :: t) } in
+  rev (all starts {ps = [], id = 0}).ps []

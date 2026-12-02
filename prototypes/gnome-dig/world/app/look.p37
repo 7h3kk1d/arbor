@@ -22,6 +22,8 @@
      deps/host/Draw.Seq (treesDraw m.w s c0 c1 m.now m.w.windNow (camY *. s) ((camY +. vhT) *. s)),
      deps/host/Draw.Seq (bushesDraw m.w s c0 c1 m.now m.w.windNow (camY *. s) ((camY +. vhT) *. s)),
      deps/host/Draw.Seq (shroomsDraw m.w s c0 c1),
+     deps/host/Draw.Seq (fallenDraw m.w s c0 c1),
+     deps/host/Draw.Seq (pilesDraw m.w s c0 c1),
      deps/host/Draw.Seq (flowersDraw m.w s c0 c1 m.now m.w.windNow),
      deps/host/Draw.Seq (bunniesDraw m.w s c0 c1),
      deps/host/Draw.Seq (greatsDraw m.w s c0 c1 m.now m.w.windNow (camY *. s) ((camY +. vhT) *. s) (\v: Int. 0.0)),

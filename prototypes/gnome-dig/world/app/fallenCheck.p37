@@ -1,0 +1,19 @@
+-- the felled trees and the piles of logs drawn for world/draw-check.mjs fallen: script1's world (built at frame0, stepped through it from
+-- the view (cx, cy, vw, vh)), where no tree was felled; so in each view (k at least 0) trees put down by their place (i) and k, the same as
+-- the page's side does: one in four felled (fallen a while, or only just; cut so far; falling either way, or the page's default), one in
+-- four standing with a pile by it; in the last view the felled ones cut down to the last of their trunks
+\frame0: Int. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+let ws = runScript (worldBuild 7 frame0) script1 {x = cx, y = cy, w = vw, h = vh} in
+let views = [{s = 17.333333333333332, c0 = 0, c1 = 895, k = 0 - 1}, {s = 17.333333333333332, c0 = 0, c1 = 895, k = 0}, {s = 46.0, c0 = 0, c1 = 60, k = 1},
+             {s = 32.0, c0 = 200, c1 = 300, k = 2}, {s = 56.0, c0 = 400, c1 = 480, k = 3}, {s = 24.0, c0 = 600, c1 = 895, k = 5}, {s = 17.333333333333332, c0 = 0, c1 = 895, k = 6}] in
+let pose = \(l: [Wood]) (k: Int).
+  (let rec go : [Wood] -> Int -> [Wood] = \l: [Wood]. \i: Int. case l of { [] -> [] | d :: m ->
+     (let md = (i + k) % 4 in
+      (if md == 0 then {d with alive = false, fallAt = (if i % 5 == 0 then ws.frame - 40 else ws.frame - 60 - i), fallDir = (if i % 3 == 0 then 0 else if i % 2 == 0 then 1 else 0 - 1),
+                         cut = (if k == 6 then d.pieces - 1 - i % 2 else (i * 3 + k) % d.pieces), logs = (i + k) % 7, logsMax = 6 + i % 5, pileSeed = i * 13}
+       else if md == 1 then {d with logs = 3, logsMax = 4, pileSeed = i} else d) :: go m (i + 1)) } in go l 0) in
+let rec go : [{s: Float, c0: Int, c1: Int, k: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, k: Int}].
+  case l of { [] -> [] | v :: more ->
+    (let w2 = if v.k < 0 then ws else {ws with wood = pose ws.wood v.k} in
+     drawLog (deps/host/Draw.Seq (fallenDraw w2 v.s v.c0 v.c1) :: pilesDraw w2 v.s v.c0 v.c1)) :: go more } in
+go views

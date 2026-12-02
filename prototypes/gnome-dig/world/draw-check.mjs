@@ -236,6 +236,31 @@ const PARTS = {
         for (let j = 0; j < q.length; j += 4) pads.push({ x: q[j], rx: q[j + 1], notch: q[j + 2], seed: q[j + 3] });
         return { kind: KIND[kind], k, x, n, cat: !!cat, hgt, seed, pads, lotus: lotus === 1 ? 'bloom' : lotus === 2 ? 'bud' : null, lx }; }) }));
       P.plantsLayerJS(v[0], v[1], v[2], v[3]); P.liliesLayerJS(v[0], v[1], v[2], v[3]); } },
+  // (the felled trees and the piles of logs: the frame's own loop over S.fallen (drawFallen, paintFallen, the page's picture of each) and the
+  // page's pilesLayerJS (drawPile); S.fallen and S.piles made by the page's own fellView from the trees (fallenOf, cutPiece); script1's trees,
+  // none felled, so each view puts some down by their place and k, as arbor's check term does)
+  fallen: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const poly = \(c, pts, fill\) => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /const cubicAt = [^\n]*\n/, /const cubicTan = [^\n]*\n/,
+              /function growLimbs\([\s\S]*?\n  \}\n/, /function leafyFrame\([\s\S]*?\n  \}\n/, /function drawLimbs\([\s\S]*?\n  \}\n/, /const PADS = \[\.\.\.Array\(8\)\][\s\S]*?\n  \}\);\n/,
+              /function pad\(c, j, x, y, sx, sy, color\) \{[\s\S]*?\n  \}\n/, /const TREE_LOOK = [^\n]*\n[^\n]*\n/, /  function subCubic\(P, f\) [^\n]*\n/, /  function fallenOf\(t\) \{[\s\S]*?\n  \}\n/,
+              /  function cutPiece\(fl\) [^\n]*\n/, /  const fallenLRU = [^\n]*\n/, /  function drawFallen\(fl, s\) \{[\s\S]*?\n  \}\n/, /  function paintFallen\(ctx, fl, s\) \{[\s\S]*?\n  \}\n/,
+              /  function drawPile\(p, x, y\) \{[\s\S]*?\n  \}\n/, /  const lying = [^\n]*\n/, /  function fellView\(\) \{[\s\S]*?\n  \}\n/, /const landY = c => [^\n]*\n/],
+    pre: 'let T = 0, LINE = false; const IOS = false; const S = { trees: [], fallen: [], piles: [], frame: 0 }; const dropCanvas = () => {}; const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;',
+    noregion: true,
+    code: () => region('props').match(/  function pilesLayerJS\(s, c0, c1\) \{[\s\S]*?\n  \}\n/)[0]
+      + 'function fallenJS(s, c0, c1) { T = s; for (const fl of S.fallen) if (fl.x >= c0 - 16 && fl.x <= c1 + 16 && S.frame - fl.t.fallAt >= 50) drawFallen(fl, s); pilesLayerJS(s, c0, c1); }',
+    names: ['WW', 'shape', 'surf0', 'at', 'newCanvas'], args: () => [WW, W.shape, W.surf0, (c, r) => r * WW + c, newCanvas],
+    give: 'fallenJS, fellView, S',
+    mainArgs: () => stepArgs('script1'),
+    views: [[17.333333333333332, 0, 895, -1], [17.333333333333332, 0, 895, 0], [46, 0, 60, 1], [32, 200, 300, 2], [56, 400, 480, 3], [24, 600, 895, 5], [17.333333333333332, 0, 895, 6]],
+    draw: (P, v) => { const st = ST('script1'), SJ = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')), k = v[3];
+      P.S.frame = st.frame;
+      P.S.trees = SJ.trees.map((t, i) => { const d = { ...t, ...st.trees[i] };
+        if (k >= 0) { const md = (i + k) % 4;
+          if (md === 0) Object.assign(d, { alive: false, fallAt: i % 5 === 0 ? st.frame - 40 : st.frame - 60 - i, fallDir: i % 3 === 0 ? 0 : i % 2 === 0 ? 1 : -1, cut: k === 6 ? d.pieces - 1 - i % 2 : (i * 3 + k) % d.pieces, logs: (i + k) % 7, logsMax: 6 + i % 5, pileSeed: i * 13 });
+          else if (md === 1) Object.assign(d, { logs: 3, logsMax: 4, pileSeed: i }); }
+        return d; });
+      P.fellView(); P.fallenJS(v[0], v[1], v[2]); } },
   // (the village's works with the smoke as script1 left it)
   smoke: {
     helpers: [], region: 'works',
@@ -571,6 +596,8 @@ part.views.forEach((v, n) => {
   const A = a.log, B = b.log; let k = 0; while (k < A.length && k < B.length && JSON.stringify(A[k]) === JSON.stringify(B[k])) k++;
   const ok = k === A.length && k === B.length; if (!ok) bad++;
   console.log(`view ${JSON.stringify(v)}: the page ${A.length} calls, arbor ${B.length}: ${ok ? 'every call the same' : 'first differs at ' + k}`);
+  if (process.env.OPS) { const c = {}; for (const e of A) c[e.op] = (c[e.op] || 0) + 1; const pics = A.filter(e => e.op === 'drawImage').map(e => (PICS.get(e.img) || []).length);
+    console.log('  ops', JSON.stringify(c), pics.length ? 'pictures of ' + pics.join(', ') + ' calls' : ''); }
   if (!ok) { console.log('  page :', String(JSON.stringify(A[k])).slice(0, 400)); console.log('  arbor:', String(JSON.stringify(B[k])).slice(0, 400));
     const pa = A[k] && PICS.get(A[k].img), pb = B[k] && PICS.get(B[k].img);
     if (pa && pb) { let j = 0; while (j < pa.length && j < pb.length && JSON.stringify(pa[j]) === JSON.stringify(pb[j])) j++;
