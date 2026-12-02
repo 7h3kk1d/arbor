@@ -11,7 +11,7 @@
   let rec go : [Place] -> [deps/host/Draw] = \l: [Place]. case l of { [] -> [] | b :: more ->
     if b.kind == 51 && b.x >= c0 - 6 && b.x <= c1 + 6 then
       deps/host/Draw.Seq (swayDraw ("bush:" ++ #showInt b.x ++ ":" ++ #showInt b.v ++ "@" ++ #showInt (#floor (res *. 1000.0))) wp hp 4.5 5.6 res
-                            (\u: {}. deps/host/Draw.Translate (4.5 *. res) (5.6 *. res) :: bushPaint b.x b.v res)
+                            (\u: {}. bushPaint b.x b.v res)
                             s ((#toFloat b.x +. 0.5) *. s) (landY b.x *. s) 1.0 (sway (b.x * 3) 0.9) false 6 vy0 vy1) :: go more
     else go more } in
   go w.places

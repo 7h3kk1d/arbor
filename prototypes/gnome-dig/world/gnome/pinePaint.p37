@@ -9,7 +9,8 @@
   let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
   let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
   let dk = mixHexT color "#000000" 0.35 in let lt = mixHexT color "#8bc34a" 0.3 in let hi = mixHexT color "#e6f5c8" 0.4 in
-  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
   let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | x :: xs -> app x (cat xs) } in
   let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \m: Int. \f: Int -> [deps/host/Draw]. if i >= m then [] else app (f i) (upto (i + 1) m f) in
   let trunk = [deps/host/Draw.Fill "#5e3d22", deps/host/Draw.Begin, deps/host/Draw.MoveTo (0.0 -. 7.0) 2.0, deps/host/Draw.LineTo (0.0 -. 1.2) (0.0 -. 188.0), deps/host/Draw.LineTo 1.2 (0.0 -. 188.0), deps/host/Draw.LineTo 7.0 2.0, deps/host/Draw.FillPath,

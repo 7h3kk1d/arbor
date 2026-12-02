@@ -1,0 +1,29 @@
+-- a tall tree (app.js paintTall), hT tiles tall at u a tile, in pixels: (in front) leaf pads at the ends of its limbs and its twigs; its root
+-- flares; its wood (limbsDraw); (in front) more pads over the wood, lighter. Its back: the flares and the wood alone
+\(seed: Int) (hT: Float) (u: Float) (back: Bool).
+  let r = seededR (seed + 21) in
+  let bark = "#6b4a2b" in
+  let green = \k: Int. if k == 0 then "#1f4f24" else if k == 1 then "#285e2a" else if k == 2 then "#2f7d32" else if k == 3 then "#3a8a3c" else if k == 4 then "#47a047" else "#58b050" in
+  let c = tallCrown seed hT u in let fr = c.frame in let tw = c.tw in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
+  let padAt = \(x: Float) (y: Float) (sc: Float) (col: Text) (j: Int).
+    let k = u *. sc /. 200.0 in
+    deps/host/Draw.Save :: deps/host/Draw.Translate x y :: deps/host/Draw.Scale (k *. (if r j <. 0.5 then 0.0 -. 1.0 else 1.0)) k ::
+    app (padDraw (#floor (r (j + 1) *. 8.0)) 0.0 0.0 1.0 1.0 col) [deps/host/Draw.Restore] in
+  let rec eachM : [{x: Float, y: Float}] -> Int -> ({x: Float, y: Float} -> Int -> [deps/host/Draw]) -> [deps/host/Draw] = \l: [{x: Float, y: Float}]. \i: Int. \f: {x: Float, y: Float} -> Int -> [deps/host/Draw].
+    case l of { [] -> [] | p :: ps -> app (f p i) (eachM ps (i + 1) f) } in
+  let rec eachT : [{x: Float, y: Float, a: Float}] -> Int -> ({x: Float, y: Float, a: Float} -> Int -> [deps/host/Draw]) -> [deps/host/Draw] = \l: [{x: Float, y: Float, a: Float}]. \i: Int. \f: {x: Float, y: Float, a: Float} -> Int -> [deps/host/Draw].
+    case l of { [] -> [] | p :: ps -> app (f p i) (eachT ps (i + 1) f) } in
+  let under = if back then [] else
+    app (eachM fr.mids 0 (\p: {x: Float, y: Float}. \i: Int. padAt (p.x +. (r (i + 260) -. 0.5) *. u) (p.y +. u *. 0.2) (2.6 +. 0.6 *. r (i + 270)) (green (#floor (r (i + 280) *. 2.0))) (i * 5 + 1300)))
+        (eachT fr.tips 0 (\p: {x: Float, y: Float, a: Float}. \i: Int. padAt (p.x +. (r (i + 300) -. 0.5) *. u *. 0.6) (p.y -. u *. 0.2) (2.1 +. 0.7 *. r (i + 310)) (green (#floor (r (i + 320) *. 2.0))) (i * 5 + 400))) in
+  let flare = \e: Float.
+    [deps/host/Draw.Fill bark, deps/host/Draw.Begin, deps/host/Draw.MoveTo (e *. tw *. 0.35) ((0.0 -. u) *. 0.9), deps/host/Draw.QuadTo (e *. tw *. 0.5) ((0.0 -. u) *. 0.12) (e *. (tw *. 0.6 +. u *. 0.55)) (u *. 0.05),
+     deps/host/Draw.LineTo (e *. tw *. 0.1) (u *. 0.05), deps/host/Draw.Close, deps/host/Draw.FillPath] in
+  let over = if back then [] else
+    app (eachM fr.mids 0 (\p: {x: Float, y: Float}. \i: Int. if r (i + 1400) <. 0.5 then padAt (p.x +. (r (i + 1410) -. 0.5) *. u *. 1.2) (p.y +. u *. 0.3) (1.9 +. 0.6 *. r (i + 1420)) (green (2 + #floor (r (i + 1430) *. 2.0))) (i * 5 + 1500) else []))
+        (eachT fr.tips 0 (\p: {x: Float, y: Float, a: Float}. \i: Int.
+           app (padAt (p.x +. (r (i + 500) -. 0.5) *. u) (p.y +. u *. 0.45) (1.7 +. 0.6 *. r (i + 510)) (green (2 + #floor (r (i + 520) *. 3.0))) (i * 5 + 600))
+               (if r (i + 530) <. 0.45 then padAt (p.x +. (r (i + 540) -. 0.5) *. u *. 1.4) (p.y -. u *. 0.6) (1.4 +. 0.5 *. r (i + 550)) (green (3 + #floor (r (i + 560) *. 3.0))) (i * 5 + 700) else []))) in
+  app under (app (flare (0.0 -. 1.0)) (app (flare 1.0) (app (limbsDraw fr.segs fr.joints fr.tips bark u 1.0) over)))

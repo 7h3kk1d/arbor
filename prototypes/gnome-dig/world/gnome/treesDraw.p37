@@ -1,7 +1,7 @@
 -- the trees (app.js draw, its trees, and drawTree, treeSprite): each standing tree near the view (as far as its crown reaches), its
 -- picture (kept for its kind, height, number and size, painted at the tile's size up to 56) at the land's top, swaying in the wind in
 -- bands (swayDraw; a pine sways six tenths as far). The pines (kind 1), the broadleaf trees (0, 2 a birch, 3) and the willows (4, their back always drawn, their front's tassels
--- swaying further); not yet the tall trees, a felled tree, the back of
+-- swaying further), and the tall trees (by a great tree, kept in strips when big); not yet the tall trees, a felled tree, the back of
 -- a tree the gnome is under (its limbs seen through its crown), and the prop roots are not drawn yet. vy0 to vy1 the rows in view
 \(w: GW) (s: Float) (c0: Int) (c1: Int) (now: Float) (wind: Float) (vy0: Float) (vy1: Float).
   let absf = \v: Float. if v <. 0.0 then 0.0 -. v else v in
@@ -22,23 +22,31 @@
     let key = "tree:" ++ #showInt t.kind ++ ":" ++ #showInt t.h ++ ":" ++ #showInt t.seed ++ ":0:front@" ++ #showInt (#floor (res *. 1000.0)) in
     let paint = \u: {}.
       if pine then (let sc = hT *. 1.1 *. res /. 200.0 in
-        deps/host/Draw.Translate (half *. res) (up *. res) :: deps/host/Draw.Scale sc sc :: pinePaint (t.seed + 1) (pineCol t.seed) (6 + t.h / 5))
+        deps/host/Draw.Scale sc sc :: pinePaint (t.seed + 1) (pineCol t.seed) (6 + t.h / 5))
       else (let sc = hT *. res /. 330.0 in
-        deps/host/Draw.Translate (half *. res) (up *. res) :: deps/host/Draw.Scale sc sc ::
+        deps/host/Draw.Scale sc sc ::
         leafyPaint (t.seed + 1) (wideOf t.kind) (barkOf t.kind) (greensOf t.kind) (t.kind == 2) false (330.0 /. hT) sc) in
     swayDraw key (ceil (half *. 2.0 *. res)) (ceil ((up +. 1.0) *. res)) half up res paint s ((#toFloat t.x +. 0.5) *. s) (landY t.x *. s) t.grow (sway t.seed (if pine then 0.6 else 1.0)) false 6 vy0 vy1 in
   -- a willow: its back (the back curtain, the trunk and limbs) always, then its front, its tassels swaying further
   let willow = \t: TreeAt.
     let hT = #toFloat t.h *. 1.1 in let half = 0.68 *. hT +. 1.5 in let up = 1.08 *. hT +. 1.5 in
     let key = \part: Text. "tree:4:" ++ #showInt t.h ++ ":" ++ #showInt t.seed ++ ":0:" ++ part ++ "@" ++ #showInt (#floor (res *. 1000.0)) in
-    let paint = \back: Bool. \u: {}. deps/host/Draw.Translate (half *. res) (up *. res) :: willowPaint t.seed hT res back in
+    let paint = \back: Bool. \u: {}. willowPaint t.seed hT res back in
     let wp = ceil (half *. 2.0 *. res) in let hp = ceil ((up +. 1.0) *. res) in
     let x = (#toFloat t.x +. 0.5) *. s in let y = landY t.x *. s in let lean = sway t.seed 0.8 in
     let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | q :: qs -> q :: app qs b } in
     app (swayDraw (key "back") wp hp half up res (paint true) s x y t.grow lean false 4 vy0 vy1)
         (deps/host/Draw.Alpha 1.0 :: app (swayDraw (key "front") wp hp half up res (paint false) s x y t.grow (lean *. 1.8) true 7 vy0 vy1) [deps/host/Draw.Alpha 1.0]) in
+  -- a tall tree (by a great tree): its picture as big as its wood needs (tallBox), maybe in strips; it does not grow, its sway a tree's
+  let rec boxOf : [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] -> Int -> {seed: Int, w: Float, h: Float, ox: Float, oy: Float} =
+    \l: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}]. \sd: Int. case l of { [] -> {seed = sd, w = 0.0, h = 0.0, ox = 0.0, oy = 0.0} | b :: more -> if b.seed == sd then b else boxOf more sd } in
+  let tall = \t: TreeAt.
+    let hT = #toFloat t.h *. 1.45 in let bx = boxOf w.boxes t.seed in
+    let key = "tree:" ++ #showInt t.kind ++ ":" ++ #showInt t.h ++ ":" ++ #showInt t.seed ++ ":1:front@" ++ #showInt (#floor (res *. 1000.0)) in
+    swayDraw key (ceil (bx.w *. res)) (ceil (bx.h *. res)) bx.ox bx.oy res (\u: {}. tallPaint t.seed hT res false)
+             s ((#toFloat t.x +. 0.5) *. s) (landY t.x *. s) 1.0 (sway t.seed 1.0) false 6 vy0 vy1 in
   let rec go : [TreeAt] -> [deps/host/Draw] = \l: [TreeAt]. case l of { [] -> [] | t :: more ->
-    (let m = #toFloat t.h *. (if t.kind == 1 then 0.4 else 0.75) +. 2.0 in
-     if t.kind <= 4 && t.alive && (if t.tall then false else true) && #toFloat t.x >=. #toFloat c0 -. m && #toFloat t.x <=. #toFloat c1 +. m
-     then deps/host/Draw.Seq (if t.kind == 4 then willow t else one t) :: go more else go more) } in
+    (let m = if t.tall then (boxOf w.boxes t.seed).ox +. 1.0 else #toFloat t.h *. (if t.kind == 1 then 0.4 else 0.75) +. 2.0 in
+     if t.kind <= 4 && t.alive && #toFloat t.x >=. #toFloat c0 -. m && #toFloat t.x <=. #toFloat c1 +. m
+     then deps/host/Draw.Seq (if t.tall then tall t else if t.kind == 4 then willow t else one t) :: go more else go more) } in
   go w.trees

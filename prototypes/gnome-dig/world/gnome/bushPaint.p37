@@ -10,7 +10,8 @@
     if v % 3 == 0 then (if k == 0 then "#1f4f24" else if k == 1 then "#285e2a" else if k == 2 then "#2f7d32" else if k == 3 then "#3a8a3c" else if k == 4 then "#47a047" else "#58b050")
     else if v % 3 == 1 then (if k == 0 then "#2b4a1c" else if k == 1 then "#375f24" else if k == 2 then "#46742c" else if k == 3 then "#558a35" else if k == 4 then "#68a040" else "#7fb54e")
     else (if k == 0 then "#1d4630" else if k == 1 then "#265a3a" else if k == 2 then "#2f6e44" else if k == 3 then "#3b8250" else if k == 4 then "#48965c" else "#5aaa6a") in
-  let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let rec revD : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \a: [deps/host/Draw]. \b: [deps/host/Draw]. case a of { [] -> b | x :: xs -> revD xs (x :: b) } in
+  let app = \(a: [deps/host/Draw]) (b: [deps/host/Draw]). revD (revD a []) b in
   let rec upto : Int -> Int -> (Int -> [deps/host/Draw]) -> [deps/host/Draw] = \i: Int. \n: Int. \f: Int -> [deps/host/Draw]. if i >= n then [] else app (f i) (upto (i + 1) n f) in
   let stems = upto 0 7 (\i: Int.
     let x0 = (r (i + 70) -. 0.5) *. 36.0 in let a = (fl i /. 6.0 -. 0.5) *. 2.1 +. (r (i + 71) -. 0.5) *. 0.3 in let ll = 100.0 +. 50.0 *. r (i + 72) in

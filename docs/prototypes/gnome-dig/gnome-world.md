@@ -542,6 +542,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the fixtures, and the things to find (all twelve, every frame, as the page draws them) | 0.3 ms (p90 0.4) | 0.6 ms (p90 0.7) | 1.1 ms (p90 1.4) | 1.1 ms (0.3 + 0 + 0.8) | ≈ 0.4 ms and the gnome (ladders 0.08; the items are in the page's creatures, 0.18) |
 | 2026-12-02, later | and the flowers | 0.3 ms (p90 0.4) | 0.5 ms (p90 0.7) | 1.2 ms (p90 1.4) | 1.2 ms (0.3 + 0 + 0.9) | ≈ 0.5 ms and the gnome (flowers 0.09) |
 | 2026-12-02, later | and the bushes | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.2 ms (p90 1.5) | **1.5 ms** (0.4 + 0 + 1.1) | ≈ 0.5 ms and the gnome (bushes 0.01) |
+| 2026-12-02, later | and the trees (every kind, tall ones in strips) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.0–1.2 ms (p90 1.6–2.2) | 1.5 ms (0.4 + 0 + 1.1) | ≈ 0.55 ms and the gnome (trees 0.04) |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -599,7 +600,11 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
 - **The slice's drawing now costs more than the original's whole drawing** (1.5 ms against
   1.2 ms), and the slice still lacks the trees, the creatures and the HUD. The same layers cost
   the original about 0.5 ms. Painting is most of the slice's cost (1.1 ms); the view is 0.4 ms.
-  This is the point to look at painting before more layers land.
+  A CPU profile of the page while the gnome walks (5 s, sampled every 0.1 ms) shows where it goes.
+  The JavaScript painter reading the bytes (`draw_bytes`, `num`, `text`) is about 2% of the
+  time; the canvas's own work (V8's "program": rasterizing, gradients) is 11%; the step
+  (`update`) 7%. So the cost is drawing itself, not the bytes' bridge, and the next question is
+  which canvas calls cost (gradients made each frame, the label boxes, the bands).
 - **`pow` is the platform's.** V8's `Math.pow` (and `**`) is the C library's `pow`. On macOS it
   agrees with libm on 400,000 cases out of 400,000, is not correctly rounded (44 of 30,000
   misrounded), and is a last bit apart from fdlibm's about one time in eleven. So the original's
@@ -624,3 +629,35 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   every `drawImage` with its source and destination sizes; every earlier part is still equal.
   Not the page's: its paint budget (a picture not painted in a busy frame waits for the next),
   which the host's layer cache does not have.
+- **`atan` and `atan2` are V8's own, not the platform's.** On this machine (arm64), V8's
+  `Math.atan` differs from fdlibm's in the last bit 193 times in a million, and `Math.atan2`
+  about one time in two thousand. Neither matches macOS libm (6,003 and 53,716 of 300,000 apart),
+  and where V8 and fdlibm disagree, each is the nearer to the true value about half the time.
+  The likely cause is the C++ compiler fusing `a*b + c` into FMA instructions in V8's copy of
+  fdlibm. If so, x86 Chrome would match fdlibm exactly, so the original's trees differ in their
+  last bits between machines. arbor's `arctan2` is fdlibm's `e_atan2.c` (FreeBSD's, as V8's),
+  equal to the JavaScript twin on 200,000 cases. The check gives the page fdlibm's `atan` and
+  `atan2`, and rewrites the page's `**` to a fractional power as `Math.pow`, since `**` does not
+  go through `Math.pow`.
+- **The trees: equal**, every kind (`treesDraw`; `pinePaint`, `leafyPaint`, `willowPaint`,
+  `tallPaint`, `growLimbs`, `limbsDraw`, `tallCrown`, `tallBox`; `app.js` `drawTree`,
+  `treeSprite`, `pineTree`, `leafyTree`, `leafyFrame`, `growLimbs`, `drawLimbs`, `weepingWillow`,
+  `taper3`, `paintTall`, `tallCrown`, `crownBox`): six views, 947 calls, every tree's picture
+  compared call by call. The pines; the broadleaf trees (their limbs grown fork by fork, the
+  bark's furrows, knots, moss, twigs, a birch's marks, a crown of leaf pads); the willows (back
+  and front pictures, the front's tassels swaying further, by `pow`); the tall trees (crowns
+  grown four levels deep). A tall tree's picture over six million pixels is kept, as the page
+  keeps it, in strips eight tiles tall, each its own layer painted the first time a band needs
+  it (`swayDraw` blits a band from the strips it falls in).
+  - What it took: a tall tree's picture box is worked out once, when the world is built
+    (`GW.boxes`), as the page keeps it on the tree; working it out every frame cost the view
+    0.2 ms. The host's picture cache now has a pixel budget (88 million: the page's 48 whole
+    and 40 in strips), not 64 pictures, which the strips would have overrun every frame. A
+    willow's picture is 27,000 draws, too deep for a list append that recurses, so the painters'
+    appends are tail-recursive (compiled code has the browser's stack). The check now builds each
+    kept picture once in its replay (strips had made it run out of memory). The level's saved
+    state carried each tall tree's box as the page had computed it with V8's `sin`, so the check
+    drops it.
+  - Not yet: a tree the gnome is under, opened so its limbs show through (the page eases each
+    tree's `open` in its draw: state, which in arbor belongs in the step); a felled tree; the
+    prop roots.

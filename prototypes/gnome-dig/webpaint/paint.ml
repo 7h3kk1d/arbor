@@ -19,16 +19,20 @@ let gradient ctx make args stops =
   List.iter (fun (at, c) -> call g "addColorStop" [| f (Float.min 1. (Float.max 0. at)); s c |]) stops;
   g
 
-(* the layers painted so far, by key: an offscreen canvas each, and when it
-   was last used. At 64 the least recently used goes (emptying them all
-   repainted a level's static layers every few dozen new keys). *)
-let layers : (string, Dom_html.element Js.t * int ref) Hashtbl.t = Hashtbl.create 16
+(* the layers painted so far, by key: an offscreen canvas each, its pixels, and when it was last used. The least recently used go while
+   more than 300 are kept or their pixels pass 88 million (the page's own budgets for its pictures: 48 million whole, 40 million in
+   strips; a count alone let a tall tree's strips push the level's other pictures out every frame) *)
+let layers : (string, Dom_html.element Js.t * int ref) Hashtbl.t = Hashtbl.create 64
+let layer_px : (string, int) Hashtbl.t = Hashtbl.create 64
+let total_px = ref 0
 let layer_misses = ref 0
 let clock = ref 0
-let clear_layers () = Hashtbl.reset layers
+let clear_layers () = Hashtbl.reset layers; Hashtbl.reset layer_px; total_px := 0
 let evict_one () =
   let oldest = Hashtbl.fold (fun k (_, u) acc -> match acc with Some (_, v) when v <= !u -> acc | _ -> Some (k, !u)) layers None in
-  Option.iter (fun (k, _) -> Hashtbl.remove layers k) oldest
+  Option.iter (fun (k, _) ->
+      Hashtbl.remove layers k;
+      (match Hashtbl.find_opt layer_px k with Some p -> total_px := !total_px - p; Hashtbl.remove layer_px k | None -> ())) oldest
 
 let ratio () =
   let r = Js.Unsafe.get Js.Unsafe.global "devicePixelRatio" in
@@ -75,9 +79,11 @@ let layer_image key w h (fill : Js.Unsafe.any -> bool) =
     call lc "setTransform" [| f r; f 0.; f 0.; f r; f 0.; f 0. |];
     if not (fill lc) then None
     else begin
-      if Hashtbl.length layers >= 64 then evict_one ();
+      let px = c##.width * c##.height in
+      while Hashtbl.length layers > 0 && (Hashtbl.length layers >= 300 || !total_px + px > 88_000_000) do evict_one () done;
       let c = (c :> Dom_html.element Js.t) in
       Hashtbl.replace layers key (c, ref !clock);
+      Hashtbl.replace layer_px key px; total_px := !total_px + px;
       Some c
     end
 

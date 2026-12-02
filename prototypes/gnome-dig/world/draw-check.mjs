@@ -57,8 +57,11 @@ function recorder() {
 }
 // (a picture the page makes, newCanvas: a canvas of its own that writes down what is painted on it, known by its size and that)
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
-function newCanvas(w, h) { const r = recorder(), W2 = Math.max(1, Math.ceil(w)), H2 = Math.max(1, Math.ceil(h)); return { width: W2, height: H2, getContext: () => r.g, get key() { return W2 + 'x' + H2 + ':' + hash(JSON.stringify(r.log)); } }; }
+const PICS = new Map();   // (each picture's calls by its key, to show where two pictures differ)
+function newCanvas(w, h) { const r = recorder(), W2 = Math.max(1, Math.ceil(w)), H2 = Math.max(1, Math.ceil(h)); return { width: W2, height: H2, getContext: () => r.g, get key() { const k = W2 + 'x' + H2 + ':' + hash(JSON.stringify(r.log)); PICS.set(k, r.log); return k; } }; }
 // ---- arbor's numbers played onto a recorder: drawLog's codes
+// (a kept picture made once for its key, as the host keeps it: a picture's key names what is painted on it)
+const SUBS = new Map();
 function replay(g, xs) {
   let k = 0; const num = () => xs[k++], txt = () => { const n = num(); let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(num()); return Buffer.from(s, 'latin1').toString('utf8'); };
   while (k < xs.length) { const op = num();
@@ -77,8 +80,9 @@ function replay(g, xs) {
       case 33: g.roundRect(num(), num(), num(), num(), num()); break;
       case 35: { const t = txt(), x = num(), y = num(), pl = num(), ew = num(), h = num(), r = num(), tw = g.measureText(t).width; g.roundRect(x - tw / 2 - pl, y, tw + ew, h, r); break; }
       case 36: g.textAlign = txt(); break; case 37: g.textBaseline = txt(); break;
-      case 38: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
-        const sub = newCanvas(w, h); replay(sub.getContext('2d'), inner); const a = []; for (let i = 0; i < 8; i++) a.push(num()); g.drawImage(sub, ...a); break; }
+      case 38: { const key = txt(), w = num(), h = num(), n = num(); let sub = SUBS.get(key);
+        if (!sub) { sub = newCanvas(w, h); replay(sub.getContext('2d'), xs.slice(k, k + n)); SUBS.set(key, sub); } k += n;
+        const a = []; for (let i = 0; i < 8; i++) a.push(num()); g.drawImage(sub, ...a); break; }
       case 34: { const x = num(), y = num(), w = num(), h = num(), sw = num(), sh = num(), n = num(), px = [];
         for (let i = 0; i < n; i++) { const v = num() >>> 0; px.push(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); } g.drawPixels(px, sw, sh, [x, y, w, h]); break; }
       case 32: { txt(); const w = num(), h = num(), n = num(), inner = xs.slice(k, k + n); k += n;
@@ -95,20 +99,24 @@ const PARTS = {
               /function drawLimbs\([\s\S]*?\n  \}\n/, /function leafyTree\([\s\S]*?\n  \}\n/, /const PADS = \[\.\.\.Array\(8\)\][\s\S]*?\n  \}\);\n/,
               /function pad\(c, j, x, y, sx, sy, color\) \{[\s\S]*?\n  \}\n/,
               /function taper3\([\s\S]*?\n  \}\n/, /function weepingWillow\([\s\S]*?\n  \}\n/,
+              /function tallCrown\([\s\S]*?\n  \}\n/, /function paintTall\([\s\S]*?\n  \}\n/, /function crownBox\(L, m\) \{[^\n]*\n[^\n]*\n/, /const tallBox = [^\n]*\n/,
               /const TREE_LOOK = [^\n]*\n[^\n]*\n/, /function treeSprite\([\s\S]*?\n  \}\n/, /function drawTree\([\s\S]*?\n  \}\n/,
               /function underTree\([\s\S]*?\n  \}\n/, /function drawSwaying\([\s\S]*?\n  \}\n/,
               /function blitRows\(sp, sy, sh, dx, dy, f\) \{[\s\S]*?\n  \}\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/, /const landY = c => [^\n]*\n/],
     pre: 'let T = 0, NOW = 0, LINE = false; const KINDS = [0, 1, 2, 3, 4]; const performance = { now: () => NOW }; const S = { windNow: 0.2, trees: [], g: null, frame: 0 }; const VIEW = { y0: 0, y1: 0 };'
        + ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208;'
-       + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res), c = newCanvas(W, Hp), g0 = c.getContext("2d");'
-       + ' g0.translate(ox * res, oy * res); paint(g0, res); return { cv: c, ox, oy, res, T, w: W, h: Hp }; };',
+       + ' const sprite = (key, wT, hT, ox, oy, paint) => { const res = Math.min(T, 56), W = Math.ceil(wT * res), Hp = Math.ceil(hT * res);'
+       + ' if (W * Hp > 6e6) return { strips: [], sh: 8 * res, w: W, h: Hp, ox, oy, res, T, key, paint }; const c = newCanvas(W, Hp), g0 = c.getContext("2d");'
+       + ' g0.translate(ox * res, oy * res); paint(g0, res); return { cv: c, ox, oy, res, T, w: W, h: Hp }; };'
+       + ' const stripOf = (sp, i) => { if (sp.strips[i]) return sp.strips[i]; const h = Math.min(sp.sh, sp.h - i * sp.sh), cv = newCanvas(sp.w, h), g0 = cv.getContext("2d");'
+       + ' g0.translate(sp.ox * sp.res, sp.oy * sp.res - i * sp.sh); sp.paint(g0, sp.res); return (sp.strips[i] = cv); };',
     noregion: true,
-    code: () => 'function treesJS(s, c0, c1) { const reach = t => t.h * (t.kind === 1 ? 0.4 : 0.75) + 2;'
-      + ' for (const t of S.trees) { if (!KINDS.includes(t.kind) || t.tall || !t.alive) continue; const m = reach(t); if (t.x >= c0 - m && t.x <= c1 + m) drawTree(t, (t.x + 0.5) * s, landY(t.x) * s); } }',
+    code: () => 'function treesJS(s, c0, c1) { const reach = t => t.tall ? tallBox(t).ox + 1 : t.h * (t.kind === 1 ? 0.4 : 0.75) + 2;'
+      + ' for (const t of S.trees) { if (!KINDS.includes(t.kind) || !t.alive) continue; const m = reach(t); if (t.x >= c0 - m && t.x <= c1 + m) drawTree(t, (t.x + 0.5) * s, landY(t.x) * s); } }',
     names: ['WW', 'shape', 'surf0', 'at', 'newCanvas', 'ctxRef'], args: () => [WW, W.shape, W.surf0, (c, r) => r * WW + c, newCanvas, null],
     give: 'treesJS, S, VIEW, set: (t, now) => { T = t; NOW = now; }',
-    setup: P => { P.S.trees = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).trees.map(t => ({ ...t, open: 0 })); },
-    views: [[46, 0, 60, 0, 0.2, 4600, 5300], [32, 200, 300, 12345.6, -0.6, 3000, 3800], [17.333333333333332, 400, 560, 777.7, 1.0, 1700, 2400], [64, 10, 40, 98765.4, -1.3, 6400, 7800], [24, 0, 895, 4321, 0, 0, 9000]],
+    setup: P => { P.S.trees = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).trees.map(t => ({ ...t, open: 0, box: undefined, props: undefined })); },
+    views: [[46, 0, 60, 0, 0.2, 4600, 5300], [32, 200, 300, 12345.6, -0.6, 3000, 3800], [17.333333333333332, 400, 560, 777.7, 1.0, 1700, 2400], [64, 10, 40, 98765.4, -1.3, 6400, 7800], [24, 0, 895, 4321, 0, 0, 9000], [64, 325, 345, 2222.2, 0.7, 5760, 8000]],
     draw: (P, v) => { P.set(v[0], v[3]); P.S.windNow = v[4]; P.VIEW.y0 = v[5]; P.VIEW.y1 = v[6]; P.treesJS(v[0], v[1], v[2]); } },
   // (the bushes: the page's own drawing of them, its bushSprite, pad and PADS, drawSwaying and blitRows; its sprite cache as the page
   // keeps a picture that is not too big (painted when asked for, at the tile's size up to 56); the clock and the view set for each view)
@@ -256,11 +264,16 @@ const arbor = []; while (!X.list_is_null(l)) { let f = X.list_head(l); const xs 
 let bad = 0;
 part.views.forEach((v, n) => {
   const a = recorder(); P.setCtx(a.g); part.draw(P, v);
-  const b = recorder(); replay(b.g, arbor[n] || []);
+  const b = recorder(); SUBS.clear(); replay(b.g, arbor[n] || []);
   const A = a.log, B = b.log; let k = 0; while (k < A.length && k < B.length && JSON.stringify(A[k]) === JSON.stringify(B[k])) k++;
   const ok = k === A.length && k === B.length; if (!ok) bad++;
   console.log(`view ${JSON.stringify(v)}: the page ${A.length} calls, arbor ${B.length}: ${ok ? 'every call the same' : 'first differs at ' + k}`);
-  if (!ok) { console.log('  page :', JSON.stringify(A[k]).slice(0, 400)); console.log('  arbor:', JSON.stringify(B[k]).slice(0, 400)); }
+  if (!ok) { console.log('  page :', JSON.stringify(A[k]).slice(0, 400)); console.log('  arbor:', JSON.stringify(B[k]).slice(0, 400));
+    const pa = A[k] && PICS.get(A[k].img), pb = B[k] && PICS.get(B[k].img);
+    if (pa && pb) { let j = 0; while (j < pa.length && j < pb.length && JSON.stringify(pa[j]) === JSON.stringify(pb[j])) j++;
+      console.log(`  (the pictures: the page's ${pa.length} calls, arbor's ${pb.length}, first differs at ${j})`);
+      const where = (x, y, at = '') => { if (JSON.stringify(x) === JSON.stringify(y)) return null; if (x && y && typeof x === 'object' && typeof y === 'object') { for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) { const w = where(x[k], y[k], at + '.' + k); if (w) return w; } } return at + ': page ' + JSON.stringify(x) + ', arbor ' + JSON.stringify(y); };
+      console.log('    ' + String(where(pa[j], pb[j])).slice(0, 600)); } }
 });
 console.log(`(arbor's main, every view: ${ms.toFixed(1)} ms)`);
 process.exit(bad ? 1 : 0);
