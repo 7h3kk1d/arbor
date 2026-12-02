@@ -543,6 +543,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the flowers | 0.3 ms (p90 0.4) | 0.5 ms (p90 0.7) | 1.2 ms (p90 1.4) | 1.2 ms (0.3 + 0 + 0.9) | ≈ 0.5 ms and the gnome (flowers 0.09) |
 | 2026-12-02, later | and the bushes | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.2 ms (p90 1.5) | **1.5 ms** (0.4 + 0 + 1.1) | ≈ 0.5 ms and the gnome (bushes 0.01) |
 | 2026-12-02, later | and the trees (every kind, tall ones in strips) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.8) | 1.0–1.2 ms (p90 1.6–2.2) | 1.5 ms (0.4 + 0 + 1.1) | ≈ 0.55 ms and the gnome (trees 0.04) |
+| 2026-12-02, later | and the mushrooms, great trees, their ladders and the tree houses | 0.3 ms (p90 0.5) | 0.7 ms (p90 1.2) | 1.2 ms (p90 1.6) | 1.6 ms (0.4 + 0 + 1.2) | ≈ 0.65 ms and the gnome |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
