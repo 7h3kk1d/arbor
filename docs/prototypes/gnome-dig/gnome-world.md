@@ -555,6 +555,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: the rivers' plants and lilies (none in the start's view; this run's drawing came in lower, unexplained, so take it as noise until it repeats) | 0.4 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.2 ms (p90 1.6) | 1.6 ms (0.5 + 0 + 1.1) | the original's plants 0 |
 | 2026-12-02, later | and drawn: the felled trees and the piles of logs (none at the start) | 0.4 ms (p90 0.5–0.7) | 0.6 ms (p90 1.6) | 1.3–1.7 ms (p90 1.9–2.5; the machine busier, the original's own parts slower) | 1.6 ms (0.5 + 0 + 1.1) | the original's fallen and piles 0 |
 | 2026-12-02, later | and drawn: the boulders and the hearts (none in the start's view: both pages' calls a frame unchanged, 8,562 and 8,885) | 0.4 ms (p90 0.5–0.7) | 0.6–1.0 ms (p90 1.0–1.7) | 1.2–1.4 ms (p90 2.0–2.6) | 1.6–2.3 ms (0.5–0.7 + 0 + 1.1–1.6; two modes, the machine's load average 6–7) | |
+| 2026-12-02, later | and drawn: the caverns, their bats and fish stepped each frame (none in the start's view) | 0.3 ms (p90 0.7) | 0.6 ms (p90 1.5–1.6) | 1.1 ms (p90 2.6) | 1.6 ms (0.5 + 0 + 1.1) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -935,6 +936,28 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
     wobbling, slipping or taking them by their place; equal on the first run. The other half,
     the bits flying (`bitsLayerJS`, the sparks and dust), waits on the step: the slice's world
     doesn't hold them, and the page makes most of them with `Math.random`.
+  - the caverns (`caveHash`, `xorBytes`, `caveLifeOf`, `cavesStep`, `cavesDraw`; parts `caves` and
+    `caveSteps`): after the tunnels, as the page draws them, each open cavern tile by its own
+    chances, stalactites under rock (a drop now and then), stalagmites on a dry floor or a
+    cluster of glowing mushrooms; then each near cavern's bats and fish. `cavesDraw` returns
+    the lights it makes (each mushroom cluster, each fish seen) with its draws, and `darkDraw`
+    takes them (its note "not yet: the caverns' glowing mushrooms" is gone).
+    - `caveHash` is 32-bit integer mixing (`Math.imul`, xor, `>>>`). p37 has no bitwise
+      operations and its Int is 32 bits in WebAssembly (the interpreter's are wider; a first
+      version in Ints failed to compile, a constant 2^32 not fitting). It is worked in doubles:
+      every value a whole number under 2^53, every division by a power of two, the product in
+      16-bit halves, each xor byte by byte from a 256 × 256 table (`xorBytes`, a value term,
+      so worked out once; the page's Hazel does the same).
+    - The bats and fish are the page's draw-time state, not the world's (`CAVEFX`, each
+      cavern's `life`), so they live in the slice's `Model` (`caves`, `caveNear`, `caveAt`,
+      `dice`) and `update` steps them each frame (`cavesStep`) where `look` will draw. The
+      page's dice are `Math.random`; the slice's are its own (`seededR 1013`, rolled in the
+      page's order), so play can't be compared roll for roll. The rules are checked instead:
+      part `caveSteps` gives the page's `roll` the slice's dice, puts the gnome by a cavern on
+      both sides, steps 30 to 1,200 frames and compares the drawing. Bats wake, flit, go home
+      and hang again; six views equal. Part `caves` draws over script1's ground with each
+      near cavern's life as made, posed by place; five views equal, and their lights.
+    - On macOS `caveLife.p37` and `CaveLife.p37` are one file; the function is `caveLifeOf`.
 
   Every creature layer is tens of thousands of draws in a full view, so appending lists the
   plain way (each list copied onto the next, recursively) ran past the WebAssembly stack. The
@@ -962,6 +985,6 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   The squirrels' tails need a dashed stroke. The host's vocabulary gained `Dash A B` (the page's
   `setLineDash([A, B])`; `Dash 0 0`, solid again), and the check's canvas records each stroke's
   dash. `world/draw-all.sh` runs every part (it now takes the copies in with `status` before
-  compiling): all 31 are equal. The trees part's page side holds its big tree pictures in
+  compiling): all 32 are equal. The trees part's page side holds its big tree pictures in
   memory and ran out of Node's default heap after its first view; `draw-all.sh` now gives Node
   16 GB, and all six of its views are equal.
