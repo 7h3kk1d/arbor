@@ -465,3 +465,17 @@ each part of a built world, and `levels.json` records those hashes for each leve
   gnome goes and change how fast the water drains (without them the water was off after 60
   steps). The page hurts and faints by the wall clock (1.5 s, 1.8 s); the slice counts frames
   (90, 108).
+
+### The app (first light)
+
+- `world/app/` (`Msg`, `Model`, `init`, `keyOf`, `camStep`, `update`, `look`, `subs`, `play`)
+  and `scripts/world.sh OUT` (a checkout with the host grafted, `world/gnome` and `world/app`
+  under `w/`, and the play page, the app compiled): the page's keys (arrows or WASD, X digs,
+  Shift dashes, up pressed queues a jump), its stepping (a 60th of a second owed per display
+  frame, at most four steps), its camera (`camStep` after each step, whole pixels), tiles of 46
+  pixels in a 1280 × 720 view (the page's `tileFor` for that size).
+- Drawn so far: the ground, the page's own way (`groundDraw`, `groundCol`: `groundLayerJS`,
+  the page's default; its three `Path2D`s of flecks become three paths filled at the end).
+  Placeholders: the sky's gradient alone, the gnome a mark.
+- **Headless Chrome, compiled: 60 frames a second.** A display frame: the world's step
+  1.4 ms median (1.9 p90), the view 0.4 ms, reading it 0.1 ms, painting 0.2 ms.
