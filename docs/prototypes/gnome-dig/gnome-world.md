@@ -836,3 +836,16 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
 
   A 20,000-element list literal had cost `status` 10 s and crashed compiling. The stage check now
   takes 2.5 s for 300 steps and 10 s for 20,000.
+- **The squirrels, the villagers and the wild things step as the page's.** Each is built from the
+  world as the page builds it and checked equal right after the build: the tree homes' graphs
+  (`treeHomes`), the squirrels and villagers, each river's plants (`riverPlants`), and the wild
+  things (`makeWild`: 6 frogs, 70 insects, 657 perches, 88 songbirds, 2 hawks, 10 ducks and swans;
+  `world/step-wild.mjs`). Their steps (`squirrelsTick`, `villagersTick`, `wildTick`) are stages of
+  the stage check. Over both scripts every stage draws as the page's, and after the run every
+  squirrel, villager, frog, insect, perch and bird equals the page's, field for field.
+  - The wild reads the clock: the frogs ride the waves (`waterY`), and the perches sway with
+    their trees. The slice's world steps by the steps' clock (sixty a second), and the
+    references are dumped with the page's clock pinned to it (`CLOCK=1`).
+  - A first `makeWild` overflowed the wasm stack. It built the perches by a recursion over the
+    tree homes' ~9,000 points that was not a tail call. Built backwards with an accumulator, it
+    runs. Long lists in p37 need tail recursion, as in JS they'd need a loop.

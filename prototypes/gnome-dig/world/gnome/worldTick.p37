@@ -3,4 +3,4 @@
 -- leaves), the tree houses' smoke near the view, the squirrels, the villagers (and their greetings); the smoke drifting. The view: where the page's drawing last left it (the house smoke and
 -- the creatures go only near it)
 \(w: GW) (k: Keys) (v: View).
-  smokeDrift (villagersTick (squirrelsTick (houseSmoke (windTick (smokePush (worldPre w k))) v)) v)
+  smokeDrift (wildTick (villagersTick (squirrelsTick (houseSmoke (windTick (smokePush (worldPre w k))) v)) v) v)

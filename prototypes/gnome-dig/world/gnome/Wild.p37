@@ -1,0 +1,10 @@
+-- the wild things (app.js S.frogs, S.bugs, S.perches, S.birds): the frogs (each its river, its mind's state (Frog), the bank it sits on if no
+-- pads, when it last croaked and flicked its tongue, at what); the insects (Insect, and its colour among its kind's); where birds perch (along a
+-- tree home's limbs: the home and the point; or in a small tree's crown: the tree and where in it; and its column); the songbirds (sparrow 0,
+-- robin 1, jay 2; Bird), the hawks (Hawk, the great tree it rests on or -1), the ducks and swans (their river, Swimmer, a hen or not)
+type alias Wild = {frogs: [{river: Int, f: Frog, bank: Float, banked: Bool, croak: Int, tongue: Int, tx: Float, ty: Float, id: Int}],
+                   bugs: [{b: Insect, col: Int}],
+                   perches: [{home: Int, i: Int, tree: Int, fx: Float, fy: Float, px: Float}],
+                   songs: [{kind: Int, b: Bird, id: Int}],
+                   hawks: [{h: Hawk, rest: Int, id: Int}],
+                   swims: [{river: Int, s: Swimmer, hen: Bool, id: Int}]}

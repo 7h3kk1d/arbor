@@ -16,6 +16,14 @@ try {
   // (the page's Math.sin, cos, pow, atan and atan2 as fdlibm's, as arbor's: V8's own are a last bit apart now and then (draw-check does the same))
   await P.eval(`(() => { ${fs.readFileSync(new URL('fdlibm.mjs', import.meta.url), 'utf8').replace(/^export /gm, '')}; Math.sin = sin; Math.cos = cos; Math.pow = pow; Math.atan = atan; Math.atan2 = atan2; })()`);
   const info = await P.eval(`(() => { const T = WorldTest, S = T.S; S.asking = true; S.frame = 15; S.wind = undefined; S.windNow = 0; S.leaves = []; T.restartNow(); S.asking = true;   // (the wind and its leaves as a fresh page has them: a restart keeps them)
+    const BK = { sparrow: 0, robin: 1, jay: 2 }, flatPads = R => (R.plants || []).flatMap(P => P.kind === 'lily' ? P.pads : []);
+    const wildNow = () => ({ frogs: S.frogs.map(f => [S.rivers.indexOf(f.R), f.x, f.y, ['sit', 'jump', 'swim'].indexOf(f.mode), f.face, f.wait, f.pad ? flatPads(f.R).indexOf(f.pad) : -1, f.bank ?? 0, f.id]),
+      bugs: S.bugs.map(b => [{ dragon: 0, bee: 1, fly: 2 }[b.kind], b.x, b.y, b.vx || 0, b.vy || 0, b.tx, b.ty, b.wait | 0, b.rest | 0, +!!b.land, b.face | 0, b.gone | 0, b.id, b.hx, b.hy, b.hw]),
+      perches: S.perches.map(p => [p.H ? S.treeHomes.indexOf(p.H) : -1, p.i ?? 0, p.tree ? S.trees.indexOf(p.tree) : -1, p.fx ?? 0, p.fy ?? 0, p.px]),
+      songs: S.birds.filter(b => BK[b.kind] !== undefined).map(b => [BK[b.kind], b.x, b.y, ['ground', 'perch', 'fly'].indexOf(b.mode), b.face, b.wait | 0, b.peck | 0, b.home ?? 0, S.perches.indexOf(b.perch), b.id]),
+      hawks: S.birds.filter(b => b.kind === 'hawk').map(b => [b.x, b.y, b.cx, b.a, b.r, b.face, b.wait, ['soar', 'fly', 'rest'].indexOf(b.mode), b.id]),
+      swims: S.birds.filter(b => b.kind === 'duck' || b.kind === 'swan').map(b => [S.rivers.indexOf(b.R), +(b.kind === 'swan'), b.x, b.tx, b.face, b.dab, b.wait, +!!b.hen, b.id]) });
+    const wild0 = wildNow();
     if (${CLOCK}) performance.now = () => S.frame * 1000 / 60;   // (CLOCK=1: the page's clock its steps', so the creatures that read the clock (waves, sway) repeat)   // (the build at a fixed frame: the smoke and the house smoke go by the clock)
     const frame0 = S.frame, segs = ${JSON.stringify(segs)};
     const h = S.built.value; let steps = 0; const trace = [], drawsBy = [], seeds = [], cams = [], seed0 = T.seed(), vwh = T.VWH(), cam0 = [S.cam.x, S.cam.y];
@@ -30,9 +38,10 @@ try {
     const squirrels = S.squirrels.map(q => ({ home: S.treeHomes.indexOf(q.H), id: q.id, kind: q.kind, at: q.at, to: q.to, prev: q.prev, f: q.f, wait: q.wait, sat: !!q.sat, acorn: !!q.acorn, scared: !!q.scared, scold: q.scold ?? -1 }));
     const MODE = { stand: 0, walk: 1, busy: 2 }, villagers = S.villagers.map(v => [v.id, v.kind, v.where, v.rank, v.count, v.x, v.y, v.face, v.mode === undefined ? 0 : MODE[v.mode], v.timer ?? 0, v.to ?? v.x, v.step ?? 0, v.n, v.nextAt]);
     const talk = S.talk ? { who: S.villagers.indexOf(S.talk.v), name: S.talk.name, line: S.talk.line, until: S.talk.until } : null;
+    const PK = { reed: 0, tape: 1, pondweed: 2, milfoil: 3, lily: 4 }, plants = S.rivers.map(R => (R.plants || []).map(P => [PK[P.kind], P.k, P.x, P.n ?? 0, +!!P.cat, P.hgt ?? 0, P.seed, P.lotus === 'bloom' ? 1 : P.lotus === 'bud' ? 2 : 0, P.lx ?? 0, ...(P.pads || []).flatMap(q => [q.x, q.rx, q.notch, q.seed])]));
     const dams = S.dams.map(d => ({ at: d.at, logs: d.logs })), levels = S.rivers.map(R => R.level);
     return { frame0, steps, frame: S.frame, g: S.g, gems: S.gems, hearts: S.hearts, boulders: S.boulders, seed0, vwh, cam0, seeds, cams, drawsBy, seed: T.seed(), wind: S.wind, windNow: S.windNow, smoke: S.smoke, leaves: S.leaves, rain: S.rain, rainAt: S.rainAt, trace,
-             beavers, trees, dams, levels, damAt: S.damAt, homes, squirrels, villagers, talk }; })()`);
+             beavers, trees, dams, levels, damAt: S.damAt, homes, squirrels, villagers, talk, plants, wild0, wild: wildNow() }; })()`);
   fs.writeFileSync(new URL('state.json', OUT), JSON.stringify(info, null, 1));
   for (const k of ['mat', 'wat', 'bg', 'gem', 'stone', 'shape']) {
     const b64 = await P.eval(`(() => { const a = WorldTest.${k}; const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); })()`);

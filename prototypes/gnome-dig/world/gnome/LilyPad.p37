@@ -1,0 +1,2 @@
+-- a lily pad (app.js plantRiver): where it floats (tiles), its size, where its notch is, its seed
+type alias LilyPad = {x: Float, rx: Float, notch: Float, seed: Float}

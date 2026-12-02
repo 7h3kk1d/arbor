@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 const [NAME = 'script1', N = '300'] = process.argv.slice(2), n = +N;
 const st = JSON.parse(fs.readFileSync(`world/ref/script-${NAME}/state.json`, 'utf8'));
 // (the stages, in the page's order, and the page's consumers each covers: a stage's draws are those of its consumers)
-const STAGES = [['the world up to its creatures', ['gnomeStep', 'digOut', 'bouldersStep', 'waterTail', 'beaversStep']], ['the air shafts\' smoke', ['tick']], ['the wind', ['windStep']], ['the house smoke', ['houseSmoke']], ['the squirrels', ['squirrelsJS', 'squirrelsHazel']], ['the villagers', ['villagerMove', 'villagerMoveHazel']]];
+const STAGES = [['the world up to its creatures', ['gnomeStep', 'digOut', 'bouldersStep', 'waterTail', 'beaversStep']], ['the air shafts\' smoke', ['tick']], ['the wind', ['windStep']], ['the house smoke', ['houseSmoke']], ['the squirrels', ['squirrelsJS', 'squirrelsHazel']], ['the villagers', ['villagerMove', 'villagerMoveHazel']], ['the wild', ['frogStep', 'bugsJS', 'bugsHazel', 'songStep', 'hawkJS', 'hawkHazel', 'stepFlight', 'swimStep']]];
 const seeds = [st.seed0, ...st.seeds.map(s => s[1])].slice(0, n);
 for (const d of ['world/gnome', 'world/app']) for (const x of fs.readdirSync(d)) fs.copyFileSync(`${d}/${x}`, `play/gwapp/gw/w/${x}`);
 const P = '../../../_build/default/bin/p37.exe', W = (process.env.CLAUDE_JOB_DIR ? process.env.CLAUDE_JOB_DIR + '/tmp' : '/tmp') + '/stages.wasm';
@@ -18,7 +18,7 @@ const X = (await WebAssembly.instantiate(fs.readFileSync(W))).instance.exports;
 let sl = X.list_nil(); for (let i = seeds.length - 1; i >= 0; i--) sl = X.list_cons_float(seeds[i], sl);
 const read2 = l0 => { const rows = []; for (let l = l0; !X.list_is_null(l); l = X.list_tail(l)) { const r = []; for (let m = X.list_head(l); !X.list_is_null(m); m = X.list_tail(m)) r.push(X.box_float(X.list_head(m))); rows.push(r); } return rows; };
 const parts = []; for (let l = X.main(st.frame0, +NAME.replace(/\D/g, '') || 1, n, sl, ...st.cam0, ...st.vwh); !X.list_is_null(l); l = X.list_tail(l)) parts.push(read2(X.list_head(l)));
-const [rows, squirrels, villagers] = parts;
+const [rows, squirrels, villagers, ...wild] = parts;
 const next = s => (s * 1103515245 + 12345) & 0x7fffffff;
 const adv = (s, k) => { for (let i = 0; i < k; i++) s = next(s); return s; };
 const count = (a, b) => { let k = 0; while (a !== b && k < 100000) { a = next(a); k++; } return a === b ? k : -1; };
@@ -31,5 +31,6 @@ const cmp = (what, want, got) => { let k = 0; want.forEach((w, i) => { const g =
 if (!bad && n >= st.steps) {
   const sb = cmp('squirrel', st.squirrels.map(q => [q.home, q.id, q.kind, q.at, q.to, q.prev, q.f, q.wait, +q.sat, +q.acorn, +q.scared, q.scold]), squirrels);
   const vb = cmp('villager', st.villagers, villagers);
-  console.log(`after ${n} steps: ${st.squirrels.length} squirrels ${sb ? sb + ' differ' : 'the same'}; ${st.villagers.length} villagers ${vb ? vb + ' differ' : 'the same'}`); }
+  const wb = ['frogs', 'bugs', 'perches', 'songs', 'hawks', 'swims'].map((k, i) => [k, cmp(k, st.wild[k], wild[i])]).map(([k, d]) => `${st.wild[k].length} ${k} ${d ? d + ' differ' : 'the same'}`);
+  console.log(`after ${n} steps: ${st.squirrels.length} squirrels ${sb ? sb + ' differ' : 'the same'}; ${st.villagers.length} villagers ${vb ? vb + ' differ' : 'the same'}; ${wb.join(', ')}`); }
 if (!bad) console.log(`${rows.length} steps: every stage (${STAGES.map(s => s[0]).join(', ')}) draws as the page's`);

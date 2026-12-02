@@ -1,0 +1,2 @@
+-- the wild things as built, for world/step-wild.mjs
+\frame0: Int. wildCheck (worldBuild 7 frame0).wild

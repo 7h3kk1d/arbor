@@ -1,0 +1,3 @@
+-- a river's plant (app.js plantRiver): reed (0), tape grass (1), pondweed (2), milfoil (3) or a clump of lily pads (4); its column in the river,
+-- where it stands, how many stems, a reed's cat tail, how tall, its seed; a clump's pads, its lotus (0 none, 1 in bloom, 2 a bud) and where
+type alias Plant = {kind: Int, k: Int, x: Float, n: Int, cat: Bool, hgt: Float, seed: Float, pads: [LilyPad], lotus: Int, lx: Float}
