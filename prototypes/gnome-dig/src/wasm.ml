@@ -292,3 +292,47 @@ let loop_self (f : func) : func =
   in
   let body = tr f.body in
   if !found then { f with body = Loop (f.results, body) } else f
+
+(* every type index in the IR rewritten by f: a fragment compiled in another session uses that
+   session's type numbering; loading it maps its indices into this one's *)
+let map_vt f = function Ref (n, t) -> Ref (n, f t) | v -> v
+let rec map_types (f : int -> int) (e : ex) : ex =
+  let g = map_types f and vts = List.map (map_vt f) in
+  match e with
+  | I32c _ | F64c _ | Get _ | Nop | Unreachable | MemSize | GGet _ | RefFunc _ -> e
+  | Set (n, e) -> Set (n, g e)
+  | Op (c, es) -> Op (c, List.map g es)
+  | GC (c, imms, es) ->
+    (* the sub-opcodes whose first immediate is a type (array.copy: both are) *)
+    let imms = (match c, imms with
+        | 0x11, [ a; b ] -> [ f a; f b ]
+        | (0x00 | 0x01 | 0x02 | 0x03 | 0x04 | 0x05 | 0x06 | 0x07 | 0x08 | 0x0b | 0x0c | 0x0d | 0x0e | 0x10), t :: rest -> f t :: rest
+        | _ -> imms) in
+    GC (c, imms, List.map g es)
+  | If (ts, c, a, b) -> If (vts ts, g c, g a, g b)
+  | When (c, a) -> When (g c, g a)
+  | Call (n, es) -> Call (n, List.map g es)
+  | RCall (n, es) -> RCall (n, List.map g es)
+  | Seq es -> Seq (List.map g es)
+  | Let (n, t, a, b) -> Let (n, map_vt f t, g a, g b)
+  | LetM (bs, a, b) -> LetM (List.map (fun (n, t) -> (n, map_vt f t)) bs, g a, g b)
+  | Multi es -> Multi (List.map g es)
+  | Loop (ts, b) -> Loop (vts ts, g b)
+  | Continue (ps, es) -> Continue (ps, List.map g es)
+  | CallRef (t, es) -> CallRef (f t, List.map g es)
+  | Store (c, a, x, y) -> Store (c, a, g x, g y)
+  | Load (c, a, x) -> Load (c, a, g x)
+  | MemGrow x -> MemGrow (g x)
+  | TableGet (t, x) -> TableGet (t, g x)
+  | TableSet (t, x, y) -> TableSet (t, g x, g y)
+  | TableGrow (t, x, y) -> TableGrow (t, g x, g y)
+  | TableSize _ -> e
+  | RefNull t -> RefNull (f t)
+  | RefCast (n, t, x) -> RefCast (n, f t, g x)
+  | RefTest (n, t, x) -> RefTest (n, f t, g x)
+  | ArrayNewFixed (t, es) -> ArrayNewFixed (f t, List.map g es)
+  | GSet (n, x) -> GSet (n, g x)
+  | Drop x -> Drop (g x)
+
+let map_func_types f (fn : func) : func =
+  { fn with params = List.map (fun (n, t) -> (n, map_vt f t)) fn.params; results = List.map (map_vt f) fn.results; body = map_types f fn.body }

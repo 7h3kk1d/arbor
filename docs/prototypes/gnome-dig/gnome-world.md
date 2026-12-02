@@ -299,3 +299,16 @@ ground table's use in building the world, Folk, Rivers, Path, Plan, the small mo
 reference only in Hazel: the page runs `rules-aot.json` through Hazel's runtime library, which
 it loads from build.hazel.org (or npm's `hazeljs`). Checking a port of those against the
 original needs that library here.
+
+## Fragments kept by hash, across sessions (2026-12-01)
+
+A fragment is a function of its term's hash (and of the compiler), so `p37 wasm` now keeps each
+under the checkout (`.arbor/wasm/towasm-1-HASH`, OCaml's Marshal) with the keys of the types it
+was numbered by; a later session loads it instead of compiling, its type indices mapped into the
+session's (`Wasm.map_types`, which rewrites every type index in the IR). A fragment carries the
+shared functions it calls (structural `==`); linking drops duplicates by name.
+
+On Gnome dig (74 fragments): cold, 74 compiled (0.37 s); again, 74 loaded (0.24 s, the rest being
+the checkout's own typing); after changing one colour in `look/sky`, **4 compiled** (sky and the
+terms above it, whose hashes change with it) and 70 loaded, the module running; after reverting,
+**0 compiled**: the old fragments are still there under their hashes.

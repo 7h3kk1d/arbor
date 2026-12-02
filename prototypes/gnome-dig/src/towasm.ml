@@ -34,12 +34,14 @@ type key = KName of string | KRec of (string * vt) list
 
 let type_list : comp list ref = ref []   (* reversed *)
 let type_index : (key, int) Hashtbl.t = Hashtbl.create 64
+let key_of_index : (int, key) Hashtbl.t = Hashtbl.create 64
 let intern (k : key) (mk : int -> comp) : int =
   match Hashtbl.find_opt type_index k with
   | Some i -> i
   | None ->
     let i = List.length !type_list in
     Hashtbl.replace type_index k i;
+    Hashtbl.replace key_of_index i k;
     type_list := Struct [] :: !type_list;           (* a placeholder, so the comp may refer to i *)
     let c = mk i in
     type_list := List.mapi (fun j x -> if j = 0 then c else x) !type_list;
@@ -755,10 +757,88 @@ let getter name v eb =
   ({ name; params = []; results = [ v ]; body = Seq [ When (i32_eqz (GGet flag), Seq [ GSet (cache, eb); GSet (flag, I32c 1) ]); load ]; export = false },
    [ { gname = cache; gty = cache_ty; ginit = init }; { gname = flag; gty = I32; ginit = I32c 0 } ])
 
+(* ---- fragments kept across sessions ------------------------------------------------------
+
+   A fragment is a function of its term's hash (and of this compiler): kept on disk under that
+   hash, with the keys of the types it was numbered by, it is loaded instead of compiled, its type
+   indices mapped into this session's (Wasm.map_types). Set cache_dir to use it. *)
+let cache_dir : string option ref = ref None
+let compiler_version = "towasm-1"
+let cache_hits = ref 0 and cache_misses = ref 0
+
+let intern_key (k : key) : int =
+  match k with
+  | KName n when Hashtbl.mem type_index k -> ignore n; Hashtbl.find type_index k
+  | KName n when String.length n > 3 && String.sub n 0 3 = "env" -> env_type (int_of_string (String.sub n 3 (String.length n - 3)))
+  | KName n -> unsupported ("a cached fragment's unknown type " ^ n)
+  | KRec fs -> rec_type fs
+
+let cache_file h = Option.map (fun d -> Filename.concat d (compiler_version ^ "-" ^ h)) !cache_dir
+
+let load_cached (h : Hash.t) : fragment option =
+  match cache_file h with
+  | Some file when Sys.file_exists file ->
+    (try
+       let ic = open_in_bin file in
+       let (keys : (int * key) list), (f : fragment) = Marshal.from_channel ic in
+       close_in ic;
+       (* old index -> this session's: a record's fields refer to types too, so map them first *)
+       let memo = Hashtbl.create 16 in
+       let rec remap old =
+         match Hashtbl.find_opt memo old with
+         | Some i -> i
+         | None ->
+           let k = (match List.assoc_opt old keys with Some k -> k | None -> raise Not_found) in
+           let k = (match k with KRec fs -> KRec (List.map (fun (l, v) -> (l, map_vt remap v)) fs) | k -> k) in
+           let i = intern_key k in
+           Hashtbl.replace memo old i; i in
+       let f = { f with funcs = List.map (map_func_types remap) f.funcs;
+                        globals = List.map (fun g -> { g with gty = map_vt remap g.gty; ginit = map_types remap g.ginit }) f.globals } in
+       incr cache_hits;
+       Some f
+     with _ -> None)
+  | _ -> None
+
+(* the session's shared functions (structural ==) a fragment calls, with what they call *)
+let rec calls acc (e : ex) : string list =
+  match e with
+  | Call (n, es) | RCall (n, es) -> List.fold_left calls (n :: acc) es
+  | Op (_, es) | GC (_, _, es) | Seq es | Multi es | CallRef (_, es) | ArrayNewFixed (_, es) | Continue (_, es) -> List.fold_left calls acc es
+  | If (_, a, b, c) -> calls (calls (calls acc a) b) c
+  | When (a, b) | Let (_, _, a, b) | LetM (_, a, b) | Store (_, _, a, b) | TableSet (_, a, b) | TableGrow (_, a, b) -> calls (calls acc a) b
+  | Set (_, a) | Loop (_, a) | Load (_, _, a) | MemGrow a | TableGet (_, a) | RefCast (_, _, a) | RefTest (_, _, a) | GSet (_, a) | Drop a -> calls acc a
+  | _ -> acc
+
+let shared_used (f : fragment) : func list =
+  let seen = Hashtbl.create 8 in
+  let rec go acc names =
+    List.fold_left (fun acc n ->
+        match Hashtbl.find_opt eq_funcs n with
+        | Some ef when not (Hashtbl.mem seen n) -> Hashtbl.replace seen n (); go (ef :: acc) (calls [] ef.body)
+        | _ -> acc) acc names in
+  go [] (List.concat_map (fun (fn : func) -> calls [] fn.body) f.funcs)
+
+let save_cached (h : Hash.t) (f : fragment) =
+  let f = { f with funcs = f.funcs @ shared_used f } in
+  match cache_file h with
+  | Some file ->
+    (try
+       (match !cache_dir with Some d when not (Sys.file_exists d) -> Sys.mkdir d 0o755 | _ -> ());
+       let keys = Hashtbl.fold (fun i k acc -> (i, k) :: acc) key_of_index [] in
+       let oc = open_out_bin file in
+       Marshal.to_channel oc (keys, f) [];
+       close_out oc
+     with _ -> ())
+  | None -> ()
+
 let fragment cx (h : Hash.t) : fragment =
   match Hashtbl.find_opt fragments h with
   | Some f -> f
   | None ->
+  match load_cached h with
+  | Some f -> Hashtbl.replace fragments h f; f
+  | None ->
+    incr cache_misses;
     let m, ty = typed cx h in
     current_term := (match Hashtbl.find_opt paths h with Some p -> p | None -> Hash.short h);
     let out = ref [] and deps = ref [] and globals = ref [] in
@@ -823,6 +903,7 @@ let fragment cx (h : Hash.t) : fragment =
     ignore ty;
     let f = { funcs = !out; globals = !globals; deps = !deps } in
     Hashtbl.replace fragments h f;
+    save_cached h f;
     f
 
 (* ---- the runtime ---------------------------------------------------------------------------- *)
@@ -1100,7 +1181,9 @@ let link (st : Store.t) (h : Hash.t) : string =
     | SConst _ -> gname h
     | SModule _ -> ""
     | SLit _ -> unsupported "a literal needs no module" in
-  let funcs = !funcs in
+  let funcs =
+    let seen = Hashtbl.create 64 in
+    List.filter (fun (f : func) -> if Hashtbl.mem seen f.name || Hashtbl.mem eq_funcs f.name then false else (Hashtbl.replace seen f.name (); true)) !funcs in
   (* a module (an app): each field exported under its own name, records as structs *)
   match shape cx h with
   | SModule fields ->

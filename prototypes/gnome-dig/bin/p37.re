@@ -1390,10 +1390,14 @@ let () = {
     | None => fail("no term " ++ term)
     | Some(h) =>
       List.iter(((p, x)) => Hashtbl.replace(Towasm.paths, x, String.concat("/", p)), Translate.flatten(st, Translate.at(st, Store.L_wired, c.wt.head)));
+      /* fragments kept under the checkout, by term hash: a term compiled before is loaded */
+      Towasm.cache_dir := Some(Filename.concat(Filename.concat(root, ".arbor"), "wasm"));
       switch (Towasm.link(st, h)) {
       | bytes =>
         Disk.write_file(out, bytes);
-        print_endline(Printf.sprintf("wrote %s (%d bytes)", out, String.length(bytes)));
+        print_endline(
+          Printf.sprintf("wrote %s (%d bytes; %d fragments compiled, %d loaded)", out, String.length(bytes), Towasm.cache_misses^, Towasm.cache_hits^),
+        );
       | exception (Towasm.Unsupported(why)) => fail(term ++ ": not compiled: " ++ why)
       };
     };
