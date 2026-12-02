@@ -1,0 +1,28 @@
+-- the magic carpet's flight, a step (Fly.hz step): n is Near with two more columns (e0 to e4: two to the left and right)
+\(g: Gnome) (n: {cx: Int, cy: Int, r0: Int, r1: Int, r2: Int, r3: Int, r4: Int, e0: Int, e1: Int, e2: Int, e3: Int, e4: Int}) (p: Pad) (c: {vx: Int, vy: Int, face: Int}).
+  let tile = \(col: Int) (row: Int).
+    let k = col - n.cx + 1 in let j = row - n.cy + 3 in
+    if k < 0 - 1 || k > 3 || j < 0 || j > 4 then 8
+    else if k == 0 - 1 || k == 3 then
+      (let ev = if j == 0 then n.e0 else if j == 1 then n.e1 else if j == 2 then n.e2 else if j == 3 then n.e3 else n.e4 in
+       md (if k == 0 - 1 then ev else q ev 512) 512)
+    else (let rv = if j == 0 then n.r0 else if j == 1 then n.r1 else if j == 2 then n.r2 else if j == 3 then n.r3 else n.r4 in
+          md (if k == 0 then rv else if k == 1 then q rv 512 else q rv 262144) 512) in
+  let stops = \(v: Int) (under: Bool). let w = md v 16 in v >= 64 || (w >= 1 && w <= 10) || (under && md (q v 16) 2 == 1) in
+  let meets = \(x: Int) (y: Int).
+    if x < 380 || y < 920 then true
+    else (let c0 = q (x - 380) 1000 in let c1 = q (x + 380) 1000 in let r0 = q (y - 920) 1000 in let rb = q (y + 280) 1000 in
+          let rec down : Int -> Int -> Bool = \col: Int. \r: Int. if r > rb then false else stops (tile col r) (r == rb) || down col (r + 1) in
+          down c0 r0 || (c1 != c0 && down c1 r0)) in
+  let ease = \(v: Int) (t: Int) (a: Int). if t - v > a then v + a else if v - t > a then v - a else t in
+  let dy = (if p.down then 1 else 0) - (if p.up then 1 else 0) in
+  let sp = if p.dash then 3 else 1 in
+  let vx = ease c.vx (p.dx * 233 * sp) (47 * sp) in let vy = ease c.vy (dy * 150 * sp) (38 * sp) in
+  let x = if vx == 0 || meets (g.x + vx) g.y then g.x else g.x + vx in
+  let vx2 = if x == g.x then 0 else vx in
+  let y = if vy == 0 || meets x (g.y + vy) then g.y else g.y + vy in
+  let vy2 = if y == g.y then 0 else vy in
+  let face = if p.dx != 0 then p.dx else c.face in
+  {gnome = {x = x, y = y, vx = 0, vy = 0, face = face, ground = false, climb = false, swim = false, under = false, air = if g.air > 600 then g.air else 600,
+            gear = g.gear, tool = g.tool, kit = g.kit, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},
+   carpet = {vx = vx2, vy = vy2, face = face}}

@@ -5,10 +5,34 @@ import Hazel from 'hazeljs';
 import { readFileSync } from 'node:fs';
 const dir = process.env.HOME + '/Projects/hazeljs-examples/world/rules/';
 const read = f => readFileSync(dir + f, 'utf8').replace(/\s+$/, '');
-const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup'].map(name => ({ name, text: read(name + '.hz') })),
-  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step)' });
+const r = Hazel.runProgram({ preamble: read('preamble.hz'), modules: ['Wind', 'Boulder', 'Pickup', 'Fly', 'Tail'].map(name => ({ name, text: read(name + '.hz') })),
+  tail: '(wind = Wind.step, boulder = Boulder.step, pickup = Pickup.step, fly = Fly.step, tail = Tail.step)' });
 if (!r.ok) { console.log('did not build', JSON.stringify(r.errors).slice(0, 800)); process.exit(1); }
 const H = r.value;
+if (process.env.FLY) {
+  // the carpet and the cat tail, as world/gnome/checkFly
+  const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 64;
+  const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
+  const mix = (h, v) => (Math.imul(h, 16777619) + v) | 0, b = v => (v ? 1 : 0), q = (a, d) => Math.trunc(a / d) + 0;
+  const mixG = (h, o) => [o.x, o.y, o.vx, o.vy, o.face, b(o.ground), b(o.climb), b(o.swim), b(o.under), o.air, b(o.gear), o.tool, o.kit, o.dc, o.dr, o.dt, o.ev].reduce(mix, h);
+  let hf = -2128831035, ht = hf;
+  for (let i = 0; i < n; i++) {
+    const base = i * per, pick = (k, m) => Math.floor(rs[base + k] / 7) % m;
+    const x = 330 + pick(0, 895340), y = 880 + pick(1, 206000);
+    const tl = k => pick(k, 12) + 16 * (pick(k + 1, 4) === 0 ? 1 : 0) + 64 * (pick(k + 3, 5) === 0 ? 1 + pick(k + 4, 2) : 0);
+    const row = k => tl(k) + 512 * tl(k + 5) + 262144 * tl(k + 10), two = k => tl(k) + 512 * tl(k + 7);
+    const g = { x, y, vx: pick(2, 561) - 280, vy: pick(3, 541) - 270, face: pick(4, 2) === 0 ? -1 : 1, ground: pick(5, 2) === 1, climb: pick(6, 4) === 0,
+      swim: pick(7, 4) === 0, under: pick(8, 6) === 0, air: pick(9, 700), gear: pick(10, 3) === 0, tool: pick(11, 4), kit: pick(12, 8),
+      dc: pick(13, 3) - 1, dr: pick(14, 3) - 1, dt: pick(15, 30), ev: 0 };
+    const nr = { cx: q(x, 1000), cy: q(y - 1, 1000), r0: row(16), r1: row(17), r2: row(18), r3: row(19), r4: row(20), e0: two(21), e1: two(22), e2: two(23), e3: two(24), e4: two(25) };
+    const p = { dx: pick(36, 3) - 1, up: pick(37, 3) === 0, down: pick(38, 4) === 0, jump: pick(39, 5) === 0, dig: pick(40, 4) === 0, dash: pick(41, 4) === 0 };
+    const fo = H.fly(g, nr, p, { vx: pick(42, 1001) - 500, vy: pick(43, 801) - 400, face: pick(44, 2) === 0 ? -1 : 1 });
+    hf = [fo.carpet.vx, fo.carpet.vy, fo.carpet.face].reduce(mix, mixG(hf, fo.gnome));
+    const to = H.tail(g, p, { meter: pick(45, 60), fly: pick(46, 250), lift: pick(47, 20), flut: pick(48, 40), rep: pick(49, 30) });
+    ht = [to.pad.dx, b(to.pad.up), b(to.pad.down), b(to.pad.jump), b(to.pad.dig), b(to.pad.dash), to.tail.meter, to.tail.fly, to.tail.lift, to.tail.flut, to.tail.rep].reduce(mix, mixG(ht, to.gnome));
+  }
+  console.log(`"fly ${hf} tail ${ht}"`); process.exit(0);
+}
 const [seed = '42', N = '2000'] = process.argv.slice(2), n = +N, per = 48;
 const rs = new Array(n * per); let s = +seed; for (let k = 0; k < n * per; k++) { s = (s * 48271) % 2147483647; rs[k] = s; }
 const dv = new DataView(new ArrayBuffer(8));
