@@ -548,6 +548,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the HUD's words; **canvases matched from here on** (both 1280 × 720; the original's had been 1280 × 813, 13% more to paint, so the rows above flatter the slice) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | **1.1 ms** (p90 1.4) | **1.5 ms** (0.4 + 0 + 1.1) | |
 | 2026-12-02, later | and the HUD's map (186,368 pixels and every tree, great tree and house, remade every 0.75 s) | 0.3 ms (p90 0.5) | 0.6 ms (p90 0.7) | 1.0 ms (p90 1.6) | 1.6 ms (0.4 + 0 + 1.2) | |
 | 2026-12-02, later | and stepped: the smoke, the wind and its leaves, the squirrels (the original's world steps all its creatures) | 0.4 ms (p90 0.5) | 0.7 ms (p90 0.8) | 1.2 ms (p90 1.6) | 1.7 ms (0.4 + 0 + 1.3) | |
+| 2026-12-02, later | and stepped: the villagers, the frogs, insects and birds, the rabbits and Clover; **the step now does all the original's does** but the rides (both steps alike from here on) | 0.3 ms (p90 0.5) | 0.7–0.8 ms (p90 0.9) | 1.1 ms (p90 1.5–1.7) | 1.7 ms (0.5 + 0 + 1.2) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -849,3 +850,15 @@ The step's median moves between runs (0.6 to 1.2 ms); to watch.
   - A first `makeWild` overflowed the wasm stack. It built the perches by a recursion over the
     tree homes' ~9,000 points that was not a tail call. Built backwards with an accumulator, it
     runs. Long lists in p37 need tail recursion, as in JS they'd need a loop.
+  - The rabbits (`makeBunnies`, `bunniesTick`: 29 wild bunnies and Clover) are the last stage.
+    Not yet ported: riding Clover, and her hops out of the water (`dryLand`). Neither comes up
+    in the two scripts.
+- **The free run equals the page's.** With every consumer of the stream ported, the slice runs
+  each script from its own build with nothing taken from the page. After script1 (800 steps)
+  and script2 (20,000), these all equal the page's: the tiles, the water to the bit, the
+  beavers, the trees' felling, the dams, the rivers, the wind, the leaves and the smoke.
+  - The page's drawing blows petals off the flowers in a strong wind, by `Math.random`, into
+    the same list as the wind's leaves. Those can't be reproduced and aren't part of the step,
+    so `world/step-wind.mjs` leaves them out.
+  - The step's cost against the original's, both now stepping the same creatures, is in the
+    ledger: about 2.5×.
