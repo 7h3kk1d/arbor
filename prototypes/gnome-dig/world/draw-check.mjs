@@ -157,6 +157,14 @@ const PARTS = {
     views: [[46, 0, 29, 108, 126, 12.5, 119.55], [32, 120, 162, 115, 140, 140.3, 128.2], [56, 500, 525, 125, 141, 512, 134], [17.333333333333332, 760, 835, 130, 175, 790.7, 150.1]],
     setup: P => { const S0 = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')); P.S.lamps = S0.lamps; P.S.items = S0.items; },
     draw: (P, v) => P.darkLayerJS(...v) },
+  fixtures: {
+    helpers: [/const F_LADDER = 1[^\n]*\n/],
+    pre: 'const S = { greats: [] }; const ladderTree = (c, r) => S.greats.find(G => G.kind === 30 && c === G.x && r < G.foot && r >= G.foot - Math.max(...G.limbs.map(l => l.y)) - 1);',
+    names: ['Q', 'text', 'TNOW', 'WW', 'fix', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.fix, (c, r) => r * WW + c],
+    give: 'fixturesLayerJS, S',
+    setup: P => { P.S.greats = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).greats; },
+    views: [[46, 120, 150, 112, 140], [32, 300, 345, 20, 60], [56, 50, 80, 30, 125], [17.333333333333332, 300, 375, 25, 110]],
+    draw: (P, v) => P.fixturesLayerJS(...v) },
 };
 const part = PARTS[PART]; if (!part) throw new Error('no part ' + PART + ' (' + Object.keys(PARTS).join(', ') + ')');
 const HELP = part.helpers.map(grab).join('');

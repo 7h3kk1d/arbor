@@ -1,0 +1,27 @@
+-- the ladders, platforms, hatches and rope bridges (app.js fixturesLayerJS): each fixed tile in view, row by row: a ladder its two
+-- rails and two rungs (not a great tree's: those go up with the tree); a platform or hatch a plank and its seam; a rope bridge its
+-- plank, sagging toward its middle, and its rope and post. (The stair's steps are the stair tree's own)
+\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int).
+  let rec high : [Limb] -> Int -> Int = \l: [Limb]. \m: Int. case l of { [] -> m | x :: rest -> high rest (if x.y > m then x.y else m) } in
+  let rec treeLadder : [GreatAt] -> Int -> Int -> Bool = \gs: [GreatAt]. \c: Int. \r: Int.
+    case gs of { [] -> false | g :: more -> (g.kind == 30 && c == g.x && r < g.foot && r >= g.foot - high g.limbs (0 - 1000000) - 1) || treeLadder more c r } in
+  let fr = \(a: Float) (b: Float) (c: Float) (d: Float). deps/host/Draw.FillRect a b c d in
+  let rec go : Int -> Int -> [deps/host/Draw] -> [deps/host/Draw] = \r: Int. \c: Int. \acc: [deps/host/Draw].
+    if r < r0 then acc else if c < c0 then go (r - 1) c1 acc else
+    (let f = #intsGet w.fix (r * 896 + c) in
+     if f == 0 then go r (c - 1) acc else
+     (let x = #toFloat c *. s in let y = #toFloat r *. s in
+      let one =
+        if f == 1 then (if treeLadder w.greats c r then [] else
+          [deps/host/Draw.Fill "#8b5e34", fr (x +. 0.18 *. s) y (0.1 *. s) s, fr (x +. 0.72 *. s) y (0.1 *. s) s,
+           deps/host/Draw.Fill "#a0703f", fr (x +. 0.18 *. s) (y +. 0.2 *. s) (0.64 *. s) (0.09 *. s), fr (x +. 0.18 *. s) (y +. 0.7 *. s) (0.64 *. s) (0.09 *. s)])
+        else if f == 2 || f == 5 then
+          [deps/host/Draw.Fill (if f == 5 then "#7a4a28" else "#8b5a2b"), fr x y s (0.2 *. s), deps/host/Draw.Fill "rgba(0,0,0,0.25)", fr (x +. s *. 0.48) y (if s /. 20.0 >. 1.0 then s /. 20.0 else 1.0) (0.2 *. s)]
+        else if f == 4 then
+          (let sag = sine ((#toFloat (c % 7) +. 0.5) /. 7.0 *. 3.141592653589793) *. 0.12 *. s in
+           [deps/host/Draw.Fill "#a0703f", fr (x +. 0.05 *. s) (y +. sag) (0.9 *. s) (0.14 *. s), deps/host/Draw.Stroke "#d8c49a", deps/host/Draw.LineWidth (if s /. 20.0 >. 1.0 then s /. 20.0 else 1.0),
+            deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y -. 0.6 *. s +. sag), deps/host/Draw.LineTo (x +. s) (y -. 0.6 *. s +. sag),
+            deps/host/Draw.MoveTo (x +. 0.5 *. s) (y -. 0.6 *. s +. sag), deps/host/Draw.LineTo (x +. 0.5 *. s) (y +. sag), deps/host/Draw.StrokePath])
+        else [] in
+      go r (c - 1) (deps/host/Draw.Seq one :: acc))) in
+  go r1 c1 []
