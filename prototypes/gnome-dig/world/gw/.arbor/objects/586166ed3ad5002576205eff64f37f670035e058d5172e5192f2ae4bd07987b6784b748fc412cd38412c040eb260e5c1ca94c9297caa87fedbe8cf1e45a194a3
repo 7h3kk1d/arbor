@@ -1,0 +1,27 @@
+text
+-- the nearest dry land from Clover's feet (app.js dryLand): out through the isOpen tiles round her (no ground, no boulder), up, left,
+-- right and down from each in turn, at most 6000 looked at, the first dry one with ground (or a plank) under it; and the way there, tile
+-- by tile (her feet's place in each: the middle of its bottom), from where she is. None found, no way ([])
+\(w: GW) (x: Int) (y: Int).
+  let c0 = #floor (#toFloat x /. 1000.0) in let r0 = #floor (#toFloat (y - 1) /. 1000.0) in
+  let inside = \(c: Int) (r: Int). c >= 0 && c < WW && r >= 0 && r < WH in
+  let rec bo : [Boulder] -> Int -> Int -> Bool = \l: [Boulder]. \c: Int. \r: Int. case l of { [] -> false | b :: m -> (b.c == c && (b.r == r || (b.falling && b.oy >. 0.0 && b.r + 1 == r))) || bo m c r } in
+  let isOpen = \(c: Int) (r: Int). inside c r && #intsGet w.mat (r * WW + c) == 0 && bo w.boulders c r == false in
+  if inside c0 r0 == false then [] else
+  (let start = r0 * WW + c0 in
+   -- (from: each tile's tile before it on the way, -1 the start, -2 not reached; q: the tiles in the order reached)
+   let rec go : Int -> Int -> Ints -> Ints -> [{x: Int, y: Int}] = \k: Int. \n: Int. \from: Ints. \q: Ints.
+     if k >= n || k >= 6000 then [] else
+     (let i = #intsGet q k in let c = i % WW in let r = i / WW in
+      if isOpen c r && #floatsGet w.wat i <. 0.5 && floorAt w c (r + 1) then
+        (let rec back : Int -> [{x: Int, y: Int}] -> [{x: Int, y: Int}] = \j: Int. \acc: [{x: Int, y: Int}].
+           if j < 0 then acc else (let cj = j % WW in back (#intsGet from j) ({x = cj * 1000 + 500, y = (j / WW + 1) * 1000} :: acc)) in
+         case back i [] of { [] -> [] | p :: rest -> {x = x, y = y} :: rest })
+      else
+        (let step = \(s: {n: Int, from: Ints, q: Ints}) (dc: Int) (dr: Int).
+           (let c2 = c + dc in let r2 = r + dr in
+            if isOpen c2 r2 == false then s else
+            (let j = r2 * WW + c2 in if #intsGet s.from j != 0 - 2 then s else {n = s.n + 1, from = #intsSet s.from j i, q = #intsSet s.q s.n j})) in
+         let s = step (step (step (step {n = n, from = from, q = q} 0 (0 - 1)) (0 - 1) 0) 1 0) 0 1 in
+         go (k + 1) s.n s.from s.q)) in
+   go 0 1 (#intsSet (#intsMake (WW * WH) (0 - 2)) start (0 - 1)) (#intsSet (#intsMake 24008 0) 0 start))

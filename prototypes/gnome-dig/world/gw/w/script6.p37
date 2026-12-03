@@ -1,0 +1,4 @@
+-- the slice's sixth key script (world/script6.json): Clover put in the river at 420 at the start, hopping out to dry land
+([{n = 120, k = {left = false, right = false, up = false, down = false, dig = false, dash = false, jump = false}},
+  {n = 60, k = {left = false, right = true, up = false, down = false, dig = false, dash = false, jump = false}},
+  {n = 60, k = {left = false, right = false, up = false, down = false, dig = false, dash = false, jump = false}}] : [{n: Int, k: Keys}])

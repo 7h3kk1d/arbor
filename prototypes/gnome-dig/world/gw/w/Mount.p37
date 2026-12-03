@@ -1,3 +1,4 @@
 -- Clover, not ridden (app.js S.mount): where she is (thousandths of a tile), the way she faces, whether she is tamed, her nibbling, her
--- ears, her wait; and look, the steps till she looks for dry land again (the page's cloverLook)
-type alias Mount = {x: Int, y: Int, face: Int, tame: Bool, nib: Int, ear: Float, wait: Int, look: Int}
+-- ears, her wait; and look, the steps till she looks for dry land again (the page's cloverLook); her hops to dry land (app.js M.hop: the way, tile by
+-- tile, the hop she is on and how far through it; no way, none)
+type alias Mount = {x: Int, y: Int, face: Int, tame: Bool, nib: Int, ear: Float, wait: Int, look: Int, hop: {way: [{x: Int, y: Int}], k: Int, t: Float}}

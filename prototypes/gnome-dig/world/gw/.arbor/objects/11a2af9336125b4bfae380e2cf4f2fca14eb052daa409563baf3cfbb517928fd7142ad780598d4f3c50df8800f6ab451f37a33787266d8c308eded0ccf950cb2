@@ -1,0 +1,22 @@
+text
+-- on Clover or off her (app.js rideToggle): not while fainted. Off: anywhere but in the air (else her banner says to wait); she
+-- stays where the gnome is, facing its way, a while before she looks round, and the gnome steps back 0.7 of a tile off her if there
+-- is room to stand there. On: only near her (cloverNear), and not while she hops to dry land; the first time she wants a carrot, and munches it; the gnome sits her
+-- saddle where she is, her way, and that is her safe place (her hop and leap over)
+\w: GW.
+  if w.faintAt > 0 then w else
+  (let g = w.g in let m = w.mount in
+   if w.riding then
+     (if g.ground == false && g.swim == false && g.under == false && g.climb == false then {w with notes = noteAdd w.notes "🐇 Wait till she lands"} else
+      (let c = #floor (#toFloat (g.x - g.face * 700) /. 1000.0) in let r = #floor (#toFloat (g.y - 1) /. 1000.0) in
+       let air = \(c2: Int) (r2: Int). c2 >= 0 && c2 < WW && r2 >= 0 && r2 < WH && #intsGet w.mat (r2 * WW + c2) == 0 in
+       let free = air c r && air c (r - 1) && floorAt w c (r + 1) in
+       {w with riding = false, mount = {m with x = g.x, y = g.y, face = g.face, wait = 120, nib = 0},
+               g = {g with x = if free then g.x - g.face * 700 else g.x, vx = 0, vy = 0, dc = 0 - 1, dr = 0 - 1, dt = 0},
+               notes = noteAdd w.notes "🐇 Off you hop: Clover waits here"}))
+   else if cloverNear w == false || (case m.hop.way of { [] -> false | p :: r -> true }) then w
+   else if m.tame == false && w.carrots <= 0 then {w with notes = noteAdd w.notes "🐇 Clover would like a carrot 🥕"}
+   else
+     (let w1 = if m.tame then w else {w with carrots = w.carrots - 1, mount = {m with tame = true}, use = 1, notes = noteAdd w.notes "🥕 Clover munches the carrot, and lets you ride! (R to get off)"} in
+      {w1 with riding = true, clover = {w1.clover with hop = false, leap = false, safe = true, sx = m.x, sy = m.y},
+               g = {g with x = m.x, y = m.y, vx = 0, vy = 0, ground = true, climb = false, swim = false, under = false, face = m.face, dc = 0 - 1, dr = 0 - 1, dt = 0}}))

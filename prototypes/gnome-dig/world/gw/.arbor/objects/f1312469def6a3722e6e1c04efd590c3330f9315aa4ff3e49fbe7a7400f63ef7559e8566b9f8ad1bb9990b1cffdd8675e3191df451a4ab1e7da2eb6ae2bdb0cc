@@ -1,0 +1,19 @@
+text
+-- Clover waiting (app.js drawClover; not while ridden: then drawn with the rider, riderDraw), drawn with the gnome: within two columns of the view (c0 to c1), a little larger (1.15), saddled,
+-- hopping to dry land (up along each hop's arc), nibbling or sitting; the gnome near her (within 1.7 tiles across, 1.5 up or down), what R would do, in a dark rounded box over her
+\(w: GW) (s: Float) (c0: Int) (c1: Int).
+  let m = w.mount in let fl = \i: Int. #toFloat i in
+  let mx = fl m.x /. 1000.0 in
+  if w.riding || mx <=. fl c0 -. 2.0 || mx >=. fl c1 +. 2.0 then [] else
+  (let hopT = case m.hop.way of { [] -> 0.0 -. 1.0 | p :: r -> m.hop.t } in
+   let x = fl m.x /. 1000.0 *. s in let y = (fl m.y /. 1000.0 -. (if hopT >=. 0.0 then sine (3.141592653589793 *. hopT) *. 0.45 else 0.0)) *. s in
+   let dx = m.x - w.g.x in let dy = m.y - w.g.y in
+   let near = (if dx < 0 then 0 - dx else dx) < 1700 && (if dy < 0 then 0 - dy else dy) < 1500 in
+   let word = if m.tame then "🐇 R: ride Clover" else if w.carrots > 0 then "🥕 R: give Clover a carrot" else "🐇 Clover would like a carrot 🥕" in
+   let ly = y -. 1.75 *. s in
+   deps/host/Draw.Seq (rabbitDraw x y s {face = m.face, k = 1.15, pose = if hopT >=. 0.0 then 1 else if m.nib > 0 then 2 else 0, t = if hopT >=. 0.0 then hopT else 0.0, fur = 0, ear = m.ear, gy = fl m.y /. 1000.0 *. s, saddle = true, rider = false, pack = false, kit = false, now = 0.0}) ::
+   (if near then
+      [deps/host/Draw.Font ("bold " ++ #showInt (jsRound (0.34 *. s)) ++ "px sans-serif"), deps/host/Draw.Align "center", deps/host/Draw.Baseline "middle",
+       deps/host/Draw.Fill "rgba(30,20,8,0.72)", deps/host/Draw.Begin, deps/host/Draw.TextBoxPath word x (ly -. s *. 0.24) (s *. 0.16) (s *. 0.32) (s *. 0.48) (s *. 0.16), deps/host/Draw.FillPath,
+       deps/host/Draw.Fill "#fff8d0", deps/host/Draw.FillText word x ly, deps/host/Draw.Align "left", deps/host/Draw.Baseline "alphabetic"]
+    else []))

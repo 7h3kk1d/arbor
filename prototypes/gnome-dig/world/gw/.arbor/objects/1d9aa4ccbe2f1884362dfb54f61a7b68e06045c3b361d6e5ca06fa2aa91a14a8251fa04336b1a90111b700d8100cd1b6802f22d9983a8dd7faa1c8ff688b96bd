@@ -1,0 +1,57 @@
+text
+-- the page's random state after each stage of each step that draws on it, for world/step-stages.mjs: a key script's first n steps (which:
+-- 1 to 5; R pressed where script4Rides and script5Rides say; script5 given the carpet), each begun from the page's own state (seeds: the page's after each step before, from world/ref/script-scriptN/state.json), so
+-- a stage that draws as the page does leaves the page's state. The view follows the gnome as the page's drawing moves it (cx, cy: where
+-- it was before the first step)
+\frame0: Int. \which: Int. \n: Int. \seeds: [Float]. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
+  let script = if which == 6 then script6 else if which == 5 then script5 else if which == 4 then script4 else if which == 3 then script3 else if which == 2 then script2 else script1 in
+  let rides = if which == 5 then script5Rides else if which == 4 then script4Rides else [] in
+  let stages = \(w: GW) (k: Keys) (v: View).
+    let w1 = worldPre w k in let w2 = smokePush w1 in let w3 = windTick w2 in let w4 = houseSmoke w3 v in let w5 = pebblesStep (squirrelsTick w4) in let w6 = villagersTick w5 v in let w7 = wildTick w6 v in let w8 = bunniesTick w7 v in
+    {w = bitsStep (smokeDrift w8), marks = [w1.rnd, w2.rnd, w3.rnd, w4.rnd, w5.rnd, w6.rnd, w7.rnd, w8.rnd]} in
+  -- (each step's pebbles, as the page's dump has them: x, y, vy, vx, rad, v, front, rest, floor, one after another)
+  let rec pebRow : [Pebble] -> [Float] = \l: [Pebble]. case l of { [] -> [] | p :: m ->
+    p.x :: p.y :: p.vy :: p.vx :: p.rad :: #toFloat p.v :: (if p.front then 1.0 else 0.0) :: (if p.rest then 1.0 else 0.0) :: #toFloat p.floor :: pebRow m } in
+  -- (and each step's bits after the drawing: x, y, vx, vy, life, after the pebbles' numbers, -12345.5 between)
+  let rec bitRow : [Bit] -> [Float] = \l: [Bit]. case l of { [] -> [] | p :: m -> p.x :: p.y :: p.vx :: p.vy :: p.life :: bitRow m } in
+  let joinF = \(a: [Float]) (c: [Float]). (let rec go : [Float] -> [Float] = \l: [Float]. case l of { [] -> (0.0 -. 12345.5) :: c | x :: xs -> x :: go xs } in go a) in
+  let rec seg : {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text} -> Keys -> Int -> Int -> Bool -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text} =
+    \s: {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text}. \k: Keys. \i: Int. \m: Int. \press: Bool.
+    if i >= m || s.left <= 0 then s else
+    (let w00 = case s.seeds of { [] -> s.w | x :: xs -> {s.w with rnd = x} } in
+     -- (R pressed: app.js mountToggle, before the step)
+     let w0 = if i == 0 && press then rideKey w00 k else w00 in
+     let r = stages w0 (if i == 0 then k else {k with jump = false}) s.v in
+     let v2 = viewFollow r.w.g s.v s.first in
+     -- (the dump draws after each step: the dust the gnome kicks up, its Math.random held at a half there; no hurt in the scripts, so no blinking)
+     let rw = bitsDust r.w (if i == 0 then k else {k with jump = false}) (#toFloat r.w.g.x) (#toFloat r.w.g.y) false 0.5 0.5 0.5 in
+     -- (and each step's gnome, its ride and Clover, and the banner standing: its bytes)
+     let g = rw.g in let c = rw.clover in let mt = rw.mount in let fb = \v: Bool. if v then 1.0 else 0.0 in
+     let said = (let rec last : [Text] -> Text -> Text = \l: [Text]. \t: Text. case l of { [] -> t | x :: xs -> last xs x } in last rw.notes s.said) in
+     let rec bytes : Int -> [Float] = \j: Int. if j >= #length said then [] else #toFloat (#code j said) :: bytes (j + 1) in
+     seg {w = drawnAt {rw with notes = []} v2, v = v2, first = false, left = s.left - 1, seeds = (case s.seeds of { [] -> [] | x :: xs -> xs }), out = r.marks :: s.out, peb = joinF (pebRow rw.pebbles) (bitRow rw.parts) :: s.peb,
+          tr = [#toFloat g.x, #toFloat g.y, #toFloat g.vx, #toFloat g.vy, #toFloat g.ev, #toFloat g.dc, #toFloat g.dr, #toFloat g.dt] :: s.tr,
+          rd = [fb rw.riding, #toFloat c.want, fb c.leapt, fb c.hop, fb c.leap, fb c.safe, (if c.safe then #toFloat c.sx else 0.0), (if c.safe then #toFloat c.sy else 0.0), #toFloat rw.carrots,
+                #toFloat mt.x, #toFloat mt.y, #toFloat mt.face, fb mt.tame, #toFloat mt.nib, #toFloat mt.wait, (case mt.hop.way of { [] -> 0.0 | p :: q -> 1.0 }), #toFloat mt.hop.k, mt.hop.t,
+                fb rw.carpet.have, fb rw.carpet.on, #toFloat rw.carpet.vx, #toFloat rw.carpet.vy, #toFloat rw.carpet.face] :: s.rd,
+          bn = bytes 0 :: s.bn, said = said} k (i + 1) m press) in
+  let rec rev : [[Float]] -> [[Float]] -> [[Float]] = \l: [[Float]]. \a: [[Float]]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
+  let fl = \i: Int. #toFloat i in let b = \v: Bool. if v then 1.0 else 0.0 in
+  -- (and after the steps, each squirrel and each villager, to set beside the page's: the stages before each drew the same numbers)
+  let rec sq : [SquirrelAt] -> [[Float]] = \l: [SquirrelAt]. case l of { [] -> [] | q :: m -> [fl q.home, fl q.id, fl q.kind, q.q.at, q.q.to, q.q.prev, q.q.f, q.q.wait, b q.q.sat, b q.q.acorn, b q.scared, fl q.scold, q.ang, fl q.face] :: sq m } in
+  let rec vl : [VillagerAt] -> [[Float]] = \l: [VillagerAt]. case l of { [] -> [] | v :: m -> [fl v.id, fl v.kind, fl v.where, fl v.rank, fl v.count, v.v.x, v.v.y, v.v.face, v.v.mode, v.v.timer, v.v.to, v.v.step, fl v.n, fl v.nextAt] :: vl m } in
+  let rec app : [[Float]] -> [[Float]] -> [[Float]] = \a: [[Float]]. \c: [[Float]]. case a of { [] -> c | x :: xs -> x :: app xs c } in
+  let rec has : [Int] -> Int -> Bool = \l: [Int]. \j: Int. case l of { [] -> false | x :: xs -> x == j || has xs j } in
+  let rec drive : [{n: Int, k: Keys}] -> Int -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text} -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text} =
+    \l: [{n: Int, k: Keys}]. \j: Int. \s: {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text}.
+    case l of { [] -> s | sg :: more -> drive more (j + 1) (seg s sg.k 0 sg.n (has rides j)) } in
+  -- (script5's carpet given at the start: had, and the ride last used; script6's Clover put in the river at 420)
+  let w00 = worldBuild 7 frame0 in let wStart = if which == 5 then {w00 with carpet = {w00.carpet with have = true}, use = 2}
+                else if which == 6 then {w00 with mount = {w00.mount with x = 420500, y = 127000}} else w00 in
+  let end = drive script 0 {w = wStart, v = {x = cx, y = cy, w = vw, h = vh}, first = true, left = n, seeds = seeds, out = [], peb = [], tr = [], rd = [], bn = [], said = ""} in
+  let rec app3 : [[[Float]]] -> [[[Float]]] -> [[[Float]]] = \a: [[[Float]]]. \c: [[[Float]]]. case a of { [] -> c | x :: xs -> x :: app3 xs c } in
+  let rec bn : [BunnyAt] -> [[Float]] = \l: [BunnyAt]. case l of { [] -> [] | q :: m -> (let u = q.b in let h = u.hop in
+    [u.x, u.home, fl u.face, fl u.wait, fl u.nib, u.ear, b u.flee, b h.on, (if h.on then h.x0 else 0.0), (if h.on then h.x1 else 0.0), (if h.on then h.y0 else 0.0), (if h.on then h.y1 else 0.0),
+     (if h.on then h.t else 0.0), (if h.on then h.dur else 0.0), (if h.on then h.h else 0.0), fl q.id, fl q.fur]) :: bn m } in
+  let mt = end.w.mount in
+  app3 [rev end.out [], sq end.w.squirrels, vl end.w.villagers] (app3 (wildRows end.w.wild) [bn end.w.bunnies, [[fl mt.x, fl mt.y, fl mt.face, b mt.tame, fl mt.nib, mt.ear, fl mt.wait]], rev end.peb [], rev end.tr [], rev end.rd [], rev end.bn []])

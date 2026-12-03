@@ -158,11 +158,12 @@ const PARTS = {
     names: ['Q', 'text', 'TNOW', 'WW', 'shape', 'surf0', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.shape, W.surf0, (c, r) => r * WW + c],
     give: 'drawBunnies, drawClover, RABBIT_FUR, S, setT: v => { T = v; }',
     mainArgs: () => stepArgs('script1'),
-    views: [[17.333333333333332, 0, 895, -1, 0, 0, 0], [46, 30, 90, 0.3, 30, 1, 0], [56, 35, 55, 0.75, 0, 1, 2], [32, 30, 60, 0.05, 5, 0, 0], [64, 70, 82, 0.5, 0, 0, 0]],
+    views: [[17.333333333333332, 0, 895, -1, 0, 0, 0, -1], [46, 30, 90, 0.3, 30, 1, 0, -1], [56, 35, 55, 0.75, 0, 1, 2, -1], [32, 30, 60, 0.05, 5, 0, 0, -1], [64, 70, 82, 0.5, 0, 0, 0, -1],
+            [46, 30, 60, -1, 0, 1, 1, 0.2857142857142857], [56, 35, 55, -1, 40, 0, 0, 0.8571428571428571]],
     draw: (P, v) => { const st = ST('script1'); P.setT(v[0]);
       P.S.bunnies = st.bunnies.map(r => ({ x: r[0], home: r[1], face: r[2], wait: r[3], nib: r[4], ear: r[5], flee: !!r[6], hop: r[7] ? { x0: r[8], x1: r[9], y0: r[10], y1: r[11], t: r[12], dur: r[13], h: r[14] } : null, id: r[15], fur: P.RABBIT_FUR[r[16]] }));
       if (v[3] >= 0) P.S.bunnies[1].hop = { x0: 76.5, x1: 77.6, y0: 120, y1: 120.5, t: v[3], dur: 22, h: 0.45 };
-      const m = st.mount[0]; P.S.mount = { x: m[0], y: m[1], face: m[2], tame: !!m[3], nib: v[4], ear: m[5], wait: m[6] };
+      const m = st.mount[0]; P.S.mount = { x: m[0], y: m[1], face: m[2], tame: !!m[3], nib: v[4], ear: m[5], wait: m[6], hop: v[7] >= 0 ? { way: [[m[0], m[1]], [m[0] + 1000, m[1]]], k: 0, t: v[7] } : null };
       P.S.g = v[5] ? { x: m[0] + 500, y: m[1] } : st.g; P.S.carrots = v[6];
       P.drawBunnies(v[1], v[2], 0); P.drawClover(v[1], v[2], 0); } },
   // (the villagers as script1 left them: the page's own drawing (villagersLayerJS, drawVillager, drawVillagerProfile, drawBusy), each one's look

@@ -1,0 +1,3 @@
+{"about": "the slice's sixth key script: Clover put in the river at 420 at the start (give: where she is), hopping out of it to dry land, tile by tile; the gnome walking meanwhile",
+ "give": {"clover": [420500, 127000]},
+ "segments": [{"n": 120}, {"n": 60, "right": true}, {"n": 60}]}

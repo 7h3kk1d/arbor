@@ -31,6 +31,7 @@ try {
     const bunniesNow = () => ({ bunnies: S.bunnies.map(b => { const H = b.hop; return [b.x, b.home, b.face, b.wait | 0, b.nib | 0, b.ear, +!!b.flee, +!!H, H ? H.x0 : 0, H ? H.x1 : 0, H ? H.y0 : 0, H ? H.y1 : 0, H ? H.t : 0, H ? H.dur : 0, H ? H.h : 0, b.id, ['#9c8466', '#a8a39a', '#8a6a4a', '#c9b89a'].indexOf(b.fur[0])]; }),
       mount: [[S.mount.x, S.mount.y, S.mount.face, +!!S.mount.tame, S.mount.nib, S.mount.ear, S.mount.wait]] });
     const bunnies0 = bunniesNow();
+    if (${!!give.clover}) { const [cx, cy] = ${JSON.stringify(give.clover || [0, 0])}; S.mount.x = cx; S.mount.y = cy; }   // (Clover put there at the start)
     if (${!!give.carpet}) { S.carpet.have = true; S.use = 'carpet'; }   // (given at the start: had, and the ride last used)
     if (${CLOCK}) performance.now = () => S.frame * 1000 / 60;   // (CLOCK=1: the page's clock its steps', so the creatures that read the clock (waves, sway) repeat)   // (the build at a fixed frame: the smoke and the house smoke go by the clock)
     const frame0 = S.frame, segs = ${JSON.stringify(segs)};
@@ -43,7 +44,7 @@ try {
       if (k === 0 && sg.jump) S.jumpQueued = true;
       if (k === 0 && sg.ride) T.mountToggle();   // (R pressed, after the keys: app.js keyDownJS)
       if (steps < ${TRACE}) window.__RT = []; T.steps(1, true); const sT = T.seed(); if (window.__RT) { const by = {}; for (const f of window.__RT) by[f] = (by[f] || 0) + 1; drawsBy.push(by); window.__RT = null; } { const MR = Math.random; Math.random = () => 0.5; T.draw(); Math.random = MR; } steps++; trace.push([S.g.x, S.g.y, S.g.vx, S.g.vy, S.g.ev, S.g.dc, S.g.dr, S.g.dt]);
-      seeds.push([sT, T.seed()]); { const R = S.ride, M = S.mount; rideSteps.push([+!!R.on, R.want | 0, +!!R.leapt, +!!R.hop, +!!R.leap, +!!R.safe, R.safe ? R.safe.x : 0, R.safe ? R.safe.y : 0, S.carrots | 0, M.x, M.y, M.face, +!!M.tame, M.nib, M.wait]); banners.push(S.banner ? S.banner.text : ''); const Cp = S.carpet; carpetSteps.push([+!!Cp.have, +!!Cp.on, Cp.vx | 0, Cp.vy | 0, Cp.face]); } cams.push([S.cam.x, S.cam.y]); pebbleSteps.push(peb()); partSteps.push(bits()); }
+      seeds.push([sT, T.seed()]); { const R = S.ride, M = S.mount; rideSteps.push([+!!R.on, R.want | 0, +!!R.leapt, +!!R.hop, +!!R.leap, +!!R.safe, R.safe ? R.safe.x : 0, R.safe ? R.safe.y : 0, S.carrots | 0, M.x, M.y, M.face, +!!M.tame, M.nib, M.wait, +!!M.hop, M.hop ? M.hop.k : 0, M.hop ? M.hop.t : 0]); banners.push(S.banner ? S.banner.text : ''); const Cp = S.carpet; carpetSteps.push([+!!Cp.have, +!!Cp.on, Cp.vx | 0, Cp.vy | 0, Cp.face]); } cams.push([S.cam.x, S.cam.y]); pebbleSteps.push(peb()); partSteps.push(bits()); }
     const beavers = S.beavers.map(B => ({ ...B.b, px: B.px, py: B.py ?? 0 }));
     const trees = S.trees.map(t => ({ x: t.x, alive: t.alive, grow: t.grow, fallAt: t.fallAt, fallDir: t.fallDir || 0, regrow: t.regrow, logs: t.logs || 0, logsMax: t.logsMax || 0, pileSeed: t.pileSeed || 0, cut: t.cut || 0, pieces: t.pieces || 0 }));
     const homes = (S.treeHomes || []).map(H => ({ n: H.n, tree: H.tree ? S.trees.indexOf(H.tree) : -1, cx: H.cx, half: H.half, oy: H.oy, spH: H.spH, spOy: H.spOy, pts: H.graph.pts, nb: H.graph.nb,

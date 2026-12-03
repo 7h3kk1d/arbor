@@ -3,7 +3,7 @@
 -- a stage that draws as the page does leaves the page's state. The view follows the gnome as the page's drawing moves it (cx, cy: where
 -- it was before the first step)
 \frame0: Int. \which: Int. \n: Int. \seeds: [Float]. \cx: Float. \cy: Float. \vw: Float. \vh: Float.
-  let script = if which == 5 then script5 else if which == 4 then script4 else if which == 3 then script3 else if which == 2 then script2 else script1 in
+  let script = if which == 6 then script6 else if which == 5 then script5 else if which == 4 then script4 else if which == 3 then script3 else if which == 2 then script2 else script1 in
   let rides = if which == 5 then script5Rides else if which == 4 then script4Rides else [] in
   let stages = \(w: GW) (k: Keys) (v: View).
     let w1 = worldPre w k in let w2 = smokePush w1 in let w3 = windTick w2 in let w4 = houseSmoke w3 v in let w5 = pebblesStep (squirrelsTick w4) in let w6 = villagersTick w5 v in let w7 = wildTick w6 v in let w8 = bunniesTick w7 v in
@@ -31,7 +31,7 @@
      seg {w = drawnAt {rw with notes = []} v2, v = v2, first = false, left = s.left - 1, seeds = (case s.seeds of { [] -> [] | x :: xs -> xs }), out = r.marks :: s.out, peb = joinF (pebRow rw.pebbles) (bitRow rw.parts) :: s.peb,
           tr = [#toFloat g.x, #toFloat g.y, #toFloat g.vx, #toFloat g.vy, #toFloat g.ev, #toFloat g.dc, #toFloat g.dr, #toFloat g.dt] :: s.tr,
           rd = [fb rw.riding, #toFloat c.want, fb c.leapt, fb c.hop, fb c.leap, fb c.safe, (if c.safe then #toFloat c.sx else 0.0), (if c.safe then #toFloat c.sy else 0.0), #toFloat rw.carrots,
-                #toFloat mt.x, #toFloat mt.y, #toFloat mt.face, fb mt.tame, #toFloat mt.nib, #toFloat mt.wait,
+                #toFloat mt.x, #toFloat mt.y, #toFloat mt.face, fb mt.tame, #toFloat mt.nib, #toFloat mt.wait, (case mt.hop.way of { [] -> 0.0 | p :: q -> 1.0 }), #toFloat mt.hop.k, mt.hop.t,
                 fb rw.carpet.have, fb rw.carpet.on, #toFloat rw.carpet.vx, #toFloat rw.carpet.vy, #toFloat rw.carpet.face] :: s.rd,
           bn = bytes 0 :: s.bn, said = said} k (i + 1) m press) in
   let rec rev : [[Float]] -> [[Float]] -> [[Float]] = \l: [[Float]]. \a: [[Float]]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
@@ -44,8 +44,9 @@
   let rec drive : [{n: Int, k: Keys}] -> Int -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text} -> {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text} =
     \l: [{n: Int, k: Keys}]. \j: Int. \s: {w: GW, v: View, first: Bool, left: Int, seeds: [Float], out: [[Float]], peb: [[Float]], tr: [[Float]], rd: [[Float]], bn: [[Float]], said: Text}.
     case l of { [] -> s | sg :: more -> drive more (j + 1) (seg s sg.k 0 sg.n (has rides j)) } in
-  -- (script5's carpet given at the start: had, and the ride last used)
-  let w00 = worldBuild 7 frame0 in let wStart = if which == 5 then {w00 with carpet = {w00.carpet with have = true}, use = 2} else w00 in
+  -- (script5's carpet given at the start: had, and the ride last used; script6's Clover put in the river at 420)
+  let w00 = worldBuild 7 frame0 in let wStart = if which == 5 then {w00 with carpet = {w00.carpet with have = true}, use = 2}
+                else if which == 6 then {w00 with mount = {w00.mount with x = 420500, y = 127000}} else w00 in
   let end = drive script 0 {w = wStart, v = {x = cx, y = cy, w = vw, h = vh}, first = true, left = n, seeds = seeds, out = [], peb = [], tr = [], rd = [], bn = [], said = ""} in
   let rec app3 : [[[Float]]] -> [[[Float]]] -> [[[Float]]] = \a: [[[Float]]]. \c: [[[Float]]]. case a of { [] -> c | x :: xs -> x :: app3 xs c } in
   let rec bn : [BunnyAt] -> [[Float]] = \l: [BunnyAt]. case l of { [] -> [] | q :: m -> (let u = q.b in let h = u.hop in

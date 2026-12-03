@@ -568,6 +568,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and drawn: what a villager says (none at the start, nor in the measure) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
 | 2026-12-02, later | and riding Clover (not in the measure: it does not ride) | 0.4 ms (p90 0.6) | 0.6 ms (p90 1.6) | 1.3 ms (p90 2.0) | 1.6 ms (0.5 + 0 + 1.1; load average 3; a low reading: three runs after it give the rows before it) | |
 | 2026-12-02, later | and the magic carpet (not in the measure: it is not had) | 0.3–0.4 ms (p90 0.5–0.7) | 0.9 ms (p90 1.0) | 1.3 ms (p90 1.9–2.5) | 2.3 ms (0.7 + 0 + 1.6; three runs alike; load average 2–5) | |
+| 2026-12-02, night | and Clover's hops to dry land (not in the measure: she is not in the water) | 0.4 ms (p90 0.5) | 0.8 ms (p90 0.9) | 1.4 ms (p90 2.0) | 2.4 ms (0.7 + 0 + 1.7; load average 3) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1254,3 +1255,20 @@ a dash, both ways, rising and sinking, curls along it and rolling round its end)
 same. The draw check's recorder now writes `arc`'s anticlockwise flag only when it is set (the
 page passes `false` explicitly; the same arc). Not seen in the play page: getting the carpet there
 means going to the hamlet's far room.
+
+### Clover hops out of the water (2026-12-02)
+
+`gw-75`. Left in the water untamed and not ridden, Clover looks about every 60 steps; if the water
+is round her (the tile above her feet), she finds the nearest dry, open tile with floor under it
+(`dryLand`, app.js `bunnyDryLand`: a breadth-first search over tiles, up, left, right, down, given
+up after 6000 tiles) and hops there tile by tile, a seventh of a tile each step, her face turning
+with the way, a banner as she starts (`Mount.hop`: the way, the tile she is on and how far through
+the hop). Hopping she draws no numbers, nibbles nothing and can't be got on (`rideToggle`). Drawn
+in the hop pose, lifted along a half sine as the page lifts her. No way found: she looks again in
+60 steps.
+
+Checked: `script6` (Clover given in the river at the start, in the page's dump and the slice
+alike; the gnome waits, walks off, waits): 240 steps equal at every stage and step by step in the
+gnome, Clover (the hop's tile and how far) and the banners; `script4` and `script5` again with the
+hop in the ride rows. Part `rabbits` gained two views of her hopping (early and late in a hop),
+every call the same. All 43 parts are equal.
