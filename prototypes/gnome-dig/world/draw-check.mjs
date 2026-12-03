@@ -616,6 +616,19 @@ const PARTS = {
     setup: P => { P.S.greats = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).greats.map(G => ({ ...G, box: undefined })); },
     views: [[46, 50, 80, 0, 0.2], [32, 700, 760, 12345.6, -0.6], [17.333333333333332, 0, 895, 777.7, 1.0], [64, 60, 75, 2222.2, -1.3]],
     draw: (P, v) => { P.set(v[3]); P.S.windNow = v[4]; P.drawTreeLadders(v[1], v[2], v[0]); } },
+  // (a climber on a ladder tree's ladder swaying with it: app.js ladderPush, ladderTree and treePush against ladderPush; each view where
+  // the gnome is (tiles), climbing or not, the clock and the wind, the push drawn as a one-pixel mark a thousand times as far across)
+  ladderSway: {
+    helpers: [/const seededR = seed => [^\n]*\n/, /const cubicAt = [^\n]*\n/, /const cubicTan = [^\n]*\n/, /function growLimbs\([\s\S]*?\n  \}\n/,
+              /function greatCrown\([\s\S]*?\n  \}\n/, /function crownBox\(L, m\) \{[^\n]*\n[^\n]*\n/, /const greatBox = [^\n]*\n/,
+              /function treePush\(G, hy\) [^\n]*\n/, /const ladderTree = [^\n]*\n/, /function ladderPush\([^\n]*\n/, /const sway = \(seed, k = 1\) => [^\n]*\n/],
+    pre: 'let NOW = 0; const performance = { now: () => NOW }; const S = { windNow: 0.2, greats: [] };',
+    noregion: true,
+    names: [], args: () => [],
+    give: 'ladderPush, S, set: now => { NOW = now; }',
+    setup: P => { P.S.greats = JSON.parse(fs.readFileSync(new URL('S.json', REF), 'utf8')).greats.map(G => ({ ...G, box: undefined })); },
+    views: [[70.5, 119.9, 1, 0, 0.2], [70.3, 100.2, 1, 1234.5, -0.6], [70.9, 60.0, 1, 777.7, 1.0], [70.5, 38.4, 1, 3000, -1.3], [70.5, 37.4, 1, 3000, 0.4], [71.2, 100.0, 1, 50, 0.2], [70.5, 100.0, 0, 50, 0.2], [729.5, 110.0, 1, 4321.9, 0.7], [729.5, 50.0, 1, 99.9, -0.2], [729.5, 43.6, 1, 6000, 0.0], [729.5, 42.6, 1, 6000, 0.0], [729.5, 118.0, 1, 10, 0.3]],
+    draw: (P, v) => { P.set(v[3]); P.S.windNow = v[4]; const lp = P.ladderPush(v[0], v[1], !!v[2]); if (process.env.OPS) console.log("  push", lp); P.ctx().fillRect(lp * 1000, 1, 1, 1); } },
   // (the great trees: the frame's own loop over S.greats, cut from app.js, with greatSprite, greatCrown, greatBox and their helpers; the
   // gnome far away, so the stair tree's hollow is shut)
   greats: {

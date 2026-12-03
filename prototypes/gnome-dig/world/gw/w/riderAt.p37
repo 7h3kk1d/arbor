@@ -7,7 +7,8 @@
   let g = w.g in
   let pi = 3.141592653589793 in let fl = \i: Int. #toFloat i in
   let gx = dgx /. 1000.0 in let gy = dgy /. 1000.0 in
-  let x = gx *. s in let y = gy *. s in
+  let lp = ladderPush w gx gy g.climb now in
+  let x = (gx +. lp) *. s in let y = gy *. s in
   let wet = g.swim || g.under in let moving = (if g.vx < 0 then 0 - g.vx else g.vx) > 10 in
   let fc = #floor gx in
   let wetAt = \(c: Int) (r: Int). c >= 0 && c < WW && r >= 0 && r < WH && #floatsGet w.wat (r * WW + c) >=. 0.5 in

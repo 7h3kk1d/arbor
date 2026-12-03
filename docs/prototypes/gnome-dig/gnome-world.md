@@ -1272,3 +1272,16 @@ alike; the gnome waits, walks off, waits): 240 steps equal at every stage and st
 gnome, Clover (the hop's tile and how far) and the banners; `script4` and `script5` again with the
 hop in the ride rows. Part `rabbits` gained two views of her hopping (early and late in a hop),
 every call the same. All 43 parts are equal.
+
+### A climber on a ladder sways with the tree (2026-12-02)
+
+`gw-76`. Climbing in a ladder tree's column, below its top platform, the gnome (on foot or on
+Clover) is drawn pushed across as the tree's picture is at that height: `ladderPush` (app.js
+`ladderPush`, `ladderTree`, `treePush`), the same sway the ladders are drawn with. `gnomeAt` and
+`riderAt` add it to where they draw; the gem finder stays where the page leaves `HEADTOP` (the
+step's column, on foot). Part `ladderSway`: twelve places on and round level 1's two ladder trees
+(each ladder's foot and top, past its top, the next column, not climbing) at several clocks and
+winds, the push drawn as a mark; every one the page's (as much as 1.27 tiles across in a gale).
+
+`draw-all.sh` had been finding its parts with `[a-z]*`, so it skipped the two whose names have
+a capital (`treeLadders`, `caveSteps`); run now, both are equal. It now finds all 46.
