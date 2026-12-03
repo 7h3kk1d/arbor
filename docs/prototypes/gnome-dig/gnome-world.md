@@ -1327,3 +1327,27 @@ the history was 1,470 loose files committed to git.
 Not yet: the cache never forgets (an old entry stays until the build changes or it is cleared);
 the world terms' values are marshalled whole in each value that holds them (no sharing between
 cached objects); and the history is now only on this machine: git no longer carries it.
+
+### Checks kept by what they check; one world (2026-12-03)
+
+- **`draw-all.sh` keeps each equal part** (`world/.draw-results`, not in git) under a key: the
+  check term's linked hash (`p37 hash TERM…`, new: the term and everything it uses, references
+  being hashes at that level), with p37 itself, the page's `app.js`, the checker and the page's
+  recorded state (`world/ref`). While none changed, the part is not run again ("(kept)"); a part
+  not equal always runs; `FORCE=1` runs them all. All 46 from nothing: 91 s; nothing changed:
+  1.7 s; after an edit to `ladderPush`: the two parts that use it (`rider`, through `riderAt`,
+  and `ladderSway`) run again, 2.7 s. (Compiled wasm is not a usable key: a module compiled
+  fresh lays out its types differently from one loaded from the fragment cache.)
+- **`level1`**: the world as built at frame 0 is one term, shared by the 28 terms that each
+  called `worldBuild 7 0` (gw-78); the 25 that build at a script's own frame keep their call.
+  At full fuel, 29 of the 34 terms that ran out now stop at once on `level1`'s result, but a
+  cold full-fuel status went only from 1,422 s to 1,316 s: `level1`'s one budget is most of it.
+  The VM's fuel counts steps, and building the world takes few steps over big arrays (each a
+  step, each touching thousands of elements), so its 10M steps take many minutes.
+  `P37_SLOW=SECONDS` names each run slower than that (stderr).
+- **Not done: checkpoints in the step comparisons.** Measured first: with status cached, a
+  comparison is the compiled steps alone, 1.8 s for script1's 800 steps, 1.7 s for script5's
+  566. A checkpoint could save a second.
+
+Not yet: `status` running the world's terms compiled (as the checks do), so they finish and say
+their values; the VM cannot build a world in any budget worth waiting for.

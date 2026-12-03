@@ -6,3 +6,4 @@ world/*/.arbor/events.jsonl
 # gnome-dig: a checkout's history and its evaluation cache are SQLite databases, not kept in git
 world/*/.arbor/arbor.db*
 world/*/.arbor/cache.db*
+world/.draw-results

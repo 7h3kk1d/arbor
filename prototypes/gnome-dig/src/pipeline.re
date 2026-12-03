@@ -607,9 +607,21 @@ let rec exec = (st: Store.t, ch: Hash.t): step =>
     switch (Store.get(st, ch)) {
     | Some(Store.Code(c)) =>
       let cx = vm_ctx(st);
+      /* gnome-dig: P37_SLOW=SECONDS names each run that took longer (stderr) */
+      let t0 = Sys.time();
+      let slow = () =>
+        switch (Option.bind(Sys.getenv_opt("P37_SLOW"), float_of_string_opt)) {
+        | Some(lim) when Sys.time() -. t0 >= lim =>
+          prerr_endline(Printf.sprintf("slow run: %s %.1f s (fuel left %d)", Hash.short(ch), Sys.time() -. t0, cx.fuel^))
+        | _ => ()
+        };
       switch (Vm.run(cx, ch, c)) {
-      | v => Store.put(st, Store.Value(v))
-      | exception Vm.Out_of_fuel => fail(st, Store.L_value, "out of fuel")
+      | v =>
+        slow();
+        Store.put(st, Store.Value(v))
+      | exception Vm.Out_of_fuel =>
+        slow();
+        fail(st, Store.L_value, "out of fuel")
       | exception Stack_overflow => fail(st, Store.L_value, "stack overflow")
       };
     | Some(Store.Failure(_)) => ch

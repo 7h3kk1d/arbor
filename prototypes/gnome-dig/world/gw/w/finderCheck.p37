@@ -1,7 +1,7 @@
 -- the gem finder for world/draw-check.mjs finder: level 1's world, the finder had (taken) or not; its aim looked for from the gnome at
 -- (ax, ay) at frame 100, then, df frames on, from (bx, by) (the gem it aimed at first dug out, rm), drawn: the glow and the finder over
 -- the gnome's head (its cap's tip 1.31 tiles over its feet), then the pointers to things off the screen, the aimed gem's among them
-let w = worldBuild 7 0 in
+let w = level1 in
 let views = [{s = 46.0, cx = 0.0, cy = 110.0, now = 1000.0, ax = 12.5, ay = 119.0, bx = 12.5, by = 119.0, df = 0, rm = false, taken = true},
              {s = 46.0, cx = 0.0, cy = 110.0, now = 2000.0, ax = 12.5, ay = 119.0, bx = 60.0, by = 119.0, df = 10, rm = false, taken = true},
              {s = 46.0, cx = 0.0, cy = 110.0, now = 2500.0, ax = 12.5, ay = 119.0, bx = 60.0, by = 119.0, df = 30, rm = false, taken = true},

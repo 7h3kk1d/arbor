@@ -1,5 +1,5 @@
 -- the dark drawn for world/draw-check.mjs: level 1's world, the gnome at a few places, each view drawn by darkDraw, as numbers
-let w = worldBuild 7 0 in
+let w = level1 in
 let views = [{s = 46.0, c0 = 0, c1 = 29, r0 = 108, r1 = 126, gx = 12.5, gy = 119.55}, {s = 32.0, c0 = 120, c1 = 162, r0 = 115, r1 = 140, gx = 140.3, gy = 128.2},
              {s = 56.0, c0 = 500, c1 = 525, r0 = 125, r1 = 141, gx = 512.0, gy = 134.0}, {s = 17.333333333333332, c0 = 760, c1 = 835, r0 = 130, r1 = 175, gx = 790.7, gy = 150.1}] in
 let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, gx: Float, gy: Float}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int, gx: Float, gy: Float}].

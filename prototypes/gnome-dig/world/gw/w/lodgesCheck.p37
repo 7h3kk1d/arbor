@@ -1,5 +1,5 @@
 -- the beavers' lodges and dams drawn for world/draw-check.mjs: level 1's world, each view (size, columns) drawn by lodgesDraw, as numbers
-let w = worldBuild 7 0 in
+let w = level1 in
 let views = [{s = 46.0, c0 = 420, c1 = 450}, {s = 32.0, c0 = 580, c1 = 640}, {s = 17.333333333333332, c0 = 0, c1 = 895}, {s = 64.0, c0 = 425, c1 = 445}] in
 let rec go : [{s: Float, c0: Int, c1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int}].
   case l of { [] -> [] | v :: more -> drawLog (lodgesDraw w v.s v.c0 v.c1) :: go more } in

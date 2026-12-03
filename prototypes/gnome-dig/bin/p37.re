@@ -1435,6 +1435,7 @@ let usage = {|usage: p37 [-C DIR] COMMAND
   board [show|claim|comment|propose|done] …   the task board
   board done ID [--no-change] EVIDENCE        finish a task (--no-change: nothing needed doing)
   friction TEXT                report something arbor made harder
+  hash TERM…                   each term's linked hash (it and everything it uses)
   db migrate                   move an older checkout's .arbor/objects, state and oplog into .arbor/arbor.db
   cache clear                  forget what earlier runs computed (.arbor/cache.db; P37_NOCACHE=1: use none)|};
 
@@ -1498,6 +1499,21 @@ let () = {
     print_endline(Printf.sprintf("a step's writes (every wet tile, %d rows, both passes): %.3f ms natively (chunks of %d)", wh - 2 - from, dt, Parr.csize));
   /* gnome-dig: compile a term (and every term it reaches) to WebAssembly:
      p37 wasm PATH OUT.wasm. The module exports the term as `main`. */
+  /* gnome-dig: each term's identity with everything it uses (its linked
+     hash: references there are hashes), for a script to key what it computed
+     from the term (world/draw-all.sh keeps each part's result by it) */
+  | ["hash", ...terms] =>
+    let c = open_co(root);
+    let st = c.p.st;
+    let linked = Translate.at(st, Store.L_linked, c.wt.head);
+    List.iter(
+      t =>
+        switch (Translate.term_at(st, linked, path(t))) {
+        | Some(h) => print_endline(h ++ " " ++ t)
+        | None => print_endline("- " ++ t)
+        },
+      terms,
+    );
   | ["wasm", term, out, ..._] =>
     let c = open_co(root);
     let st = c.p.st;

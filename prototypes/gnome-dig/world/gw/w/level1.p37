@@ -1,0 +1,3 @@
+-- level 1's world as built (app.js build, seed 7) at the page's frame 0: one term, so every term that starts from it shares one build
+-- (the checks, init); a term starting at another frame builds its own (worldBuild 7 frame0)
+worldBuild 7 0

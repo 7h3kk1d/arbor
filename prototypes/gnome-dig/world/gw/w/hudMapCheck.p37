@@ -1,5 +1,5 @@
 -- the HUD with its map drawn for world/draw-check.mjs: level 1's world, the gnome in three places, the view's frame where it is, by hudDraw
-let w = worldBuild 7 0 in
+let w = level1 in
 let g0 = w.g in
 let rec had : [Item] -> [Item] = \l: [Item]. case l of { [] -> [] | it :: m -> (if it.kind == "finder" then {it with taken = true} else it) :: had m } in
 let wf = {w with items = had w.items} in

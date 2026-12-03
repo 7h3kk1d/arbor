@@ -257,6 +257,13 @@ let flush root (st : Store.t) : int =
   let c = cache root in
   let written = ref 0 in
   Sqlite.transaction c.cdb (fun () ->
+      (* another build may have taken the cache over since this run opened
+         it (a p37 rebuilt while this one ran): then write nothing, or its
+         results would be served as the new build's *)
+      let get_meta = Sqlite.prepare c.cdb "SELECT v FROM meta WHERE k = 'build'" in
+      let owner = if Sqlite.step get_meta then Some (Sqlite.column get_meta 0) else None in
+      Sqlite.finalize get_meta;
+      if owner = Some (Lazy.force build_id) then
       Hashtbl.iter
         (fun ((proc, input, key) as k) out ->
           if not (Hashtbl.mem st.from_backing k) then begin

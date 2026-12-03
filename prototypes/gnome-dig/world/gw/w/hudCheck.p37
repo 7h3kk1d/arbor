@@ -1,5 +1,5 @@
 -- the HUD's words drawn for world/draw-check.mjs: level 1's world with the gnome put in five places and states, drawn by hudDraw, as numbers
-let w = worldBuild 7 0 in
+let w = level1 in
 let g0 = w.g in
 let at = \(x: Int) (y: Int) (dc: Int) (dr: Int) (tool: Int) (gear: Bool) (under: Bool) (air: Int). {g0 with x = x, y = y, dc = dc, dr = dr, tool = tool, gear = gear, under = under, swim = under, air = air} in
 let views = [{w = w, wind = 0.2},
