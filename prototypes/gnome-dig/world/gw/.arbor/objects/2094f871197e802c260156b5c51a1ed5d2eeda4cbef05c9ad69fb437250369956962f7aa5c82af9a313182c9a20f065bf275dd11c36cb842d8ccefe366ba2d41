@@ -1,0 +1,20 @@
+text
+-- Gnome world as the slice keeps it (app.js's arrays and S, as one value): the tiles and what is with them (mat, bg, fix, wat, gem,
+-- stone, shape, root, cave), the surface as made and the highest solid tile now (surf0, top), the water's waking (wake: each 8 x 8
+-- block's last awake frame), the places and things (and the plan's places: the bushes, mushrooms and flowers are drawn from them; each tall tree's picture's box, as the page keeps it on the tree; the gems there were when it was built; each tree's felling and regrowing (wood, by the trees' order), the beavers
+-- (and where each is drawn, easing after it), when a log last washed from the dams), the gnome (its climbing pack, hearts, gems found, carrots; when last hurt and
+-- when it fainted, in frames: the page times these by the wall clock), and the clock, the water's sweep, the rain, the page's random state;
+-- the wind (how it blows now, with its gusts), the leaves it has blown off and the smoke; the trees the squirrels live in, and the squirrels; the villagers, and
+-- what one is saying; each river's plants; the wild things; the wild bunnies and Clover (whether she is ridden, and her ride's state); each beaver's height as drawn (eased; 0, not yet drawn); the pebbles; the bits flying; the words to float up from this frame's steps (app.js popWord: a gem, a heart, a hurt; update takes them), and the banners (app.js S.banner: a thing found, a faint; the last stands)
+type alias GW = {mat: Ints, bg: Ints, fix: Ints, wat: Floats, gem: Ints, stone: Ints, shape: Ints, root: Ints, cave: Ints,
+                 surf0: Ints, top: Ints, wake: Ints,
+                 rivers: [River], dams: [DamAt], lodges: [Lodge], rooms: [RoomAt], ducts: [Duct], lamps: [Lamp], villages: [Village],
+                 greats: [GreatAt], houses: [House], bridges: [Bridge], trees: [TreeAt], boulders: [Boulder], caves: [Cave],
+                 items: [Item], hearts: [HeartAt], dry: [Int], rootPlan: [RootPlan], places: [Place],
+                 boxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}], greatBoxes: [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}], gemTotal: Int,
+                 wood: [Wood], beavers: [{b: Beaver, px: Float}], damAt: Int,
+                 g: Gnome, pack: Bool, hp: Int, gems: Int, carrots: Int, hurtAt: Int, faintAt: Int,
+                 frame: Int, sweep: Int, wetFrom: Int, rain: Int, rainAt: Int, rnd: Float,
+                 wind: Wind, windNow: Float, leaves: [Leaf], smoke: [Puff], homes: [Home], squirrels: [SquirrelAt],
+                 villagers: [VillagerAt], talk: TalkAt, plants: [[Plant]], wild: Wild, bunnies: [BunnyAt], mount: Mount, riding: Bool, clover: Clover, beaverY: [Float],
+                 pebbles: [Pebble], parts: [Bit], words: [{t: Text, x: Float, y: Float}], notes: [Text]}

@@ -17,7 +17,7 @@ const X = (await WebAssembly.instantiate(fs.readFileSync(W))).instance.exports;
 let sl = X.list_nil(); for (let i = seeds.length - 1; i >= 0; i--) sl = X.list_cons_float(seeds[i], sl);
 const read2 = l0 => { const rows = []; for (let l = l0; !X.list_is_null(l); l = X.list_tail(l)) { const r = []; for (let m = X.list_head(l); !X.list_is_null(m); m = X.list_tail(m)) r.push(X.box_float(X.list_head(m))); rows.push(r); } return rows; };
 const parts = []; for (let l = X.main(st.frame0, +NAME.replace(/\D/g, '') || 1, n, sl, ...st.cam0, ...st.vwh); !X.list_is_null(l); l = X.list_tail(l)) parts.push(read2(X.list_head(l)));
-const [rows, squirrels, villagers, ...rest] = parts, wild = rest.slice(0, 6), [bunnies, mount, pebs] = rest.slice(6);
+const [rows, squirrels, villagers, ...rest] = parts, wild = rest.slice(0, 6), [bunnies, mount, pebs, traceR, rideR, bannerR] = rest.slice(6);
 const next = s => (s * 1103515245 + 12345) & 0x7fffffff;
 const adv = (s, k) => { for (let i = 0; i < k; i++) s = next(s); return s; };
 const count = (a, b) => { let k = 0; while (a !== b && k < 100000) { a = next(a); k++; } return a === b ? k : -1; };
@@ -45,3 +45,13 @@ if (!bad) console.log(`${rows.length} steps: every stage (${STAGES.map(s => s[0]
 if (st.partSteps) { let bb = 0; bitsOf.forEach((r, i) => { const want = (st.partSteps[i] || []).flat(); if (bb) return;
     if (want.length !== r.length || want.some((v, j) => !Object.is(v, r[j]))) { bb = i + 1; console.log(`bits after step ${i + 1}: the page ${JSON.stringify(st.partSteps[i]).slice(0, 400)}, arbor ${JSON.stringify(r).slice(0, 400)}`); } });
   if (!bb) console.log(`${bitsOf.length} steps: the bits flying as the page's every step (${Math.max(...st.partSteps.slice(0, bitsOf.length).map(p => p.length))} at most at once)`); }
+// (the gnome after each step (x, y, vx, vy, ev, dc, dr, dt), beside the page's: each step's world the slice's own)
+{ let tb = 0; traceR.forEach((r, i) => { if (tb) return; const want = st.trace[i]; if (!want || want.some((v, j) => v !== r[j])) { tb = i + 1; console.log(`the gnome after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(r)}`); } });
+  if (!tb) console.log(`${traceR.length} steps: the gnome as the page's every step`); }
+// (riding Clover: each step's ride, carrots and Clover, and the banner standing (where the page's is a ride's: a thing found pauses the
+// page instead, its card not a banner, which the slice shows as a banner))
+if (st.rideSteps) { let rb = 0; rideR.forEach((r, i) => { if (rb) return; const want = st.rideSteps[i]; if (want.some((v, j) => v !== r[j])) { rb = i + 1; console.log(`the ride after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(r)}`); } });
+  const dec = r => new TextDecoder().decode(new Uint8Array(r)); let bb = 0, said = 0;
+  bannerR.forEach((r, i) => { const want = st.banners[i]; if (bb || !want) return; said++; if (want !== dec(r)) { bb = i + 1; console.log(`the banner after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(dec(r))}`); } });
+  if (!rb) console.log(`${rideR.length} steps: the ride, the carrots and Clover as the page's every step (${rideR.filter(r => r[0]).length} riding)`);
+  if (!bb) console.log(`${said} steps with a banner: each the page's (${[...new Set(st.banners.slice(0, bannerR.length).filter(Boolean))].length} different)`); }

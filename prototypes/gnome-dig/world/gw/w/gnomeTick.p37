@@ -1,9 +1,19 @@
--- the gnome's step (app.js gnomeStep, on foot): the keys as the rules' pad, the rules' step (World.step) on the window round it,
+-- the gnome's step (app.js gnomeStep, on foot, or riding Clover: rideStep): the keys as the rules' pad, the rules' step (World.step) on the window round it,
 -- a tile dug out, out of breath hurt; then what it picks up: a gem lying loose where it is, the things and hearts (Pickup.step)
 \(w: GW) (k: Keys).
   let pad = {dx = (if k.right then 1 else 0) - (if k.left then 1 else 0), up = k.up, down = k.down, jump = k.jump, dig = k.dig, dash = k.dash} in
-  let g = step w.g (nearOf w w.g) pad in
-  let w1 = {w with g = g} in
+  -- (on Clover, app.js rideStep: her ride's first half (ridePre) gives the step its keys, the step sees round her (rideNear), her second
+  -- half (ridePost) makes a jump her leap or hop, and in the water without the gear sends her back to her safe place, if the water has
+  -- not reached it)
+  let w1 = if w.riding == false then {w with g = step w.g (nearOf w w.g) pad} else
+    (let c0 = w.clover in
+     let a = ridePre w.g pad c0 in
+     let g1 = step w.g (rideNear w w.g c0.leap) a.pad in
+     let wet = c0.safe && (let sc = #floor (#toFloat c0.sx /. 1000.0) in let sr = #floor (#toFloat (c0.sy - 450) /. 1000.0) in
+                           sc >= 0 && sc < WW && sr >= 0 && sr < WH && #floatsGet w.wat (sr * WW + sc) >=. 0.5) in
+     let b = ridePost g1 pad a.clover a.leap wet in
+     {w with g = b.gnome, clover = b.clover, notes = if b.back then noteAdd w.notes "🐇 Clover won't swim without her diving kit 🤿" else w.notes}) in
+  let g = w1.g in
   let w2 = if g.ev == 1 && g.dc >= 0 then digOut w1 g.dc g.dr else if g.ev == 4 then hurtGnome w1 "😵 out of breath" else w1 in
   -- a gem lying loose
   let c = g.x / 1000 in let r = (g.y - 500) / 1000 in

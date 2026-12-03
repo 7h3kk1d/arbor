@@ -12,5 +12,5 @@ let cases = [{x = 300.5, y = 200.25, u = 45.08, face = 1, moving = true, ground 
   {x = 200.0, y = 150.0, u = 45.08, face = 1, moving = true, ground = false, vy = 0, now = 6100.0, diving = false, swim = 2, hero = 1, shod = false, finned = true},
   {x = 200.0, y = 150.0, u = 45.08, face = -1, moving = false, ground = true, vy = 0, now = 7000.0, diving = false, swim = 0, hero = 2, shod = false, finned = false}] in
 let rec go : [{x: Float, y: Float, u: Float, face: Int, moving: Bool, ground: Bool, vy: Int, now: Float, diving: Bool, swim: Int, hero: Int, shod: Bool, finned: Bool}] -> [[Float]] = \l: [{x: Float, y: Float, u: Float, face: Int, moving: Bool, ground: Bool, vy: Int, now: Float, diving: Bool, swim: Int, hero: Int, shod: Bool, finned: Bool}].
-  case l of { [] -> [] | c :: more -> drawLog (gnomeSide c.x c.y c.u c.face c.moving c.ground c.vy c.now c.diving c.swim (heroes c.hero) c.shod c.finned) :: go more } in
+  case l of { [] -> [] | c :: more -> drawLog (gnomeSide c.x c.y c.u c.face c.moving c.ground c.vy c.now c.diving c.swim (heroes c.hero) c.shod c.finned false) :: go more } in
 go cases

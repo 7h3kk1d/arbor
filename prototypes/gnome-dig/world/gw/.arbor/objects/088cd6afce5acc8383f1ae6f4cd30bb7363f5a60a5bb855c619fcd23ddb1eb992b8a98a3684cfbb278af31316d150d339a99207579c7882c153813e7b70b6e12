@@ -1,0 +1,92 @@
+text
+-- a rabbit drawn (app.js drawRabbit, its own colours and line drawing aside): at x, y (pixels), a tile s pixels, k times the size;
+-- facing face, sitting (pose 0), t of the way through a hop (1) or nibbling (2), her fur (RABBIT_FUR's fur), her ears (ear: pricked up
+-- by so much), her shadow on the ground at gy, smaller and fainter the higher she is; Clover with her blanket, saddle, stirrup, bridle and
+-- reins (saddle; ridden, rider: the reins the rider's); swimming (3: paddling by the clock, now) or climbing (4: upright, her belly to the
+-- earth, her paws reaching in turn, t how far she has climbed), no shadow; the rider's climbing pack and diving kit on her (pack, kit). In a 40-unit rabbit: the far ear, hind foot and forepaw, the tail, haunch, back and chest, the belly, the haunch's
+-- line, the near foot and paw, the neck and head, muzzle, nose, eye, whiskers, the near ear
+\(x: Float) (y: Float) (s: Float) (o: {face: Int, k: Float, pose: Int, t: Float, fur: Int, ear: Float, gy: Float, saddle: Bool, rider: Bool, pack: Bool, kit: Bool, now: Float}).
+  let pi = 3.141592653589793 in let n = \v: Float. 0.0 -. v in
+  let k = o.k in let t = o.t in let f = if o.face < 0 then 0.0 -. 1.0 else 1.0 in
+  let hop = o.pose == 1 in let nib = o.pose == 2 in let swim = o.pose == 3 in let climb = o.pose == 4 in
+  let fur = if o.fur == 1 then "#a8a39a" else if o.fur == 2 then "#8a6a4a" else if o.fur == 3 then "#c9b89a" else "#9c8466" in
+  let dark = if o.fur == 1 then "#77726a" else if o.fur == 2 then "#5e4630" else if o.fur == 3 then "#9a8668" else "#6e5a44" in
+  let belly = if o.fur == 1 then "#f2efe8" else if o.fur == 2 then "#eadcc4" else if o.fur == 3 then "#f6efe2" else "#efe6d6" in
+  let e = \(cx: Float) (cy: Float) (rx: Float) (ry: Float) (col: Text) (rot: Float).
+    [deps/host/Draw.Fill col, deps/host/Draw.Begin, deps/host/Draw.Ellipse cx cy rx ry rot 0.0 7.0, deps/host/Draw.FillPath] in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \z: [deps/host/Draw]. case z of { [] -> cat ds | q :: qs -> q :: a qs } in a d) } in
+  let st = if hop then sine (pi *. t) else 0.0 in
+  let lean = if hop then n 0.32 *. cosine (pi *. t) else if swim then 0.08 else 0.0 in
+  let headX = if nib then 21.0 else 18.0 +. 4.0 *. st in let headY = if nib then n 11.0 else n 25.0 +. 3.0 *. st in let hx = n 9.0 -. 4.0 *. st in
+  let earA = if hop then n 1.05 +. 0.25 *. (1.0 -. st) else if swim then n 1.25 else if nib then n 0.6 else n 0.3 +. o.ear *. 0.6 in
+  let shadow = if swim || climb then [] else (let up0 = (o.gy -. y) /. s in let up = if up0 >. 0.0 then up0 else 0.0 in let q0 = 1.0 -. up /. 4.0 in let q = if q0 >. 0.25 then q0 else 0.25 in
+    [deps/host/Draw.Fill ("rgba(0,0,0," ++ jsFixed (0.2 *. q) 3 ++ ")"), deps/host/Draw.Begin,
+     deps/host/Draw.Ellipse x (o.gy +. 0.5 *. s /. 40.0 *. k) ((20.0 +. 4.0 *. st) *. q *. s /. 40.0 *. k) (3.0 *. q *. s /. 40.0 *. k) 0.0 0.0 7.0, deps/host/Draw.FillPath]) in
+  let ear = \(dx: Float) (col: Text) (a: Float) (inner: Bool).
+    (let bx = headX -. 3.0 +. dx in let by = headY -. 5.0 in let cx = bx +. sine a *. 10.0 in let cy = by -. cosine a *. 10.0 in
+     cat [e cx cy 3.4 11.0 col a, if inner then e (cx +. sine a *. 0.6) (cy +. 0.6) 1.5 8.0 "#e6a49c" a else []]) in
+  let foot = \(dx: Float) (col: Text) (ph: Float).
+    if hop then
+      (let tt0 = t +. ph in let tt = if tt0 <. 0.0 then 0.0 else if tt0 >. 1.0 then 1.0 else tt0 in
+       let th = (if tt <. 0.6 then 150.0 +. 30.0 *. tt /. 0.6 else 180.0 -. (tt -. 0.6) /. 0.4 *. 165.0) *. pi /. 180.0 in
+       let kx = hx -. 4.0 +. dx +. (if tt >. 0.6 then 14.0 *. (tt -. 0.6) /. 0.4 else 0.0) in
+       let ky = n 5.0 +. (if tt >. 0.6 then n 2.0 *. (tt -. 0.6) /. 0.4 else 0.0) in
+       cat [[deps/host/Draw.Stroke col, deps/host/Draw.LineWidth 6.5, deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (hx +. 1.0 +. dx) (n 11.0),
+             deps/host/Draw.LineTo kx ky, deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"],
+            e (kx +. cosine th *. 6.5) (ky +. sine th *. 6.5) 7.5 2.9 col th, e (kx +. cosine th *. 12.5) (ky +. sine th *. 12.5) 2.4 2.2 col 0.0])
+    else if swim then cat [[deps/host/Draw.Save, deps/host/Draw.Translate (hx +. dx) (n 6.0), deps/host/Draw.Rotate (0.6 +. 0.4 *. sine (o.now /. 120.0))], e (n 9.0) 0.0 10.0 3.0 col 0.0, [deps/host/Draw.Restore]]
+    else if climb then e (hx +. 3.0 +. dx +. 3.5 *. sine (t +. (if dx != 0.0 then 0.0 else pi))) 0.5 9.0 3.0 col 0.1
+    else e (hx +. 3.0 +. dx) (n 2.6) 10.0 3.0 col 0.0 in
+  let paw = \(dx: Float) (col: Text).
+    if hop then
+      (let px = if t <. 0.35 then 12.0 else if t <. 0.7 then 24.0 else 22.0 in let py = if t <. 0.35 then n 7.0 else if t <. 0.7 then n 10.0 else n 2.5 in
+       e (px +. dx) py 5.0 2.4 col (if t <. 0.35 then 0.5 else if t <. 0.7 then n 0.4 else 0.1))
+    else if climb then
+      (let r = sine (t +. (if dx >. 0.0 then pi else 0.0)) in
+       cat [e (19.0 +. dx *. 0.6 +. 4.5 *. r) (n 3.0 +. dx *. 0.4) 5.2 2.4 col (n 0.15), e (23.0 +. dx *. 0.6 +. 4.5 *. r) (n 1.2 +. dx *. 0.4) 1.2 1.0 "#f5efe4" 0.0])
+    else if swim then e (17.0 +. dx) (n 5.0 +. 2.0 *. sine (o.now /. 120.0 +. dx)) 4.5 2.2 col 0.4
+    else e (14.0 +. dx) (n 2.0) 4.0 2.4 col 0.0 in
+  let whisk = \a: Float. [deps/host/Draw.MoveTo (headX +. 8.0) (headY +. 3.0), deps/host/Draw.LineTo (headX +. 8.0 +. cosine a *. 9.0) (headY +. 3.0 +. sine a *. 6.0)] in
+  let saddle = if o.saddle == false then [] else
+    (let rec fringe : Int -> [deps/host/Draw] = \i: Int. if i >= 6 then [] else
+       (let d = #toFloat i -. 2.5 in deps/host/Draw.FillRect (n 10.0 +. #toFloat i *. 3.8) (n 17.5 +. (if d <. 0.0 then 0.0 -. d else d) *. 0.3) 1.6 2.4 :: fringe (i + 1)) in
+     cat [[deps/host/Draw.Fill "#b91c1c", deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 12.0) (n 24.0), deps/host/Draw.QuadTo 0.0 (n 30.0) 11.0 (n 25.0), deps/host/Draw.LineTo 10.0 (n 17.0),
+           deps/host/Draw.QuadTo 0.0 (n 19.0) (n 11.0) (n 16.0), deps/host/Draw.Close, deps/host/Draw.FillPath, deps/host/Draw.Fill "#facc15"],
+          fringe 0,
+          [deps/host/Draw.Stroke "#4a2e18", deps/host/Draw.LineWidth 2.2, deps/host/Draw.Begin, deps/host/Draw.MoveTo 1.0 (n 22.0), deps/host/Draw.LineTo 2.0 (n 4.0), deps/host/Draw.StrokePath,
+           deps/host/Draw.Fill "#7a4a26", deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 9.0) (n 27.0), deps/host/Draw.QuadTo (n 10.0) (n 32.0) (n 6.5) (n 32.0), deps/host/Draw.QuadTo 0.0 (n 27.5) 6.0 (n 29.5),
+           deps/host/Draw.QuadTo 9.5 (n 33.0) 10.0 (n 28.0), deps/host/Draw.QuadTo 1.0 (n 22.5) (n 9.0) (n 27.0), deps/host/Draw.FillPath,
+           deps/host/Draw.Fill "rgba(255,230,190,0.25)", deps/host/Draw.Begin, deps/host/Draw.Ellipse (n 1.0) (n 28.5) 5.0 1.2 (n 0.05) 0.0 7.0, deps/host/Draw.FillPath,
+           deps/host/Draw.Stroke "#3a2414", deps/host/Draw.LineWidth 1.0, deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 2.0) (n 25.0), deps/host/Draw.LineTo (n 2.5) (n 13.0), deps/host/Draw.StrokePath,
+           deps/host/Draw.LineWidth 1.4, deps/host/Draw.Begin, deps/host/Draw.MoveTo (n 5.5) (n 12.5), deps/host/Draw.LineTo 0.5 (n 12.5), deps/host/Draw.StrokePath,
+           deps/host/Draw.Stroke "#4a2e18", deps/host/Draw.LineWidth 1.1, deps/host/Draw.Begin, deps/host/Draw.MoveTo (headX +. 7.5) (headY +. 3.5), deps/host/Draw.LineTo (headX -. 2.0) (headY -. 5.0),
+           deps/host/Draw.MoveTo (headX +. 7.5) (headY +. 3.5), deps/host/Draw.LineTo (headX -. 4.0) (headY +. 5.0), deps/host/Draw.StrokePath],
+          e (headX +. 7.5) (headY +. 3.5) 1.3 1.3 "#d1d5db" 0.0,
+          if o.rider then [] else
+          [deps/host/Draw.Stroke "#4a2e18", deps/host/Draw.LineWidth 1.0, deps/host/Draw.Begin, deps/host/Draw.MoveTo (headX +. 7.5) (headY +. 3.5),
+           deps/host/Draw.QuadTo (headX -. 2.0) (headY +. 12.0) 8.0 (n 28.0), deps/host/Draw.StrokePath]]) in
+  let pack = if o.pack == false then [] else
+    [deps/host/Draw.Fill "#3f6212", deps/host/Draw.Begin, deps/host/Draw.RoundRect (hx -. 6.0) (n 27.0) 10.0 9.0 2.5, deps/host/Draw.FillPath,
+     deps/host/Draw.Fill "#65a30d", deps/host/Draw.FillRect (hx -. 5.0) (n 24.0) 8.0 2.4,
+     deps/host/Draw.Stroke "#d8c49a", deps/host/Draw.LineWidth 1.4, deps/host/Draw.Begin, deps/host/Draw.Arc (hx -. 1.0) (n 30.0) 3.0 0.0 7.0, deps/host/Draw.StrokePath] in
+  let kit = if o.kit == false then [] else
+    cat [[deps/host/Draw.Fill "#facc15", deps/host/Draw.Begin, deps/host/Draw.RoundRect (hx -. 7.0) (n 29.0) 6.0 11.0 3.0, deps/host/Draw.FillPath,
+          deps/host/Draw.Fill "#a16207", deps/host/Draw.FillRect (hx -. 5.5) (n 31.0) 3.0 2.4,
+          deps/host/Draw.Stroke "#0f172a", deps/host/Draw.LineWidth 1.2, deps/host/Draw.Begin, deps/host/Draw.MoveTo (headX -. 6.0) (headY -. 3.0), deps/host/Draw.LineTo (headX +. 1.0) (headY -. 3.0), deps/host/Draw.StrokePath],
+         e (headX +. 2.2) (headY -. 2.2) 3.6 3.6 "rgba(186,230,253,0.55)" 0.0,
+         [deps/host/Draw.Stroke "#0284c7", deps/host/Draw.LineWidth 1.3, deps/host/Draw.Begin, deps/host/Draw.Arc (headX +. 2.2) (headY -. 2.2) 3.6 0.0 7.0, deps/host/Draw.StrokePath,
+          deps/host/Draw.Stroke "#f59e0b", deps/host/Draw.LineWidth 2.0, deps/host/Draw.Cap "round", deps/host/Draw.Begin, deps/host/Draw.MoveTo (headX +. 7.0) (headY +. 4.0),
+          deps/host/Draw.QuadTo (headX +. 3.0) (headY +. 6.0) (headX -. 1.0) (headY -. 9.0), deps/host/Draw.LineTo (headX -. 1.0) (headY -. 15.0), deps/host/Draw.StrokePath, deps/host/Draw.Cap "butt"]] in
+  cat [shadow,
+       [deps/host/Draw.Save, deps/host/Draw.Translate x y, deps/host/Draw.Scale (f *. s /. 40.0 *. k) (s /. 40.0 *. k)],
+       if climb then [deps/host/Draw.Translate 0.0 (n 16.0), deps/host/Draw.Rotate (n (pi /. 2.0)), deps/host/Draw.Translate 0.0 16.0] else [], [deps/host/Draw.Rotate lean],
+       ear (n 2.5) dark (earA -. 0.2) false, foot 3.0 dark 0.06, paw (n 2.0) dark,
+       e (hx -. 13.5 +. 2.0 *. st) (n 15.0) 5.6 5.2 "#fbfaf6" 0.0, e hx (n 12.0) 15.0 12.0 fur 0.0, e 2.0 (n 15.0) 18.0 11.0 fur (n 0.12 -. 0.1 *. st), e (12.0 +. 3.0 *. st) (n 17.0) 9.0 10.0 fur 0.0,
+       e (hx +. 2.0) (n 16.0) 9.0 6.0 "rgba(255,255,255,0.08)" (n 0.3), e 4.0 (n 7.5) 13.0 4.6 belly (n 0.05),
+       [deps/host/Draw.Stroke "rgba(60,40,25,0.25)", deps/host/Draw.LineWidth 0.8, deps/host/Draw.Begin, deps/host/Draw.Arc (hx +. 2.0) (n 11.0) 9.0 (n 2.2) (n 0.6), deps/host/Draw.StrokePath],
+       foot 0.0 fur 0.0, paw 2.0 belly,
+       e (headX -. 4.0) (headY +. 4.0) 7.0 7.0 fur 0.0, e headX headY 9.5 8.0 fur (if nib then 0.5 else n 0.15),
+       e (headX +. 6.0) (headY +. 3.0) 4.5 3.6 belly 0.0, e (headX +. 9.4) (headY +. 1.6) 1.4 1.1 "#d77a86" 0.0,
+       e (headX +. 2.0) (headY -. 2.0) 2.3 2.5 "#1b120c" 0.0, e (headX +. 2.7) (headY -. 2.8) 0.8 0.8 "#fff" 0.0,
+       [deps/host/Draw.Stroke "rgba(70,50,35,0.55)", deps/host/Draw.LineWidth 0.45, deps/host/Draw.Begin], whisk (n 0.25), whisk 0.0, whisk 0.25, [deps/host/Draw.StrokePath],
+       ear 0.5 fur earA true, saddle, pack, kit, [deps/host/Draw.Restore]]

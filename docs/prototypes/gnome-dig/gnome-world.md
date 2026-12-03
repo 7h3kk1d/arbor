@@ -566,6 +566,7 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the gem finder: its aim, the finder over the head, its pointer and its gem on the map (not had at the start; the first layer made as an arbor change in `world/gw`) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.3 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 2–3) | |
 | 2026-12-02, later | and stepped and drawn: the bits flying (none at the start, nor in the measure: it neither digs nor slides) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4) | |
 | 2026-12-02, later | and drawn: what a villager says (none at the start, nor in the measure) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
+| 2026-12-02, later | and riding Clover (not in the measure: it does not ride) | 0.4 ms (p90 0.6) | 0.6 ms (p90 1.6) | 1.3 ms (p90 2.0) | 1.6 ms (0.5 + 0 + 1.1; load average 3) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1187,3 +1188,37 @@ The host type change went the new way: `Draw.p37` in `world/registry` edited (an
 `scripts/swarm.py`'s `HOST`, which `world.sh` used to copy from, kept equal), `describe`,
 `release v14`, then `p37 graft deps/host ../registry@v14` in `world/gw`.
 
+
+### Riding Clover (2026-12-02)
+
+`gw-73`. R (or E) gets on Clover and off her, as the page's key does: there and then, between
+steps, not at the next step (`rideKey`, app.js `mountToggle`, as the first level has it: with an
+arrow held, the ride that way, ◀ Clover, ▶ the carpet, ▲ the cat tail, ▼ the jellyfish; alone,
+off Clover or onto her; `rideToggle`: off only on the ground, swimming, under the water or
+climbing, the gnome stepping 0.7 of a tile back off her where there is room; on only within 1.7 by
+1.5 tiles, the first time for a carrot). Ridden, the gnome's step is the page's `rideStep`:
+`ridePre` and `ridePost` (ported and checked by chance before, `checkRide`) round the rules' step,
+the step seeing round her through `rideNear` (a column beside her with water at or below her feet
+is a wall). Fainting gets the gnome off her (`worldPre`); ridden, she draws no numbers and the
+wild bunnies know it (`bunniesTick`); the page's dust and stride clock are on-foot only.
+
+Drawn (`riderAt`, app.js `drawRider` and `riderLayerJS`): Clover in her pose (climbing dug earth
+off a tunnel's floor, swimming, hopping in the air or going along, sitting), the pack and the
+diving kit on her, the gnome astride in profile (`gnomeSide` gained `ride`: no shadow, the legs
+astride, the arms out), ducking under a low roof, on her back when she climbs, and the reins. The
+gem finder hangs over the rider's top (the page's `HEADTOP`), as the earlier entry expected.
+`rabbitDraw` gained the page's swim and climb poses, the rider's pack and kit, and leaves the
+reins to the rider. 🐇 in the status line; Clover's own drawing skipped while she is ridden.
+
+Checked: a fourth key script (`script4`: R too far from her, R without a carrot, the carrot, on,
+hops and a leap, R in the air with ▶ held, off, on again with ◀, digging down from the saddle,
+off with ▶ held): its 687 steps (333 ridden) equal the page's at every stage, and now also, step
+by step, the gnome (x, y, speeds, its event, the tile it digs), the ride's state, the carrots and
+Clover, and the banner standing (six different ones; `step-stages.mjs` compares these for every
+script now). Part `rider`: ten views (each pose, the pack, the kit, a river, a low roof, between
+tiles), every call the same, the rider's top included. All 42 parts are equal.
+
+Not yet: the carpet once found (it is in level 1: R with ▶ then flies it on the page, and does
+nothing in the slice), the page's screen to choose when two rides are at hand, her hops out of the
+water to dry land, the sway of a great tree's ladder under a climber (`ladderPush`, 0 here as for
+the gnome on foot).

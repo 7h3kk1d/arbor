@@ -169,6 +169,28 @@ const PARTS = {
   // by the page's own makeVillagers' look from the seed (7), its room's act by the page's ACT; in some views every villager put in a mode
   // ((id + k) mod 3: standing, walking, busy) and a stride (id * 7 + k), so every pose, act and thing in hand is drawn; the page's filter
   // (in view, not gone up from a flooded room) over script1's water
+  // (the gnome riding Clover: the page's drawRider and riderLayerJS (drawRabbit and gnomeProfileJS under them) over level 1's world as
+  // built, in each pose: sitting, going along, rising with the pack, falling with the diving kit and shoes, climbing dug earth, on a
+  // tunnel's floor, swimming and under the water (a river at 227), under a low roof (95, 131), and between tiles (lerped); then the top
+  // of the rider (HEADTOP, the gem finder's anchor) as a one-pixel mark. (Not here: a great tree's ladder's sway, ladderPush, as gnome)
+  rider: {
+    noregion: true,
+    helpers: [/const RABBIT_FUR = [^\n]*\n/, /  function drawRabbit\(c, x, y, s, o\) \{[\s\S]*?\n  \}\n/, /  const HEROES = \{[\s\S]*?\n  \};\n/, /  const heroLook = who => [^\n]*\n/,
+              /  const TAIL_BANDS = [^\n]*\n/, /  function catTail\(c, x0, y0, dir, wag\) \{[\s\S]*?\n  \}\n/, /  const tailWag = now => [^\n]*\n[^\n]*\n/, /  const KIT = \{ shoes: 1[^\n]*\n/,
+              /  function gnomeProfileJS\(c, x, y, u, face[^\n]*\n[\s\S]*?\n  \}\n/, /  const floorAt = \(c, r\) => [^\n]*\n/, /  function drawRider\(g, now\) \{[\s\S]*?\n  \}\n/,
+              /  function riderLayerJS\(r, gnome\) \{[\s\S]*?\n  \}\n/],
+    pre: 'let T = 0; const LINE = false; const S = { hero: "dad", g: null, tail: null }; const HEADTOP = { x: 0, y: 0 }; const AIR = 0, F_PLAT = 2, F_BRIDGE = 4, F_HATCH = 5;' +
+         ' const inside = (c, r) => c >= 0 && c < 896 && r >= 0 && r < 208; const boulderAt = () => false; const ladderPush = () => 0;' +
+         ' const riderLayer = (r, gnome) => riderLayerJS(r, gnome); const gnomeProfile = (...a) => gnomeProfileJS(...a);',
+    names: ['Q', 'text', 'TNOW', 'WW', 'mat', 'fix', 'wat', 'at'], args: () => [new URLSearchParams(''), async () => '', () => 0, WW, W.mat, W.fix, W.wat, (c, r) => r * WW + c],
+    give: 'drawRider, S, HEADTOP, setT: v => { T = v; }',
+    views: [[46, 44500, 120000, 0, 0, -1, 1, 0, 0, 0, 0, 0, 0, 0], [46, 44500, 120000, 300, 0, 1, 1, 0, 0, 0, 0, 0, 0, 500], [56, 50000, 117200, 200, -300, 1, 0, 0, 0, 0, 0, 1, 0, 900],
+            [32, 52300, 118900, -150, 250, -1, 0, 0, 0, 0, 1, 0, 1, 1300], [46, 44500, 118400, 0, -60, 1, 0, 1, 0, 0, 0, 1, 0, 2000], [46, 44500, 120000, 0, 0, -1, 1, 1, 0, 0, 0, 0, 0, 2500],
+            [46, 227500, 127500, 120, 0, 1, 0, 0, 1, 0, 0, 0, 2, 3100], [40.96, 227500, 128500, -80, 30, -1, 0, 0, 0, 1, 1, 0, 0, 3700], [46, 95500, 132000, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 4200],
+            [17.333333333333332, 50321.7, 119876.3, 250, 120, 1, 0, 0, 0, 0, 0, 0, 0, 4800]],
+    draw: (P, v) => { const [s, x, y, vx, vy, face, ground, climb, swim, under, gear, pack, kit, now] = v; P.setT(s);
+      const g = { x, y, vx, vy, face, ground: !!ground, climb: !!climb, swim: !!swim, under: !!under, gear: !!gear, kit, climbPack: !!pack }; P.S.g = g;
+      P.drawRider(g, now); const ctx = P.ctx(); ctx.fillRect(P.HEADTOP.x, P.HEADTOP.y, 1, 1); } },
   villagers: {
     helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /  const ACT = \{[^\n]*\n/, /  const villagerAway = [^\n]*\n/,
               /  function drawVillager\(v, s, now, c0 = ctx, busy = false\) \{[\s\S]*?\n  \}\n/, /  function drawVillagerProfile\(v, s, now, c0 = ctx\) \{[\s\S]*?\n  \}\n/,

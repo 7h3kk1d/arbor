@@ -1,0 +1,7 @@
+{"about": "the slice's fourth key script: riding Clover (R pressed at a segment's first step, after its keys: app.js mountToggle): too far, no carrot, the carrot, on, hops and a leap, R in the air, off, on again, digging from the saddle, off with ▶ held (the carpet's banner), on foot",
+ "segments": [
+  {"n": 1, "ride": true}, {"n": 130, "right": true, "dash": true}, {"n": 20}, {"n": 1, "ride": true}, {"n": 40, "right": true}, {"n": 20},
+  {"n": 25, "left": true}, {"n": 15}, {"n": 1, "ride": true}, {"n": 60, "right": true}, {"n": 30, "right": true, "jump": true},
+  {"n": 40, "right": true, "dash": true}, {"n": 1, "ride": true, "right": true}, {"n": 30, "left": true, "up": true, "jump": true}, {"n": 40},
+  {"n": 1, "ride": true}, {"n": 30}, {"n": 1, "ride": true, "left": true}, {"n": 60, "down": true, "dig": true}, {"n": 40, "right": true, "dig": true},
+  {"n": 30}, {"n": 1, "ride": true, "right": true}, {"n": 40, "left": true}, {"n": 30}]}

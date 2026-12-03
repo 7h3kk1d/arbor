@@ -1,5 +1,5 @@
 -- the words over the picture (app.js hud, its words; cellWords, gemWords): on the left, top, the status (the hearts, the gems found of all
--- there were, the carrots, the wind and its way, where the gnome is (down, up, on the land, swimming), its kit (the diving gear, the gem finder, the climbing pack) and digger, the place), in as
+-- there were, the carrots, 🐇 riding Clover, the wind and its way, where the gnome is (down, up, on the land, swimming), its kit (the diving gear, the gem finder, the climbing pack) and digger, the place), in as
 -- many lines as keep clear of the map, laid out by the host (its Panel: the fonts are its); under it the ground the gnome digs or stands on
 -- (what it is, how it digs with the digger in hand, how wet it is); under the water without the gear, the air left (drawn here,
 -- below the words: Below). cw x hh the canvas. mapOn: the map shown, top right: the world as it was
@@ -31,13 +31,14 @@
   let windWord = if wa <. 0.15 then "calm" else if wa <. 0.45 then "a breeze" else if wa <. 0.8 then "windy" else "a gale" in
   let arrows = if wa <. 0.15 then "" else rep (if wind >. 0.0 then "→" else "←") (if wa <. 0.45 then 1 else if wa <. 0.8 then 2 else 3) in
   let pieces = hearts :: ("💎 " ++ #showInt w.gems ++ " / " ++ #showInt w.gemTotal) ::
-    (let rest = ("🍃 " ++ windWord ++ (if arrows == "" then "" else " " ++ arrows)) :: where ::
+    (let rest0 = ("🍃 " ++ windWord ++ (if arrows == "" then "" else " " ++ arrows)) :: where ::
        (let kit = (if g.gear then ["🤿"] else []) in
         let rec appT : [Text] -> [Text] -> [Text] = \a: [Text]. \b: [Text]. case a of { [] -> b | x :: xs -> x :: appT xs b } in
         let rec hadF : [Item] -> Bool = \l: [Item]. case l of { [] -> false | it :: r -> if it.kind == "finder" && it.taken then true else hadF r } in
         appT kit (appT (if hadF w.items then ["🧭"] else []) (appT (if w.pack then ["🧗"] else [])
           (appT (if g.tool >= 3 then ["⛏️⚒️"] else if g.tool >= 2 then ["⚒️"] else if g.tool >= 1 then ["⛏️"] else [])
                 (if place != "" then ["· " ++ place] else []))))) in
+     let rest = if w.riding then "🐇" :: rest0 else rest0 in
      if w.carrots > 0 then ("🥕 " ++ #showInt w.carrots) :: rest else rest) in
   let mapL = if mapOn then cw -. mn (cw *. 0.3) (340.0 *. k) -. 10.0 *. k else cw in let room = mapL -. 40.0 *. k in
   -- (the ground the gnome digs, else the ground under its feet, else the air or water it is in)

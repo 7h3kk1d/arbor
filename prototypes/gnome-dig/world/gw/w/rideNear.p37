@@ -1,0 +1,14 @@
+-- the window round Clover and the gnome (app.js rideNear): as nearOf, but without the diving gear, outside a leap, not in the water,
+-- a column beside her with water at her feet or below (before any ground under her) is a wall up to her feet (10, a boulder's code).
+-- (What she climbs: dug earth, ladders, stairs, hatches; not trees: the slice's trees are not climbable, so the rest is codeAt's)
+\(w: GW) (g: Gnome) (leap: Bool).
+  let cx = g.x / 1000 in let cy = (g.y - 1) / 1000 in
+  let rec wallAt : Int -> Int -> Bool = \c: Int. \r: Int.
+    if r > cy + 12 then false else
+    (let v = codeAt w c r in
+     if (v / 16) % 2 == 1 && v < 64 then true else if r > cy && v % 16 >= 1 && v % 16 <= 10 then false else wallAt c (r + 1)) in
+  let check = g.gear == false && leap == false && g.swim == false && g.under == false in
+  let wl = check && wallAt (cx - 1) (cy - 1) in let wr = check && wallAt (cx + 1) (cy - 1) in
+  let t = \(c: Int) (r: Int). if ((c == cx - 1 && wl) || (c == cx + 1 && wr)) && r <= cy then 10 else codeAt w c r in
+  let row = \r: Int. t (cx - 1) r + 512 * t cx r + 262144 * t (cx + 1) r in
+  {cx = cx, cy = cy, r0 = row (cy - 3), r1 = row (cy - 2), r2 = row (cy - 1), r3 = row cy, r4 = row (cy + 1)}

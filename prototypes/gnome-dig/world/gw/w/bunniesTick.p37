@@ -1,6 +1,6 @@
 -- the rabbits' step (app.js bunniesStep): Clover, not ridden, drops onto what is under her if the ground went, nibbles, waits, looks
 -- toward the gnome, flicks an ear (three numbers when her wait runs out, one every step); then each wild bunny near the view (Bunny.step,
--- six numbers each), shy of the gnome (its feet). Not yet: riding her, and her hops out of the water to dry land (dryLand)
+-- six numbers each), shy of the gnome (its feet; on Clover, as Bunny.step has it). Not yet: her hops out of the water to dry land (dryLand)
 \(w: GW) (v: View).
   let fl = \i: Int. #toFloat i in
   let floorAt = \(c: Int) (r: Int). if c < 0 || c >= WW || r < 0 || r >= WH then true else
@@ -22,7 +22,9 @@
                 else {nib = m0.nib, wait = 90 + #floor (a.u *. 240.0), face = if w.g.x > m0.x then 1 else 0 - 1, s = b.s})) in
   let e = folkRand t.s in
   let ear0 = if m0.ear -. 0.03 >. 0.0 then m0.ear -. 0.03 else 0.0 in
-  let mount = {m0 with y = y, nib = t.nib, wait = t.wait, face = t.face, ear = if e.u <. 0.008 then 0.45 else ear0, look = look} in
+  let mount0 = {m0 with y = y, nib = t.nib, wait = t.wait, face = t.face, ear = if e.u <. 0.008 then 0.45 else ear0, look = look} in
+  -- (ridden, she is left as she was, and draws no numbers)
+  let mount = if w.riding then m0 else mount0 in
   -- the wild ones
   let gx = fl w.g.x /. 1000.0 in let gy = fl w.g.y /. 1000.0 in
   let near = \x: Float. x >. v.x -. 12.0 && x <. v.x +. v.w +. 12.0 in
@@ -35,9 +37,9 @@
       if near q.b.x == false then go m s (q :: out) else
       (let a = folkRand s in let b = folkRand a.s in let cc = folkRand b.s in let d = folkRand cc.s in let ee = folkRand d.s in let f = folkRand ee.s in
        let c0 = #floor q.b.x - 3 in
-       let nb = bunnyStep q.b {x = gx, y = gy, riding = false} {c0 = c0, ww = WW, land = lands c0 0, rivers = riversBy w.rivers q.b.x}
+       let nb = bunnyStep q.b {x = gx, y = gy, riding = w.riding} {c0 = c0, ww = WW, land = lands c0 0, rivers = riversBy w.rivers q.b.x}
                   {a = a.u, b = b.u, c = cc.u, d = d.u, e = ee.u, f = f.u} in
        go m f.s ({q with b = nb} :: out)) } in
   let rec rev : [BunnyAt] -> [BunnyAt] -> [BunnyAt] = \l: [BunnyAt]. \a: [BunnyAt]. case l of { [] -> a | x :: m -> rev m (x :: a) } in
-  let o = go w.bunnies e.s [] in
+  let o = go w.bunnies (if w.riding then s0 else e.s) [] in
   {w with mount = mount, bunnies = rev o.out [], rnd = o.s}

@@ -1,0 +1,41 @@
+text
+-- the gnome riding (app.js drawRider and riderLayerJS), where this frame draws it (dgx, dgy, thousandths of a tile): Clover under it in her pose (climbing
+-- up dug earth when not on a tunnel's floor, swimming in the water, hopping in the air or going along, else sitting; her shadow on
+-- the ground or water under her), the rider's pack and kit on her; the gnome sitting the saddle in profile, ducking under a low roof,
+-- on her back when she climbs; the reins from its hand to her mouth. And the top of the rider (cap or shoulder), for the gem finder
+-- (app.js HEADTOP), in tiles
+\(w: GW) (dgx: Float) (dgy: Float) (now: Float) (s: Float).
+  let g = w.g in
+  let pi = 3.141592653589793 in let fl = \i: Int. #toFloat i in
+  let gx = dgx /. 1000.0 in let gy = dgy /. 1000.0 in
+  let x = gx *. s in let y = gy *. s in
+  let wet = g.swim || g.under in let moving = (if g.vx < 0 then 0 - g.vx else g.vx) > 10 in
+  let fc = #floor gx in
+  let wetAt = \(c: Int) (r: Int). c >= 0 && c < WW && r >= 0 && r < WH && #floatsGet w.wat (r * WW + c) >=. 0.5 in
+  let rec down : Int -> Int = \r: Int. if fl r <. gy +. 14.0 && floorAt w fc r == false && wetAt fc r == false then down (r + 1) else r in
+  let fr = down (0 - #floor (0.001 -. gy)) in
+  let onFloor = fl fr *. 1000.0 -. dgy <. 80.0 && floorAt w fc fr in
+  let pose = if g.climb && onFloor == false && wet == false then 4 else if wet then 3 else if (g.ground == false && g.climb == false) || moving then 1 else 0 in
+  let t = if pose == 4 then gy *. 9.0 else if g.ground == false && g.climb == false && wet == false then (let v = 0.5 +. fl g.vy /. 400.0 in if v <. 0.0 then 0.0 else if v >. 1.0 then 1.0 else v)
+          else if moving then 0.95 else 0.0 in
+  let low = (let c = #floor gx in let r = #floor ((dgy -. 1.0) /. 1000.0) - 1 in c >= 0 && c < WW && r >= 0 && r < WH && #intsGet w.mat (r * WW + c) != 0) in
+  let f = if g.face < 0 then 0 - 1 else 1 in
+  let climb = pose == 4 in
+  let lean = if climb then 0.0 -. pi /. 2.0 else (if low then 0.9 else 0.0) +. (if pose == 1 then (t -. 0.5) *. 0.3 else 0.0) in
+  let ox = x -. fl g.face *. (if climb then 0.76 else 0.05) *. s in let oy = y -. (if climb then 0.46 else if low then 0.78 else 1.08) *. s in
+  let a = fl g.face *. lean in
+  let ha = fl g.face *. lean in let hx0 = 0.24 *. s *. fl g.face in let hy0 = 0.0 -. 0.08 *. s in
+  let hx = ox +. hx0 *. cosine ha -. hy0 *. sine ha in let hy = oy +. hx0 *. sine ha +. hy0 *. cosine ha in
+  -- (her mouth, where drawRabbit says: in front of her head, as her pose puts it)
+  let st = if pose == 1 then sine (pi *. t) else 0.0 in
+  let k = 1.15 in
+  let mx = x +. fl f *. (18.0 +. 4.0 *. st +. 7.5) *. s /. 40.0 *. k in let my = y +. (0.0 -. 25.0 +. 3.0 *. st +. 3.5) *. s /. 40.0 *. k in
+  let shod = g.kit % 2 == 1 in let finned = (g.kit / 2) % 2 == 1 && (g.swim || g.under) in
+  {d = [deps/host/Draw.Seq (rabbitDraw x y s {face = g.face, k = k, pose = pose, t = t, fur = 0, ear = 0.0, gy = fl fr *. s, saddle = true, rider = true, pack = w.pack, kit = g.gear, now = now}),
+        deps/host/Draw.Save, deps/host/Draw.Translate ox oy, deps/host/Draw.Rotate (fl g.face *. lean),
+        deps/host/Draw.Seq (gnomeSide 0.0 0.0 (s *. 0.98) g.face false true 0 now g.gear 0 (heroes 0) shod finned true),
+        deps/host/Draw.Restore,
+        deps/host/Draw.Stroke "#4a2e18", deps/host/Draw.LineWidth (if s /. 30.0 >. 1.0 then s /. 30.0 else 1.0), deps/host/Draw.Begin, deps/host/Draw.MoveTo hx hy,
+        deps/host/Draw.QuadTo ((hx +. mx) /. 2.0) ((if hy >. my then hy else my) +. 0.12 *. s) mx my, deps/host/Draw.StrokePath],
+   hx = (ox +. 0.83 *. s *. sine a) /. s,
+   hy = (let p = oy -. 0.83 *. s *. cosine a in let q = oy -. 0.4 *. s in if p <. q then p else q) /. s}

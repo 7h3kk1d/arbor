@@ -2,8 +2,8 @@
 -- running (a stride, leaning in), tucked in the air (tilted by its vertical speed), or kicking in the water (swim 2 the crawl, 1
 -- treading); its shadow on the ground; the far arm and leg darker, behind; the tunic or dress; the near leg; the head from the side
 -- (hair, braid, ponytail or pigtail, ear, face, beard or chin, cheek, freckles, mouth, nose, eye and brow, the diving mask); the cap
--- leaning back; the near arm with the lantern held out ahead, glowing. now is the stride's clock. (Not drawn: the cat tail, riding)
-\(x: Float) (y: Float) (u: Float) (face: Int) (moving: Bool) (ground: Bool) (vy: Int) (now: Float) (diving: Bool) (swimK: Int) (look: GnomeLook) (shod: Bool) (finned: Bool).
+-- leaning back; the near arm with the lantern held out ahead, glowing. now is the stride's clock. Riding (ride): astride the saddle, no shadow, the reins held out. (Not drawn: the cat tail)
+\(x: Float) (y: Float) (u: Float) (face: Int) (moving: Bool) (ground: Bool) (vy: Int) (now: Float) (diving: Bool) (swimK: Int) (look: GnomeLook) (shod: Bool) (finned: Bool) (ride: Bool).
   let lk = look in
   let rec app : [deps/host/Draw] -> [deps/host/Draw] -> [deps/host/Draw] = \x1: [deps/host/Draw]. \y1: [deps/host/Draw]. case x1 of { [] -> y1 | z :: zs -> z :: app zs y1 } in
   let pi = 3.141592653589793 in
@@ -35,11 +35,11 @@
          fl (if shod then (if near then "#f8fafc" else "#cbd5e1") else if near then "#7a5636" else "#64462c"), bg, rrect (fx -. 3.0) (fy -. 2.8) 6.0 2.6 1.2, fp]
         (app shoe fin) in
   let kick = if stroke then sine (p *. 2.2) *. 0.45 else 0.0 in
-  let aNear = if swim then kick else if ground == false then 0.75 else if run then sine p *. 1.0 else 0.0 in
-  let aFar = if swim then 0.0 -. kick else if ground == false then 0.0 -. 0.55 else if run then 0.0 -. sine p *. 1.0 else 0.0 in
+  let aNear = if ride then 0.6 else if swim then kick else if ground == false then 0.75 else if run then sine p *. 1.0 else 0.0 in
+  let aFar = if ride then 0.4 else if swim then 0.0 -. kick else if ground == false then 0.0 -. 0.55 else if run then 0.0 -. sine p *. 1.0 else 0.0 in
   let armX = \a: Float. 0.0 +. sine a *. 10.0 in let armY = \a: Float. 0.0 -. 1.5 +. cosine a *. 10.0 in
-  let farA = if stroke then p *. 1.2 +. pi else if run then 0.0 -. aNear *. 0.9 else if ground == false then 0.0 -. 2.3 else 0.3 in
-  let nearA = if stroke then p *. 1.2 else if run then 0.9 +. aNear *. 0.25 else if ground == false then 2.2 else 1.1 in
+  let farA = if ride then 1.55 else if stroke then p *. 1.2 +. pi else if run then 0.0 -. aNear *. 0.9 else if ground == false then 0.0 -. 2.3 else 0.3 in
+  let nearA = if ride then 1.8 else if stroke then p *. 1.2 else if run then 0.9 +. aNear *. 0.25 else if ground == false then 2.2 else 1.1 in
   let tank = if diving then [fl "#facc15", bg, rrect (0.0 -. 13.0) (0.0 -. 7.0) 7.0 17.0 3.5, fp, fl "#a16207", fr (0.0 -. 11.0) (0.0 -. 9.5) 3.0 3.0] else [] in
   let farArm = (let hx = armX farA in let hy = armY farA in
     [st lk.coatDk, lw 4.5, cap "round", bg, mv (0.0 -. 1.0) (0.0 -. 1.0), ln (hx -. 1.0) hy, sp, e (hx -. 1.0) hy 2.3 2.3 "#e0b48a"]) in
@@ -108,7 +108,7 @@
           else if ground == false && swim == false then [deps/host/Draw.Rotate (if vy < 0 then 0.0 -. 0.08 else 0.06)]
           else if run then [deps/host/Draw.Translate 0.0 18.0, deps/host/Draw.Rotate 0.08, deps/host/Draw.Translate 0.0 (0.0 -. 18.0)] else [])) in
   [deps/host/Draw.Group (app frame
-    [grp (if swim == false && ground then [e 0.0 (19.0 -. bob) 12.0 3.2 "rgba(0, 0, 0, 0.3)"] else []),
+    [grp (if swim == false && ground && ride == false then [e 0.0 (19.0 -. bob) 12.0 3.2 "rgba(0, 0, 0, 0.3)"] else []),
      grp tank, grp farArm, grp (leg aFar false), grp coat, grp belt, grp (leg aNear true),
      grp braid, grp pony, grp pig, grp head1, grp burn, grp ear, e 4.5 (0.0 -. 8.0) 2.2 1.6 "rgba(244, 114, 114, 0.45)", grp freckles, grp beard,
      grp nose, grp brow, grp mask, grp capDraw, grp nearArm])]

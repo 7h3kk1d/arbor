@@ -1,0 +1,65 @@
+text
+-- Gnome world built from a seed (app.js build, level 1), the page's frame then being frame0: every phase in the page's order
+\(seed: Int) (frame0: Int).
+  let p = worldPlan seed in
+  let r = worldRivers p (worldUnder p (worldTerrain p)) in
+  let v = worldVillages p r.built in
+  let g = worldGreats p v.w r.rivers in
+  let d = worldDams p r.rivers in
+  let rec appI : [Item] -> [Item] -> [Item] = \a: [Item]. \b: [Item]. case a of { [] -> b | x :: xs -> x :: appI xs b } in
+  let items = appI v.town.items (climbItem g.houses) in
+  let rec tallM : [TreeAt] -> [{x: Float, d: Int}] = \l: [TreeAt]. case l of { [] -> [] | t :: m -> if t.tall then {x = #toFloat t.x, d = 2} :: tallM m else tallM m } in
+  let rec greatM : [GreatAt] -> [{x: Float, d: Int}] = \l: [GreatAt]. case l of { [] -> [] | t :: m -> {x = #toFloat t.x, d = t.half + 3} :: greatM m } in
+  let rec villM : [Village] -> [{x: Float, d: Int}] = \l: [Village]. case l of { [] -> [] | t :: m -> {x = #toFloat (t.x0 + 1), d = 3} :: villM m } in
+  let rec lodgeM : [Lodge] -> [{x: Float, d: Int}] = \l: [Lodge]. case l of { [] -> [] | t :: m -> {x = #toFloat t.x +. #toFloat t.w /. 2.0, d = (t.w + 1) / 2 + 1} :: lodgeM m } in
+  let rec itemM : [Item] -> [{x: Float, d: Int}] = \l: [Item]. case l of { [] -> [] | t :: m -> {x = t.x, d = 0} :: itemM m } in
+  let rec damM : [DamAt] -> [{x: Float, d: Int}] = \l: [DamAt]. case l of { [] -> [] | t :: m -> {x = #toFloat t.at, d = 1} :: damM m } in
+  let rec app : [{x: Float, d: Int}] -> [{x: Float, d: Int}] -> [{x: Float, d: Int}] = \a: [{x: Float, d: Int}]. \b: [{x: Float, d: Int}]. case a of { [] -> b | x :: xs -> x :: app xs b } in
+  let busy = app (tallM g.trees) (app (greatM g.greats) (app (villM v.town.villages) (app (lodgeM d.lodges) (app (itemM items) ({x = 12.5, d = 1} :: damM d.dams))))) in
+  let s = shapeSurface g.w busy in
+  let w2 = {g.w with mat = s.mat, surf0 = s.surf0} in
+  let cr = worldCarrots w2.surf0 d.rivers g.greats v.town.rooms in
+  let c = worldCaverns p.seed w2 v.town.villages d.rivers g.greats in
+  let gm = worldGems p c.m w2.surf0 g.w.rnd in
+  let st = worldStones p.seed c.m w2.surf0 gm.gem in
+  let b = worldBoulders p c.m c.bg gm.gem w2.surf0 in
+  let wat = worldWater p b.mat b.bg w2.wat w2.surf0 d.rivers c.caves in
+  let w3 = {w2 with mat = b.mat, bg = b.bg, wat = wat} in
+  let it = worldItems w3 c.cave b.gem v.town.rooms v.town.villages g.houses (appI items cr.items) in
+  let wat2 = holdRivers b.mat b.bg wat d.rivers in
+  let rec topOf : Int -> Int -> Int = \c2: Int. \r2: Int. if r2 >= 208 then 208 else if #intsGet b.mat (r2 * 896 + c2) != 0 then r2 else topOf c2 (r2 + 1) in
+  let rec tops : Int -> [Int] = \c2: Int. if c2 >= 896 then [] else topOf c2 0 :: tops (c2 + 1) in
+  let top = #intsOfList (tops 0) in
+  let rec dry : Int -> [Int] = \i: Int. if i >= 896 * 208 then [] else
+    (let bk = #intsGet b.bg i in if #intsGet b.mat i == 0 && (bk == 2 || bk == 3 || bk == 4) then i :: dry (i + 1) else dry (i + 1)) in
+  -- the roots still to grow: the great trees', the trees', the mushrooms' (their order is the page's)
+  let rec gp : [GreatAt] -> [RootPlan] = \l: [GreatAt]. case l of { [] -> [] | t :: m -> {x = t.x, row = t.foot, k = 150, seed = t.v, shroom = false, done = false} :: gp m } in
+  let rec tp : [TreeAt] -> [RootPlan] = \l: [TreeAt]. case l of { [] -> [] | t :: m ->
+    {x = t.x, row = #intsGet w2.surf0 t.x, k = 70 + jsRound (#toFloat (t.h * 4) /. 3.0) + (if t.tall then 30 else 0), seed = t.seed, shroom = false, done = false} :: tp m } in
+  let rec sp : [Place] -> [RootPlan] = \l: [Place]. case l of { [] -> [] | q :: m -> if q.kind == 53 then {x = q.x, row = #intsGet w2.surf0 q.x, k = 0, seed = q.x * 3 + q.v, shroom = true, done = false} :: sp m else sp m } in
+  let rec appP : [RootPlan] -> [RootPlan] -> [RootPlan] = \a: [RootPlan]. \b2: [RootPlan]. case a of { [] -> b2 | x :: xs -> x :: appP xs b2 } in
+  let built =
+  {mat = b.mat, bg = b.bg, fix = w2.fix, wat = wat2, gem = b.gem, stone = st, shape = s.shape, root = #intsMake (896 * 208) 0, cave = c.cave,
+   surf0 = w2.surf0, top = top, wake = #intsMake (112 * 26) (frame0 + 300),
+   rivers = d.rivers, dams = d.dams, lodges = d.lodges, rooms = v.town.rooms, ducts = v.town.ducts, lamps = v.town.lamps, villages = v.town.villages,
+   greats = g.greats, houses = g.houses, bridges = g.bridges, trees = g.trees, boulders = b.boulders, caves = c.caves,
+   items = it.items, hearts = it.hearts, dry = dry 0, rootPlan = appP (gp g.greats) (appP (tp g.trees) (sp p.places)), places = p.places,
+   wood = (let rec wd : [TreeAt] -> [Wood] = \l: [TreeAt]. case l of { [] -> [] | t :: m ->
+     {x = t.x, alive = t.alive, grow = t.grow, keep = t.keep, fallAt = t.fallAt, fallDir = 0, regrow = t.regrow, logs = 0, logsMax = 0, pileSeed = 0, cut = 0, pieces = treePieces t} :: wd m } in wd g.trees),
+   beavers = (let rec bv : [Place] -> [{b: Beaver, px: Float}] = \l: [Place]. case l of { [] -> [] | q :: m -> if q.kind == 15 then
+     {b = {x = q.x * 100, face = 1, job = 0, t = 40 + q.v * 35, tree = 0 - 1, lodge = q.x, dam = q.w, felled = 0 - 1, laid = false, cut = false}, px = #toFloat q.x} :: bv m else bv m } in bv p.places),
+   damAt = 0,
+   gemTotal = (let rec cnt : Int -> Int -> Int = \i: Int. \n: Int. if i >= 896 * 208 then n else cnt (i + 1) (if #intsGet b.gem i != 0 then n + 1 else n) in cnt 0 0),
+   greatBoxes = (let rec gb : [GreatAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [GreatAt]. case l of { [] -> [] | g :: m -> (let b = crownBox (greatCrown g 1.0).segs 3.5 in {seed = g.v, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: gb m) } in gb g.greats),
+   boxes = (let rec bx : [TreeAt] -> [{seed: Int, w: Float, h: Float, ox: Float, oy: Float}] = \l: [TreeAt]. case l of { [] -> [] | t :: m -> if t.tall then (let b = tallBox t in {seed = t.seed, w = b.w, h = b.h, ox = b.ox, oy = b.oy} :: bx m) else bx m } in bx g.trees),
+   g = {x = 12500, y = #intsGet top 12 * 1000, vx = 0, vy = 0, face = 1, ground = true, climb = false, swim = false, under = false, air = 600,
+        gear = false, tool = 0, kit = 0, dc = 0 - 1, dr = 0 - 1, dt = 0, ev = 0},
+   pack = false, hp = 5, gems = 0, carrots = 0, hurtAt = 0 - 1000000, faintAt = 0, frame = frame0, sweep = 1, wetFrom = 0, rain = 0, rainAt = frame0 + 3600, rnd = gm.rnd,
+   wind = {v = 0.25, aim = 0.3, next = 0, gust = 0.0}, windNow = 0.0, leaves = [], smoke = [], homes = [], squirrels = [], villagers = [], talk = {on = false, who = 0 - 1, name = "", line = "", until = 0}, plants = [], wild = {frogs = [], bugs = [], perches = [], songs = [], hawks = [], swims = []}, bunnies = [], mount = {x = cr.mount.x, y = cr.mount.y, face = 0 - 1, tame = false, nib = 0, ear = 0.0, wait = 60, look = 0}, riding = false, clover = {want = 0, leapt = false, hop = false, leap = false, safe = false, sx = 0, sy = 0}, beaverY = [], pebbles = [], parts = [], words = [], notes = []} in
+  -- the trees the squirrels live in, and the squirrels (app.js build: makeSquirrels), and the villagers (makeVillagers)
+  let homes = treeHomes built in
+  let w1 = {built with homes = homes, squirrels = makeSquirrels seed homes, villagers = makeVillagers seed built, plants = riverPlants built} in
+  -- the frogs, insects and birds (makeWild)
+  -- the frogs, insects and birds (makeWild), the wild bunnies (makeBunnies)
+  {w1 with wild = makeWild seed w1 w1.plants, bunnies = makeBunnies seed w1,
+          beaverY = (let rec z : [{b: Beaver, px: Float}] -> [Float] = \l: [{b: Beaver, px: Float}]. case l of { [] -> [] | x :: m -> 0.0 :: z m } in z w1.beavers)}

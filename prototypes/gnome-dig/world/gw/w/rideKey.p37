@@ -1,0 +1,16 @@
+-- R (or E) pressed (app.js mountToggle, as the first level has it): with an arrow held, the ride that way (◀ Clover, ▶ the carpet,
+-- ▲ the cat tail, ▼ the flying jellyfish), off any other first; alone, off Clover, or on her. Clover not near, or a ride not had
+-- yet, its banner says so. (Not yet: the carpet once found, and its flight; with two rides at hand, the page's screen to choose)
+\(w: GW) (k: Keys).
+  let want = if k.left && k.right == false then 1 else if k.right && k.left == false then 2 else if k.up && k.down == false then 3
+             else if k.down && k.up == false then 4 else 0 in
+  let onto = \(v: GW) (which: Int).
+    if which == 2 then {v with notes = noteAdd v.notes "🧞 No magic carpet yet: it lies in the farthest room of the hamlet, far right, underground"}
+    else if which == 3 then {v with notes = noteAdd v.notes "🐈 No cat tail yet: it lies in the tree house farthest left"}
+    else if which == 4 then {v with notes = noteAdd v.notes "🪼 No flying jellyfish yet: it waits in a gnome house under the flying level, down a ladder from a hatch"}
+    else if cloverNear v == false then {v with notes = noteAdd v.notes "🐇 Clover isn't near: she waits where you left her (◀ and R, beside her)"}
+    else rideToggle v in
+  if want == 0 then (if w.riding then rideToggle w else onto w 1)
+  else if w.riding && want == 1 then rideToggle w
+  else if w.riding then (let v = rideToggle w in if v.riding then v else onto v want)
+  else onto w want
