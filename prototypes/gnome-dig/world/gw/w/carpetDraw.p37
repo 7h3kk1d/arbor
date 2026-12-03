@@ -1,0 +1,74 @@
+-- the magic carpet flying under the gnome's feet (app.js carpetLayerJS and carpetTop), at (gx, gy) in tiles, tiles of s pixels: its top
+-- (a picture made once for its size: a dark ground, a 13 by 5 grid of diamonds laid from the middle out ring by ring, as shingles
+-- lie, each with its shadow outward, gold-edged, a gold seed in it, the middle one gold with a red seed; a gold border, a fine one
+-- inside it) copied in sixteen strips, each shifted up or down by whole pixels, the ripple running back from the leading end and
+-- growing toward the trailing end, its dark edge under each; gold strands at both ends, the trailing ones streaming, the leading
+-- ones pressed back short; and flying fast enough, the wind's curls over and under it (ph, wisps: carpetRipple's). It bobs at rest
+\(c: Carpet) (gx: Float) (gy: Float) (ph: Float) (wisps: [{u: Float, side: Int}]) (now: Float) (s: Float).
+  let pi = 3.141592653589793 in let fl = \i: Int. #toFloat i in
+  let mx = \(a: Float) (b: Float). if a >. b then a else b in let mn = \(a: Float) (b: Float). if a <. b then a else b in
+  let rec cat : [[deps/host/Draw]] -> [deps/host/Draw] = \l: [[deps/host/Draw]]. case l of { [] -> [] | d :: ds -> (let rec a : [deps/host/Draw] -> [deps/host/Draw] = \z: [deps/host/Draw]. case z of { [] -> cat ds | q :: qs -> q :: a qs } in a d) } in
+  let sp = mn 1.0 (#sqrt (fl (c.vx * c.vx + c.vy * c.vy)) /. 233.0) in
+  let bob = (1.0 -. sp) *. sine (now /. 380.0) *. 0.05 in
+  let dir = if c.face < 0 then 0 - 1 else 1 in let dirF = fl dir in
+  -- (the top, as carpetTop paints it)
+  let wI = (let v = jsRound (1.8 *. s) in if v > 28 then v else 28) in let hI = (let v = jsRound (0.5 *. s) in if v > 10 then v else 10) in
+  let wd = fl wI in let hd = fl hI in
+  let top = \u: {}.
+    (let pad = mx 1.5 (hd *. 0.12) in let cw = (wd /. 2.0 -. pad) /. 6.8 in let ch = (hd /. 2.0 -. pad) /. 2.8 in
+     let absI = \v: Int. if v < 0 then 0 - v else v in
+     let ringOf = \(i: Int) (j: Int). mx (fl (absI i) /. 6.0) (fl (absI j) /. 2.0) in
+     -- (the cells in the page's order, i then j, sorted by ring and then by how far from the middle lines, keeping that order in a tie)
+     let rec cellsJ : Int -> Int -> [{i: Int, j: Int}] -> [{i: Int, j: Int}] = \i: Int. \j: Int. \tl: [{i: Int, j: Int}]. if j > 2 then tl else {i = i, j = j} :: cellsJ i (j + 1) tl in
+     let rec cellsI : Int -> [{i: Int, j: Int}] = \i: Int. if i > 6 then [] else cellsJ i (0 - 2) (cellsI (i + 1)) in
+     let before = \(a: {i: Int, j: Int}) (b: {i: Int, j: Int}). (let ra = ringOf a.i a.j in let rb = ringOf b.i b.j in ra <. rb || (ra == rb && absI a.i + absI a.j < absI b.i + absI b.j)) in
+     let rec ins : {i: Int, j: Int} -> [{i: Int, j: Int}] -> [{i: Int, j: Int}] = \q: {i: Int, j: Int}. \l: [{i: Int, j: Int}]. case l of { [] -> [q] | x :: r -> if before q x then q :: l else x :: ins q r } in
+     let rec sortC : [{i: Int, j: Int}] -> [{i: Int, j: Int}] -> [{i: Int, j: Int}] = \l: [{i: Int, j: Int}]. \acc: [{i: Int, j: Int}]. case l of { [] -> acc | q :: r -> sortC r (ins q acc) } in
+     let cells = sortC (cellsI (0 - 6)) [] in
+     let dia = \(x: Float) (y: Float) (rx: Float) (ry: Float). [deps/host/Draw.Begin, deps/host/Draw.MoveTo x (y -. ry), deps/host/Draw.LineTo (x +. rx) y, deps/host/Draw.LineTo x (y +. ry), deps/host/Draw.LineTo (x -. rx) y, deps/host/Draw.Close] in
+     let lw = mx 0.7 (mn cw ch *. 0.2) in let sh = fl (let v = jsRound (mn cw ch *. 0.3) in if v > 1 then v else 1) in
+     let sgn = \v: Int. if v > 0 then 1.0 else if v < 0 then 0.0 -. 1.0 else 0.0 in
+     let fillOf = \k: Int. if k == 0 then "#7f1d1d" else if k == 1 then "#b91c1c" else if k == 2 then "#ea580c" else if k == 3 then "#9a3412" else if k == 4 then "#dc2626" else if k == 5 then "#f97316" else "#991b1b" in
+     let rec each : [{i: Int, j: Int}] -> [[deps/host/Draw]] = \l: [{i: Int, j: Int}]. case l of { [] -> [] | q :: r ->
+       (let ring = jsRound (ringOf q.i q.j *. 6.0) in let mid = q.i == 0 && q.j == 0 in
+        let x = wd /. 2.0 +. fl q.i *. cw in let y = hd /. 2.0 +. fl q.j *. ch in
+        let rx = cw *. (if mid then 1.25 else 0.86) in let ry = ch *. (if mid then 1.25 else 0.9) in
+        let k = (if absI (q.i + q.j) % 2 == 1 then ring + 3 else ring) % 7 in
+        cat [[deps/host/Draw.Fill "rgba(25,4,4,0.75)"], dia (x +. sgn q.i *. sh) (y +. sgn q.j *. sh) rx ry, [deps/host/Draw.FillPath],
+             [deps/host/Draw.Fill (if mid then "#f59e0b" else fillOf k)], dia x y rx ry, [deps/host/Draw.FillPath, deps/host/Draw.Stroke "#fbbf24", deps/host/Draw.LineWidth lw, deps/host/Draw.StrokePath],
+             [deps/host/Draw.Fill (if mid then "#b91c1c" else "#fcd34d")], dia x y (rx *. (if mid then 0.55 else 0.28)) (ry *. (if mid then 0.55 else 0.28)), [deps/host/Draw.FillPath]] :: each r) } in
+     cat [[deps/host/Draw.Fill "#4c0d0d", deps/host/Draw.FillRect 0.0 0.0 wd hd], cat (each cells),
+          [deps/host/Draw.Stroke "#f59e0b", deps/host/Draw.LineWidth (mx 1.0 (pad *. 0.6)), deps/host/Draw.StrokeRect (pad *. 0.3) (pad *. 0.3) (wd -. pad *. 0.6) (hd -. pad *. 0.6),
+           deps/host/Draw.Stroke "#fde68a", deps/host/Draw.LineWidth (mx 0.6 (pad *. 0.18)), deps/host/Draw.StrokeRect (pad *. 0.75) (pad *. 0.75) (wd -. pad *. 1.5) (hd -. pad *. 1.5)]]) in
+  let x0 = fl (jsRound (gx *. s -. wd /. 2.0)) in let y0 = fl (jsRound ((gy -. 0.12 +. bob) *. s)) in
+  let n = 16 in let sw = wd /. 16.0 in let amp = (0.025 +. 0.11 *. sp) *. s in let edge = fl (let v = jsRound (s *. 0.05) in if v > 1 then v else 1) in
+  let off = \k2: Int. (let u = if dir > 0 then 1.0 -. (fl k2 +. 0.5) /. 16.0 else (fl k2 +. 0.5) /. 16.0 in fl (jsRound (sine (ph -. u *. 5.5) *. amp *. (0.25 +. 0.75 *. u)))) in
+  let rec strips : Int -> [[deps/host/Draw]] = \k2: Int. if k2 >= n then [] else
+    (let dy = off k2 in let sx = fl (#floor (fl k2 *. sw)) in let sw2 = fl (#floor (fl (k2 + 1) *. sw)) -. sx in
+     [deps/host/Draw.Fill "#3f0a0a", deps/host/Draw.FillRect (x0 +. sx) (y0 +. dy +. hd) sw2 edge,
+      deps/host/Draw.Blit wd hd top sx 0.0 sw2 hd (x0 +. sx) (y0 +. dy) sw2 hd] :: strips (k2 + 1)) in
+  -- (the fringe)
+  let frCol = \k: Int. if k == 0 then "#fbbf24" else if k == 1 then "#f59e0b" else if k == 2 then "#fde68a" else "#eab308" in
+  let fringe = \e: Int.
+    (let ef = fl e in let lead = e == dir && sp >. 0.12 in let ex = if e < 0 then x0 else x0 +. wd in let ey = y0 +. off (if e < 0 then 0 else n - 1) in
+     let rec str : Int -> [[deps/host/Draw]] = \j: Int. if j >= 11 then [] else
+       (let h = fl ((j * 7919 + (if e > 0 then 31 else 0)) % 97) /. 97.0 in let yy = ey +. (fl j +. 0.5) *. hd /. 11.0 in
+        let len = s *. (0.12 +. 0.08 *. h) *. (if lead then 0.6 else 1.0 +. 0.45 *. sp) in
+        let wv = sine (ph *. (1.3 +. 0.5 *. h) +. fl j *. 0.9) *. (if lead then 0.015 else 0.03 +. 0.08 *. sp) *. s in
+        let tx = ex +. ef *. len in let ty = yy +. (1.0 -. sp) *. (0.05 +. 0.04 *. h) *. s +. wv in
+        [deps/host/Draw.Stroke (frCol ((j + (if e > 0 then 1 else 0)) % 4)), deps/host/Draw.Begin, deps/host/Draw.MoveTo ex yy,
+         deps/host/Draw.QuadTo (ex +. ef *. len *. 0.55) (yy +. wv *. 0.35) tx ty, deps/host/Draw.StrokePath] :: str (j + 1)) in
+     cat (str 0)) in
+  -- (the wind)
+  let rec curls : [{u: Float, side: Int}] -> [[deps/host/Draw]] = \l: [{u: Float, side: Int}]. case l of { [] -> [] | w :: r ->
+    (let lead = if dir > 0 then x0 +. wd else x0 in let px = lead -. dirF *. w.u *. wd in
+     let a = (let v = (sp -. 0.12) *. 1.6 in if v <. 0.0 then 0.0 else if v >. 1.0 then 1.0 else v) *. mn 1.0 (mn ((1.35 -. w.u) *. 2.0) ((w.u +. 0.3) *. 3.0)) in
+     if a <=. 0.02 then curls r else
+     (let over = w.side > 0 in let py = if over then y0 -. s *. 0.16 else y0 +. hd +. edge +. s *. 0.14 in let len = s *. 0.42 in
+      let path = if w.u <. 0.95 then [deps/host/Draw.QuadTo (px -. dirF *. len *. 0.5) (py +. (if over then 0.0 -. 1.0 else 1.0) *. s *. 0.06) (px -. dirF *. len) py]
+        else (let rr = s *. 0.12 in let cx = px -. dirF *. len *. 0.4 in let cy = py +. (if over then 1.0 else 0.0 -. 1.0) *. rr in
+              let a0 = if over then 0.0 -. pi /. 2.0 else pi /. 2.0 in
+              [deps/host/Draw.LineTo cx py, if dir < 0 then deps/host/Draw.ArcBack cx cy rr a0 (a0 +. dirF *. pi *. 1.3) else deps/host/Draw.Arc cx cy rr a0 (a0 +. dirF *. pi *. 1.3)]) in
+      cat [[deps/host/Draw.Stroke ("rgba(240,248,255," ++ jsFixed (0.75 *. a) 3 ++ ")"), deps/host/Draw.Begin, deps/host/Draw.MoveTo px py], path, [deps/host/Draw.StrokePath]] :: curls r)) } in
+  cat [cat (strips 0), [deps/host/Draw.LineWidth (mx 1.0 (s /. 44.0)), deps/host/Draw.Cap "round"], fringe (0 - 1), fringe 1, [deps/host/Draw.Cap "butt"],
+       if sp <. 0.12 then [] else cat [[deps/host/Draw.LineWidth (mx 1.0 (s /. 26.0)), deps/host/Draw.Cap "round"], cat (curls wisps), [deps/host/Draw.Cap "butt"]]]

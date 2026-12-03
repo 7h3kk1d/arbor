@@ -1,0 +1,12 @@
+-- the magic carpet drawn for world/draw-check.mjs carpet: each view (tile size, where in thousandths of a tile, its speeds and way, its
+-- ripple's phase and the wind's curls, the clock) drawn by carpetDraw, as numbers
+let views = ([{s = 46.0, x = 14922.0, y = 118650.0, vx = 0, vy = 0, face = 1, ph = 0.12, wisps = [], now = 0.0},
+              {s = 46.0, x = 20000.0, y = 112650.0, vx = 233, vy = 0, face = 1, ph = 3.7, wisps = [{u = 0.0 -. 0.3, side = 0 - 1}, {u = 0.0667, side = 1}, {u = 0.4333, side = 0 - 1}, {u = 0.8, side = 1}, {u = 1.1667, side = 0 - 1}, {u = 1.3, side = 1}], now = 1200.0},
+              {s = 56.0, x = 30000.0, y = 110000.0, vx = 0 - 699, vy = 0, face = 0 - 1, ph = 11.25, wisps = [{u = 0.2, side = 1}, {u = 0.9, side = 0 - 1}, {u = 0.97, side = 1}, {u = 1.2, side = 0 - 1}, {u = 0.0 -. 0.1, side = 1}, {u = 0.5, side = 0 - 1}], now = 2500.0},
+              {s = 32.0, x = 40000.0, y = 105000.0, vx = 233, vy = 0 - 150, face = 1, ph = 7.9, wisps = [{u = 0.96, side = 1}, {u = 1.0, side = 0 - 1}, {u = 1.1, side = 1}, {u = 1.34, side = 0 - 1}, {u = 0.0, side = 1}, {u = 0.6, side = 0 - 1}], now = 3700.0},
+              {s = 17.333333333333332, x = 50321.7, y = 119876.3, vx = 0 - 47, vy = 38, face = 0 - 1, ph = 0.5, wisps = [{u = 0.3, side = 1}, {u = 0.6, side = 0 - 1}, {u = 0.9, side = 1}, {u = 1.2, side = 0 - 1}, {u = 0.0 -. 0.2, side = 1}, {u = 0.1, side = 0 - 1}], now = 4800.0},
+              {s = 40.96, x = 60000.0, y = 100000.0, vx = 141, vy = 0 - 114, face = 1, ph = 22.0, wisps = [{u = 0.99, side = 0 - 1}, {u = 1.25, side = 1}, {u = 0.4, side = 0 - 1}, {u = 0.7, side = 1}, {u = 1.05, side = 0 - 1}, {u = 0.0 -. 0.25, side = 1}], now = 6100.0},
+              {s = 64.0, x = 70000.0, y = 100000.0, vx = 0 - 233, vy = 150, face = 0 - 1, ph = 5.0, wisps = [{u = 1.0, side = 1}, {u = 1.2, side = 0 - 1}, {u = 0.5, side = 1}, {u = 0.96, side = 0 - 1}, {u = 1.3, side = 1}, {u = 0.0, side = 0 - 1}], now = 7300.0}] : [{s: Float, x: Float, y: Float, vx: Int, vy: Int, face: Int, ph: Float, wisps: [{u: Float, side: Int}], now: Float}]) in
+let rec go : [{s: Float, x: Float, y: Float, vx: Int, vy: Int, face: Int, ph: Float, wisps: [{u: Float, side: Int}], now: Float}] -> [[Float]] = \l: [{s: Float, x: Float, y: Float, vx: Int, vy: Int, face: Int, ph: Float, wisps: [{u: Float, side: Int}], now: Float}].
+  case l of { [] -> [] | v :: more -> drawLog (carpetDraw {have = true, on = true, vx = v.vx, vy = v.vy, face = v.face} (v.x /. 1000.0) (v.y /. 1000.0) v.ph v.wisps v.now v.s) :: go more } in
+go views

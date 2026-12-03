@@ -1,0 +1,15 @@
+-- the gnome on the magic carpet (app.js draw, flying): the carpet (carpetDraw), then, not on a blink's beat, the gnome standing on it,
+-- bobbing with it, in profile while it goes across (its way the carpet's), else facing us, its lantern lit; and the gem finder over
+-- the cap's tip, bobbing too. Where this frame draws it (dgx, dgy, thousandths of a tile)
+\(w: GW) (dgx: Float) (dgy: Float) (ph: Float) (wisps: [{u: Float, side: Int}]) (aimI: Int) (now: Float) (s: Float).
+  let g = w.g in let c = w.carpet in let fl = \i: Int. #toFloat i in
+  let gx = dgx /. 1000.0 in let gy = dgy /. 1000.0 in
+  let sp = (let v = #sqrt (fl (c.vx * c.vx + c.vy * c.vy)) /. 233.0 in if v <. 1.0 then v else 1.0) in
+  let bob = (1.0 -. sp) *. sine (now /. 380.0) *. 0.05 in
+  let blink = w.frame - w.hurtAt < 90 && (#floor (now /. 100.0)) % 2 == 0 in
+  let shod = g.kit % 2 == 1 in let finned = (g.kit / 2) % 2 == 1 && (g.swim || g.under) in
+  let gy0 = (gy +. bob) *. s -. 0.48 *. s in
+  let body = if blink then [] else if (if c.vx < 0 then 0 - c.vx else c.vx) > 20
+    then gnomeSide (gx *. s) gy0 (s *. 0.98) c.face false true 0 now g.gear 0 (heroes 0) shod finned false
+    else gnomeFront (gx *. s) gy0 (s *. 0.98) 2 true false now g.gear true false 0 now (heroes 0) shod finned in
+  [deps/host/Draw.Seq (carpetDraw c gx gy ph wisps now s), deps/host/Draw.Seq body, deps/host/Draw.Seq (gemAimDraw aimI gx (gy -. 1.31 +. bob) s now)]

@@ -1,0 +1,16 @@
+text
+-- the carpet's ripple and the wind's curls moving, as the page draws it flying (app.js carpetRipple): its phase on by 0.12 and more the
+-- faster it goes (sp: its speed over its fastest, 233, at most 1); fast enough (sp 0.12), the six curls (made the first time, spread
+-- along it, over and under in turn) move back along it, one past the trailing end coming round to the leading end on a side by chance
+-- (the page's Math.random; here the slice's dice, from dice on: how far they are rolled is given back)
+\(c: Carpet) (ph: Float) (wisps: [{u: Float, side: Int}]) (dice: Int).
+  let sp = (let v = #sqrt (#toFloat (c.vx * c.vx + c.vy * c.vy)) /. 233.0 in if v <. 1.0 then v else 1.0) in
+  let ph2 = ph +. 0.12 +. 0.35 *. sp in
+  if sp <. 0.12 then {ph = ph2, wisps = wisps, dice = dice} else
+  (let rec made : Int -> [{u: Float, side: Int}] = \j: Int. if j >= 6 then [] else {u = #toFloat j /. 6.0 *. 1.6 -. 0.3, side = if j % 2 == 1 then 1 else 0 - 1} :: made (j + 1) in
+   let ws = case wisps of { [] -> made 0 | x :: r -> wisps } in
+   let rec go : [{u: Float, side: Int}] -> Int -> {l: [{u: Float, side: Int}], d: Int} = \l: [{u: Float, side: Int}]. \d: Int. case l of { [] -> {l = [], d = d} | w :: r ->
+     (let u = w.u +. 0.03 +. 0.07 *. sp in
+      let w2 = if u >. 1.35 then {u = 0.0 -. 0.3, side = if seededR 1013 (d % 1000000) <. 0.5 then 0 - 1 else 1} else {u = u, side = w.side} in
+      let o = go r (if u >. 1.35 then d + 1 else d) in {l = w2 :: o.l, d = o.d}) } in
+   let o = go ws dice in {ph = ph2, wisps = o.l, dice = o.d})

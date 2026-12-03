@@ -566,7 +566,8 @@ drawn (every drawing check still equal):
 | 2026-12-02, later | and the gem finder: its aim, the finder over the head, its pointer and its gem on the map (not had at the start; the first layer made as an arbor change in `world/gw`) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.3 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 2–3) | |
 | 2026-12-02, later | and stepped and drawn: the bits flying (none at the start, nor in the measure: it neither digs nor slides) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4) | |
 | 2026-12-02, later | and drawn: what a villager says (none at the start, nor in the measure) | 0.4 ms (p90 0.5) | 0.8 ms (p90 1.0) | 1.4 ms (p90 1.9) | 2.4 ms (0.7 + 0 + 1.7; load average 4–5) | |
-| 2026-12-02, later | and riding Clover (not in the measure: it does not ride) | 0.4 ms (p90 0.6) | 0.6 ms (p90 1.6) | 1.3 ms (p90 2.0) | 1.6 ms (0.5 + 0 + 1.1; load average 3) | |
+| 2026-12-02, later | and riding Clover (not in the measure: it does not ride) | 0.4 ms (p90 0.6) | 0.6 ms (p90 1.6) | 1.3 ms (p90 2.0) | 1.6 ms (0.5 + 0 + 1.1; load average 3; a low reading: three runs after it give the rows before it) | |
+| 2026-12-02, later | and the magic carpet (not in the measure: it is not had) | 0.3–0.4 ms (p90 0.5–0.7) | 0.9 ms (p90 1.0) | 1.3 ms (p90 1.9–2.5) | 2.3 ms (0.7 + 0 + 1.6; three runs alike; load average 2–5) | |
 
 The drawing went from 2.4–2.6 ms to 0.6–0.8 ms: about 2× the original's for the same layers.
 The step's median moves between runs (0.6 to 1.2 ms); to watch.
@@ -1218,7 +1219,38 @@ Clover, and the banner standing (six different ones; `step-stages.mjs` compares 
 script now). Part `rider`: ten views (each pose, the pack, the kit, a river, a low roof, between
 tiles), every call the same, the rider's top included. All 42 parts are equal.
 
-Not yet: the carpet once found (it is in level 1: R with ▶ then flies it on the page, and does
-nothing in the slice), the page's screen to choose when two rides are at hand, her hops out of the
-water to dry land, the sway of a great tree's ladder under a climber (`ladderPush`, 0 here as for
-the gnome on foot).
+Not yet (then): the carpet once found, the page's screen to choose when two rides are at hand, her
+hops out of the water to dry land, the sway of a great tree's ladder under a climber (`ladderPush`,
+0 here as for the gnome on foot).
+
+### The magic carpet (2026-12-02)
+
+`gw-74`. The carpet lies in level 1 (the hamlet's farthest room); taking it makes it had and the
+ride R gets on next (`GW.carpet`, `GW.use`: app.js `S.carpet`, `S.use`). `rideKey` is now the
+page's whole `mountToggle` for the rides level 1 has, with `nextRide`; `carpetToggle` unrolls it a
+little over the ground where there is room (app.js `carpetHits`) and rolls it up anywhere. Flown,
+the gnome's step is the carpet's flight (`flyStep`, ported and checked by chance before) on the
+wider window (`nearWide`); fainting rolls it up. The page's one choice the slice can't make the
+page's way: R alone with Clover and the carpet both at hand puts up a screen to choose; the slice,
+having no screens, takes the one `nextRide` would.
+
+Drawn (`carpetAt`, `carpetDraw`: app.js `drawCarpet`, `carpetTop`, `carpetLayerJS`): its top is a
+picture the page paints once for each size on a canvas of its own (the diamonds laid ring by ring
+from the middle, as shingles: a stable sort by ring, then nearness to the middle lines) and copies
+in sixteen strips, each shifted by whole pixels; the slice makes it a `Blit` of that picture, so
+the host keeps it as the page does. The fringe's strands, the wind's curls over and under it
+(their phase and places moved as it is drawn, `carpetRipple`, in the `Model`; a curl coming round
+on a side by chance, the page's `Math.random`, the slice's dice), its bob at rest; the gnome
+standing on it, in profile going across, else facing us; the gem finder bobbing with it. 🧞 (and
+"🧞 flying") in the status line. Its speed over its fastest is `Math.hypot` on the page and a
+square root of the sum of squares in the slice; for the speeds the flight gives these agree.
+
+Checked: `script5` (the carpet given at the start, in the page's dump and the slice alike: R alone
+unrolls it, up, along, a dash, down onto the ground, off and falling, on again with ▶, flying up
+and back, ◀ and R: off it, and Clover not near; digging down on foot, on and off again): 566 steps
+equal at every stage, and step by step in the gnome, the ride and the carpet's state and the
+banners. `script4` again with the carpet's state. Part `carpet`: seven views (at rest, slow, fast,
+a dash, both ways, rising and sinking, curls along it and rolling round its end), every call the
+same. The draw check's recorder now writes `arc`'s anticlockwise flag only when it is set (the
+page passes `false` explicitly; the same arc). Not seen in the play page: getting the carpet there
+means going to the hamlet's far room.

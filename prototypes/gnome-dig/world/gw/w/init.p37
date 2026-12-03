@@ -5,4 +5,4 @@ let k = {left = false, right = false, up = false, down = false, dig = false, das
 ({w = w0, keys = k, acc = 0.0, cx = 0.0, cy = 0.0, camSet = false, now = 0.0, fps = 0.0, vw = 1280.0, vh = 720.0, s = 46.0,
   clouds = skyClouds 7, drift = 0.0, skyAt = 0.0, stride = 0.0 -. 1.0, strideAt = 0.0 -. 1.0,
   mapW = w0, mapT = 0.0 -. 1000000000.0, caves = [], caveNear = [], caveAt = 0.0, dice = 0, flock = [], flockAt = 0.0, flockShow = [], flockKind = 0, bolt = [],
-  lHave = false, lgx = 0, lgy = 0, lcx = 0.0, lcy = 0.0, dgx = #toFloat w0.g.x, dgy = #toFloat w0.g.y, dcx = 0.0, dcy = 0.0, words = [], banner = {on = true, text = "🌍 Gnome world", t = 0.0}, aimI = 0 - 1, aimAt = 0 - 1000000000} : Model)
+  lHave = false, lgx = 0, lgy = 0, lcx = 0.0, lcy = 0.0, dgx = #toFloat w0.g.x, dgy = #toFloat w0.g.y, dcx = 0.0, dcy = 0.0, words = [], banner = {on = true, text = "🌍 Gnome world", t = 0.0}, aimI = 0 - 1, aimAt = 0 - 1000000000, ph = 0.0, wisps = []} : Model)

@@ -1,0 +1,3 @@
+text
+-- the magic carpet (app.js S.carpet): had, flown, its speed (thousandths of a tile a step) and the way it faces
+type alias Carpet = {have: Bool, on: Bool, vx: Int, vy: Int, face: Int}

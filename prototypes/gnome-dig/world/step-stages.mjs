@@ -48,10 +48,10 @@ if (st.partSteps) { let bb = 0; bitsOf.forEach((r, i) => { const want = (st.part
 // (the gnome after each step (x, y, vx, vy, ev, dc, dr, dt), beside the page's: each step's world the slice's own)
 { let tb = 0; traceR.forEach((r, i) => { if (tb) return; const want = st.trace[i]; if (!want || want.some((v, j) => v !== r[j])) { tb = i + 1; console.log(`the gnome after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(r)}`); } });
   if (!tb) console.log(`${traceR.length} steps: the gnome as the page's every step`); }
-// (riding Clover: each step's ride, carrots and Clover, and the banner standing (where the page's is a ride's: a thing found pauses the
+// (riding Clover: each step's ride (the restart's own banner before the script aside), carrots and Clover, and the banner standing (where the page's is a ride's: a thing found pauses the
 // page instead, its card not a banner, which the slice shows as a banner))
-if (st.rideSteps) { let rb = 0; rideR.forEach((r, i) => { if (rb) return; const want = st.rideSteps[i]; if (want.some((v, j) => v !== r[j])) { rb = i + 1; console.log(`the ride after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(r)}`); } });
+if (st.rideSteps) { let rb = 0; rideR.forEach((r, i) => { if (rb) return; const want = [...st.rideSteps[i], ...(st.carpetSteps ? st.carpetSteps[i] : [])]; if (want.some((v, j) => v !== r[j])) { rb = i + 1; console.log(`the ride after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(r)}`); } });
   const dec = r => new TextDecoder().decode(new Uint8Array(r)); let bb = 0, said = 0;
-  bannerR.forEach((r, i) => { const want = st.banners[i]; if (bb || !want) return; said++; if (want !== dec(r)) { bb = i + 1; console.log(`the banner after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(dec(r))}`); } });
-  if (!rb) console.log(`${rideR.length} steps: the ride, the carrots and Clover as the page's every step (${rideR.filter(r => r[0]).length} riding)`);
+  bannerR.forEach((r, i) => { const want = st.banners[i]; if (bb || !want || want === '🔄 This world, as it began') return; said++; if (want !== dec(r)) { bb = i + 1; console.log(`the banner after step ${i + 1}: the page ${JSON.stringify(want)}, arbor ${JSON.stringify(dec(r))}`); } });
+  if (!rb) console.log(`${rideR.length} steps: the ride, the carrots and Clover${st.carpetSteps ? ', and the carpet,' : ''} as the page's every step (${rideR.filter(r => r[0]).length} riding)`);
   if (!bb) console.log(`${said} steps with a banner: each the page's (${[...new Set(st.banners.slice(0, bannerR.length).filter(Boolean))].length} different)`); }

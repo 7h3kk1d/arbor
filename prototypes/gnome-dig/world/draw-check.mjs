@@ -41,7 +41,7 @@ function recorder() {
     createLinearGradient: (...args) => ({ args, stops: [], addColorStop(o, c) { this.stops.push([o, c]); } }),
     createRadialGradient: (...args) => ({ args, stops: [], addColorStop(o, c) { this.stops.push([o, c]); } }),
     beginPath() { path = []; }, moveTo(x, y) { path.push(['M', x, y]); }, lineTo(x, y) { path.push(['L', x, y]); }, rect(...a) { path.push(['R', ...a]); }, closePath() { path.push(['Z']); },
-    quadraticCurveTo(...a) { path.push(['Q', ...a]); }, bezierCurveTo(...a) { path.push(['C', ...a]); }, arc(...a) { path.push(['A', ...a]); }, ellipse(...a) { path.push(['E', ...a]); },
+    quadraticCurveTo(...a) { path.push(['Q', ...a]); }, bezierCurveTo(...a) { path.push(['C', ...a]); }, arc(...a) { if (a.length > 5 && !a[5]) a.length = 5; path.push(['A', ...a]); }, ellipse(...a) { path.push(['E', ...a]); },
     roundRect(...a) { path.push(['RR', ...a]); }, clip() { log.push({ op: 'clip', path: path.slice(), tf: st.tf.slice() }); },
     fill(p) { log.push({ op: 'fill', path: p ? p.ops.slice() : path.slice(), fill: fmt(st.fillStyle), alpha: st.globalAlpha, tf: st.tf.slice() }); },
     stroke(p) { log.push({ op: 'stroke', path: p ? p.ops.slice() : path.slice(), line: fmt(st.strokeStyle), width: st.lineWidth, cap: st.lineCap, join: st.lineJoin, ...(st.dash.length ? { dash: st.dash.slice() } : {}), alpha: st.globalAlpha, tf: st.tf.slice() }); },
@@ -191,6 +191,20 @@ const PARTS = {
     draw: (P, v) => { const [s, x, y, vx, vy, face, ground, climb, swim, under, gear, pack, kit, now] = v; P.setT(s);
       const g = { x, y, vx, vy, face, ground: !!ground, climb: !!climb, swim: !!swim, under: !!under, gear: !!gear, kit, climbPack: !!pack }; P.S.g = g;
       P.drawRider(g, now); const ctx = P.ctx(); ctx.fillRect(P.HEADTOP.x, P.HEADTOP.y, 1, 1); } },
+  // (the magic carpet flying: the page's carpetLayerJS and carpetTop (its picture made on a canvas of its own, copied in strips) against
+  // carpetDraw; at rest (bobbing), slow, fast, a dash, both ways, rising and sinking, the wind's curls along it and rolling round its
+  // trailing end (each view's ph and wisps as carpetRipple would leave them))
+  carpet: {
+    noregion: true,
+    helpers: [/  const CARPET = \{ fast: 233[^\n]*\n/, /  const carpetBob = now => [^\n]*\n/, /  const CARPET_FILL = [^\n]*\n/, /  let carpetArt = null;\n/, /  function carpetTop\(s\) \{[\s\S]*?\n  \}\n/,
+              /  function carpetLayerJS\(g, now, s\) \{[\s\S]*?\n  \}\n/],
+    pre: 'const LINE = false; const S = { carpet: null }; const dropCanvas = () => {};',
+    names: ['newCanvas'], args: () => [newCanvas],
+    give: 'carpetLayerJS, S',
+    views: [[46, 14922, 118650, 0, 0, 1, 0.12, [], 0], [46, 20000, 112650, 233, 0, 1, 3.7, [[-0.3, -1], [0.0667, 1], [0.4333, -1], [0.8, 1], [1.1667, -1], [1.3, 1]], 1200], [56, 30000, 110000, -699, 0, -1, 11.25, [[0.2, 1], [0.9, -1], [0.97, 1], [1.2, -1], [-0.1, 1], [0.5, -1]], 2500], [32, 40000, 105000, 233, -150, 1, 7.9, [[0.96, 1], [1.0, -1], [1.1, 1], [1.34, -1], [0.0, 1], [0.6, -1]], 3700], [17.333333333333332, 50321.7, 119876.3, -47, 38, -1, 0.5, [[0.3, 1], [0.6, -1], [0.9, 1], [1.2, -1], [-0.2, 1], [0.1, -1]], 4800], [40.96, 60000, 100000, 141, -114, 1, 22.0, [[0.99, -1], [1.25, 1], [0.4, -1], [0.7, 1], [1.05, -1], [-0.25, 1]], 6100], [64, 70000, 100000, -233, 150, -1, 5.0, [[1.0, 1], [1.2, -1], [0.5, 1], [0.96, -1], [1.3, 1], [0.0, -1]], 7300]],
+    draw: (P, v) => { const [s, x, y, vx, vy, face, ph, wisps, now] = v;
+      P.S.carpet = { have: true, on: true, vx, vy, face, ph, wisps: wisps.length ? wisps.map(([u, side]) => ({ u, side })) : null };
+      P.carpetLayerJS({ x, y }, now, s); } },
   villagers: {
     helpers: [/const seededR = seed => [^\n]*\n/, /const mixHex = [^\n]*\n[^\n]*\n/, /  const ACT = \{[^\n]*\n/, /  const villagerAway = [^\n]*\n/,
               /  function drawVillager\(v, s, now, c0 = ctx, busy = false\) \{[\s\S]*?\n  \}\n/, /  function drawVillagerProfile\(v, s, now, c0 = ctx\) \{[\s\S]*?\n  \}\n/,

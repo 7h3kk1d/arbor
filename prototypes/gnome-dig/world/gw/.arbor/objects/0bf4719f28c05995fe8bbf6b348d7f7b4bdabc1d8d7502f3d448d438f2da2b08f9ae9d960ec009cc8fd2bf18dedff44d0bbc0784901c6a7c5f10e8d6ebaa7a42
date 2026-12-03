@@ -1,0 +1,22 @@
+text
+-- the carpet unrolled or rolled up (app.js carpetToggle): only had, not while fainted, not on Clover. Off: it rolls up, the gnome
+-- falls as ever. On: lifted a little off the ground or a ladder, where there is room for it (app.js carpetHits: across 0.38 of a tile
+-- each way, from 0.92 over the feet to 0.28 under them, no ground, boulder, or water at the bottom row), at rest, the gnome's way
+\w: GW.
+  let g = w.g in let c = w.carpet in
+  let fl = \i: Int. #toFloat i in
+  if c.have == false || w.faintAt > 0 then w
+  else if w.riding then {w with notes = noteAdd w.notes "🐇 Hop off Clover first (R), then fly"}
+  else if c.on then {w with carpet = {c with on = false, vx = 0, vy = 0}, g = {g with vx = 0, vy = 0}, notes = noteAdd w.notes "🧞 The carpet rolls itself up, back in your pack"}
+  else
+    (let x = fl g.x /. 1000.0 in let y = fl g.y /. 1000.0 -. (if g.ground || g.climb then 0.35 else 0.0) in
+     let rb = #floor (y +. 0.28) in
+     let rec bo : [Boulder] -> Int -> Int -> Bool = \l: [Boulder]. \cc: Int. \r: Int. case l of { [] -> false | b :: m -> (b.c == cc && (b.r == r || (b.falling && b.oy >. 0.0 && b.r + 1 == r))) || bo m cc r } in
+     let hit = \(cc: Int) (r: Int). cc < 0 || cc >= WW || r < 0 || r >= WH ||
+                 (let i = r * WW + cc in #intsGet w.mat i != 0 || bo w.boulders cc r || (r == rb && #floatsGet w.wat i >=. 0.5)) in
+     let rec rows : Int -> Int -> Bool = \cc: Int. \r: Int. if r > rb then false else hit cc r || rows cc (r + 1) in
+     let rec cols : Int -> Bool = \cc: Int. if cc > #floor (x +. 0.38) then false else rows cc (#floor (y -. 0.92)) || cols (cc + 1) in
+     if cols (#floor (x -. 0.38)) then {w with notes = noteAdd w.notes "🧞 No room to unroll the carpet here"}
+     else {w with carpet = {c with on = true, vx = 0, vy = 0, face = if g.face < 0 then 0 - 1 else 1},
+                  g = {g with y = jsRound (y *. 1000.0), vx = 0, vy = 0, ground = false, climb = false, swim = false, under = false, dc = 0 - 1, dr = 0 - 1, dt = 0},
+                  notes = noteAdd w.notes "🧞 Up on the magic carpet! The arrows fly it; let go and it floats (R to get off)"})

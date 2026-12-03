@@ -48,9 +48,10 @@
      deps/host/Draw.Seq (bouldersDraw m.w s c0 c1 r0 r1 m.now),
      deps/host/Draw.Seq (itemsDraw m.w.items s m.now),
      deps/host/Draw.Seq (cloverDraw m.w s c0 c1),
-     -- (on Clover, the rider, not while fainted nor on a blink's beat; the gem finder over the rider's top, else over the cap's tip)
+     -- (on the carpet, it and the gnome on it; on Clover, the rider, not while fainted nor on a blink's beat; the gem finder over the rider's top, else over the cap's tip)
      (let blink = m.w.frame - m.w.hurtAt < 90 && (#floor (m.now /. 100.0)) % 2 == 0 in
-      if m.w.riding && m.w.faintAt == 0 && blink == false then
+      if m.w.carpet.on && m.w.faintAt == 0 then deps/host/Draw.Seq (carpetAt m.w m.dgx m.dgy m.ph m.wisps m.aimI m.now s)
+      else if m.w.riding && m.w.faintAt == 0 && blink == false then
         (let r = riderAt m.w m.dgx m.dgy m.now s in deps/host/Draw.Seq (deps/host/Draw.Seq r.d :: [deps/host/Draw.Seq (gemAimDraw m.aimI r.hx r.hy s m.now)]))
       else deps/host/Draw.Seq [deps/host/Draw.Seq (if m.w.riding then [] else gnomeAt m s), deps/host/Draw.Seq (gemAimDraw m.aimI (m.dgx /. 1000.0) (m.dgy /. 1000.0 -. 1.31) s m.now)]),
      deps/host/Draw.Seq (pebblesDraw m.w s true c0 c1 r0 r1),

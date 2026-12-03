@@ -1,0 +1,7 @@
+{"about": "the slice's fifth key script: the magic carpet, given at the start (give: had, and the ride last used): R alone unrolls it, up, along, a dash, down to the ground, off and falling, on again with ▶ held, flying up and back, ◀ and R (off it, and Clover not near), digging down on foot, R where there may be no room",
+ "give": {"carpet": true},
+ "segments": [
+  {"n": 30, "right": true}, {"n": 1, "ride": true}, {"n": 40, "up": true}, {"n": 60, "right": true}, {"n": 40, "right": true, "dash": true},
+  {"n": 30, "down": true}, {"n": 40, "left": true, "down": true}, {"n": 1, "ride": true}, {"n": 40}, {"n": 1, "ride": true, "right": true},
+  {"n": 50, "up": true, "left": true, "dash": true}, {"n": 20}, {"n": 1, "ride": true, "left": true}, {"n": 60}, {"n": 90, "down": true, "dig": true},
+  {"n": 1, "ride": true}, {"n": 30, "up": true}, {"n": 1, "ride": true}, {"n": 30}]}

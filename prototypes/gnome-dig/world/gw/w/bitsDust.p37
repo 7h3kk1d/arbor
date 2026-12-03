@@ -1,4 +1,4 @@
--- the dust the page kicks up as it draws the gnome on foot (app.js draw; not fainted, not blinking, not riding): sliding, every other frame, a puff behind
+-- the dust the page kicks up as it draws the gnome on foot (app.js draw; not fainted, not blinking, not riding nor flying): sliding, every other frame, a puff behind
 -- it rolled on the world's own random numbers (so drawing moves the world's stream, as the page's does); else going along fast (a dash,
 -- fast over a fifth), every third frame, a puff from its heels rolled on Math.random (here u1, u2, u3, the caller's). gx, gy: the
 -- gnome as drawn, in thousandths of a tile; k: the keys held. (Sliding: on the ground, down held, not digging, faster than 60 aside.
@@ -11,7 +11,7 @@
   let fast = if g.ground && g.climb == false && swimPose == false then (let v = #toFloat (ab g.vx - 100) /. 176.0 in if v <. 0.0 then 0.0 else if v >. 1.0 then 1.0 else v) else 0.0 in
   let rec app : [Bit] -> [Bit] -> [Bit] = \a: [Bit]. \b: [Bit]. case a of { [] -> b | x :: xs -> x :: app xs b } in
   let dir = if w.g.vx > 0 then 1.0 else if w.g.vx < 0 then 0.0 -. 1.0 else 0.0 in
-  if w.faintAt != 0 || blink || w.riding then w else
+  if w.faintAt != 0 || blink || w.riding || w.carpet.on then w else
   if sliding then
     (if w.frame % 2 != 0 then w else
      (let a = folkRand w.rnd in let b = folkRand a.s in let d = folkRand b.s in

@@ -1,16 +1,23 @@
 -- R (or E) pressed (app.js mountToggle, as the first level has it): with an arrow held, the ride that way (◀ Clover, ▶ the carpet,
--- ▲ the cat tail, ▼ the flying jellyfish), off any other first; alone, off Clover, or on her. Clover not near, or a ride not had
--- yet, its banner says so. (Not yet: the carpet once found, and its flight; with two rides at hand, the page's screen to choose)
+-- ▲ the cat tail, ▼ the flying jellyfish), off any other first, off that one if on it; alone, off whatever is ridden, else on the one
+-- at hand, or the one last used (nextRide). A ride not had yet, or Clover not near, its banner says so. (Two at hand with R alone,
+-- the page puts up a screen to choose; the slice, with no screens, takes the one nextRide would)
 \(w: GW) (k: Keys).
   let want = if k.left && k.right == false then 1 else if k.right && k.left == false then 2 else if k.up && k.down == false then 3
              else if k.down && k.up == false then 4 else 0 in
+  let onNow = \v: GW. if v.riding then 1 else if v.carpet.on then 2 else 0 in
+  let toggle = \(v: GW) (which: Int). if which == 1 then rideToggle v else if which == 2 then carpetToggle v else v in
+  let okC = \v: GW. cloverNear v && (v.mount.tame || v.carrots > 0) in
+  let next = \v: GW. if okC v && v.mount.tame == false then 1 else if v.use == 1 && okC v then 1 else if v.use == 2 && v.carpet.have then 2
+                     else if okC v then 1 else if v.carpet.have then 2 else 1 in
   let onto = \(v: GW) (which: Int).
-    if which == 2 then {v with notes = noteAdd v.notes "🧞 No magic carpet yet: it lies in the farthest room of the hamlet, far right, underground"}
+    if which == 2 && v.carpet.have == false then {v with notes = noteAdd v.notes "🧞 No magic carpet yet: it lies in the farthest room of the hamlet, far right, underground"}
     else if which == 3 then {v with notes = noteAdd v.notes "🐈 No cat tail yet: it lies in the tree house farthest left"}
     else if which == 4 then {v with notes = noteAdd v.notes "🪼 No flying jellyfish yet: it waits in a gnome house under the flying level, down a ladder from a hatch"}
-    else if cloverNear v == false then {v with notes = noteAdd v.notes "🐇 Clover isn't near: she waits where you left her (◀ and R, beside her)"}
-    else rideToggle v in
-  if want == 0 then (if w.riding then rideToggle w else onto w 1)
-  else if w.riding && want == 1 then rideToggle w
-  else if w.riding then (let v = rideToggle w in if v.riding then v else onto v want)
+    else if which == 1 && cloverNear v == false then {v with notes = noteAdd v.notes "🐇 Clover isn't near: she waits where you left her (◀ and R, beside her)"}
+    else (let u = toggle v which in if onNow u == which then {u with use = which} else u) in
+  let on = onNow w in
+  if want == 0 then (if on != 0 then toggle w on else onto w (next w))
+  else if on == want then toggle w on
+  else if on != 0 then (let v = toggle w on in if onNow v != 0 then v else onto v want)
   else onto w want
