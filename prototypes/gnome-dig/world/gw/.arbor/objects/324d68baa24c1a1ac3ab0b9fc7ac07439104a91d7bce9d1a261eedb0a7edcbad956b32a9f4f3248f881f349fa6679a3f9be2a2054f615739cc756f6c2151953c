@@ -1,4 +1,0 @@
-text
--- a tree's (or a mushroom's) roots still to grow (app.js S.rootPlan): its column, the row it stands on, its size, its number,
--- whether a mushroom (its threads drawn, but nothing grown into the ground), whether grown yet
-type alias RootPlan = {x: Int, row: Int, k: Int, seed: Int, shroom: Bool, done: Bool}

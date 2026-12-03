@@ -1,3 +1,0 @@
-text
--- a kind of ground (World.hz's Ground): its kind, name, steps to dig, pores, flow, cling (water), colour
-type alias Ground = {kind: Int, name: Text, dig: Int, pores: Int, flow: Int, cling: Int, color: Int}

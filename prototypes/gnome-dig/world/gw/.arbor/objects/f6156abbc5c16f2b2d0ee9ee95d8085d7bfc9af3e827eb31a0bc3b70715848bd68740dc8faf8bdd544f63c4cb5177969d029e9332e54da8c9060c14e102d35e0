@@ -1,7 +1,0 @@
-text
--- a river held at its level (Rivers.hold): for each open tile of its bed and banks (its row, its water), whether it is to be set
-\(cells: [{r: Float, w: Float}]) (level: Float).
-  let rec go : [{r: Float, w: Float}] -> [Bool] = \l: [{r: Float, w: Float}].
-    case l of { [] -> [] | c :: rest ->
-      (let want = if c.r >=. level then 1.0 else 0.0 in let d = c.w -. want in (if d <. 0.0 then 0.0 -. d else d) >. 0.0001) :: go rest } in
-  go cells

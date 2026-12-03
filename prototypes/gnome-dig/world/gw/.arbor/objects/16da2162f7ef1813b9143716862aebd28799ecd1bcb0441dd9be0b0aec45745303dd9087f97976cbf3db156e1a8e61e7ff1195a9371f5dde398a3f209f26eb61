@@ -1,8 +1,0 @@
-text
--- the ladders, platforms, hatches and bridges drawn for world/draw-check.mjs: level 1's world, each view drawn by fixturesDraw, as numbers
-let w = worldBuild 7 0 in
-let views = [{s = 46.0, c0 = 120, c1 = 150, r0 = 112, r1 = 140}, {s = 32.0, c0 = 300, c1 = 345, r0 = 20, r1 = 60}, {s = 56.0, c0 = 50, c1 = 80, r0 = 30, r1 = 125},
-             {s = 17.333333333333332, c0 = 300, c1 = 375, r0 = 25, r1 = 110}] in
-let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}].
-  case l of { [] -> [] | v :: more -> drawLog (fixturesDraw w v.s v.c0 v.c1 v.r0 v.r1) :: go more } in
-go views

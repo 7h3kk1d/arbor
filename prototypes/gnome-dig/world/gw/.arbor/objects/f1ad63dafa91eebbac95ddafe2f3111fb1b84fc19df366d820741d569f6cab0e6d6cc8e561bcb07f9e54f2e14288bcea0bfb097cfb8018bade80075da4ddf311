@@ -1,4 +1,0 @@
-text
--- a cavern's bat (app.js caveLife): its roost (hx, hy), where it is, its speed, hanging (0), flying (1) or going home (2), its time left
--- flying, its phase
-type alias Bat = {hx: Float, hy: Float, x: Float, y: Float, vx: Float, vy: Float, mode: Int, t: Float, ph: Float}

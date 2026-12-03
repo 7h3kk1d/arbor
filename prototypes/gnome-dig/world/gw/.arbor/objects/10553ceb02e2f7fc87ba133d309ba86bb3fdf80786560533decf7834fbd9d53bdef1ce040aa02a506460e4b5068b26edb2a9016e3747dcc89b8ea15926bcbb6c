@@ -1,9 +1,0 @@
-text
--- the gnome after every step of the first key script: x, y, vx, vy, ev, dc, dr, dt, step after step
-let rec seg : GW -> Keys -> Int -> Int -> [Int] -> {w: GW, t: [Int]} = \w2: GW. \k: Keys. \i: Int. \n: Int. \acc: [Int].
-  if i >= n then {w = w2, t = acc} else
-  (let w3 = worldTick w2 (if i == 0 then k else {k with jump = false}) in let g = w3.g in
-   seg w3 k (i + 1) n (g.dt :: g.dr :: g.dc :: g.ev :: g.vy :: g.vx :: g.y :: g.x :: acc)) in
-let rec go : [{n: Int, k: Keys}] -> GW -> [Int] -> [Int] = \l: [{n: Int, k: Keys}]. \w2: GW. \acc: [Int]. case l of { [] -> acc | s :: more -> (let o = seg w2 s.k 0 s.n acc in go more o.w o.t) } in
-let rec rev : [Int] -> [Int] -> [Int] = \a: [Int]. \t: [Int]. case a of { [] -> t | x :: xs -> rev xs (x :: t) } in
-rev (go script1 (worldBuild 7 17) []) []

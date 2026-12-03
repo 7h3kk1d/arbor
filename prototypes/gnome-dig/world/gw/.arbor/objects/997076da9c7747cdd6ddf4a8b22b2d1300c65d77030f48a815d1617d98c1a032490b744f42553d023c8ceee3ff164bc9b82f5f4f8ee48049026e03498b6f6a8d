@@ -1,4 +1,0 @@
-text
--- the wild things drawn (app.js wildLayerJS): the frogs not swimming, the birds, then the insects
-\(w: GW) (s: Float) (c0: Int) (c1: Int) (r0: Int) (r1: Int) (now: Float).
-  [deps/host/Draw.Seq (frogsDraw w s c0 c1 r0 r1 now false), deps/host/Draw.Seq (birdsDraw w s c0 c1 r0 r1 now), deps/host/Draw.Seq (bugsDraw w s c0 c1 r0 r1 now)]

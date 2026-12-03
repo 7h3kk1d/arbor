@@ -1,7 +1,0 @@
-text
--- the page's mixHex: two colours (r, g, b) a share t of the way, each part rounded (Math.round), as "#rrggbb"
-\(a: {r: Int, g: Int, b: Int}) (b: {r: Int, g: Int, b: Int}) (t: Float).
-  let mx = \(x: Int) (y: Int). jsRound (#toFloat x +. #toFloat (y - x) *. t) in
-  let digit = \d: Int. #fromCode (if d < 10 then 48 + d else 87 + d) in
-  let h2 = \v: Int. digit (v / 16) ++ digit (v % 16) in
-  "#" ++ h2 (mx a.r b.r) ++ h2 (mx a.g b.g) ++ h2 (mx a.b b.b)

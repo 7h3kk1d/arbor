@@ -1,5 +1,0 @@
-text
--- a banner's words, after those before it this frame (the last stands)
-\(l: [Text]) (t: Text).
-  let rec app : [Text] -> [Text] = \a: [Text]. case a of { [] -> [t] | q :: m -> q :: app m } in
-  app l

@@ -60,5 +60,6 @@
   let w1 = {built with homes = homes, squirrels = makeSquirrels seed homes, villagers = makeVillagers seed built, plants = riverPlants built} in
   -- the frogs, insects and birds (makeWild)
   -- the frogs, insects and birds (makeWild), the wild bunnies (makeBunnies)
-  {w1 with wild = makeWild seed w1 w1.plants, bunnies = makeBunnies seed w1,
-          beaverY = (let rec z : [{b: Beaver, px: Float}] -> [Float] = \l: [{b: Beaver, px: Float}]. case l of { [] -> [] | x :: m -> 0.0 :: z m } in z w1.beavers)}
+  -- (as a GW: its lists built empty, the villagers' notes, the leaves, the smoke, have their element types from it)
+  ({w1 with wild = makeWild seed w1 w1.plants, bunnies = makeBunnies seed w1,
+          beaverY = (let rec z : [{b: Beaver, px: Float}] -> [Float] = \l: [{b: Beaver, px: Float}]. case l of { [] -> [] | x :: m -> 0.0 :: z m } in z w1.beavers)} : GW)

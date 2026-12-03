@@ -1,6 +1,0 @@
-text
--- the page's mixHex on colours as it writes them ("#rrggbb"): each part a share t of the way from h to to, rounded (Math.round)
-\(h: Text) (to: Text) (t: Float).
-  let dig = \c: Int. if c <= 57 then c - 48 else if c <= 70 then c - 55 else c - 87 in
-  let part = \(s: Text) (i: Int). dig (#code i s) * 16 + dig (#code (i + 1) s) in
-  mixHex {r = part h 1, g = part h 3, b = part h 5} {r = part to 1, g = part to 3, b = part to 5} t

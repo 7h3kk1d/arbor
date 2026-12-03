@@ -1,7 +1,0 @@
-text
--- the slice's page: the world, the keys held and a jump pressed since the last step, the steps owed (app.js acc: a 60th of a second
--- each), the camera (in tiles; set once), the clock, a smoothed frames-a-second, the view's size and tile size in pixels, and the
--- sky's clouds (made once) and how far they have drifted (app.js SKYC.drift), as of when (skyAt); the gnome's stride's own clock
--- (app.js S.stride, quickening as it dashes) as of when (strideAt; below 0, not yet)
-type alias Model = {w: GW, keys: Keys, acc: Float, cx: Float, cy: Float, camSet: Bool, now: Float, fps: Float, vw: Float, vh: Float, s: Float,
-                    clouds: {fair: [Cloud], storm: [Cloud]}, drift: Float, skyAt: Float, stride: Float, strideAt: Float}

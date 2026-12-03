@@ -9,7 +9,7 @@
  *
  *   p37 init [NAME]               make this directory a checkout (adopts *.p37 files)
  *   p37 clone SRC DEST            a checkout of another checkout's head
- *   p37 status [--json] [PATH…]   each term's status; exit 0: all complete, all tests pass
+ *   p37 status [--json] [--all] [PATH…]   the terms needing a look (--all: every term); exit 0: all complete, all tests pass
  *   p37 test [--json] [PATH…]     each test and its checks; exit 0: all pass
  *   p37 run APP [SCRIPT] [--views]  an app's models on a script, and its view as text
  *   p37 log                       changes, newest first, with their tests
@@ -98,6 +98,18 @@ let open_co = (root): co => {
       msg: s.msg,
       draft: [],
       opened: s.opened,
+    };
+    /* gnome-dig: what earlier runs computed, asked for as this one misses it,
+       and what this one computes written back as it ends (P37_NOCACHE=1: neither) */
+    if (Sys.getenv_opt("P37_NOCACHE") == None) {
+      P37_db.Arbordb.attach(root, st);
+      at_exit(() => {
+        let t0 = Unix.gettimeofday();
+        let n = P37_db.Arbordb.flush(root, st);
+        if (Sys.getenv_opt("P37_CACHE_STATS") != None) {
+          prerr_endline(Printf.sprintf("cache: %d arrows reused, %d written (%.2f s)", P37_db.Arbordb.(cache(root).reused), n, Unix.gettimeofday() -. t0));
+        };
+      });
     };
     let wt = {...wt0, draft: Change.redraft(p, wt0, ~base=s.base, ~head=s.head)};
     {root, p, wt};
@@ -629,10 +641,60 @@ let status = (c: co, rest) => {
      (or when asked for by path), the rest as a count */
   let deps_too = List.mem("--deps", rest) || only != [];
   let (shown, hidden) = List.partition((r: Report.t) => deps_too || !Report.is_dep(r.path), reports);
+  /* gnome-dig: why a term is not complete, in three kinds. Out of fuel is
+     not wrong, only not known (the budget ran out: P37_FUEL, --fuel); a term
+     that only waits on such terms is not wrong either; the rest are. */
+  let out_of_fuel = (r: Report.t) => {
+    let says = s => {
+      let k = "out of fuel";
+      let n = String.length(s) and m = String.length(k);
+      let rec at = i => i + m <= n && (String.sub(s, i, m) == k || at(i + 1));
+      at(0);
+    };
+    (r.status == Report.Failed || r.status == Report.Indeterminate)
+    && (Option.fold(~none=false, ~some=says, r.failure) || Option.fold(~none=false, ~some=says, r.value));
+  };
+  let unknown = Hashtbl.create(64);
+  List.iter((r: Report.t) => if (out_of_fuel(r)) { Hashtbl.replace(unknown, r.path, ()) }, reports);
+  /* waiting: relies only on terms not run to the end, or on terms that wait */
+  let rec settle = () => {
+    let grew =
+      List.fold_left(
+        (g, r: Report.t) =>
+          r.status == Report.Relies && !Hashtbl.mem(unknown, r.path) && r.relies_on != [] && List.for_all(p => Hashtbl.mem(unknown, p), r.relies_on)
+            ? {
+              Hashtbl.replace(unknown, r.path, ());
+              true;
+            }
+            : g,
+        false,
+        reports,
+      );
+    if (grew) {
+      settle();
+    };
+  };
+  settle();
+  let kind = (r: Report.t) => r.status == Report.Complete ? `Complete : out_of_fuel(r) ? `Fuel : Hashtbl.mem(unknown, r.path) ? `Waits : `Wrong;
+  let all = List.mem("--all", rest);
   if (json) {
     print_endline("[" ++ String.concat(",\n ", List.map(Report.to_json, reports)) ++ "]");
   } else {
-    List.iter(r => print_endline(Report.to_line(r)), shown);
+    /* gnome-dig: the terms that need a look; every term with --all (or by path) */
+    let listed = all || only != [] ? shown : List.filter((r: Report.t) => kind(r) == `Wrong, shown);
+    List.iter(r => print_endline(Report.to_line(r)), listed);
+    let n_of = k => List.length(List.filter(r => kind(r) == k, shown));
+    if (!all && only == []) {
+      Printf.printf(
+        "your terms: %d, %d complete%s%s%s%s\n",
+        List.length(shown),
+        n_of(`Complete),
+        n_of(`Wrong) > 0 ? Printf.sprintf(", %d with something to fix (above)", n_of(`Wrong)) : "",
+        n_of(`Fuel) > 0 ? Printf.sprintf(", %d not run to the end (out of fuel: a budget of %d step%s, P37_FUEL)", n_of(`Fuel), Pipeline.fuel_limit^, Pipeline.fuel_limit^ == 1 ? "" : "s") : "",
+        n_of(`Waits) > 0 ? Printf.sprintf(", %d waiting on those", n_of(`Waits)) : "",
+        n_of(`Complete) < List.length(shown) ? " (p37 status --all lists every term)" : "",
+      );
+    };
     if (hidden != []) {
       let bad = List.length(List.filter((r: Report.t) => r.status != Report.Complete, hidden));
       Printf.printf(
@@ -674,16 +736,42 @@ let status = (c: co, rest) => {
   };
   let incomplete = List.length(List.filter((r: Report.t) => r.status != Report.Complete, reports));
   let ok = incomplete == 0 && Testing.gate(tests);
-  /* the result in words too: a worker may not be able to read the exit code */
+  /* the result in words too: a worker may not be able to read the exit code.
+     gnome-dig: what is wrong, apart from what is only not known (out of
+     fuel, or waiting on that), and which tests do not pass and why */
   if (!json) {
+    let count = k => List.length(List.filter(r => kind(r) == k, reports));
+    let failing = List.filter((t: Testing.test) => t.result.outcome != Testres.Pass, tests);
+    let fuel_test = (t: Testing.test) => Option.fold(~none=false, ~some=n => n == "out of fuel", t.result.note);
+    let (cut, failing) = List.partition(fuel_test, failing);
+    List.iteri(
+      (i, t: Testing.test) =>
+        if (i < 5) {
+          print_endline(
+            "test "
+            ++ Testing.path_str(t.path)
+            ++ ": "
+            ++ Testres.outcome_name(t.result.outcome)
+            ++ Option.fold(~none="", ~some=n => " (" ++ n ++ ")", t.result.note),
+          );
+        },
+      failing @ cut,
+    );
+    let parts =
+      List.filter_map(
+        x => x,
+        [
+          count(`Wrong) > 0 ? Some(Printf.sprintf("%d term(s) with something to fix", count(`Wrong))) : None,
+          count(`Fuel) > 0 ? Some(Printf.sprintf("%d not run to the end (out of fuel)", count(`Fuel))) : None,
+          count(`Waits) > 0 ? Some(Printf.sprintf("%d waiting on those", count(`Waits))) : None,
+          failing != [] ? Some(Printf.sprintf("%d test(s) not passing", List.length(failing))) : None,
+          cut != [] ? Some(Printf.sprintf("%d test(s) not run to the end (out of fuel)", List.length(cut))) : None,
+        ],
+      );
     print_endline(
       ok
         ? "result: done: every term complete, every test passing (exit 0)"
-        : Printf.sprintf(
-            "result: not yet: %d term(s) not complete, %d test(s) not passing (exit 1)",
-            incomplete,
-            Testing.total(Testing.rollup(tests, [])) - Testing.rollup(tests, []).pass,
-          ),
+        : "result: not yet: " ++ String.concat(", ", parts) ++ " (exit 1)",
     );
   };
   ok ? 0 : 1;
@@ -1323,7 +1411,7 @@ let dependents = (c: co, sub: list(string)): list(string) => {
 };
 
 let usage = {|usage: p37 [-C DIR] COMMAND
-  status [--json] [--deps] [PATH…]  your terms' status and the tests (--deps: dependencies' terms too); a result line
+  status [--json] [--all] [--deps] [PATH…]  your terms needing a look (--all: every term; --deps: dependencies' too), the tests; a result line
   test [--json] [--deps] [PATH…]    your tests and their checks (--deps: dependencies' too)
   run APP [SCRIPT] [--views]   an app's models on a script, and its view
   log | diff | head            changes so far; what this change did; the head's hash
@@ -1346,7 +1434,9 @@ let usage = {|usage: p37 [-C DIR] COMMAND
   dependents [PATH]            the checkouts that graft this one, at which release, and which of their terms use PATH
   board [show|claim|comment|propose|done] …   the task board
   board done ID [--no-change] EVIDENCE        finish a task (--no-change: nothing needed doing)
-  friction TEXT                report something arbor made harder|};
+  friction TEXT                report something arbor made harder
+  db migrate                   move an older checkout's .arbor/objects, state and oplog into .arbor/arbor.db
+  cache clear                  forget what earlier runs computed (.arbor/cache.db; P37_NOCACHE=1: use none)|};
 
 /* ---- main ----------------------------------------------------------------------------------- */
 
@@ -1358,6 +1448,8 @@ let () = {
   | Some(n) when n > 0 => Pipeline.fuel_limit := n
   | _ => ()
   };
+  /* gnome-dig: a checkout keeps its history in .arbor/arbor.db (P37_db) */
+  Disk.backend := Some(P37_db.Arbordb.backend);
   let argv = Array.to_list(Sys.argv) |> List.tl;
   let (root, argv) =
     switch (argv) {
@@ -1370,6 +1462,22 @@ let () = {
      writes to a 896 x 208 world of Floats (Parr), as the pure water makes
      them: a batch a row in each pass (two rows' tiles in the pass down, one in
      the pass across), every tile of a wet row written. No arbor code runs. */
+  /* gnome-dig: move an older checkout's files into .arbor/arbor.db */
+  | ["db", "migrate"] =>
+    switch (P37_db.Arbordb.migrate(root)) {
+    | Ok((n, refused)) =>
+      Printf.printf(
+        "moved %d objects, the state and the oplog into %s%s; the files .arbor/objects, .arbor/state and .arbor/oplog are no longer read (remove them)\n",
+        n,
+        P37_db.Arbordb.history_path(root),
+        refused > 0 ? Printf.sprintf(" (%d object files did not match their hash and were left out)", refused) : "",
+      )
+    | Error(m) => fail(root ++ ": " ++ m)
+    }
+  | ["cache", "clear"] =>
+    let p = P37_db.Arbordb.cache_path(root);
+    List.iter(f => if (Sys.file_exists(f)) { Sys.remove(f) }, [p, p ++ "-wal", p ++ "-shm"]);
+    print_endline("cleared " ++ p);
   | ["parr-bench", ...rest] =>
     let ww = 896 and wh = 208;
     let from = 83;

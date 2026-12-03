@@ -1,3 +1,0 @@
-text
--- a shower's length and the step the next may begin (Rivers.next), from a chance u in [0, 1)
-\(now: Float) (u: Float). {rain = 14.0 *. 60.0, at = now +. (100.0 +. #toFloat (#floor (u *. 80.0))) *. 60.0}

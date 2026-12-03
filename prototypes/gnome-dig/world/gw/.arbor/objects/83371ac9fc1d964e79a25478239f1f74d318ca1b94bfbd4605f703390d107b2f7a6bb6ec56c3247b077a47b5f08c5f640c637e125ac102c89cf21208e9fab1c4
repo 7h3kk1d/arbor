@@ -1,7 +1,0 @@
-text
--- what is being said, if anything (app.js S.talk): the bubble over the villager saying it (talkDraw)
-\(w: GW) (s: Float).
-  let rec nth : [VillagerAt] -> Int -> [deps/host/Draw] = \l: [VillagerAt]. \i: Int. case l of {
-      [] -> []
-    | va :: r -> if i == 0 then talkDraw va.v.x va.v.y va.look.size w.talk.name w.talk.line s else nth r (i - 1) } in
-  if w.talk.on && w.talk.who >= 0 then nth w.villagers w.talk.who else []

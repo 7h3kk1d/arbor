@@ -1,4 +1,0 @@
-text
--- the page's seededR asked at a number that is not whole (the willows ask at x * 2.9 and so on): the fraction of sin (71.3 seed + 13.7 i)
--- times 43758.5453
-\(seed: Int) (i: Float). let v = sine (#toFloat seed *. 71.3 +. i *. 13.7) *. 43758.5453 in v -. #toFloat (#floor v)

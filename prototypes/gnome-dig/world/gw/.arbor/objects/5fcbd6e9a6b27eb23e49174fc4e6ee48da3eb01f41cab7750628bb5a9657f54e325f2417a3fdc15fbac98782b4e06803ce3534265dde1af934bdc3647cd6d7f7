@@ -1,7 +1,0 @@
-text
--- the tunnels drawn for world/draw-check.mjs: level 1's world (its dug tiles the boulders' holes), each view by tunnelsDraw, as numbers
-let w = worldBuild 7 0 in
-let views = [{s = 46.0, c0 = 800, c1 = 830, r0 = 125, r1 = 142}, {s = 32.0, c0 = 840, c1 = 880, r0 = 125, r1 = 160}, {s = 17.333333333333332, c0 = 100, c1 = 175, r0 = 130, r1 = 185}] in
-let rec go : [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, r0: Int, r1: Int}].
-  case l of { [] -> [] | v :: more -> drawLog (tunnelsDraw w v.s v.c0 v.c1 v.r0 v.r1) :: go more } in
-go views

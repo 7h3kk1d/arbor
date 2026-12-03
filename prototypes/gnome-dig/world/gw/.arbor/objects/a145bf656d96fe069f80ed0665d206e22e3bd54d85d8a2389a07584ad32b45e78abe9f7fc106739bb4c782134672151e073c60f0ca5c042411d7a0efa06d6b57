@@ -1,3 +1,0 @@
-text
--- World.hz next: (s * 48271 + 11) mod (2^31 - 1)
-\s: Int. mulmod s 48271 11

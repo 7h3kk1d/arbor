@@ -1,6 +1,0 @@
-text
--- what holds up what stands on a tile (app.js floorAt): outside the world, ground, a platform, a bridge, a hatch, a boulder
-\(w: GW) (c: Int) (r: Int).
-  if c < 0 || c >= WW || r < 0 || r >= WH then true else
-  (let i = r * WW + c in #intsGet w.mat i != 0 || (let f = #intsGet w.fix i in f == 2 || f == 4 || f == 5) ||
-   (let rec bo : [Boulder] -> Bool = \l: [Boulder]. case l of { [] -> false | b :: m -> (b.c == c && (b.r == r || (b.falling && b.oy >. 0.0 && b.r + 1 == r))) || bo m } in bo w.boulders))

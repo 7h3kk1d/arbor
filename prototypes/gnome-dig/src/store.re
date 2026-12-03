@@ -271,7 +271,19 @@ type edge = {
   output: Hash.t,
 };
 
+/* gnome-dig: a store backed by a cache that outlives the run (the command
+   line's cache.db): objects it does not hold in memory, and memoised arrows,
+   asked for when missed here. Only ever a cache: what it answers is what was
+   computed before, from the same input, by the same build. */
+type backing = {
+  b_obj: Hash.t => option(obj),
+  b_memo: ((string, Hash.t, string)) => option(Hash.t),
+};
+
 type t = {
+  mutable backing: option(backing),
+  /* gnome-dig: memo entries that came from the backing (not to be written back) */
+  from_backing: Hashtbl.t((string, Hash.t, string), unit),
   objects: Hashtbl.t(Hash.t, obj),
   memo: Hashtbl.t((string, Hash.t, string), Hash.t),
   edge_set: Hashtbl.t(edge, unit),
@@ -292,6 +304,8 @@ type t = {
 };
 
 let create = (): t => {
+  backing: None,
+  from_backing: Hashtbl.create(16),
   objects: Hashtbl.create(256),
   memo: Hashtbl.create(256),
   edge_set: Hashtbl.create(256),
@@ -324,9 +338,16 @@ let get = (st: t, h: Hash.t): option(obj) =>
   switch (Hashtbl.find_opt(st.objects, h)) {
   | Some(o) => Some(o)
   | None =>
-    st.missing = st.missing + 1;
-    Hashtbl.replace(st.missed, h, ());
-    None;
+    switch (Option.bind(st.backing, b => b.b_obj(h))) {
+    | Some(o) =>
+      Hashtbl.replace(st.objects, h, o);
+      arrived(st, h);
+      Some(o);
+    | None =>
+      st.missing = st.missing + 1;
+      Hashtbl.replace(st.missed, h, ());
+      None;
+    }
   };
 
 let mem = (st: t, h: Hash.t): bool => Hashtbl.mem(st.objects, h);

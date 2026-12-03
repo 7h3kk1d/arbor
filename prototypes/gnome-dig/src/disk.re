@@ -11,6 +11,11 @@
  *   <checkout>/.arbor/oplog            how changes evolved (Oplog)
  *   <checkout>/.arbor/events.jsonl     what was done here (one JSON object a line)
  *
+ * gnome-dig: or, where the command line has a database (`backend`, set by
+ * bin/p37 from the p37_db library), the objects, the state and the oplog in
+ * one SQLite file, <checkout>/.arbor/arbor.db, in the same encodings. The
+ * substrate itself never links SQLite (the web builds use it too).
+ *
  * The encoding is line-based; a message or a text is last and runs to the
  * end of the file, so it needs no escaping. */
 
@@ -180,7 +185,7 @@ let decode = (s: string): option(Store.obj) => {
 };
 
 /* write every text-level object the store holds that the disk lacks */
-let save_objects = (root: string, st: Store.t): int => {
+let save_objects_files = (root: string, st: Store.t): int => {
   let dir = objects_dir(root);
   mkdirs(dir);
   Hashtbl.fold(
@@ -202,7 +207,7 @@ let save_objects = (root: string, st: Store.t): int => {
 
 /* read every object into a fresh store; a file that does not hash to its
    name is refused (counted, not loaded) */
-let load_store = (root: string): (Store.t, int) => {
+let load_store_files = (root: string): (Store.t, int) => {
   let st = Store.create();
   let dir = objects_dir(root);
   let refused = ref(0);
@@ -233,9 +238,7 @@ type state = {
   opened: list(list(string)),
 };
 
-let save_state = (root, s: state) =>
-  write_file(
-    arbor(root) +/+ "state",
+let state_text = (s: state) =>
     String.concat(
       "\n",
       [
@@ -246,15 +249,13 @@ let save_state = (root, s: state) =>
         ...List.map(p => "opened " ++ String.concat("/", p), s.opened),
       ]
       @ ["msg " ++ String.escaped(s.msg)],
-    ),
-  );
+    );
 
-let load_state = (root): option(state) => {
-  let p = arbor(root) +/+ "state";
-  if (!Sys.file_exists(p)) {
-    None;
-  } else {
-    let lines = String.split_on_char('\n', read_file(p));
+let save_state_files = (root, s: state) => write_file(arbor(root) +/+ "state", state_text(s));
+
+let state_of_text = (text: string): option(state) => {
+  {
+    let lines = String.split_on_char('\n', text);
     let get = k =>
       List.find_map(
         l => {
@@ -286,6 +287,11 @@ let load_state = (root): option(state) => {
   };
 };
 
+let load_state_files = (root): option(state) => {
+  let p = arbor(root) +/+ "state";
+  Sys.file_exists(p) ? state_of_text(read_file(p)) : None;
+};
+
 /* ---- the oplog -------------------------------------------------------------------- */
 
 let encode_commits = (cs: Oplog.commits) =>
@@ -303,9 +309,7 @@ let decode_commits = (ws: list(string)): Oplog.commits =>
     ws,
   );
 
-let save_oplog = (root, log: Oplog.t) =>
-  write_file(
-    arbor(root) +/+ "oplog",
+let oplog_text = (log: Oplog.t) =>
     String.concat(
       "\n",
       [
@@ -321,13 +325,13 @@ let save_oplog = (root, log: Oplog.t) =>
              log.ops,
            ),
       ],
-    ),
-  );
+    );
 
-let load_oplog = (root, party): Oplog.t => {
+let save_oplog_files = (root, log: Oplog.t) => write_file(arbor(root) +/+ "oplog", oplog_text(log));
+
+let oplog_of_text = (party, text: string): Oplog.t => {
   let log = Oplog.create(party);
-  let p = arbor(root) +/+ "oplog";
-  if (Sys.file_exists(p)) {
+  {
     List.iter(
       l =>
         switch (words(l)) {
@@ -338,10 +342,15 @@ let load_oplog = (root, party): Oplog.t => {
         | ["drop", change, old_, into] => Oplog.append(log, Drop({change, old_, into}))
         | _ => ()
         },
-      String.split_on_char('\n', read_file(p)),
+      String.split_on_char('\n', text),
     );
   };
   log;
+};
+
+let load_oplog_files = (root, party): Oplog.t => {
+  let p = arbor(root) +/+ "oplog";
+  oplog_of_text(party, Sys.file_exists(p) ? read_file(p) : "");
 };
 
 /* ---- events ------------------------------------------------------------------------ */
@@ -354,3 +363,55 @@ let log_event = (root, json: string) => {
   | _ => ()
   };
 };
+
+/* ---- gnome-dig: where a checkout keeps these: its files, or a database --------------- */
+
+type backend = {
+  /* this checkout keeps them in the database */
+  uses: string => bool,
+  b_save_objects: (string, Store.t) => int,
+  b_load_store: string => (Store.t, int),
+  b_save_state: (string, state) => unit,
+  b_load_state: string => option(state),
+  b_save_oplog: (string, Oplog.t) => unit,
+  b_load_oplog: (string, string) => Oplog.t,
+};
+
+let backend: ref(option(backend)) = ref(None);
+
+let via = root =>
+  switch (backend^) {
+  | Some(b) when b.uses(root) => Some(b)
+  | _ => None
+  };
+
+let save_objects = (root, st) =>
+  switch (via(root)) {
+  | Some(b) => b.b_save_objects(root, st)
+  | None => save_objects_files(root, st)
+  };
+let load_store = root =>
+  switch (via(root)) {
+  | Some(b) => b.b_load_store(root)
+  | None => load_store_files(root)
+  };
+let save_state = (root, s) =>
+  switch (via(root)) {
+  | Some(b) => b.b_save_state(root, s)
+  | None => save_state_files(root, s)
+  };
+let load_state = root =>
+  switch (via(root)) {
+  | Some(b) => b.b_load_state(root)
+  | None => load_state_files(root)
+  };
+let save_oplog = (root, log) =>
+  switch (via(root)) {
+  | Some(b) => b.b_save_oplog(root, log)
+  | None => save_oplog_files(root, log)
+  };
+let load_oplog = (root, party) =>
+  switch (via(root)) {
+  | Some(b) => b.b_load_oplog(root, party)
+  | None => load_oplog_files(root, party)
+  };

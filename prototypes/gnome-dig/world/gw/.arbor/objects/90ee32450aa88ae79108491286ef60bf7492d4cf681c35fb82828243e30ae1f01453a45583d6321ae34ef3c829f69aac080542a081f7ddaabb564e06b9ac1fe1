@@ -1,7 +1,0 @@
-text
--- the things to find drawn for world/draw-check.mjs: level 1's items, at four sizes and moments, by itemsDraw, as numbers
-let w = worldBuild 7 0 in
-let views = [{s = 46.0, now = 0.0}, {s = 32.0, now = 12345.6}, {s = 17.333333333333332, now = 777.7}, {s = 56.0, now = 98765.4}] in
-let rec go : [{s: Float, now: Float}] -> [[Float]] = \l: [{s: Float, now: Float}].
-  case l of { [] -> [] | v :: more -> drawLog (itemsDraw w.items v.s v.now) :: go more } in
-go views

@@ -1,4 +1,0 @@
-text
--- a flight of birds up in the sky (app.js SKYC.flock): geese (0) or gulls (1), each bird's place behind the lead (dx, dy) and its wings'
--- phase; where the lead is, its speed, which way it faces, when it was made
-type alias Flock = {kind: Int, birds: [{dx: Float, dy: Float, ph: Float}], x: Float, y: Float, vx: Float, face: Float, born: Float}

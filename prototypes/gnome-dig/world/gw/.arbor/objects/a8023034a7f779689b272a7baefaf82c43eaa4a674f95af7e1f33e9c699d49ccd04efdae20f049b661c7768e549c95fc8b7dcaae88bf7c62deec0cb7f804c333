@@ -1,3 +1,0 @@
-text
--- the page's rgbOf: a colour as the canvas is told it, rgb(r,g,b)
-\(r: Int) (g: Int) (b: Int). "rgb(" ++ #showInt r ++ "," ++ #showInt g ++ "," ++ #showInt b ++ ")"

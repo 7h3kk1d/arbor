@@ -1,8 +1,0 @@
-text
--- the words floating up, for world/draw-check.mjs words: a few words, each from when it came, drawn at s at the clock now
-let ws = [{t = "💎", x = 20.5, y = 120.3, at = 1000.0}, {t = "😵 out of breath", x = 18.25, y = 117.4, at = 1500.0}, {t = "❤️", x = 30.0, y = 110.3, at = 1900.0},
-          {t = "💥 a boulder", x = 45.123, y = 130.0, at = 2100.0}] in
-let views = [{s = 46.0, now = 1000.0}, {s = 32.0, now = 1600.0}, {s = 56.0, now = 2250.5}, {s = 17.333333333333332, now = 2900.0}, {s = 46.0, now = 5000.0}] in
-let rec go : [{s: Float, now: Float}] -> [[Float]] = \l: [{s: Float, now: Float}].
-  case l of { [] -> [] | v :: more -> drawLog (wordsDraw ws v.now v.s) :: go more } in
-go views

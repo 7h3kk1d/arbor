@@ -1,8 +1,0 @@
-text
--- jsFixed against JavaScript's toFixed: n values by chance (as world/fixed-check.mjs makes them), each to 0, 1, 2 and 3 places, all as one text
-let rs = randInts 42 200000 in
-let rec go : Int -> Text -> Text = \i: Int. \acc: Text. if i >= 200000 then acc else
-  (let u = #toFloat (#intsGet rs i) /. 2147483647.0 in
-   let x = if i % 4 == 0 then u else if i % 4 == 1 then u *. u else if i % 4 == 2 then #toFloat (#floor (u *. 2000.0)) /. 1000.0 +. 0.0005 else u *. 100.0 in
-   go (i + 1) (acc ++ jsFixed x (i % 4) ++ ",")) in
-go 0 ""

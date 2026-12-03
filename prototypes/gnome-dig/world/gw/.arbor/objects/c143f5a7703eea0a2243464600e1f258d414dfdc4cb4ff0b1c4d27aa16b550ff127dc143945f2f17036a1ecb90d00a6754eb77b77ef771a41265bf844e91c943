@@ -1,3 +1,0 @@
-text
--- a thing to find (app.js S.items): its kind (gear, good, super, climb, carpet, shoes, flippers, climber, tail, finder), where, taken
-type alias Item = {kind: Text, x: Float, y: Float, taken: Bool}

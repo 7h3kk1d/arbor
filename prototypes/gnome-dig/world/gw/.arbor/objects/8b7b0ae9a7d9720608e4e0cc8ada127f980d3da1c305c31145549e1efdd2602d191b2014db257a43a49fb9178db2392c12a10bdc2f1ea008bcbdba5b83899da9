@@ -1,7 +1,0 @@
-text
--- (a * b + c) mod 2147483647, exact: Hazel's Int is exact where arbor's wraps at 32 bits, and these products (under 2^48)
--- are exact in a double; the quotient is never within rounding of a whole number (the remainder is at least 1 in 2^31)
-\(a: Int) (b: Int) (c: Int).
-  let m = 2147483647.0 in
-  let x = #toFloat a *. #toFloat b +. #toFloat c in
-  #truncate (x -. #toFloat (#floor (x /. m)) *. m)

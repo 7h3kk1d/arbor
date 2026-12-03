@@ -1,3 +1,0 @@
-text
--- a puff of smoke (app.js S.smoke): where it is, its size, its age in frames, how fast it drifts east of itself
-type alias Puff = {x: Float, y: Float, r: Float, life: Int, drift: Float}

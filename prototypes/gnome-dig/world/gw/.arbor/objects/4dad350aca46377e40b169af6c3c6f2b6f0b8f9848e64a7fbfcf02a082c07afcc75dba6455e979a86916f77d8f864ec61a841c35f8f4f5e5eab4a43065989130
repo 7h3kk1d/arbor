@@ -1,3 +1,0 @@
-text
--- a beavers' lodge (app.js build): its columns and its river (an index, -1 none)
-type alias Lodge = {x: Int, w: Int, river: Int}

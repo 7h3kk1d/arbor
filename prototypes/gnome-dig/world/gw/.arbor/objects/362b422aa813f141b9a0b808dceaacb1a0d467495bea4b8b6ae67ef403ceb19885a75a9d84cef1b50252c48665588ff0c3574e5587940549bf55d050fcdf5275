@@ -1,3 +1,0 @@
-text
--- a wild bunny (Bunny.hz): where it is (in tiles), its home, the way it faces, its wait and nibbling, its ears, whether it runs away, its hop
-type alias Bunny = {x: Float, home: Float, face: Int, wait: Int, nib: Int, ear: Float, flee: Bool, hop: Hop}

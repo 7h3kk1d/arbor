@@ -40,6 +40,13 @@ type arrow = {
     (Store.t, Namespace.t, list((string, Hash.t))) => list((string, Hash.t)),
 };
 
+/* gnome-dig: the memo's name for a lifted arrow. Running (and testing, which
+   runs) depends on the fuel as the term-level arrows do ("run/<fuel>"), so the
+   lifted ones carry it too: once the memo outlived a run (the command line's
+   cache.db), a namespace run under one budget was being reused under another */
+let proc_name = (a: arrow) =>
+  a.name == "run" || a.name == "test" ? a.name ++ "/" ++ string_of_int(Pipeline.fuel_limit^) : a.name;
+
 let rec obj_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
   switch (Store.get(st, h)) {
   | Some(Store.Ns(_)) => ns_map(st, a, h)
@@ -48,7 +55,7 @@ let rec obj_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
   }
 
 and ns_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
-  Pipeline.run(st, ~proc="ns:" ++ a.name, ~input=h, () =>
+  Pipeline.run(st, ~proc="ns:" ++ proc_name(a), ~input=h, () =>
     switch (Store.get(st, h)) {
     | Some(Store.Ns(_, ns)) =>
       let slots =
@@ -68,7 +75,7 @@ and ns_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
     output
 
 and causal_map = (st: Store.t, a: arrow, h: Hash.t): Hash.t =>
-  Pipeline.run(st, ~proc="causal:" ++ a.name, ~input=h, () =>
+  Pipeline.run(st, ~proc="causal:" ++ proc_name(a), ~input=h, () =>
     switch (Store.get(st, h)) {
     | Some(Store.Causal(_, Causal.Init)) =>
       Store.put(st, Store.Causal(a.out, Causal.Init))

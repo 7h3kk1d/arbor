@@ -1,6 +1,0 @@
-text
--- a step's drawn frame (app.js draw, as world/step-dump.mjs draws after each step): the view (v) kept to the columns drawn, as the page
--- works them out (without its rounding to whole pixels), and what the drawing keeps (drawnKeep)
-\(w: GW) (v: View).
-  let c0 = #floor v.x - 1 in let c1 = 0 - #floor (0.0 -. (v.x +. v.w)) + 1 in
-  drawnKeep w (if c0 < 0 then 0 else c0) (if c1 > WW - 1 then WW - 1 else c1)

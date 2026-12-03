@@ -21,6 +21,20 @@ let run =
     | Some((out, g)) when g == st.generation => Some(out)
     | _ => None
     };
+  /* gnome-dig: missed here, asked of the cache that outlives the run; kept
+     only if its output can be had */
+  let _remembered: option(Hash.t) =
+    switch (Hashtbl.find_opt(st.memo, mkey), partial, st.backing) {
+    | (None, None, Some(b)) =>
+      switch (b.b_memo(mkey)) {
+      | Some(out) when Store.get(st, out) != None =>
+        Hashtbl.replace(st.memo, mkey, out);
+        Hashtbl.replace(st.from_backing, mkey, ());
+        Some(out);
+      | _ => None
+      }
+    | _ => None
+    };
   let (output, hit) =
     switch (Hashtbl.find_opt(st.memo, mkey), partial) {
     | (Some(out), _)

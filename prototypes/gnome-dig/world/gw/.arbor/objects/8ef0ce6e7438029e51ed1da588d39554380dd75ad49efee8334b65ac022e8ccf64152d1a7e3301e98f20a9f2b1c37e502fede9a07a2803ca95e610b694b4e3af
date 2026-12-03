@@ -1,7 +1,0 @@
-text
--- the wider window round the gnome the carpet's flight reads (app.js nearWide): nearOf's, and the columns two to the left and right
--- (e0 to e4, the left one plus 512 times the right one)
-\(w: GW) (g: Gnome).
-  let n = nearOf w g in
-  let row = \r: Int. codeAt w (n.cx - 2) r + 512 * codeAt w (n.cx + 2) r in
-  {cx = n.cx, cy = n.cy, r0 = n.r0, r1 = n.r1, r2 = n.r2, r3 = n.r3, r4 = n.r4, e0 = row (n.cy - 3), e1 = row (n.cy - 2), e2 = row (n.cy - 1), e3 = row n.cy, e4 = row (n.cy + 1)}

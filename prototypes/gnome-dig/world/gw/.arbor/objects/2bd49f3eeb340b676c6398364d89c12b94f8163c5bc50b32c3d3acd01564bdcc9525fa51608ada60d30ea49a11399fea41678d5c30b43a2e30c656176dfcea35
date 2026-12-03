@@ -1,3 +1,0 @@
-text
--- World.hz hash: a number from 0 to 999 for the seed and k
-\(s: Int) (k: Int). md (q (wnext (wnext (mulmod s 7919 (k * 104729 + 17)))) 7) 1000

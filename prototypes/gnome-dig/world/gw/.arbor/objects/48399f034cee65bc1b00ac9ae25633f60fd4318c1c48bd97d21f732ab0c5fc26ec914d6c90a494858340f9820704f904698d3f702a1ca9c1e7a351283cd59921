@@ -1,7 +1,0 @@
-text
--- a mushroom's mycelium (World.threads): seven fine threads spreading under it, from straight across to straight down
-\(x: Int) (row: Int) (seed: Int).
-  let y = row * 100 + 8 in
-  let one = \(a: Int) (s: Int) (l: [Line]). rootGrow x y a 2400 300 14 s 1 y l in
-  let s1 = wnext (seed + x) in
-  one 1 (wnext (s1 + 1)) (one 4 (wnext (s1 + 2)) (one 7 (wnext (s1 + 3)) (one 9 (wnext (s1 + 4)) (one 11 (wnext (s1 + 5)) (one 14 (wnext (s1 + 6)) (one 17 (wnext (s1 + 7)) []))))))

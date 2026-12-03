@@ -1,3 +1,0 @@
-text
--- the page's seededR (app.js): the i-th number of a seed, the fraction of sin (71.3 seed + 13.7 i) times 43758.5453
-\(seed: Int) (i: Int). let v = sine (#toFloat seed *. 71.3 +. #toFloat i *. 13.7) *. 43758.5453 in v -. #toFloat (#floor v)

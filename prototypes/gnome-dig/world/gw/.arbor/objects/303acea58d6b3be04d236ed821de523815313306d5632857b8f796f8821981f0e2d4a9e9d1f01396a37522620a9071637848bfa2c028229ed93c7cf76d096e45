@@ -1,7 +1,0 @@
-text
--- the surface's row at column x: 120, less the land's waves, a hill over the village, the hills to the east
-\(seed: Int) (x: Int).
-  let wave = q ((whash seed (q x 32) - 500) * 5) 1000 + q ((whash (seed + 1) (q x 8) - 500) * 2) 1000 in
-  let hill = (let d = absi (x - 146) in if d < 30 then q (30 - d) 4 else 0) in
-  let hills = if x > 660 then q (x - 660) 20 + q ((whash (seed + 2) (q x 16) - 500) * 4) 1000 else 0 in
-  120 - wave - hill - hills

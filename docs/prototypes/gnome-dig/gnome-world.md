@@ -1115,8 +1115,8 @@ and `world/gw` grafts its releases at `deps/host`. `world/gnome` and `world/app`
   `p37 new` (then commit to git, which carries the store). A host type change is a registry
   change, `p37 release vN` there, and `p37 graft deps/host ../registry@vN` here.
 
-Not yet: `status` without `P37_FUEL=1` still evaluates every term (~68 s), because values
-aren't cached across runs. That is the incrementality the store could give and doesn't yet.
+Not yet (then): `status` without `P37_FUEL=1` still evaluates every term (~68 s), because values
+aren't cached across runs. (Since: the cache in "The store in SQLite", below.)
 
 ### The gem finder, the first layer made in the checkout (2026-12-02)
 
@@ -1285,3 +1285,45 @@ winds, the push drawn as a mark; every one the page's (as much as 1.27 tiles acr
 
 `draw-all.sh` had been finding its parts with `[a-z]*`, so it skipped the two whose names have
 a capital (`treeLadders`, `caveSteps`); run now, both are equal. It now finds all 46.
+
+### The store in SQLite, a cache that outlives the run, an honest status (2026-12-02)
+
+Asked for after the user heard how working in the checkout was going: `status` was slow (values
+not kept between runs) and noisy (69 "not complete" every time, most only the fuel cap), and
+the history was 1,470 loose files committed to git.
+
+- **History: `.arbor/arbor.db`** (`db/arbordb.ml`, SQLite through a few C stubs of our own
+  against the system's libsqlite3, in a library of its own, `p37_db`, so the web builds never
+  link it). The same objects in Disk's same encodings, verified against their hash when read,
+  plus the state and the oplog. `Disk` dispatches to it (`Disk.backend`, set by `bin/p37`) for a
+  checkout that has one or is new; an older checkout keeps its files, and `p37 db migrate`
+  moves them (read back and compared before it says so). `world/gw` and `world/registry` are
+  migrated: `p37 log` the same line for line, the files gone from git, the databases ignored by
+  it (`.gitignore`). The docs' archived runs keep files and still load.
+- **Evaluation cache: `.arbor/cache.db`.** The pipeline memoises every arrow on (arrow, input,
+  key); a `Store.backing` now answers a miss from the cache, and the run's new entries are
+  written back as it ends, each with its output object (marshalled, compressed past 4 KB with
+  zlib). Keyed to the build (the executable's digest): a rebuilt p37 starts cold. Deleting it
+  loses only time (`p37 cache clear`; `P37_NOCACHE=1` uses none; `P37_CACHE_STATS=1` counts).
+  - Found on the way: the lifted arrows `ns:run`, `ns:test` (and `causal:…`) did not carry the
+    fuel in their key as the term-level `run/<fuel>` does, so once the memo outlived a run, a
+    tree run under `P37_FUEL=1` answered a full-fuel status. They do now (`Translate.proc_name`).
+  - Measured on `world/gw` (460 terms): status at `P37_FUEL=1` 19 s cold, 0.46 s warm; after an
+    edit to `ladderPush` (drawn by several terms) 0.77 s. At full fuel (10M steps) 1,422 s cold,
+    1.1 s warm. Warm and cold `status --json` are byte for byte the same. `draw-all.sh`, whose
+    first step is a status, 66 s for all 46 parts. The cache is ~140 MB at `P37_FUEL=1`.
+  - Three tests (`test/store_db.re`): the history round-trips, an older checkout migrates, the
+    cache answers a later run with the cold run's values and nothing recomputed, and a smaller
+    budget is not answered from a bigger one. 130 tests pass.
+- **Status.** It lists only the terms with something to fix (`--all` lists every term) and
+  separates three kinds: wrong; not run to the end (out of fuel: not known, not wrong); waiting
+  on those. Tests too: the failing ones are named with why, and one stopped by fuel is counted
+  as not run to the end. Of the old 69: 46 were the cap (32 of them, the terms that build the
+  world, run out even at 10M steps: the interpreter cannot build it in budget, which is why the
+  checks run compiled); 22 relied on `worldBuild`, which was partial (its result had empty
+  lists whose element type nothing fixed); ascribing it `GW` made it and them complete (gw-77).
+  The dependency's test `mapsWork` passes at full fuel in half a second.
+
+Not yet: the cache never forgets (an old entry stays until the build changes or it is cleared);
+the world terms' values are marshalled whole in each value that holds them (no sharing between
+cached objects); and the history is now only on this machine: git no longer carries it.

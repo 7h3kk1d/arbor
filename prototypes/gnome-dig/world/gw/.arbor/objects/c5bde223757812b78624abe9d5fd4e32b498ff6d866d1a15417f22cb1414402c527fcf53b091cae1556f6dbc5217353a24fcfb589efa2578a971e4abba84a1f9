@@ -1,3 +1,0 @@
-text
--- Hazel's f32 (Rivers.hz): x to 24 significant bits by Veltkamp's split (t = x (2^29 + 1); t - (t - x)), in doubles
-\x: Float. let t = x *. 536870913.0 in t -. (t -. x)

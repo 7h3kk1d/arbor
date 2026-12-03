@@ -1,6 +1,0 @@
-text
--- the window round the gnome (app.js near): its tile (cx, cy: its feet's), and five rows of three codes, from three over to one under
-\(w: GW) (g: Gnome).
-  let cx = g.x / 1000 in let cy = (g.y - 1) / 1000 in
-  let row = \r: Int. codeAt w (cx - 1) r + 512 * codeAt w cx r + 262144 * codeAt w (cx + 1) r in
-  {cx = cx, cy = cy, r0 = row (cy - 3), r1 = row (cy - 2), r2 = row (cy - 1), r3 = row cy, r4 = row (cy + 1)}

@@ -1,3 +1,0 @@
-text
--- a great tree's limb (World.hz's Limb): rows up, which side, how long, its house (a style 0 to 15, 100 a bird house, 101 a squirrel's), a rope bridge
-type alias Limb = {y: Int, side: Int, len: Int, house: Int, bridge: Bool}

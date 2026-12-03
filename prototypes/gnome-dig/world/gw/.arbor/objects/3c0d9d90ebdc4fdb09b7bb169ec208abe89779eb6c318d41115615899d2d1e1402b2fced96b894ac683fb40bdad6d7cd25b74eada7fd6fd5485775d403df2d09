@@ -1,9 +1,0 @@
-text
--- the targets left, nearest first (Plan.nearest): tiles across, and one and a half for each up or down, from the gnome's tile; their places
-\(ts: [{c: Int, r: Int}]) (gc: Int) (gr: Int).
-  let ab = \v: Int. if v < 0 then 0 - v else v in
-  let rec keyed : [{c: Int, r: Int}] -> Int -> [Keyed] -> [Keyed] = \xs: [{c: Int, r: Int}]. \i: Int. \acc: [Keyed].
-    case xs of { [] -> acc | t :: rest -> keyed rest (i + 1) ({k = #toFloat (ab (t.c - gc)) +. #toFloat (ab (t.r - gr)) *. 1.5, i = i} :: acc) } in
-  let rec rev : [Keyed] -> [Keyed] -> [Keyed] = \r: [Keyed]. \t: [Keyed]. case r of { [] -> t | y :: ys -> rev ys (y :: t) } in
-  let rec places : [Keyed] -> [Int] = \l: [Keyed]. case l of { [] -> [] | o :: rest -> o.i :: places rest } in
-  places (sortBy (rev (keyed ts 0 []) []))

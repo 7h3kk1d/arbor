@@ -1,6 +1,0 @@
-text
--- the ten waterKinds of ground's numbers (WaterW.hz ground: pores and cling in hundredths, flow in thousandths)
-let f = \(n: Int) (d: Int). #toFloat n /. #toFloat d in
-({pores = #floatsOfList [f 100 100, f 45 100, 0.0, f 35 100, f 22 100, 0.0, f 15 100, 0.0, 0.0, 0.0],
-  flow = #floatsOfList [f 900 1000, f 10 1000, 0.0, f 35 1000, f 5 1000, 0.0, f 18 1000, 0.0, 0.0, 0.0],
-  cling = #floatsOfList [0.0, f 30 100, 0.0, f 8 100, f 15 100, 0.0, f 10 100, 0.0, 0.0, 0.0]} : Pores)

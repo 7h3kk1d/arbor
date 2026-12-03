@@ -1,3 +1,0 @@
-text
--- a cavern's fish (app.js caveLife): where it is, its speed (its sign the way it swims), its phase
-type alias CaveFish = {x: Float, y: Float, vx: Float, ph: Float}

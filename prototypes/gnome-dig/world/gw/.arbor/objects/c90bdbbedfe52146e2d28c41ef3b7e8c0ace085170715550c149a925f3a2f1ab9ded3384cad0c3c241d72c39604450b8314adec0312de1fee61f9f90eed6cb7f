@@ -1,7 +1,0 @@
-text
--- the page's set (app.js village): a tile made m (and its back b, unless b < 0), its water, gem, roots, stone and slope cleared;
--- outside the world, nothing (gems, roots, stones and slopes are laid after the villages, so only the water needs clearing here)
-\(w: Built) (c: Int) (r: Int) (m: Int) (b: Int).
-  if c < 0 || c >= 896 || r < 0 || r >= 208 then w else
-  (let i = r * 896 + c in
-   {w with mat = #intsSet w.mat i m, bg = if b < 0 then w.bg else #intsSet w.bg i b, wat = if #floatsGet w.wat i == 0.0 then w.wat else #floatsSet w.wat i 0.0})

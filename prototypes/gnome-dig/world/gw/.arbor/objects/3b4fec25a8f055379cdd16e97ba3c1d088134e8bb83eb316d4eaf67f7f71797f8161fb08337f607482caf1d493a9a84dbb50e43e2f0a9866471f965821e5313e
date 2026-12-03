@@ -1,3 +1,0 @@
-text
--- JavaScript's Math.round: the nearest whole number, a half up (toward +infinity), exactly as JavaScript gives it
-\x: Float. let f = #floor x in if x -. #toFloat f >=. 0.5 then f + 1 else f

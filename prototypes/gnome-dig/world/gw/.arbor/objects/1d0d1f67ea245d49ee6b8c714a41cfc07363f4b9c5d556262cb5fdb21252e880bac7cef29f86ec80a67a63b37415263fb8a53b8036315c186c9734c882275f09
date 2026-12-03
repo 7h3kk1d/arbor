@@ -1,3 +1,0 @@
-text
--- the slice's build, for world/build-compare.mjs: its parts as a list of Ints
-let w = worldBuild 7 0 in [w.mat, w.bg, w.fix, w.surf0, w.shape, w.gem, w.stone, w.top]

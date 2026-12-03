@@ -1,5 +1,0 @@
-text
--- a word to float up (app.js popWord), after those before it
-\(l: [{t: Text, x: Float, y: Float}]) (t: Text) (x: Float) (y: Float).
-  let rec app : [{t: Text, x: Float, y: Float}] -> [{t: Text, x: Float, y: Float}] = \a: [{t: Text, x: Float, y: Float}]. case a of { [] -> [{t = t, x = x, y = y}] | q :: m -> q :: app m } in
-  app l

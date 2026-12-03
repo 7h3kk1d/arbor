@@ -1,3 +1,0 @@
-text
--- a sort key and a place (Plan.hz's sortby)
-type alias Keyed = {k: Float, i: Int}

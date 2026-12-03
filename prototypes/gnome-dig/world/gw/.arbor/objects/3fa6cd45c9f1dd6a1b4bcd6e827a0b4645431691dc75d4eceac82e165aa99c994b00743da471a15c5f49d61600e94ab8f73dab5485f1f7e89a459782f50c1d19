@@ -1,4 +1,0 @@
-text
--- a villager's look (app.js makeVillagers' look): its cap (striped, patched, its tip drooping), beard (how long), hair, coat, pants, what
--- it holds (item, 0 to 8), its size, its nose, rosy cheeks
-type alias VLook = {cap: Text, stripe: Bool, patch: Bool, droop: Float, beard: Text, beardLen: Float, hair: Text, coat: Text, pants: Text, item: Int, size: Float, nose: Float, cheeks: Bool}

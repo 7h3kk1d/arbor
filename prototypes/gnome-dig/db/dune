@@ -1,0 +1,6 @@
+; gnome-dig: SQLite for the command line's store (history and the evaluation cache); native only, so the web builds never link it
+(library
+ (name p37_db)
+ (libraries p37_substrate)
+ (foreign_stubs (language c) (names sqlite_stubs))
+ (c_library_flags (-lsqlite3 -lz)))

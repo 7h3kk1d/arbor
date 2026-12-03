@@ -1,2 +1,0 @@
-text
-type Sub msg = Every Int msg | Keys (Text -> msg) | KeyUps (Text -> msg)

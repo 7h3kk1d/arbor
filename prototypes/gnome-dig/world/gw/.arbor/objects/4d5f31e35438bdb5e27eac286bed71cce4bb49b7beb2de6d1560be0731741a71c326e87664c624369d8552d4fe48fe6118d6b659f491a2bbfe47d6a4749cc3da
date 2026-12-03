@@ -1,3 +1,0 @@
-text
--- a river a dam holds back (Beavers.hz's Riv): its own row, its lower bank's, its level, and the dam whose logs set it (an index into the dams)
-type alias Riv = {natural: Int, bank: Int, level: Int, dam: Int}

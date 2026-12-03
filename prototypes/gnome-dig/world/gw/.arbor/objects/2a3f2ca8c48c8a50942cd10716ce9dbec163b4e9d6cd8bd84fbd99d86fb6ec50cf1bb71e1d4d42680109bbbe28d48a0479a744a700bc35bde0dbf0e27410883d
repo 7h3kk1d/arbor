@@ -1,8 +1,0 @@
-text
--- the great trees drawn for world/draw-check.mjs: level 1's world, each view (size, columns, time, wind, rows in view) drawn by greatsDraw
-let w = worldBuild 7 0 in
-let views = [{s = 46.0, c0 = 50, c1 = 80, now = 0.0, wind = 0.2, y0 = 3000.0, y1 = 5600.0}, {s = 32.0, c0 = 300, c1 = 360, now = 12345.6, wind = 0.0 -. 0.6, y0 = 800.0, y1 = 3900.0},
-             {s = 17.333333333333332, c0 = 680, c1 = 780, now = 777.7, wind = 1.0, y0 = 500.0, y1 = 2100.0}, {s = 64.0, c0 = 320, c1 = 345, now = 2222.2, wind = 0.7, y0 = 5760.0, y1 = 8000.0}] in
-let rec go : [{s: Float, c0: Int, c1: Int, now: Float, wind: Float, y0: Float, y1: Float}] -> [[Float]] = \l: [{s: Float, c0: Int, c1: Int, now: Float, wind: Float, y0: Float, y1: Float}].
-  case l of { [] -> [] | v :: more -> drawLog (greatsDraw w v.s v.c0 v.c1 v.now v.wind v.y0 v.y1 (\k: Int. 0.0)) :: go more } in
-go views

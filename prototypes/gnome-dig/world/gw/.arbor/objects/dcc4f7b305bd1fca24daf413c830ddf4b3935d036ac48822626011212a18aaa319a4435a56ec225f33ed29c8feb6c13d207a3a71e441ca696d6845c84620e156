@@ -1,7 +1,0 @@
-text
--- the page's atan2 (Folk.angle): fdlibm's way from atan, without its last correction
-\(y: Float) (x: Float).
-  let pi = 3.141592653589793 in
-  if x == 0.0 then (if y >. 0.0 then pi /. 2.0 else if y <. 0.0 then 0.0 -. pi /. 2.0 else 0.0)
-  else (let z = arctan (let q = y /. x in if q <. 0.0 then 0.0 -. q else q) in
-        if x >. 0.0 then (if y <. 0.0 then 0.0 -. z else z) else (if y <. 0.0 then z -. pi else pi -. z))

@@ -1,4 +1,0 @@
-text
--- a hawk (Folk.hawk): where, its ring's centre, angle and radius, facing, wait, mode (0 soaring, 1 flying, 2 resting), its flight and the mode after
-type alias Hawk = {x: Float, y: Float, cx: Float, a: Float, r: Float, face: Float, wait: Float, mode: Float,
-                   x0: Float, y0: Float, x1: Float, y1: Float, t: Float, dur: Float, next: Float}

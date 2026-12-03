@@ -1,3 +1,0 @@
-text
--- what the gnome feels: the tiles three across and five down round (cx, cy), a row a number, its tiles 512 apart (9 bits each)
-type alias Near = {cx: Int, cy: Int, r0: Int, r1: Int, r2: Int, r3: Int, r4: Int}

@@ -1,3 +1,0 @@
-text
--- a cavern (app.js build): its box, how many tiles cut, whether a pond lies in its lowest row, its number, its tiles
-type alias Cave = {x: Int, y: Int, w: Int, h: Int, n: Int, pond: Bool, id: Int, cells: [Int]}

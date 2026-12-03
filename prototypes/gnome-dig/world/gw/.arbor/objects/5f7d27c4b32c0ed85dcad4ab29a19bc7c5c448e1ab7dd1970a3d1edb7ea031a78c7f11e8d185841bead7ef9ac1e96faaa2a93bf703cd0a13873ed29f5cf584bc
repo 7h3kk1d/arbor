@@ -1,4 +1,0 @@
-text
--- a songbird (Bird.hz): a jay or not, where it is (tiles), mode (0 ground, 1 perched, 2 flying), facing, wait, peck, home, perch, hop, flight
-type alias Bird = {jay: Bool, x: Float, y: Float, mode: Int, face: Int, wait: Int, peck: Int, home: Float, hashome: Bool, perch: Int,
-                   hop: {on: Bool, x0: Float, x1: Float, t: Float}, fly: Flight}

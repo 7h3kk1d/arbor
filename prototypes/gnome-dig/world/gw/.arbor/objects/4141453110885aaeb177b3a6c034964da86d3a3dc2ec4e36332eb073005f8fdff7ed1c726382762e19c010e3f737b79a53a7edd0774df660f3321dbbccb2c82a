@@ -1,2 +1,0 @@
-text
-\(n: Near) (c: Int) (r: Int). md (q (at n c r) 16) 2 == 1

@@ -1,3 +1,0 @@
-text
--- a dam (Beavers.hz): its column, its logs, and its river (an index into the rivers: Hazel's Obj(Riv), a reference into the page)
-type alias Dam = {at: Int, logs: Int, river: Int}

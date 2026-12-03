@@ -1,8 +1,0 @@
-text
-\(n: Near) (g: Gnome) (p: Pad) (climbing: Bool) (midw: Bool).
-  let cx = q g.x 1000 in let feet = q (g.y - 1) 1000 in
-  let a = shapeOf n cx feet in let k = if a > 0 then a else shapeOf n cx (feet + 1) in
-  let way = if k == 1 then 0 - 1 else if k == 2 then 1 else 0 in
-  if p.down == false || p.dig || g.ground == false || climbing || midw then 0 - 100000
-  else if way != 0 then (let v = g.vx + way * 14 in if v > 190 then 190 else if v < 0 - 190 then 0 - 190 else v)
-  else if absi g.vx > 95 then q (g.vx * 15) 16 else 0 - 100000

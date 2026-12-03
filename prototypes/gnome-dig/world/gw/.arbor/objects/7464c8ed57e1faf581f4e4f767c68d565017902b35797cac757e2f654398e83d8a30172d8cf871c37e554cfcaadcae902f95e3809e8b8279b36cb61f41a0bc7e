@@ -1,8 +1,0 @@
-text
--- the gnome hurt (app.js hurt): a heart lost, not twice within 90 frames (the page: 1.5 seconds of the wall clock); none left, it faints.
--- Why, floating up over the gnome (app.js popWord)
-\(w: GW) (why: Text).
-  if w.frame - w.hurtAt < 90 then w else
-  (let hp = w.hp - 1 in
-   {w with hurtAt = w.frame, hp = hp, faintAt = if hp <= 0 then w.frame else w.faintAt,
-           words = wordAdd w.words why (#toFloat w.g.x /. 1000.0) (#toFloat w.g.y /. 1000.0 -. 1.6)})

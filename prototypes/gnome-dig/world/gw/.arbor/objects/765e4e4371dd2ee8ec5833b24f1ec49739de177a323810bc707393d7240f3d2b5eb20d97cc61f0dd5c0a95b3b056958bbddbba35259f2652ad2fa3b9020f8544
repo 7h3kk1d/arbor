@@ -1,5 +1,0 @@
-text
--- Clover near enough to get on (app.js nearClover): not ridden, within 1.7 tiles across and 1.5 up or down of the gnome
-\w: GW.
-  let a = \v: Int. if v < 0 then 0 - v else v in
-  w.riding == false && a (w.mount.x - w.g.x) < 1700 && a (w.mount.y - w.g.y) < 1500

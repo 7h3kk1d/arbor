@@ -1,2 +1,0 @@
-text
-type alias Pad = {dx: Int, up: Bool, down: Bool, jump: Bool, dig: Bool, dash: Bool}
