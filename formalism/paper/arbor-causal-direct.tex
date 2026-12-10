@@ -21,6 +21,7 @@
 \newcommand{\rr}{\mathsf{r}}
 \newcommand{\nn}{\mathsf{n}}
 \newcommand{\dd}{\mathsf{d}}
+\renewcommand{\ss}{\mathsf{s}}
 \newcommand{\adds}[1]{\colorbox{yellow!30}{$#1$}}
 
 \begin{document}
@@ -40,7 +41,11 @@ This note defines two small calculi of version control. The \emph{rooted} calcul
 three-way merge of namespaces, and pick. \S\ref{sec:ext} then describes six extensions. Each is
 independent of the others, and all but the last can be added to either calculus. An extension that changes a grammar
 shows what it adds \adds{\text{highlighted}}. \S\ref{sec:free} lets terms mention names, and
-defines the names a tree leaves open. \S\ref{sec:git} compares the result with git, jj
+defines the names a tree leaves open. \S\ref{sec:deps} lets a directory state its dependencies,
+and turns a tree written that way into a nested tree with the dependencies as mounts.
+\S\ref{sec:link} says what a name is bound to, and reads static and dynamic linking as binding
+early or late.
+\S\ref{sec:git} compares the result with git, jj
 and Unison. \S\ref{sec:identity} states a limitation of the design, and \S\ref{sec:open} lists
 what is undecided.
 
@@ -452,6 +457,149 @@ entry at $n$ is a term, or a directory with nothing at $\pi$. Such a path is not
 looking further up would skip the entry that hides the rest. It is \emph{dangling}. This note
 names the case and does nothing more with it.
 
+\section{Dependencies}\label{sec:deps}
+
+A dependency is another tree, with its history, that a part of this tree uses. This section lets a
+user write down which dependencies a directory has, and turns what they wrote into a nested tree in
+which each dependency is a mount (\S\ref{sec:mount}). It is for the nested calculus.
+
+\paragraph{Specifications.} A \emph{specification} is a draft in which any directory, the root
+included, may carry a set of dependencies:
+\[
+\begin{array}{rcl@{\qquad}l}
+\Delta &:& \Name \rightharpoonup c_\nn & \text{dependencies: a name and the causal to put there} \\
+e_\ss &::=& \eTerm{t} \mid \eDir{\sigma} & \text{entries} \\
+W &:& \Name \rightharpoonup e_\ss & \text{what the user wrote in a directory} \\
+\sigma &::=& \langle \Delta, W \rangle & \text{a directory: its dependencies and its entries}
+\end{array}
+\]
+$\Delta$ and $W$ have no name in common. A dependency is given as the causal itself, so a
+specification is complete: nothing is left to choose, and no versions are compared. Most directories
+have $\Delta = \emptyset$. A directory states its dependencies once, and they serve everything below
+it. A specification in which every $\Delta$ is empty is a draft.
+
+\paragraph{Snapshot.} The snapshot of a specification is the nested snapshot (\S\ref{sec:nested})
+with one more case: each dependency becomes a directory holding its causal, unchanged.
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\op{snap}_\ss(\sigma, p) &=& \Commit(\op{build}_\ss(\sigma, \head{p}), m, p) \\
+\op{build}_\ss(\langle \Delta, W \rangle, N) &=& \{n \mapsto \eTerm{t} \mid W(n) = \eTerm{t}\} \;\cup\;
+  \{n \mapsto \eDir{\op{dir}_\ss(\sigma',\, N[n])} \mid W(n) = \eDir{\sigma'}\} \\
+ &\cup& \{n \mapsto \eDir{\Delta(n)} \mid n \in \op{dom}(\Delta)\}
+\end{array}
+\]
+$\op{dir}_\ss$ is $\op{dir}$ with $\op{build}_\ss$ in place of $\op{build}$. The result is an
+ordinary nested causal. It is a function of the specification and the previous causal only.
+
+\paragraph{What follows.}
+\begin{itemize}
+\item With no dependencies anywhere, $\op{snap}_\ss$ is $\op{snap}_\nn$.
+\item Changing one dependency's causal and taking a snapshot commits along the path to it, as
+  $\op{put}$ does (\S\ref{sec:mount}). The new causal need not descend from the old one.
+\item The result does not record which directories were dependencies. A dependency and a directory
+  the user wrote are both directories holding a causal.
+\item Flattening the result (\S\ref{sec:trans}) keeps each dependency's head and forgets its
+  history. That is a rooted tree with the dependencies copied in.
+\end{itemize}
+
+\paragraph{Dependencies and free names.} A dependency sits among its directory's entries, so under
+the scope rule of \S\ref{sec:free} it is found by every term below that directory, with no further
+rule. A dependency's own open names pass up to the same directory, like any subtree's. So one
+dependency can supply another's.
+
+\paragraph{Example.} A root with dependencies $\mathit{json} \mapsto J$ and
+$\mathit{base} \mapsto B$, and one term $\mathit{main}$ with
+$\op{fv}(\mathit{main}) = \{\mathit{json/parse}\}$. Suppose the head of $J$ has an entry
+$\mathit{parse}$ and leaves $\mathit{base/map}$ open, and the head of $B$ has an entry
+$\mathit{map}$ and is closed. The snapshot's head is
+$\{\mathit{main}{:}\,t,\ \mathit{json}{:}\,J,\ \mathit{base}{:}\,B\}$, and it is closed:
+$\mathit{json/parse}$ is found, and $J$'s open name is supplied by $\mathit{base}$ beside it.
+Replacing $B$ by another causal changes what $J$'s terms mean, and $J$ itself is unchanged.
+
+\section{Linking}\label{sec:link}
+
+Linking finds what each name a term mentions is bound to. Like \S\ref{sec:free} it is defined on a
+draft, so it applies to the head of any causal, with or without dependencies (\S\ref{sec:deps}).
+
+\paragraph{Binding.} Let $\rho$ be the path of a directory in a draft $D$ (the root is
+$\epsilon$), and $\pi$ a path mentioned by a term in that directory. Following the scope rule of
+\S\ref{sec:free}, let $\rho'$ be the longest prefix of $\rho$ whose directory has an entry named
+$\op{first}(\pi)$. Then
+\[
+\op{bind}(D, \rho, \pi) = \rho'/\pi \quad \text{if } D \text{ has an entry at } \rho'/\pi .
+\]
+It is undefined if there is no such $\rho'$ (the path is open) or no such entry (it is dangling).
+So $\op{bind}$ gives the place in $D$ that the mention means.
+
+\paragraph{Closure.} What a term needs from its tree is what its names are bound to, what those
+need, and so on. The \emph{closure} $\op{clo}(D, \rho/n)$ of the entry at $\rho/n$ is the smallest
+part of $D$, with every entry kept at its own path, that contains the entry at $\rho/n$ and, for
+every term it contains, the entry each of that term's names is bound to. A name bound to a
+directory brings the whole directory. Terms may mention each other in a cycle; the closure is still
+a finite draft. It is defined when no term reached has a dangling path. A term's open names stay
+open in its closure.
+
+\paragraph{Substitution.} The closure leaves every term as it was written, so a term in it still
+gets its meaning from where it sits. To change the terms themselves, this section assumes a second
+thing about them: substitution for a mentioned path, written as for variables.
+\[
+[\pi \mapsto \pi']\,t \qquad\qquad [\pi \mapsto t']\,t
+\]
+The first replaces each mention of $\pi$ in $t$ by a mention of $\pi'$. The second replaces it by
+the term $t'$. Both leave $t$ alone if it does not mention $\pi$. Otherwise
+\[
+\op{fv}([\pi \mapsto \pi']\,t) = (\op{fv}(t) \setminus \{\pi\}) \cup \{\pi'\}
+\qquad
+\op{fv}([\pi \mapsto t']\,t) = (\op{fv}(t) \setminus \{\pi\}) \cup \op{fv}(t') .
+\]
+$[\pi_1 \mapsto \_,\ \dots,\ \pi_k \mapsto \_]\,t$ replaces several paths at once.
+
+\paragraph{Qualifying.} A \emph{rooted} path, written $/\pi$, is a mention that is looked for from
+the root only, never through enclosing directories: $\op{bind}(D, \rho, /\pi) = \pi$ if $D$ has an
+entry there, and it is dangling otherwise. $\op{qual}(D)$ rewrites every bound mention to the
+rooted path of what it is bound to. A term $t$ in the directory at $\rho$ becomes
+\[
+[\pi \mapsto /\op{bind}(D, \rho, \pi) \;\mid\; \pi \in \op{fv}(t),\ \op{bind}(D, \rho, \pi) \text{ defined}]\; t .
+\]
+Open and dangling mentions are left as they are. Every mention is bound in $\op{qual}(D)$ as it was
+in $D$, and a qualified term means the same wherever it is moved within the tree: nothing can hide
+a rooted path. The paths are rooted in $D$, so a qualified tree placed inside another tree has to
+be qualified again.
+
+\paragraph{The linked term.} Substituting a term for each mention, all the way down, gives a term
+that mentions nothing. For the term $t$ at $\rho/n$:
+\[
+\op{link}(D, \rho/n) = [\pi \mapsto \op{link}(D, \op{bind}(D, \rho, \pi)) \;\mid\; \pi \in \op{fv}(t)]\; t .
+\]
+It is defined when every mention reached is bound to a term, and no term is reached from itself.
+It is undefined for terms that mention each other in a cycle, and for a mention bound to a
+directory; for those the closure is what there is. Where it is defined,
+$\op{fv}(\op{link}(D, \rho/n)) = \emptyset$, and the linked term needs no tree at all.
+
+\paragraph{Static and dynamic.} Both use the same $\op{bind}$. They differ in which tree it is
+applied to, and when.
+\begin{itemize}
+\item \emph{Static linking} binds early. It takes the closure in the tree at hand and keeps it,
+  or, where it is defined, the linked term.
+  What the term means is then fixed: later commits to the tree do not reach it.
+\item \emph{Dynamic linking} binds late. It keeps only the term's place, $\rho/n$, and applies
+  $\op{bind}$ in whatever tree is there each time a name is needed.
+\end{itemize}
+On one tree the two agree: a name needed late is bound to the entry the closure holds for it. They
+differ only when the tree has changed in between. For nested trees the closure can be taken with
+the histories of the directories it keeps, or of their heads alone.
+
+\paragraph{Example.} In the tree of \S\ref{sec:deps},
+$\{\mathit{main}{:}\,t,\ \mathit{json}{:}\,J,\ \mathit{base}{:}\,B\}$,
+$\op{bind}$ sends $\mathit{main}$'s $\mathit{json/parse}$ to $\mathit{json/parse}$, and
+$\mathit{parse}$'s $\mathit{base/map}$ (mentioned in directory $\mathit{json}$) to
+$\mathit{base/map}$ at the root. The closure of $\mathit{main}$ is $\mathit{main}$,
+$\mathit{json/parse}$ and $\mathit{base/map}$, and whatever those two need inside $J$ and $B$; the
+rest of both dependencies is left out. If $\mathit{map}$ mentions nothing, the linked term is
+$[\mathit{json/parse} \mapsto [\mathit{base/map} \mapsto t_{\mathit{map}}]\,t_{\mathit{parse}}]\,t$.
+Now replace $B$ by $B'$. Linked statically before the
+change, $\mathit{main}$ still uses $B$'s $\mathit{map}$. Linked dynamically, it uses $B'$'s.
+
 \section{Comparison with git, jj and Unison}\label{sec:git}
 
 Each of these systems is close to one of the calculi with some of the extensions. The last column is
@@ -551,6 +699,21 @@ across a move needs the identity this design lacks.
   be allowed without the user saying so is not settled.
 \item \textbf{Dangling paths} (\S\ref{sec:free}): whether they are an error, or open in some
   other sense.
+\item \textbf{Choosing dependencies.} \S\ref{sec:deps} takes each dependency's causal as given.
+  Choosing one from looser requirements (version ranges, a registry) is a separate problem, and
+  its answer is a $\Delta$.
+\item \textbf{A specification's own history.} The snapshot forgets which directories were
+  dependencies, so the nested history cannot give the specification back.
+\item \textbf{Editing inside a dependency.} A specification gives a dependency's causal whole, so
+  it cannot say ``this dependency, with one term changed''.
+\item \textbf{Keeping a static link.} \S\ref{sec:link} says what a closure is, not where one is
+  kept. Kept in the tree, it is the linked kind of namespace mentioned above under the scope rule.
+\item \textbf{Linking a cycle.} $\op{link}$ substitutes a term's content, so it stops at a cycle.
+  With a store, a mention could be replaced by a reference to what it is bound to, and a cycle
+  would need no special case.
+\item \textbf{What is linked at once}: one term, one directory, or a whole tree; and whether a
+  dependency is linked on its own before it is mounted, which would fix its names against the
+  host.
 \item \textbf{Terms have no history of their own} in either calculus. Only directories can. A term's history is read off
   the commits of the directory that holds it.
 \item \textbf{One entry per name.} A name is a term or a directory, never both; \textsc{Mixed} exists

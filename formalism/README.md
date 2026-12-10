@@ -124,7 +124,7 @@ scope, and grafts are a stub. Like `mini-unison`, it is paper-only and outside t
 
 ## What `arbor-causal-direct` covers
 
-`paper/arbor-causal-direct.tex` is an eight-page design sketch of version control "à la carte", with
+`paper/arbor-causal-direct.tex` is a ten-page design sketch of version control "à la carte", with
 no store and no hashes: a causal is an inductive value, an entry is a `Term` or a `Dir` (`Child` in
 `arbor-causal`), and equality is structural. It is laid out as a paper:
 
@@ -141,6 +141,12 @@ no store and no hashes: a causal is an inductive value, an entry is a `Term` or 
   grammar, two operations on directories).
 - **Free names**: terms gain `fv`, the paths a term mentions; where a name mentioned by a term is looked for (enclosing directories, as one
   choice of scope rule), the open names of a tree, and what follows for mounts and merge.
+- **Dependencies**: a specification is a draft whose directories may each name dependencies,
+  given as causals (nothing to resolve); its snapshot is a nested tree with them as mounts.
+- **Linking**: `bind` (the place a mentioned name means), the closure of a term, substitution for
+  a mentioned path, `qual` (rewrite mentions to rooted paths) and `link` (substitute terms for
+  mentions, giving a term that mentions nothing); static and dynamic linking are the same binding
+  done early or late.
 - **Comparison with git, jj and Unison**: each read as a calculus with some extensions (git and jj
   rooted, Unison nested), with where each departs; for git, the intended identity reduction.
 - **A limitation: no persistent identity**: everything is found by name, so a rename is a removal
