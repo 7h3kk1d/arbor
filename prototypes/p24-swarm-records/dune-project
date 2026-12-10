@@ -1,0 +1,18 @@
+(lang dune 3.17)
+
+(name p24_swarm_records)
+
+(generate_opam_files true)
+
+(package
+ (name p24_swarm_records)
+ (synopsis "Phase 24 prototype: declarations as superseding records, free names scoped by canvas")
+ (description
+  "p23's levels and linker with its mutable state replaced: every declaration (a cell's text, a binding, a publish) is an immutable record that supersedes earlier records by hash, each actor appends only to its own log, and a canvas is a view computing heads over a record set. Free variables are requirements (path, scope): same-named requirements unify within one scope and collide across scopes.")
+ (depends
+  (ocaml (>= 5.2))
+  (reason (>= 3.12))
+  (digestif (>= 1.1))
+  (alcotest :with-test)
+  (qcheck :with-test)
+  (qcheck-alcotest :with-test)))

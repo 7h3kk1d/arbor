@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>p24 · four agents, one store, no overwrites</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #77756f; --rule: #e2e0d8;
+    --A: #2f6fdb; --B: #a2479e; --C: #2e8b57; --D: #0f8a9a;
+    --lib: #2f6fdb; --sim: #a2479e; --main: #2e8b57;
+    --bad: #c8412c; --warn: #c98a12; --good: #2e8b57;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 24px;
+           border-bottom: 1px solid var(--rule); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 650; white-space: nowrap; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  button { font: inherit; border: 1px solid var(--rule); background: var(--panel); border-radius: 7px;
+           padding: 5px 11px; cursor: pointer; color: var(--ink); }
+  button:hover { border-color: #bdbab0; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .scenes { display: flex; gap: 4px; }
+  .scenes button { padding: 5px 9px; min-width: 30px; }
+  .scenes button.on { background: #fdf3d7; border-color: var(--warn); }
+  .counter { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+
+  .banner { padding: 18px 24px 6px; }
+  .banner .num { color: var(--warn); font-weight: 700; margin-right: 8px; }
+  .banner h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+  .banner p { margin: 0; color: var(--muted); max-width: 900px; }
+
+  .narration { margin: 10px 24px 0; padding: 12px 16px; background: var(--panel); border: 1px solid var(--rule);
+               border-left: 4px solid var(--warn); border-radius: 8px; min-height: 48px; }
+  .narration div { margin: 1px 0; }
+  .narration .note { color: var(--muted); }
+  .narration .rec { font-family: var(--mono); font-size: 13px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 18px; padding: 16px 24px 40px; }
+  .lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .lane { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  .lane-head { padding: 10px 12px 8px; border-bottom: 1px solid var(--rule); }
+  .lane-head .who { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; color: #fff; display: inline-grid; place-items: center;
+         font-size: 12px; font-weight: 700; flex: none; }
+  .lane-head .role { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .cellbox { margin-top: 8px; font-size: 12px; }
+  .cellbox .c { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 4px 0; border-top: 1px dashed var(--rule); }
+  .cellbox .name { font-weight: 600; }
+  .cellbox code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+  .cellbox .pub { grid-column: 2; color: var(--muted); }
+  .cellbox .pub b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+  .log { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+  .log .empty { color: var(--muted); font-size: 12px; padding: 6px; }
+  .card { border: 1px solid var(--rule); border-left: 4px solid var(--rule); border-radius: 7px; padding: 6px 8px;
+          font-size: 12.5px; background: #fff; transition: opacity .25s, background .25s, box-shadow .25s; }
+  .card .h { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+  .card .t { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; margin-top: 2px; }
+  .card .rep { margin-top: 3px; font-size: 11px; color: var(--muted); }
+  .card .rep span { font-family: var(--mono); }
+  .card .why { margin-top: 3px; font-size: 11.5px; font-style: italic; color: var(--muted); }
+  .card.k-bind, .card.k-unbind, .card.k-wire { border-left-color: var(--main); }
+  .card.k-publish { border-left-color: var(--warn); }
+  .card.k-point { border-left-color: #9a978d; }
+  .card.superseded { opacity: .42; }
+  .card.superseded .t { text-decoration: line-through; text-decoration-color: #a9a69c; }
+  .card.new { box-shadow: 0 0 0 2px var(--warn); background: #fffaf0; }
+  .card.hl { box-shadow: 0 0 0 2px var(--ink); opacity: 1; }
+  .card.hl-rep { box-shadow: 0 0 0 2px var(--bad); opacity: 1; }
+  .badge { font-size: 10.5px; padding: 0 6px; border-radius: 9px; background: #eef6f1; color: var(--good);
+           font-family: -apple-system, sans-serif; white-space: nowrap; }
+  .badge.head { background: #fdf3d7; color: #8a5d00; }
+
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+  .panel h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .fline { font-family: var(--mono); font-size: 15px; }
+  .value { margin: 10px 0 4px; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .value.ok { color: var(--good); }
+  .value.bad { color: var(--bad); font-size: 15px; font-weight: 600; }
+  .value.none { color: var(--muted); font-size: 15px; font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11.5px; padding: 3px 4px; border-bottom: 1px solid var(--rule); }
+  td { padding: 5px 4px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td.mono { font-family: var(--mono); }
+  tr.collided td { background: #fbeae6; }
+  tr.collided td.how { color: var(--bad); font-weight: 600; }
+  .scope { display: inline-block; padding: 0 7px; border-radius: 9px; color: #fff; font-size: 11px; font-weight: 600; }
+  .alert { margin-top: 10px; padding: 8px 10px; border-radius: 7px; font-size: 13px; }
+  .alert.bad { background: #fbeae6; color: #8c2a1a; }
+  .alert.warn { background: #fdf3d7; color: #7a5200; }
+  .alts { margin-top: 8px; display: grid; gap: 6px; }
+  .alt { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 8px;
+         border: 1px dashed var(--warn); border-radius: 7px; font-size: 12px; }
+  .alt .t { font-family: var(--mono); }
+  .alt b { font-size: 18px; }
+  .binding { display: grid; grid-template-columns: 82px 1fr; gap: 6px; padding: 6px 0; border-top: 1px solid var(--rule); align-items: start; }
+  .binding:first-of-type { border-top: 0; }
+  .binding .p { font-family: var(--mono); font-weight: 600; padding-top: 4px; }
+  .binding .hs { display: grid; gap: 4px; }
+  .binding.two .hs { padding: 4px; border-radius: 7px; background: #fdf3d7; }
+  .head { font-family: var(--mono); font-size: 12px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+  .head .by { color: var(--muted); font-family: -apple-system, sans-serif; font-size: 11px; }
+  .muted { color: var(--muted); }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; padding: 0 24px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .missing { padding: 40px; max-width: 640px; }
+  .missing code { background: #fff; padding: 2px 5px; border-radius: 4px; }
+  kbd { font: 11px var(--mono); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="trace.js"></script>
+<script>
+(function () {
+  const app = document.getElementById("app");
+  if (!window.TRACE) {
+    app.innerHTML = '<div class="missing"><h2>No trace yet</h2><p>Generate it first, from <code>prototypes/p24-swarm-records</code>:</p>' +
+      '<p><code>scripts/build-demo.sh</code></p><p>then reload this page.</p></div>';
+    return;
+  }
+  const { steps, records } = window.TRACE;
+  const agents = {
+    A: { role: "owns namespace lib", namespace: "lib" },
+    B: { role: "owns namespace sim", namespace: "sim" },
+    C: { role: "owns namespace main", namespace: "main" },
+    D: { role: "pairs with C on main", namespace: "main" },
+  };
+  const sceneFirst = {};
+  steps.forEach((s, i) => { if (!(s.scene in sceneFirst)) sceneFirst[s.scene] = i; });
+  const scenes = Object.keys(sceneFirst).map(Number);
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const short = h => records[h] ? records[h].short : "#" + h.slice(0, 6);
+  const color = a => `var(--${a})`;
+  const scopeColor = s => ({ lib: "var(--lib)", sim: "var(--sim)", main: "var(--main)" }[s] || "#77756f");
+
+  let i = Number((location.hash.match(/step=(\d+)/) || [])[1] || 0);
+  if (!(i >= 0 && i < steps.length)) i = 0;
+  let playing = null;
+  let hover = null;
+
+  function render() {
+    const s = steps[i];
+    const st = s.state;
+    location.replace("#step=" + i);
+
+    // which records exist now, and which have been replaced
+    const present = new Set();
+    Object.values(st.logs).forEach(l => l.forEach(h => present.add(h)));
+    const replaced = new Map();   // hash -> replacing hashes
+    present.forEach(h => (records[h].supersedes || []).forEach(x => {
+      if (!replaced.has(x)) replaced.set(x, []);
+      replaced.get(x).push(h);
+    }));
+    const inLogs = h => Object.keys(st.logs).filter(a => st.logs[a].includes(h));
+
+    const cellsOf = a => st.definitions.filter(c => c.owner === a);
+
+    const card = (h, a) => {
+      const r = records[h];
+      const cls = ["card", "k-" + r.kind];
+      if (replaced.has(h)) cls.push("superseded");
+      if (h === s.record && s.kind === "write") cls.push("new");
+      if (hover) {
+        if (hover === h) cls.push("hl");
+        else if ((records[hover].supersedes || []).includes(h)) cls.push("hl-rep");
+      }
+      const others = inLogs(h).filter(x => x !== a);
+      const rep = (r.supersedes || []).length
+        ? `<div class="rep">replaces ${r.supersedes.map(x => `<span>${esc(short(x))}</span>`).join(", ")}</div>` : "";
+      const by = replaced.has(h) ? `<span class="muted">replaced by ${replaced.get(h).map(short).join(", ")}</span>` : "";
+      const same = others.length ? `<span class="badge">same record in ${others.join(", ")}'s log</span>` : "";
+      const why = (r.rationale || []).length ? `<div class="why">“${esc(r.rationale[0])}”</div>` : "";
+      return `<div class="${cls.join(" ")}" data-h="${h}">
+        <div class="h"><span>${esc(r.short)}</span>${by || same}</div>
+        <div class="t">${esc(r.text)}</div>${rep}${why}</div>`;
+    };
+
+    const lane = a => {
+      const log = st.logs[a] || [];
+      const definitions = cellsOf(a).filter(c => c.text);
+      const cellbox = definitions.length ? `<div class="cellbox">${definitions.map(c => `
+        <div class="c"><span class="name">${esc(c.definition.split(":")[1])}</span><code>${esc(c.text)}</code>
+        ${c.published ? `<span class="pub">published <b>${esc(c.published.linked)}</b>${c.published.text !== c.text ? " · draft differs" : ""}</span>` : (c.owner === "C" ? "" : `<span class="pub">not published</span>`)}
+        </div>`).join("")}</div>` : "";
+      return `<section class="lane">
+        <div class="lane-head">
+          <div class="who"><span class="dot" style="background:${color(a)}">${a}</span>Agent ${a}</div>
+          <div class="role">${agents[a].role} · writes only to this log</div>${cellbox}
+        </div>
+        <div class="log">${log.length ? log.map(h => card(h, a)).join("") : '<div class="empty">no records yet</div>'}</div>
+      </section>`;
+    };
+
+    const f = st.f;
+    let valueHtml;
+    if (!f.placed) valueHtml = `<div class="value none">not written yet</div>`;
+    else if (f.ok) valueHtml = `<div class="value ok">${esc(f.value)}</div>`;
+    else valueHtml = `<div class="value bad">${esc(f.value.replace(/^failed: /, ""))}</div>`;
+    const reqRows = f.requirements.map(r => `
+      <tr class="${r.how === "collided" ? "collided" : ""}">
+        <td class="mono">${esc(r.path)}</td>
+        <td><span class="scope" style="background:${scopeColor(r.scope)}">${esc(r.scope)}</span></td>
+        <td class="how">${esc(r.how === "collided" ? "collided: left open" : r.how)}</td>
+        <td class="mono">${r.filled ? esc(r.filled) : '<span class="muted">free</span>'}</td>
+      </tr>`).join("");
+    const collisions = f.collisions.map(c => `<div class="alert bad"><b>Collision on <code>${esc(c.name)}</code></b>: ${c.members.map(esc).join(" vs ")}.
+      Same name, different authors, so neither is filled by name.</div>`).join("");
+    const divergent = f.divergent.length ? `<div class="alert warn"><b>Divergent:</b> ${f.divergent.map(esc).join(", ")} has two decisions that disagree. f's link is refused (stored as a failure) until someone resolves it.</div>` : "";
+    const alts = s.kind === "speculate" && Array.isArray(s.extra) ? `<div class="alts">${s.extra.map(x => `
+      <div class="alt"><span>if <span class="t">${esc(records[x.record].text)}</span> <span class="muted">(${esc(records[x.record].authors.join(", "))})</span></span><span>f = <b>${esc(x.value)}</b></span></div>`).join("")}</div>` : "";
+
+    const bindings = st.bindings
+      .map(b => ({ ...b, heads: b.heads.filter(h => records[h].kind !== "unbind") }))
+      .filter(b => b.heads.length).map(b => {
+      const two = b.heads.length > 1;
+      return `<div class="binding ${two ? "two" : ""}"><div class="p">${esc(b.path)}</div><div class="hs">
+        ${b.heads.map(h => `<div class="head">${esc(records[h].text.replace(/^main: [^↦]*↦ /, "↦ "))}
+          <span class="by">· ${esc(short(h))} by ${esc(inLogs(h).join(", "))}</span></div>`).join("")}
+        ${two ? `<div class="muted" style="font-size:11.5px">${b.heads.length} heads</div>` : ""}</div></div>`;
+    }).join("") || '<div class="muted">nothing bound yet</div>';
+
+    const lines = s.lines.map(l => `<div class="${l.kind === "note" ? "note" : ""} ${/^[ABCD] writes/.test(l.text) ? "rec" : ""}">${esc(l.text)}</div>`).join("");
+
+    app.innerHTML = `
+      <header>
+        <h1>p24 <span>· four agents, one store, no overwrites</span></h1>
+        <div class="controls">
+          <div class="scenes">${scenes.map(n => `<button class="${n === s.scene ? "on" : ""}" data-scene="${n}" title="${esc(steps[sceneFirst[n]].title)}">${n}</button>`).join("")}</div>
+          <button data-act="prev" title="previous step (←)">◀</button>
+          <button class="primary" data-act="next" title="next step (→ or space)">Next ▶</button>
+          <button data-act="play">${playing ? "Pause" : "Play"}</button>
+          <span class="counter">${i + 1} / ${steps.length}</span>
+        </div>
+      </header>
+      <div class="banner"><h2><span class="num">${s.scene}</span>${esc(s.title)}</h2>
+        <p>${s.blurb.map(esc).join(" ")}</p></div>
+      <div class="narration">${lines || '<span class="muted">…</span>'}</div>
+      <main>
+        <div class="lanes">${["A", "B", "C", "D"].map(lane).join("")}</div>
+        <aside>
+          <div class="panel"><h3>What main sees</h3>
+            <div class="fline">f = tick (inc 0)</div>${valueHtml}
+            ${f.requirements.length ? `<table><tr><th>requirement</th><th>scope</th><th>how</th><th>filled with</th></tr>${reqRows}</table>` : ""}
+            ${collisions}${divergent}${alts}
+          </div>
+          <div class="panel"><h3>main's bindings (current heads)</h3>${bindings}</div>
+        </aside>
+      </main>
+      <div class="legend">
+        <span><i style="background:var(--main)"></i>binding</span>
+        <span><i style="background:var(--warn)"></i>publish</span>
+        <span><i style="background:#9a978d"></i>text</span>
+        <span><i style="background:var(--rule)"></i>home</span>
+        <span>faded = replaced by a later record · hover a record to see what it replaces · <kbd>←</kbd> <kbd>→</kbd> step</span>
+      </div>`;
+  }
+
+  function go(n) { i = Math.max(0, Math.min(steps.length - 1, n)); render(); }
+  function stop() { if (playing) { clearInterval(playing); playing = null; } }
+
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.scene) { stop(); go(sceneFirst[b.dataset.scene]); }
+    else if (b.dataset.act === "next") { stop(); go(i + 1); }
+    else if (b.dataset.act === "prev") { stop(); go(i - 1); }
+    else if (b.dataset.act === "play") {
+      if (playing) stop();
+      else playing = setInterval(() => { if (i >= steps.length - 1) stop(); go(i + 1); }, 1800);
+      render();
+    }
+  });
+  app.addEventListener("mouseover", e => {
+    const c = e.target.closest(".card");
+    const h = c ? c.dataset.h : null;
+    if (h !== hover) { hover = h; render(); }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); stop(); go(i + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stop(); go(i - 1); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

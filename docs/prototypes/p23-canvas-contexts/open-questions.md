@@ -10,7 +10,10 @@ entries are struck through in place with a date, not deleted.
   needs a way to retag one dependency's free variable before linking: a
   per-entry rename scoped to that entry, rather than to the whole context.
   Would that make a context entry a (term, sub-context) pair, i.e. nested
-  contexts?
+  contexts? *Partly answered, 2026-11-06 (p24):* a free variable becomes a
+  requirement (path, scope). Names unify by name within one scope and collide
+  across scopes. A binding at a path (`inc/step`) or a wire settles a
+  collision. Paths flatten the nesting, so no nested contexts were needed.
 
 - **What is the direct reduced context for?** It cannot be the key, but it
   records what the author's text referred to as opposed to what the result
@@ -47,7 +50,10 @@ entries are struck through in place with a date, not deleted.
   would be `(name, entry)`, so two canvases binding `step` to the same live
   cell would share one. Is that the identity we want? It would also make a
   binding's history (pinned, then re-pointed, then removed) a sequence of
-  objects, like a cell's text history.
+  objects, like a cell's text history. *Partly answered, 2026-11-06 (p24):*
+  yes, as a record `{decl, supersedes}`. Its identity is the declaration plus
+  what it supersedes, not the author. So two canvases binding to the same cell
+  still have distinct records, keyed by canvas.
 
 ## Levels and identity
 
@@ -86,7 +92,8 @@ entries are struck through in place with a date, not deleted.
 - **Should the trail be in the store?** A cell's trail of earlier texts lives
   in interface state. As an append-only list of (cell, text hash) it is
   history in exactly the sense p22's operation log was, and would survive a
-  reload if stored.
+  reload if stored. *Answered in p24, 2026-11-06:* the trail is the chain of
+  `Point` records for the cell.
 
 - **Free canvases.** Bands are fixed and stacked. Dragging a canvas, or a
   cell, to a position would make "where" an editing-layer fact. The region
