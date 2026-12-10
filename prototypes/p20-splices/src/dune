@@ -1,0 +1,11 @@
+(library
+ (name p20_substrate)
+ (public_name p20_splices.substrate)
+ (preprocess
+  (pps ppx_deriving.std))
+ (libraries digestif.ocaml))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser))

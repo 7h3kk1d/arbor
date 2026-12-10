@@ -1,0 +1,11 @@
+(library
+ (name p18_substrate)
+ (public_name p18_rich_editors.substrate)
+ (preprocess
+  (pps ppx_deriving.std))
+ (libraries digestif.ocaml))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser))

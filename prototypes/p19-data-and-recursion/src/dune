@@ -1,0 +1,11 @@
+(library
+ (name p19_substrate)
+ (public_name p19_data_and_recursion.substrate)
+ (preprocess
+  (pps ppx_deriving.std))
+ (libraries digestif.ocaml))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser))

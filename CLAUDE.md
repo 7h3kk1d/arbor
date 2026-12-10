@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `arbor` is a design exploration for a content-addressed, multi-language computational substrate. It works through Pierce's *Types and Programming Languages* (TAPL), draws on Unison, and is meant as a long-term substrate for Hazel's computational-commons vision.
 
-Substrate design lives in `docs/design/` and outlasts any prototype. The prototypes are disposable, each in OCaml/Reason with dune, Menhir, digestif and alcotest/qcheck. p1–p9 build the core; p10–p11 explore minted identity and binding history; p12–p17 are the type-abstraction line; p21–p22 compare Unison's model with arbor's. p18–p20 (rich editors, data and recursion, splices) live on the unmerged `p18-rich-editors` branch. Each prototype's findings and limits are in `docs/prototypes/<name>/00-scope.md`.
+Substrate design lives in `docs/design/` and outlasts any prototype. The prototypes are disposable, each in OCaml/Reason with dune, Menhir, digestif and alcotest/qcheck. p1–p9 build the core; p10–p11 explore minted identity and binding history; p12–p17 are the type-abstraction line; p21–p22 compare Unison's model with arbor's. p18–p20 (rich editors, data and recursion, splices) were merged from the `p18-rich-editors` branch and are not described below. Each prototype's findings and limits are in `docs/prototypes/<name>/00-scope.md`.
 
 - `p1-arithmetic` — register / lookup / evaluate for untyped arithmetic (TAPL Ch. 3).
 - `p2-structural-sharing` — shallow DAG storage, and the Attachment aspect store with a derived eval-cache aspect.

@@ -1,0 +1,5 @@
+(test
+ (name test_p20)
+ (libraries p20_substrate alcotest qcheck qcheck-alcotest)
+ (preprocess
+  (pps ppx_deriving.std)))
