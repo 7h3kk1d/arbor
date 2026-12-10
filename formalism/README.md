@@ -114,6 +114,40 @@ design is a way of reading it, and it finds different things than prose reading 
 `make labels` target `arbor-core` and `arbor-stlc` and should stay that way, so a green build is never
 read as saying anything about this document.
 
+## What `arbor-causal` covers
+
+`paper/arbor-causal.tex` is a standalone two-page core calculus of the version-control primitives from p26 and
+p29. It covers namespaces parameterized by their child slot, causals with change ids, the three
+working-tree shapes, snapshot, jj-style conflict sums, convergent three-way merge, and pick, replay
+and rebase. Terms are opaque. The pipeline, resolution, fetch, the registry and the oplog are out of
+scope, and grafts are a stub. Like `mini-unison`, it is paper-only and outside the Agda discipline.
+
+## What `arbor-causal-direct` covers
+
+`paper/arbor-causal-direct.tex` is a seven-page design sketch of version control "à la carte", with
+no store and no hashes: a causal is an inductive value, an entry is a `Term` or a `Dir` (`Child` in
+`arbor-causal`), and equality is structural. It is laid out as a paper:
+
+- **Terms, directories and namespaces**: drafts, and the notation.
+- **The rooted calculus**: a directory holds a namespace, so only the root has a history (a
+  simplified git). Grammar, snapshot, a worked example.
+- **The nested calculus**: a directory holds a causal. Grammar, snapshot, the same example, and
+  `mark` (an intentional commit at a directory with its namespace unchanged).
+- **Translations**: `flat` (nested to rooted) and `embed` (rooted to nested), and how they relate.
+- **Merging and picking**: the three-way merge of namespaces (undefined at a clash), pick, replay
+  and rebase, shared by both calculi.
+- **Extensions**, each independent and, except mounts, addable to either calculus: conflicts as values, merge
+  commits, the working copy as a commit, change ids, branches, mounts (nested only: no new
+  grammar, two operations on directories).
+- **Comparison with git, jj and Unison**: each read as a calculus with some extensions (git and jj
+  rooted, Unison nested), with where each departs; for git, the intended identity reduction.
+- **A limitation: no persistent identity**: everything is found by name, so a rename is a removal
+  and an addition (as in git) and nothing tracks a thing through moves and forks.
+- **Open questions.**
+
+It carries no propositions or proofs and does not refer to the prototypes; it is for design, not for
+mechanization. Paper-only.
+
 ## Mechanization
 
 `arbor-core` is machine-checked in Agda 2.7.0 with `agda-stdlib` 2.1: **17 of the paper's 18
@@ -157,6 +191,8 @@ cd formalism/paper
 latexmk -pdf arbor-core.tex     # -> arbor-core.pdf  (build this FIRST)
 latexmk -pdf arbor-stlc.tex     # -> arbor-stlc.pdf  (reads arbor-core.aux via xr)
 latexmk -pdf mini-unison.tex    # -> mini-unison.pdf (reads both .aux files via xr)
+latexmk -pdf arbor-causal.tex   # -> arbor-causal.pdf (standalone)
+latexmk -pdf arbor-causal-direct.tex  # -> arbor-causal-direct.pdf (standalone)
 latexmk -c                      # clean aux files (breaks arbor-stlc's external refs
                                 #   until arbor-core is rebuilt)
 ```
@@ -172,6 +208,8 @@ formalism/
     arbor-core.tex     # first artifact (Parts I–V + metatheory)
     arbor-stlc.tex     # second artifact: the STLC rung, a delta over arbor-core
     mini-unison.tex    # contrast artifact: a model of Unison (paper-only, not a rung)
+    arbor-causal.tex   # core calculus of the VCS primitives (p26/p29; paper-only, standalone)
+    arbor-causal-direct.tex  # design sketch, no store: two calculi, translations, extensions
     macros-unison.tex  # mini-unison notation, deliberately disjoint from macros.tex
     macros.tex         # notation (shared; arbor-stlc additions are additive)
     references.bib     # bibliography
