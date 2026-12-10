@@ -1,0 +1,513 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb,mathtools,stmaryrd}
+\usepackage{mathpartir}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep}
+
+\newcommand{\Name}{\mathsf{Name}}
+\newcommand{\conf}[2]{\mathsf{conf}(#1,#2)}
+\newcommand{\Init}{\mathsf{Init}}
+\newcommand{\eTerm}[1]{\mathsf{Term}\,#1}
+\newcommand{\eDir}[1]{\mathsf{Dir}\,#1}
+\newcommand{\Commit}{\mathsf{Commit}}
+\newcommand{\head}[1]{\lfloor #1\rfloor}
+\newcommand{\anc}{\preceq}
+\newcommand{\mb}{\mathsf{mb}}
+\newcommand{\op}[1]{\mathsf{#1}}
+\newcommand{\rr}{\mathsf{r}}
+\newcommand{\nn}{\mathsf{n}}
+\newcommand{\dd}{\mathsf{d}}
+\newcommand{\adds}[1]{\colorbox{yellow!30}{$#1$}}
+
+\begin{document}
+\begin{center}
+{\Large\textbf{arbor-causal-direct}: version control \`a la carte, a design sketch}\\[2pt]
+{\small The arbor project --- draft, \today}
+\end{center}
+
+\noindent
+A codebase is a tree of named terms with a history. Histories are ordinary values: a commit contains
+its namespace and its parent. There is no store and no hash, and equality is structural.
+
+This note defines two small calculi of version control. The \emph{rooted} calculus
+(\S\ref{sec:rooted}) gives a history to the root only, as git does. The \emph{nested} calculus
+(\S\ref{sec:nested}) gives one to every directory. Each is defined on its own, and
+\S\ref{sec:trans} translates between them. \S\ref{sec:ops} gives the operations both share: a
+three-way merge of namespaces, and pick. \S\ref{sec:ext} then describes six extensions. Each is
+independent of the others, and all but the last can be added to either calculus. An extension that changes a grammar
+shows what it adds \adds{\text{highlighted}}. \S\ref{sec:git} compares the result with git, jj
+and Unison. \S\ref{sec:identity} states a limitation of the design, and \S\ref{sec:open} lists
+what is undecided.
+
+\section{Terms, directories and namespaces}\label{sec:base}
+
+Terms are opaque: a set $T$ with decidable equality. $\Name$ is a set of names. A \emph{namespace}
+maps names to entries, and an entry is a term or a directory. The simplest version has no history at
+all. It is called a \emph{draft}:
+\[
+\begin{array}{rcl@{\qquad}l}
+e_\dd &::=& \eTerm{t} \mid \eDir{D} & \text{draft entries } (t \in T) \\
+D &:& \Name \rightharpoonup e_\dd & \text{drafts (finite maps)}
+\end{array}
+\]
+In a draft, a directory holds a draft. A draft is the only thing a user writes.
+
+The two calculi below each define entries and namespaces again, with a history added in a different
+place.
+
+\paragraph{Notation.} Each letter stands for one kind of thing throughout:
+\begin{center}\small
+\begin{tabular}{ll@{\qquad\qquad}ll}
+$t$ & a term & $n$ & a name \\
+$e$ & an entry & $m$ & a commit message \\
+$N$ & a namespace & $\pi$ & a path: names separated by $/$, or the empty path $\epsilon$ \\
+$D$ & a draft & $c$ & a causal \\
+$p,\ q$ & a causal used as a parent & $b$ & a causal used as a base \\
+$x,\ y$ & the two sides being combined & $h,\ f,\ d$ & causals in a replay: head, from, destination
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item A sans-serif subscript says which calculus: $\dd$ for drafts, $\rr$ for rooted, $\nn$ for
+  nested. With no such subscript, the surrounding section says which is meant.
+\item In a merge, the subscripts $b$, $o$, $t$ mean base, ours and theirs: $e_o$, $N_t$.
+\item Primes and numbers give more of the same kind: $t'$, $c_1$. In the examples, $R_i$ and $L_i$
+  are causals of the root and of the directory $\mathit{lib}$.
+\item Sans-serif words are constructors ($\Init$, $\Commit$, $\mathsf{Term}$, $\mathsf{Dir}$) and
+  operations ($\op{snap}$, $\op{flat}$).
+\item $A \rightharpoonup B$ is a finite map, $N(n)$ is its entry at $n$ (possibly absent), and
+  $N[n \mapsto e]$ is $N$ with $n$ set to $e$. An underscore stands for a part that does not matter.
+\end{itemize}
+
+\section{The rooted calculus}\label{sec:rooted}
+
+This calculus is a simplified git. A causal is git's commit, a namespace is git's tree, and a term
+is a file's content. As in git, a directory holds a namespace and has no commits of its own, so only
+the root has a history. Unlike git, a commit has one parent and carries only a message; many parents
+and branches are extensions (\S\ref{sec:parents}, \S\ref{sec:branches}).
+\[
+\begin{array}{rcl@{\qquad}l}
+e_\rr &::=& \eTerm{t} \mid \eDir{N_\rr} & \text{entries} \\
+N_\rr &:& \Name \rightharpoonup e_\rr & \text{namespaces} \\
+c_\rr &::=& \Init \mid \Commit(N_\rr, m, c_\rr) & \text{causals: namespace, message, parent}
+\end{array}
+\]
+The head $\head{c}$ of a causal is its namespace ($\emptyset$ for $\Init$). $c \anc c'$ means $c$ is
+$c'$ or one of its ancestors.
+
+\paragraph{Snapshot} turns a draft into a commit on top of a previous causal $p$, with a message
+$m$. A rooted namespace has the same shape as a draft, so the draft is used as it is, and nothing
+in it depends on $p$:
+\[
+\op{snap}_\rr(D, p) = \Commit(D, m, p)
+\]
+
+\paragraph{Example.} Four commits, written $\langle N \mid \text{parent}\rangle$:
+{\small\[
+\begin{array}{ll}
+\text{1: write both terms} &
+  R_1 = \langle \mathit{main}{:}\,t_1,\ \mathit{lib}{:}\,\{\mathit{inc}{:}\,t_2\} \mid \Init\rangle \\
+\text{2: edit } \mathit{main} &
+  R_2 = \langle \mathit{main}{:}\,t_1',\ \mathit{lib}{:}\,\{\mathit{inc}{:}\,t_2\} \mid R_1\rangle \\
+\text{3: edit } \mathit{lib/inc} &
+  R_3 = \langle \mathit{main}{:}\,t_1',\ \mathit{lib}{:}\,\{\mathit{inc}{:}\,t_3\} \mid R_2\rangle \\
+\text{4: put it back} &
+  R_4 = \langle \mathit{main}{:}\,t_1',\ \mathit{lib}{:}\,\{\mathit{inc}{:}\,t_2\} \mid R_3\rangle
+\end{array}
+\]}
+Putting the term back restores the namespace: $\head{R_4} = \head{R_2}$.
+
+\section{The nested calculus}\label{sec:nested}
+
+A directory holds a causal. So every directory has its own history.
+\[
+\begin{array}{rcl@{\qquad}l}
+e_\nn &::=& \eTerm{t} \mid \eDir{c_\nn} & \text{entries} \\
+N_\nn &:& \Name \rightharpoonup e_\nn & \text{namespaces} \\
+c_\nn &::=& \Init \mid \Commit(N_\nn, m, c_\nn) & \text{causals: namespace, message, parent}
+\end{array}
+\]
+Head and $\anc$ are as before. Write $N[n]$ for the causal at name $n$ in a namespace $N$: it is $c$
+if $N(n) = \eDir{c}$, and $\Init$ otherwise.
+
+\paragraph{Snapshot} now depends on $p$ below the root: each directory is built on the causal of
+the same name in $p$.
+\[
+\begin{array}{r@{\;=\;}l}
+\op{snap}_\nn(D, p) & \Commit(\op{build}(D, \head{p}), m, p) \\
+\op{build}(D, N) & \{n \mapsto \eTerm{t} \mid D(n) = \eTerm{t}\} \;\cup\;
+  \{n \mapsto \eDir{\op{dir}(D',\, N[n])} \mid D(n) = \eDir{D'}\} \\
+\op{dir}(D, q) & q \text{ if } \op{build}(D, \head{q}) = \head{q} \text{ and } q \ne \Init,
+  \text{ else } \Commit(\op{build}(D, \head{q}), m, q)
+\end{array}
+\]
+The root always gets a commit. An unchanged directory keeps its causal, so below the root a commit
+is added only along a changed path.
+
+\paragraph{Example.} The same four drafts as in \S\ref{sec:rooted}. The directory has commits of its
+own:
+{\small\[
+\begin{array}{lll}
+\text{1: write both terms} &
+  L_1 = \langle \mathit{inc}{:}\,t_2 \mid \Init\rangle &
+  R_1 = \langle \mathit{main}{:}\,t_1,\ \mathit{lib}{:}\,L_1 \mid \Init\rangle \\
+\text{2: edit } \mathit{main} &
+  \mathit{lib} \text{ keeps } L_1 &
+  R_2 = \langle \mathit{main}{:}\,t_1',\ \mathit{lib}{:}\,L_1 \mid R_1\rangle \\
+\text{3: edit } \mathit{lib/inc} &
+  L_2 = \langle \mathit{inc}{:}\,t_3 \mid L_1\rangle &
+  R_3 = \langle \mathit{main}{:}\,t_1',\ \mathit{lib}{:}\,L_2 \mid R_2\rangle \\
+\text{4: put it back} &
+  L_3 = \langle \mathit{inc}{:}\,t_2 \mid L_2\rangle &
+  R_4 = \langle \mathit{main}{:}\,t_1',\ \mathit{lib}{:}\,L_3 \mid R_3\rangle
+\end{array}
+\]}
+
+\paragraph{Equal content, unequal values.} Here $\head{R_4} \ne \head{R_2}$, because $L_3 \ne L_1$: a
+directory's history is part of the namespace that holds it. The same content was reached by two
+routes, and the values say so. Content alone is compared after translating to the rooted calculus
+(\S\ref{sec:trans}).
+
+\paragraph{Marking a directory.} Snapshot never gives an unchanged directory a commit, but a user
+may ask for one. $\op{mark}(c, \pi, m)$ adds a commit with an unchanged namespace to the directory at
+path $\pi$. Its parent's namespace now differs, so every directory above it gets an ordinary commit:
+\[
+\op{mark}(c, \epsilon, m) = \Commit(\head{c}, m, c) \qquad
+\op{mark}(c, n/\pi, m) = \Commit(\head{c}[n \mapsto \eDir{\op{mark}(\head{c}[n], \pi, m)}], m, c)
+\]
+A draft cannot express a mark, since it holds no history. The rooted calculus has no counterpart
+below the root.
+
+\section{Translations}\label{sec:trans}
+
+\paragraph{Flatten: nested to rooted.} $\op{flat}$ forgets every directory's history and keeps its
+head, at every depth and in every commit:
+\[
+\begin{array}{r@{\;=\;}l}
+\op{flat}(\Init) & \Init \\
+\op{flat}(\Commit(N, m, p)) & \Commit(\op{flat}(N), m, \op{flat}(p)) \\
+\op{flat}(N) & \{n \mapsto \eTerm{t} \mid N(n) = \eTerm{t}\} \;\cup\;
+  \{n \mapsto \eDir{\op{flat}(\head{c})} \mid N(n) = \eDir{c}\}
+\end{array}
+\]
+It is defined on every nested causal. In the example, it sends the nested $R_1, \dots, R_4$ to the
+rooted ones.
+
+\paragraph{Embed: rooted to nested.} $\op{embed}$ replays a rooted history through the nested
+snapshot. A rooted namespace is a draft, so it can be given to snapshot directly:
+\[
+\op{embed}(\Init) = \Init \qquad \op{embed}(\Commit(N, m, p)) = \op{snap}_\nn(N, \op{embed}(p))
+\]
+A directory gets a commit wherever its content differs from the commit before. In the example, it
+sends the rooted $R_1, \dots, R_4$ to the nested ones.
+
+\paragraph{How they relate.}
+\begin{itemize}
+\item $\op{flat}(\op{embed}(c_\rr)) = c_\rr$. The nested calculus loses nothing the rooted one has.
+\item $\op{embed}(\op{flat}(c_\nn))$ need not be $c_\nn$. A mark is lost, for example: flattening
+  forgets it and embedding has no reason to make it again.
+\item Snapshot agrees: $\op{flat}(\op{snap}_\nn(D, p)) = \op{snap}_\rr(D, \op{flat}(p))$.
+\end{itemize}
+So the rooted calculus is the nested one with the directory histories forgotten, and the nested
+histories are extra information that only the nested calculus can hold.
+
+\section{Merging and picking}\label{sec:ops}
+
+Both calculi share the operations in this section. Here and in \S\ref{sec:ext}, $e$, $N$ and $c$
+without a subscript stand for either calculus.
+
+\subsection{Three-way merge of namespaces}\label{sec:merge}
+
+
+Merging is a function of three namespaces: a base and two sides. It builds no history. Entries merge
+by these rules, tried in order, over optional entries $e_b$ (base), $e_o$ (ours), $e_t$ (theirs):
+{\small\begin{mathpar}
+\inferrule*[left=Same]{e_o = e_t}{e_o}
+\and
+\inferrule*[left=Ours]{e_b = e_t}{e_o}
+\and
+\inferrule*[left=Theirs]{e_b = e_o}{e_t}
+\and
+\inferrule*[left=Dir]{e_o = \eDir{x} \\ e_t = \eDir{y}}{\eDir{S(e_b[\,], x, y)}}
+\end{mathpar}}
+Anything else is a \emph{clash}. Namespaces merge name by name:
+$\op{ns}(N_b, N_o, N_t)(n) = \op{merge}(N_b(n), N_o(n), N_t(n))$.
+
+$S(b, x, y)$ combines what two directories hold, and $e_b[\,]$ is what the base's directory holds
+(empty if the base has no directory there). In the rooted calculus $S$ is $\op{ns}$ itself. In the
+nested calculus $S$ is the operation being carried out on the histories: pick (\S\ref{sec:hist}) or
+merge (\S\ref{sec:parents}).
+
+A merge with a clash is not defined. It reports the clashing paths and builds nothing, and the user
+writes the namespace they want. \S\ref{sec:conf} removes this restriction.
+
+\subsection{Pick and rebase}\label{sec:hist}
+
+Pick moves one commit's change onto another causal. To pick $y = \Commit(\_, m, b)$
+onto $x$, take $\op{P}(b, x, y)$:
+\[
+\op{P}(b, x, y) = y \text{ if } x = b;\quad x \text{ if } y \anc x;\quad
+  x \text{ if } N = \head{x};\quad \text{else}\ \Commit(N, m, x)
+\]
+where $N = \op{ns}(\head{b}, \head{x}, \head{y})$. In the nested calculus $S$ is $\op{P}$
+again, with the same message: $b$, $x$ and $y$ are then the directory's causals in the base, the
+destination and the picked commit. The third case drops a pick that changes nothing.
+
+\paragraph{Replay and rebase.} $\op{replay}(h, f, d)$ picks the commits after $f$ up to $h$, in
+order, onto $d$ (git's \texttt{rebase --onto d f h}). $\op{rebase}(h, d) = \op{replay}(h, \mb(h, d), d)$,
+where the merge base $\mb$ is a latest common ancestor.
+
+\section{Extensions}\label{sec:ext}
+
+Each extension is independent of the others. All but mounts (\S\ref{sec:mount}) are meant to apply
+to both calculi unchanged. Two places where the calculus matters are known: $S$ in the merge of namespaces (\S\ref{sec:merge}), and
+the merge base, which nested directories find separately at each level (\S\ref{sec:parents}).
+
+\subsection{Conflicts as values}\label{sec:conf}
+
+With this extension a clash becomes a value, so every merge is defined and never picks a side.
+\[
+\begin{array}{rcl@{\qquad}l}
+\adds{v} &::=& t \mid \adds{\conf{A}{R}} & \text{a term slot } (A, R \text{ finite multisets over } T \cup \{\bot\}) \\
+e &::=& \eTerm{\adds{v}} \mid \eDir{\dots} & \text{in either calculus}
+\end{array}
+\]
+A conflict is an alternating sum $A - R$ (as in jj), with $\bot$ for ``no term here''. An entry
+contributes
+\[
+\llbracket e \rrbracket =
+\begin{cases}
+(A, R) & e = \eTerm{\conf{A}{R}} \\
+(\{t\}, \emptyset) & e = \eTerm{t} \\
+(\{\bot\}, \emptyset) & e \text{ absent, or a directory}
+\end{cases}
+\qquad
+\op{sum}(e_b, e_o, e_t) = \op{simplify}\big(\llbracket e_o \rrbracket + \llbracket e_t \rrbracket - \llbracket e_b \rrbracket\big)
+\]
+Adding unions the adds and the removes; negating swaps them. $\op{simplify}$ cancels each remove
+against one equal add. The result \emph{resolves} to $a$ if it is the single add $a$ with no removes,
+or if all adds equal $a$ and all removes are equal; otherwise it stays $\conf{A}{R}$. Resolving to
+$\bot$ removes the entry. A side that is already a conflict contributes its own adds and removes, so
+conflicts never nest. Three rules replace the clash:
+{\small\begin{mathpar}
+\inferrule*[left=Term]{e_o, e_t \in \{\eTerm{\_}, \text{absent}\}}{\op{sum}(e_b, e_o, e_t)}
+\and
+\inferrule*[left=Keep]{\{e_o, e_t\} = \{\eDir{x}, \text{absent}\}}{\eDir{x}}
+\and
+\inferrule*[left=Mixed]{\{e_o, e_t\} = \{\eTerm{\_}, \eDir{\_}\}}{\op{sum}(e_b, e_o, e_t)}
+\end{mathpar}}
+\textsc{Keep} and \textsc{Mixed} are reported, since they are probably not what either side meant.
+Drafts are unchanged: a conflict is held by a history, and a draft holds terms only.
+
+\paragraph{Example: a rebased conflict does not grow.} Picking the conflicted
+$C + B - A$ (made on $C$) onto $D$ gives $D + (C + B - A) - C = D + B - A$. The old base leaves no
+trace.
+
+\subsection{Merge commits}\label{sec:parents}
+
+
+So far histories are lines, and pick and replay are the only ways to combine them. With this
+extension a commit can have several parents:
+\[
+\begin{array}{rcl@{\qquad}l}
+c &::=& \Init \mid \Commit(N, m, \adds{[c_1, \dots, c_n]}) & \text{one or more parents}
+\end{array}
+\]
+\paragraph{Merge.} To merge causals $x$ and $y$:
+\[
+\op{M}(x, y) = y \text{ if } x \anc y;\quad x \text{ if } y \anc x;\quad \text{else}\
+  \Commit(N,\ \text{``merge''},\ [x, y])
+\]
+where $N = \op{ns}(\head{\mb(x, y)}, \head{x}, \head{y})$. It fast-forwards when one side descends
+from the other. In the nested calculus $S(\_, x, y)$ is $\op{M}(x, y)$, so each directory finds its
+own merge base. Without conflicts as values (\S\ref{sec:conf}), a user who is stopped by a clash writes the
+namespace and commits it with both parents.
+
+\paragraph{The merge base is no longer unique.} In a criss-cross history two causals have several
+latest common ancestors. Any rule for choosing one can choose differently for $(x, y)$ and $(y, x)$,
+and then the two merges give different namespaces.
+
+\subsection{The working copy as a commit}\label{sec:wc}
+
+In the calculi so far, the user edits a draft and snapshots it when they choose, and each snapshot
+stacks on the last. With this extension the working copy is itself a commit, as in jj, and every
+edit amends it.
+
+A change in progress has a \emph{base} $b$, the head when the change began. Starting a change makes
+an empty commit on $b$. Every edit snapshots against $b$, not against the previous snapshot, so it
+replaces the change's commit instead of stacking on it. History shows one commit per change. In the
+nested calculus, an edit that is undone within one change also undoes the directory commits it made,
+since both snapshots are taken against the same base.
+
+\subsection{Change ids}\label{sec:ids}
+
+
+\[
+\begin{array}{rcl@{\qquad}l}
+c &::=& \Init \mid \Commit(N, m, \adds{k}, \dots) & \text{a commit carries a change id}
+\end{array}
+\]
+A commit's id says which change it is a version of. Amending keeps the id, and so does a pick: the
+result is the same change in a new place. A merge commit's id is derived from its parents' ids.
+Without ids, an amended or picked commit has no recorded relation to the one it came from.
+
+\subsection{Branches}\label{sec:branches}
+
+
+A map $\beta : \Name \rightharpoonup c$ from branch names to causals, and one current name. Branches are
+created, moved and deleted; a commit moves the current one. Without branches there is one head.
+
+\subsection{Mounts}\label{sec:mount}
+
+A mount is another repository placed at a name, keeping its own history. This extension is for the
+nested calculus only, and it adds no grammar. A nested directory already holds a causal, and that
+causal has the same form as a root's. So a mount is a directory, and the extension is two operations
+on directories.
+
+\paragraph{Commit to a directory alone.} Let $q$ be the causal a host holds at some path, and $D$ a
+draft of that directory. Then $\op{snap}_\nn(D, q)$ is a new causal for the directory, made without
+the host: the directory is treated as a root. Nothing in the host changes. The ordinary snapshot of
+\S\ref{sec:nested} cannot do this, since it always commits to the root.
+
+\paragraph{Put a causal at a path.} $\op{put}(c, \pi, c', m)$ sets the directory at $\pi$ in the
+host $c$ to the causal $c'$. Every directory above it gets an ordinary commit, as with
+$\op{mark}$:
+\[
+\op{put}(c, \epsilon, c', m) = c' \qquad
+\op{put}(c, n/\pi, c', m) = \Commit(\head{c}[n \mapsto \eDir{\op{put}(\head{c}[n], \pi, c', m)}], m, c)
+\]
+It is used in three ways. Mounting a repository is a put where nothing was there. Updating to a
+later version is a put of a causal that descends from the one there. Recording a commit made to the
+directory alone is the same thing: the host is updated to it.
+
+\paragraph{What needs nothing new.} The host's ordinary snapshot already commits an edit inside a
+mount to the mount and to the host in one action, because that is what the nested snapshot does for
+every directory. Merging two hosts already merges a mount as a history
+(\textsc{Dir}, \S\ref{sec:merge}), and fast-forwards it when one side's version descends from the
+other's (\S\ref{sec:parents}).
+
+\paragraph{The rooted calculus} has no place to hold another repository's history, and $\op{flat}$
+forgets a mount's history like any directory's. A rooted system gets mounts only by letting some
+entries hold a causal, which makes it nested at those entries.
+
+\section{Comparison with git, jj and Unison}\label{sec:git}
+
+Each of these systems is close to one of the calculi with some of the extensions. The last column is
+the combination this project is interested in.
+\begin{center}\small
+\begin{tabular}{lcccc}
+ & git & jj & Unison & this project \\ \hline
+calculus (\S\ref{sec:rooted}, \S\ref{sec:nested}) & rooted & rooted & nested & nested \\
+conflicts as values (\S\ref{sec:conf}) & & $\checkmark$ & & $\checkmark$ \\
+merge commits (\S\ref{sec:parents}) & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+the working copy as a commit (\S\ref{sec:wc}) & & $\checkmark$ & & $\checkmark$ \\
+change ids (\S\ref{sec:ids}) & & $\checkmark$ & & $\checkmark$ \\
+branches (\S\ref{sec:branches}) & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+mounts (\S\ref{sec:mount}) & $\checkmark$ & & $\checkmark$ & $\checkmark$
+\end{tabular}
+\end{center}
+
+\paragraph{Git.} A commit is a causal and a tree is a namespace. A tree entry for a directory names
+the directory's tree, so a directory has no commits of its own, and \texttt{git log} on a path filters
+the root's commits. Merge stops at a clash, as in \S\ref{sec:merge}, though git merges file contents
+line by line where this note treats a term as a whole. Cherry-pick is pick, and rebase is rebase.
+For git's column the intended claim is a reduction: the translation is the identity, up to reading a
+hash as the value it names. It covers commits, trees, branches, merge, cherry-pick and rebase, and
+leaves out the index, remotes, packing, rename detection and file modes. The one place git has the
+nested shape is a submodule, whose entry names a commit. That entry is nested, and it is how
+git has mounts (\S\ref{sec:mount}). Committing inside a submodule and recording it in the host are
+always two steps; with a mount they can be one.
+
+\paragraph{jj.} jj keeps git's commits and trees, so it is rooted, and adds the other extensions. A
+conflict is stored as an alternating sum of adds and removes, which is where \S\ref{sec:conf} takes it
+from.
+The working copy is a commit that every command amends, and a change id follows a commit through
+amending and rebasing. Two differences: jj keeps the change id beside the commit and not inside it,
+and it records every operation on the repository in a log, which this note does not model.
+
+\paragraph{Unison.} Unison's history type is also called a causal: a value and its parents. The
+value is one level of the namespace, and a child of that level is the child's \emph{causal}, not its
+namespace. That is the nested calculus. An edit adds a causal at each level along the changed path
+and reuses the rest, as $\op{snap}_\nn$ does, and the history of a directory is read from the
+directory's own chain. Putting a causal at a path with its history is Unison's \texttt{fork}, and
+$\op{put}$ here (\S\ref{sec:mount}). The differences:
+\begin{itemize}
+\item A causal has no message.
+\item Parents are a set, so merging $x$ into $y$ and $y$ into $x$ give the same causal.
+\item One level keeps terms and child namespaces in separate maps, so a name can be both.
+\item A namespace holds names for definitions kept in a store, where this note has terms in place.
+\item Merge gives a namespace or nothing. Edits are made in a file outside the codebase and added
+  when the user asks.
+\end{itemize}
+So Unison is the nested calculus with merge commits and branches, as git is the rooted calculus with
+the same two. The translations of \S\ref{sec:trans} relate the two systems' histories in the same
+way they relate the two calculi.
+
+\section{A limitation: no persistent identity}\label{sec:identity}
+
+Everything in this design is found by its name. Snapshot finds a directory's previous causal by
+name. Merge matches the entries of two namespaces by name. A term's history is whatever the commits
+show at one name. Nothing says that a thing at one name in one commit is the same thing as one at
+another name in the next.
+
+So a rename is a removal and an addition, as it is in git. (Git guesses renames afterwards by
+comparing contents; that is a heuristic outside its model.) The consequences:
+\begin{itemize}
+\item \textbf{Moves.} A renamed term has no recorded past. A renamed directory starts a new history
+  in the nested calculus, since snapshot finds nothing under the new name. $\op{put}$
+  (\S\ref{sec:mount}) can place a directory's causal at a new path with its history, but a draft
+  cannot ask for that, and a term has no causal to carry.
+\item \textbf{Forks.} A copy of a term is an equal term and nothing more. Two copies of a directory
+  share a past as values, but nothing relates them from then on.
+\item \textbf{Merges.} If one side renames something and the other edits it, the merge sees a
+  removal against an edit. The edit does not follow the rename.
+\end{itemize}
+Change ids (\S\ref{sec:ids}) do not help: they identify a commit across rewrites, not a thing in the
+tree across commits. There is no way here to follow how one thing evolves through moves and forks.
+That would take an identity carried by the entry itself, and this design has none.
+
+\paragraph{Note: nominal types.} This matters most for nominal types. A nominal type is told apart
+from others by which declaration it is, not by its structure. Here the only candidates for ``which
+declaration'' are its name and its contents. If it is the name, moving the declaration makes a
+different type, and every use of the old one breaks. If it is the contents, two declarations with the
+same structure are one type, which is no longer nominal. A nominal type that stays the same type
+across a move needs the identity this design lacks.
+
+\section{Open questions}\label{sec:open}
+
+\begin{itemize}
+\item \textbf{Identity} (\S\ref{sec:identity}). Whether entries should carry one, and what mints it.
+\item \textbf{Terms have no history of their own} in either calculus. Only directories can. A term's history is read off
+  the commits of the directory that holds it.
+\item \textbf{One entry per name.} A name is a term or a directory, never both; \textsc{Mixed} exists
+  because of this. Unison allows both.
+\item \textbf{Marks and amending.} Re-snapshotting a change from its base loses a mark made inside
+  it. Either the draft carries a marker, or a mark is a change of its own that edits do not amend.
+\item \textbf{An emptied pick.} Pick drops a change the destination already contains. It could
+  keep it as an empty commit instead (git drops, jj keeps).
+\item \textbf{Parent order in a merge commit.} $[x, y]$ records which side was ours, so merging
+  $x$ into $y$ and $y$ into $x$ give different commits with the same draft. Sorting the parents, as Unison does, makes
+  them the same commit and loses ``ours''.
+\item \textbf{Choosing a merge base} in criss-cross histories (\S\ref{sec:parents}).
+\item \textbf{Embedding merge commits.} $\op{embed}$ is given for one parent. With many, each
+  directory's two previous causals have to be combined, presumably by $\op{M}$.
+\item \textbf{Do the translations respect the operations?} \S\ref{sec:trans} relates snapshots only.
+  Whether flattening a nested pick or merge gives the rooted pick or merge is not settled. A nested
+  directory merges from its own merge base, which can differ from the root's.
+\item \textbf{Updating a mount that has local commits.} After a commit made in the host, a mount's
+  causal has commits the other repository does not. A new version from there is then not a later
+  version of it, and putting it would drop the local commits. They would have to be replayed onto
+  the new version (\S\ref{sec:hist}) or merged with it (\S\ref{sec:parents}).
+\item \textbf{Should $\op{put}$ check anything?} As written it accepts any causal, later or not.
+\item \textbf{Does the branch map have a history?} Git mostly does not record a branch's movements;
+  jj records every one. In the nested calculus the map has the shape of a directory of causals.
+\item \textbf{What a store would add.} Content addressing would make every equality test here a hash
+  comparison and share repeated history. It would also allow holding part of a history, and sharing
+  a subtree between unrelated trees.
+\item \textbf{Other formulations.} Patch-based systems (Darcs, Pijul) fit neither calculus. Relating them would take a third calculus and translations to it, as in \S\ref{sec:trans}.
+\end{itemize}
+
+\end{document}

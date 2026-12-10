@@ -1,0 +1,208 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,stmaryrd}
+\usepackage{mathpartir}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep}
+
+\newcommand{\Hash}{\mathsf{Hash}}
+\newcommand{\Name}{\mathsf{Name}}
+\newcommand{\hh}[1]{\#\,#1}                        % H(o)
+\newcommand{\term}[1]{\mathsf{term}(#1)}
+\newcommand{\conf}[2]{\mathsf{conf}(#1,#2)}
+\newcommand{\ns}[2]{\mathsf{ns}_{#1}(#2)}
+\newcommand{\Init}{\mathsf{Init}}
+\newcommand{\Commit}[4]{\mathsf{Commit}(#1,#2,#3,#4)}
+\newcommand{\eTerm}[1]{\mathsf{Term}\,#1}
+\newcommand{\eChild}[1]{\mathsf{Child}\,#1}
+\newcommand{\eGraft}[1]{\mathsf{Graft}\,#1}
+\newcommand{\stree}{\mathsf{tree}}
+\newcommand{\scausal}{\mathsf{causal}}
+\newcommand{\head}[1]{\lfloor #1\rfloor}
+\newcommand{\anc}{\preceq}
+\newcommand{\mb}{\mathsf{mb}}
+\newcommand{\cid}{\mathsf{cid}}
+\newcommand{\op}[1]{\mathsf{#1}}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\begin{document}
+\begin{center}
+{\Large\textbf{arbor-causal}: a core calculus of arbor's version-control primitives}\\[2pt]
+{\small The arbor project --- draft, \today}
+\end{center}
+
+\noindent
+A codebase is a tree of named terms, and its history is a graph of content-addressed objects. This
+note gives the objects (namespaces, causals, conflicts) and the operations over them (snapshot,
+merge, pick, rebase). Terms are opaque: all we need is a set $T$ of them.
+
+\section{Objects and the store}
+
+\[\small
+\begin{array}{rcl@{\qquad}l}
+o &::=& \term{t} \mid \conf{A}{R} \mid \ns{\sigma}{E} \mid \Init \mid \Commit{v}{m}{k}{\bar p}
+  & \text{objects } (t \in T) \\
+\sigma &::=& \stree \mid \scausal & \text{child sort} \\
+E &:& \Name \rightharpoonup e,\quad e ::= \eTerm{h} \mid \eChild{h} \mid \eGraft{h} & \text{entries} \\
+A, R &:& \text{finite multisets over } \Hash_\bot & \text{a conflict's adds and removes} \\
+\Sigma &:& \Hash \rightharpoonup o & \text{store}
+\end{array}
+\]
+\[\small
+\begin{array}{r@{\;=\;}l@{\qquad}r@{\;=\;}l@{\qquad}r@{\;=\;}l}
+\mathit{plain} & \mathsf{Tree}_\stree &
+\mathit{rooted} & \mathsf{Causal}(\mathsf{Tree}_\stree) &
+\mathit{nested} & \mu X.\,\mathsf{Causal}(\mathsf{Tree}_\scausal(X))
+\end{array}
+\]
+The three working-tree shapes: $\mathsf{Tree}_\sigma$ is a namespace of sort $\sigma$, whose
+children are again $\mathsf{Tree}_\stree$ (for $\stree$) or the given causal (for $\scausal$). A hash function $\hh{} : o \to \Hash$ is assumed injective, and $\Sigma$ only grows:
+$\op{put}(\Sigma, o) = \Sigma[\hh{o} \mapsto o]$. Everything in an object is hashed: the sort $\sigma$
+(the same entries under two sorts are two objects), each entry's tag, a commit's message $m$ and
+change id $k$, and its parents $\bar p$ in order. No author or time is hashed. A namespace's entries
+are sorted by name. $\conf{A}{R}$ is stored in a term slot, $\eTerm{h}$.
+
+For a causal $h$, $\head{h}$ is its head namespace: $E$ if $\Sigma(h) = \Commit{\hh{\ns{\sigma}{E}}}{\_}{\_}{\_}$,
+and $\emptyset$ if $\Sigma(h) = \Init$. $\cid(h) = k$. Ancestry $\anc$ is the reflexive--transitive
+closure of ``is a parent of''. The merge base $\mb(x, y)$ is the first ancestor of $y$, in
+breadth-first order from $y$ (parents in their stored order), that is also an ancestor of $x$; every
+history starts at $\Init$, so it always exists. It is not symmetric: in a criss-cross history $x$ and
+$y$ have several maximal common ancestors, and $\mb(x, y)$ and $\mb(y, x)$ can differ. A causal whose
+commits all have $|\bar p| \le 1$ is linear.
+
+\section{Snapshot}
+
+A \emph{draft} $D : \Name \rightharpoonup t \mid D$ is a plain tree of terms. Snapshotting builds it on
+a previous causal $p$, with message $m$ and change id $k$:
+\[
+\begin{array}{r@{\;=\;}l}
+\op{ent}_f(D) & \{n \mapsto \eTerm{\hh{\term{D(n)}}} \mid D(n) \in T\} \cup \{n \mapsto \eChild{f(n)} \mid \text{otherwise}\} \\[2pt]
+\op{tree}(D) & \hh{\ns{\stree}{\op{ent}_{n \mapsto \op{tree}(D(n))}(D)}} \qquad
+\op{snap}_\mathit{rooted}(D, p) \;=\; \op{commit}(\op{tree}(D), p) \\[2pt]
+\op{snap}_\mathit{nested}(D, p) & \op{commit}\big(\hh{\ns{\scausal}{\op{ent}_{n \mapsto \op{snap}_\mathit{nested}(D(n),\, \op{slot}(p, n))}(D)}},\ p\big) \\[2pt]
+\op{commit}(v, p) & p \text{ if } \Sigma(p) = \Commit{v}{\_}{\_}{\_}, \text{ else } \hh{\Commit{v}{m}{k}{[p]}}
+\end{array}
+\]
+where $\op{slot}(p, n) = c$ if $\head{p}(n) = \eChild{c}$, and $\hh{\Init}$ otherwise. In
+$\mathit{nested}$, a commit is consed only along a changed path: an unchanged child keeps its causal
+hash. $\mathit{plain}$ is $\op{tree}(D)$ with no history.
+
+\paragraph{Every edit is a commit.} A change in progress has a \emph{base} $b$ (the head when the
+change began) and an id $k$. Every edit snapshots against $b$, not against the previous snapshot, so
+the new snapshot replaces the change's commit instead of stacking on it. History shows one
+commit per change.
+
+\paragraph{Reverts.} In $\mathit{rooted}$ the head's value is $\op{tree}(D)$, a function of $D$
+alone, so reverting an edit restores it. In $\mathit{nested}$ the root namespace holds its children's
+causals, so it depends on their history: editing a subtree \texttt{lib} in one change and reverting it
+in a later one restores lib's namespace but not lib's causal, so the root's value does not return to
+its earlier hash. Within one change the revert does restore it, since both snapshots are built
+against the same base.
+
+\section{Conflict sums}
+
+A conflict is an alternating sum $A - R$ (as in jj), with $\bot$ for an absent term. An entry contributes
+\[
+\llbracket e \rrbracket =
+\begin{cases}
+(A, R) & e = \eTerm{h},\ \Sigma(h) = \conf{A}{R} \\
+(\{h\}, \emptyset) & e = \eTerm{h} \text{ otherwise} \\
+(\{\bot\}, \emptyset) & e \text{ absent, or a slot}
+\end{cases}
+\qquad
+\begin{array}{l}
+(A, R) + (A', R') = (A \uplus A', R \uplus R') \\
+-(A, R) = (R, A)
+\end{array}
+\]
+so a side that is itself a conflict contributes its own adds and removes (flattening).
+$\op{simplify}$ cancels each $r \in R$ against one equal element of $A$. A simplified sum
+$\op{resolves}$ to $a$ if $A = \{a\}$ and $R = \emptyset$, or if all of $A$ equal $a$ and all of $R$
+are equal; otherwise it is the object $\conf{A}{R}$. Resolving to $\bot$ removes the entry.
+\[
+\op{sum}(b, o, t) \;=\; \op{simplify}\big(\llbracket o \rrbracket + \llbracket t \rrbracket - \llbracket b \rrbracket\big)
+\]
+For example, picking the conflicted $C + B - A$ (made on $C$) onto $D$ is
+$\op{sum}(C,\, D,\, C + B - A) = D + C + B - A - C = D + B - A$: the old base leaves no trace, and
+repeated rebases do not nest.
+
+\section{Merge, pick and rebase}
+
+\paragraph{Entries.} $\op{merge}(b, o, t)$ over optional entries, with mode $\mu \in \{\mathsf{M},
+\mathsf{P}(m, k)\}$ (merge, or pick with the picked commit's message and change id):
+{\small\begin{mathpar}
+\inferrule*[left=Same]{o = t}{o}
+\and
+\inferrule*[left=Ours]{b = t}{o}
+\and
+\inferrule*[left=Theirs]{b = o}{t}
+\and
+\inferrule*[left=Term]{o, t \in \{\eTerm{\_}, \text{absent}\}}{\op{resolve}(\op{sum}(b, o, t))}
+\\
+\inferrule*[left=Slot]{o = \eChild{x} \\ t = \eChild{y}}{\eChild{\op{slots}_\mu(b, x, y)}}
+\and
+\inferrule*[left=Keep]{\{o, t\} = \{\eChild{s}, \text{absent}\}}{\eChild{s}\ \text{(reported)}}
+\and
+\inferrule*[left=Mixed]{\{o, t\} = \{\eTerm{\_}, \eChild{\_}\}}{\op{resolve}(\op{sum}(b, o, t))\ \text{(reported)}}
+\end{mathpar}}
+The rules are tried in order. $\op{resolve}$ gives $\eTerm{a}$, absence, or $\eTerm{\hh{\conf{A}{R}}}$.
+Namespaces merge pointwise: $\op{ns}_\mu(B, O, T) = \{n \mapsto \op{merge}(B(n), O(n), T(n))\}$ over
+$\mathrm{dom}\,B \cup \mathrm{dom}\,O \cup \mathrm{dom}\,T$, of sort $\scausal$. A merge never picks a side
+of a term. Besides its result, a merge reports the paths holding conflicts and the cases marked
+(reported).
+
+\paragraph{Slots.} Two causals in one slot, with $b$ the base slot (if any):
+\[
+\begin{array}{r@{\;=\;}l@{\quad}l}
+\op{slots}_\mathsf{M}(b, x, y) & y \text{ if } x \anc y;\ \ x \text{ if } y \anc x;\ \ \text{else}\
+  \hh{\Commit{\hh{N}}{\text{``merge''}}{\mathsf{merge}(\op{sort}\{\cid x, \cid y\})}{\op{sort}[x, y]}} \\
+  \multicolumn{2}{r}{\text{where } N = \op{ns}_\mathsf{M}(\head{\mb(x, y)}, \head{x}, \head{y})} \\[4pt]
+\op{slots}_{\mathsf{P}(m,k)}(b, x, y) & y \text{ if } x = b;\quad x \text{ if } y \anc x;\quad
+  x \text{ if } N = \head{x};\quad \text{else}\ \hh{\Commit{\hh{N}}{m}{k}{[x]}} \\
+  \multicolumn{2}{r}{\text{where } N = \op{ns}_{\mathsf{P}(m,k)}(\head{b}, \head{x}, \head{y})}
+\end{array}
+\]
+A merge fast-forwards whenever one side descends from the other. A pick fast-forwards only onto the
+picked commit's own parent; otherwise picking $y$ onto one of its own ancestors would fast-forward to
+$y$ and bring back everything in between.
+
+\paragraph{Operations.} For causals $a, c, d$ and a head $h$:
+\[
+\begin{array}{r@{\;=\;}l}
+\op{merge}(a, c) & a \text{ if } a = c, \text{ else } \op{slots}_\mathsf{M}(\bot, a, c) \\
+\op{pick}(c, d) & \text{nothing if } r = d, \text{ else } r, \quad \text{where }
+  \Sigma(c) = \Commit{\_}{m}{k}{p :: \_},\ r = \op{slots}_{\mathsf{P}(m,k)}(p, d, c) \\
+\op{replay}(h, f, d) & \text{fold } \op{pick}(c_i, -) \text{ from } d \text{ over } f \prec c_1 \prec \dots \prec c_n = h
+  \text{ (first parents)} \\
+\op{rebase}(h, d) & \op{replay}(h, \mb(h, d), d)
+\end{array}
+\]
+$\op{replay}(h, f, d)$ is git's \texttt{rebase --onto d f h}; $d$ may be newer, older, or on another
+line than $f$. A pick that changes nothing is dropped and leaves the accumulator as it was. Squash
+folds a change into its parent's and drops the result if empty.
+
+\paragraph{Convergence (conditional).} If $\mb(a, c) = \mb(c, a)$, and likewise for every pair of
+causals merged recursively beneath, then $\op{merge}(a, c) = \op{merge}(c, a)$: \textsc{Ours} and
+\textsc{Theirs} swap, $\uplus$ is commutative, and parents and the merge id are sorted. It holds when
+each pair has a unique maximal common ancestor; in a criss-cross history the two orders can pick
+different bases and give different commits.
+
+\paragraph{Change ids} are hashed in the commit: a pick keeps its id, and a merge's id is derived
+from its parents', so replays and merges still converge. Only two \emph{independent} identical changes
+stop deduplicating. A table keyed by commit hash would not do, since one hash can come from several
+events.
+
+\paragraph{Grafts.} $\eGraft{h}$ is a third entry tag, hashed distinctly from $\eChild{h}$, that marks
+a subtree imported from another history (a dependency). It has no rules of its own yet. The intended
+rules keep a dependency as one published commit plus a line of patches, and move it between versions
+by $\op{replay}$ rather than by merge commits. When both sides patched it, mine go on top of theirs,
+so dependency slots are a deliberate exception to convergence.
+
+\end{document}

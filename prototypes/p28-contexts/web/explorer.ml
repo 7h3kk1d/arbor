@@ -1,0 +1,281 @@
+(* The explorer: which working tree, its commit strip, and its draft as a file
+   tree. Clicking a term opens it in an editor tab; the row of the active
+   tab's term is highlighted. Each term carries its change mark (+ / ~ against
+   the head) and a status dot (value / open / error); removed entries stay as
+   ghosts until the next commit. *)
+open! Core
+open! Bonsai_web
+open Js_of_ocaml
+open P26_substrate
+open Ui
+
+let focus_later id =
+  Effect.of_sync_fun
+    (fun () ->
+      ignore
+        (Dom_html.window##setTimeout
+           (Js.wrap_callback (fun () ->
+              Js.Opt.iter
+                (Dom_html.document##getElementById (Js.string id))
+                (fun el ->
+                  Js.Opt.iter (Dom_html.CoerceTo.input el) (fun i ->
+                    i##focus;
+                    i##select))))
+           (Js.float 30.)
+         : Dom_html.timeout_id))
+    ()
+;;
+
+let switcher ~inject (m : Model.t) =
+  let w = Model.current m in
+  div
+    "switcher"
+    [ Vdom.Node.select
+        ~attrs:[ cls "treesel"; Vdom.Attr.on_change (fun _ v -> inject (Model.Switch v)) ]
+        (List.map m.wts ~f:(fun (w' : Working.t) ->
+           Vdom.Node.option
+             ~attrs:([ Vdom.Attr.value w'.id ] @ if String.equal w'.id m.current then [ Vdom.Attr.selected ] else [])
+             [ text (w'.name ^ "  (" ^ Working.shape_name w'.shape ^ ")") ]))
+    ; Vdom.Node.span
+        ~attrs:
+          [ cls "x"
+          ; Vdom.Attr.title ("delete " ^ w.name)
+          ; Vdom.Attr.on_click (fun _ -> inject (Model.Delete w.id))
+          ]
+        [ text "🗑" ]
+    ; Vdom.Node.details
+        ~attrs:[ cls "newtree" ]
+        [ Vdom.Node.summary [ text "+ new tree" ]
+        ; div
+            "newrow"
+            [ Vdom.Node.input
+                ~attrs:
+                  [ Vdom.Attr.placeholder "name"
+                  ; Vdom.Attr.value_prop m.new_name
+                  ; Vdom.Attr.on_input (fun _ v -> inject (Model.New_name v))
+                  ; on_enter (fun () -> inject Model.Create)
+                  ]
+                ()
+            ; Vdom.Node.select
+                ~attrs:[ Vdom.Attr.on_change (fun _ v -> inject (Model.New_shape v)) ]
+                (List.map [ "nested"; "rooted"; "plain" ] ~f:(fun s ->
+                   Vdom.Node.option
+                     ~attrs:([ Vdom.Attr.value s ] @ if String.equal s m.new_shape then [ Vdom.Attr.selected ] else [])
+                     [ text s ]))
+            ; button ~c:"btn small" "create" (fun () -> inject Model.Create)
+            ]
+        ]
+    ; div
+        "wthead"
+        [ span ("shape s-" ^ Working.shape_name w.shape) (Working.shape_name w.shape)
+        ; text " head "
+        ; Xref.view ~inject m ~at:"head" w.head
+        ]
+    ]
+;;
+
+let scm ~inject (m : Model.t) (c : Editor.ctx) =
+  let w = Model.current m in
+  let dirty = Working.dirty Model.store w in
+  let plain = Poly.equal w.shape Working.Plain in
+  let summary =
+    if not dirty
+    then span "clean" "no changes"
+    else (
+      let ch =
+        Translate.diff Model.store (Translate.ns_of Model.store w.head) (Translate.ns_of Model.store c.wh) ()
+      in
+      let count f = List.count ch ~f in
+      let failing =
+        List.count (Translate.flatten Model.store (Translate.at Model.store Store.L_linked c.wh)) ~f:(fun (_, h) ->
+          Model.is_failure h)
+      in
+      Vdom.Node.span
+        ~attrs:[ cls "dirty" ]
+        [ text (sprintf "● %d change%s " (List.length ch) (if List.length ch = 1 then "" else "s"))
+        ; span "c-add" (sprintf "+%d " (count (function Translate.Added _ -> true | _ -> false)))
+        ; span "c-chg" (sprintf "~%d " (count (function Translate.Changed _ -> true | _ -> false)))
+        ; span "c-rem" (sprintf "−%d" (count (function Translate.Removed _ -> true | _ -> false)))
+        ; (if failing = 0 then text "" else span "c-bad" (sprintf "  ⚠ %d failing" failing))
+        ])
+  in
+  div
+    "scm"
+    [ div
+        "commitbar"
+        [ (if plain
+           then text ""
+           else
+             Vdom.Node.input
+               ~attrs:
+                 [ Vdom.Attr.placeholder "commit message (Enter)"
+                 ; Vdom.Attr.value_prop m.msg
+                 ; Vdom.Attr.on_input (fun _ v -> inject (Model.Msg v))
+                 ; on_enter (fun () -> inject Model.Commit)
+                 ]
+               ())
+        ; button ~c:"btn primary" ~disabled:(not dirty) ~title:"⌘↵ from any editor"
+            (if plain then "Snapshot" else "Commit") (fun () -> inject Model.Commit)
+        ; button ~c:"btn" ~disabled:(not dirty) ~title:"reset the draft to the head" "↺" (fun () ->
+            inject Model.Discard)
+        ]
+    ; div "summary" [ summary ]
+    ; (if String.is_empty m.note then text "" else div "note" [ text m.note ])
+    ]
+;;
+
+let name_view ~inject (m : Model.t) p label cname ~on_click =
+  match m.renaming with
+  | Some (rp, s) when List.equal String.equal rp p ->
+    Vdom.Node.input
+      ~attrs:
+        [ cls "rename"
+        ; Vdom.Attr.id "rename-input"
+        ; Vdom.Attr.value_prop s
+        ; Vdom.Attr.on_input (fun _ v -> inject (Model.Rename_text v))
+        ; on_enter (fun () -> inject Model.Rename_done)
+        ; Vdom.Attr.on_keydown (fun ev ->
+            if String.equal (Js.to_string (Js.Optdef.get ev##.key (fun () -> Js.string ""))) "Escape"
+            then inject Model.Rename_cancel
+            else Effect.Ignore)
+        ; Vdom.Attr.on_blur (fun _ -> inject Model.Rename_done)
+        ]
+      ()
+  | _ ->
+    Vdom.Node.span
+      ~attrs:
+        [ cls cname
+        ; Vdom.Attr.title "click: open · double-click: rename"
+        ; Vdom.Attr.on_click (fun _ -> on_click)
+        ; Vdom.Attr.on_double_click (fun _ ->
+            Effect.Many [ inject (Model.Rename_start p); focus_later "rename-input" ])
+        ]
+      [ text label ]
+;;
+
+let rec dir_rows ~inject (m : Model.t) (c : Editor.ctx) depth (path : string list) (d : Working.draft) =
+  let indent = Vdom.Attr.style (Css_gen.padding_left (`Px (6 + (depth * 14)))) in
+  let row_actions p extra =
+    div
+      "racts"
+      (extra
+       @ [ Vdom.Node.span
+             ~attrs:
+               [ cls "ra"
+               ; Vdom.Attr.title "remove (restorable until you commit)"
+               ; Vdom.Attr.on_click (fun ev ->
+                   Dom_html.stopPropagation ev;
+                   inject (Model.Remove p))
+               ]
+             [ text "×" ]
+         ])
+  in
+  let item (name, it) =
+    let p = path @ [ name ] in
+    let mark =
+      match Editor.mark c p it with
+      | Some (k, sym, title) -> Vdom.Node.span ~attrs:[ cls ("mark " ^ k); Vdom.Attr.title title ] [ text sym ]
+      | None -> span "mark" ""
+    in
+    match (it : Working.item) with
+    | Text _ ->
+      let st = Editor.status_of c p in
+      let on = if Model.focused m p then " on" else "" in
+      [ Vdom.Node.div
+          ~key:("r:" ^ Model.path_key p)
+          ~attrs:
+            [ cls ("xrow term" ^ on)
+            ; Vdom.Attr.id (entry_id p)
+            ; indent
+            ; Vdom.Attr.on_click (fun _ -> inject (Model.Focus (Some p)))
+            ]
+          [ mark
+          ; Vdom.Node.span
+              ~attrs:[ cls ("dot " ^ Editor.status_class st); Vdom.Attr.title (Editor.status_text st) ]
+              [ text "●" ]
+          ; name_view ~inject m p name "xname" ~on_click:(inject (Model.Focus (Some p)))
+          ; row_actions p []
+          ]
+      ]
+    | Dir sub ->
+      let folded = Set.mem m.draft_folded (m.current ^ ":" ^ Model.path_key p) in
+      Vdom.Node.div
+        ~key:("r:" ^ Model.path_key p)
+        ~attrs:
+          [ cls "xrow dir"
+          ; Vdom.Attr.id (entry_id p)
+          ; indent
+          ; Vdom.Attr.on_click (fun _ -> inject (Model.Fold_draft p))
+          ]
+        [ mark
+        ; span "fold" (if folded then "▸" else "▾")
+        ; name_view ~inject m p (name ^ "/") "xname dname" ~on_click:(inject (Model.Fold_draft p))
+        ; row_actions
+            p
+            [ Vdom.Node.span
+                ~attrs:
+                  [ cls "ra"
+                  ; Vdom.Attr.title "show this directory in the timeline"
+                  ; Vdom.Attr.on_click (fun ev ->
+                      Dom_html.stopPropagation ev;
+                      Effect.Many [ inject (Model.Go p); inject (Model.Open_view Model.Timeline) ])
+                  ]
+                [ text "⏱" ]
+            ]
+        ]
+      :: (if folded then [] else dir_rows ~inject m c (depth + 1) p sub)
+  in
+  let ghosts =
+    match Model.dir_at c.head_draft path with
+    | None -> []
+    | Some hd ->
+      List.filter_map hd ~f:(fun (n, it) ->
+        if List.Assoc.mem d n ~equal:String.equal
+        then None
+        else (
+          let p = path @ [ n ] in
+          Some
+            (Vdom.Node.div
+               ~key:("g:" ^ Model.path_key p)
+               ~attrs:[ cls "xrow ghost"; indent ]
+               [ span "mark rem" "−"
+               ; span "gname" (match (it : Working.item) with Dir _ -> n ^ "/" | Text _ -> n)
+               ; Vdom.Node.span
+                   ~attrs:[ cls "act"; Vdom.Attr.on_click (fun _ -> inject (Model.Restore p)) ]
+                   [ text " restore" ]
+               ])))
+  in
+  let akey = Model.add_key m path in
+  let adding = Option.value (List.Assoc.find m.adding akey ~equal:String.equal) ~default:"" in
+  List.concat_map d ~f:item
+  @ ghosts
+  @ [ Vdom.Node.div
+        ~key:("a:" ^ Model.path_key path)
+        ~attrs:[ cls "xrow add"; indent ]
+        [ Vdom.Node.input
+            ~attrs:
+              [ Vdom.Attr.placeholder (if List.is_empty path then "+ name  or  name = expr" else "+ in " ^ Model.path_key path ^ "/")
+              ; Vdom.Attr.value_prop adding
+              ; Vdom.Attr.on_input (fun _ v -> inject (Model.Adding (path, v)))
+              ; on_enter (fun () -> inject (Model.Add_term path))
+              ]
+            ()
+        ; Vdom.Node.span
+            ~attrs:
+              [ cls "ra"; Vdom.Attr.title "add a directory with this name"; Vdom.Attr.on_click (fun _ -> inject (Model.Add_dir path)) ]
+            [ text "+/" ]
+        ]
+    ]
+;;
+
+let view ~inject (m : Model.t) =
+  let w = Model.current m in
+  let c = Editor.ctx_of w in
+  Vdom.Node.div
+    ~attrs:[ cls "pane explorer" ]
+    [ switcher ~inject m
+    ; scm ~inject m c
+    ; div "xhead" [ text "draft" ]
+    ; div "xtree" (dir_rows ~inject m c 0 [] w.draft)
+    ]
+;;

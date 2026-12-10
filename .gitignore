@@ -18,3 +18,7 @@ prototypes/*/public/driver.css
 # Claude Code local state (plans, auto-memory, caches — not for version control)
 .claude/
 .p37-shots/
+
+# hand-written JS beside a generated bundle
+!prototypes/p27-cwm-workspace/public/shell.js
+!prototypes/p28-contexts/public/shell.js
