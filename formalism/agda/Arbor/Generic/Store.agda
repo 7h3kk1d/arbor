@@ -97,6 +97,7 @@ mutual
 -- shape equality.
 
 infix 4 _⊢_⇝_
+infixr 5 _∷_
 mutual
   data _⊢_⇝_ (σ : Store) : Hash → Term → Set where
     rec : ∀ {h s} {ss : Vec Hash (sArity s)} {rs} {ts} →

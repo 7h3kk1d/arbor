@@ -1,100 +1,49 @@
 {-# OPTIONS --safe #-}
 
 ------------------------------------------------------------------------
--- Shallow nodes — arbor-core (def:node) — and the graph-layer instance
+-- The untyped λ-calculus as a signature (arbor-core def:node, def:core)
 --
--- "A node is one constructor deep, with hash-typed children." The entry type
--- is parameterized over the hash type so that Arbor.Hash's HashModel record
--- can mention it without circularity.
+-- Four shapes, with their structural and reference arities. This is the whole
+-- of what the store layer needs to know about the language; everything else
+-- about it — binders, scoping, β — lives in Arbor.Core.Syntax, which the
+-- signature deliberately does not model.
 --
--- nref's child is a *reference* child, not a structural one: that is the
--- whole point of the distinction (def:cascade — structure always propagates,
--- references only into scope).
+-- def:core's four constructors are recovered exactly, as pattern synonyms over
+-- the generic term (see Arbor.Core.Syntax). So the correspondence between paper
+-- and mechanization is unchanged: `lam t` is still `lam t`.
 ------------------------------------------------------------------------
 
 module Arbor.Core.Node where
 
-open import Arbor.NodeSig using (NodeSig)
+open import Arbor.Sig using (Sig)
+import Arbor.Generic.Syntax as GS
 
-open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Nat.Base using (ℕ)
-open import Data.Product using (_×_; _,_)
-open import Function.Base using (id)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 
-data Node (H : Set) : Set where
-  nvar : ℕ → Node H
-  nlam : H → Node H
-  napp : H → H → Node H
-  nref : H → Node H
+data CoreShape : Set where
+  cvar : ℕ → CoreShape   -- Var i     : 0 structural, 0 reference
+  clam : CoreShape       -- Lam t     : 1 structural, 0 reference
+  capp : CoreShape       -- App t u   : 2 structural, 0 reference
+  cref : CoreShape       -- Ref h     : 0 structural, 1 reference
 
-------------------------------------------------------------------------
--- Constructor injectivity
---
--- Free in Agda, but named because the (⇒) half of thm:alpha is exactly
--- "equal root hashes force equal top nodes (★), hence equal child hashes",
--- and these are the "hence".
-
-nvar-inj : ∀ {H} {i j : ℕ} → nvar {H} i ≡ nvar j → i ≡ j
-nvar-inj refl = refl
-
-nlam-inj : ∀ {H} {a b : H} → nlam a ≡ nlam b → a ≡ b
-nlam-inj refl = refl
-
-napp-inj : ∀ {H} {a b c d : H} → napp a b ≡ napp c d → (a ≡ c) × (b ≡ d)
-napp-inj refl = refl , refl
-
-nref-inj : ∀ {H} {a b : H} → nref a ≡ nref b → a ≡ b
-nref-inj refl = refl
-
-------------------------------------------------------------------------
--- The NodeSig instance
-
-children : ∀ {H} → Node H → List H
-children (nvar _)     = []
-children (nlam c)     = c ∷ []
-children (napp c₁ c₂) = c₁ ∷ c₂ ∷ []
-children (nref _)     = []
-
-refsOf : ∀ {H} → Node H → List H
-refsOf (nvar _)   = []
-refsOf (nlam _)   = []
-refsOf (napp _ _) = []
-refsOf (nref r)   = r ∷ []
-
--- The paper's ρ# (def:cascade).
-mapE : ∀ {H} → (H → H) → (H → H) → Node H → Node H
-mapE f g (nvar i)     = nvar i
-mapE f g (nlam c)     = nlam (f c)
-mapE f g (napp c₁ c₂) = napp (f c₁) (f c₂)
-mapE f g (nref r)     = nref (g r)
-
-children-mapE : ∀ {H} (f g : H → H) (e : Node H) →
-                children (mapE f g e) ≡ map f (children e)
-children-mapE f g (nvar _)     = refl
-children-mapE f g (nlam _)     = refl
-children-mapE f g (napp _ _)   = refl
-children-mapE f g (nref _)     = refl
-
-refsOf-mapE : ∀ {H} (f g : H → H) (e : Node H) →
-              refsOf (mapE f g e) ≡ map g (refsOf e)
-refsOf-mapE f g (nvar _)   = refl
-refsOf-mapE f g (nlam _)   = refl
-refsOf-mapE f g (napp _ _) = refl
-refsOf-mapE f g (nref _)   = refl
-
-mapE-id : ∀ {H} (e : Node H) → mapE id id e ≡ e
-mapE-id (nvar _)   = refl
-mapE-id (nlam _)   = refl
-mapE-id (napp _ _) = refl
-mapE-id (nref _)   = refl
-
-nodeSig : NodeSig Node
-nodeSig = record
-  { children      = children
-  ; refsOf        = refsOf
-  ; mapE          = mapE
-  ; children-mapE = children-mapE
-  ; refsOf-mapE   = refsOf-mapE
-  ; mapE-id       = mapE-id
+coreSig : Sig
+coreSig = record
+  { Shape  = CoreShape
+  ; sArity = λ { (cvar _) → 0 ; clam → 1 ; capp → 2 ; cref → 0 }
+  ; rArity = λ { (cvar _) → 0 ; clam → 0 ; capp → 0 ; cref → 1 }
   }
+
+-- The shallow node (def:node), at this signature.
+Node : Set → Set
+Node = GS.Node coreSig
+
+open GS coreSig public using (node)
+
+-- And its four constructors, recovered. As with the term's, these are pattern
+-- synonyms, so they serve in patterns and expressions alike.
+open import Data.Vec.Base using (Vec) renaming ([] to ⟦⟧; _∷_ to _◂_)
+
+pattern nvar i     = node (cvar i) ⟦⟧ ⟦⟧
+pattern nlam c     = node clam (c ◂ ⟦⟧) ⟦⟧
+pattern napp c₁ c₂ = node capp (c₁ ◂ c₂ ◂ ⟦⟧) ⟦⟧
+pattern nref r     = node cref ⟦⟧ (r ◂ ⟦⟧)
