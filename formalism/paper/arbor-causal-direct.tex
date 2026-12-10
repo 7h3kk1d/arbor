@@ -39,7 +39,8 @@ This note defines two small calculi of version control. The \emph{rooted} calcul
 \S\ref{sec:trans} translates between them. \S\ref{sec:ops} gives the operations both share: a
 three-way merge of namespaces, and pick. \S\ref{sec:ext} then describes six extensions. Each is
 independent of the others, and all but the last can be added to either calculus. An extension that changes a grammar
-shows what it adds \adds{\text{highlighted}}. \S\ref{sec:git} compares the result with git, jj
+shows what it adds \adds{\text{highlighted}}. \S\ref{sec:free} lets terms mention names, and
+defines the names a tree leaves open. \S\ref{sec:git} compares the result with git, jj
 and Unison. \S\ref{sec:identity} states a limitation of the design, and \S\ref{sec:open} lists
 what is undecided.
 
@@ -393,6 +394,64 @@ other's (\S\ref{sec:parents}).
 forgets a mount's history like any directory's. A rooted system gets mounts only by letting some
 entries hold a causal, which makes it nested at those entries.
 
+\section{Free names}\label{sec:free}
+
+Until now a term has been opaque (\S\ref{sec:base}). This section assumes one thing more about
+terms: a term may mention other entries by name. That is a function
+$\op{fv} : T \to \mathcal{P}_{\mathrm{fin}}(\mathsf{Path})$ giving the paths a term mentions, its
+\emph{free names}. A path here is one or more names separated by $/$. Terms are otherwise still
+opaque.
+
+The section says where a mentioned path is looked for, and which paths a tree leaves unfound. It
+is defined on drafts. A namespace of either calculus is
+read as a draft first: a rooted namespace is one already, and $\op{flat}$ (\S\ref{sec:trans}) turns
+a nested namespace into one. So everything here applies to the head of any causal, and history
+plays no part.
+
+\paragraph{The scope rule.} Where a path is looked for is a choice. The one made here is
+\emph{enclosing directories}: a path $n/\pi$ mentioned by a term is looked for in the term's own
+directory, then in each directory above it, innermost first. The first of these that has an entry
+named $n$ is the one meant, and the rest of the path is followed down from that entry. A nearer
+entry hides a farther one of the same name. Other rules are possible (\S\ref{sec:open}).
+
+\paragraph{Open names.} A path is \emph{open} in a draft if no directory of the draft, from the
+term that mentions it up to the draft's top, has an entry for its first name. Write
+$\op{first}(\pi)$ for that first name:
+\[
+\begin{array}{r@{\;}c@{\;}l}
+\op{open}(D) &=& \{\pi \in \op{fv}(t) \mid D(n) = \eTerm{t},\ \op{first}(\pi) \notin \op{dom}(D)\} \\
+ &\cup& \{\pi \in \op{open}(D') \mid D(n) = \eDir{D'},\ \op{first}(\pi) \notin \op{dom}(D)\}
+\end{array}
+\]
+A directory passes up what its own entries do not supply. A draft is \emph{closed} if
+$\op{open}(D) = \emptyset$.
+
+\paragraph{Example.} Take the draft of \S\ref{sec:rooted},
+$\{\mathit{main}{:}\,t_1,\ \mathit{lib}{:}\,\{\mathit{inc}{:}\,t_2\}\}$, with
+$\op{fv}(t_1) = \{\mathit{lib/inc},\ \mathit{print}\}$ and $\op{fv}(t_2) = \{\mathit{add}\}$. Then
+$\op{open}(\mathit{lib}) = \{\mathit{add}\}$, since $\mathit{lib}$ has no entry $\mathit{add}$. At
+the root, $\mathit{lib/inc}$ is found, and $\mathit{print}$ and $\mathit{add}$ are not:
+$\op{open}(\text{root}) = \{\mathit{print},\ \mathit{add}\}$. Adding an entry $\mathit{add}$ at the
+root leaves $\{\mathit{print}\}$, and $t_2$ now means that entry.
+
+\paragraph{Consequences.}
+\begin{itemize}
+\item \emph{A subtree's open names are its own.} $\op{open}(D')$ is computed from $D'$ alone, so it
+  is the same wherever $D'$ is placed.
+\item \emph{What an open name means is not.} It means whatever the nearest enclosing directory
+  offers under that name, so the same subtree can mean different things in two places, and an
+  entry added above it changes what it means. A mount (\S\ref{sec:mount}) is a directory, so this
+  holds for mounts: the host supplies a mounted tree's open names.
+\item \emph{Merge does not look at free names.} The merge of \S\ref{sec:merge} works name by name.
+  If one side removes an entry and the other adds a term that mentions it, the result has an open
+  name that neither side had, and no clash is reported.
+\end{itemize}
+
+\paragraph{Dangling paths.} A path $n/\pi$ can find its first name and still lead nowhere: the
+entry at $n$ is a term, or a directory with nothing at $\pi$. Such a path is not open, since
+looking further up would skip the entry that hides the rest. It is \emph{dangling}. This note
+names the case and does nothing more with it.
+
 \section{Comparison with git, jj and Unison}\label{sec:git}
 
 Each of these systems is close to one of the calculi with some of the extensions. The last column is
@@ -464,6 +523,8 @@ comparing contents; that is a heuristic outside its model.) The consequences:
   share a past as values, but nothing relates them from then on.
 \item \textbf{Merges.} If one side renames something and the other edits it, the merge sees a
   removal against an edit. The edit does not follow the rename.
+\item \textbf{Uses.} A term mentions an entry by its path (\S\ref{sec:free}). After a rename, every
+  mention of the old path is open or dangling until the mentioning terms are edited.
 \end{itemize}
 Change ids (\S\ref{sec:ids}) do not help: they identify a commit across rewrites, not a thing in the
 tree across commits. There is no way here to follow how one thing evolves through moves and forks.
@@ -480,6 +541,16 @@ across a move needs the identity this design lacks.
 
 \begin{itemize}
 \item \textbf{Identity} (\S\ref{sec:identity}). Whether entries should carry one, and what mints it.
+\item \textbf{The scope rule} (\S\ref{sec:free}) is left as a choice. The alternative to enclosing
+  directories is that a term sees only its own directory and below, and every other name is
+  supplied explicitly from above. That in turn leaves three choices: whether any directory may
+  supply a name or only one chosen boundary, whether names are supplied one at a time or all at
+  once, and whether a tree whose names have been supplied is a different kind of namespace.
+\item \textbf{Hiding and capture.} Under enclosing directories a nearer entry hides a farther one,
+  and a host can supply, or change, what a mounted tree's open names mean. Whether either should
+  be allowed without the user saying so is not settled.
+\item \textbf{Dangling paths} (\S\ref{sec:free}): whether they are an error, or open in some
+  other sense.
 \item \textbf{Terms have no history of their own} in either calculus. Only directories can. A term's history is read off
   the commits of the directory that holds it.
 \item \textbf{One entry per name.} A name is a term or a directory, never both; \textsc{Mixed} exists
